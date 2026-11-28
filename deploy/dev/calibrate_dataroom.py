@@ -8,11 +8,17 @@ On the server, after the Claude key is added and made active in Admin → Keys:
     bash deploy/server/calibrate_dataroom.sh                     # the "Claude demo" preset, capped at $5.50
     bash deploy/server/calibrate_dataroom.sh --dry               # what it would run, and the estimate; no call
 
-Options: --preset claude-demo | claude-opus | free (the admin console's presets), --cap USD (the run's hard cap; default
-5.5), --out DIR (the folder each run's own folder goes in; default the platform folder's calibration/), --dry.
+Options: --preset claude-demo | claude-opus | in-house | free (the admin console's presets), --cap USD (the run's hard
+cap; default 5.5), --out DIR (the folder each run's own folder goes in; default the platform folder's calibration/),
+--dry.
 
 The key comes from the platform's key store (what Admin → Keys writes; MODELER_READ_ROOT and MODELER_MASTER_KEY, as the
-server's scripts set them). Each paid call is priced at list prices and recorded on the platform's paid ledger, so the
+server's scripts set them). The in-house model, when Keys has no entry for it, runs on the server's own settings
+(LITELLM_BASE and LITELLM_KEY in the secrets file, as the agents do without a console setting).
+
+At the end it also prints phase 0's baseline for the run (plan 2026-11-28: per stage the calls, the models' time, the
+tokens, the share read from the prompt cache, what was spent and the cost as if on Claude Opus 5.5) and saves it as
+`baseline.json` beside `report.json`. Each paid call is priced at list prices and recorded on the platform's paid ledger, so the
 month's cap (Admin → Limits) counts this run; the run stops before a call once the cap is reached (the call that
 crosses it finishes). The question card is confirmed as the model drafted it, so what the model proposed is what the
 rest of the run uses. Nothing is written into any project: the run's store is a temporary folder beside the report.
@@ -32,7 +38,7 @@ from pathlib import Path
 from modeler_agents.dataroom import run_room
 from modeler_agents.llm import chat_model_from_env
 from modeler_agents.spend import SpendBudget, guard_paid
-from modeler_agents.usage_report import estimate_delivery_usd
+from modeler_agents.usage_report import _deliveries_table, deliveries, estimate_delivery_usd
 from modeler_api import platform_settings
 from modeler_project import FileProjectStore, Workspace
 from modeler_project.dataroom import DataRoomStore, room_view
@@ -53,8 +59,13 @@ def _models(preset_id: str, read_root: str, master_key: str) -> dict[str, tuple[
     for agent in AGENTS:
         provider, model, effort, fallback = preset["agents"][agent]
         key = keys.active(provider)
+        if key is None and provider == "litellm" and os.environ.get("LITELLM_BASE"):
+            # the in-house model as the server's agents reach it without a console setting (the secrets file)
+            key = {"base_url": os.environ["LITELLM_BASE"], "key": os.environ.get("LITELLM_KEY", "")}
         if key is None:
-            sys.exit(f"{agent} runs on {provider}, and Admin → Keys has no active {provider} key: add one and make it active")
+            where = " (or LITELLM_BASE and LITELLM_KEY in the secrets file)" if provider == "litellm" else ""
+            sys.exit(f"{agent} runs on {provider}, and Admin → Keys has no active {provider} key{where}: add one and make "
+                     "it active")
         setting = {"provider": provider, "model": model, "effort": effort, "fallback": fallback}
         out[agent] = (f"{provider}/{model}", platform_settings.setting_env(setting, key) | {"MODELER_LLM_TIMEOUT_S": "600"})
     return out
@@ -172,6 +183,13 @@ def main() -> None:
         if s != "OK":
             print(f"  {s:8s} {what}: expected {str(k)[:60]}, got {str(g)[:60]}")
     print(f"report: {out / 'report.json'}")
+
+    # phase 0's baseline (plan 2026-11-28): the same run read back from its own records, as the server's report reads
+    # every project's (`usage_report --deliveries`)
+    rows = deliveries(out / "run")
+    (out / "baseline.json").write_text(json.dumps(rows, indent=1, ensure_ascii=False, default=str))
+    print("\n" + _deliveries_table(rows))
+    print(f"baseline: {out / 'baseline.json'}")
 
 
 if __name__ == "__main__":

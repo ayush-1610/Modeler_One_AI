@@ -91,6 +91,52 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Test:** `test_a_regulator_a_file_names_is_kept_with_codes_quote_when_the_agent_gave_none`. The earlier guess test
   still passes.
 
+### Changed — the calibration run prints phase 0's baseline; the in-house preset runs on the server's own settings (2026-11-28)
+- **What:** `deploy/dev/calibrate_dataroom.py` (run by `deploy/server/calibrate_dataroom.sh`) ends with the phase 0
+  baseline of the run it just made (per stage: calls, model time, tokens, cache share, spent, the cost as if on Claude
+  Opus 5.5), printed and saved as `baseline.json` beside `report.json`. `--preset in-house` uses Admin → Keys' in-house
+  entry, or, when there is none, the server's own `LITELLM_BASE` and `LITELLM_KEY` (as the agents do without a console
+  setting); the error says both.
+- **Why:** the owner asked for measurement runs on the in-house model and on Claude (2026-11-28); the calibration's own
+  run folder sits outside the project store, so the server-wide report would not see it.
+- **Impact:** tests in `services/api/tests/test_calibrate_dataroom.py`. No change to the run itself, its cap or its score.
+
+### Added — phase 0 of the agent architecture: one usage log for every agent, with time, cache and spend (2026-11-28)
+- **What:**
+  - **The Data room's agents (A6 to A10) are on the usage pages.** Their turns were recorded only in the room's
+    `agent_steps.jsonl`; `usage_report.read_runs` now reads them too (`room_runs`): one run per Data room run and stage,
+    the run found by the turn's time (`runs.jsonl`, `run.json`), its person, status and model. The admin Overview,
+    Usage, Limits and company pages count them.
+  - **Each model call's time:** the tool loop's `model_turn` step carries `ms` (the call, the client's retries included).
+  - **What was actually spent:** `usage_report.spent_usd` (a Claude model's list price with its cache reads and writes;
+    0 for a free or in-house model). The other agents' runs record it in `cost_usd` (it was always 0.0,
+    `agent_jobs.AgentRun`).
+  - **`Usage`** (API) gains `cache_read_tokens`, `model_seconds` and `spent_usd`; the admin tables and figures show
+    "From cache", "Model time" and "Spent" beside the estimate. OpenAPI snapshot and web types regenerated.
+  - **The baseline report:** `python -m modeler_agents.usage_report --root … --deliveries [--json]`: each Data room run's
+    wall clock and, per stage, the calls, model time, tokens, cache share, spent and the cost as if on Claude Opus 5.5.
+- **Why:** plan `2026-11-28-agent-architecture.md`, approved by the owner on 2026-11-28 ("Proceed with Phase 0
+  immediately"): nothing is improved that is not measured. The owner's review and its mitigations are in the plan's §12.
+- **Impact:**
+  - The usage pages now include the Data room's tokens, so their totals rise for projects that ran it (they were
+    missing before). Turns recorded before this change have no time ("—").
+  - Tests: `services/agents/tests/test_usage_report.py` (the room's turns as runs, spend, time, cache; the baseline
+    report; the loop's `ms`); `services/api/tests/test_admin_api.py` (A8 on the usage page with spend, cache and time; an
+    agent run's `cost_usd`).
+  - The baseline itself needs the server (the in-house model, the Claude key): the owner runs the corpus benchmark,
+    the calibration and the report (plan §9).
+  - No locked file, ruleset or Data room behaviour changed.
+
+### Docs — proposal: one project memory for the agents (2026-11-28, the owner's request)
+- **What:** `docs/plans/2026-11-28-agent-architecture.md` (status PROPOSAL, nothing built): six building blocks (a
+  project memory of records with source, status and producer; read once and full-text search; reuse of every unchanged
+  agent step; events with a code conductor; a context assembler; a runtime with a durable queue, a model gateway and
+  push updates), the levers each buys, seven phases starting with measurement, and seven decisions for the owner.
+- **Why:** the owner, 2026-11-28: a shared knowledge base so agents never redo work and a future report agent reuses
+  everything; cheaper, faster, more reliable agents and a smoother UI. Grounded in three read-only sweeps of the code
+  (findings with file paths in §3).
+- **Impact:** none until approved. Builds on `2026-11-27-one-way-in.md`; changes no locked file.
+
 ### Changed — the Data room proposes the remaining open choices: treatment codes, batches and meals (2026-11-28)
 - **What:** the owner's rule 1 for the open choices step 3 left (plan `2026-11-27-one-way-in` §5;
   `dataroom/assemble.py`). Each becomes a decision with a proposal and its reason, confirmed with one click; the send

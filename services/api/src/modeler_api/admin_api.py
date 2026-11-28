@@ -86,6 +86,9 @@ def _usage(runs: list[dict[str, Any]], priced_as: str) -> dict[str, Any]:
     stamps = [r["started_at"] for r in runs if r["started_at"]]
     return {"runs": len(runs), "failed_runs": sum(1 for r in runs if r["status"] not in NOT_FAILED),
             "input_tokens": sum(r["input_tokens"] for r in runs), "output_tokens": sum(r["output_tokens"] for r in runs),
+            "cache_read_tokens": sum(r.get("cache_read_tokens", 0) for r in runs),
+            "model_seconds": round(float(sum(r.get("model_seconds", 0.0) for r in runs)), 1),
+            "spent_usd": round(float(sum(r.get("spent_usd", 0.0) for r in runs)), 4),
             "usd": round(float(sum(r["usd"][priced_as] for r in runs)), 4), "last_run_at": max(stamps) if stamps else None}
 
 

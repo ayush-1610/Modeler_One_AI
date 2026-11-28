@@ -15575,19 +15575,27 @@ export interface components {
         /**
          * Usage
          * @description Agent runs and their tokens; `usd`: what they would cost on the Claude model the page is priced at, with their
-         *     conversations cached (an estimate: the tokens are the model's that ran them).
+         *     conversations cached (an estimate: the tokens are the model's that ran them). Phase 0 (plan 2026-11-28): the Data
+         *     room's agents counted too; `spent_usd`, what the paid models actually cost at list price (free models cost 0);
+         *     `cache_read_tokens`, the input read from the prompt cache; `model_seconds`, the time the models took.
          */
         Usage: {
+            /** Cache Read Tokens */
+            cache_read_tokens: number;
             /** Failed Runs */
             failed_runs: number;
             /** Input Tokens */
             input_tokens: number;
             /** Last Run At */
             last_run_at: string | null;
+            /** Model Seconds */
+            model_seconds: number;
             /** Output Tokens */
             output_tokens: number;
             /** Runs */
             runs: number;
+            /** Spent Usd */
+            spent_usd: number;
             /** Usd */
             usd: number;
         };

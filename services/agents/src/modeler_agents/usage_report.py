@@ -86,6 +86,9 @@ class Turn:
     cache_write: int = 0                  # as the provider reported them (Claude); 0 where it reports none
     cache_read: int = 0
     cached: bool = False                  # the provider reported its cache: the cost is computed from it, not estimated
+    ms: int = 0                           # how long the model took to answer, retries included (recorded from 2026-11-28)
+    model: str = ""                       # the model that answered this turn (in a chain, not always the run's first)
+    spent_usd: float = 0.0                # what the call cost: a paid model's list price, 0 for a free or in-house one
 
 
 @dataclass
@@ -107,6 +110,18 @@ class Run:
     @property
     def output_tokens(self) -> int:
         return sum(t.output_tokens for t in self.turns)
+
+    @property
+    def cache_read(self) -> int:
+        return sum(t.cache_read for t in self.turns)
+
+    @property
+    def model_seconds(self) -> float:
+        return sum(t.ms for t in self.turns) / 1000
+
+    @property
+    def spent_usd(self) -> float:
+        return sum(t.spent_usd for t in self.turns)
 
 
 def _time(value: Any) -> datetime | None:
@@ -141,13 +156,97 @@ def read_runs(root: Path, since: datetime | None = None, *, code_runs: bool = Fa
             if step.get("kind") != "model_turn" or not usage:
                 continue
             content = step.get("content") or {}
-            write, read = int(usage.get("cache_creation_input_tokens") or 0), int(usage.get("cache_read_input_tokens") or 0)
-            run.turns.append(Turn(_time(step.get("at")), int(content.get("turn") or 0),
-                                  int(usage.get("input_tokens") or 0) + write + read, int(usage.get("output_tokens") or 0),
-                                  write, read, "cache_creation_input_tokens" in usage))
+            run.turns.append(_turn(step.get("at"), content, usage, content.get("model") or run.model))
         if run.turns or code_runs:
             runs.append(run)
-    return runs
+    return runs + room_runs(root, since)
+
+
+def _turn(at: Any, step: dict[str, Any], usage: dict[str, Any], model: str) -> Turn:
+    write, read = int(usage.get("cache_creation_input_tokens") or 0), int(usage.get("cache_read_input_tokens") or 0)
+    return Turn(_time(at), int(step.get("turn") or 0), int(usage.get("input_tokens") or 0) + write + read,
+                int(usage.get("output_tokens") or 0), write, read, "cache_creation_input_tokens" in usage,
+                ms=int(step.get("ms") or 0), model=str(model or ""), spent_usd=spent_usd(str(model or ""), usage))
+
+
+ROOM_STATUS = {"done": "COMPLETED", "running": "RUNNING", "paused": "PAUSED", "failed": "FAILED"}
+
+
+def room_runs(root: Path, since: datetime | None = None) -> list[Run]:
+    """The Data room's agent turns (A6 to A10) as runs, one per Data room run and stage (plan 2026-11-28, phase 0: one
+    log for every agent). They are recorded apart from `agent_runs/`, each turn in the room's `agent_steps.jsonl` with its
+    stage, file and usage; a turn belongs to the room's latest run started before it (`runs.jsonl`, `run.json`)."""
+    from modeler_agents.dataroom.run import RUN_STAGES
+
+    agent_of = {sid: agent for sid, _label, agent in RUN_STAGES if agent}
+    out: list[Run] = []
+    for steps_path in sorted(root.glob("*/projects/*/dataroom/agent_steps.jsonl")):
+        room = steps_path.parent
+        tenant, project = steps_path.parts[-5], steps_path.parts[-3]
+        starts = _room_starts(room)
+        grouped: dict[tuple[str, str], Run] = {}
+        for line in steps_path.read_text(encoding="utf-8").splitlines():
+            try:
+                step = json.loads(line)
+            except ValueError:
+                continue
+            usage = step.get("usage") or {}
+            if step.get("type") != "model_turn" or not usage:
+                continue
+            at = _time(step.get("at"))
+            run_id, state, actor = _room_run_at(starts, at)
+            stage = str(step.get("stage") or "?")
+            key = (run_id, stage)
+            if key not in grouped:
+                grouped[key] = Run(f"{run_id}/{stage}", agent_of.get(stage, stage), str(step.get("model") or "?"),
+                                   ROOM_STATUS.get(state, state.upper() or "?"), at, tenant=tenant, project=project,
+                                   started_by=actor)
+            grouped[key].turns.append(_turn(step.get("at"), step, usage, str(step.get("model") or "")))
+        for run in grouped.values():
+            if since and run.started_at and run.started_at.replace(tzinfo=None) < since.replace(tzinfo=None):
+                continue
+            out.append(run)
+    return out
+
+
+def _room_starts(room: Path) -> list[tuple[datetime, str, str, str | None]]:
+    """(started, run id, state, who started it) of each of the room's runs, oldest first."""
+    starts = [(t, rid, str(r.get("state") or ""), r.get("actor")) for rid, r in _room_rows(room).items()
+              if (t := _time(r.get("started_at"))) is not None]
+    return sorted(starts, key=lambda s: s[0])
+
+
+def _room_rows(room: Path) -> dict[str, dict[str, Any]]:
+    """Each of the room's runs by id: `runs.jsonl` keeps a line per finish or pause (a run's last line says its state
+    and end; its first, its start), `run.json` the run in progress."""
+    rows: dict[str, dict[str, Any]] = {}
+    history = room / "runs.jsonl"
+    for line in history.read_text(encoding="utf-8").splitlines() if history.exists() else []:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if row.get("run_id"):
+            rows[row["run_id"]] = {**rows.get(row["run_id"], {}), **row,
+                                   "started_at": rows.get(row["run_id"], {}).get("started_at") or row.get("started_at")}
+    live = room / "run.json"
+    if live.exists():
+        try:
+            row = json.loads(live.read_text(encoding="utf-8"))
+            if row.get("run_id"):
+                rows[row["run_id"]] = {**rows.get(row["run_id"], {}), **row}
+        except ValueError:
+            pass
+    return rows
+
+
+def _room_run_at(starts: list[tuple[datetime, str, str, str | None]], at: datetime | None) -> tuple[str, str, str | None]:
+    """The room run a turn at `at` belongs to: the latest one started before it (turns before any recorded run: 'earlier')."""
+    found = None
+    for started, run_id, state, actor in starts:
+        if at is None or started <= at:
+            found = (run_id, state, actor)
+    return found or ("earlier", "", None)
 
 
 def _prices(model: str, prompt: int) -> tuple[float, float, float, float]:
@@ -162,6 +261,13 @@ def price_key(model: str) -> str | None:
     on the direct API, a dated or regional id holding either), or None for a model the table does not price."""
     lowered = model.lower()
     return next((key for key in PRICES if key in lowered), None)
+
+
+def spent_usd(model: str, usage: dict[str, Any]) -> float:
+    """What one call actually cost: a Claude model's list price (`call_cost`), 0 for a model the table does not price
+    (the free services and the in-house model). Not for the paid caps, which price an unknown paid model as the
+    dearest (`call_cost`)."""
+    return call_cost(model, usage) if price_key(model) else 0.0
 
 
 def call_cost(model: str, usage: dict[str, Any]) -> float:
@@ -263,6 +369,74 @@ def report(runs: list[Run]) -> dict[str, Any]:
                                                                    strict=True)) for m, p in PRICES.items()}}
 
 
+BASELINE_MODEL = "claude-opus-5-5"     # what the baseline also prices every delivery at, for one comparable figure
+
+
+def deliveries(root: Path, since: datetime | None = None) -> list[dict[str, Any]]:
+    """Phase 0's baseline (plan 2026-11-28): each Data room run with its wall-clock time and, per stage, the model calls,
+    the time the models took, the tokens, the share of input read from the prompt cache, what it actually cost and what
+    it would cost on Claude Opus 5.5 with its conversations cached. Newest first."""
+    runs = room_runs(root, since)
+    by_delivery: dict[tuple[str, str, str], list[Run]] = defaultdict(list)
+    for run in runs:
+        by_delivery[(run.tenant, run.project or "", run.run_id.split("/", 1)[0])].append(run)
+    rows = []
+    for (tenant, project, run_id), group in by_delivery.items():
+        record = _room_rows(root / tenant / "projects" / project / "dataroom").get(run_id, {})
+        started, finished = _time(record.get("started_at")), _time(record.get("finished_at"))
+        stages = [_usage_row(r.run_id.split("/", 1)[1], r.agent, [r]) for r in sorted(group, key=_stage_order)]
+        rows.append({"tenant": tenant, "project": project, "run_id": run_id, "state": record.get("state") or "?",
+                     "started_at": started.isoformat() if started else None,
+                     "finished_at": finished.isoformat() if finished else None,
+                     "wall_seconds": round((finished - started).total_seconds()) if started and finished else None,
+                     "stages": stages, "total": _usage_row("total", "", group)})
+    return sorted(rows, key=lambda r: r["started_at"] or "", reverse=True)
+
+
+def _stage_order(run: Run) -> int:
+    from modeler_agents.dataroom.run import RUN_STAGES
+
+    order = [sid for sid, _l, _a in RUN_STAGES]
+    stage = run.run_id.split("/", 1)[1]
+    return order.index(stage) if stage in order else len(order)
+
+
+def _usage_row(stage: str, agent: str, runs: list[Run]) -> dict[str, Any]:
+    turns = [t for r in runs for t in r.turns]
+    sent = sum(t.input_tokens for t in turns)
+    return {"stage": stage, "agent": agent, "calls": len(turns), "model_seconds": round(sum(t.ms for t in turns) / 1000, 1),
+            "input_tokens": sent, "output_tokens": sum(t.output_tokens for t in turns),
+            "cache_read_share": round(sum(t.cache_read for t in turns) / sent, 3) if sent else 0.0,
+            "spent_usd": round(sum(t.spent_usd for t in turns), 4),
+            "as_if_usd": round(sum(cost(r, BASELINE_MODEL, cached=True) for r in runs), 4),
+            "models": sorted({t.model for t in turns if t.model})}
+
+
+def _duration(seconds: float | None) -> str:
+    if seconds is None:
+        return "?"
+    minutes, rest = divmod(round(seconds), 60)
+    return f"{minutes}m{rest:02d}s" if minutes else f"{rest}s"
+
+
+def _deliveries_table(rows: list[dict[str, Any]]) -> str:
+    if not rows:
+        return "No Data room runs with model turns."
+    lines = [(f"Data room deliveries: {len(rows)} runs (phase 0 baseline). 'as if' = on {BASELINE_MODEL}, conversations "
+              "cached; model time counts each call (retries included); wall clock includes any pause."), ""]
+    head = f"  {'stage':<10}{'agent':<6}{'calls':>6}{'model time':>12}{'input':>12}{'output':>10}{'cache':>8}{'spent':>10}{'as if':>10}"
+    for d in rows:
+        lines += [(f"{d['tenant']}/{d['project']}  run {d['run_id']}  {d['started_at'] or '?'}  {d['state']}  "
+                   f"wall clock {_duration(d['wall_seconds'])}"), head]
+        for r in [*d["stages"], d["total"]]:
+            lines.append(f"  {r['stage']:<10}{r['agent']:<6}{r['calls']:>6}{_duration(r['model_seconds']):>12}"
+                         f"{r['input_tokens']:>12,}{r['output_tokens']:>10,}{r['cache_read_share']:>8.0%}"
+                         f"{r['spent_usd']:>10.2f}{r['as_if_usd']:>10.2f}")
+        lines.append(f"  models: {', '.join(d['total']['models']) or '?'}")
+        lines.append("")
+    return "\n".join(lines)
+
+
 def _table(data: dict[str, Any]) -> str:
     lines = [f"{data['runs']} runs with model turns, {data['from'] or '?'} to {data['to'] or '?'}",
              (f"busiest minute: {data['busiest_minute']['input_tokens']:,} input and "
@@ -289,6 +463,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", required=True, help="the project store root (on the server: ~/modeler-data/read-root)")
     parser.add_argument("--since", help="only runs started on or after this date (YYYY-MM-DD)")
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
+    parser.add_argument("--deliveries", action="store_true",
+                        help="phase 0's baseline: each Data room run, per stage (calls, model time, tokens, cache, cost)")
     args = parser.parse_args(argv)
     root = Path(args.root)
     # an unset variable passes "" (the current folder): say so rather than print a report of nothing
@@ -296,10 +472,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"no project store at {args.root!r}: give its folder (on the server, ~/modeler-data/read-root; "
               "$MODELER_READ_ROOT is set only inside the deploy scripts)", file=sys.stderr)
         return 2
-    if not any(root.glob("*/agent_runs/*/run.json")):
-        print(f"{root} holds no agent runs (<tenant>/agent_runs/<run>/run.json): is it the project store?", file=sys.stderr)
+    if not any(root.glob("*/agent_runs/*/run.json")) and not any(root.glob("*/projects/*/dataroom/agent_steps.jsonl")):
+        print(f"{root} holds no agent runs (<tenant>/agent_runs/<run>/run.json, or a Data room's agent_steps.jsonl): is it "
+              "the project store?", file=sys.stderr)
         return 2
     since = datetime.fromisoformat(args.since).replace(tzinfo=None) if args.since else None
+    if args.deliveries:
+        rows = deliveries(root, since)
+        print(json.dumps(rows, indent=2) if args.json else _deliveries_table(rows))
+        return 0
     runs = read_runs(root)
     if since:
         runs = [r for r in runs if not r.started_at or r.started_at.replace(tzinfo=None) >= since]

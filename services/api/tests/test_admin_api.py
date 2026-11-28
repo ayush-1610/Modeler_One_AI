@@ -6,13 +6,14 @@ from __future__ import annotations
 
 import json
 import threading
+from typing import ClassVar
 
 import pytest
 from fastapi.testclient import TestClient
 
 from modeler_agents.run_store import FileRunStore
 from modeler_agents.usage_report import cost, read_runs
-from modeler_api import jobs
+from modeler_api import agent_jobs, jobs
 from modeler_api.auth import get_verifier
 from modeler_api.main import app
 from modeler_project import FileProjectStore
@@ -130,6 +131,47 @@ def test_usage_per_agent_project_person_company_and_day_priced_on_a_chosen_model
     later = client.get("/api/v1/admin/usage?since=2999-01-01", headers=_as("owner")).json()["data"]
     assert later["total"]["runs"] == 0 and later["runs"] == []
     assert [e["after"].get("company") for e in _views(tmp_path, "platform")] == [None, "beta", None]
+
+
+def test_the_data_rooms_agents_are_in_the_usage_with_what_they_spent_their_cache_and_their_time(client, platform, tmp_path):
+    """Phase 0 (plan 2026-11-28): the Data room's A6 to A10, recorded in its own log, are on the usage page too, with
+    what the paid models actually cost, the input read from the prompt cache and the time the models took."""
+    import json
+
+    room = tmp_path / "acme" / "projects" / platform["acme"] / "dataroom"
+    room.mkdir(parents=True, exist_ok=True)
+    (room / "run.json").write_text(json.dumps({"run_id": "dr_1", "started_at": "2026-11-28T09:00:00+00:00",
+                                               "finished_at": "2026-11-28T09:30:00+00:00", "state": "done",
+                                               "actor": "ana"}), encoding="utf-8")
+    usage = {"input_tokens": 1000, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 9000, "output_tokens": 200}
+    (room / "agent_steps.jsonl").write_text(json.dumps(
+        {"at": "2026-11-28T09:05:00+00:00", "stage": "extract", "file": "a.pdf", "model": "claude-opus-5-5",
+         "type": "model_turn", "turn": 1, "usage": usage, "ms": 12_500}) + "\n", encoding="utf-8")
+    data = client.get("/api/v1/admin/usage", headers=_as("owner")).json()["data"]
+    a8 = next(g["usage"] for g in data["by_agent"] if g["key"] == "A8")
+    assert (a8["runs"], a8["input_tokens"], a8["cache_read_tokens"], a8["model_seconds"]) == (1, 10_000, 9000, 12.5)
+    assert a8["spent_usd"] == pytest.approx((1000 * 4 + 9000 * 0.2 + 200 * 20) / 1e6, abs=1e-4)
+    free = next(g["usage"] for g in data["by_agent"] if g["key"] == "A1-proposal-intake")
+    assert free["spent_usd"] == 0.0                                          # the in-house model costs nothing
+
+
+def test_an_agent_run_records_what_its_paid_model_turns_cost(tmp_path):
+    from modeler_agents.run_store import FileRunStore
+
+    class Model:
+        provider, model = "anthropic", "claude-opus-5-5"
+
+    class Outcome:
+        status = "COMPLETED"
+        usage: ClassVar[dict[str, int]] = {"input_tokens": 1000, "output_tokens": 100}
+
+    run = agent_jobs.AgentRun(tmp_path, tenant_id="acme", project_id="p1", agent="A1-proposal-intake", model=Model(),
+                              max_turns=4)
+    run.log_step({"type": "model_turn", "turn": 1, "model": "claude-opus-5-5",
+                  "usage": {"input_tokens": 1000, "output_tokens": 100}, "ms": 900})
+    run.finish(Outcome(), {})
+    record = FileRunStore(tmp_path).get(run.run_id)
+    assert record["cost_usd"] == pytest.approx((1000 * 4 + 100 * 20) / 1e6)       # it was always 0.0 before
 
 
 def test_a_job_knows_who_started_it_and_each_agent_run_records_it(tmp_path):

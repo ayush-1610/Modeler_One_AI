@@ -831,6 +831,7 @@ def run_tool_loop(model: ChatModel, *, system: str, user: str, tools: list[Tool]
             for change in getattr(model, "switches", [])[switched:]:
                 log_step({"type": "model_switch", "turn": turn, **change})
 
+        asked = time.monotonic()
         try:
             result = model.complete(messages, schemas)
         except ContextExceeded as exc:
@@ -880,7 +881,7 @@ def run_tool_loop(model: ChatModel, *, system: str, user: str, tools: list[Tool]
             usage[name] = usage.get(name, 0) + int(tokens or 0)
         log_step({"type": "model_turn", "turn": turn, "model": result.model, "content": result.content,
                   "tool_calls": [{"id": c.id, "name": c.name, "arguments": c.arguments} for c in result.tool_calls],
-                  "usage": result.usage})
+                  "usage": result.usage, "ms": int((time.monotonic() - asked) * 1000)})   # the call, retries included
         if not result.tool_calls:
             return LoopOutcome("COMPLETED", result.content, turn, usage, answered_by=who(), answered_on=ident())
         turn_message: dict[str, Any] = {"role": "assistant", "content": result.content or None, "tool_calls": [
