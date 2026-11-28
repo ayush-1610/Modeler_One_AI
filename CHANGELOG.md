@@ -13,6 +13,16 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Changed — the calibration run prints phase 0's baseline; the in-house preset runs on the server's own settings (2026-11-28)
+- **What:** `deploy/dev/calibrate_dataroom.py` (run by `deploy/server/calibrate_dataroom.sh`) ends with the phase 0
+  baseline of the run it just made (per stage: calls, model time, tokens, cache share, spent, the cost as if on Claude
+  Opus 5.5), printed and saved as `baseline.json` beside `report.json`. `--preset in-house` uses Admin → Keys' in-house
+  entry, or, when there is none, the server's own `LITELLM_BASE` and `LITELLM_KEY` (as the agents do without a console
+  setting); the error says both.
+- **Why:** the owner asked for measurement runs on the in-house model and on Claude (2026-11-28); the calibration's own
+  run folder sits outside the project store, so the server-wide report would not see it.
+- **Impact:** tests in `services/api/tests/test_calibrate_dataroom.py`. No change to the run itself, its cap or its score.
+
 ### Added — phase 0 of the agent architecture: one usage log for every agent, with time, cache and spend (2026-11-28)
 - **What:**
   - **The Data room's agents (A6 to A10) are on the usage pages.** Their turns were recorded only in the room's
