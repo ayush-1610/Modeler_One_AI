@@ -343,3 +343,33 @@ def test_fed_or_fasted_when_no_file_says_is_proposed_then_confirmed():
     assert later.suggested == "fasted" and "is not at dosing" in later.why and "check it in the protocol" in later.why
     nothing = _food_decision("NP-104", [])
     assert nothing.suggested == "fasted" and [o.id for o in nothing.options] == ["fasted", "fed"]
+
+
+def test_a_treatment_code_and_a_batch_no_file_names_are_proposed_then_confirmed():
+    """The owner's rule 1, the remaining open choices (2026-11-28; plan 2026-11-27-one-way-in §5): a treatment code no
+    file defines, and a dissolution batch whose label names none of the card's products, become decisions with a
+    proposal: the files' own words, quoted; else the code's or batch's letter (T test, R reference); else the card's
+    order or first product, said plainly to be a proposal."""
+    from modeler_intake.room_specs import Fact, ProductRef, QuestionCard
+    from modeler_project.dataroom.assemble import _batch_decision, _code_decision, _tie_codes
+    from modeler_project.dataroom.model import CheckedFact, RoomStudy
+
+    test, ref = "Novaprazole 40 mg tablet (new formulation)", "Novaprazole 40 mg tablet (marketed formulation)"
+    card = QuestionCard(question="q", products=[ProductRef(name=test, role="test"), ProductRef(name=ref, role="reference")])
+    said = CheckedFact(ok=True, fact=Fact(field="study.design", subject="NP-104",
+                                          value="Treatment B received the marketed formulation", quote="q"))
+    by_words = _code_decision("NP-104", "B", ["A", "B"], card, [said])
+    assert (by_words.id, by_words.suggested) == ("treatment-product:NP-104:B", ref) and "marketed" in by_words.why
+    by_letter = _code_decision("NP-104", "T", ["R", "T"], card, [])
+    assert by_letter.suggested == test and "usual mark of the test product" in by_letter.why
+    by_order = _code_decision("NP-104", "B", ["A", "B"], card, [])
+    assert by_order.suggested == ref and "same order as the codes" in by_order.why
+    tied = _tie_codes(RoomStudy(study_id="NP-104"), [by_order], card)
+    assert [(a.treatment, a.product, a.role, a.tied) for a in tied.arms] == [
+        ("B", ref, "reference", "proposed, waiting for your choice")]
+
+    assert _batch_decision("LOT-R", "Tablet LOT-R", card, ()).suggested == ref
+    rld = _batch_decision("B-2201", "RLD tablet, B-2201", card, ())
+    assert rld.suggested == ref and "rld" in rld.why.lower()
+    unknown = _batch_decision("B-77", "Tablet B-77", card, ())
+    assert unknown.id == "batch-product:B-77" and unknown.suggested == test and "check it" in unknown.why

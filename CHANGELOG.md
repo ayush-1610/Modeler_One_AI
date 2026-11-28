@@ -13,6 +13,31 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Changed — the Data room proposes the remaining open choices: treatment codes, batches and meals (2026-11-28)
+- **What:** the owner's rule 1 for the open choices step 3 left (plan `2026-11-27-one-way-in` §5;
+  `dataroom/assemble.py`). Each becomes a decision with a proposal and its reason, confirmed with one click; the send
+  waits while one is open.
+  - **A treatment code no file defines** (`treatment-product:<study>:<code>`; it blocked the send with "what treatment X
+    stands for is not given"): proposed from the study's own words naming the code beside a product or its role,
+    quoted; else the code's letter (T the test product, R the reference); else the card's product in the codes' order,
+    said plainly to be a proposal. The arm carries it as proposed until chosen.
+  - **A dissolution batch whose label names none of the card's products** (`batch-product:<batch>`; it said "name the
+    batch's product"): proposed from the label's own role words (reference, RLD, marketed; new, reformulated, test) or
+    a code ending in R or T; else the card's first product, said plainly. Its values (f2, the release fit) follow the
+    person's choice only, never the proposal.
+  - **A fed arm whose meals are all after the dose** (`fed-meal:<study>`; it blocked the send): proposed, the meal 30
+    minutes before dosing, as FDA's food-effect and fed bioequivalence guidance has it, to check in the protocol.
+  - **A meal at or before the dose with no arm fed** (`fed-arm:<study>`; it blocked the send): proposed, no arm fed and
+    that meal left out; or the arm the person names was fed. An arm's food here follows the study's fed-or-fasted
+    decision (step 3) where no file says it, so the two proposals agree.
+- **Why:** the owner, 2026-11-28: "do the remaining open choices too".
+- **Verified:** `test_dataroom_layouts.py` (new: each proposal from the files' words, the letter rule, the stated
+  fallback; a code tied as proposed); `test_dataroom.py`'s meal test now checks what is sent (the fed arm gets the meal
+  at -0.5 h, the fasted arm only the later meals; the pre-dose meal left out where no arm is fed); the Data room,
+  brief and API tests (560 passed) and the Data room browser flows with the release-model spec (8 passed).
+- **Impact:** still a block, not a choice: fed arms that name different meals, since the model gives every fed arm of a
+  study the one meal the meal decision chooses (a meal per arm is not built yet).
+
 ### Changed — Start's lock moves from opening Inputs to sending to the model (2026-11-28)
 - **What:** plan `2026-11-27-one-way-in` step 5, the owner's D4.
   - **Inputs opens before Start is finished.** The block that replaced the page ("Inputs come after Start") is gone; a

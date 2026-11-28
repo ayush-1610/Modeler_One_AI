@@ -797,17 +797,27 @@ def test_a_later_meal_one_arm_names_is_that_arms_and_a_meal_no_rule_places_block
     sent = {d.study["study_id"]: [m["time_h"] for m in d.study["meals"]] for d in plan.datasets}
     assert sent == {"EX-01-A": [4.0], "EX-01-B": [-0.5, 2.0, 4.0]}
     assert any(n.startswith("EX-01 arm A: the meal at 2 h is another arm's") for n in plan.notes)
-    # a meal before the dose in a study no arm of which is fed: which arm was fed, or when the meal was served?
+    # a meal before the dose in a study dosed fasted (the synopsis says so): proposed, no arm fed and that meal left out
+    # (the owner's rule 1; one-way-in plan, the remaining open choices); taken as suggested here, nothing is blocked by it
     breakfast = "A high-fat breakfast was served 30 minutes before dosing."
-    fasted = plan_publication(_send_room(room, files=[("meal.txt", f"{breakfast}\n", (), [
-        Fact(field="study.meal_times", subject="EX-01", value="30 minutes before dosing", quote=breakfast)])]), by="u")
-    assert any(b.startswith("EX-01: a meal at -0.5 h, at or before the dose, is a fed condition's, and no arm is fed")
-               for b in fasted.blocked)
-    # a fed arm whose meals are all after the dose: its fed meal is not given
+    fasted_view = _send_room(room, files=[("meal.txt", f"{breakfast}\n", (), [
+        Fact(field="study.meal_times", subject="EX-01", value="30 minutes before dosing", quote=breakfast)])])
+    fasted = plan_publication(fasted_view, by="u")
+    ask = next(d for d in fasted_view.decisions if d.id == "fed-arm:EX-01")
+    assert (ask.suggested, ask.chosen) == ("none", "none") and "no arm is dosed fed" in ask.why
+    assert not any("no arm is fed" in b for b in fasted.blocked)
+    assert all(-0.5 not in [m["time_h"] for m in d.study["meals"]] for d in fasted.datasets)
+    # a fed arm whose meals are all after the dose: the fed meal proposed 30 minutes before dosing (FDA's fed guidance),
+    # taken as suggested here: the fed arm gets it, the fasted arm does not
     later = "Lunch 4 h and dinner 10 h after dosing."
-    fed_late = plan_publication(_send_room(room, drop=("study.treatment_code",), question=FE_CARD, files=[_food_effect(
-        meal=later, times="Lunch 4 h and dinner 10 h after dosing")]), by="u")
-    assert any(b.startswith("EX-01 arm B: fed, but the meals given are all after the dose (4, 10 h)") for b in fed_late.blocked)
+    late_view = _send_room(room, drop=("study.treatment_code",), question=FE_CARD, files=[_food_effect(
+        meal=later, times="Lunch 4 h and dinner 10 h after dosing")])
+    fed_late = plan_publication(late_view, by="u")
+    ask = next(d for d in late_view.decisions if d.id == "fed-meal:EX-01")
+    assert (ask.suggested, ask.chosen) == ("-0.5", "-0.5") and "30 minutes before dosing" in ask.why
+    assert not any("fed, but the meals given are all after the dose" in b for b in fed_late.blocked)
+    late = {d.study["study_id"]: [m["time_h"] for m in d.study["meals"]] for d in fed_late.datasets}
+    assert late == {"EX-01-A": [4.0, 10.0], "EX-01-B": [-0.5, 4.0, 10.0]}
 
 
 def test_sending_again_replaces_the_rooms_earlier_items_and_inputs_reads_the_latest(room, tmp_path):
