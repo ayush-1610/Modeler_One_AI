@@ -143,7 +143,7 @@ function AgentEditor({ row, page, onSaved }: { row: Row; page: Page; onSaved: (p
       {needsModel && (
         <label>Model<input value={model} onChange={(e) => setModel(e.target.value)}
                            placeholder={defaultsFor(page, provider).model || "the model's name"}
-                           list={claude ? "claude-models" : undefined} data-testid={`agent-model-${row.agent}`} /></label>
+                           list={claude ? `claude-models-${provider}` : undefined} data-testid={`agent-model-${row.agent}`} /></label>
       )}
       {efforts.length > 0 && (
         <label>Effort
@@ -157,7 +157,7 @@ function AgentEditor({ row, page, onSaved }: { row: Row; page: Page; onSaved: (p
         <label>Fallback model
           <select value={fallback} onChange={(e) => setFallback(e.target.value)} data-testid={`agent-fallback-${row.agent}`}>
             <option value="">none</option>
-            {page.claude_models.filter((m) => m !== model.trim()).map((m) => <option key={m} value={m}>{m}</option>)}
+            {claudeModels(page, provider).filter((m) => m !== model.trim()).map((m) => <option key={m} value={m}>{m}</option>)}
           </select>
         </label>
       )}
@@ -168,6 +168,12 @@ function AgentEditor({ row, page, onSaved }: { row: Row; page: Page; onSaved: (p
       {problem && <span className="banner err" data-testid={`agent-problem-${row.agent}`}>{problem}</span>}
     </div>
   );
+}
+
+/** A Claude provider's own model ids: the Claude API's bare "claude-…", Bedrock's "anthropic.claude-…" (the page offered
+ *  Bedrock's for the Claude API too, and every call then answered 404, 2026-11-28). */
+function claudeModels(page: Page, provider: string): string[] {
+  return provider === "anthropic" ? page.claude_api_models : page.claude_models;
 }
 
 /** One click for every agent at once (plan 2026-11-24 §3): Free, In-house only, Claude demo, Claude all Opus, each with
@@ -282,7 +288,7 @@ function SwitchEveryAgent({ page, onSaved }: { page: Page; onSaved: (p: Page) =>
           <label>Fallback model
             <select value={fallback} onChange={(e) => setFallback(e.target.value)} data-testid="switch-fallback">
               <option value="">none</option>
-              {page.claude_models.filter((m) => m !== model.trim()).map((m) => <option key={m} value={m}>{m}</option>)}
+              {claudeModels(page, provider).filter((m) => m !== model.trim()).map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
           </label>
         )}
@@ -381,7 +387,8 @@ export function AgentModels({ initial }: { initial: Page }) {
   const env = page.environment;
   return (
     <>
-      <datalist id="claude-models">{page.claude_models.map((m) => <option key={m} value={m} />)}</datalist>
+      <datalist id="claude-models-bedrock">{page.claude_models.map((m) => <option key={m} value={m} />)}</datalist>
+      <datalist id="claude-models-anthropic">{page.claude_api_models.map((m) => <option key={m} value={m} />)}</datalist>
       <Presets page={page} onSaved={setPage} />
       <SwitchEveryAgent page={page} onSaved={setPage} />
       <FailoverChain key={page.chain.set_at ?? "none"} page={page} onSaved={setPage} />

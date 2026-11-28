@@ -676,7 +676,7 @@
       },
       "AgentsPage": {
         "additionalProperties": false,
-        "description": "`efforts` and `claude_models`: the choices for an agent on Claude (Bedrock's model ids); `groq_efforts`: on\nGroqCloud; `choices`: the one-click choices each agent's row offers; `chain`: what every agent goes on with when its\nmodel fails; `presets`: one click for every agent at once.",
+        "description": "`efforts`, `claude_models` (Bedrock's model ids) and `claude_api_models` (the Claude API's): the choices for an agent\non Claude, each provider's own ids (a Bedrock id saved for the Claude API answered 404, 2026-11-28); `groq_efforts`: on\nGroqCloud; `choices`: the one-click choices each agent's row offers; `chain`: what every agent goes on with when its\nmodel fails; `presets`: one click for every agent at once.",
         "properties": {
           "agents": {
             "items": {
@@ -693,6 +693,13 @@
               "$ref": "#/components/schemas/ModelChoice"
             },
             "title": "Choices",
+            "type": "array"
+          },
+          "claude_api_models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Claude Api Models",
             "type": "array"
           },
           "claude_models": {
@@ -751,6 +758,7 @@
           "efforts",
           "groq_efforts",
           "claude_models",
+          "claude_api_models",
           "presets"
         ],
         "title": "AgentsPage",

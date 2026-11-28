@@ -95,3 +95,20 @@ def test_a_key_is_checked_for_free_by_the_list_of_models_it_may_use():
     refused = ClaudeAPI([(401, {"type": "error", "error": {"type": "authentication_error", "message": "bad key"}})])
     ok, said = check_api_key(TEST_CREDENTIAL, client=refused.client())
     assert not ok and "refused the key" in said
+
+
+def test_a_claude_model_id_is_sent_in_the_form_its_provider_serves():
+    """The owner's server, 2026-11-28: a Bedrock id ("anthropic.claude-sonnet-5-5") saved for the Claude API answered 404
+    on every call. Each Claude connection sends its model and fallback in its own provider's form."""
+    from modeler_agents.claude import model_for
+
+    assert model_for("anthropic", "anthropic.claude-sonnet-5-5") == "claude-sonnet-5-5"
+    assert model_for("anthropic", "us.anthropic.claude-opus-5-5") == "claude-opus-5-5"     # an inference profile
+    assert model_for("anthropic", "claude-haiku-5-5") == "claude-haiku-5-5"
+    assert model_for("bedrock", "claude-opus-5-5") == "anthropic.claude-opus-5-5"
+    assert model_for("bedrock", "us.anthropic.claude-opus-5-5") == "us.anthropic.claude-opus-5-5"
+    assert model_for("groq", "openai/gpt-oss-120b") == "openai/gpt-oss-120b"
+    chat = chat_model_from_env({"MODELER_LLM_PROVIDER": "anthropic", "ANTHROPIC_API_KEY": TEST_CREDENTIAL,
+                                "MODELER_LLM_MODEL": "anthropic.claude-sonnet-5-5",
+                                "MODELER_LLM_FALLBACK": "anthropic.claude-haiku-5-5"})
+    assert (chat.model, chat.fallback) == ("claude-sonnet-5-5", "claude-haiku-5-5")

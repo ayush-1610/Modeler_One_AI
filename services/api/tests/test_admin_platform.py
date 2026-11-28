@@ -435,3 +435,23 @@ def test_a_preset_puts_every_agent_on_it_with_its_estimated_cost_and_needs_its_k
     assert all(h["reason"].startswith("preset In-house only") for h in data["history"][:len(data["agents"])])
     assert client.post("/api/v1/admin/agents:preset", json={"preset": "nope", "reason": "x"},
                        headers=_as("owner")).status_code == 404
+
+
+def test_a_bedrock_id_saved_for_the_claude_api_is_stored_and_sent_as_the_claude_apis_own(client, tmp_path):
+    """The owner's server, 2026-11-28: the console offered Bedrock's ids for the Claude API too, "anthropic.claude-sonnet-
+    5-5" was saved for it, and every call (A1, A2, the Data room) answered 404 "model not found". Each Claude provider now
+    has its own ids on the page, a setting is stored in its provider's form, and one stored before is sent in it."""
+    page = client.get("/api/v1/admin/agents", headers=_as("owner")).json()["data"]
+    assert page["claude_api_models"] == ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+    assert all(m.startswith("anthropic.") for m in page["claude_models"])
+    # stored in the Claude API's form whatever form it was given in (the API needs no key to store a setting)
+    stored = ps.AgentSettings(str(tmp_path)).set("A6", "anthropic", "anthropic.claude-sonnet-5-5", by="u", reason="r",
+                                                 fallback="anthropic.claude-haiku-5-5")
+    assert (stored["model"], stored["fallback"]) == ("claude-sonnet-5-5", "claude-haiku-5-5")
+    # a bare id saved for Bedrock takes Bedrock's prefix
+    assert ps.AgentSettings(str(tmp_path)).set("A7", "bedrock", "claude-opus-5-5", by="u", reason="r")["model"] == \
+        "anthropic.claude-opus-5-5"
+    # the two forms of one model are one model: refused as its own fallback
+    with pytest.raises(ps.SettingsError, match="must differ"):
+        ps.AgentSettings(str(tmp_path)).set("A6", "anthropic", "claude-sonnet-5-5", by="u", reason="r",
+                                            fallback="anthropic.claude-sonnet-5-5")

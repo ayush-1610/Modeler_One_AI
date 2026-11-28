@@ -261,7 +261,8 @@ class AgentPreset(View):
 
 
 class AgentsPage(View):
-    """`efforts` and `claude_models`: the choices for an agent on Claude (Bedrock's model ids); `groq_efforts`: on
+    """`efforts`, `claude_models` (Bedrock's model ids) and `claude_api_models` (the Claude API's): the choices for an agent
+    on Claude, each provider's own ids (a Bedrock id saved for the Claude API answered 404, 2026-11-28); `groq_efforts`: on
     GroqCloud; `choices`: the one-click choices each agent's row offers; `chain`: what every agent goes on with when its
     model fails; `presets`: one click for every agent at once."""
 
@@ -274,6 +275,7 @@ class AgentsPage(View):
     efforts: list[str]
     groq_efforts: list[str]
     claude_models: list[str]
+    claude_api_models: list[str]
     presets: list[AgentPreset]
 
 

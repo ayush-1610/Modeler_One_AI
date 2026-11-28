@@ -528,19 +528,21 @@ def _claude_options(env: Mapping[str, str], provider: str) -> tuple[str, str | N
 
 def _anthropic(env: Mapping[str, str]) -> ChatModel:
     """Claude on Anthropic's own API with a Console key (decision D1, 2026-11-24)."""
-    from modeler_agents.claude import ClaudeAPIChat
+    from modeler_agents.claude import ClaudeAPIChat, model_for
 
     key = (env.get("ANTHROPIC_API_KEY") or "").strip()
     if not key:
         raise LLMConfigError("MODELER_LLM_PROVIDER=anthropic needs ANTHROPIC_API_KEY: add the Console key in the admin "
                              "console (Keys)")
     model, effort, timeout = _claude_options(env, "anthropic")
-    return ClaudeAPIChat(model=model, api_key=key, effort=effort, fallback=(env.get("MODELER_LLM_FALLBACK") or "").strip()
-                         or None, timeout_s=timeout)
+    fallback = (env.get("MODELER_LLM_FALLBACK") or "").strip()
+    # each id in the Claude API's own form, whatever form the setting holds (a Bedrock id answered 404, 2026-11-28)
+    return ClaudeAPIChat(model=model_for("anthropic", model), api_key=key, effort=effort,
+                         fallback=model_for("anthropic", fallback) or None, timeout_s=timeout)
 
 
 def _bedrock(env: Mapping[str, str]) -> ChatModel:
-    from modeler_agents.claude import EFFORTS, ClaudeBedrockChat
+    from modeler_agents.claude import EFFORTS, ClaudeBedrockChat, model_for
 
     def get(name: str) -> str:
         return (env.get(name) or "").strip()
@@ -557,9 +559,10 @@ def _bedrock(env: Mapping[str, str]) -> ChatModel:
         timeout = float(get("MODELER_LLM_TIMEOUT_S") or DEFAULT_TIMEOUT_S)
     except ValueError as exc:
         raise LLMConfigError("MODELER_LLM_TIMEOUT_S must be a number of seconds") from exc
-    return ClaudeBedrockChat(model=model, region=region, api_key=get("BEDROCK_API_KEY") or None,
+    return ClaudeBedrockChat(model=model_for("bedrock", model), region=region, api_key=get("BEDROCK_API_KEY") or None,
                              aws_access_key=get("AWS_ACCESS_KEY_ID") or None, aws_secret_key=get("AWS_SECRET_ACCESS_KEY") or None,
-                             effort=effort, fallback=get("MODELER_LLM_FALLBACK") or None, timeout_s=timeout)
+                             effort=effort, fallback=model_for("bedrock", get("MODELER_LLM_FALLBACK")) or None,
+                             timeout_s=timeout)
 
 
 #: how long a model rests after it failed in a way that will repeat (seconds): no answer in time or no connection, a

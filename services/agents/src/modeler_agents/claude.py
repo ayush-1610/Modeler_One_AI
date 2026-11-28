@@ -44,6 +44,21 @@ EFFORTS = ("low", "medium", "high", "xhigh", "max")
 MODELS = ("anthropic.claude-opus-5-5", "anthropic.claude-sonnet-5-5", "anthropic.claude-haiku-5-5")
 # Claude on Anthropic's own API: the first-party ids, as they are
 API_MODELS = ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5")
+
+
+def model_for(provider: str, model: str) -> str:
+    """A Claude model id in the form its provider serves: the Claude API's bare `claude-…`, Bedrock's `anthropic.claude-…`.
+    Found on the owner's server (2026-11-28): the admin console offered Bedrock's ids for the Claude API too, so
+    "anthropic.claude-sonnet-5-5" was saved for it and every call (A1, A2, the Data room) answered 404 "model not found".
+    A Bedrock inference profile ("us.anthropic.claude-…") keeps its region on Bedrock and loses it on the Claude API; any
+    other id is returned as it is."""
+    m = model.strip()
+    if provider == "anthropic" and "anthropic.claude-" in m:
+        return m[m.index("claude-"):]
+    if provider == "bedrock" and m.startswith("claude-"):
+        return f"anthropic.{m}"
+    return m
+
 SERVER_FALLBACK_BETA = "server-side-fallback-2026-07-01"   # the Claude API's server-side refusal fallback
 _INTERNAL = ("thinking", "redacted_thinking", "tool_use")
 

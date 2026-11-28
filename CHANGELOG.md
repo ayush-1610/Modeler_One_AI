@@ -13,6 +13,29 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Fixed — every agent call failed: a Bedrock model id was saved for the Claude API (2026-11-28)
+- **What:** the owner's server showed A1 (reads the proposal) and A2 (literature) "llm_unavailable" in 1 s with 0 turns,
+  and the Data room run paused at the question: "The Claude API does not serve 'anthropic.claude-sonnet-5-5': Error code:
+  404 not_found_error". The admin console offered one list of Claude ids, Bedrock's (`anthropic.claude-…`), for the
+  Claude API provider too, as the model suggestions, the fallback choices and the "Switch every agent" default; the
+  Claude API serves only the bare ids (`claude-…`), so every call was refused.
+  - **Sent in the provider's form:** `modeler_agents.claude.model_for` puts a model and its fallback in the form their
+    provider serves when each Claude connection is built (`llm._anthropic`, `llm._bedrock`): the Claude API's bare id,
+    Bedrock's `anthropic.` id. A setting saved before keeps working with nothing to re-enter.
+  - **Stored in the provider's form:** `platform_settings.AgentSettings.set` stores a Claude model and fallback the same
+    way (`claude_model_for`), so the two forms of one model also count as one in "the fallback must differ".
+  - **Offered in the provider's form:** the admin agents page has `claude_api_models` beside `claude_models` (Bedrock's);
+    each Claude provider's row suggests and offers as fallbacks its own ids (`AgentModels.tsx`). `docs/api/openapi.json`
+    and `lib/api-types.ts` regenerated.
+- **Why:** the owner, 2026-11-28, with screenshots of Agent activity and the paused Data room run.
+- **Verified:** `test_claude_api.py` (new: each form to its provider, a Bedrock inference profile, a non-Claude id
+  untouched, the Claude API connection built from a Bedrock-form setting) and `test_admin_platform.py` (new: both lists
+  on the page, a Bedrock id stored for the Claude API in its own form and the reverse, one model in two forms refused as
+  its own fallback); both fail on the code before this fix. The Claude, Bedrock and admin tests: 31 passed.
+- **Impact:** after the deploy the agents answer with the setting the server already holds. The paused Data room run
+  resumes by itself at its next time, or at once with "Resume now"; Start's proposal reading is run again with "Read
+  the proposal again" on Start, and the literature search with "Search the literature" on Compounds.
+
 ### Changed — the Data room proposes the remaining open choices: treatment codes, batches and meals (2026-11-28)
 - **What:** the owner's rule 1 for the open choices step 3 left (plan `2026-11-27-one-way-in` §5;
   `dataroom/assemble.py`). Each becomes a decision with a proposal and its reason, confirmed with one click; the send

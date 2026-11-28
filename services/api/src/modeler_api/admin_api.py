@@ -384,6 +384,7 @@ def _agents_page(settings: Settings) -> dict[str, Any]:
         "choices": [c | {"has_active_key": c["provider"] in active} for c in ps.MODEL_CHOICES],
         "environment": agent_jobs.agents_status(admin=True),
         "efforts": list(ps.EFFORTS), "groq_efforts": list(ps.GROQ_EFFORTS), "claude_models": list(agent_jobs.CLAUDE_MODELS),
+        "claude_api_models": list(agent_jobs.CLAUDE_API_MODELS),
         "presets": _presets(doc["current"], active),
         "history": [{k: h[k] for k in ("agent", "provider", "model", "by", "at", "reason")}
                     for h in reversed(doc["history"][-50:])],
