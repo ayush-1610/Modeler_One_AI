@@ -27,12 +27,26 @@ export function PricingSwitch({ priced = "claude-opus-5-5", base, query = {} }: 
   );
 }
 
-/** Runs, failed runs, tokens and the estimated cost, side by side. */
+/** The share of input read from the prompt cache (none sent: none read). */
+const cacheShare = (usage: Usage) => percent(usage.input_tokens ? usage.cache_read_tokens / usage.input_tokens : null);
+
+/** Time the models took, in hours, minutes or seconds. */
+export const modelTime = (seconds: number) => {
+  if (!seconds) return "—";
+  const s = Math.round(seconds);
+  if (s < 60) return `${s} s`;
+  const m = Math.round(s / 60);
+  return m < 60 ? `${m} min` : `${(m / 60).toFixed(1)} h`;
+};
+
+/** Runs, failed runs, tokens, what was spent, the cache, the models' time and the estimated cost, side by side (the
+ *  Data room's agents included: plan 2026-11-28, phase 0). */
 export function UsageKpis({ usage }: { usage: Usage }) {
   const items: [string, ReactNode][] = [
     ["agent runs", usage.runs], ["did not finish", usage.failed_runs], ["input tokens", tokens(usage.input_tokens)],
-    ["output tokens", tokens(usage.output_tokens)], ["estimated cost, cached", usd(usage.usd)],
-    ["last run", when(usage.last_run_at)],
+    ["output tokens", tokens(usage.output_tokens)], ["read from cache", cacheShare(usage)],
+    ["model time", modelTime(usage.model_seconds)], ["spent on paid models", usd(usage.spent_usd)],
+    ["estimated cost, cached", usd(usage.usd)], ["last run", when(usage.last_run_at)],
   ];
   return (
     <div className="kpi" data-testid="usage-kpis">
@@ -48,6 +62,9 @@ export function UsageCells({ usage }: { usage: Usage }) {
       <td className="num">{usage.failed_runs || "—"}</td>
       <td className="num">{tokens(usage.input_tokens)}</td>
       <td className="num">{tokens(usage.output_tokens)}</td>
+      <td className="num">{cacheShare(usage)}</td>
+      <td className="num">{modelTime(usage.model_seconds)}</td>
+      <td className="num">{usd(usage.spent_usd)}</td>
       <td className="num">{usd(usage.usd)}</td>
     </>
   );
@@ -56,7 +73,8 @@ export function UsageCells({ usage }: { usage: Usage }) {
 export const USAGE_HEADS = (
   <>
     <th className="num">Runs</th><th className="num">Did not finish</th><th className="num">Input</th>
-    <th className="num">Output</th><th className="num">Est. cost</th>
+    <th className="num">Output</th><th className="num">From cache</th><th className="num">Model time</th>
+    <th className="num">Spent</th><th className="num">Est. cost</th>
   </>
 );
 

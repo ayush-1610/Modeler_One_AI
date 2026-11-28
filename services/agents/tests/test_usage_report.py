@@ -87,3 +87,81 @@ def test_a_run_on_claude_is_priced_from_the_cache_it_reported_not_estimated(tmp_
     # $4 uncached, $5 written, $0.20 read, $20 output per million tokens
     assert cost(run, "claude-opus-5-5", cached=True) == pytest.approx(((40 + 30) * 4 + 960 * 5 + 900 * 0.2 + 28 * 20) / 1e6)
     assert cost(run, "claude-opus-5-5", cached=False) == pytest.approx(((940 + 990) * 4 + 28 * 20) / 1e6)
+
+
+# --- phase 0 (plan 2026-11-28): one log for every agent, with time, cache and what was spent -------------------------
+
+
+def _room(root, *, runs: list[dict], turns: list[dict]) -> None:
+    """A Data room's records as `DataRoomStore` writes them: `runs.jsonl`, `run.json` and `agent_steps.jsonl`."""
+    import json
+
+    room = root / "t1" / "projects" / "p9" / "dataroom"
+    room.mkdir(parents=True)
+    (room / "runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in runs[:-1]), encoding="utf-8")
+    (room / "run.json").write_text(json.dumps(runs[-1]), encoding="utf-8")
+    (room / "agent_steps.jsonl").write_text("".join(json.dumps(t) + "\n" for t in turns), encoding="utf-8")
+
+
+def _turn(at: str, stage: str, model: str, usage: dict, ms: int) -> dict:
+    return {"at": at, "stage": stage, "file": "a.pdf", "model": model, "type": "model_turn", "turn": 1,
+            "content": "", "tool_calls": [], "usage": usage, "ms": ms}
+
+
+def test_the_data_rooms_turns_are_in_the_one_log_with_time_cache_and_what_was_spent(tmp_path):
+    claude = {"input_tokens": 1000, "cache_creation_input_tokens": 2000, "cache_read_input_tokens": 7000,
+              "output_tokens": 500}
+    free = {"input_tokens": 4000, "output_tokens": 300}
+    _room(tmp_path, runs=[
+        {"run_id": "dr_1", "started_at": "2026-11-27T10:00:00+00:00", "finished_at": "2026-11-27T10:20:00+00:00",
+         "state": "done", "actor": "ana"},
+        {"run_id": "dr_2", "started_at": "2026-11-28T09:00:00+00:00", "finished_at": None, "state": "running",
+         "actor": "ben"}],
+        turns=[_turn("2026-11-27T10:02:00+00:00", "question", "claude-opus-5-5", claude, 40_000),
+               _turn("2026-11-27T10:05:00+00:00", "extract", "nvidia/nemotron-ultra", free, 25_000),
+               _turn("2026-11-27T10:06:00+00:00", "extract", "nvidia/nemotron-ultra", free, 35_000),
+               {"at": "2026-11-27T10:06:01+00:00", "stage": "extract", "type": "tool_result", "result": "x"},
+               _turn("2026-11-28T09:01:00+00:00", "triage", "claude-opus-5-5", claude, 9_000)])
+    runs = {r.run_id: r for r in read_runs(tmp_path)}
+    assert set(runs) == {"dr_1/question", "dr_1/extract", "dr_2/triage"}
+    a6, a8, a7 = runs["dr_1/question"], runs["dr_1/extract"], runs["dr_2/triage"]
+    assert (a6.agent, a8.agent, a7.agent) == ("A6", "A8", "A7")
+    assert (a6.tenant, a6.project, a6.started_by, a6.status, a7.status) == ("t1", "p9", "ana", "COMPLETED", "RUNNING")
+    # Opus 5.5: $4 input, $5 cache write, $0.20 cache read, $20 output per million; the free model costs nothing
+    assert a6.spent_usd == pytest.approx((1000 * 4 + 2000 * 5 + 7000 * 0.2 + 500 * 20) / 1e6)
+    assert (a8.spent_usd, a8.model_seconds, len(a8.turns)) == (0.0, 60.0, 2)
+    assert (a6.input_tokens, a6.cache_read) == (10_000, 7000)
+
+
+def test_the_baseline_gives_each_delivery_its_wall_clock_and_each_stage_its_calls_time_cache_and_cost(tmp_path, capsys):
+    from modeler_agents.usage_report import deliveries
+
+    claude = {"input_tokens": 1000, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 9000, "output_tokens": 100}
+    _room(tmp_path, runs=[{"run_id": "dr_1", "started_at": "2026-11-27T10:00:00+00:00",
+                           "finished_at": "2026-11-27T10:12:30+00:00", "state": "done", "actor": "ana"}],
+          turns=[_turn("2026-11-27T10:01:00+00:00", "extract", "claude-opus-5-5", claude, 30_000),
+                 _turn("2026-11-27T10:02:00+00:00", "question", "claude-opus-5-5", claude, 90_000)])
+    (row,) = deliveries(tmp_path)
+    assert (row["run_id"], row["state"], row["wall_seconds"]) == ("dr_1", "done", 750)
+    assert [s["stage"] for s in row["stages"]] == ["question", "extract"]          # in the run's own order
+    total = row["total"]
+    assert (total["calls"], total["model_seconds"], total["input_tokens"], total["cache_read_share"]) == (2, 120.0, 20_000, 0.9)
+    assert total["spent_usd"] == pytest.approx(2 * (1000 * 4 + 9000 * 0.2 + 100 * 20) / 1e6, abs=1e-4)
+    assert main(["--root", str(tmp_path), "--deliveries"]) == 0
+    printed = capsys.readouterr().out
+    assert "wall clock 12m30s" in printed and "question" in printed and "90%" in printed
+
+
+def test_the_loop_records_how_long_each_model_call_took():
+    from modeler_agents.llm import ChatResult, run_tool_loop
+
+    class Model:
+        provider, model = "litellm", "qwen-coder"
+
+        def complete(self, messages, tools):
+            return ChatResult(content="done", tool_calls=(), finish_reason="stop", model="qwen-coder",
+                              usage={"input_tokens": 5, "output_tokens": 1})
+    steps: list[dict] = []
+    run_tool_loop(Model(), system="s", user="u", tools=[], log_step=steps.append)
+    (turn,) = [s for s in steps if s["type"] == "model_turn"]
+    assert isinstance(turn["ms"], int) and turn["ms"] >= 0

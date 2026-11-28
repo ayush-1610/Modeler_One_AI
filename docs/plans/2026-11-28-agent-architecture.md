@@ -1,7 +1,8 @@
 # Agent architecture: one project memory, agents that never redo work
 
-**Status:** PROPOSAL for the owner's review (2026-11-28). Nothing below is built. Each phase (§9) is one or more PRs
-into `main` that stop for the owner's review, as the other plans do. Decisions needed are in §10.
+**Status:** APPROVED by the owner on 2026-11-28 ("Approved with high confidence … Proceed with Phase 0"), with the
+review's mitigations recorded in §12. Each phase (§9) is one or more PRs into `main` that stop for the owner's review.
+Decisions: §10. Phase 0 is in progress (§9).
 
 **What it answers:** the owner's message of 2026-11-28: a shared knowledge base and database per project, agents that
 talk to each other and never repeat work, a future report agent that reuses everything, and the agents, UI and backend
@@ -316,6 +317,20 @@ Sizes are sessions of work, estimated.
 | **5. Runtime** | Durable queue and worker process; per-provider concurrency; parallel files with pre-warm; the model gateway | 5–8 | a run survives an API restart; a 10-file delivery's wall clock measured against phase 0 |
 | **6. Report agent** | Built on the memory (§6) | 3–5 | a report whose every number is a reference to a confirmed record |
 
+**Phase 0, built 2026-11-28** (what remains is the owner's run on the server):
+- one log for every agent: the usage report and the admin pages read the Data room's turns (A6 to A10, in
+  `dataroom/agent_steps.jsonl`) beside `agent_runs/`, one run per Data room run and stage;
+- each model call records how long it took (`ms` on the loop's `model_turn` step, retries included);
+- what was actually spent: a paid model's list price per call, 0 for a free or in-house one (`usage_report.spent_usd`);
+  the other agents' runs now record it (`cost_usd` was always 0.0);
+- the admin Overview, Usage and company pages show, per agent, project, person, company and day: the share of input
+  read from the prompt cache, the models' time and what was spent, beside the estimate;
+- the baseline report: `uv run python -m modeler_agents.usage_report --root ~/modeler-data/read-root --deliveries`
+  (each Data room run: wall clock, and per stage the calls, model time, tokens, cache share, spent, and the cost as if on
+  Claude Opus 5.5). **To record the baseline:** run the corpus benchmark on the in-house model and the planned Claude
+  calibration (`deploy/server/calibrate_dataroom.sh`), then this report; its output is the baseline phases 1 to 5 are
+  measured against. Calls made before this change have no time recorded (shown as "—").
+
 Order: 0 first (nothing is improved that is not measured); 1 and 2 next (they carry the rest); 3 to 6 in any order the
 owner prefers. One-way-in steps 1 to 5 come first where they overlap (the Data room page and the upload).
 
@@ -333,6 +348,11 @@ owner prefers. One-way-in steps 1 to 5 come first where they overlap (the Data r
 | D6 | Client memory across deliveries (conventions and layouts, as hints) | yes, in phase 2, per company only |
 | D7 | The report agent's scope (MAR prose, the client summary, both) | decide at phase 6 |
 
+**Decided by the owner, 2026-11-28:** D1 SQLite now, behind a repository interface; D2 phase 0 first; D3 a separate
+worker process; D4 the shared public-source cache, with rate limits; D5 parallel files on paid models; D6 client
+conventions as hints, strictly per company; **D7 the client summary first**, the analysis report once the memory has
+proved itself.
+
 ---
 
 ## 11. How success is measured
@@ -344,3 +364,19 @@ Phase 0 records these per delivery and per agent; each later phase reports them 
 - runs that survive an API restart (target: all);
 - time from a change to the page showing it (target: under 1 s);
 - the corpus benchmark's accuracy (never lower than the baseline).
+
+---
+
+## 12. The owner's review (2026-11-28) and how each point is handled
+
+| # | Risk the review raised | How it is handled | Phase |
+|---|---|---|---|
+| R1 | SQLite and parallel writers (`SQLITE_BUSY`) | WAL mode, and **one writer**: agents never write the memory; they write today's stores, and the projector (one per project, in the worker process) indexes them. Reads are concurrent. | 2, 5 |
+| R2 | The single reader as a single point of failure (a bad scan) | Each file's reading gets a quality status (good, partial, unreadable) per part: OCR confidence, empty pages, tables that did not parse. A part below the bar becomes a **"needs a person"** record and is never sent to an agent as text; a value from it cannot be confirmed. Each format keeps a second way to read it (e.g. the PDF's own text layer beside OCR), and the better one is kept with both recorded. | 1 |
+| R3 | Replaying an event must not duplicate work or cost | Every event has an id. The conductor records (event id, agent, the step's memo key) before starting a job; a replayed event finds the record or the memo and does nothing. Records are keyed by their content and source, so writing the same record twice changes nothing. The public-source cache absorbs repeated calls. | 3, 4 |
+| R4 | The context assembler's token budget (500 values) | Paging and grouping **by code**, not summaries by a model: the assembler sends the records the task needs first (by study, product, section), then a count ("and 480 more"), and the agent gets a query tool to ask for more. Numbers are never summarised by a model, because a summary of values is where a wrong number would slip in. | 4 |
+| R5 | Cache keys must change with the prompt or the model | Already so for the answer cache (prompt version, model, effort, reader version, every input's hash); every new memo key in phase 3 uses the same key builder. | 3 |
+| R6 | A conductor waiting for a person must not hang | A step that needs a person parks in **"waiting on you"** (one-way-in step 4 shows that list) with the date it started waiting; nothing is confirmed by a timeout. The run is idle, not stuck, and the page says what it waits for. | 4 |
+| R7 | Resuming after a model switch | The run resumes **at the step** (one file in one stage), with the turns that step had left. It does not continue the other model's conversation mid-step: a conversation is tied to its model (Claude's thinking blocks and prompt cache are per model, research §0.6), and an answer must name the one model that wrote it. Steps before it are never redone. | 5 |
+| R8 | Public APIs and rate limits | The public-source cache keeps each source's published rate limit and backs off; repeated questions are answered from the cache. | 3 |
+| R9 | Leaking one company's conventions to another | Hints live under the company's own folder and are loaded only through it; an architecture test checks that a second company never sees the first's hints, and the assembler's inputs name the company they came from. | 2 |

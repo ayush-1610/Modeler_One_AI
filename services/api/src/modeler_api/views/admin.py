@@ -17,12 +17,17 @@ class MeView(View):
 
 class Usage(View):
     """Agent runs and their tokens; `usd`: what they would cost on the Claude model the page is priced at, with their
-    conversations cached (an estimate: the tokens are the model's that ran them)."""
+    conversations cached (an estimate: the tokens are the model's that ran them). Phase 0 (plan 2026-11-28): the Data
+    room's agents counted too; `spent_usd`, what the paid models actually cost at list price (free models cost 0);
+    `cache_read_tokens`, the input read from the prompt cache; `model_seconds`, the time the models took."""
 
     runs: int
     failed_runs: int
     input_tokens: int
     output_tokens: int
+    cache_read_tokens: int
+    model_seconds: float
+    spent_usd: float
     usd: float
     last_run_at: str | None
 
