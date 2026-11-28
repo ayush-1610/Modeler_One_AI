@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from lib.writers import STAMP, stable_zip
+
 KEY_COLUMNS = ("file", "where", "table", "study", "arm", "analyte", "matrix", "subject", "product", "batch", "vessel",
                "period", "occasion", "sequence", "conditions", "field", "time", "time_unit", "value", "unit", "statistic",
                "spread", "spread_kind", "n", "note")
@@ -49,7 +51,7 @@ class Project:
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as z:
             for path, data in sorted(self.files.items()):
-                info = zipfile.ZipInfo(f"{self.delivery_name}/{path}", date_time=(2026, 11, 2, 9, 30, 0))
+                info = zipfile.ZipInfo(f"{self.delivery_name}/{path}", date_time=STAMP)
                 info.compress_type = zipfile.ZIP_DEFLATED
                 z.writestr(info, data)
         return buffer.getvalue()
@@ -69,7 +71,7 @@ class Project:
         exp.mkdir(parents=True, exist_ok=True)
         header = {"schema": SCHEMA, "delivery": self.delivery_name, "analyst": "validation generator (by construction)",
                   "date": "2026-11-28", "status": "verified"}
-        (exp / "value_key.xlsx").write_bytes(write_key(header, self.key_rows, self.studies, self.not_data))
+        (exp / "value_key.xlsx").write_bytes(stable_zip(write_key(header, self.key_rows, self.studies, self.not_data)))
         (exp / "expected.json").write_text(json.dumps(self.expected, indent=2, ensure_ascii=False) + "\n")
         (exp / "EXPECTED_RESULTS.md").write_text(self.expected_md)
         (out / "README.md").write_text(self.readme_md)

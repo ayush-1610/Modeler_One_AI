@@ -1,0 +1,649 @@
+{
+  "schema": "validation-expected/1",
+  "project": "05-digoxin-renal",
+  "drug": "digoxin",
+  "applications": [
+    "APP-01 model build and verification",
+    "APP-08 renal impairment"
+  ],
+  "support_today": {
+    "APP-01": "campaign",
+    "APP-08": "not_supported"
+  },
+  "dataroom": {
+    "files": {
+      "count": 13,
+      "read": 13,
+      "unsupported": [],
+      "needs_ocr": [
+        "Figures/Figure 1 mean serum digoxin normal vs severe renal impairment.png"
+      ],
+      "note": "the PNG is read as a one-page scan (modeler_intake.room: images go through image_to_pdf and OCR); its text is the chart's title, axes and legend, never a table"
+    },
+    "question": {
+      "products": [
+        [
+          "Digoxin Tablets USP 0.25 mg (Northriver)",
+          "other"
+        ]
+      ],
+      "regulator": "Health Canada",
+      "approach": "PBPK (PK-Sim)",
+      "application_choice": "organ_impairment.renal_impairment",
+      "note": "one product, no comparison; the IV injection is the bioavailability comparator, not a product of the question. The card's words must read 'renal impairment' only: no 'interaction', 'P-gp', 'fed' or 'formulation' (checklist.PHRASES would add DDI, transporter DDI, food effect or PBBM)"
+    },
+    "studies": [
+      {
+        "id": "NRV-DGX-101",
+        "design": "two-period crossover",
+        "route": "iv_infusion (A) and oral (B)",
+        "food": "fasted",
+        "arms": [
+          [
+            "A",
+            "digoxin 0.5 mg IV infusion over 5 min (Digoxin Injection USP 0.25 mg/mL)"
+          ],
+          [
+            "B",
+            "digoxin 0.5 mg oral, 2 x 0.25 mg tablets (Digoxin Tablets USP 0.25 mg (Northriver))"
+          ]
+        ],
+        "arm_spellings": {
+          "A": [
+            "A",
+            "IV"
+          ],
+          "B": [
+            "B",
+            "PO"
+          ]
+        },
+        "sets": {
+          "dosed": 12,
+          "completed": 12,
+          "client_statistical": 12
+        },
+        "excluded": {},
+        "deviations": {
+          "004": "Treatment A infused over 12 min, not 5; kept in the analysis"
+        },
+        "lloq_ng_ml": 0.05,
+        "blq_token": "BQL",
+        "analyte": "digoxin",
+        "matrix": "serum",
+        "nca_reproduction": {
+          "settings": {
+            "integration": "linear-up/log-down",
+            "time_basis": "nominal"
+          },
+          "not_reproduced": []
+        },
+        "exclusion_flags": {
+          "auc_extrapolated_over_20_pct": [],
+          "terminal_span_under_1_5_t_half": [
+            "002 A",
+            "002 B",
+            "004 B",
+            "010 B"
+          ],
+          "note": "by the CRO's lambda_z; the room computes its own, so a borderline subject may differ"
+        },
+        "be_by_code": null,
+        "be_csr": null,
+        "be_csr_reproduced_within_pp": null,
+        "bioavailability_by_code": {
+          "metric": "AUC0-inf B/A",
+          "gmr": 73.65,
+          "ci": [
+            68.27,
+            79.44
+          ],
+          "n": 12
+        },
+        "dose_card": {
+          "as_written": "A: 0.5 mg IV over 5 min; B: 2 x 0.25 mg tablets",
+          "basis": "digoxin (neutral)",
+          "pksim_input_dose_mg": {
+            "A": 0.5,
+            "B": 0.5
+          },
+          "infusion_time_min": 5.0
+        }
+      },
+      {
+        "id": "NRV-DGX-102",
+        "design": "parallel, four renal function groups",
+        "route": "oral",
+        "food": "fasted",
+        "arms": [
+          [
+            "Normal",
+            "Normal renal function (eGFR >= 90)"
+          ],
+          [
+            "Mild",
+            "Mild renal function (eGFR 60-89)"
+          ],
+          [
+            "Moderate",
+            "Moderate renal function (eGFR 30-59)"
+          ],
+          [
+            "Severe",
+            "Severe renal function (eGFR 15-29)"
+          ]
+        ],
+        "sets": {
+          "dosed": 24,
+          "completed": 24,
+          "client_statistical": 24
+        },
+        "excluded": {},
+        "missing_samples": {
+          "202": "192 h not collected (NS)",
+          "210": "72 h haemolysed (NR)"
+        },
+        "lloq_ng_ml": 0.05,
+        "blq_token": "BQL",
+        "analyte": "digoxin",
+        "matrix": "serum",
+        "nca_reproduction": {
+          "settings": {
+            "integration": "linear",
+            "time_basis": "actual"
+          },
+          "not_reproduced": [
+            {
+              "subject": "204",
+              "metric": "t1/2 and AUC0-inf",
+              "client": {
+                "t_half": 70.5,
+                "auc_inf": 31.66
+              },
+              "best_fit": {
+                "t_half": 62.0,
+                "auc_inf": 30.89
+              },
+              "why": "the CRO set lambda_z by hand on the last four points (its flag says so)"
+            }
+          ]
+        },
+        "exclusion_flags": {
+          "auc_extrapolated_over_20_pct": [
+            "203",
+            "204",
+            "208",
+            "210",
+            "212",
+            "213",
+            "217",
+            "218",
+            "221",
+            "224"
+          ],
+          "terminal_span_under_1_5_t_half": [
+            "203",
+            "204",
+            "205",
+            "206",
+            "209",
+            "210",
+            "213",
+            "220",
+            "221"
+          ],
+          "note": "by the CRO's lambda_z; the room computes its own, so a borderline subject may differ. A 0.25 mg dose with a 0.050 ng/mL LLOQ leaves a short terminal phase: the normal subjects' last quantifiable sample is at 48-144 h; the severe group's mean at 240 h is still 0.109 ng/mL"
+        },
+        "be_by_code": null,
+        "be_csr": null,
+        "be_csr_reproduced_within_pp": null,
+        "ratios_by_code": {
+          "auc_inf": {
+            "Mild": {
+              "gmr": 129.6,
+              "ci": [
+                96.0,
+                174.9
+              ]
+            },
+            "Moderate": {
+              "gmr": 174.4,
+              "ci": [
+                129.2,
+                235.4
+              ]
+            },
+            "Severe": {
+              "gmr": 312.1,
+              "ci": [
+                231.2,
+                421.3
+              ]
+            }
+          },
+          "cmax": {
+            "Mild": {
+              "gmr": 115.9,
+              "ci": [
+                92.5,
+                145.2
+              ]
+            },
+            "Moderate": {
+              "gmr": 109.2,
+              "ci": [
+                87.2,
+                136.8
+              ]
+            },
+            "Severe": {
+              "gmr": 140.3,
+              "ci": [
+                112.0,
+                175.7
+              ]
+            }
+          }
+        },
+        "cl_f_vs_crcl": {
+          "intercept_l_h": 1.31,
+          "slope_l_h_per_ml_min": 0.1058,
+          "r2": 0.88
+        },
+        "dose_card": {
+          "as_written": "one 0.25 mg tablet",
+          "basis": "digoxin (neutral)",
+          "pksim_input_dose_mg": 0.25
+        },
+        "visit_column": "'Visit' (Day 1 ... Day 11) is a study day, not a period: read as one it would split each subject's single profile into days (the room's multiple-dose rule)"
+      }
+    ],
+    "matrix": "serum",
+    "special_population": {
+      "groups": {
+        "Normal": {
+          "egfr_range": ">= 90",
+          "subjects": [
+            "203",
+            "208",
+            "210",
+            "217",
+            "218",
+            "222"
+          ],
+          "egfr_mean": 98,
+          "crcl_mean": 124,
+          "cmax_gm": 0.89,
+          "auc_inf_gm": 19.0,
+          "t_half_gm": 38.8,
+          "cl_f_gm": 13.12,
+          "true_vss_l_mean": 473,
+          "daily_dose_for_css_0_7_mg": 0.22
+        },
+        "Mild": {
+          "egfr_range": "60-89",
+          "subjects": [
+            "209",
+            "213",
+            "216",
+            "219",
+            "220",
+            "221"
+          ],
+          "egfr_mean": 74,
+          "crcl_mean": 85,
+          "cmax_gm": 1.03,
+          "auc_inf_gm": 24.7,
+          "t_half_gm": 47.7,
+          "cl_f_gm": 10.12,
+          "true_vss_l_mean": 464,
+          "daily_dose_for_css_0_7_mg": 0.17
+        },
+        "Moderate": {
+          "egfr_range": "30-59",
+          "subjects": [
+            "201",
+            "202",
+            "207",
+            "214",
+            "215",
+            "223"
+          ],
+          "egfr_mean": 46,
+          "crcl_mean": 57,
+          "cmax_gm": 0.97,
+          "auc_inf_gm": 33.2,
+          "t_half_gm": 69.2,
+          "cl_f_gm": 7.53,
+          "true_vss_l_mean": 507,
+          "daily_dose_for_css_0_7_mg": 0.126
+        },
+        "Severe": {
+          "egfr_range": "15-29",
+          "subjects": [
+            "204",
+            "205",
+            "206",
+            "211",
+            "212",
+            "224"
+          ],
+          "egfr_mean": 20,
+          "crcl_mean": 28,
+          "cmax_gm": 1.24,
+          "auc_inf_gm": 59.5,
+          "t_half_gm": 82.6,
+          "cl_f_gm": 4.2,
+          "true_vss_l_mean": 383,
+          "daily_dose_for_css_0_7_mg": 0.071
+        }
+      },
+      "classified_by": "eGFR, CKD-EPI 2021 (mL/min/1.73 m2)",
+      "crcl_class_differs": [
+        {
+          "subject": "202",
+          "egfr": 51,
+          "group": "Moderate",
+          "crcl": 60,
+          "crcl_class": "Mild"
+        },
+        {
+          "subject": "203",
+          "egfr": 93,
+          "group": "Normal",
+          "crcl": 87,
+          "crcl_class": "Mild"
+        },
+        {
+          "subject": "204",
+          "egfr": 21,
+          "group": "Severe",
+          "crcl": 35,
+          "crcl_class": "Moderate"
+        },
+        {
+          "subject": "205",
+          "egfr": 22,
+          "group": "Severe",
+          "crcl": 30,
+          "crcl_class": "Moderate"
+        },
+        {
+          "subject": "206",
+          "egfr": 21,
+          "group": "Severe",
+          "crcl": 33,
+          "crcl_class": "Moderate"
+        },
+        {
+          "subject": "215",
+          "egfr": 54,
+          "group": "Moderate",
+          "crcl": 71,
+          "crcl_class": "Mild"
+        },
+        {
+          "subject": "216",
+          "egfr": 86,
+          "group": "Mild",
+          "crcl": 94,
+          "crcl_class": "Normal"
+        }
+      ],
+      "room_today": "the Data room has no special-population dimension. Its demographics roles are subject, sex, age, weight, height, bmi, race, smoking and group (room_specs.ROLES): serum creatinine, CrCl and eGFR have no role and are not read; `egfr` and `special_population` exist in the intake vocabulary (modeler_intake.fields) but no Data room code uses them; the concentration samples keep no group (clinical.samples_from), so the four groups are one arm unless the group column is read as the treatment; the published study record carries no population_type or special_population (publish._dataset), so MS-01's split would class NRV-DGX-102 PO-IR-FASTED, a healthy study, unless a person marks it renal_impairment on Inputs"
+    },
+    "urine": {
+      "study": "NRV-DGX-101",
+      "intervals_h": [
+        [
+          0,
+          24
+        ],
+        [
+          24,
+          48
+        ],
+        [
+          48,
+          72
+        ],
+        [
+          72,
+          96
+        ],
+        [
+          96,
+          120
+        ],
+        [
+          120,
+          168
+        ]
+      ],
+      "unit": "µg",
+      "fe_0_168_by_data": {
+        "IV": 0.593,
+        "PO": 0.431
+      },
+      "fe_iv_truth_typical": 0.667,
+      "fe_iv_truth_mean": 0.633,
+      "clr_ml_min_by_data": 93.3,
+      "room_today": "no Data room table kind for excretion (room_specs.TableKind) and the scorer emits none (dataroom/scoring.py): the urine key rows score 'missing' for now; the file is read (state read) and kept as context"
+    },
+    "figure": {
+      "file": "Figures/Figure 1 mean serum digoxin normal vs severe renal impairment.png",
+      "is_data": false,
+      "expect": "read by OCR as a one-page image; described as a figure, no table; listed under Not data"
+    },
+    "dissolution": {
+      "profiles": 1,
+      "f2": {
+        "0.1 N HCl": {
+          "f2": null,
+          "note": "one product: f2 does not apply"
+        }
+      },
+      "medium_by_convention": {
+        "0.1 N HCl": 1.2
+      },
+      "apparatus": "USP 1 basket, 120 rpm, 500 mL",
+      "weibull_fit_of_means": {
+        "t50_min": 12.8,
+        "shape": 0.9
+      },
+      "usp_q65_at_60_min": "complies"
+    },
+    "solubility": [
+      {
+        "medium": "water",
+        "mg_ml": 0.0648,
+        "ph": null,
+        "note": "no pH stated: Inputs and the send wait for the reference pH"
+      }
+    ],
+    "substance": {
+      "mw": 780.94,
+      "pka": "neutral (no pKa)",
+      "logp": 1.26,
+      "fu": 0.71,
+      "bp_ratio": "about 1.0, literature, not measured",
+      "fe_stated": "60-70 % of an IV dose unchanged in urine"
+    },
+    "permeability": {
+      "drug": "Caco-2 1.8e-6 cm/s A to B, efflux ratio 14: the drug's own (digoxin is on the lab's reference-compound list, but the product names digoxin, so it stays the drug's); a raw cell-assay value, never PK-Sim's specific intestinal permeability",
+      "reference_compounds": [
+        "metoprolol",
+        "atenolol"
+      ]
+    },
+    "problems_expected": [
+      "PERSONAL_DATA (dates of birth in the NRV-DGX-102 demographics)",
+      "NCA value not reproduced (subject 204 t1/2 and AUC0-inf: manual lambda_z)",
+      "permeability: raw Caco-2 value (cell assay), not PK-Sim's permeability",
+      "the reference solubility states no pH"
+    ],
+    "requests_expected": [
+      "the reference pH of the solubility (or the statement that it does not depend on pH)",
+      "the blood-to-plasma ratio measured (only a literature value is given)",
+      "renal impairment drafts: mass balance and metabolite profile; filtration versus secretion and the renal transporters; uraemic effects on nonrenal clearance (draft items, UNVERIFIED: check their coverage, not a pass/fail)"
+    ],
+    "send_blocked_before_decisions": true,
+    "send_blocked_after_decisions": true,
+    "send_blocked_why": [
+      "NRV-DGX-101: its route states intravenous: only oral studies are sent from the Data room (publish._route); a gap: the IV arm that trains S1 cannot be sent from the room today",
+      "the reference solubility has no pH, until a person enters it",
+      "if no route fact is read for NRV-DGX-101, the room would send both arms as oral: a defect to catch"
+    ],
+    "population_decision": {
+      "NRV-DGX-101": "European_ICRP_2002 (the CSR's ethnicity names Caucasian first)",
+      "NRV-DGX-102": "European_ICRP_2002 (the same); no renal impairment database exists in PK-Sim's list (catalog populations: Human only)",
+      "sex": "both studies have men and women: a sex decision each, the majority suggested"
+    }
+  },
+  "start": {
+    "qoi.applications": [
+      "APP-01 model build and verification",
+      "APP-08 renal impairment"
+    ],
+    "note": "the room drafts APP-08 only (room_basis.ROOM_TO_BRIEF maps renal impairment to APP-08); the person adds APP-01 on Start. Start's own reading of the proposal may draft APP-11 first (it names the dissolution data); the room's draft replaces it",
+    "proj.agencies": [
+      "Health Canada"
+    ],
+    "scope.formulation_types": [
+      "ir_tablet"
+    ],
+    "scenarios": [
+      {
+        "route": "iv_infusion",
+        "dose": "0.5 mg",
+        "infusion_time_min": 5.0
+      },
+      {
+        "route": "oral",
+        "food_state": "fasted",
+        "dose": "0.5 mg"
+      },
+      {
+        "route": "oral",
+        "food_state": "fasted",
+        "dose": "0.25 mg"
+      }
+    ]
+  },
+  "inputs": {
+    "missing_after_send": [
+      "the pKa statement (neutral)",
+      "the reference solubility's pH",
+      "the elimination pathways",
+      "NRV-DGX-102's special population (renal_impairment) on its study card"
+    ],
+    "enter": [
+      {
+        "target": "phys.pka",
+        "value": "neutral",
+        "unit": "",
+        "why": "the summary states no ionisable group: filed as phys.pka.neutral (inputs._pka_kind)"
+      },
+      {
+        "target": "phys.solubility.ref_ph",
+        "value": 7.0,
+        "unit": "",
+        "why": "neutral, so solubility does not change with pH; 7.0 as the OSP Digoxin model's Reference pH (golden/fixtures/Digoxin-Model.json)"
+      },
+      {
+        "target": "elim.renal.gfr_fraction",
+        "value": 1.09,
+        "unit": "",
+        "why": "renal clearance 93.3 mL/min (Ae0-168 / AUC0-t, IV arm, geometric mean) / (fu 0.71 x GFR 120 mL/min) = 1.09: filtration plus net tubular secretion. The OSP model instead keeps GFR fraction 1.0 and adds P-gp in the kidney"
+      },
+      {
+        "target": "elim.hepatic.total.plasma_clearance",
+        "value": 0.74,
+        "unit": "ml/min/kg",
+        "why": "nonrenal clearance = CL(IV) 147.6 - CLR 93.3 = 54.3 mL/min, / mean weight 73.0 kg = 0.74 mL/min/kg (biliary and intestinal secretion included: an approximation filed as total hepatic clearance)"
+      },
+      {
+        "target": "elim.fe_urine",
+        "value": 0.59,
+        "unit": "",
+        "why": "Ae0-168 / dose after IV (reference only: a check of the renal pathway, not set in PK-Sim)"
+      }
+    ]
+  },
+  "plan": {
+    "applications_pinned": [],
+    "food_effect_in_question": false,
+    "roles_note": "NRV-DGX-101 A (IV) trains S1 (distribution and clearance), NRV-DGX-101 B (oral) trains S2 (absorption); NRV-DGX-102 cannot train the healthy model: a special population, EXTERNAL for the planned SPECIAL application (S6) or SUPPORTIVE, never INTERNAL",
+    "limitations_contain": [
+      "APP-08 renal impairment: S6 simulates no population other than the studies' own",
+      "a single dose level per route",
+      "Data room decision"
+    ],
+    "vbe_suggested": null
+  },
+  "campaign": {
+    "engine": "PK-Sim on the server; expectations, to be confirmed by the first run",
+    "stages": {
+      "S0": "PASS once the pKa statement, the solubility pH and the elimination pathways are entered",
+      "S1": "IV arm A: AUC and t1/2 within band after fitting distribution and clearance; the IV Cmax (the 0.25 h sample, 10 min after a 5-min infusion) may escalate alone: the open question of docs/SME_SIGNOFF.md §1 (short IV infusion Cmax), not a model failure. PK-Sim's partition coefficients from log P 1.26 and fu 0.71 are unlikely to reach a Vss of about 490 L: the OSP Digoxin model gets it with specific binding to ATP1A2 (SpecificBinding, Kd and koff) and a fitted lipophilicity (1.40), so expect S1 to fit or escalate on volume",
+      "S2": "oral arm B: F about 0.7 and tmax about 1 h after fitting the intestinal permeability",
+      "S3": "Weibull release from the dissolution (t50 about 13 min): release is not rate-limiting",
+      "S4": "not achievable: both arms of the only healthy study train S1 and S2",
+      "S5": "not achievable: no external healthy study (NRV-DGX-102 is a special population)",
+      "S6": "APP-08 not run: an acknowledged limitation in the MAP",
+      "S7": "package with reproduction passed; the limitations list APP-08"
+    },
+    "sampling": "168 h covers about 4.3 half-lives in healthy adults (0.5 mg: AUC0-inf extrapolated over 20 % in 0 of 24 profiles); 240 h is about 2.9 half-lives in severe impairment, and 0.25 mg with a 0.050 ng/mL LLOQ leaves a short terminal phase: AUC0-inf extrapolated over 20 % in 10 of 24 NRV-DGX-102 subjects. A model is compared on the observed points (AUC0-t), not on extrapolated AUCs",
+    "vbe": null,
+    "renal": {
+      "auc_ratio_by_code": {
+        "Mild": 129.6,
+        "Moderate": 174.4,
+        "Severe": 312.1
+      },
+      "t_half_gm_h": {
+        "Normal": 38.8,
+        "Mild": 47.7,
+        "Moderate": 69.2,
+        "Severe": 82.6
+      },
+      "daily_dose_for_css_0_7_mg": {
+        "Normal": 0.22,
+        "Mild": 0.17,
+        "Moderate": 0.126,
+        "Severe": 0.071
+      },
+      "today": "not run: APP-08 is not supported; these are the observed values a renal model must match"
+    },
+    "pk_truth": {
+      "typical": {
+        "cl_l_h": 9.0,
+        "clr_l_h": 6.0,
+        "clnr_l_h": 3.0,
+        "vss_l_70kg_ibw": 490.0,
+        "f": 0.7,
+        "fe_iv": 0.667
+      },
+      "achieved": {
+        "iv_cl_l_h": 8.86,
+        "iv_vz_l": 495,
+        "iv_t_half_h": 38.7,
+        "iv_cmax_0_25h_ng_ml": 5.39,
+        "oral_cmax_ng_ml": 2.17,
+        "oral_tmax_h_median": 1.0,
+        "oral_t_half_h": 41.0,
+        "f_by_code_pct": 73.6,
+        "f_ci_pct": [
+          68.3,
+          79.4
+        ],
+        "fe_0_168_iv": 0.593,
+        "fe_0_168_oral": 0.431,
+        "clr_ml_min_gm": 93.3,
+        "true_vss_l_mean_101": 473,
+        "true_fe_iv_mean_101": 0.633
+      },
+      "vss_severe_vs_normal": 0.81
+    }
+  }
+}

@@ -4,16 +4,19 @@ Five synthetic client deliveries, each a full project: the client's files, the z
 platform should reach. They are software test data (every drug is real, every number is generated), never real
 studies or PBPK evidence. Run one project at a time and record what you find.
 
-| # | Folder | Drug and question | Applications (support today) | Regulator |
-|---|---|---|---|---|
-| 1 | `projects/01-metformin-vbe` | Metformin HCl IR tablet, manufacturing site change | APP-11 (campaign), APP-14 VBE (runs at S6) | FDA |
-| 2 | `projects/02-dapagliflozin-food` | Dapagliflozin tablet, high-fat meal | APP-12 food effect (partial), APP-11 | EMA |
-| 3 | `projects/03-midazolam-ddi` | Midazolam IV and oral, with itraconazole (CDISC delivery) | APP-01 (campaign), APP-03 DDI (limitation) | FDA |
-| 4 | `projects/04-voriconazole-pgx` | Voriconazole IV and oral, CYP2C19 genotypes, multiple dose | APP-01, APP-05 and APP-18 (limitations) | PMDA |
-| 5 | `projects/05-digoxin-renal` | Digoxin IV and oral, renal impairment groups | APP-01, APP-08 (limitation) | Health Canada |
+| # | Folder | Drug and question | Applications (support today) | Regulator | Reaches the model from the Data room |
+|---|---|---|---|---|---|
+| 1 | `projects/01-metformin-vbe` | Metformin HCl IR tablet, a manufacturing site change (12 files, 1,032 key values) | APP-11 (campaign), APP-14 VBE (runs at S6) | FDA | yes |
+| 2 | `projects/02-dapagliflozin-food` | Dapagliflozin tablet, a high-fat meal (12 files, 773) | APP-11 (campaign), APP-12 food effect (partial) | EMA | yes |
+| 3 | `projects/03-midazolam-ddi` | Midazolam IV and oral syrup with itraconazole, a CDISC SDTM delivery (11 files, 1,770) | APP-01 (campaign), APP-03 DDI (limitation) | FDA | no: IV and a syrup (enter on Inputs) |
+| 4 | `projects/04-voriconazole-pgx` | Voriconazole IV and oral, CYP2C19 genotypes, a multiple-dose study (13 files, 831) | APP-01 (campaign), APP-05 and APP-18 (limitations) | PMDA | no: IV and multiple dose (enter on Inputs) |
+| 5 | `projects/05-digoxin-renal` | Digoxin IV and oral, renal impairment groups (13 files, 1,480) | APP-01 (campaign), APP-08 (limitation) | Health Canada | no: IV (enter on Inputs) |
 
 Start with project 1: it is the path the platform runs end to end today. Each later project tests what the platform
 supports only partly, or names as a limitation.
+
+Before you run one, read [FINDINGS.md](FINDINGS.md): what building the projects already found in the platform (some
+wrong numbers among them), each with the project that shows it. [RUNS.md](RUNS.md) holds the runs so far.
 
 ## Each project folder
 
@@ -53,7 +56,7 @@ Work through the platform as a modeller would. At each step, compare the page wi
    not, the BE computed by code (project 1), the dissolution and f2, the dose card, the problems raised, the data
    requests.
 4. **Send to the model.** Give a reason and confirm your identity. Check: anything EXPECTED_RESULTS.md says must
-   block it (project 4's multiple-dose study).
+   block it (projects 3, 4 and 5 are blocked today: see the table above).
 5. **Start.** The brief is drafted from the room: confirm each draft, give the ICH M15 ratings. Check the
    applications, the agencies, the formulation types and the scenarios.
 6. **Inputs.** Enter what EXPECTED_RESULTS.md lists as still missing (the value, its unit and its source are given),
@@ -83,8 +86,14 @@ Work through the platform as a modeller would. At each step, compare the page wi
   platform's current support. The first approved run on PK-Sim becomes the project's baseline. A later run that
   differs from it is a regression to explain.
 - **Known gaps**, named in EXPECTED_RESULTS.md, are expected results, not failures. Examples: the cover e-mail (.eml)
-  is not read; a multiple-dose study is not sent; DDI, pharmacogenomics, renal impairment and dosing regimens end as
-  MAP limitations.
+  and project 3's define.xml are not read; IV arms, oral solutions and multiple-dose studies are not sent from the
+  Data room (projects 3, 4 and 5 enter their observed data on Inputs); DDI, pharmacogenomics, renal impairment and
+  dosing regimens end as MAP limitations.
+- **Open findings** ([FINDINGS.md](FINDINGS.md)) show as DIFF or MISSING until they are fixed: the expected results
+  hold what a correct platform does.
+- **A value-key mismatch that is only a label or a unit spelling** (the scorer's "missing rows read under other
+  labels", or "wrong unit" for "hr" against "h") is a key question first: a key states only what the file states,
+  as the file writes it. Check the file before calling it a reading error.
 
 ## Recording a run
 
@@ -94,10 +103,10 @@ For each run, keep:
 - the checker's and the scorer's output (`--json` for the checker);
 - your notes on each DIFF.
 
-A short table per project is enough:
+Add a row to [RUNS.md](RUNS.md):
 
-| Date | Version | Models | Checker PASS / DIFF / MISSING | Scorer found / wrong / missing | Notes |
-|---|---|---|---|---|---|
+| Date | Project | Version | Models | Reached | Checker PASS / DIFF / MISSING | Scorer found / wrong value / wrong unit / missing | Notes |
+|---|---|---|---|---|---|---|---|
 
 ## Rebuilding the projects
 
@@ -112,5 +121,6 @@ uv run python validation/generator/build_all.py 01
 uv run python validation/generator/read_check.py validation/projects/01-metformin-vbe
 ```
 
-The build needs LibreOffice (`soffice`) for the PDFs. Commit the regenerated folder with its module. The expected
+The build needs LibreOffice (`soffice`) for the PDFs. Every file carries one fixed date, so a rebuild changes only
+what the module changed. Commit the regenerated folder with its module. The expected
 results change only with the module, never by hand.

@@ -10,7 +10,9 @@ Five synthetic client deliveries, each a complete project that tests the platfor
 - **The projects:** `projects/NN-name/` (each with its README.md and `expected/EXPECTED_RESULTS.md`).
 - **The checker:** `check_project.py` (every stage against `expected.json`). The value scorer
   (`python -m modeler_project.value_score`) checks every value against `value_key.xlsx`.
-- **The generator:** `generator/` (one module per project, seeded; `build_all.py` writes `projects/`).
+- **The generator:** `generator/` (one module per project, seeded; `build_all.py` writes `projects/`, byte for byte the
+  same on every rebuild).
+- **What the set found in the platform:** [FINDINGS.md](FINDINGS.md). **The runs so far:** [RUNS.md](RUNS.md).
 
 Every drug is real and every number is generated. The sponsors, CROs and products are invented. These are software
 test data: never a real study, never a PBPK result. Every document says so in its footer.

@@ -73,12 +73,17 @@ def test_the_generators_crossover_agrees_with_the_platforms():
     assert ours.cv_w == pytest.approx(100 * math.sqrt(math.exp(theirs.mse) - 1), rel=1e-9)
 
 
-def test_the_checker_says_not_reached_for_a_project_not_yet_started(tmp_path):
+def test_there_are_the_five_projects():
+    assert [p.name[:2] for p in PROJECTS] == ["01", "02", "03", "04", "05"]
+
+
+@pytest.mark.parametrize("project", PROJECTS, ids=[p.name for p in PROJECTS])
+def test_the_checker_says_not_reached_for_a_project_not_yet_started(project, tmp_path):
     from modeler_project import FileProjectStore, Workspace
 
     checker = _load("validation_check", ROOT / "validation" / "check_project.py")
     (tmp_path / "t1" / "projects" / "p1").mkdir(parents=True)
     Workspace(FileProjectStore(tmp_path), "t1", "p1")
-    expected = json.loads((PROJECTS[0] / "expected/expected.json").read_text())
+    expected = json.loads((project / "expected/expected.json").read_text())
     lines = checker.Checker(expected, tmp_path, None, "p1").run()
     assert lines and {line.verdict for line in lines} == {checker.NOT_REACHED}

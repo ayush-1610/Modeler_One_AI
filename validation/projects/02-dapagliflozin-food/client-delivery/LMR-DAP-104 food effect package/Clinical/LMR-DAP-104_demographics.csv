@@ -1,0 +1,19 @@
+SUBJECT;SEX;AGE_YEARS;WEIGHT_KG;HEIGHT_CM;BMI_KG_M2;RACE;SMOKER;SEQUENCE;STATUS
+1001;M;34;75,1;172;25,4;White;N;BA;Completed
+1002;M;51;80,9;179;25,2;White;N;BA;Completed
+1003;M;43;67,4;172;22,8;White;N;BA;Completed
+1004;M;25;78,1;177;24,9;Asian;N;BA;Completed
+1005;F;29;44,5;153;19;White;N;AB;Completed
+1006;M;48;88,9;194;23,6;White;Y;BA;Completed
+1007;F;43;58,2;164;21,6;White;Y;AB;Completed
+1008;M;19;86,8;178;27,4;Asian;N;BA;Completed
+1009;M;33;82,4;178;26;White;N;AB;Completed
+1010;M;26;76,3;185;22,3;White;N;AB;Completed
+1011;M;22;73,6;178;23,2;White;N;AB;Discontinued after period 1 (AE)
+1012;M;24;62,4;164;23,2;White;N;AB;Completed
+1013;F;30;66,8;167;24;White;N;AB;Completed
+1014;M;28;82,3;186;23,8;White;N;BA;Completed
+1015;F;29;73,4;174;24,2;Asian;N;AB;Completed
+1016;M;49;79,7;183;23,8;White;Y;BA;Completed
+1017;M;42;60,1;176;19,4;White;N;AB;Completed
+1018;M;31;58,9;176;19;White;N;BA;Completed

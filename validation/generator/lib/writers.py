@@ -14,9 +14,11 @@ from __future__ import annotations
 import csv
 import io
 import math
+import re
 import struct
 import subprocess
 import tempfile
+import zipfile
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -28,6 +30,39 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font
 
 MARK = "Modeler One validation set: synthetic data, not from a real study."
+STAMP = (2026, 11, 2, 9, 30, 0)                          # every file's date: a rebuild changes only what changed
+
+
+def stable_zip(data: bytes) -> bytes:
+    """An Office file (a zip) with its entries' times and its creation and modification dates set to STAMP."""
+    y, mo, d, h, mi, sec = STAMP
+    when = f"{y:04d}-{mo:02d}-{d:02d}T{h:02d}:{mi:02d}:{sec:02d}Z"
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(data)) as src, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as dst:
+        for item in src.infolist():
+            body = src.read(item.filename)
+            if item.filename == "docProps/core.xml":
+                body = re.sub(rb"(<dcterms:(?:created|modified)[^>]*>)[^<]*", lambda m: m.group(1) + when.encode(), body)
+            info = zipfile.ZipInfo(item.filename, date_time=STAMP)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = item.external_attr
+            dst.writestr(info, body)
+    return out.getvalue()
+
+
+def stable_pdf(data: bytes) -> bytes:
+    """A PDF with its dates set to STAMP and its file identifier and LibreOffice's checksum zeroed, each to the same
+    length (the cross-reference offsets stay right)."""
+    fixed = "".join(f"{n:02d}" for n in STAMP)
+
+    def date(m: re.Match) -> bytes:
+        tail = m.group(2)
+        return m.group(1) + fixed.encode() + re.sub(rb"[0-9]", b"0", tail)
+
+    data = re.sub(rb"(\(D:)[0-9]{14}([^)]*)", date, data)
+    data = re.sub(rb"(/DocChecksum\s*/)([0-9A-Fa-f]+)", lambda m: m.group(1) + b"0" * len(m.group(2)), data)
+    return re.sub(rb"(/ID\s*\[\s*<)([0-9A-Fa-f]+)(>\s*<)([0-9A-Fa-f]+)(>)",
+                  lambda m: m.group(1) + b"0" * len(m.group(2)) + m.group(3) + b"0" * len(m.group(4)) + m.group(5), data)
 
 
 # --- Word and PDF -----------------------------------------------------------------------------------------------------
@@ -99,7 +134,7 @@ class Doc:
         buffer = io.BytesIO()
         self.d.core_properties.author = "Synthetic validation set"
         self.d.save(buffer)
-        return buffer.getvalue()
+        return stable_zip(buffer.getvalue())
 
     def pdf(self) -> bytes:
         return docx_to_pdf(self.docx())
@@ -114,7 +149,7 @@ def docx_to_pdf(data: bytes) -> bytes:
         profile = (Path(tmp) / "profile").as_uri()
         subprocess.run(["soffice", f"-env:UserInstallation={profile}", "--headless", "--convert-to", "pdf", "--outdir",
                         tmp, str(src)], check=True, capture_output=True, timeout=240)
-        return (Path(tmp) / "doc.pdf").read_bytes()
+        return stable_pdf((Path(tmp) / "doc.pdf").read_bytes())
 
 
 def scanned_pdf(lines: Sequence[str], *, title: str = "", seed: int = 0, skew_deg: float = 0.6) -> bytes:
@@ -150,7 +185,7 @@ def scanned_pdf(lines: Sequence[str], *, title: str = "", seed: int = 0, skew_de
     img = Image.fromarray(arr).filter(ImageFilter.GaussianBlur(0.4))
     buffer = io.BytesIO()
     img.convert("RGB").save(buffer, format="PDF", resolution=150.0)
-    return buffer.getvalue()
+    return stable_pdf(buffer.getvalue())
 
 
 # --- Excel ------------------------------------------------------------------------------------------------------------
@@ -186,7 +221,7 @@ class Book:
         buffer = io.BytesIO()
         self.wb.properties.creator = "Synthetic validation set"
         self.wb.save(buffer)
-        return buffer.getvalue()
+        return stable_zip(buffer.getvalue())
 
 
 # --- delimited text ---------------------------------------------------------------------------------------------------
@@ -299,7 +334,7 @@ def deck(title: str, slides: Sequence[tuple[str, Sequence[str]]]) -> bytes:
             body.add_paragraph().text = line
     buffer = io.BytesIO()
     prs.save(buffer)
-    return buffer.getvalue()
+    return stable_zip(buffer.getvalue())
 
 
 def email(sender: str, to: str, subject: str, body: str, date: str) -> bytes:

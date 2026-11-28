@@ -43,17 +43,41 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     nothing. The values (concentrations, PK parameters, BE ratios, dissolution means) go through
     `python -m modeler_project.value_score ... --source dataroom` with each project's key.
   - `validation/GUIDE.md`: how to run a project end to end on the server, what to check at each step, and how to
-    record a run.
-- **Expected vs expectations:** the Data room, Start, Inputs and MAP expectations are exact, by construction. The
-  campaign's are expectations from the drug's published PK and the platform's current support. The first approved
-  PK-Sim run becomes each project's regression baseline.
+    record a run. `validation/FINDINGS.md`: what building the projects found in the platform. `validation/RUNS.md`:
+    the runs so far.
+  - The build is deterministic: each project has its own seed, and every Office file, PDF and zip carries one fixed
+    date (LibreOffice's checksum and the PDF identifier zeroed at the same length). Two builds are byte for byte the
+    same, so a regenerated project's diff shows only what its module changed.
+- **What was checked before handing over:**
+  - every file of every project is read by the platform's reader (OCR for the scans and the figure); only the planted
+    unsupported files are not (the cover e-mails, project 3's define.xml);
+  - each project's key and expectations were run through the room's own code on hand-written agent descriptions
+    (projects 2 to 5): every key value was found, apart from project 4's three flagged AUC cells (finding R7);
+  - project 1 ran through every Data room agent on the free models (no engine). The value scorer found 1,029 of its
+    1,032 values, with 0 wrong values and 0 missing. The 3 are BE ratios read without their unit. The checker gave
+    23 PASS, 6 DIFF and 8 MISSING, every DIFF and MISSING a finding of the platform or of the model.
+  - That run also corrected project 1's key: the NCA export and the BE table name no analyte or matrix, and the
+    export writes "hr". A key states only what the file states, as the file writes it.
+- **Found in the platform** (`validation/FINDINGS.md`, not fixed here):
+  - wrong numbers: fu read 100 times too low from "91 % bound (fraction unbound 0.09)"; durations ("eaten within
+    25 minutes", "a fast of at least 10 hours") read as meal times; decimal-comma demographics dropped;
+  - "Send to the model" sends only oral tablets with a dissolution-based release. IV arms, an oral syrup and a
+    multiple-dose study are blocked, so projects 3, 4 and 5 reach the model only through Inputs;
+  - reading gaps: actual times on their own sheet are not joined (the room's NCA uses nominal times); IV arms show
+    route "Oral"; day codes are proposed as the card's products in turn; "51.98*" is not a number; there is no
+    genotype or renal-function dimension;
+  - question keywords that Start must correct (CYP2C19 read as DDI; "with food" drafts food effect).
+- **Expected vs expectations:** the Data room, Start, Inputs and MAP expectations are exact, by construction, and keep
+  what a correct platform does: an open finding shows as a DIFF until it is fixed. The campaign's are expectations
+  from the drug's published PK and the platform's current support. The first approved PK-Sim run becomes each
+  project's regression baseline.
 - **Tests:** `tests/validation/test_validation_projects.py`:
-  - each project is whole, its zip equals its client folder, its key loads, and its expected results have the
-    checker's schema;
+  - all five projects are present, each is whole, its zip equals its client folder, its key loads, and its expected
+    results have the checker's schema;
   - the generator's crossover analysis equals `pbpk_domain.bioequivalence.crossover_be` to 1e-9, so two independent
     implementations agree;
-  - the checker says NOT REACHED for a project not yet started.
-  
+  - the checker says NOT REACHED for each project not yet started.
+
   `tests/validation` is added to the test paths.
 
 ### Fixed — a regulator a file names is kept when the agent quotes none (A6) (2026-11-28)

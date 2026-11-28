@@ -162,11 +162,13 @@ def build() -> Project:
             r = client_nca[(s, period)]
             for fld, v in (("pk.Cmax", pk.fmt(r.cmax)), ("pk.tmax", f"{r.tmax:.2f}"), ("pk.AUC_last", f"{r.auc_t:.1f}"),
                            ("pk.AUC_inf", f"{r.auc_inf:.1f}"), ("pk.t_half", f"{r.t_half:.2f}")):
-                unit = {"pk.Cmax": "ng/mL", "pk.tmax": "h", "pk.t_half": "h"}.get(fld, "h*ng/mL")
-                p.key(file=f_nca, study=STUDY, arm=prof["trt"], analyte="metformin", matrix="plasma", subject=s,
-                      period=str(period), field=fld, value=v, unit=unit)
+                # the units as the export writes them (the scorer compares a PK unit's spelling: nothing converts)
+                unit = {"pk.Cmax": "ng/mL", "pk.tmax": "hr", "pk.t_half": "hr"}.get(fld, "hr*ng/mL")
+                # the NCA export names neither the analyte nor the matrix: the key states only what the file states
+                p.key(file=f_nca, study=STUDY, arm=prof["trt"], subject=s, period=str(period), field=fld, value=v,
+                      unit=unit)
     for name, res in be_csr.items():
-        p.key(file=f_csr, where="1", study=STUDY, analyte="metformin", matrix="plasma",
+        p.key(file=f_csr, where="1", study=STUDY,             # the BE table names no analyte or matrix
               field=f"relation.test_vs_reference.{_pk_field(name)}", value=f"{res.gmr:.2f}", unit="%")
     for medium, ph in MEDIA:
         for product, batch, key in ((TEST_NAME, LOT_T, "T"), (REF_NAME, LOT_R, "R")):
