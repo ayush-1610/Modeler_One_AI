@@ -13,6 +13,19 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Performance — an artifact's history is read in O(V), not O(V²) (2026-11-28)
+- **What:** `Workspace.history` (History → Versions, and every page that lists an artifact's versions) worked out each
+  row's status with `status()` and its approvals with `approvals_of()`, each of which read every version and every
+  approval of the project again: O(V²) file reads and parses. It now reads the versions and the approvals once; every
+  version but the last is superseded by it (versions are numbered without gaps), so only the last has its staleness
+  worked out. Each row says what `status()` says of it.
+- **Why:** the audit of 2026-11-28 measured the brief's history at 12.3 s for 200 versions and 95.6 s for 500; each Start
+  save adds a version.
+- **Verified:** `test_workspace.py` (new: the rows' statuses equal `status()` of each version, approved, superseded and
+  stale; this artifact's versions are read once); fails on the code before. Measured here, 200 versions: 724 ms → 5 ms.
+- **Impact:** none on what is shown. `store.py` (locked) still parses every version file on each `latest()`: a cache
+  there is proposed for the owner's approval in its own PR.
+
 ### Fixed — a deploy left the running Data room runs failed for good; writing the question did not resume a run (2026-11-28)
 - **What:**
   - **A run a restart stopped is resumed:** every deploy stops the API, and a Data room run in the middle then read
