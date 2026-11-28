@@ -1,6 +1,6 @@
 """T-47: where a company's client files may be sent for an AI model to read (the governance review of model failover,
 2026-11-22): in-house only unless a cloud service has the client's recorded permission; the agents that read client
-files (A1, A4, A6-A10) get only the models the company allows, and with none left the work stops and says why.
+files (every agent, A1-A10, since 2026-11-28) get only the models the company allows, and with none left the work stops and says why.
 
 Since 2026-11-24 (the owner) an administrator records it once for the whole company on Admin → Companies; the company's
 people do not see it, and no project route reads or changes it."""
@@ -144,3 +144,54 @@ def test_a_permission_that_has_ended_no_longer_lets_files_go(tmp_path):
     assert not perms.allows("nvidia") and perms.allows("litellm")
     DataPermissions(store, "t1").set(in_house_only=True, services={"groq": {"reference": "L-1"}}, by="owner", reason="withdrawn")
     assert not DataPermissions(store, "t1").allows("groq")              # in-house only overrides every grant
+
+
+def test_the_literature_the_observed_data_and_the_planning_agents_get_only_the_models_the_company_allows(client, tmp_path,
+                                                                                                     monkeypatch):
+    """Found by the audit of 2026-11-28: A2 (started by itself at a project's start), A3 and A5 took their model without
+    the company's record, so a company kept in-house had A1 refused while A2 ran on a cloud service whose tools read the
+    proposal's pages, and A5 sent it the CPF and the plan. Each now gets only the models the company allows."""
+    from modeler_api import compound_jobs, jobs
+
+    pid = _project(client)
+    monkeypatch.setattr(agent_jobs, "chat_model", lambda agent=None: (_M("groq"), None))      # every agent on GroqCloud
+    given: list[object] = []
+    monkeypatch.setattr(compound_jobs, "run_compound_job", lambda *a, model=None, **k: given.append(model))
+    # A2 at the project's start: the structured sources alone, with no model (in-house only; GroqCloud is a cloud service)
+    store = FileProjectStore(tmp_path)
+    assert compound_jobs.start_compound_job(store, "acme", pid, by="ana")
+    for _ in range(200):
+        if given and not jobs.running(store, "acme", pid, "research"):
+            break
+        time.sleep(0.01)
+    assert given == [None]
+    # asked for on Inputs and on the plan (once a brief gives the project its data checklist, and the plan its inputs,
+    # which this test does not assemble): refused, saying why
+    from modeler_api import plan_api
+
+    monkeypatch.setattr(plan_api, "_ensure", lambda *_a, **_k: None)
+    from modeler_project import ArtifactKind
+    from modeler_project.brief import empty_brief
+    from modeler_project.requirements import derive
+
+    ws = Workspace(store, "acme", pid)
+    brief = ws.commit(ArtifactKind.BRIEF, "main", empty_brief("Renaldrug", by="ana").to_content(), actor="ana", reason="drug")
+    ws.commit(ArtifactKind.REQUIREMENTS, "main", derive(empty_brief("Renaldrug", by="ana")).to_content(),
+              derived_from=[brief.ref], actor="system", reason="derived")
+    for path in (f"/api/v1/projects/{pid}/evidence:research?agent=A2", f"/api/v1/projects/{pid}/evidence:research?agent=A3",
+                 f"/api/v1/projects/{pid}/plan:draft"):
+        refused = client.post(path, headers=_as("ana"))
+        assert refused.status_code == 409 and "may not be sent to GroqCloud" in refused.json()["detail"], (path, refused.text)
+
+
+def test_no_route_takes_an_agents_model_without_the_companys_record():
+    """Every agent of a project takes its model through `agent_jobs.project_model` (the company's record of where its
+    files may go); `chat_model` is the step inside it, called nowhere else."""
+    from pathlib import Path
+
+    import modeler_api
+
+    root = Path(modeler_api.__file__).parent
+    callers = sorted(str(p.relative_to(root)) for p in root.rglob("*.py")
+                     if p.name != "agent_jobs.py" and "agent_jobs.chat_model(" in p.read_text(encoding="utf-8"))
+    assert callers == []

@@ -13,6 +13,21 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Fixed — A2, A3 and A5 took their model without the company's record of where its files may go (2026-11-28)
+- **What:** the literature agent (A2, started by itself at a project's start and from Inputs), the observed-data agent
+  (A3) and the planning agent (A5) resolved their model with `agent_jobs.chat_model`, which skips the company's data
+  permissions (`modeler_project.data_permissions`, kept on Admin → Companies). A company kept in-house therefore had A1
+  refused while A2 ran on a cloud service whose tools read the project's library, the proposal included, and A5 sent it
+  the CPF and the plan. Each now resolves through `project_model` / `require_project_model`, as A1, A4 and A6-A10 did:
+  only the models the company allows, else the work stops saying who records the permission. A2 at a project's start
+  then runs the structured sources alone. `require_chat_model`, left with no caller, is removed.
+- **Why:** found by the read-only audit of 2026-11-28 (two of its auditors, separately); 21 CFR Part 11 and the client's
+  terms: client data goes only where the client agreed.
+- **Verified:** `test_data_permissions.py` (new: A2 at the start gets no cloud model, A2, A3 and A5 asked for are
+  refused with why; and no module but `agent_jobs` calls `chat_model`); both fail on the code before.
+- **Impact:** a company with a recorded cloud permission sees no change. One kept in-house no longer has its files read
+  by a cloud model through A2, A3 or A5.
+
 ### Fixed — every agent call failed: a Bedrock model id was saved for the Claude API (2026-11-28)
 - **What:** the owner's server showed A1 (reads the proposal) and A2 (literature) "llm_unavailable" in 1 s with 0 turns,
   and the Data room run paused at the question: "The Claude API does not serve 'anthropic.claude-sonnet-5-5': Error code:
