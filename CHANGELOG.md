@@ -58,7 +58,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   its own fallback); both fail on the code before this fix. The Claude, Bedrock and admin tests: 31 passed.
 - **Impact:** after the deploy the agents answer with the setting the server already holds. The paused Data room run
   resumes by itself at its next time, or at once with "Resume now"; Start's proposal reading is run again with "Read
-  the proposal again" on Start, and the literature search with "Search the literature" on Compounds.
+  the proposal again" on Start, and the literature search with "Search the sources and the literature" on Inputs.
 
 ### Docs — proposal: one project memory for the agents (2026-11-28, the owner's request)
 - **What:** `docs/plans/2026-11-28-agent-architecture.md` (status PROPOSAL, nothing built): six building blocks (a
