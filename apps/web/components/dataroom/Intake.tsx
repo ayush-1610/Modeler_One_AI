@@ -26,7 +26,8 @@ const STATE: Record<Run["stages"][number]["state"], string> = {
 };
 
 const dollars = (n: number) => `$${n.toFixed(2)}`;
-const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+// the viewer's own time, with its zone named, so two people in different zones read the same moment
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** A finished run in one line: what was read and what waits (the steps open on a click). */

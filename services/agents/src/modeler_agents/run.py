@@ -25,7 +25,13 @@ class RunStatus(StrEnum):
 
 
 class LLMUnavailableError(RuntimeError):
-    """The model provider could not be reached; the run is retryable."""
+    """The model provider could not be reached; the run is retryable. `kind`, when the raiser knows it, is what failed in
+    `llm.failure_kind`'s words ("key": the key was refused; "model": the provider does not serve the model), so that the
+    failure is told apart by what it is rather than by its wording (2026-11-28: Claude's 404 read as a passing outage)."""
+
+    def __init__(self, message: str = "", kind: str = ""):
+        super().__init__(message)
+        self.kind = kind
 
 
 # Transient provider failures that mean "unavailable, retry later" rather than a bug. Resolved from the

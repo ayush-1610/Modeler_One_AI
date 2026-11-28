@@ -298,3 +298,33 @@ def test_the_checker_does_not_check_again_a_file_whose_review_checked_its_extrac
     redo = Counting()
     run_room(store, chat_for=lambda agent: redo, actor="user:m", stages=["check"], redo=["check"])
     assert sorted(redo.files("submit_review")) == sorted(checked)
+
+
+class NotServed(Counting):
+    """Claude's answer on the owner's server (2026-11-28) to a model id it does not serve: a 404, raised as the Claude
+    client raises it (`kind="model"`)."""
+
+    provider, model = "anthropic", "anthropic.claude-sonnet-5-5"
+
+    def complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> ChatResult:
+        raise LLMUnavailableError("The Claude API does not serve the model 'anthropic.claude-sonnet-5-5': model not found; "
+                                  "choose another in the admin console (Models)", kind="model")
+
+
+def test_a_model_its_provider_does_not_serve_pauses_for_the_model_to_be_set_up_never_for_the_clock(tmp_path):
+    """Found on the owner's server, 2026-11-28: the 404 paused the run as a passing outage ("its service did not
+    answer"), and the clock resumed it at 10, 20 and 40 minutes, each certain to fail. It now waits for the model to be
+    set up (`no_model`, resumed by an administrator's change), saying so, and an administrator's change resumes it."""
+    HEALTH.reset()
+    store, _used = _read(tmp_path)
+    doc = run_room(store, chat_for=lambda agent: NotServed(), actor="user:m", use_ocr=False)
+    pause = doc["pause"]
+    assert doc["state"] == "paused" and (pause["reason"], pause["stage"]) == ("no_model", "question")
+    assert pause["resume_at"] is None                                # no rest of the clock: it would only fail again
+    assert pause["said"] == ("anthropic/anthropic.claude-sonnet-5-5 cannot be used (its provider does not serve the model "
+                             "named in Admin → Models).")
+    assert "does not serve the model" in pause["detail"]
+    # the administrator chooses a model the provider serves: the run goes on from the question
+    HEALTH.reset()
+    done = run_room(store, chat_for=lambda agent: Counting(), actor="user:admin", resume="now")
+    assert done["state"] == "done", done.get("error")

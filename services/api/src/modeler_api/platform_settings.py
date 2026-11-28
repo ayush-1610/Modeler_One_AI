@@ -307,12 +307,37 @@ class KeyStore:
 # --- agents' models ------------------------------------------------------------------------------------------------
 
 
+def claude_model_for(provider: str, model: str) -> str:
+    """A Claude model id stored in the form its provider serves (`modeler_agents.claude.model_for`, kept here as plain
+    text: this module does not import the agents): the Claude API's bare `claude-…`, Bedrock's `anthropic.claude-…`.
+    The admin console offered Bedrock's ids for the Claude API too, and every call then answered 404 (2026-11-28)."""
+    m = model.strip()
+    if provider == "anthropic" and "anthropic.claude-" in m:
+        return m[m.index("claude-"):]
+    if provider == "bedrock" and m.startswith("claude-"):
+        return f"anthropic.{m}"
+    return m
+
+
+def _served_form(setting: dict[str, Any]) -> dict[str, Any]:
+    """A current setting with its Claude model and fallback in the form their provider serves, so that a setting saved
+    before 2026-11-28 in the other form compares equal everywhere it is read (the chain, the one-click choice, the
+    presets): read so, the record on disk and its history stay as they were written."""
+    provider = setting.get("provider")
+    if provider not in ("bedrock", "anthropic"):
+        return setting
+    return setting | {"model": claude_model_for(provider, setting.get("model", "")),
+                      "fallback": claude_model_for(provider, setting.get("fallback", ""))}
+
+
 class AgentSettings:
     def __init__(self, read_root: str):
         self.path = _folder(read_root) / "agents.json"
 
     def doc(self) -> dict[str, Any]:
-        return _read(self.path, {"current": {}, "history": []})
+        doc = _read(self.path, {"current": {}, "history": []})
+        doc["current"] = {agent: _served_form(s) for agent, s in (doc.get("current") or {}).items()}
+        return doc
 
     def current(self, agent: str) -> dict[str, Any] | None:
         return self.doc()["current"].get(agent)
@@ -326,6 +351,8 @@ class AgentSettings:
         if provider in KEY_PROVIDERS and not model.strip():
             raise SettingsError(f"{AGENT_PROVIDERS[provider]} needs a model name")
         claude, groq = provider in ("bedrock", "anthropic"), provider == "groq"
+        if claude:
+            model, fallback = claude_model_for(provider, model), claude_model_for(provider, fallback)
         if claude and effort and effort not in EFFORTS:
             raise SettingsError(f"effort is one of {', '.join(EFFORTS)}")
         if groq and effort and effort not in GROQ_EFFORTS:
