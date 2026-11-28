@@ -13,6 +13,27 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Fixed — a deploy left the running Data room runs failed for good; writing the question did not resume a run (2026-11-28)
+- **What:**
+  - **A run a restart stopped is resumed:** every deploy stops the API, and a Data room run in the middle then read
+    "the run stopped before it finished (the server restarted): run it again" until a person did. When the API starts,
+    `dataroom_runs.pick_up` now finds each run whose record says "running" and whose job holds no lease on any worker,
+    records it as paused for a new reason, `interrupted` ("The server restarted during the run."), where it was, audits
+    it (`dataroom.run.interrupted`), and resumes it at once. The stage it was in goes on without what it finished (each
+    stored answer is not asked again). A run still running on a worker is left alone.
+  - **Writing the question goes on with a run paused at it:** the person could unblock A6 by writing the card, but the
+    run stayed paused until its next rest, or for good after three. Saving the card (`PUT …/dataroom/question`) now
+    resumes a run paused at the question; the page says so under the pause ("Or write the question below: the run goes
+    on with it").
+  - `RoomRunPause.reason` gains `interrupted`; `docs/api/openapi.json` and `lib/api-types.ts` regenerated.
+- **Why:** found by the read-only audit of 2026-11-28 (DR-03, DR-08); the owner deploys often, and their run was paused
+  at the question.
+- **Verified:** `test_dataroom_pause_api.py` (new: a run left running by a restart is picked up and resumed, audited, and
+  a finished or absent one is not touched; writing the card resumes a run paused at the question, and not one paused
+  elsewhere); both fail on the code before.
+- **Impact:** a deploy no longer costs a person a click per project, and nothing a run finished is redone. Still all or
+  nothing: a read stage stopped part way reads its files again (each file's text is kept only when the stage ends).
+
 ### Fixed — A2, A3 and A5 took their model without the company's record of where its files may go (2026-11-28)
 - **What:** the literature agent (A2, started by itself at a project's start and from Inputs), the observed-data agent
   (A3) and the planning agent (A5) resolved their model with `agent_jobs.chat_model`, which skips the company's data
