@@ -13,6 +13,16 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Docs — proposal: one project memory for the agents (2026-11-28, the owner's request)
+- **What:** `docs/plans/2026-11-28-agent-architecture.md` (status PROPOSAL, nothing built): six building blocks (a
+  project memory of records with source, status and producer; read once and full-text search; reuse of every unchanged
+  agent step; events with a code conductor; a context assembler; a runtime with a durable queue, a model gateway and
+  push updates), the levers each buys, seven phases starting with measurement, and seven decisions for the owner.
+- **Why:** the owner, 2026-11-28: a shared knowledge base so agents never redo work and a future report agent reuses
+  everything; cheaper, faster, more reliable agents and a smoother UI. Grounded in three read-only sweeps of the code
+  (findings with file paths in §3).
+- **Impact:** none until approved. Builds on `2026-11-27-one-way-in.md`; changes no locked file.
+
 ### Changed — the Data room proposes the remaining open choices: treatment codes, batches and meals (2026-11-28)
 - **What:** the owner's rule 1 for the open choices step 3 left (plan `2026-11-27-one-way-in` §5;
   `dataroom/assemble.py`). Each becomes a decision with a proposal and its reason, confirmed with one click; the send
