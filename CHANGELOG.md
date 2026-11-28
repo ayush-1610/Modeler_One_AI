@@ -13,6 +13,21 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Performance — fewer reads from every open tab: the escalations poll, the Data room's rail and hidden tabs (2026-11-28)
+- **What:**
+  - **Escalations:** the decision bar read `/escalations` every 5 s on every page (about 18 reads a minute a tab with
+    the shell's own 30 s reads, each reading every campaign). It reads every 5 s on a campaign's page, where a running
+    campaign asks for a decision, and every 30 s elsewhere.
+  - **The Data room's rail:** each click of a section asked Next for a server render of the page (and its `/steps`
+    read) through `router.replace`. It now changes the address through the history API, which Next's router follows,
+    as Inputs and the plan already do: no request at all.
+  - **Hidden tabs:** the 10 s re-read of the whole room (about 170 KB, reassembled on the API when an agent turn changed
+    it) went on in a hidden tab. It reads only while the tab is visible; the run's end reads it again as before.
+- **Why:** the audit of 2026-11-28 (WEB-01, WEB-05, WEB-07); every poll competes with every page's reads on the API's
+  one process.
+- **Verified:** the web typecheck and build; the Data room and escalation browser specs (13 passed).
+- **Impact:** the bar shows a new escalation within 30 s off a campaign's page (5 s on it).
+
 ### Performance — an artifact's history is read in O(V), not O(V²) (2026-11-28)
 - **What:** `Workspace.history` (History → Versions, and every page that lists an artifact's versions) worked out each
   row's status with `status()` and its approvals with `approvals_of()`, each of which read every version and every

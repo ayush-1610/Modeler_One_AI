@@ -6,7 +6,7 @@
 // PK-Sim inputs section speaks PK-Sim's own names.
 
 import { useQueryClient } from "@tanstack/react-query";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { SECTION_AREA, SECTION_STATE, rulesLabel, type Chip, type Room, type Run, type Section } from "@/lib/dataroom";
@@ -86,7 +86,6 @@ function Rail({ sections, current, go }: { sections: Section[]; current: string;
 export function DataRoom({ projectId }: { projectId: string }) {
   const params = { project_id: projectId };
   const client = useQueryClient();
-  const router = useRouter();
   const here = usePathname();
   const search = useSearchParams();
   const room = useResource(ROOM, params);
@@ -110,7 +109,11 @@ export function DataRoom({ projectId }: { projectId: string }) {
   const reading = run.data?.state === "running";
   useEffect(() => {
     if (!reading) return;
-    const every = window.setInterval(() => void readAgain(client, [ROOM]), 10_000);
+    // not while the tab is hidden: the room is 170 KB and its assembly competes with every page's reads (the audit,
+    // 2026-11-28); the run's own poll stops there by itself, and its end reads the room again
+    const every = window.setInterval(() => {
+      if (document.visibilityState === "visible") void readAgain(client, [ROOM]);
+    }, 10_000);
     return () => window.clearInterval(every);
   }, [reading]); // eslint-disable-line react-hooks/exhaustive-deps
   const stage: RoomStage = reading ? "reading" : (room.data?.files.length ?? 0) > 0 ? "read" : "empty";
@@ -127,7 +130,9 @@ export function DataRoom({ projectId }: { projectId: string }) {
   const go = (id: string) => {
     const q = new URLSearchParams(search.toString());
     if (id === "overview") q.delete("section"); else q.set("section", id);
-    router.replace(`${here}${q.size ? `?${q}` : ""}`, { scroll: false });
+    // through the history API, which Next's router follows (useSearchParams), as Inputs and the plan do: the page is the
+    // same, so no server render (and its /steps read) is asked for at each click of the rail (the audit, 2026-11-28)
+    window.history.replaceState(null, "", `${here}${q.size ? `?${q}` : ""}`);
     window.setTimeout(() => top.current?.focus({ preventScroll: false }), 0);
   };
   const section = placed ? { id: placed.id, title: placed.title, finding: placed.finding, status: placed.status, computed: "" }
