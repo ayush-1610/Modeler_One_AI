@@ -66,6 +66,20 @@ def test_the_run_is_capped_priced_on_the_ledger_and_scored(server, monkeypatch, 
     ledger = platform_settings.PaidSpend(str(server))
     assert ledger.month_usd() == pytest.approx(report["usd"]) and all(
         r["project_id"] == "calibration" for r in ledger.rows())
+    # phase 0's baseline for the same run (plan 2026-11-28), printed and saved beside the report
+    (baseline,) = json.loads(path.with_name("baseline.json").read_text())
+    assert baseline["total"]["calls"] >= 1 and baseline["total"]["spent_usd"] == pytest.approx(report["usd"], abs=0.01)
+    assert "Data room deliveries: 1 runs" in out and "question" in out
+
+
+def test_the_in_house_preset_runs_on_the_servers_own_settings_when_keys_has_none(server, monkeypatch, capsys):
+    monkeypatch.setenv("LITELLM_BASE", "http://127.0.0.1:4000/v1")
+    monkeypatch.setenv("LITELLM_KEY", "sk-proxy")
+    _run(monkeypatch, "--preset", "in-house", "--dry")
+    assert "A8 litellm/qwen-coder" in capsys.readouterr().out
+    monkeypatch.delenv("LITELLM_BASE")
+    with pytest.raises(SystemExit, match="LITELLM_BASE and LITELLM_KEY in the secrets file"):
+        _run(monkeypatch, "--preset", "in-house", "--dry")
 
 
 def test_a_preset_whose_provider_has_no_active_key_stops_before_any_call(server, monkeypatch):
