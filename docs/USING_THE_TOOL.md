@@ -359,6 +359,22 @@ ssh -t adt-server 'bash ~/Modeler_One_AI/deploy/server/keycloak.sh authenticator
 enable, *Reset authenticator* (a lost phone), *New password* (a forgotten one). Each change needs a reason and is on the
 company's audit trail. People are disabled, never deleted.
 
+## 6d. What the agents cost and how long they take
+
+**In the admin console** (Overview, Usage and cost, a company's page): per agent, project, person, company and day,
+the tokens, the share read from the prompt cache, the time the models took, what the paid models actually cost
+("Spent", at list price; free and in-house models cost nothing) and the estimate as if on a Claude model. The Data
+room's agents (A6 to A10) are counted there too.
+
+**The baseline per delivery**, on the server:
+```bash
+cd ~/Modeler_One_AI && uv run python -m modeler_agents.usage_report --root ~/modeler-data/read-root --deliveries
+```
+Each Data room run: its wall clock and, per stage, the model calls, the models' time, the tokens, the cache share, what
+was spent and the cost as if on Claude Opus 5.5. Add `--json` for a file, `--since 2026-11-28` for recent runs only.
+Record it after the corpus benchmark and the Claude calibration run: it is what later improvements are measured against
+(plan `2026-11-28-agent-architecture.md`, phase 0).
+
 ## 7. Inputs (step 2): from every source to a ready CPF
 
 The Inputs page (`/projects/{id}/inputs`) is one workspace in PK-Sim's building blocks: **Compound**, **Formulations**,

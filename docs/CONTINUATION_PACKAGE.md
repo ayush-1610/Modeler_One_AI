@@ -448,6 +448,14 @@ streams; every Data room turn and switch is recorded; each answer names the mode
 - Still open: consent per client rather than per project (done 2026-11-24, below), and an admin registry of clients'
   agreements.
 
+**2026-11-28: the agent architecture plan, approved; phase 0 built.**
+- `docs/plans/2026-11-28-agent-architecture.md` (approved): a project memory, read once, never redo, events with a code
+  conductor, a context assembler, a durable runtime with a model gateway and push updates; the owner's review in §12;
+  D7: the client summary is the report agent's first job.
+- Phase 0: one usage log for every agent (the Data room's included), each call's time, actual spend, cache share; the
+  baseline report `usage_report --deliveries`. **Next:** the owner records the baseline on the server (corpus benchmark
+  on the in-house model, the Claude calibration, then the report), then phase 1 (read once + search).
+
 **2026-11-27: the authenticator off except for admins (TEMPORARY, see the note at the top).**
 - `keycloak.sh authenticator off|on` edits the realm's signing flow on the server with kcadm: off keeps the code step
   in a sub-flow for `modeler-admin` only (Condition - user role) and clears everyone else's pending "set up your

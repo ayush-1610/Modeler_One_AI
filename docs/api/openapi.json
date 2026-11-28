@@ -33110,8 +33110,12 @@
       },
       "Usage": {
         "additionalProperties": false,
-        "description": "Agent runs and their tokens; `usd`: what they would cost on the Claude model the page is priced at, with their\nconversations cached (an estimate: the tokens are the model's that ran them).",
+        "description": "Agent runs and their tokens; `usd`: what they would cost on the Claude model the page is priced at, with their\nconversations cached (an estimate: the tokens are the model's that ran them). Phase 0 (plan 2026-11-28): the Data\nroom's agents counted too; `spent_usd`, what the paid models actually cost at list price (free models cost 0);\n`cache_read_tokens`, the input read from the prompt cache; `model_seconds`, the time the models took.",
         "properties": {
+          "cache_read_tokens": {
+            "title": "Cache Read Tokens",
+            "type": "integer"
+          },
           "failed_runs": {
             "title": "Failed Runs",
             "type": "integer"
@@ -33131,6 +33135,10 @@
             ],
             "title": "Last Run At"
           },
+          "model_seconds": {
+            "title": "Model Seconds",
+            "type": "number"
+          },
           "output_tokens": {
             "title": "Output Tokens",
             "type": "integer"
@@ -33138,6 +33146,10 @@
           "runs": {
             "title": "Runs",
             "type": "integer"
+          },
+          "spent_usd": {
+            "title": "Spent Usd",
+            "type": "number"
           },
           "usd": {
             "title": "Usd",
@@ -33149,6 +33161,9 @@
           "failed_runs",
           "input_tokens",
           "output_tokens",
+          "cache_read_tokens",
+          "model_seconds",
+          "spent_usd",
           "usd",
           "last_run_at"
         ],

@@ -230,9 +230,15 @@ class AgentRun:
                                            started_by=jobs.started_by.get())
         self.actor = f"agent:{self.run_id}"
         self._seq = 0
+        self._model = model.model
+        self._spent = 0.0
 
     def log_step(self, step: dict[str, Any]) -> None:
+        from modeler_agents.usage_report import spent_usd
+
         self._seq += 1
+        if step.get("type") == "model_turn":    # what the call cost: a paid model's list price, 0 for a free one
+            self._spent += spent_usd(str(step.get("model") or self._model), step.get("usage") or {})
         self._runs.record_step(run_id=self.run_id, seq=self._seq, kind=step.get("type", "step"), content=step,
                                usage=step.get("usage", {}))
 
@@ -242,18 +248,22 @@ class AgentRun:
         u = outcome.usage
         sent = u["input_tokens"] + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0)
         self._runs.finish_run(run_id=self.run_id, status=outcome.status, input_tokens=sent,
-                              output_tokens=u["output_tokens"], cost_usd=0.0, summary=summary)
+                              output_tokens=u["output_tokens"], cost_usd=round(self._spent, 6), summary=summary)
 
 
 def recorded_usage(root: str | Path, since: datetime | None = None) -> list[dict[str, Any]]:
-    """Every recorded run of every tenant, code-only runs included: its tokens, and what it would cost on each Claude
-    model at list prices with its conversations cached (`modeler_agents.usage_report`; the admin console)."""
+    """Every recorded run of every tenant, code-only runs and the Data room's (A6 to A10) included: its tokens, the
+    share read from the prompt cache, the time its models took, what it actually cost (paid models at list price) and
+    what it would cost on each Claude model with its conversations cached (`modeler_agents.usage_report`; the admin
+    console; plan 2026-11-28, phase 0)."""
     from modeler_agents.usage_report import PRICES, cost, read_runs
 
     return [{"run_id": r.run_id, "tenant_id": r.tenant, "project_id": r.project, "agent": r.agent, "model": r.model,
              "status": r.status, "started_at": r.started_at.isoformat() if r.started_at else None,
              "started_by": r.started_by, "turns": len(r.turns), "input_tokens": r.input_tokens,
-             "output_tokens": r.output_tokens, "usd": {m: cost(r, m, cached=True) for m in PRICES}}
+             "output_tokens": r.output_tokens, "cache_read_tokens": r.cache_read,
+             "model_seconds": round(r.model_seconds, 1), "spent_usd": round(r.spent_usd, 6),
+             "usd": {m: cost(r, m, cached=True) for m in PRICES}}
             for r in read_runs(Path(root), since, code_runs=True)]
 
 
