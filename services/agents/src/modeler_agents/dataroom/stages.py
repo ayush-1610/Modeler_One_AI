@@ -137,7 +137,7 @@ def _loop(store: DataRoomStore, stage: str, file: str, model: ChatModel, saved: 
                              step=step)
     outcome = run_tool_loop(model, log_step=log, on_restart=saved.clear, **kw)
     if outcome.status == "LLM_UNAVAILABLE" and outcome.failure != "context" and not saved:
-        raise unavailable(outcome.answered_by, outcome.error)
+        raise unavailable(outcome.answered_by, outcome.error, outcome.failure)
     return outcome
 
 def _too_large(error: str) -> bool:

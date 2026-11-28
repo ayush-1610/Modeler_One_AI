@@ -196,7 +196,8 @@ def estimate_delivery_usd(models: dict[str, str]) -> float:
     return estimate(models)
 
 
-CLAUDE_MODELS = ("anthropic.claude-opus-5-5", "anthropic.claude-sonnet-5-5", "anthropic.claude-haiku-5-5")
+CLAUDE_MODELS = ("anthropic.claude-opus-5-5", "anthropic.claude-sonnet-5-5", "anthropic.claude-haiku-5-5")   # Bedrock's ids
+CLAUDE_API_MODELS = ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5")                     # the Claude API's
 BEDROCK_TEST_MODEL = "anthropic.claude-haiku-5-5"     # the cheapest Claude: a key test costs a fraction of a cent
 
 

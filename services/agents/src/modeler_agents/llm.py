@@ -390,12 +390,12 @@ def raise_refusal(chat: OpenAICompatChat, response: httpx.Response) -> None:
         raise too_long
     if status in (401, 403):
         key_env = PROVIDERS[chat.provider].key_env if chat.provider in PROVIDERS else "the provider's key"
-        raise LLMUnavailableError(f"{chat.provider} rejected the key (HTTP {status}: {message}); check {key_env}")
+        raise LLMUnavailableError(f"{chat.provider} rejected the key (HTTP {status}: {message}); check {key_env}", kind="key")
     lowered = message.lower()
     if status in (400, 404) and ("model" in lowered and any(w in lowered for w in ("not found", "invalid", "no such", "does not exist"))):
         served = chat.list_models()
         raise LLMUnavailableError(f"{chat.provider} does not serve the model {chat.model!r} (HTTP {status}: {message}); "
-                                  f"it serves: {', '.join(served) or 'unknown'} — set MODELER_LLM_MODEL")
+                                  f"it serves: {', '.join(served) or 'unknown'} — set MODELER_LLM_MODEL", kind="model")
     raise LLMUnavailableError(f"{chat.provider} refused the request: HTTP {status}: {message}")
 
 
@@ -528,19 +528,21 @@ def _claude_options(env: Mapping[str, str], provider: str) -> tuple[str, str | N
 
 def _anthropic(env: Mapping[str, str]) -> ChatModel:
     """Claude on Anthropic's own API with a Console key (decision D1, 2026-11-24)."""
-    from modeler_agents.claude import ClaudeAPIChat
+    from modeler_agents.claude import ClaudeAPIChat, model_for
 
     key = (env.get("ANTHROPIC_API_KEY") or "").strip()
     if not key:
         raise LLMConfigError("MODELER_LLM_PROVIDER=anthropic needs ANTHROPIC_API_KEY: add the Console key in the admin "
                              "console (Keys)")
     model, effort, timeout = _claude_options(env, "anthropic")
-    return ClaudeAPIChat(model=model, api_key=key, effort=effort, fallback=(env.get("MODELER_LLM_FALLBACK") or "").strip()
-                         or None, timeout_s=timeout)
+    fallback = (env.get("MODELER_LLM_FALLBACK") or "").strip()
+    # each id in the Claude API's own form, whatever form the setting holds (a Bedrock id answered 404, 2026-11-28)
+    return ClaudeAPIChat(model=model_for("anthropic", model), api_key=key, effort=effort,
+                         fallback=model_for("anthropic", fallback) or None, timeout_s=timeout)
 
 
 def _bedrock(env: Mapping[str, str]) -> ChatModel:
-    from modeler_agents.claude import EFFORTS, ClaudeBedrockChat
+    from modeler_agents.claude import EFFORTS, ClaudeBedrockChat, model_for
 
     def get(name: str) -> str:
         return (env.get(name) or "").strip()
@@ -557,9 +559,10 @@ def _bedrock(env: Mapping[str, str]) -> ChatModel:
         timeout = float(get("MODELER_LLM_TIMEOUT_S") or DEFAULT_TIMEOUT_S)
     except ValueError as exc:
         raise LLMConfigError("MODELER_LLM_TIMEOUT_S must be a number of seconds") from exc
-    return ClaudeBedrockChat(model=model, region=region, api_key=get("BEDROCK_API_KEY") or None,
+    return ClaudeBedrockChat(model=model_for("bedrock", model), region=region, api_key=get("BEDROCK_API_KEY") or None,
                              aws_access_key=get("AWS_ACCESS_KEY_ID") or None, aws_secret_key=get("AWS_SECRET_ACCESS_KEY") or None,
-                             effort=effort, fallback=get("MODELER_LLM_FALLBACK") or None, timeout_s=timeout)
+                             effort=effort, fallback=model_for("bedrock", get("MODELER_LLM_FALLBACK")) or None,
+                             timeout_s=timeout)
 
 
 #: how long a model rests after it failed in a way that will repeat (seconds): no answer in time or no connection, a
@@ -575,6 +578,8 @@ def failure_kind(exc: BaseException) -> str:
     """What kind of failure an unavailable model's error is (timeout, connect, daily, key, model, context, server)."""
     if isinstance(exc, ContextExceeded):
         return "context"
+    if getattr(exc, "kind", ""):
+        return exc.kind
     e = str(exc).lower()
     for kind, words in (("timeout", ("no answer within", "timed out")), ("connect", ("cannot reach",)),
                         ("daily", ("daily limit", "per day")), ("key", ("rejected the key",)),

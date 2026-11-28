@@ -435,3 +435,42 @@ def test_a_preset_puts_every_agent_on_it_with_its_estimated_cost_and_needs_its_k
     assert all(h["reason"].startswith("preset In-house only") for h in data["history"][:len(data["agents"])])
     assert client.post("/api/v1/admin/agents:preset", json={"preset": "nope", "reason": "x"},
                        headers=_as("owner")).status_code == 404
+
+
+def test_a_bedrock_id_saved_for_the_claude_api_is_stored_and_sent_as_the_claude_apis_own(client, tmp_path):
+    """The owner's server, 2026-11-28: the console offered Bedrock's ids for the Claude API too, "anthropic.claude-sonnet-
+    5-5" was saved for it, and every call (A1, A2, the Data room) answered 404 "model not found". Each Claude provider now
+    has its own ids on the page, a setting is stored in its provider's form, and one stored before is sent in it."""
+    page = client.get("/api/v1/admin/agents", headers=_as("owner")).json()["data"]
+    assert page["claude_api_models"] == ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+    assert all(m.startswith("anthropic.") for m in page["claude_models"])
+    # stored in the Claude API's form whatever form it was given in (the API needs no key to store a setting)
+    stored = ps.AgentSettings(str(tmp_path)).set("A6", "anthropic", "anthropic.claude-sonnet-5-5", by="u", reason="r",
+                                                 fallback="anthropic.claude-haiku-5-5")
+    assert (stored["model"], stored["fallback"]) == ("claude-sonnet-5-5", "claude-haiku-5-5")
+    # a bare id saved for Bedrock takes Bedrock's prefix
+    assert ps.AgentSettings(str(tmp_path)).set("A7", "bedrock", "claude-opus-5-5", by="u", reason="r")["model"] == \
+        "anthropic.claude-opus-5-5"
+    # the two forms of one model are one model: refused as its own fallback
+    with pytest.raises(ps.SettingsError, match="must differ"):
+        ps.AgentSettings(str(tmp_path)).set("A6", "anthropic", "claude-sonnet-5-5", by="u", reason="r",
+                                            fallback="anthropic.claude-sonnet-5-5")
+
+
+def test_a_setting_saved_in_the_other_form_before_the_fix_is_read_in_its_providers_form(tmp_path):
+    """A setting stored before 2026-11-28 keeps its Bedrock-form id on disk ("anthropic.claude-sonnet-5-5" for the Claude
+    API). Read raw, the chain did not see it was the agent's own model and retried a failure on it, and the console
+    matched no one-click choice. It is read in its provider's form; the record on disk and its history stay as written."""
+    root = str(tmp_path)
+    store = ps.AgentSettings(root)
+    store.path.parent.mkdir(parents=True, exist_ok=True)
+    legacy = {"provider": "anthropic", "model": "anthropic.claude-sonnet-5-5", "effort": "", "fallback": "anthropic.claude-opus-5-5",
+              "by": "u", "at": "2026-11-27T10:00:00+00:00", "reason": "r"}
+    store.path.write_text(json.dumps({"current": {"A1": legacy}, "history": [{"agent": "A1", "before": None, **legacy}]}))
+    assert (store.current("A1")["model"], store.current("A1")["fallback"]) == ("claude-sonnet-5-5", "claude-opus-5-5")
+    assert json.loads(store.path.read_text())["current"]["A1"]["model"] == "anthropic.claude-sonnet-5-5"   # as written
+    ps.set_chain(root, ["claude-api-sonnet", "claude-api-opus"], by="u", reason="r")
+    keys = ps.KeyStore(root, MASTER)
+    keys.activate(keys.add("anthropic", "x", {"api_key": "k" * 12}, by="u")["id"])
+    labels = [label for label, _env in ps.chain_envs(root, MASTER, "A1")]
+    assert labels == ["Claude Opus 5.5 (Claude API)"]          # the agent's own Sonnet, in either form, is not retried
