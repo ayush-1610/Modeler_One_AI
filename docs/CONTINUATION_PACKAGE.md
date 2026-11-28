@@ -218,7 +218,31 @@ T-25 (parallel from week 2) · T-29 (P3) · T-30 (human, parallel) · T-19 (P3) 
 Critical path to the first unattended S0→S2 campaign (P1 milestone): T-01 → T-02 → T-03 → T-04/T-10 → T-13, with
 T-05 → T-07 → T-08 → T-18 and T-09 in parallel.
 
-## 4. Where things stand (2026-11-27)
+## 4. Where things stand (2026-11-28)
+
+### 4.0i 2026-11-28: the validation set (five client deliveries with expected results) and what it found
+The owner asked for five realistic client projects to validate the tool end to end, each with expected results. They
+are in `validation/` (start at `validation/GUIDE.md`):
+1. metformin HCl, a site-change VBE (FDA);
+2. dapagliflozin, food effect (EMA);
+3. midazolam IV and syrup with itraconazole, a CDISC SDTM delivery (FDA);
+4. voriconazole, CYP2C19 genotypes and a multiple-dose study (PMDA);
+5. digoxin, renal impairment (Health Canada).
+
+Each project has its client folder, the zip to upload, `expected/EXPECTED_RESULTS.md`, `expected.json` for
+`validation/check_project.py` and a value key for `value_score`. The build is seeded and deterministic.
+
+Only projects 1 and 2 reach the model from the Data room: IV arms, an oral syrup and a multiple-dose study are not
+sent (finding G1).
+
+Project 1 ran through every Data room agent on the free models:
+- scorer: 1,029 of 1,032 values found, 0 wrong values;
+- checker: 23 PASS, 6 DIFF, 8 MISSING.
+
+`validation/FINDINGS.md` lists what building and running the set found. Fix first: F1 (fu read 100 times too low from
+"91 % bound (fraction unbound 0.09)"), F2 (durations read as meal times) and F3 (decimal-comma demographics dropped),
+all in `dataroom/assemble.py`. Next: run each project on the server per the guide and record it in
+`validation/RUNS.md`.
 
 ### 4.0h 2026-11-27: one way in (the upload feeds the Data room; step 1 in review)
 The owner asked why the agents do not start when the client's files are uploaded. Found: "Start from proposal" fed the

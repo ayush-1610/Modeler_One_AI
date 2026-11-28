@@ -1,0 +1,922 @@
+{
+  "schema": "validation-expected/1",
+  "project": "04-voriconazole-pgx",
+  "drug": "voriconazole",
+  "applications": [
+    "APP-01 model build and verification",
+    "APP-05 pharmacogenomics",
+    "APP-18 dose and regimen"
+  ],
+  "support_today": {
+    "APP-01": "campaign",
+    "APP-05": "not_supported",
+    "APP-18": "not_supported"
+  },
+  "dataroom": {
+    "files": {
+      "count": 13,
+      "read": 13,
+      "unsupported": [],
+      "needs_ocr": [
+        "Pharmacogenomics/CYP2C19 genotyping summary signed (scan).pdf"
+      ]
+    },
+    "value_score": {
+      "key_rows": 831,
+      "found": 828,
+      "wrong_value": 3,
+      "note": "with the tables described as the files lay them out: every value found but the starred AUC0-inf cells, which the room reads as no value (a finding)"
+    },
+    "question": {
+      "products": [
+        [
+          "Voriconazole for Intravenous Infusion 200 mg 'SKP'",
+          "other"
+        ],
+        [
+          "Voriconazole Tablets 200 mg 'SKP'",
+          "other"
+        ]
+      ],
+      "regulator": "PMDA",
+      "approach": "PBPK",
+      "application_choice": "ddi_victim+ddi_perpetrator",
+      "application_to_choose": "none",
+      "application_why": "the card names CYP2C19 and the phrase table reads CYP\\w* as a DDI (both sides): a misread. The room has no pharmacogenomics or dosing-regimen application; choose 'None of these (core items only)' (APP-01 on Start) with 'Better suited to the question', then add APP-05 and APP-18 on Start"
+    },
+    "studies": [
+      {
+        "id": "SKP-VRC-201",
+        "design": "two-period crossover, single dose, IV infusion and oral tablet",
+        "route": "iv_infusion; oral",
+        "food": "fasted",
+        "arms": [
+          [
+            "IV",
+            "other"
+          ],
+          [
+            "PO",
+            "other"
+          ]
+        ],
+        "sets": {
+          "dosed": 16,
+          "completed": 16,
+          "modeling": 16,
+          "auc": 16,
+          "client_statistical": 16
+        },
+        "excluded": {},
+        "treatment_codes": "IV and PO, defined by the synopsis and each listing page's footnote; if no definition is read, decisions treatment-product:SKP-VRC-201:IV and :PO propose the card's products in order (IV the infusion, PO the tablet): right, confirm them",
+        "room_plan": "both arms 'verification' (role other: no reference product to calibrate on)",
+        "lloq_ng_ml": 10.0,
+        "lloq_as_written": "0.010 µg/mL",
+        "blq_written": "ND",
+        "analyte": "voriconazole",
+        "matrix": "plasma",
+        "nca_reproduction": {
+          "settings": {
+            "integration": "linear-up/log-down",
+            "time_basis": "nominal"
+          },
+          "not_reproduced": [],
+          "compared": 189,
+          "compared_note": "32 profiles x Cmax, tmax, AUC0-t, AUC0-inf, lambda_z, t1/2, less the starred AUC0-inf cells: every one reproduced",
+          "not_compared": [
+            {
+              "subject": "1001",
+              "period": 1,
+              "metric": "AUC0-inf",
+              "why": "written with a footnote mark ('*'): not read as a number"
+            },
+            {
+              "subject": "1001",
+              "period": 2,
+              "metric": "AUC0-inf",
+              "why": "written with a footnote mark ('*'): not read as a number"
+            },
+            {
+              "subject": "1016",
+              "period": 1,
+              "metric": "AUC0-inf",
+              "why": "written with a footnote mark ('*'): not read as a number"
+            }
+          ]
+        },
+        "flags": {
+          "FLAG_AUC_EXTRAPOLATED": [
+            {
+              "subject": "1001",
+              "period": 1,
+              "treatment": "PO",
+              "auc_extrap_percent": 26.8
+            },
+            {
+              "subject": "1001",
+              "period": 2,
+              "treatment": "IV",
+              "auc_extrap_percent": 29.2
+            },
+            {
+              "subject": "1016",
+              "period": 1,
+              "treatment": "IV",
+              "auc_extrap_percent": 22.8
+            }
+          ],
+          "FLAG_TERMINAL_SPAN": [
+            "1001 period 1 (PO, 0.96 half-lives)",
+            "1001 period 2 (IV, 0.83 half-lives)"
+          ],
+          "FLAG_PREDOSE": []
+        },
+        "carry_over": [
+          {
+            "subject": "1001",
+            "period": 2,
+            "treatment": "IV",
+            "predose": 0.0136,
+            "percent_of_cmax": 0.61
+          }
+        ],
+        "carry_over_note": "quantifiable period-2 pre-dose values: carry-over after the 7-day washout in a slow PM, under the room's 5 %-of-Cmax flag, so not flagged",
+        "be_by_code": null,
+        "be_csr": null,
+        "be_csr_reproduced_within_pp": null,
+        "dose_card": {
+          "as_written": "200 mg voriconazole",
+          "basis": "base (no salt)",
+          "free_base_mg": null,
+          "pksim_input_dose_mg": 200.0
+        },
+        "genotype_groups": {
+          "EM": [
+            "1003",
+            "1004",
+            "1006",
+            "1007",
+            "1010",
+            "1014"
+          ],
+          "IM": [
+            "1005",
+            "1008",
+            "1009",
+            "1011",
+            "1012",
+            "1015"
+          ],
+          "PM": [
+            "1001",
+            "1002",
+            "1013",
+            "1016"
+          ]
+        },
+        "genotype_in_room": "no genotype dimension: the listing's CYP2C19 column is at most a table's 'group' and is not used; each arm's mean pools EM, IM and PM (16 subjects); the groups are said only as facts and on the study's text (ddi_victim draft: 'The room has no genotype field; a genotype group can only be carried as a table's group')",
+        "population_decision": {
+          "id": "population:SKP-VRC-201",
+          "suggested": "Japanese_Population",
+          "label": "Japanese",
+          "on_inputs": true,
+          "why": "the study's subjects are Japanese (the files' race and population words)",
+          "sex": "MALE (all men: no sex decision is asked)"
+        },
+        "demographics": {
+          "n": 16,
+          "age_mean": 32.9,
+          "age_min": 20,
+          "age_max": 44,
+          "weight_mean_kg": 63.5,
+          "height_mean_cm": 171.1
+        },
+        "demographics_em": {
+          "n": 6,
+          "age_mean": 31.5,
+          "age_min": 20,
+          "age_max": 39,
+          "weight_mean_kg": 61.9,
+          "height_mean_cm": 173.8
+        },
+        "route_row_gap": "the room's Route row (ApplicationType) reads 'Oral' for the IV arm too (assemble writes Oral for every arm)",
+        "send_blocked": [
+          "SKP-VRC-201: the route is <the route as the files write it>: only oral studies are sent from the Data room (each arm's release is an oral tablet's Weibull fit; an IV study needs its infusion time and no release)",
+          "SKP-VRC-201 arm IV: Voriconazole for Intravenous Infusion 200 mg 'SKP' has no release input (no dissolution profile of it was read); its data request asks for one"
+        ],
+        "send_blocked_note": "one of the two: the first when the study's first route fact names the IV infusion",
+        "phenotype_typo": {
+          "subject": "1008",
+          "workbook": "PM",
+          "diplotype": "*1/*3",
+          "true": "IM",
+          "room": "not caught (no genotype dimension): a person's check"
+        }
+      },
+      {
+        "id": "SKP-VRC-202",
+        "design": "multiple dose, parallel groups by phenotype",
+        "route": "oral",
+        "food": "fasted",
+        "arms": [
+          [
+            "2",
+            "other"
+          ],
+          [
+            "3",
+            "other"
+          ],
+          [
+            "4",
+            "other"
+          ],
+          [
+            "5",
+            "other"
+          ],
+          [
+            "6",
+            "other"
+          ],
+          [
+            "7",
+            "other"
+          ]
+        ],
+        "arms_note": "the days become the study's treatment codes (MULTIPLE_DOSE: each day its own profile), and with two products on the card the room asks what each stands for (treatment-product:SKP-VRC-202:2 … :7) and proposes the card's products in turn: days 2, 4 and 6 the IV product, 3, 5 and 7 the tablet. A finding: choose the tablet for every day",
+        "sets": {
+          "dosed": 12,
+          "completed": 12,
+          "modeling": 0,
+          "auc": 0
+        },
+        "excluded": {
+          "2001": "every sample below the LLOQ in period 2, 3, 4, 5, 6: a possible non-absorber or dosing error",
+          "2002": "every sample below the LLOQ in period 2, 3, 4, 5, 6: a possible non-absorber or dosing error",
+          "2003": "every sample below the LLOQ in period 2, 3, 4, 5, 6: a possible non-absorber or dosing error",
+          "2004": "every sample below the LLOQ in period 2, 3, 4, 5, 6: a possible non-absorber or dosing error",
+          "2005": "every sample below the LLOQ in period 2, 3, 4, 5, 6: a possible non-absorber or dosing error",
+          "2006": "every sample below the LLOQ in period 2, 3, 4, 5, 6: a possible non-absorber or dosing error",
+          "2007": "every sample below the LLOQ in period 2, 3, 4, 5, 6: a possible non-absorber or dosing error",
+          "2008": "every sample below the LLOQ in period 2, 3, 4, 5, 6: a possible non-absorber or dosing error",
+          "2009": "every sample below the LLOQ in period 2, 3, 4, 5, 6: a possible non-absorber or dosing error",
+          "2010": "every sample below the LLOQ in period 2, 3, 4, 5, 6: a possible non-absorber or dosing error",
+          "2011": "every sample below the LLOQ in period 2, 3, 4, 5, 6: a possible non-absorber or dosing error",
+          "2012": "every sample below the LLOQ in period 2, 3, 4, 5, 6: a possible non-absorber or dosing error"
+        },
+        "excluded_note": "a finding: each trough day is its own profile with one sample at its day's nominal 0 h, which is not 'after the dose', so the room calls every subject's troughs 'below the LLOQ' (they are quantified: several µg/mL in PMs); choose the completed set (12)",
+        "lloq_ng_ml": 10.0,
+        "lloq_as_written": "0.010 µg/mL",
+        "blq_written": "ND",
+        "analyte": "voriconazole",
+        "matrix": "plasma",
+        "occasions": "days 2, 3, 4, 5, 6 and 7 (the Day column as the period; MULTIPLE_DOSE: 'each day is its own profile'); the room's plan names them by day ('SKP-VRC-202 day 7 (N = …)')",
+        "nca_reproduction": null,
+        "be_by_code": null,
+        "be_csr": null,
+        "be_csr_reproduced_within_pp": null,
+        "flags": {
+          "FLAG_PREDOSE": [
+            {
+              "subject": "2001",
+              "period": "2"
+            },
+            {
+              "subject": "2002",
+              "period": "2"
+            },
+            {
+              "subject": "2003",
+              "period": "2"
+            },
+            {
+              "subject": "2004",
+              "period": "2"
+            },
+            {
+              "subject": "2005",
+              "period": "2"
+            },
+            {
+              "subject": "2006",
+              "period": "2"
+            },
+            {
+              "subject": "2007",
+              "period": "2"
+            },
+            {
+              "subject": "2008",
+              "period": "2"
+            },
+            {
+              "subject": "2009",
+              "period": "2"
+            },
+            {
+              "subject": "2010",
+              "period": "2"
+            },
+            {
+              "subject": "2011",
+              "period": "2"
+            },
+            {
+              "subject": "2012",
+              "period": "2"
+            }
+          ]
+        },
+        "flags_note": "a finding: day 2 is the data's first day, so its trough is not exempt as a later day's is: 'pre-dose … is 100.0 % of its Cmax … carry-over or an earlier dose' for every subject",
+        "dose_card": {
+          "as_written": "400 mg q12h on day 1, then 200 mg q12h",
+          "basis": "base (no salt)",
+          "free_base_mg": null,
+          "pksim_input_dose_mg": null
+        },
+        "genotype_groups": {
+          "EM": [
+            "2002",
+            "2003",
+            "2010",
+            "2012"
+          ],
+          "IM": [
+            "2001",
+            "2006",
+            "2007",
+            "2009"
+          ],
+          "PM": [
+            "2004",
+            "2005",
+            "2008",
+            "2011"
+          ]
+        },
+        "population_decision": {
+          "id": "population:SKP-VRC-202",
+          "suggested": "Japanese_Population",
+          "label": "Japanese",
+          "on_inputs": true,
+          "why": "the study's subjects are Japanese (the files' race and population words)",
+          "sex": "MALE (all men: no sex decision is asked)"
+        },
+        "demographics": {
+          "n": 12,
+          "age_mean": 36.2,
+          "age_min": 23,
+          "age_max": 44,
+          "weight_mean_kg": 65.8,
+          "height_mean_cm": 172.6
+        },
+        "send_blocked": [
+          "SKP-VRC-202: multiple-dose studies are not sent yet: the model is built from single-dose data (its data have a profile per day)"
+        ],
+        "send_blocked_note": "exact; if the Day column is not read as the period, the same message ends '(the files say ...)' with the synopsis's 'multiple-dose' design or 'q12h' regimen"
+      }
+    ],
+    "dissolution": {
+      "profiles": 1,
+      "f2": {
+        "0.1 N HCl": {
+          "f2": null,
+          "note": "one product: f2 does not apply"
+        }
+      },
+      "medium_by_convention": {
+        "0.1 N HCl": 1.2
+      },
+      "means": {
+        "5": 56.7,
+        "10": 85.2,
+        "15": 95.2,
+        "20": 99.2,
+        "30": 101.5,
+        "45": 101.7,
+        "60": 100.7
+      },
+      "release": "very rapid (85 % or more within 15 min): the Weibull fit says so in its note"
+    },
+    "solubility": [
+      {
+        "medium": "water",
+        "mg_ml": 0.71,
+        "ph": null
+      },
+      {
+        "medium": "0.1 N HCl",
+        "mg_ml": 2.9,
+        "ph": 1.2
+      },
+      {
+        "medium": "pH 4.5",
+        "mg_ml": 0.72,
+        "ph": 4.5
+      },
+      {
+        "medium": "pH 6.8",
+        "mg_ml": 0.7,
+        "ph": 6.8
+      }
+    ],
+    "substance": {
+      "mw_base": 349.31,
+      "pka": 1.76,
+      "logp": 1.8,
+      "fu": 0.42
+    },
+    "problems_expected": [
+      "MULTIPLE_DOSE",
+      "FLAG_AUC_EXTRAPOLATED",
+      "FLAG_TERMINAL_SPAN",
+      "FLAG_PREDOSE",
+      "days 2-7 of SKP-VRC-202 read as treatment codes; days 2, 4 and 6 proposed as the IV product",
+      "the listing's 'ND' read as below the LLOQ (else MARKER_IS_BELOW_LLOQ: 'ND' is a default missing-sample marker)",
+      "no genotype dimension: each arm's mean pools EM, IM and PM",
+      "the IV arm cannot be sent (oral only)",
+      "blood-to-plasma ratio a literature value, not measured",
+      "the genotyping workbook calls subject 1008 (*1/*3) PM: a person's check"
+    ],
+    "requests_expected": [],
+    "requests_note": "none certain: the checklist counts a field's presence, so the qualitative metabolism statement covers 'In vitro intrinsic clearance … with Km and Vmax where saturable' and the listing covers 'Actual sampling … times'; the room should ask for the CYP2C19 kinetics and the actual times, and does not (a finding)",
+    "send_blocked_before_decisions": true,
+    "send_blocked_after_decisions": true,
+    "send_blocked": [
+      "SKP-VRC-202: multiple-dose studies are not sent yet: the model is built from single-dose data (its data have a profile per day)",
+      "SKP-VRC-201: the route is <the route as the files write it>: only oral studies are sent from the Data room (each arm's release is an oral tablet's Weibull fit; an IV study needs its infusion time and no release)  (or)  SKP-VRC-201 arm IV: Voriconazole for Intravenous Infusion 200 mg 'SKP' has no release input (no dissolution profile of it was read); its data request asks for one"
+    ]
+  },
+  "start": {
+    "qoi.applications": [
+      "APP-01 model build and verification",
+      "APP-05 pharmacogenomics",
+      "APP-18 dose and regimen"
+    ],
+    "applications_note": "APP-01 drafted from the room's 'none'; APP-05 and APP-18 added by a person",
+    "proj.agencies": [
+      "PMDA"
+    ],
+    "scope.formulation_types": [
+      "ir_tablet",
+      "solution"
+    ],
+    "scenarios": [
+      {
+        "route": "iv_infusion",
+        "food_state": "fasted",
+        "dose": "200 mg",
+        "infusion_time_min": 120
+      },
+      {
+        "route": "oral",
+        "food_state": "fasted",
+        "dose": "200 mg"
+      },
+      {
+        "route": "oral",
+        "food_state": "fasted",
+        "dose": "400 mg q12h x2, then 200 mg q12h",
+        "regimen": "MD",
+        "study": "SKP-VRC-202"
+      },
+      {
+        "route": "iv_infusion",
+        "regimen": "MD",
+        "dose": "6 mg/kg q12h x2, then 4 mg/kg q12h",
+        "note": "the approved IV regimen (APP-18: not simulated)"
+      },
+      {
+        "route": "oral",
+        "regimen": "MD",
+        "dose": "300 mg q12h x2, then 200 mg q12h",
+        "note": "the approved oral regimen (APP-18: not simulated)"
+      }
+    ],
+    "scenarios_note": "drafted from the room's arms: one route per study (its first route fact), so check that the SKP-VRC-201 PO arm is oral and the IV arm iv_infusion",
+    "populations": [
+      {
+        "kind": "healthy",
+        "ethnicity": "Japanese_Population",
+        "sex": "male"
+      },
+      {
+        "kind": "genotype",
+        "genotype": "CYP2C19 EM, IM, PM"
+      }
+    ]
+  },
+  "inputs": {
+    "missing_after_send": [
+      "nothing reaches Inputs from the Data room (the send is blocked)",
+      "molecular weight (phys.mw)",
+      "lipophilicity (logP/logD) (phys.logp)",
+      "fraction unbound in plasma (bind.fu)",
+      "reference aqueous solubility (phys.solubility.ref)",
+      "pKa values, or a documented statement that the compound is neutral (phys.pka.* or phys.pka.neutral)",
+      "at least one elimination pathway (elim.* or elim.hepatic.total.plasma_clearance)"
+    ],
+    "enter": [
+      {
+        "target": "phys.mw",
+        "value": 349.31,
+        "unit": "g/mol",
+        "why": "drug substance summary"
+      },
+      {
+        "target": "phys.logp",
+        "value": 1.8,
+        "unit": "",
+        "why": "drug substance summary (octanol/water)"
+      },
+      {
+        "target": "phys.pka.base.0",
+        "value": 1.76,
+        "unit": "",
+        "why": "drug substance summary: weak base"
+      },
+      {
+        "target": "bind.fu",
+        "value": 0.42,
+        "unit": "fraction",
+        "why": "drug substance summary (58 % bound)"
+      },
+      {
+        "target": "phys.solubility.ref",
+        "value": 0.7,
+        "unit": "mg/ml",
+        "why": "drug substance summary, phosphate buffer pH 6.8 (the water value states no pH)"
+      },
+      {
+        "target": "phys.solubility.ref_ph",
+        "value": 6.8,
+        "unit": "",
+        "why": "its pH"
+      },
+      {
+        "target": "dist.bp_ratio",
+        "value": 1.0,
+        "unit": "",
+        "why": "about 1, published literature (not measured by the sponsor): a reference value"
+      },
+      {
+        "target": "elim.hepatic.CYP2C19.vmax_recombinant",
+        "value": 1.19,
+        "unit": "pmol/min/pmol rec. enzyme",
+        "process": "rCYP450_MM",
+        "why": "not in the delivery (qualitative only): the OSP library's voriconazole model, data source 'Bhara et al 2011'; source: the literature"
+      },
+      {
+        "target": "elim.hepatic.CYP3A4.vmax_recombinant",
+        "value": 2.12,
+        "unit": "pmol/min/pmol rec. enzyme",
+        "process": "rCYP450_MM",
+        "why": "not in the delivery (qualitative only): the OSP library's voriconazole model, data source 'VM 2.12 KM 15'; source: the literature"
+      },
+      {
+        "target": "elim.hepatic.CYP2C19.km",
+        "value": 3.5,
+        "unit": "µmol/l",
+        "process": "rCYP450_MM",
+        "why": "as above (the OSP model, 'Bhara et al 2011'); 3.5 µmol/l is the truth's Km 1.22 mg/L for CYP2C19"
+      },
+      {
+        "target": "elim.hepatic.CYP3A4.km",
+        "value": 15.0,
+        "unit": "µmol/l",
+        "process": "rCYP450_MM",
+        "why": "as above (the OSP model, 'VM 2.12 KM 15')"
+      }
+    ],
+    "enter_note": "Inputs' pathway list offers elim.hepatic.<enzyme>.km and .vmax (MetabolizationSpecific_MM, µmol/l/min); the published model's recombinant-enzyme form (rCYP450_MM, vmax_recombinant) is a binding candidate of the same ids: if Inputs does not offer it, that is a finding",
+    "studies_another_way": {
+      "how": "Inputs '+ Add data' with the client data template (client_template.SHEETS: Studies, PK_Individual), from the listing: one Studies row per arm",
+      "SKP-VRC-201-IV": {
+        "route": "iv_infusion",
+        "infusion_time_min": 120,
+        "dose": 200,
+        "dose_unit": "mg",
+        "design": "SD",
+        "formulation": "solution",
+        "food_state": "fasted",
+        "subjects": [
+          "1003",
+          "1004",
+          "1006",
+          "1007",
+          "1010",
+          "1014"
+        ],
+        "genotype": "",
+        "why": "the EM subjects, genotype left empty, so MS-01 classes the arm IV-SD (any genotype makes it PGX, never fitted: split.classify)"
+      },
+      "SKP-VRC-201-PO": {
+        "route": "oral",
+        "dose": 200,
+        "dose_unit": "mg",
+        "design": "SD",
+        "formulation": "ir_tablet",
+        "product": "Voriconazole Tablets 200 mg 'SKP'",
+        "batch": "VT-2408",
+        "food_state": "fasted",
+        "subjects": [
+          "1003",
+          "1004",
+          "1006",
+          "1007",
+          "1010",
+          "1014"
+        ],
+        "genotype": ""
+      },
+      "SKP-VRC-201 IM and PM": {
+        "genotype": "IM / PM",
+        "class": "PGX",
+        "why": "external for the planned APP-05, which no stage runs: unused"
+      },
+      "SKP-VRC-202": "not as dosed through the template (one dose per arm, no loading phase); only the studies upload (POST /projects/{id}/studies, StudyUpload.dose_phases: 400 mg x2 q12h from 0 h, then 200 mg x11 q12h from 24 h; times after the first dose: day d's trough at 24*(d-1) h, the day-7 profile at 144 + t h), outside the UI; a PM study also needs inactive_processes for its CYP2C19 process",
+      "individual": {
+        "population": "Japanese_Population",
+        "sex": "MALE",
+        "n": 6,
+        "age_mean": 31.5,
+        "age_min": 20,
+        "age_max": 39,
+        "weight_mean_kg": 61.9,
+        "height_mean_cm": 173.8
+      }
+    }
+  },
+  "plan": {
+    "applications_pinned": [],
+    "food_effect_in_question": false,
+    "roles_note": "with the studies entered as above: SKP-VRC-201 IV (EM) trains S1, PO (EM) trains S2; the IM and PM arms are PGX (MS-01 rule 4: never fitted; external for APP-05, which S6 does not run); SKP-VRC-202 is in the plan only through the studies upload",
+    "roles": {
+      "SKP-VRC-201-IV": "S1 (IV-SD, internal)",
+      "SKP-VRC-201-PO": "S2 (PO-IR-FASTED, internal)",
+      "SKP-VRC-201 IM, PM": "PGX, external (S6 application)",
+      "SKP-VRC-202": "not in the plan"
+    },
+    "warnings_to_acknowledge": [
+      "APP-05 pharmacogenomics: not supported yet — S6 simulates no genotype other than the studies' own",
+      "APP-18 dose and regimen: not supported yet — S6 does not simulate the brief's prediction regimens yet"
+    ],
+    "limitations_contain": [
+      "APP-05 pharmacogenomics: not supported yet",
+      "APP-18 dose and regimen: not supported yet",
+      "Only one IV-SD study",
+      "single dose level"
+    ],
+    "vbe_suggested": null
+  },
+  "nonlinearity": {
+    "truth": "one saturable CYP2C19 pathway (Km 1.22 mg/L = 3.5 µmol/l) in EM and IM, none in PM; linear CYP3A4/2C9",
+    "single_dose_levels_mg": [
+      200.0
+    ],
+    "limitation": "Fasted oral data cover a single dose level: dose-dependent absorption cannot be checked internally.",
+    "consequence": "Km and Vmax of CYP2C19 cannot both be identified from one dose level (their correlation > 0.95 is an escalation trigger): the multiple-dose troughs, which show the saturation, are not in the plan",
+    "md_trough_vs_linear": {
+      "EM": 1.27,
+      "IM": 1.44,
+      "PM": 1.0
+    }
+  },
+  "truth": {
+    "parameters": {
+      "cl_linear_l_h": 4.7,
+      "v_central_l": 70.0,
+      "v_peripheral_l": 65.0,
+      "q_l_h": 22.0,
+      "ka_per_h": 1.1,
+      "tlag_h": 0.25,
+      "km_mg_l": 1.22,
+      "km_umol_l": 3.49,
+      "vmax_mg_h": {
+        "EM": 22.0,
+        "IM": 11.0,
+        "PM": 0.0
+      },
+      "f_oral": {
+        "EM": 0.96,
+        "IM": 0.98,
+        "PM": 0.99
+      },
+      "reference_weight_kg": 63.0,
+      "iiv_cv": {
+        "cl": 0.3,
+        "v": 0.2,
+        "ka": 0.45,
+        "f": 0.03,
+        "vmax": 0.35
+      }
+    },
+    "by_phenotype": {
+      "EM": {
+        "IV": {
+          "typical": {
+            "cmax": 1.91,
+            "tmax": 2,
+            "auc_inf": 12.4,
+            "t_half": 5.4,
+            "cl_l_h": 16.2
+          },
+          "achieved_geomean": {
+            "cmax": 1.93,
+            "tmax_median": 2.0,
+            "auc_t": 12.4,
+            "auc_inf": 12.8,
+            "n_auc_inf": 6,
+            "t_half": 5.4,
+            "cl_l_h": 15.6
+          }
+        },
+        "PO": {
+          "typical": {
+            "cmax": 1.46,
+            "tmax": 1.5,
+            "auc_inf": 11.7,
+            "t_half": 5.4,
+            "cl_f_l_h": 17.0
+          },
+          "achieved_geomean": {
+            "cmax": 1.46,
+            "tmax_median": 2.0,
+            "auc_t": 11.3,
+            "auc_inf": 11.6,
+            "n_auc_inf": 6,
+            "t_half": 5.5,
+            "cl_f_l_h": 17.2
+          }
+        },
+        "MD": {
+          "typical": {
+            "troughs_by_day": {
+              "2": 1.39,
+              "3": 0.766,
+              "4": 0.621,
+              "5": 0.59,
+              "6": 0.583,
+              "7": 0.582
+            },
+            "cmax_ss": 2.01,
+            "auc_tau": 14.2,
+            "linear_trough_day7": 0.459,
+            "trough_vs_linear": 1.27
+          },
+          "achieved_geomean": {
+            "trough_day7": 0.247,
+            "cmax_ss": 1.78,
+            "auc_tau": 9.5,
+            "n": 4
+          }
+        }
+      },
+      "IM": {
+        "IV": {
+          "typical": {
+            "cmax": 2.01,
+            "tmax": 2,
+            "auc_inf": 19.1,
+            "t_half": 8.2,
+            "cl_l_h": 10.5
+          },
+          "achieved_geomean": {
+            "cmax": 1.83,
+            "tmax_median": 2.0,
+            "auc_t": 18.2,
+            "auc_inf": 19.1,
+            "n_auc_inf": 6,
+            "t_half": 9.3,
+            "cl_l_h": 10.4
+          }
+        },
+        "PO": {
+          "typical": {
+            "cmax": 1.59,
+            "tmax": 2,
+            "auc_inf": 18.6,
+            "t_half": 8.2,
+            "cl_f_l_h": 10.7
+          },
+          "achieved_geomean": {
+            "cmax": 1.47,
+            "tmax_median": 1.75,
+            "auc_t": 17.6,
+            "auc_inf": 18.4,
+            "n_auc_inf": 6,
+            "t_half": 9.2,
+            "cl_f_l_h": 10.9
+          }
+        },
+        "MD": {
+          "typical": {
+            "troughs_by_day": {
+              "2": 2.17,
+              "3": 1.67,
+              "4": 1.48,
+              "5": 1.41,
+              "6": 1.38,
+              "7": 1.37
+            },
+            "cmax_ss": 2.87,
+            "auc_tau": 24.5,
+            "linear_trough_day7": 0.951,
+            "trough_vs_linear": 1.44
+          },
+          "achieved_geomean": {
+            "trough_day7": 1.39,
+            "cmax_ss": 2.77,
+            "auc_tau": 23.5,
+            "n": 4
+          }
+        }
+      },
+      "PM": {
+        "IV": {
+          "typical": {
+            "cmax": 2.12,
+            "tmax": 2,
+            "auc_inf": 42.5,
+            "t_half": 20.8,
+            "cl_l_h": 4.7
+          },
+          "achieved_geomean": {
+            "cmax": 2.1,
+            "tmax_median": 2.0,
+            "auc_t": 34.3,
+            "auc_inf": 37.5,
+            "n_auc_inf": 2,
+            "t_half": 20.0,
+            "cl_l_h": 5.3
+          }
+        },
+        "PO": {
+          "typical": {
+            "cmax": 1.71,
+            "tmax": 2,
+            "auc_inf": 42.2,
+            "t_half": 20.9,
+            "cl_f_l_h": 4.7
+          },
+          "achieved_geomean": {
+            "cmax": 1.77,
+            "tmax_median": 1.5,
+            "auc_t": 32.9,
+            "auc_inf": 36.8,
+            "n_auc_inf": 3,
+            "t_half": 18.6,
+            "cl_f_l_h": 5.4
+          }
+        },
+        "MD": {
+          "typical": {
+            "troughs_by_day": {
+              "2": 3.09,
+              "3": 2.94,
+              "4": 2.87,
+              "5": 2.84,
+              "6": 2.83,
+              "7": 2.82
+            },
+            "cmax_ss": 4.35,
+            "auc_tau": 42.2,
+            "linear_trough_day7": 2.83,
+            "trough_vs_linear": 1.0
+          },
+          "achieved_geomean": {
+            "trough_day7": 3.63,
+            "cmax_ss": 5.27,
+            "auc_tau": 51.3,
+            "n": 4
+          }
+        }
+      }
+    },
+    "pm_to_em_auc": {
+      "IV": 3.43,
+      "PO": 3.61
+    },
+    "f_by_phenotype": {
+      "EM": 90.8,
+      "IM": 96.0,
+      "PM": 96.1
+    }
+  },
+  "campaign": {
+    "engine": "PK-Sim on the server; expectations, to be confirmed by the first run",
+    "stages": {
+      "S0": "PASS once the compound values and the CYP2C19 and CYP3A4 kinetics are entered (none is in the delivery as a number)",
+      "S1": "PASS or ESCALATED: AUC and t1/2 of the EM IV arm in band expected; IV Cmax at the end of a 2-h infusion is the SME's open question (docs/SME_SIGNOFF.md §1: S1 escalated on IV Cmax for itraconazole, verapamil and dapagliflozin); Km and Vmax from one dose level may correlate (> 0.95)",
+      "S2": "PASS (the EM oral arm; absorption fitted; AUC and Cmax within 1.25-fold)",
+      "S3": "not achievable: no fed or formulation study (the tablet's release from its dissolution)",
+      "S4": "PASS",
+      "S5": "not achievable: no external study (SKP-VRC-202 not in the plan; PGX arms validate S6)",
+      "S6": "runs sensitivity and uncertainty only: no template for APP-05 or APP-18",
+      "S7": "package with the acknowledged limitations; reproduction passed"
+    },
+    "vbe": null,
+    "not_answered": "the question itself (PM exposure at the approved regimens, a PM dose): APP-05 and APP-18 are limitations; a PM simulation needs the CYP2C19 process left out (inactive_processes), which only the studies upload sets"
+  }
+}

@@ -267,3 +267,22 @@ def test_a_regulator_no_file_names_is_refused_and_left_for_the_person(tmp_path):
     assert card.question == guess["question"]                        # the rest of the card is kept
     note = {s["id"]: s["note"] for s in doc["stages"]}["question"]
     assert note.endswith("no file names the regulator: give it on the card")
+
+
+def test_a_regulator_a_file_names_is_kept_with_codes_quote_when_the_agent_gave_none(tmp_path):
+    # the validation run of 2026-11-28 (project 1): the technical request says "submitted to the FDA", the agent wrote
+    # "FDA" with no quote, and the regulator was cleared. Code now finds the line and quotes it
+    card = {"question": "Is EX-02's test product bioequivalent?", "regulator": "FDA",
+            "products": [{"name": "test product", "role": "test"}], "checklist": [], "quotes": []}
+    store = _store(tmp_path)
+    store.add_upload("request.md", b"# Technical request\n\nThe change is submitted to the FDA as a post-approval change.\n",
+                     by="user:m")
+    run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
+    model = Scripted({"submit_question": [card, card, card]})
+    doc = run_room(store, chat_for=lambda agent: model, actor="user:m", stages=["question"], use_ocr=False)
+    saved, _confirmed = store.question()
+    assert saved is not None and saved.regulator == "FDA"
+    (quote,) = [q for q in saved.quotes if q.field == "question.regulator"]
+    assert quote.file == "request.md" and "submitted to the FDA" in quote.quote and quote.value == "FDA"
+    note = {s["id"]: s["note"] for s in doc["stages"]}["question"]
+    assert "no file names the regulator" not in note

@@ -68,6 +68,7 @@ testpaths = [
   "services/agents/tests",
   "services/orchestrator/tests",
   "tests/architecture",
+  "tests/validation",
 ]
 
 [tool.ruff]

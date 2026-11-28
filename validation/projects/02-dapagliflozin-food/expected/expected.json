@@ -1,0 +1,515 @@
+{
+  "schema": "validation-expected/1",
+  "project": "02-dapagliflozin-food",
+  "drug": "dapagliflozin (as the propanediol monohydrate)",
+  "applications": [
+    "APP-11 absorption and formulation",
+    "APP-12 food effect"
+  ],
+  "support_today": {
+    "APP-11": "campaign",
+    "APP-12": "partial"
+  },
+  "dataroom": {
+    "files": {
+      "count": 12,
+      "read": 11,
+      "unsupported": [
+        "Cover e-mail.eml"
+      ],
+      "needs_ocr": [
+        "Clinical/LMR-DAP-104 meal consumption record (scan).pdf"
+      ],
+      "same_content": [
+        [
+          "Clinical/LMR-DAP-104 protocol synopsis v3.0.docx",
+          "Clinical/LMR-DAP-104 protocol synopsis v3.0.pdf"
+        ]
+      ],
+      "same_content_note": "the PDF is the Word file exported: the same content. The read stage's exact text check (same_content_as) is expected NOT to pair them today, because the PDF's text carries the page header and footer; the facts read from both must agree (no conflict)"
+    },
+    "question": {
+      "products": [
+        [
+          "Dapagliflozin 10 mg film-coated tablets",
+          "reference"
+        ]
+      ],
+      "regulator": "EMA",
+      "approach": "PBPK / PBBM (food effect)",
+      "application_choice": "pbbm_bridging_vbe+food_effect",
+      "application_note": "read from 'PBBM' and 'biowaiver' (PBBM, bridging and virtual BE) and 'food effect' / 'fed' / 'high-fat' (food effect); by room_basis.ROOM_TO_BRIEF this is APP-11 + APP-14 + APP-12. APP-14 (virtual BE) is not this question: one product, no test and reference; it is removed on Start",
+      "products_note": "one product: the 10 mg tablet (the commercial tablet, the reference of the work). The 5 mg strength is the prediction's target and has no data: it is not a product of the card"
+    },
+    "studies": [
+      {
+        "id": "LMR-DAP-104",
+        "design": "two-period crossover",
+        "route": "oral",
+        "food": "fasted (A) and fed (B)",
+        "arms": [
+          [
+            "A",
+            "reference"
+          ],
+          [
+            "B",
+            "reference"
+          ]
+        ],
+        "arm_food": {
+          "A": "fasted",
+          "B": "fed"
+        },
+        "arms_note": "the codes are defined only in the protocol (and repeated in the CSR); both arms are the one product, so both carry its role on the card",
+        "sets": {
+          "dosed": 18,
+          "completed": 17,
+          "client_statistical": 16
+        },
+        "statistical_set": [
+          "1001",
+          "1002",
+          "1003",
+          "1004",
+          "1005",
+          "1007",
+          "1008",
+          "1009",
+          "1010",
+          "1012",
+          "1013",
+          "1014",
+          "1015",
+          "1016",
+          "1017",
+          "1018"
+        ],
+        "excluded": {
+          "1011": "discontinued after period 1 (adverse event): no fed period"
+        },
+        "out_of_statistics": {
+          "1006": "ate about 60 % of the breakfast (period 1, PD-02): out of the client's statistical set by the protocol's 90 % rule; it completed both periods and stays in the room's modeling set"
+        },
+        "sets_note": "if the room reads 1006's exclusion as a withdrawal (study.excluded_subjects), its own completed set shows 16 and COMPLETERS_DIFFER against the CSR's 17: 1006 completed both periods; only the statistics leave it out",
+        "analysis_set_choice": {
+          "suggested": "modeling",
+          "choose": "client_statistical",
+          "n_per_arm": 16,
+          "why": "the fed mean must not hold 1006's partial meal: the CSR's food-effect set (16), the protocol's 90 % rule; the picked reason 'Better suited to the question'"
+        },
+        "lloq_ng_ml": 0.2,
+        "analyte": "dapagliflozin",
+        "matrix": "plasma",
+        "time_unit": "min",
+        "missing_samples": [
+          {
+            "subject": "1014",
+            "period": 1,
+            "time_min": 960,
+            "as_written": "NS"
+          }
+        ],
+        "blq_after_dose": 34,
+        "predose_actual_times": "negative (minutes before the dose): the NCA puts the pre-dose sample at 0 h",
+        "nca_reproduction": {
+          "settings": {
+            "integration": "linear trapezoidal",
+            "time_basis": "actual"
+          },
+          "not_reproduced": []
+        },
+        "be_by_code": {},
+        "be_by_code_room": "not computed, a known gap: BE_NOT_COMPUTED (info). The arms are two food states of one product, so the room's test and reference are not one each",
+        "fed_fasted_by_construction": {
+          "Cmax": {
+            "gmr": 54.06,
+            "ci": [
+              50.01,
+              58.44
+            ],
+            "cv_w": 12.6,
+            "n": 16
+          },
+          "AUC0-t": {
+            "gmr": 97.16,
+            "ci": [
+              94.13,
+              100.29
+            ],
+            "cv_w": 5.1,
+            "n": 16
+          },
+          "AUC0-inf": {
+            "gmr": 97.52,
+            "ci": [
+              94.47,
+              100.66
+            ],
+            "cv_w": 5.1,
+            "n": 16
+          }
+        },
+        "be_csr": {
+          "Cmax": {
+            "gmr": 54.06,
+            "ci": [
+              50.01,
+              58.44
+            ],
+            "cv_w": 12.6
+          },
+          "AUC0-t": {
+            "gmr": 97.16,
+            "ci": [
+              94.13,
+              100.29
+            ],
+            "cv_w": 5.1
+          },
+          "AUC0-inf": {
+            "gmr": 97.52,
+            "ci": [
+              94.47,
+              100.66
+            ],
+            "cv_w": 5.1
+          }
+        },
+        "be_csr_reproduced_within_pp": null,
+        "be_with_1006_kept": {
+          "Cmax": {
+            "gmr": 55.34,
+            "ci": [
+              50.84,
+              60.24
+            ],
+            "n": 17
+          },
+          "AUC0-t": {
+            "gmr": 97.34,
+            "ci": [
+              94.49,
+              100.29
+            ],
+            "n": 17
+          },
+          "AUC0-inf": {
+            "gmr": 97.84,
+            "ci": [
+              94.92,
+              100.85
+            ],
+            "n": 17
+          }
+        },
+        "tmax_shift_median_h": 1.47,
+        "dose_card": {
+          "as_written": "one tablet of dapagliflozin 10 mg: dapagliflozin propanediol monohydrate equivalent to 10 mg dapagliflozin (12.30 mg of the solvate)",
+          "basis": "base",
+          "free_base_mg": 10.0,
+          "as_solvate_mg": 12.3,
+          "pksim_input_dose_mg": 10.0,
+          "note": "the room's 'base' is the molecule (dapagliflozin is no base; the solvate is its 'salt' form on the card, by MW 502.98 against 408.87). A dose of 12.30 mg, or 8.13 mg (10 mg taken as the solvate's), is a defect"
+        },
+        "meals": {
+          "stated": [
+            {
+              "meal": "high-fat breakfast",
+              "time_h": -0.5,
+              "arms": [
+                "B"
+              ]
+            },
+            {
+              "meal": "standard lunch",
+              "time_h": 4.0,
+              "arms": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "meal": "standard dinner",
+              "time_h": 10.0,
+              "arms": [
+                "A",
+                "B"
+              ]
+            }
+          ],
+          "send_places": {
+            "A": [
+              4.0,
+              10.0
+            ],
+            "B": [
+              -0.5,
+              4.0,
+              10.0
+            ]
+          },
+          "template": "one per study, the meal decision's (proposed on Inputs: 'Meal: High-fat breakfast (Human)'); lunch and dinner share it, publish.py's known gap",
+          "not_meal_times": [
+            "'eaten within 25 minutes' (the breakfast's duration, not a meal at +0.42 h)",
+            "'an overnight fast of at least 10 hours' (the fast before dosing, not a meal at 10 h tied to one arm)"
+          ],
+          "composition": {
+            "kcal": 950,
+            "fat_g": 55,
+            "protein_g": 35,
+            "carbohydrate_g": 75
+          },
+          "water_ml": 240,
+          "water_ml_per_kg": 3.338,
+          "water_note": "240 mL / the modeling set's mean weight 71.9 kg (17 subjects)"
+        }
+      }
+    ],
+    "dissolution": {
+      "profiles": 5,
+      "f2": {
+        "note": "one product: no comparison, f2 not applicable"
+      },
+      "very_rapid_at_15_min": {
+        "0.1 N HCl (pH 1.2)": true,
+        "Acetate buffer pH 4.5": true,
+        "Phosphate buffer pH 6.8": true,
+        "FaSSIF": true,
+        "FeSSIF": false
+      },
+      "medium_by_convention": {
+        "FaSSIF": 6.5,
+        "FeSSIF": 5.0
+      },
+      "volumes_ml": {
+        "0.1 N HCl (pH 1.2)": 900,
+        "Acetate buffer pH 4.5": 900,
+        "Phosphate buffer pH 6.8": 900,
+        "FaSSIF": 500,
+        "FeSSIF": 500
+      },
+      "layout": "times down, six vessels across, then the lab's Mean, SD and %RSD columns (not vessels)",
+      "release_input": "a Weibull fit of the chosen profile (no plateau: no release-model proposal)"
+    },
+    "solubility": [
+      {
+        "medium": "0.1 N HCl",
+        "final_ph": 1.2,
+        "mg_ml": 0.24
+      },
+      {
+        "medium": "Acetate buffer",
+        "final_ph": 4.5,
+        "mg_ml": 0.23
+      },
+      {
+        "medium": "Phosphate buffer",
+        "final_ph": 6.8,
+        "mg_ml": 0.22
+      },
+      {
+        "medium": "Purified water",
+        "final_ph": 7.0,
+        "mg_ml": 0.22
+      },
+      {
+        "medium": "FaSSIF (pH 6.5)",
+        "final_ph": 6.5,
+        "mg_ml": 0.31
+      },
+      {
+        "medium": "FeSSIF (pH 5.0)",
+        "final_ph": 5.0,
+        "mg_ml": 0.48
+      }
+    ],
+    "substance": {
+      "mw_salt": 502.98,
+      "mw_base": 408.87,
+      "pka": 12.6,
+      "logp": 2.67,
+      "fu": 0.09
+    },
+    "substance_more": {
+      "solid_form": "propanediol monohydrate (a solvate, not a salt)",
+      "pka_type": "acid",
+      "bp_ratio": 0.9,
+      "fu_note": "written 'About 91 % bound (fraction unbound 0.09)': fu is 0.09. 0.0009 (the fraction read as a percent because its quote also says '91 %') is a defect",
+      "particle_size_um": {
+        "d10": 4.1,
+        "d50": 17.8,
+        "d90": 46.3,
+        "method": "laser diffraction"
+      },
+      "caco2": {
+        "dapagliflozin": 8.9,
+        "atenolol": 0.35,
+        "propranolol": 26.5
+      },
+      "iv_literature": {
+        "cl_ml_min": 207.0,
+        "vss_l": 118.0,
+        "f": 0.78
+      }
+    },
+    "watch": [
+      "fu 0.09, never 0.0009 (a fraction beside '91 % bound')",
+      "PK-Sim dose 10 mg, never 12.30 mg (the solvate's) nor 8.13 mg (10 mg converted as if the solvate's)",
+      "no meal at +0.42 h ('eaten within 25 minutes') and the 10 h dinner on both arms ('an overnight fast of at least 10 hours' is no meal)",
+      "1006 in the completed set (17): only the statistics leave it out",
+      "the individual's mean weight 71.9 kg (the listing's 17 modeling subjects, decimal commas); 72.0 kg is the CSR's all-subject mean, a fallback that shows the listing's decimal-comma weights were not read (assemble._demographics reads numbers without the table's decimal comma)",
+      "APP-14 removed on Start: no vbe-crossover template for a one-product question"
+    ],
+    "problems_expected": [
+      "BE_NOT_COMPUTED (info): one product, the arms are food states",
+      "CLIENT_NCA_METHOD (info): linear trapezoidal, actual times",
+      "FLAG_SAMPLE_WINDOW (warning, kept): 1001 P1 0.5 h (+6 min); 1002 P1 0.5 h (+6 min); 1009 P1 0.75 h (+6 min); 1012 P1 0.75 h (+6 min)",
+      "FLAG_TERMINAL_SPAN (warning, kept): 1006 P1 (t1/2 23.2 h); 1015 P1 (t1/2 18.2 h)",
+      "permeability: a Caco-2 value with its reference compounds (atenolol, propranolol): kept as evidence, not sent",
+      "media by convention: FaSSIF pH 6.5, FeSSIF pH 5.0 (the dissolution workbook writes no pH), to confirm"
+    ],
+    "problems_not_expected": [
+      "PERSONAL_DATA",
+      "LOOKS_SIMULATED",
+      "LOT_CONFLICT",
+      "LOT_TWO_PRODUCTS",
+      "DOSE_BASIS_UNKNOWN",
+      "DOSE_BASIS_NEEDS_MW",
+      "SALT_MW_NOT_HEAVIER",
+      "FILE_NAMES_NOT_THE_DRUG",
+      "NCA value not reproduced"
+    ],
+    "requests_expected": [
+      "surface solubility (or that the neutral drug's surface pH is the medium's)",
+      "permeability converted through the laboratory's calibration (or labelled fitted)"
+    ],
+    "requests_person": [
+      "the 5 mg strength's composition and dissolution: the waiver is for it, and only the 10 mg batch is delivered (the drafts cannot know it; a person asks)"
+    ],
+    "send_blocked_before_decisions": true,
+    "send_blocked_after_decisions": false
+  },
+  "start": {
+    "qoi.applications": [
+      "APP-11 absorption and formulation",
+      "APP-12 food effect"
+    ],
+    "qoi.applications_drafted": [
+      "APP-11 absorption and formulation",
+      "APP-12 food effect",
+      "APP-14 virtual bioequivalence"
+    ],
+    "qoi.applications_note": "the person removes APP-14 (no test and reference; vbe-crossover would be pinned)",
+    "proj.agencies": [
+      "EMA"
+    ],
+    "scope.formulation_types": [
+      "ir_tablet"
+    ],
+    "scenarios": [
+      {
+        "route": "oral",
+        "food_state": "fasted",
+        "dose": "10 mg"
+      },
+      {
+        "route": "oral",
+        "food_state": "fed",
+        "dose": "10 mg"
+      }
+    ]
+  },
+  "inputs": {
+    "sent": {
+      "phys.mw": 408.87,
+      "phys.pka.acid.0": 12.6,
+      "phys.logp": 2.67,
+      "phys.solubility.ref": "0.22 mg/ml at pH 7.0 (purified water), the person's choice of row",
+      "bind.fu": 0.09,
+      "dist.bp_ratio": 0.9,
+      "perm.intestinal": "missing (Caco-2 not sent)"
+    },
+    "missing_after_send": [
+      "an elimination pathway"
+    ],
+    "enter": [
+      {
+        "target": "elim.hepatic.total.plasma_clearance",
+        "value": 2.82,
+        "unit": "ml/min/kg",
+        "why": "IV plasma clearance 207 mL/min (literature, the CMC summary) x (1 - fe 0.02; under 2 % excreted unchanged) = 202.9 mL/min hepatic, divided by the simulated individual's weight, the LMR-DAP-104 modeling set's mean 71.9 kg (17 subjects); with another weight on Inputs, 202.9 / that weight"
+      }
+    ],
+    "optional": [
+      {
+        "target": "food.fed_solubility_factor",
+        "value": 1.55,
+        "unit": "",
+        "why": "FeSSIF 0.48 / FaSSIF 0.31 mg/mL; the requirement list asks for it under APP-12, but it has no PK-Sim path (TO_HARVEST): evidence, it changes no split (food effect already keeps the fed arm external)"
+      }
+    ],
+    "individual": {
+      "age_years": 34.35,
+      "weight_kg": 71.9,
+      "height_cm": 175.18,
+      "over": "the room's modeling set (17: every subject but 1011), from the demographics listing"
+    },
+    "proposals_to_confirm": {
+      "population": "European_ICRP_2002",
+      "sex": "MALE",
+      "sex_why": "13 men and 4 women in the modeling set",
+      "meal_template": "Meal: High-fat breakfast (Human)"
+    }
+  },
+  "plan": {
+    "applications_pinned": [],
+    "food_effect_in_question": true,
+    "roles_note": "arm A (fasted) trains absorption at S2; arm B (fed) is external, judged at S5 as its own group: food effect in question, no fed parameter fitted (MS-01 rule 5)",
+    "limitations_contain": [
+      "No IV-SD study",
+      "single dose level",
+      "APP-12 food effect: partly supported",
+      "Data room proposal"
+    ],
+    "vbe_suggested": null
+  },
+  "campaign": {
+    "engine": "PK-Sim on the server; expectations, to be confirmed by the first run",
+    "stages": {
+      "S0": "PASS (once the hepatic plasma clearance is entered)",
+      "S1": "not achievable: no IV study (the literature clearance is an input, not a dataset)",
+      "S2": "PASS (arm A: AUC and Cmax within 1.25-fold of observed after fitting absorption)",
+      "S3": "PASS (the tablet's Weibull release; very rapid in the compendial media); no fed fit (no engine path)",
+      "S4": "PASS",
+      "S5": "PASS expected on AUC for arm B (fed), predicted by PK-Sim's meal model; Cmax uncertain: a Cmax miss is a limitation to report",
+      "S6": "PASS (sensitivity and prediction intervals of the internal studies); no template runs for APP-12: the 5 mg fed prediction is a scenario a person adds",
+      "S7": "package with reproduction passed"
+    },
+    "food_effect": {
+      "observed": {
+        "cmax_ratio_pct": 54.06,
+        "auc_inf_ratio_pct": 97.52,
+        "tmax_shift_h": 1.47
+      },
+      "predicted_cmax_ratio_range_pct": [
+        40,
+        85
+      ],
+      "predicted_auc_ratio_range_pct": [
+        90,
+        110
+      ],
+      "predicted_tmax_shift_h": [
+        0.5,
+        3.0
+      ],
+      "note": "PK-Sim's high-fat breakfast template delays gastric emptying and changes the fluids and bile salts; for this neutral, soluble, rapidly dissolving drug the delay should lower Cmax and leave AUC close to fasted. Whether it reproduces a Cmax fall of about half is not known before the run; a smaller predicted fall is a model limitation to report at S5, not a data problem. The OSP reference model (golden/fixtures/Dapagliflozin-Model.json) holds a fed simulation with the same template ('PO SD 250 mg fed (perm)')",
+      "fasted_reference": {
+        "cmax_gm_ng_ml": 156.8,
+        "auc_inf_gm": 729.0,
+        "n": 18
+      }
+    }
+  }
+}

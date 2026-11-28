@@ -1,0 +1,599 @@
+{
+  "schema": "validation-expected/1",
+  "project": "03-midazolam-ddi",
+  "drug": "midazolam",
+  "applications": [
+    "APP-01 model build and verification",
+    "APP-03 enzyme DDI"
+  ],
+  "support_today": {
+    "APP-01": "campaign",
+    "APP-03": "not_supported"
+  },
+  "dataroom": {
+    "files": {
+      "count": 11,
+      "read": 10,
+      "unsupported": [
+        "m5/datasets/vtx-cp-pool/tabulations/sdtm/define.xml"
+      ],
+      "needs_ocr": []
+    },
+    "datasets_by_code": {
+      "describer": "cdisc-1",
+      "files": {
+        "pc.xpt": "SDTM PC: one concentrations table per study (VTX-101, VTX-102)",
+        "ex.xpt": "SDTM EX: one dosing table per study",
+        "dm.xpt": "DM: one demographics table per study",
+        "pp.xpt": "SDTM PP: one long PK table (VTX-101), the non-compartmental lines"
+      },
+      "pc_roles": {
+        "USUBJID": "subject",
+        "PCTEST": "analyte",
+        "PCTPTNUM": "time",
+        "PCSTRESC": "value",
+        "PCTPTREF": "period",
+        "PCSPEC": "matrix"
+      },
+      "pc_not_roles": [
+        "VISIT (a 24 h sample is on the next day's visit)",
+        "EPOCH (PCTPTREF comes first)"
+      ],
+      "time_unit": "h",
+      "value_unit": "ng/mL",
+      "agents_asked_for_datasets": 0
+    },
+    "question": {
+      "products": [
+        [
+          "Midazolam hydrochloride injection 1 mg/mL",
+          "other"
+        ],
+        [
+          "Midazolam hydrochloride oral syrup 2 mg/mL",
+          "other"
+        ]
+      ],
+      "regulator": "FDA",
+      "approach": "PBPK model build and verification; DDI prediction (CYP3A4)",
+      "application_choice": "ddi_victim",
+      "application_note": "the card's words (DDI, CYP3A4 inhibitor, victim) read 'DDI, the drug as victim' (room_basis: APP-03); a card that also says 'perpetrator' reads both DDI sides; 'with food' copied from the proposal would add 'Food effect': remove it. APP-01 is the 'none of these' option's: Start adds it"
+    },
+    "analytes": {
+      "per_study": {
+        "VTX-101": {
+          "Midazolam": 324,
+          "1'-Hydroxymidazolam": 324
+        },
+        "VTX-102": {
+          "Midazolam": 297,
+          "1'-Hydroxymidazolam": 297,
+          "Itraconazole": 144,
+          "Hydroxyitraconazole": 144
+        }
+      },
+      "samples": {
+        "Midazolam": 621,
+        "1'-Hydroxymidazolam": 621,
+        "Itraconazole": 144,
+        "Hydroxyitraconazole": 144
+      },
+      "decisions": {
+        "analyte:VTX-101": {
+          "suggested": "Midazolam",
+          "options": [
+            "Midazolam",
+            "1'-Hydroxymidazolam"
+          ]
+        },
+        "analyte:VTX-102": {
+          "suggested": "Midazolam",
+          "options": [
+            "Midazolam",
+            "1'-Hydroxymidazolam",
+            "Itraconazole",
+            "Hydroxyitraconazole"
+          ]
+        }
+      },
+      "why_midazolam": "the drug the delivery names (the substance facts' subject, the card's products); with no AI model, the first analyte the data list (PC is sorted so midazolam comes first in each study)",
+      "other_analytes": [
+        "1'-Hydroxymidazolam (both studies)",
+        "Itraconazole, Hydroxyitraconazole (VTX-102)"
+      ],
+      "other_analytes_note": "Supporting Evidence (Metabolites and Other Analytes), never sent to the model"
+    },
+    "dose_arms_decision": {
+      "applies": false,
+      "why": "each product was given at one dose in each study (midazolam IV 1 mg, oral 3 mg; itraconazole 200 mg): no dose-arms decision"
+    },
+    "treatment_decisions": {
+      "treatment-product:VTX-101:MIDAZOLAM 1 mg INTRAVENOUS INJECTION": "Midazolam hydrochloride injection 1 mg/mL",
+      "treatment-product:VTX-101:MIDAZOLAM 3 mg ORAL SYRUP": "Midazolam hydrochloride oral syrup 2 mg/mL",
+      "treatment-product:VTX-102:MIDAZOLAM 3 mg ORAL SYRUP": "Midazolam hydrochloride oral syrup 2 mg/mL",
+      "treatment-product:VTX-102:ITRACONAZOLE 200 mg ORAL CAPSULE + MIDAZOLAM 3 mg ORAL SYRUP": "Midazolam hydrochloride oral syrup 2 mg/mL",
+      "note": "asked when the card names more than one product: the EX labels are in no document. With no file naming them, the room proposes the card's products in order, which ties VTX-102's day-5 treatment to the injection: wrong; it is the midazolam syrup (itraconazole is the co-medication)"
+    },
+    "studies": [
+      {
+        "id": "VTX-101",
+        "design": "two-period crossover",
+        "route": "iv (2-min injection) and oral",
+        "food": "fasted",
+        "arms": [
+          [
+            "MIDAZOLAM 1 mg INTRAVENOUS INJECTION",
+            "other"
+          ],
+          [
+            "MIDAZOLAM 3 mg ORAL SYRUP",
+            "other"
+          ]
+        ],
+        "periods": [
+          "PERIOD 1 MIDAZOLAM DOSE",
+          "PERIOD 2 MIDAZOLAM DOSE"
+        ],
+        "sets": {
+          "dosed": 12,
+          "completed": 12,
+          "modeling": 12,
+          "client_statistical": 12
+        },
+        "excluded": {},
+        "lloq_ng_ml": 0.1,
+        "analyte": "Midazolam",
+        "matrix": "plasma",
+        "treatment_from_dosing": true,
+        "missing_samples": [
+          {
+            "subject": "VTX-101-1004",
+            "treatment": "MIDAZOLAM 3 mg ORAL SYRUP",
+            "time_h": 2.0,
+            "why": "NOT DONE (haemolysed)"
+          }
+        ],
+        "nca_reproduction": {
+          "settings": {
+            "integration": "linear-up/log-down",
+            "time_basis": "nominal"
+          },
+          "compared": 120,
+          "passed": 119,
+          "explained": 1,
+          "not_reproduced": [],
+          "explained_by_another_setting": [
+            {
+              "subject": "VTX-101-1002",
+              "period": "PERIOD 2 MIDAZOLAM DOSE",
+              "metric": "t1/2",
+              "client": 3.76,
+              "best_fit": 3.4,
+              "setting": "lambda_z over the last 3 points, this profile only",
+              "why": "the CRO's analyst chose those points (said in the CSR)"
+            }
+          ],
+          "compared_note": "12 subjects x 2 periods x 5 midazolam values (Cmax, Tmax, AUC0-t, AUC0-inf, t1/2); the metabolite's are not compared",
+          "metabolite_not_compared": "the PP's metabolite lines name ALPHA-HYDROXYMIDAZOLAM, PC names 1'-Hydroxymidazolam: PK_ANALYTE_NOT_IN_DATA"
+        },
+        "be_by_code": {},
+        "be_note": "no test and reference product: BE_NOT_COMPUTED (info)",
+        "pk_by_code": {
+          "iv": {
+            "cmax": 24.914,
+            "auc_inf": 37.932,
+            "t_half": 2.763,
+            "cl_l_h": 26.36
+          },
+          "oral": {
+            "cmax": 13.64,
+            "auc_inf": 39.722,
+            "t_half": 2.838
+          },
+          "absolute_bioavailability_pct": {
+            "gmr": 34.9,
+            "ci": [
+              30.6,
+              39.9
+            ]
+          }
+        },
+        "exposures_by_code": {
+          "MIDAZOLAM 1 mg INTRAVENOUS INJECTION": {
+            "cmax_gm": 24.914,
+            "auc_inf_gm": 37.932,
+            "n": 12
+          },
+          "MIDAZOLAM 3 mg ORAL SYRUP": {
+            "cmax_gm": 13.64,
+            "auc_inf_gm": 39.722,
+            "n": 12
+          }
+        },
+        "auc_extrapolated_flags": [],
+        "dose_card": {
+          "as_written": "1 mg IV and 3 mg oral midazolam (as hydrochloride; doses as midazolam)",
+          "basis": "base",
+          "free_base_mg": null,
+          "pksim_input_dose_mg": {
+            "iv": 1.0,
+            "oral": 3.0
+          }
+        }
+      },
+      {
+        "id": "VTX-102",
+        "design": "fixed sequence, two occasions (day 1 alone, day 5 with itraconazole)",
+        "route": "oral",
+        "food": "day 1 fasted; day 5 1 h after a standard breakfast (with the itraconazole dose)",
+        "arms": [
+          [
+            "MIDAZOLAM 3 mg ORAL SYRUP",
+            "other"
+          ],
+          [
+            "ITRACONAZOLE 200 mg ORAL CAPSULE + MIDAZOLAM 3 mg ORAL SYRUP",
+            "other"
+          ]
+        ],
+        "periods": [
+          "PERIOD 1 DAY 1 MIDAZOLAM DOSE",
+          "PERIOD 2 DAY 5 MIDAZOLAM DOSE"
+        ],
+        "sets": {
+          "dosed": 14,
+          "completed": 13,
+          "modeling": 13
+        },
+        "excluded": {
+          "VTX-102-2009": "not dosed in every period (discontinued on day 4: rash)"
+        },
+        "lloq_ng_ml": 0.1,
+        "analyte": "Midazolam",
+        "matrix": "plasma",
+        "treatment_from_dosing": true,
+        "nca_reproduction": null,
+        "be_by_code": {},
+        "be_note": "no test and reference product: BE_NOT_COMPUTED",
+        "ddi_ratios_csr": {
+          "Cmax": {
+            "ratio": 2.47,
+            "ci": [
+              2.13,
+              2.86
+            ],
+            "n": 13
+          },
+          "AUC0-t": {
+            "ratio": 5.77,
+            "ci": [
+              4.9,
+              6.8
+            ],
+            "n": 13
+          },
+          "AUC0-inf": {
+            "ratio": 6.17,
+            "ci": [
+              5.18,
+              7.35
+            ],
+            "n": 13
+          },
+          "metabolite AUC0-t": {
+            "ratio": 0.92,
+            "ci": [
+              0.86,
+              0.99
+            ],
+            "n": 13
+          }
+        },
+        "ddi_ratios_by_nca_true": {
+          "Cmax": {
+            "ratio": 2.469,
+            "ci": [
+              2.129,
+              2.862
+            ],
+            "n": 13
+          },
+          "AUC0-t": {
+            "ratio": 5.769,
+            "ci": [
+              4.895,
+              6.798
+            ],
+            "n": 13
+          },
+          "AUC0-inf": {
+            "ratio": 6.169,
+            "ci": [
+              5.18,
+              7.346
+            ],
+            "n": 13
+          },
+          "1'-hydroxymidazolam AUC0-t": {
+            "ratio": 0.92,
+            "ci": [
+              0.857,
+              0.987
+            ],
+            "n": 13
+          }
+        },
+        "exposures_by_code": {
+          "MIDAZOLAM 3 mg ORAL SYRUP": {
+            "cmax_gm": 13.882,
+            "auc_inf_gm": 42.055,
+            "n": 13
+          },
+          "ITRACONAZOLE 200 mg ORAL CAPSULE + MIDAZOLAM 3 mg ORAL SYRUP": {
+            "cmax_gm": 34.271,
+            "auc_inf_gm": 259.421,
+            "n": 13
+          }
+        },
+        "auc_extrapolated_flags": [
+          {
+            "subject": "VTX-102-2001",
+            "period": "PERIOD 2 DAY 5 MIDAZOLAM DOSE",
+            "extrapolated_pct": 20.8
+          },
+          {
+            "subject": "VTX-102-2003",
+            "period": "PERIOD 2 DAY 5 MIDAZOLAM DOSE",
+            "extrapolated_pct": 21.4
+          },
+          {
+            "subject": "VTX-102-2008",
+            "period": "PERIOD 2 DAY 5 MIDAZOLAM DOSE",
+            "extrapolated_pct": 22.8
+          }
+        ],
+        "ddi_note": "day 5 / day 1 geometric mean ratios with 90 % CI (paired, n = 13): not a BE table (relation.ddi_ratio, which the room's scorer does not emit), so not in the value key; for a person to compare with the room's exposures per arm",
+        "itraconazole_trough_mean_ng_ml": {
+          "day 3": 141.0,
+          "day 4": 260.0,
+          "day 5": 333.0
+        },
+        "dose_card": {
+          "basis": "base",
+          "free_base_mg": null,
+          "pksim_input_dose_mg": 3.0
+        }
+      }
+    ],
+    "dissolution": {
+      "profiles": 0,
+      "note": "none: a syrup and an injection have no dissolution test"
+    },
+    "solubility": [
+      {
+        "medium": "aqueous, pH 5.0",
+        "mg_ml": 0.13
+      }
+    ],
+    "substance": {
+      "mw_base": 325.78,
+      "pka": 6.0,
+      "logp": 3.1,
+      "fu": 0.031
+    },
+    "substance_notes": {
+      "logp": "two values in one file: 3.1 measured and 2.90 (a published model's optimised): a person chooses; the OSP Midazolam model's lipophilicity is 2.897 (fitted)",
+      "fu": "0.031 is a literature value (Gertz 2010), said so in the file",
+      "bp": "0.66 (dist.bp_ratio: kept for checks, PK-Sim computes its own)",
+      "pka": "6.0 basic (the OSP model has 6.2 basic and 10.95 acidic)",
+      "not_midazolam": "the itraconazole extract's MW 705.64, log P 5.66, pKa 3.70 and fu 0.002 are itraconazole's: never midazolam's substance values"
+    },
+    "problems_expected": [
+      "TREATMENT_FROM_DOSING",
+      "PK_ANALYTE_NOT_IN_DATA",
+      "CLIENT_NCA_METHOD",
+      "BE_NOT_COMPUTED",
+      "FLAG_AUC_EXTRAPOLATED",
+      "the client's NCA: VTX-101-1002 IV t1/2 explained by the analyst's lambda_z, nothing differs",
+      "the itraconazole extract is about another drug: FILE_NAMES_NOT_THE_DRUG does not fire (it names midazolam); its values must not become midazolam's",
+      "no PERSONAL_DATA (DM has no names, initials or dates of birth)"
+    ],
+    "requests_expected": [
+      "intestinal permeability",
+      "fraction metabolised per enzyme",
+      "mass balance"
+    ],
+    "send_blocked_before_decisions": true,
+    "send_blocked_after_decisions": true,
+    "send_blocked_why": "the room sends oral immediate-release tablet arms with a Weibull release fitted to a dissolution profile only (dataroom/publish.py). Checked with code only, a confirmed card and every decision taken: each of the four arms '<product> has no release input (no dissolution profile of it was read)'; with the agents' route fact, VTX-101 also 'only oral studies are sent from the Data room'. The observed profiles reach the model through Inputs: a gap this project shows, not a fault of the delivery"
+  },
+  "start": {
+    "qoi.applications": [
+      "APP-01 model build and verification",
+      "APP-03 enzyme DDI"
+    ],
+    "proj.agencies": [
+      "FDA"
+    ],
+    "scope.formulation_types": [
+      "solution"
+    ],
+    "drafted_by_code": {
+      "qoi.applications": [
+        "APP-12 food effect",
+        "APP-03 enzyme DDI"
+      ],
+      "scope.formulation_types": [],
+      "scenarios": [
+        {
+          "route": "oral",
+          "food_state": "fed"
+        }
+      ],
+      "how": "Start's code reading of the proposal (start_drafts.APPLICATIONS, FORMS, ROUTES, the fed and fasted words), checked on this proposal"
+    },
+    "drafted_by_code_traps": [
+      "APP-12 food effect from 'with food' (the itraconazole regimen): remove it",
+      "the scenario drafted fed from the same words: midazolam was given fasted",
+      "the IV route: 'intravenous injection over 2 minutes' is neither 'infusion' nor 'bolus' to the drafter: add the IV scenario",
+      "no formulation type ('oral syrup' is not in its words): set solution",
+      "APP-01 is never drafted: add it"
+    ],
+    "scenarios": [
+      {
+        "route": "iv_infusion",
+        "infusion_time_min": 2,
+        "food_state": "fasted",
+        "dose": "1 mg"
+      },
+      {
+        "route": "oral",
+        "formulation": "solution",
+        "food_state": "fasted",
+        "dose": "3 mg"
+      }
+    ]
+  },
+  "inputs": {
+    "missing_after_send": [
+      "an elimination pathway",
+      "intestinal permeability (none in the delivery)"
+    ],
+    "enter": [
+      {
+        "target": "elim.hepatic.total.plasma_clearance",
+        "value": 5.71,
+        "unit": "ml/min/kg",
+        "how": "the VTX-101 IV clearance (geometric mean 26.3 L/h, CSR) less the renal part (< 1 %, negligible), over the CSR's mean body weight 76.9 kg; the starting value S1 fits",
+        "why": "LiverClearance 'Plasma clearance' (harvested), the pathway Inputs lists directly"
+      },
+      {
+        "target": "elim.hepatic.CYP3A4.* and elim.hepatic.UGT1A4.*",
+        "value": null,
+        "unit": "",
+        "how": "for a later DDI (APP-03, not run today) the clearance must be CYP3A4's: the OSP Midazolam model (services/engine-worker/golden/fixtures/Midazolam-Model.json) carries MetabolizationLiverMicrosomes_MM CYP3A4 (Km 4.0 µmol/l, kcat 8.76 1/min) and UGT1A4 (Km 37.8 µmol/l, kcat 3.59 1/min), and GlomerularFiltration GFR fraction 0.64",
+        "why": "ids from the harvested process table (elim.hepatic.<enzyme>.km / .kcat); CYP3A4 and UGT1A4 are in the expression library"
+      }
+    ],
+    "already_from_room": [
+      "phys.mw 325.78",
+      "phys.pka.base.0 6.0",
+      "phys.logp (3.1, or 2.90: a person's choice)",
+      "bind.fu 0.031",
+      "phys.solubility.ref 0.13 mg/ml at pH 5.0",
+      "dist.bp_ratio 0.66 (reference)"
+    ],
+    "also_check": [
+      "each arm's route: the room's Route row reads 'Oral' for every arm (assemble.py): the IV arm is an IV infusion of 2 min",
+      "VTX-102 food per arm: day 1 fasted, day 5 fed (1 h after breakfast)",
+      "the individual's weight: DM has none; the CSR synopses state the means",
+      "the day-5 arm's co-medication (itraconazole 200 mg QD): without it MS-01 classes it PO-SOL-FASTED"
+    ]
+  },
+  "plan": {
+    "applications_pinned": [],
+    "food_effect_in_question": false,
+    "room_plan_note": "the room's own plan proposes 'verification' for every arm (it calls an arm 'calibration' only for a reference product, and this card has none): the MS-01 split below is what the MAP freezes",
+    "roles_note": "MS-01 split: VTX-101 IV trains S1 (IV-SD, the only one); VTX-101 oral trains S2 (PO-SOL-FASTED, information score n x timepoints x 0.6 (mean ± SD) = 93.6 against VTX-102 day 1's 85.8); VTX-102 day 1 is external (S5); VTX-102 day 5 is DDI: never fitted, EXTERNAL for the planned DDI application (role S6) with APP-03 on the brief, SUPPORTIVE without it",
+    "split": {
+      "VTX-101 MIDAZOLAM 1 mg INTRAVENOUS INJECTION": "INTERNAL (S1)",
+      "VTX-101 MIDAZOLAM 3 mg ORAL SYRUP": "INTERNAL (S2)",
+      "VTX-102 MIDAZOLAM 3 mg ORAL SYRUP": "EXTERNAL (S5)",
+      "VTX-102 ITRACONAZOLE 200 mg ORAL CAPSULE + MIDAZOLAM 3 mg ORAL SYRUP": "EXTERNAL (S6, DDI; not judged: S6 runs no DDI template)"
+    },
+    "limitations_contain": [
+      "Only one IV-SD study",
+      "single dose level",
+      "APP-03 enzyme DDI: not supported yet"
+    ],
+    "warning_acknowledged": "APP-03 enzyme DDI: not supported yet — S6 runs no DDI template: a warning a person acknowledges into the MAP's limitations"
+  },
+  "campaign": {
+    "engine": "PK-Sim on the server; expectations, to be confirmed by the first run",
+    "stages": {
+      "S0": "PASS once the elimination pathway is entered",
+      "S1": "PASS on AUC and t1/2 (IV CL about 25 L/h, t1/2 about 2.7 h); the IV Cmax may escalate: the first sample is 3 min after a 2-min injection, a distribution-phase concentration, the open SME question of docs/SME_SIGNOFF.md §1 (published models escalate at S1 on a short IV infusion's Cmax with AUC in band)",
+      "SM": "not achievable: the room sends one analyte; 1'-hydroxymidazolam stays Supporting Evidence",
+      "S2": "PASS (oral F about 0.33 from gut wall and liver; Cmax and AUC within the tier after fitting)",
+      "S3": "not achievable: no fed or formulation study to fit",
+      "S4": "PASS",
+      "S5": "PASS (VTX-102 day 1, oral 3 mg alone)",
+      "S6": "not achievable: no DDI template runs (APP-03 not supported)",
+      "S7": "package with reproduction passed"
+    },
+    "ddi_for_a_person": {
+      "observed_auc_ratio": 6.169,
+      "observed_cmax_ratio": 2.469,
+      "truth_typical_auc_ratio": 6.06,
+      "note": "the DDI prediction is outside the campaign today; these are what it would be judged on"
+    }
+  },
+  "truth": {
+    "typical": {
+      "cl_l_h": 25.02,
+      "vss_l": 78.0,
+      "f_oral": 0.33,
+      "fg": 0.57,
+      "fh": 0.579,
+      "ka_per_h": 3.0,
+      "tlag_h": 0.12,
+      "fm_1oh": 0.6,
+      "cl_metabolite_l_h": 60.0,
+      "iv_cmax_ng_ml": 28.92,
+      "po_cmax_ng_ml": 13.83,
+      "iv_auc_ng_h_ml": 39.96,
+      "po_auc_ng_h_ml": 39.56,
+      "metabolite_parent_auc_ratio": {
+        "iv": 0.263,
+        "oral": 0.574
+      }
+    },
+    "ddi_typical": {
+      "itraconazole_exposure_ng_ml": 679.0,
+      "inhibition_hepatic": 0.79,
+      "inhibition_gut": 0.739,
+      "cl_ratio": 0.374,
+      "f_ratio": 2.267,
+      "auc_ratio": 6.06,
+      "cmax_ratio": 2.57,
+      "metabolite_auc_ratio": 1.01
+    },
+    "subjects": {
+      "iv_cl_l_h_geomean": 25.22,
+      "oral_f_geomean": 0.331,
+      "ddi_inhibition_hepatic_range": [
+        0.7,
+        0.86
+      ]
+    }
+  },
+  "planted": {
+    "not_done_sample": {
+      "subject": "VTX-101-1004",
+      "treatment": "oral",
+      "time_h": 2.0
+    },
+    "discontinued": "VTX-102-2009",
+    "lambda_z_last_three": {
+      "subject": "VTX-101-1002",
+      "client_auc_inf": 44.23,
+      "best_fit_auc_inf": 43.87,
+      "client_t_half": 3.76,
+      "best_fit_t_half": 3.4,
+      "points_h": [
+        6,
+        8,
+        12
+      ]
+    },
+    "pp_metabolite_name": "ALPHA-HYDROXYMIDAZOLAM (PC: 1'-Hydroxymidazolam)",
+    "itraconazole_troughs_time_0": "days 3, 4 and 5, told apart by PCTPTREF only",
+    "logp_two_values": [
+      3.1,
+      2.9
+    ],
+    "with_food_in_proposal": true,
+    "day5_after_breakfast": true,
+    "infusion_time_only_in_ex_dates": true
+  }
+}

@@ -1,0 +1,278 @@
+{
+  "schema": "validation-expected/1",
+  "project": "01-metformin-vbe",
+  "drug": "metformin hydrochloride",
+  "applications": [
+    "APP-11 absorption and formulation",
+    "APP-14 virtual bioequivalence"
+  ],
+  "support_today": {
+    "APP-11": "campaign",
+    "APP-14": "runs"
+  },
+  "dataroom": {
+    "files": {
+      "count": 12,
+      "read": 11,
+      "unsupported": [
+        "Cover e-mail.eml"
+      ],
+      "needs_ocr": [
+        "CMC/CoA T-2311 scanned.pdf"
+      ]
+    },
+    "question": {
+      "products": [
+        [
+          "Metformin Hydrochloride Tablets USP 500 mg (site B)",
+          "test"
+        ],
+        [
+          "Metformin Hydrochloride Tablets USP 500 mg (site A, commercial)",
+          "reference"
+        ]
+      ],
+      "regulator": "FDA",
+      "approach": "PBBM / VBE",
+      "application_choice": "pbbm_bridging_vbe"
+    },
+    "studies": [
+      {
+        "id": "HGL-MET-101",
+        "design": "two-period crossover",
+        "route": "oral",
+        "food": "fasted",
+        "arms": [
+          [
+            "T",
+            "test"
+          ],
+          [
+            "R",
+            "reference"
+          ]
+        ],
+        "sets": {
+          "dosed": 24,
+          "completed": 23,
+          "client_statistical": 22
+        },
+        "excluded": {
+          "014": "withdrew after period 1",
+          "007": "vomited 1.2 h after dosing, period 2"
+        },
+        "lloq_ng_ml": 10.0,
+        "analyte": "metformin",
+        "matrix": "plasma",
+        "nca_reproduction": {
+          "settings": {
+            "integration": "linear-up/log-down",
+            "time_basis": "actual"
+          },
+          "not_reproduced": [
+            {
+              "subject": "011",
+              "period": 1,
+              "metric": "AUC0-inf",
+              "client": 5037.2,
+              "true": 4890.5
+            }
+          ]
+        },
+        "be_by_code": {
+          "Cmax": {
+            "gmr": 99.56,
+            "ci": [
+              91.9,
+              107.85
+            ],
+            "cv_w": 15.4,
+            "n": 22
+          },
+          "AUC0-t": {
+            "gmr": 98.67,
+            "ci": [
+              94.18,
+              103.39
+            ],
+            "cv_w": 9.0,
+            "n": 22
+          },
+          "AUC0-inf": {
+            "gmr": 99.16,
+            "ci": [
+              94.24,
+              104.33
+            ],
+            "cv_w": 9.8,
+            "n": 22
+          }
+        },
+        "be_csr": {
+          "Cmax": {
+            "gmr": 99.56,
+            "ci": [
+              91.9,
+              107.85
+            ],
+            "cv_w": 15.4
+          },
+          "AUC0-t": {
+            "gmr": 98.67,
+            "ci": [
+              94.18,
+              103.39
+            ],
+            "cv_w": 9.0
+          },
+          "AUC0-inf": {
+            "gmr": 99.28,
+            "ci": [
+              94.4,
+              104.41
+            ],
+            "cv_w": 9.7
+          }
+        },
+        "be_csr_reproduced_within_pp": 0.5,
+        "dose_card": {
+          "as_written": "500 mg metformin hydrochloride",
+          "basis": "salt",
+          "free_base_mg": 389.9,
+          "pksim_input_dose_mg": 389.9
+        }
+      }
+    ],
+    "dissolution": {
+      "profiles": 6,
+      "f2": {
+        "0.1 N HCl": {
+          "f2": null,
+          "note": "both release 85 % or more within 15 min: f2 not needed"
+        },
+        "Acetate buffer pH 4.5": {
+          "f2": null,
+          "note": "both release 85 % or more within 15 min: f2 not needed"
+        },
+        "Phosphate buffer pH 6.8": {
+          "f2": null,
+          "note": "both release 85 % or more within 15 min: f2 not needed"
+        }
+      },
+      "medium_by_convention": {
+        "0.1 N HCl": 1.2
+      }
+    },
+    "solubility": [
+      {
+        "medium": "water",
+        "mg_ml": 350.0
+      },
+      {
+        "medium": "0.1 N HCl",
+        "mg_ml": "> 300"
+      },
+      {
+        "medium": "pH 4.5",
+        "mg_ml": "> 300"
+      },
+      {
+        "medium": "pH 6.8",
+        "mg_ml": "> 300"
+      }
+    ],
+    "substance": {
+      "mw_salt": 165.62,
+      "mw_base": 129.16,
+      "pka": 12.4,
+      "logp": -1.43,
+      "fu": 1.0
+    },
+    "problems_expected": [
+      "PERSONAL_DATA",
+      "LOT_CONFLICT",
+      "NCA value not reproduced (subject 011 P1 AUC0-inf)",
+      "permeability: raw Caco-2 without reference compounds"
+    ],
+    "requests_expected": [
+      "blood-to-plasma ratio",
+      "permeability with reference compounds (or labelled fitted)"
+    ],
+    "send_blocked_before_decisions": true,
+    "send_blocked_after_decisions": false
+  },
+  "start": {
+    "qoi.applications": [
+      "APP-11 absorption and formulation",
+      "APP-14 virtual bioequivalence"
+    ],
+    "proj.agencies": [
+      "FDA"
+    ],
+    "scope.formulation_types": [
+      "ir_tablet"
+    ],
+    "scenarios": [
+      {
+        "route": "oral",
+        "food_state": "fasted",
+        "dose": "500 mg"
+      }
+    ]
+  },
+  "inputs": {
+    "missing_after_send": [
+      "an elimination pathway"
+    ],
+    "enter": [
+      {
+        "target": "elim.renal.gfr_fraction",
+        "value": 4.25,
+        "unit": "",
+        "why": "renal clearance 510 mL/min / (fu 1.0 x GFR 120 mL/min): filtration plus tubular secretion"
+      }
+    ]
+  },
+  "plan": {
+    "applications_pinned": [
+      "vbe-crossover"
+    ],
+    "food_effect_in_question": false,
+    "roles_note": "two arms of one oral study: one trains S2 (absorption), the other validates (S4)",
+    "limitations_contain": [
+      "No IV-SD study",
+      "single dose level",
+      "Data room decision"
+    ],
+    "vbe_suggested": {
+      "test_formulation": "site B tablet",
+      "reference_formulation": "site A tablet",
+      "observed_be_from_room": true
+    }
+  },
+  "campaign": {
+    "engine": "PK-Sim on the server; expectations, to be confirmed by the first run",
+    "stages": {
+      "S0": "PASS",
+      "S1": "not achievable: no IV study (distribution and clearance from oral data)",
+      "S2": "PASS (AUC and Cmax within 1.25-fold of observed after fitting absorption)",
+      "S3": "PASS (Weibull release of each tablet from its dissolution)",
+      "S4": "PASS",
+      "S5": "not achievable: no external study",
+      "S6": "VBE runs",
+      "S7": "package with reproduction passed"
+    },
+    "vbe": {
+      "cmax_gmr_range_pct": [
+        93,
+        108
+      ],
+      "auc_gmr_range_pct": [
+        94,
+        106
+      ],
+      "pos_at_least": 0.8,
+      "validation": "VALIDATED: the observed GMRs fall within the simulated trials' 5-95 %"
+    }
+  }
+}

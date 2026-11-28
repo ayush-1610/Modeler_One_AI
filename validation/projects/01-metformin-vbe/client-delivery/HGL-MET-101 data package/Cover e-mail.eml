@@ -1,0 +1,23 @@
+From: Ingrid Solberg <regulatory@halvorsen-generics.example>
+To: PBPK team <pbpk@modeler-one.example>
+Subject: HGL-MET-101: data package for the PBBM / VBE request
+Date: Mon, 02 Nov 2026 09:12:00 +0100
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Dear team,
+
+as discussed, please find the data package for our metformin site transfer (site A to site B).
+It contains the technical request, the CSR synopsis and the raw PK data of the pilot BE study HGL-MET-101,
+the CRO's Phoenix output, the comparative dissolution data in three media, the Q1/Q2 comparison, the drug
+substance summary and the CoA of the test batch.
+
+The submission goes to the FDA (post-approval change).
+We do not have a blood-to-plasma ratio measured in house.
+
+Kind regards,
+Ingrid Solberg
+Regulatory Affairs
+
+-- 
+Modeler One validation set: synthetic data, not from a real study.

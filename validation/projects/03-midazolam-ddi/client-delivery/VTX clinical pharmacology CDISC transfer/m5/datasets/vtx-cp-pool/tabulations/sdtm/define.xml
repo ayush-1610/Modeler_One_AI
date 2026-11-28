@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Modeler One validation set: synthetic data, not from a real study. -->
+<ODM xmlns="http://www.cdisc.org/ns/odm/v1.3" xmlns:def="http://www.cdisc.org/ns/def/v2.0"
+     xmlns:xlink="http://www.w3.org/1999/xlink" ODMVersion="1.3.2" FileType="Snapshot" FileOID="VTX-CP-POOL.define"
+     CreationDateTime="2026-11-02T09:30:00">
+  <Study OID="VTX-CP-POOL">
+    <GlobalVariables><StudyName>VTX-101 and VTX-102</StudyName>
+      <StudyDescription>Veltrix Therapeutics Inc. clinical pharmacology pool (SDTM IG 3.3). Modeler One validation set: synthetic data, not from a real study.</StudyDescription>
+      <ProtocolName>VTX-101; VTX-102</ProtocolName></GlobalVariables>
+    <MetaDataVersion OID="MDV.1" Name="SDTM pool" def:DefineVersion="2.0.0">
+    <ItemGroupDef OID="IG.PC" Name="PC" Domain="PC" Repeating="Yes" SASDatasetName="PC" def:Structure="One record per subject" def:ArchiveLocationID="LF.PC">
+      <Description><TranslatedText xml:lang="en">Pharmacokinetic Concentrations</TranslatedText></Description>
+      <def:leaf ID="LF.PC" xlink:href="pc.xpt"><def:title>pc.xpt</def:title></def:leaf>
+    </ItemGroupDef>
+    <ItemGroupDef OID="IG.EX" Name="EX" Domain="EX" Repeating="Yes" SASDatasetName="EX" def:Structure="One record per subject" def:ArchiveLocationID="LF.EX">
+      <Description><TranslatedText xml:lang="en">Exposure</TranslatedText></Description>
+      <def:leaf ID="LF.EX" xlink:href="ex.xpt"><def:title>ex.xpt</def:title></def:leaf>
+    </ItemGroupDef>
+    <ItemGroupDef OID="IG.DM" Name="DM" Domain="DM" Repeating="No" SASDatasetName="DM" def:Structure="One record per subject" def:ArchiveLocationID="LF.DM">
+      <Description><TranslatedText xml:lang="en">Demographics</TranslatedText></Description>
+      <def:leaf ID="LF.DM" xlink:href="dm.xpt"><def:title>dm.xpt</def:title></def:leaf>
+    </ItemGroupDef>
+    <ItemGroupDef OID="IG.PP" Name="PP" Domain="PP" Repeating="Yes" SASDatasetName="PP" def:Structure="One record per subject" def:ArchiveLocationID="LF.PP">
+      <Description><TranslatedText xml:lang="en">Pharmacokinetic Parameters</TranslatedText></Description>
+      <def:leaf ID="LF.PP" xlink:href="pp.xpt"><def:title>pp.xpt</def:title></def:leaf>
+    </ItemGroupDef>
+    </MetaDataVersion>
+  </Study>
+</ODM>

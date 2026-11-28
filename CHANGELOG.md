@@ -80,6 +80,84 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Impact:** a company with a recorded cloud permission sees no change. One kept in-house no longer has its files read
   by a cloud model through A2, A3 or A5.
 
+### Added — the validation set: five synthetic client deliveries with their expected results (2026-11-28)
+- **Why:** the owner asked for five realistic client projects that test the tool end to end, from the uploaded zip
+  through the Data room, the MAP and the campaign to the results, each with expected results to compare against.
+  They should cover different applications and the complexities real deliveries carry.
+- **What (`validation/`):**
+  - Five projects, each with the client's files as sent (`client-delivery/`), the zip to upload (`upload/`), and the
+    expected results (`expected/`: `EXPECTED_RESULTS.md` for a person, `expected.json` for the checker,
+    `value_key.xlsx`, value-key/2, for the value scorer):
+    1. metformin HCl, a site-change VBE (FDA; APP-11 + APP-14, the path that runs end to end);
+    2. dapagliflozin, food effect (EMA; APP-12, partial);
+    3. midazolam IV and oral with itraconazole, a CDISC SDTM delivery (FDA; APP-01 + APP-03, a limitation);
+    4. voriconazole, CYP2C19 genotypes and a multiple-dose study (PMDA; APP-05 and APP-18, limitations; the
+       multiple-dose study is not sent);
+    5. digoxin, renal impairment (Health Canada; APP-08, a limitation).
+  - The drugs are real and their PK follows the published population values and the published PK-Sim reference
+    models' physico-chemistry. Every number is generated, seeded, by `validation/generator/` (a population PK
+    simulation, an NCA and 2x2 crossover written independently of `pbpk_domain`, Weibull dissolution with
+    vessel-level scatter, and writers for Word, PDF through LibreOffice, scanned PDF, Excel, CSV, SAS transport,
+    PowerPoint and e-mail). Sponsors, CROs and products are invented, and every document's footer says the data are
+    synthetic.
+  - Each project plants the complexities a real delivery carries, each in its expected results: salt or solvate
+    doses, dropouts and exclusions (vomiting, an uneaten meal), mistyped NCA values, conflicting lot numbers, personal
+    data in a listing, media named by convention, solubility bounds, raw permeability, scanned pages, European number
+    formats, times in minutes, CDISC datasets with metabolites and a perpetrator drug, PDF listings, genotypes, renal
+    groups, urine excretion, a figure image and an e-mail the room does not read.
+  - `validation/check_project.py` checks a run against `expected.json`, stage by stage: Data room, Start, Inputs,
+    Review & sign, MAP and campaign. Each item is PASS, DIFF, MISSING or NOT REACHED, and the checker changes
+    nothing. The values (concentrations, PK parameters, BE ratios, dissolution means) go through
+    `python -m modeler_project.value_score ... --source dataroom` with each project's key.
+  - `validation/GUIDE.md`: how to run a project end to end on the server, what to check at each step, and how to
+    record a run. `validation/FINDINGS.md`: what building the projects found in the platform. `validation/RUNS.md`:
+    the runs so far.
+  - The build is deterministic: each project has its own seed, and every Office file, PDF and zip carries one fixed
+    date (LibreOffice's checksum and the PDF identifier zeroed at the same length). Two builds are byte for byte the
+    same, so a regenerated project's diff shows only what its module changed.
+- **What was checked before handing over:**
+  - every file of every project is read by the platform's reader (OCR for the scans and the figure); only the planted
+    unsupported files are not (the cover e-mails, project 3's define.xml);
+  - each project's key and expectations were run through the room's own code on hand-written agent descriptions
+    (projects 2 to 5): every key value was found, apart from project 4's three flagged AUC cells (finding R7);
+  - project 1 ran through every Data room agent on the free models (no engine). The value scorer found 1,029 of its
+    1,032 values, with 0 wrong values and 0 missing. The 3 are BE ratios read without their unit. The checker gave
+    23 PASS, 6 DIFF and 8 MISSING, every DIFF and MISSING a finding of the platform or of the model.
+  - That run also corrected project 1's key: the NCA export and the BE table name no analyte or matrix, and the
+    export writes "hr". A key states only what the file states, as the file writes it.
+- **Found in the platform** (`validation/FINDINGS.md`, not fixed here):
+  - wrong numbers: fu read 100 times too low from "91 % bound (fraction unbound 0.09)"; durations ("eaten within
+    25 minutes", "a fast of at least 10 hours") read as meal times; decimal-comma demographics dropped;
+  - "Send to the model" sends only oral tablets with a dissolution-based release. IV arms, an oral syrup and a
+    multiple-dose study are blocked, so projects 3, 4 and 5 reach the model only through Inputs;
+  - reading gaps: actual times on their own sheet are not joined (the room's NCA uses nominal times); IV arms show
+    route "Oral"; day codes are proposed as the card's products in turn; "51.98*" is not a number; there is no
+    genotype or renal-function dimension;
+  - question keywords that Start must correct (CYP2C19 read as DDI; "with food" drafts food effect).
+- **Expected vs expectations:** the Data room, Start, Inputs and MAP expectations are exact, by construction, and keep
+  what a correct platform does: an open finding shows as a DIFF until it is fixed. The campaign's are expectations
+  from the drug's published PK and the platform's current support. The first approved PK-Sim run becomes each
+  project's regression baseline.
+- **Tests:** `tests/validation/test_validation_projects.py`:
+  - all five projects are present, each is whole, its zip equals its client folder, its key loads, and its expected
+    results have the checker's schema;
+  - the generator's crossover analysis equals `pbpk_domain.bioequivalence.crossover_be` to 1e-9, so two independent
+    implementations agree;
+  - the checker says NOT REACHED for each project not yet started.
+
+  `tests/validation` is added to the test paths.
+
+### Fixed — a regulator a file names is kept when the agent quotes none (A6) (2026-11-28)
+- **Why:** found by validation project 1's run on the free models. The technical request says "submitted to the
+  FDA", but the agent wrote "FDA" with no quote. The check of 2026-11-25 then cleared the regulator, so the card
+  asked the person for what the delivery states.
+- **What:** before clearing an unquoted regulator, code looks for a line of a used file that names that agency (by
+  `brief_from_room.AGENCIES`, the names Start drafts agencies from). If one does, code attaches that line as the
+  card's quote, checked like any other, and keeps the regulator. A guessed regulator that no file names is still
+  cleared.
+- **Test:** `test_a_regulator_a_file_names_is_kept_with_codes_quote_when_the_agent_gave_none`. The earlier guess test
+  still passes.
+
 ### Fixed — every agent call failed: a Bedrock model id was saved for the Claude API (2026-11-28)
 - **What:** the owner's server showed A1 (reads the proposal) and A2 (literature) "llm_unavailable" in 1 s with 0 turns,
   and the Data room run paused at the question: "The Claude API does not serve 'anthropic.claude-sonnet-5-5': Error code:
