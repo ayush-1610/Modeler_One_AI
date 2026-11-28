@@ -1081,3 +1081,21 @@ def test_the_population_and_meal_are_proposals_for_inputs_and_a_persons_answer_t
     assert again["datasets"] == 0 and again["superseded"] == 0       # the same data: what a person chose stays
     kept = {d.study["study_id"]: d for d in dataset_register.datasets(ws)}
     assert kept["EX-01-A"].proposed is None and kept["EX-01-B"].study["meals"] == changed.study["meals"]
+
+
+def test_the_provenance_says_why_a_model_handed_over_as_what_it_was():
+    """The audit of 2026-11-28: a model switch caused by a 404 (a model its provider does not serve) read "its service did
+    not answer" in the report's "How this report was made". A model not served and a key refused are said as such."""
+    from modeler_project.dataroom import made_by
+
+    authors = [{"stage": "extract", "file": "a.csv", "model": "Nemotron Ultra", "identity": "nvidia/nemotron", "at": "x"}]
+    steps = [{"type": "model_switch", "stage": "extract", "file": "a.csv", "from": "Claude Sonnet", "to": "Nemotron Ultra",
+              "why": "The Claude API does not serve the model 'anthropic.claude-sonnet-5-5': not found"},
+             {"type": "model_switch", "stage": "extract", "file": "a.csv", "from": "GroqCloud", "to": "Nemotron Ultra",
+              "why": "groq rejected the key (HTTP 401: invalid)"},
+             {"type": "model_switch", "stage": "extract", "file": "a.csv", "from": "Qwen", "to": "Nemotron Ultra",
+              "why": "HTTP 503"}]
+    (made,) = made_by(authors, steps)
+    assert made.switches == ("Claude Sonnet → Nemotron Ultra (its provider does not serve the model)",
+                             "GroqCloud → Nemotron Ultra (its key was refused)",
+                             "Qwen → Nemotron Ultra (its service did not answer)")

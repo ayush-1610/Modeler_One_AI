@@ -61,6 +61,9 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   elsewhere); both fail on the code before.
 - **Impact:** a deploy no longer costs a person a click per project, and nothing a run finished is redone. Still all or
   nothing: a read stage stopped part way reads its files again (each file's text is kept only when the stage ends).
+- **Also:** the Data room report's provenance ("How this report was made") named every model switch's cause "its service
+  did not answer"; a switch after a model its provider does not serve, or a key it refuses, is now said as such
+  (`dataroom.made_by`; `test_dataroom.py`, new). Found by the audit's verifier of DR-01.
 
 ### Fixed — A2, A3 and A5 took their model without the company's record of where its files may go (2026-11-28)
 - **What:** the literature agent (A2, started by itself at a project's start and from Inputs), the observed-data agent
