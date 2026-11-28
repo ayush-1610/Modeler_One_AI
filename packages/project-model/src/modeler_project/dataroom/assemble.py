@@ -520,6 +520,129 @@ def _tie_product(view: RoomStudy, choice: RoomDecision, question: QuestionCard) 
                                    "problems": tuple(p for p in view.problems if p.code != "ARM_PRODUCT_UNKNOWN")})
 
 
+_TEST_ROLES = ("test", "reformulated")
+_REFERENCE_ROLES = ("reference", "original")
+#: the words a product's or batch's own label uses for its role (the card's role words, and the trade's)
+_TEST_WORDS = ("test", "new formulation", "reformulat", "proposed", "generic")
+_REFERENCE_WORDS = ("reference", "rld", "innovator", "marketed", "original", "listed drug", "old formulation")
+
+
+def _by_role(products: Sequence[Any], roles: tuple[str, ...]) -> str | None:
+    """The card's one product of these roles, else None."""
+    named = [p.name for p in products if p.role in roles]
+    return named[0] if len(named) == 1 else None
+
+
+def _role_in(text: str, products: Sequence[Any]) -> tuple[str | None, str]:
+    """The card's product a label's own role words point to (test or reference), with the word, else (None, "")."""
+    low = f" {text.lower()} "
+    for words, roles in ((_REFERENCE_WORDS, _REFERENCE_ROLES), (_TEST_WORDS, _TEST_ROLES)):
+        hit = next((w for w in words if w in low), None)
+        if hit and (card := _by_role(products, roles)):
+            return card, hit
+    return None, ""
+
+
+def _code_decision(sid: str, code: str, codes: Sequence[str], question: QuestionCard,
+                   facts: Sequence[CheckedFact]) -> RoomDecision:
+    """Which of the card's products a treatment code stands for, when no file defines it: proposed first, confirmed by
+    the person (the owner's rule 1; plan 2026-11-27-one-way-in, the remaining open choices). The study's own words that
+    name the code beside a product or its role, quoted; else the code's letter (T the test product, R the reference);
+    else the card's product in the same order as the codes, said to be a proposal to check."""
+    products = list(question.products)
+    names = [p.name for p in products]
+    mine = re.compile(rf"(?<![A-Za-z0-9]){re.escape(code)}(?![A-Za-z0-9])")
+    best, why, chips = "", "", ()
+    for f in facts:
+        if not (f.ok and mine.search(f.fact.value)):
+            continue
+        card = named_in(f.fact.value, names) or _set_apart(f.fact.value, names) or _role_in(f.fact.value, products)[0]
+        if card:
+            best, why, chips = card, f"the study's files say: “{f.fact.value[:120]}”", ((f.chip,) if f.chip else ())
+            break
+    if not best and code.strip().upper() in ("T", "TEST", "R", "REF", "REFERENCE"):
+        test = code.strip().upper().startswith("T")
+        if card := _by_role(products, _TEST_ROLES if test else _REFERENCE_ROLES):
+            best, why = card, (f"no file defines treatment {code}; its letter is the usual mark of the "
+                               f"{'test' if test else 'reference'} product: check it in the protocol's treatment table")
+    if not best:
+        best = names[list(codes).index(code) % len(names)]
+        why = (f"no file says what treatment {code} stands for: proposed, the card's product in the same order as the "
+               "codes; check it in the protocol's treatment table")
+    return RoomDecision(id=f"treatment-product:{sid}:{code}", title=f"Treatment {code} of {sid}",
+                        question=f"The data of {sid} name treatment {code}, and no file says which product it is. Which is it?",
+                        options=tuple(Option(id=p.name, label=p.name, detail=p.role) for p in products),
+                        suggested=best, why=why, evidence=chips)
+
+
+def _tie_codes(view: RoomStudy, made: Sequence[RoomDecision], question: QuestionCard) -> RoomStudy:
+    """Each undefined treatment code as an arm of the product chosen, or proposed until then (the send waits)."""
+    roles = {p.name: p.role for p in question.products}
+    have = {a.treatment for a in view.arms}
+    arms = list(view.arms)
+    for d in made:
+        code = d.id.rsplit(":", 1)[-1]
+        if code in have:
+            continue
+        product = _pick(d)
+        arms.append(Arm(treatment=code, product=product, role=roles.get(product, ""),
+                        tied=f"chosen by {d.by}" if d.chosen else "proposed, waiting for your choice"))
+    return view.model_copy(update={"arms": tuple(sorted(arms, key=lambda a: a.treatment))})
+
+
+def _batch_decision(key: str, label: str, question: QuestionCard, chips: tuple[Chip, ...]) -> RoomDecision:
+    """Which of the card's products a dissolution batch is, when its label names none: proposed first (the owner's rule
+    1): the label's own role words (reference, RLD, marketed; new, reformulated, test), quoted; else the card's first
+    product, said to be a proposal to check."""
+    products = list(question.products)
+    card, word = _role_in(label, products)
+    letter = re.search(r"[-_ ]([RT])$", key.strip(), re.IGNORECASE)
+    if card:
+        why = f"the batch's own label says “{word}”: “{label[:100]}”"
+    elif letter and (card := _by_role(products, _TEST_ROLES if letter.group(1).upper() == "T" else _REFERENCE_ROLES)):
+        why = (f"the batch's code ends in {letter.group(1).upper()}, the usual mark of the "
+               f"{'test' if letter.group(1).upper() == 'T' else 'reference'} product: check it")
+    else:
+        card = products[0].name
+        why = f"the batch's label (“{label[:80]}”) names no product of the card: proposed, its first product; check it"
+    return RoomDecision(id=f"batch-product:{key}", title=f"Product of batch {key}",
+                        question=f"Dissolution batch {key} names none of the question card's products. Which product is it?",
+                        options=tuple(Option(id=p.name, label=p.name, detail=p.role) for p in products),
+                        suggested=card, why=why, evidence=chips)
+
+
+def _fed_meal_decision(sid: str, fed: Sequence[str], times: Sequence[float]) -> RoomDecision:
+    """When a fed arm's meals are all timed after the dose (its fed meal not given): proposed, the meal 30 minutes before
+    dosing, as FDA's food-effect and fed bioequivalence guidance has it served (the owner's rule 1); to check."""
+    arms = ", ".join(fed)
+    return RoomDecision(
+        id=f"fed-meal:{sid}", title=f"The fed meal of {sid}",
+        question=(f"{sid}'s fed {'arm' if len(fed) == 1 else 'arms'} ({arms}) {'is' if len(fed) == 1 else 'are'} given no "
+                  f"meal at or before the dose: the files time its meals at {', '.join(f'{t:g}' for t in times)} h after it. "
+                  "When was the fed meal served?"),
+        options=(Option(id="-0.5", label="30 minutes before the dose", detail="the meal starts at -0.5 h"),
+                 Option(id="0", label="At the dose", detail="the meal at 0 h")),
+        suggested="-0.5",
+        why=("no file times the fed condition's meal; FDA's food-effect and fed bioequivalence guidance has the meal start "
+             "30 minutes before dosing: check it in the protocol"))
+
+
+def _fed_arm_decision(sid: str, arms: Sequence[Arm], times: Sequence[float]) -> RoomDecision:
+    """When a meal is timed at or before the dose and no arm is fed: proposed, no arm fed and that meal left out, since
+    the files say the arms were dosed fasted (the owner's rule 1); or the arm the person names was fed."""
+    before = ", ".join(f"{t:g}" for t in times if t <= 0)
+    return RoomDecision(
+        id=f"fed-arm:{sid}", title=f"A meal at dosing in {sid}",
+        question=(f"A meal of {sid} is timed at {before} h (at or before the dose), yet no arm was dosed fed. "
+                  "Which arm was fed, if any?"),
+        options=(Option(id="none", label="No arm: the meal is not given at dosing", detail=f"the meal at {before} h left out"),
+                 *(Option(id=a.treatment, label=f"Treatment {a.treatment} was dosed fed", detail=a.meaning or a.product)
+                   for a in arms)),
+        suggested="none",
+        why=(f"no arm is dosed fed, and a meal at {before} h would make one fed: proposed, no arm fed and that meal left "
+             "out; check the meal times in the protocol"))
+
+
 #: the words that put a meal at dosing (a fed condition), as a study's meal fact may write them
 _AT_DOSING = ("high-fat", "high fat", "before dosing", "before the dose", "pre-dose", "predose", "fed")
 
@@ -875,6 +998,16 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
             decisions.append(tie)
             view = _tie_product(view, tie, question)
             other_analytes[mark:] = [_tie_product(v, tie, question) for v in other_analytes[mark:]]
+        # a treatment code the data use that no file defines: proposed, then confirmed (the owner's rule 1); applied as
+        # proposed until chosen, and the send waits for the choice
+        if question and len(question.products) > 1:
+            defined = {a.treatment for a in view.arms}
+            codes = sorted({p.treatment for p in view.profiles} | {n.treatment for n in view.nca})
+            if undefined := [c for c in codes if c and c not in defined]:
+                made = [_decision(inputs.decisions, _code_decision(sid, c, undefined, question, sfacts)) for c in undefined]
+                decisions.extend(made)
+                view = _tie_codes(view, made, question)
+                other_analytes[mark:] = [_tie_codes(v, made, question) for v in other_analytes[mark:]]
         sets = {s.name: s for s in view.sets}
         options = [Option(id=name, label=f"{sets[name].label}: {len(sets[name].subjects)} subjects", detail=sets[name].rule)
                    for name in ("modeling", "client_statistical", "completed", "dosed") if name in sets]
@@ -946,6 +1079,17 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
             card = named_in(d.product, roles) if d.product else None
             if card and card != d.product:
                 d = d.model_copy(update={"product": card})
+            elif not card and question and question.products:
+                # a batch whose label names no product of the card: proposed, then confirmed (the owner's rule 1); its
+                # values (f2, the release fit) follow the person's choice only, never the proposal; the send waits
+                key = d.batch or d.product or "a batch"
+                ask = next((x for x in decisions if x.id == f"batch-product:{key}"), None)
+                if ask is None:
+                    ask = _decision(inputs.decisions, _batch_decision(key, f"{d.product} {d.batch}".strip(), question,
+                                                                      tuple(getattr(d, "sources", ())[:1])))
+                    decisions.append(ask)
+                if ask.chosen:
+                    d = d.model_copy(update={"product": ask.chosen})
             elif not card:
                 problems.append(Problem(code="PROFILE_PRODUCT_UNKNOWN", message=(
                     f"dissolution of {d.batch or d.product or 'a batch'} in {d.medium or 'its medium'}: its product "
@@ -1391,6 +1535,33 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                 decision=f"meal:{sid}",
                 note=("as written: " + "; ".join(v.as_written for v in timed)) if parsed else
                 (f"no time with its unit in {times.as_written!r}" if times else "no meal time found")))
+            # a meal no rule places: proposed, then confirmed (the owner's rule 1); the send waits for the choice
+            # an arm's food as the files say it, else as the study's fed-or-fasted decision has it (step 3), so the two
+            # proposals never contradict each other
+            food_ask = next((d for d in decisions if d.id == f"food:{sid}"), None)
+            fed_arms = [a.treatment for a in view.arms
+                        if (food_of_arm.get(a.treatment) or (_pick(food_ask) if food_ask else None)) == "fed"]
+            how = None
+            if parsed and fed_arms and all(t > 0 for t in parsed):
+                ask = _decision(inputs.decisions, _fed_meal_decision(sid, fed_arms, parsed))
+                at = float(_pick(ask))
+                value, how = "; ".join(f"{t:g}" for t in sorted({*parsed, at})), f"the fed meal at {at:g} h"
+            elif parsed and view.arms and not fed_arms and any(t <= 0 for t in parsed):
+                ask = _decision(inputs.decisions, _fed_arm_decision(sid, view.arms, parsed))
+                pick = _pick(ask)
+                if pick == "none":
+                    value, how = "; ".join(f"{t:g}" for t in parsed if t > 0), "the meal at dosing left out"
+                else:
+                    value, how = inputs_rows[-1].value, f"treatment {pick} fed"
+                    inputs_rows.insert(len(inputs_rows) - 1, InputRow(
+                        block="protocol", owner=f"{sid} · {pick}", name="Food state", label="Fed or fasted", value="fed",
+                        status="entered" if ask.chosen else "missing", decision=ask.id,
+                        note=f"chosen by {ask.by}" if ask.chosen else "proposed, waiting for your choice"))
+            if how:
+                decisions.append(ask)
+                row = inputs_rows[-1]
+                inputs_rows[-1] = row.model_copy(update={"value": value, "decision": ask.id, "note": (
+                    f"{row.note}; {how}: " + (f"chosen by {ask.by}" if ask.chosen else "proposed, waiting for your choice"))})
         for e in view.exposures:
             if e.statistic != "median":
                 inputs_rows.append(InputRow(block="target", owner=f"{sid} · {e.treatment}", name=e.metric,
