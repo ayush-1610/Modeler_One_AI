@@ -16,8 +16,9 @@ calls and the usage. Both call Claude through Anthropic's SDK (`anthropic.Anthro
   on for Claude Opus 5.5, and effort is its control;
 - **the model's own turns sent back unchanged:** each assistant turn's content blocks (thinking included) go back as
   the model wrote them (`ChatResult.native`), as the API requires of a tool loop; the loop only ever appends;
-- **a fallback model on a refusal:** on the Claude API the server re-runs a declined request on the fallback model
-  inside the same call (`fallbacks`: the model the admin console names, else Anthropic's default by refusal category);
+- **a fallback model on a refusal:** on the Claude API the server re-runs a declined request inside the same call on the
+  model Anthropic recommends for its category (`fallbacks: "default"`; an explicit list may name only the model's own
+  `allowed_fallback_models`, so the console's fallback is not sent there, and Haiku has none);
   Bedrock has no server-side fallback, so there the SDK's client-side middleware (`BetaRefusalFallbackMiddleware`)
   re-asks the fallback model, pinned per conversation (`BetaFallbackState`); on both, an overloaded or failing model is
   retried by the SDK and then, once, by the fallback model;
@@ -169,6 +170,7 @@ class _ClaudeChat:
         from modeler_agents.llm import ChatResult, ToolCall
 
         system, converted = to_messages(messages)
+        called = self.model                       # the model the error names: the fallback's own, once it was asked
         try:
             try:
                 response = self._create(self.model, system, converted, tools)
@@ -177,11 +179,13 @@ class _ClaudeChat:
                 if not (self.fallback and busy):
                     raise
                 # overloaded, rate-limited or failing after the SDK's own retries (529 overloaded included)
+                called = self.fallback
                 response = self._create(self.fallback, system, converted, tools)
         except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as exc:
-            raise LLMUnavailableError(self._refused_credentials(exc)) from exc
+            raise LLMUnavailableError(self._refused_credentials(exc), kind="key") from exc
         except anthropic.NotFoundError as exc:
-            raise LLMUnavailableError(f"{self.where} does not serve {self.model!r}: {exc.message}") from exc
+            raise LLMUnavailableError(f"{self.where} does not serve the model {called!r}: {exc.message}; choose another "
+                                      "in the admin console (Models)", kind="model") from exc
         except anthropic.APIStatusError as exc:
             raise LLMUnavailableError(f"{self.where} answered HTTP {exc.status_code}: {exc.message}") from exc
         except anthropic.APIConnectionError as exc:
@@ -236,8 +240,9 @@ class ClaudeBedrockChat(_ClaudeChat):
 
 
 class ClaudeAPIChat(_ClaudeChat):
-    """Claude on Anthropic's own API with a Console key (`anthropic.Anthropic`). A refusal is re-run on the fallback model
-    by the server inside the same call: the model the admin console names, else Anthropic's default (`fallbacks`)."""
+    """Claude on Anthropic's own API with a Console key (`anthropic.Anthropic`). A refusal is re-run by the server inside
+    the same call on the model Anthropic recommends for its category (`fallbacks: "default"`); the admin console's
+    fallback takes over an overloaded or failing model."""
 
     provider = "anthropic"
     where = "The Claude API"
@@ -249,8 +254,14 @@ class ClaudeAPIChat(_ClaudeChat):
 
     def _create(self, model: str, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Any:
         params = self._params(model, system, messages, tools)
-        params["betas"] = [SERVER_FALLBACK_BETA]
-        params["fallbacks"] = [{"model": self.fallback}] if self.fallback and self.fallback != model else "default"
+        # A refusal is re-run by the server on the model Anthropic recommends for its category ("default"). The admin
+        # console's fallback is not named here: the API accepts only a model's own `allowed_fallback_models` (Opus 5.5:
+        # Opus 5 or Opus 4.8; Sonnet 5.5: Sonnet 5) and answers 400 to any other, so the presets' Opus-to-Sonnet pair
+        # failed every call. The console's fallback takes over an overloaded or failing model instead (`complete`).
+        # Haiku has no server-side fallback: a list is a 400, so none is sent.
+        if not model.startswith("claude-haiku"):
+            params["betas"] = [SERVER_FALLBACK_BETA]
+            params["fallbacks"] = "default"
         return self._client_for_call().beta.messages.create(**params)
 
     def _refused_credentials(self, exc: anthropic.APIStatusError) -> str:

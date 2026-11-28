@@ -319,12 +319,25 @@ def claude_model_for(provider: str, model: str) -> str:
     return m
 
 
+def _served_form(setting: dict[str, Any]) -> dict[str, Any]:
+    """A current setting with its Claude model and fallback in the form their provider serves, so that a setting saved
+    before 2026-11-28 in the other form compares equal everywhere it is read (the chain, the one-click choice, the
+    presets): read so, the record on disk and its history stay as they were written."""
+    provider = setting.get("provider")
+    if provider not in ("bedrock", "anthropic"):
+        return setting
+    return setting | {"model": claude_model_for(provider, setting.get("model", "")),
+                      "fallback": claude_model_for(provider, setting.get("fallback", ""))}
+
+
 class AgentSettings:
     def __init__(self, read_root: str):
         self.path = _folder(read_root) / "agents.json"
 
     def doc(self) -> dict[str, Any]:
-        return _read(self.path, {"current": {}, "history": []})
+        doc = _read(self.path, {"current": {}, "history": []})
+        doc["current"] = {agent: _served_form(s) for agent, s in (doc.get("current") or {}).items()}
+        return doc
 
     def current(self, agent: str) -> dict[str, Any] | None:
         return self.doc()["current"].get(agent)

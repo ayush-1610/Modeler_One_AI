@@ -455,3 +455,22 @@ def test_a_bedrock_id_saved_for_the_claude_api_is_stored_and_sent_as_the_claude_
     with pytest.raises(ps.SettingsError, match="must differ"):
         ps.AgentSettings(str(tmp_path)).set("A6", "anthropic", "claude-sonnet-5-5", by="u", reason="r",
                                             fallback="anthropic.claude-sonnet-5-5")
+
+
+def test_a_setting_saved_in_the_other_form_before_the_fix_is_read_in_its_providers_form(tmp_path):
+    """A setting stored before 2026-11-28 keeps its Bedrock-form id on disk ("anthropic.claude-sonnet-5-5" for the Claude
+    API). Read raw, the chain did not see it was the agent's own model and retried a failure on it, and the console
+    matched no one-click choice. It is read in its provider's form; the record on disk and its history stay as written."""
+    root = str(tmp_path)
+    store = ps.AgentSettings(root)
+    store.path.parent.mkdir(parents=True, exist_ok=True)
+    legacy = {"provider": "anthropic", "model": "anthropic.claude-sonnet-5-5", "effort": "", "fallback": "anthropic.claude-opus-5-5",
+              "by": "u", "at": "2026-11-27T10:00:00+00:00", "reason": "r"}
+    store.path.write_text(json.dumps({"current": {"A1": legacy}, "history": [{"agent": "A1", "before": None, **legacy}]}))
+    assert (store.current("A1")["model"], store.current("A1")["fallback"]) == ("claude-sonnet-5-5", "claude-opus-5-5")
+    assert json.loads(store.path.read_text())["current"]["A1"]["model"] == "anthropic.claude-sonnet-5-5"   # as written
+    ps.set_chain(root, ["claude-api-sonnet", "claude-api-opus"], by="u", reason="r")
+    keys = ps.KeyStore(root, MASTER)
+    keys.activate(keys.add("anthropic", "x", {"api_key": "k" * 12}, by="u")["id"])
+    labels = [label for label, _env in ps.chain_envs(root, MASTER, "A1")]
+    assert labels == ["Claude Opus 5.5 (Claude API)"]          # the agent's own Sonnet, in either form, is not retried

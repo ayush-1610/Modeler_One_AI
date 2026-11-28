@@ -390,12 +390,12 @@ def raise_refusal(chat: OpenAICompatChat, response: httpx.Response) -> None:
         raise too_long
     if status in (401, 403):
         key_env = PROVIDERS[chat.provider].key_env if chat.provider in PROVIDERS else "the provider's key"
-        raise LLMUnavailableError(f"{chat.provider} rejected the key (HTTP {status}: {message}); check {key_env}")
+        raise LLMUnavailableError(f"{chat.provider} rejected the key (HTTP {status}: {message}); check {key_env}", kind="key")
     lowered = message.lower()
     if status in (400, 404) and ("model" in lowered and any(w in lowered for w in ("not found", "invalid", "no such", "does not exist"))):
         served = chat.list_models()
         raise LLMUnavailableError(f"{chat.provider} does not serve the model {chat.model!r} (HTTP {status}: {message}); "
-                                  f"it serves: {', '.join(served) or 'unknown'} — set MODELER_LLM_MODEL")
+                                  f"it serves: {', '.join(served) or 'unknown'} — set MODELER_LLM_MODEL", kind="model")
     raise LLMUnavailableError(f"{chat.provider} refused the request: HTTP {status}: {message}")
 
 
@@ -578,6 +578,8 @@ def failure_kind(exc: BaseException) -> str:
     """What kind of failure an unavailable model's error is (timeout, connect, daily, key, model, context, server)."""
     if isinstance(exc, ContextExceeded):
         return "context"
+    if getattr(exc, "kind", ""):
+        return exc.kind
     e = str(exc).lower()
     for kind, words in (("timeout", ("no answer within", "timed out")), ("connect", ("cannot reach",)),
                         ("daily", ("daily limit", "per day")), ("key", ("rejected the key",)),

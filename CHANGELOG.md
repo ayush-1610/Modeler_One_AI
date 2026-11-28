@@ -27,8 +27,32 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   - **Offered in the provider's form:** the admin agents page has `claude_api_models` beside `claude_models` (Bedrock's);
     each Claude provider's row suggests and offers as fallbacks its own ids (`AgentModels.tsx`). `docs/api/openapi.json`
     and `lib/api-types.ts` regenerated.
+- **What else the audit found on this path** (a read-only audit of the agents, 2026-11-28; each fixed here because the
+  id fix alone would have traded the 404 for another failure):
+  - **The server-side fallback list answered 400:** the Claude API accepts in `fallbacks` only the requested model's own
+    `allowed_fallback_models` (Opus 5.5: Opus 5 or Opus 4.8; Sonnet 5.5: Sonnet 5; Haiku 5.5: none, a list is a 400).
+    The console's fallback was sent there, so the presets' Opus-to-Sonnet pair (and any fallback picked in the list)
+    failed every call. `ClaudeAPIChat` now always sends `fallbacks: "default"` (Anthropic's model by refusal category),
+    none to Haiku, and the console's fallback takes over an overloaded or failing model only, as it already did.
+  - **A model not served read as a passing outage:** the error now carries what failed (`LLMUnavailableError.kind`:
+    `model`, `key`) instead of being sorted by its wording, which had drifted (Claude's 404 was filed as "server"). The
+    Data room pauses such a run as `no_model` ("cannot be used: its provider does not serve the model named in Admin →
+    Models"), resumed by an administrator's model or key change, not by the clock's 10, 20 and 40 minute rests, which
+    could only fail again; and the fallback chain rests that model for an hour. The error names the model that was asked
+    (the fallback's own when it answered).
+  - **A setting saved before the fix was compared raw:** a stored "anthropic.claude-sonnet-5-5" for the Claude API was
+    not seen as the agent's own model, so the chain retried a failure on it, and the console matched no one-click
+    choice. `AgentSettings.doc()` reads each current setting in its provider's form; the record on disk and its history
+    stay as written.
+  - **The page:** "Switch every agent" pointed at a datalist this fix had renamed and started from a Bedrock id; the
+    Data room's "Continues by itself at 14:20" now names the time zone.
 - **Why:** the owner, 2026-11-28, with screenshots of Agent activity and the paused Data room run.
-- **Verified:** `test_claude_api.py` (new: each form to its provider, a Bedrock inference profile, a non-Claude id
+- **Verified:** `test_claude_api.py` (new: Haiku is sent no fallback; the console's fallback is never named to the
+  server; a model not served and a refused key are told apart by kind and name the model asked), `test_dataroom_pause.py`
+  (new: a model not served pauses as `no_model` with no clock rest, and goes on once the model is set up),
+  `test_admin_platform.py` (new: a setting stored in the other form is read in its provider's form and the chain skips
+  it); each fails on the code before. Agents 271, API 438, architecture 186 passed; ruff and the web typecheck clean.
+  Earlier: `test_claude_api.py` (each form to its provider, a Bedrock inference profile, a non-Claude id
   untouched, the Claude API connection built from a Bedrock-form setting) and `test_admin_platform.py` (new: both lists
   on the page, a Bedrock id stored for the Claude API in its own form and the reverse, one model in two forms refused as
   its own fallback); both fail on the code before this fix. The Claude, Bedrock and admin tests: 31 passed.

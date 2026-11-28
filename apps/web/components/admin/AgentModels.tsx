@@ -221,7 +221,7 @@ function Presets({ page, onSaved }: { page: Page; onSaved: (p: Page) => void }) 
  *  when Bedrock is lost. A provider whose key is not active is refused by the API, and offered here only once it is. */
 function SwitchEveryAgent({ page, onSaved }: { page: Page; onSaved: (p: Page) => void }) {
   const [provider, setProvider] = useState("environment");
-  const [model, setModel] = useState(page.claude_models[0] ?? "");
+  const [model, setModel] = useState("");      // the provider starts as the server's environment, which takes no model
   const [effort, setEffort] = useState("");
   const [fallback, setFallback] = useState("");
   const [reason, setReason] = useState("");
@@ -273,7 +273,7 @@ function SwitchEveryAgent({ page, onSaved }: { page: Page; onSaved: (p: Page) =>
           </select>
         </label>
         {needsModel && (
-          <label>Model<input value={model} onChange={(e) => setModel(e.target.value)} list={claude ? "claude-models" : undefined}
+          <label>Model<input value={model} onChange={(e) => setModel(e.target.value)} list={claude ? `claude-models-${provider}` : undefined}
                              placeholder={defaultsFor(page, provider).model || "the model's name"} data-testid="switch-model" /></label>
         )}
         {efforts.length > 0 && (

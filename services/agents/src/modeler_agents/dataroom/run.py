@@ -63,8 +63,13 @@ class RunPaused(Exception):
         self.reason, self.said, self.detail = reason, said, detail
 
 
-def unavailable(label: str, error: str) -> RunPaused:
-    """No model of a chain could answer one step: the run pauses there."""
+def unavailable(label: str, error: str, kind: str = "") -> RunPaused:
+    """No model of a chain could answer one step: the run pauses there. A model the provider does not serve, or a key it
+    refuses, will not answer on its own later: the run waits for the model to be set up (`no_model`, resumed by an
+    administrator's change in Admin → Models or Keys), not for the clock's rests, which could only fail again (found on
+    the owner's server, 2026-11-28: a 404 retried at 10, 20 and 40 minutes, then waited)."""
+    if kind in ("model", "key"):
+        return RunPaused("no_model", f"{label or 'The AI model'} cannot be used ({_why(error, kind)}).", error)
     return RunPaused("provider_unavailable", f"{label or 'The AI model'} could not answer ({_why(error)}).", error)
 
 
@@ -134,9 +139,11 @@ def _resumed(store: DataRoomStore, by: str, how: str) -> tuple[_Run, str] | None
     return _Run(store, doc), where
 
 
-def _why(error: str) -> str:
+def _why(error: str, kind: str = "") -> str:
     """A switch's or a pause's reason in a few plain words."""
     e = error.lower()
+    if kind == "model" or "does not serve" in e:
+        return "its provider does not serve the model named in Admin → Models"
     if "no answer within" in e or "timed out" in e:
         return "no answer in time"
     if "daily limit" in e or "per day" in e:
