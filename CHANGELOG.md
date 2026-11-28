@@ -13,6 +13,60 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Added — the validation set: five synthetic client deliveries with their expected results (2026-11-28)
+- **Why:** the owner asked for five realistic client projects that test the tool end to end, from the uploaded zip
+  through the Data room, the MAP and the campaign to the results, each with expected results to compare against.
+  They should cover different applications and the complexities real deliveries carry.
+- **What (`validation/`):**
+  - Five projects, each with the client's files as sent (`client-delivery/`), the zip to upload (`upload/`), and the
+    expected results (`expected/`: `EXPECTED_RESULTS.md` for a person, `expected.json` for the checker,
+    `value_key.xlsx`, value-key/2, for the value scorer):
+    1. metformin HCl, a site-change VBE (FDA; APP-11 + APP-14, the path that runs end to end);
+    2. dapagliflozin, food effect (EMA; APP-12, partial);
+    3. midazolam IV and oral with itraconazole, a CDISC SDTM delivery (FDA; APP-01 + APP-03, a limitation);
+    4. voriconazole, CYP2C19 genotypes and a multiple-dose study (PMDA; APP-05 and APP-18, limitations; the
+       multiple-dose study is not sent);
+    5. digoxin, renal impairment (Health Canada; APP-08, a limitation).
+  - The drugs are real and their PK follows the published population values and the published PK-Sim reference
+    models' physico-chemistry. Every number is generated, seeded, by `validation/generator/` (a population PK
+    simulation, an NCA and 2x2 crossover written independently of `pbpk_domain`, Weibull dissolution with
+    vessel-level scatter, and writers for Word, PDF through LibreOffice, scanned PDF, Excel, CSV, SAS transport,
+    PowerPoint and e-mail). Sponsors, CROs and products are invented, and every document's footer says the data are
+    synthetic.
+  - Each project plants the complexities a real delivery carries, each in its expected results: salt or solvate
+    doses, dropouts and exclusions (vomiting, an uneaten meal), mistyped NCA values, conflicting lot numbers, personal
+    data in a listing, media named by convention, solubility bounds, raw permeability, scanned pages, European number
+    formats, times in minutes, CDISC datasets with metabolites and a perpetrator drug, PDF listings, genotypes, renal
+    groups, urine excretion, a figure image and an e-mail the room does not read.
+  - `validation/check_project.py` checks a run against `expected.json`, stage by stage: Data room, Start, Inputs,
+    Review & sign, MAP and campaign. Each item is PASS, DIFF, MISSING or NOT REACHED, and the checker changes
+    nothing. The values (concentrations, PK parameters, BE ratios, dissolution means) go through
+    `python -m modeler_project.value_score ... --source dataroom` with each project's key.
+  - `validation/GUIDE.md`: how to run a project end to end on the server, what to check at each step, and how to
+    record a run.
+- **Expected vs expectations:** the Data room, Start, Inputs and MAP expectations are exact, by construction. The
+  campaign's are expectations from the drug's published PK and the platform's current support. The first approved
+  PK-Sim run becomes each project's regression baseline.
+- **Tests:** `tests/validation/test_validation_projects.py`:
+  - each project is whole, its zip equals its client folder, its key loads, and its expected results have the
+    checker's schema;
+  - the generator's crossover analysis equals `pbpk_domain.bioequivalence.crossover_be` to 1e-9, so two independent
+    implementations agree;
+  - the checker says NOT REACHED for a project not yet started.
+  
+  `tests/validation` is added to the test paths.
+
+### Fixed — a regulator a file names is kept when the agent quotes none (A6) (2026-11-28)
+- **Why:** found by validation project 1's run on the free models. The technical request says "submitted to the
+  FDA", but the agent wrote "FDA" with no quote. The check of 2026-11-25 then cleared the regulator, so the card
+  asked the person for what the delivery states.
+- **What:** before clearing an unquoted regulator, code looks for a line of a used file that names that agency (by
+  `brief_from_room.AGENCIES`, the names Start drafts agencies from). If one does, code attaches that line as the
+  card's quote, checked like any other, and keeps the regulator. A guessed regulator that no file names is still
+  cleared.
+- **Test:** `test_a_regulator_a_file_names_is_kept_with_codes_quote_when_the_agent_gave_none`. The earlier guess test
+  still passes.
+
 ### Changed — the Data room proposes the remaining open choices: treatment codes, batches and meals (2026-11-28)
 - **What:** the owner's rule 1 for the open choices step 3 left (plan `2026-11-27-one-way-in` §5;
   `dataroom/assemble.py`). Each becomes a decision with a proposal and its reason, confirmed with one click; the send

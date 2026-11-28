@@ -28,7 +28,7 @@ from pydantic import BaseModel, ValidationError
 from modeler_agents.dataroom.run import unavailable
 from modeler_agents.llm import ChatModel, LoopOutcome, Tool, run_tool_loop
 from modeler_intake.room import LINES_VERSION, Part, document_parts, parts_sha256, unmarked
-from modeler_intake.room_specs import FIELDS, ROLES, TOPICS, Extraction, FileTriage, QuestionCard
+from modeler_intake.room_specs import FIELDS, ROLES, TOPICS, Extraction, Fact, FileTriage, QuestionCard
 from modeler_intake.source_model import SourceDocument
 from modeler_project.dataroom import room_view
 from modeler_project.dataroom.answer_cache import AnswerCache, AnswerKey, CachedAnswer, stable_sha256
@@ -428,6 +428,10 @@ def question(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, 
     card = saved[0]
     unstated = bool(card.regulator.strip()) and not any(  # type: ignore[attr-defined]
         f.field == "question.regulator" for f in card.quotes)  # type: ignore[attr-defined]
+    if unstated and (found := regulator_quote(card.regulator, docs)) is not None:  # type: ignore[attr-defined]
+        # a file names it though the agent quoted none: code's own quote of that line keeps it
+        card = card.model_copy(update={"quotes": [*card.quotes, found]})  # type: ignore[attr-defined]
+        unstated = False
     if unstated:      # what no file names is left for the person, never kept as the model's guess
         card = card.model_copy(update={"regulator": ""})
     # the model whose submission was saved: in a chain, the one the conversation ended on
@@ -437,6 +441,25 @@ def question(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, 
     said = "question card drafted: confirm it" + ("; no file names the regulator: give it on the card" if unstated else "")
     step(1, 1, said)
     return said
+
+
+def regulator_quote(regulator: str, docs: dict[str, tuple[FileView, SourceDocument]]) -> Fact | None:
+    """The first line of a used file that names the card's regulator (by the agencies' own names and patterns,
+    `brief_from_room.AGENCIES`), as a quote code checks like any other; None when no file names it. The validation run
+    of 2026-11-28: the agent wrote "FDA" with no quote, though the technical request says "submitted to the FDA"."""
+    from modeler_project.brief_from_room import AGENCIES
+
+    patterns = [pattern for _name, pattern in AGENCIES if pattern.search(regulator)]
+    for path, (f, doc) in docs.items():
+        for part in document_parts(doc):
+            for line in part.lines:
+                for pattern in patterns:
+                    if (match := pattern.search(line.text)) is None:
+                        continue
+                    fact = Fact(field="question.regulator", value=match.group(0), quote=line.text, file=path, part=part.name)
+                    if check_fact(fact, doc, file=path, sha256=f.sha256).ok:
+                        return fact
+    return None
 
 
 # --- A7: triage -----------------------------------------------------------------------------------------------------------
