@@ -331,33 +331,40 @@ Sizes are sessions of work, estimated.
   calibration (`deploy/server/calibrate_dataroom.sh`), then this report; its output is the baseline phases 1 to 5 are
   measured against. Calls made before this change have no time recorded (shown as "—").
 
-**Phase 0 baseline, 2026-11-29** (the calibration on the made-up Exampleamide delivery, 10 files, 60 values; the Claude
-run is still to come). Per-stage numbers from `baseline.json`; the in-house table re-read with the fix of the same day
-(one run, not "earlier" plus the last stage).
+**Phase 0 baseline, 2026-11-29** (the calibration on the made-up Exampleamide delivery, 10 files, 60 values). Per-stage
+numbers from `baseline.json`; the in-house table re-read with the fix of the same day (one run, not "earlier" plus the
+last stage). Accuracy as scored on the day; the Data room fix of the same day (the study and medium only a file's name
+writes) changes the in-house and Claude scores, re-scored with `calibrate_dataroom.sh --show` at no cost.
 
 | Preset (where) | Accuracy | Wall clock | Calls | Model time | Input | Output | Cache read | Spent | As if Opus 5.5 |
 |---|---|---|---|---|---|---|---|---|---|
 | In-house: qwen-coder for every agent (server) | **8 of 60** (1 wrong, 51 missing) | 11.8 min | 92 | 11m42s | 478,701 | 46,425 | 0% | $0 | $1.43 |
 | Free: Nemotron Ultra, gpt-oss-120b for A9 (a cloud session, `main` at c7904af) | **59 of 60** (1 wrong) | 16.3 min | 87 | 16m14s | 408,776 | 76,883 | 0% | $0 | $2.02 |
-| Claude demo: Opus 5.5 for A8, Sonnet 5.5 for the rest (server) | to come | | | | | | | | |
+| Claude demo: Opus 5.5 for A8, Sonnet 5.5 for the rest (server) | **8 of 60** on the day (re-score to come) | 3.9 min | 59 | 3m50s | 254,742 | 25,585 | 74% | $0.67 | $0.89 |
 
-| Stage (agent) | In-house calls / model time | Free calls / model time |
-|---|---|---|
-| question (A6) | 11 / 1m51s | 3 / 49s |
-| triage (A7) | 20 / 21s | 20 / 1m49s |
-| extract (A8) | 45 / 9m14s | 44 / 12m10s |
-| check (A9) | 14 / 7s | 18 / 1m06s |
-| write (A10) | 2 / 9s | 2 / 20s |
+| Stage (agent) | In-house calls / model time | Free calls / model time | Claude calls / model time / spent |
+|---|---|---|---|
+| question (A6) | 11 / 1m51s | 3 / 49s | 2 / 18s / $0.05 |
+| triage (A7) | 20 / 21s | 20 / 1m49s | 20 / 43s / $0.08 |
+| extract (A8) | 45 / 9m14s | 44 / 12m10s | 21 / 2m05s / $0.46 |
+| check (A9) | 14 / 7s | 18 / 1m06s | 14 / 27s / $0.04 |
+| write (A10) | 2 / 9s | 2 / 20s | 2 / 18s / $0.04 |
 
 What it shows so far:
 - **Extraction is the cost and the time:** 75–81% of the input tokens and 75–79% of the model time on both. Phases 1
   (read once), 3 (never redo) and 5 (parallel files) aim there first.
-- **No cache reads on either:** neither service reports any. "As if" assumes Claude's conversation caching; the
-  Claude run gives the real share.
-- **The in-house model is not yet usable for extraction:** the study EX-01 and every dissolution lot are missing; A6
-  took 11 calls where Nemotron took 3. Whether it extracted nothing or wrote them under other names is read with
-  `calibrate_dataroom.sh --show <its run folder>` (added the same day). The free run's one wrong value is the
-  excluded-subject count written with its reason ("4 (adverse event in period 2)"), as on 2026-11-24.
+- **Claude is the fastest and costs a sixth of its estimate:** 3.9 min (3 to 4 times faster), 59 calls, 74% of its
+  input read from the prompt cache, $0.67 against the $3.90 estimate (`estimate_delivery_usd` is about 6 times too
+  high: to recalibrate from these numbers). Extraction is still 63% of its input and 69% of its spend.
+- **No cache reads on the in-house and free services:** neither reports any; "as if" assumes Claude's caching.
+- **The low scores were the room's, not the models':** the delivery writes the study "EX-01" and the media "pH 6.8"
+  only in its file names. Claude left them out of its table descriptions, as the extractor's instructions say, so its
+  room named the study "study" (with all 7 sets and 10 exposures) and gave no lot a pH; Nemotron took them from the
+  names. Fixed in the room's code the same day (`assemble._named_by_file_name`); the answer key with both removed
+  scores 7 of 60 before the fix and 59 after.
+- **qwen-coder also quotes data-table lines as facts** (14 refused), and A6 took 11 calls where the others took 2 to
+  3. The free run's one wrong value is the excluded-subject count written with its reason ("4 (adverse event in
+  period 2)"), as on 2026-11-24.
 
 Order: 0 first (nothing is improved that is not measured); 1 and 2 next (they carry the rest); 3 to 6 in any order the
 owner prefers. One-way-in steps 1 to 5 come first where they overlap (the Data room page and the upload).
