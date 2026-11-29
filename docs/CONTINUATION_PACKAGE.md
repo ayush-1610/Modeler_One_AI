@@ -479,6 +479,13 @@ streams; every Data room turn and switch is recorded; each answer names the mode
 - **Next:** the owner deploys `main`; then P21 (agent setup checks), P22 (provenance) and P23 (the audit mirror's
   timeout), each its own PR. P6, P7, P8 and P13 each start with a design note checked against the code (§8).
 
+**2026-11-29: phase 1 started (read once + search); slice 1 of 4 done.**
+- The estimates were recalibrated first on the Claude run (Claude demo $3.90 → $0.67; the Data room's range for the
+  calibration delivery $3.70–5.01 → $0.71–1.44; CHANGELOG).
+- Slice 1: a read document is worked out once (`room._PerDocument`, `dataroom.store.DocCache`); rebuild 89 → 68 ms.
+  **Next:** slice 2, a quality grade per part (R2); then 3 (the library and pipeline read the stored reading: agree with
+  the one-journey session who builds J-09 and P11) and 4 (FTS5). Plan §9, "Phase 1, in progress".
+
 **2026-11-29: phase 0 done, its baseline recorded** (plan §9, "Phase 0 baseline").
 - Claude demo (server): **58 of 60**, 3.9 min, 59 calls, 74% cache read, $0.67 (estimate $3.90, 6 times too high).
   In-house re-scored **48 of 60**, free 59 of 60. Both server runs scored 8 on the day: the delivery writes the study

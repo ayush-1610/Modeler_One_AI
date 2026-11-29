@@ -378,6 +378,21 @@ What it shows so far:
   3. The free run's one wrong value is the excluded-subject count written with its reason ("4 (adverse event in
   period 2)"), as on 2026-11-24.
 
+**Phase 1, in progress (from 2026-11-29; the owner's go the same day).** Slices, each its own commit into `main`:
+1. **A read document is worked out once (done 2026-11-29):** its numbered parts, plain lines, quote index and search
+   lines once per document instance; the room store keeps a document in memory while its file is unchanged (bounded,
+   `MODELER_DOC_CACHE_MB`). A room rebuild on the made-up delivery 89 → 68 ms; parts recomputed per second rebuild 47
+   → 0. The rest of a rebuild is the clinical arithmetic (NCA about 495 times for 16 profiles, once per set a subject
+   is in): phase 3's memo, which the one-journey plan's "rebuild under 25 ms" (its §7) needs as well.
+2. **A quality grade per part (R2):** good, partial or unreadable (OCR confidence, empty pages, tables that did not
+   parse); a part below the bar is a "needs a person" item, never sent to an agent as text, and a value from it cannot
+   be confirmed; a PDF keeps its text layer beside its OCR, the better one used and both recorded.
+3. **The library and the intake pipeline read the stored reading** (§3.1 findings 1 and 2): one parse per file and
+   reader version; Inputs' `both` mode reads once. With the one-journey plan's J-09 (library rows for client files) and
+   P11 (each document saved as it is read): which session builds which is agreed before this slice.
+4. **One full-text index per project** (SQLite FTS5, WAL, one writer: the read stage) behind every agent's `search`.
+Exit, as above: one parse per file and reader version, and the calibration re-scored (`--show`) at 58 of 60 or better.
+
 Order: 0 first (nothing is improved that is not measured); 1 and 2 next (they carry the rest); 3 to 6 in any order the
 owner prefers. One-way-in steps 1 to 5 come first where they overlap (the Data room page and the upload).
 

@@ -13,6 +13,35 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Performance — phase 1, slice 1: a read document is worked out once (2026-11-29)
+- **What:** the start of phase 1 (plan 2026-11-28 §4.2, "read once"):
+  - **Per document:** a read document's numbered parts, its plain lines, the index a quote is searched in and the
+    lines an agent's `search` tool looks in are each worked out once per document instance
+    (`modeler_intake.room._PerDocument`). A `SourceDocument` is frozen, so they never go stale, and they go when the
+    document does. Before, each was worked out again at every call: 47 times per room rebuild for the made-up
+    delivery's 10 files (its tables, each fact's quote, the checks). Every line was also normalised again for each
+    quote checked and each search.
+  - **Per file:** the room store keeps a read document in memory while its file is unchanged (`dataroom.store.DocCache`,
+    keyed by the file's inode, time and size). A rebuild, and each agent stage, no longer decompresses and validates
+    every document again, so the per-document values carry over between rebuilds. It is bounded by an estimate of the
+    memory the documents take: 15 times the JSON, measured on a 3.8 MB SDTM file at 37 MB plus 20 MB of parts.
+    `MODELER_DOC_CACHE_MB` sets the budget, 256 by default. A document over the budget is read each time, as before.
+  - Both are memos of one process held in an object, which the C8 check (`tests/architecture/test_process_state.py`)
+    allows for memos. They hold no job state; a second process works the same values out for itself. No exception
+    was added.
+- **Why:** the owner approved phase 1, 2026-11-29. The one-journey plan (2026-11-28, §7) waits on phase 1 for the
+  room's rebuild.
+- **Impact:** a room rebuild on the made-up delivery goes from 89 to 68 ms (median of 10, no model). The parts are no
+  longer recomputed: 0 calls on a second rebuild, against 47. The rest of a rebuild is the clinical arithmetic: NCA
+  runs about 495 times for 16 subject and arm profiles, because a subject is computed again for each set it is in.
+  That is phase 3's job (never redo). Same room, same answers: the quote and search results are unchanged, tested
+  against the line-by-line search they replace.
+- **Verified:** tests that the parts, text and quote index are worked out once per document, a copy works them out
+  again, and the entries go with the document; quotes across lines and column marks; the store's document kept while
+  unchanged, read again once rewritten, one version kept, and the budget; a second rebuild works out no parts. The
+  reader, Data room, agents, validation, API Data room and architecture suites pass. The vault test fails in this
+  container as before, because it runs as root.
+
 ### Changed — the cost estimates, measured on Claude's calibration run (2026-11-29)
 - **What:**
   - **The presets' estimate per delivery** (Admin → Agents, the calibration's dry run): each Data room agent's tokens
