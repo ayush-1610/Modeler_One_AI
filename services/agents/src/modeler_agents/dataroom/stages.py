@@ -25,7 +25,7 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
-from modeler_agents.dataroom.run import RUN_STAGES, unavailable
+from modeler_agents.dataroom.run import RUN_STAGES, note_about, unavailable
 from modeler_agents.llm import ChatModel, LoopOutcome, Tool, run_tool_loop
 from modeler_intake.room import LINES_VERSION, Part, document_parts, parts_sha256, searchable_lines, unmarked
 from modeler_intake.room_specs import FIELDS, ROLES, TOPICS, Extraction, Fact, FileTriage, QuestionCard
@@ -297,6 +297,32 @@ def _used_files(store: DataRoomStore) -> dict[str, tuple[FileView, SourceDocumen
     return out
 
 
+class _Notes:
+    """A per-file stage's notes (`notes/<stage>.json`) as the stage goes: what this pass could not do, file by file,
+    after `keep`, the notes of files this pass does not do again (a resumed stage's files tried before the pause; the
+    main pass's, beside the checker's round). Written whole at the stage's start and as each file is done, never merged
+    in afterwards, so the file holds them all whenever the process stops: a deploy does not unwind a run's thread (plan
+    2026-11-28-one-journey P22's second review). A kept note about a file this pass is done with is dropped, so the file
+    is said as this pass found it, and never twice; one about a file this pass did not reach stays."""
+
+    def __init__(self, store: DataRoomStore, stage: str, keep: Sequence[str], failed: Sequence[str] = (),
+                 done: Sequence[str] = ()):
+        self.store, self.stage, self.failed = store, stage, list(failed)
+        self.kept = [n for n in keep if n not in self.failed and not note_about(n, set(done))]
+        self._write()
+
+    def _write(self) -> None:
+        self.store.set_stage_notes(self.stage, [*self.kept, *self.failed])
+
+    def done(self, path: str, failed: str = "") -> None:
+        """This pass is done with `path`: answered, or not (`failed`: why)."""
+        kept = [n for n in self.kept if not note_about(n, {path})]
+        if failed or len(kept) < len(self.kept):
+            self.kept = kept
+            self.failed += [failed] if failed else []
+            self._write()
+
+
 # --- A6: the question ---------------------------------------------------------------------------------------------------
 
 QUESTION_SYSTEM = _COMMON + """
@@ -494,15 +520,16 @@ def _holds_inputs(doc: SourceDocument) -> str:
 
 
 def triage(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, step: Step, only: set[str] | None = None,
-          focus_chars: int = FOCUS_CHARS, reuse: bool | None = None) -> str:
+          focus_chars: int = FOCUS_CHARS, reuse: bool | None = None, keep: Sequence[str] = ()) -> str:
     """A7 on each used file not sorted yet (all of them on `redo`). `reuse`: answer from the tenant's answer cache when
-    every input is the same (default: unless redoing)."""
+    every input is the same (default: unless redoing). `keep`: the notes this pass keeps beside its own (`_Notes`)."""
     docs = {p: v for p, v in _used_files(store).items() if only is None or p in only}
     todo = [(p, f, d) for p, (f, d) in docs.items() if redo or store.triage(f.sha256) is None]
     card, _confirmed = store.question()
     context = f"The question: {card.question}\n" if card else ""      # the delivery's block: the same for every file
     cache, reused = AnswerCache(store.ws), 0
     reuse = not redo if reuse is None else reuse
+    notes = _Notes(store, "triage", keep)       # written as each file fails, so a pause keeps those before it (P22)
     step(0, len(todo))
     for done, (path, f, doc) in enumerate(todo, start=1):
         saved: list[BaseModel] = []
@@ -522,6 +549,7 @@ def triage(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, st
             store.put_triage(FileTriage.model_validate(hit.answer), f.sha256)
             _record_reuse(store, "triage", path, hit, key)
             reused += 1
+            notes.done(path)
             step(done, len(todo), path)
             continue
         sorted_by = _loop(store, "triage", path, model, saved, system=TRIAGE_SYSTEM, tools=[tool], max_turns=4,
@@ -532,8 +560,13 @@ def triage(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, st
                                 prompt=prompt_version("triage"))
             if not checked(saved[0]):
                 _remember(store, cache, key, saved[0], sorted_by)
+        notes.done(path, "" if saved else
+                   f"{path}: no answer ({sorted_by.status}{': ' + sorted_by.error[:200] if sorted_by.error else ''})")
         step(done, len(todo), path)
-    return f"{len(todo)} files sorted" + _reuse_note(reused)
+    # a file with no answer is not said to be sorted (plan 2026-11-28-one-journey P22, the audit's DR-10)
+    failed = len(notes.failed)
+    return (f"{len(todo) - failed} of {len(todo)} files sorted; {failed} gave no answer" if failed
+            else f"{len(todo)} files sorted") + _reuse_note(reused)
 
 
 # --- A8: extraction -----------------------------------------------------------------------------------------------------
@@ -628,10 +661,11 @@ def _required_items(store: DataRoomStore, card: QuestionCard | None) -> str:
 
 def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, step: Step, only: set[str] | None = None,
             focus_chars: int = FOCUS_CHARS, feedback: dict[str, list[dict[str, Any]]] | None = None,
-            reuse: bool | None = None) -> str:
+            reuse: bool | None = None, keep: Sequence[str] = ()) -> str:
     """A8 on each used file. `feedback`: the checker's issues per file, for a second pass on the files it flagged (a new
     delivery, 2026-11-24: A9 saw a Day column described as a group, but its finding never reached A8). `reuse`: answer
-    from the tenant's answer cache when every input is the same (default: unless redoing)."""
+    from the tenant's answer cache when every input is the same (default: unless redoing). `keep`: the notes this pass
+    keeps beside its own (`_Notes`)."""
     docs = {p: v for p, v in _used_files(store).items() if only is None or p in only}
     card, _confirmed = store.question()
     checklist = "\n".join(f"- {c.id} [{c.area}] {c.label} (topics: {', '.join(c.topics)})" for c in (card.checklist if card else ()))
@@ -658,7 +692,8 @@ def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, s
         # a description by code that code no longer writes is the extractor's to make
         if redo or known is None or known[1].get("agent") == "code":
             todo.append((path, f, doc, t))
-    failed: list[str] = list(code_notes)
+    # written as each file fails, so a pause keeps those before it (P22); code's notes are this pass's own
+    notes = _Notes(store, "extract", keep, failed=code_notes, done=coded)
     step(0, len(todo))
     for done, (path, f, doc, t) in enumerate(todo, start=1):
         saved: list[BaseModel] = []
@@ -699,6 +734,7 @@ def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, s
                 "agent": "A8", "model": hit.author, "identity": hit.identity, "prompt": prompt_version("extract"), "reused": hit.note,
                 **sent_back})
             reused += 1
+            notes.done(path)
             step(done, len(todo), path)
             continue
         outcome = _loop(store, "extract", path, model, saved, system=EXTRACT_SYSTEM, shared=delivery, user=task,
@@ -707,8 +743,6 @@ def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, s
             outcome = _loop(store, "extract", path, model, saved, system=EXTRACT_SYSTEM, shared=delivery,
                             user=user(budget // 3),
                             tools=tools, max_turns=10)
-        if not saved:
-            failed.append(f"{path}: no answer ({outcome.status}{': ' + outcome.error[:200] if outcome.error else ''})")
         if saved:
             answer = saved[0].model_copy(update={"file": path})
             store.record_author(stage="extract", file=path, model=outcome.answered_by, identity=outcome.answered_on,
@@ -718,9 +752,10 @@ def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, s
                                                           "prompt": prompt_version("extract"), **sent_back})
             if not problems(answer):
                 _remember(store, cache, key, answer, outcome)
+        notes.done(path, "" if saved else
+                   f"{path}: no answer ({outcome.status}{': ' + outcome.error[:200] if outcome.error else ''})")
         step(done, len(todo), path)
-    store.set_stage_notes("extract", failed)
-    unanswered = len(failed) - len(code_notes)
+    unanswered = len(notes.failed) - len(code_notes)
     return (f"{len(todo) - unanswered} of {len(todo)} files extracted"
             + (f"; {unanswered} gave no answer" if unanswered else "")
             + (f"; {len(coded)} described by code" if coded else "") + _reuse_note(reused))
@@ -766,12 +801,12 @@ class _Review(BaseModel):
 
 
 def check(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, step: Step, only: set[str] | None = None,
-          focus_chars: int = FOCUS_CHARS, reuse: bool | None = None, recheck: bool = False) -> str:
+          focus_chars: int = FOCUS_CHARS, reuse: bool | None = None, recheck: bool = False, keep: Sequence[str] = ()) -> str:
     """A9 on each file whose extraction has tables. A file whose review checked its extraction as it now stands is not
     checked again (a second run, a paused run resumed), unless `redo`. `reuse`: answer from the tenant's answer cache
     when every input is the same (default: unless redoing). `recheck`: the look after the extractor's second pass
     (`run._check_again`), a step of its own in the cache: the same extraction checked again is asked again, not answered
-    with the first look."""
+    with the first look. `keep`: the notes this pass keeps beside its own (`_Notes`)."""
     docs = {p: v for p, v in _used_files(store).items() if only is None or p in only}
     # a description code wrote is not reviewed by an agent: code read it back itself (`dataroom.cdisc`)
     todo = [(p, f, d, got[0]) for p, (f, d) in docs.items() if (got := store.extraction(f.sha256)) and got[0].tables
@@ -779,6 +814,7 @@ def check(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, ste
     issues = 0
     cache, reused = AnswerCache(store.ws), 0
     reuse = not redo if reuse is None else reuse
+    notes = _Notes(store, "check", keep)        # written as each file fails, so a pause keeps those before it (P22)
     step(0, len(todo))
     for done, (path, f, doc, ext) in enumerate(todo, start=1):
         parts = {p.name: p for p in _parts(doc)}
@@ -808,21 +844,28 @@ def check(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, ste
             issues += len(review)
             store.put_review(f.sha256, review, agent=hit.author, extraction=store.extraction_stamp(f.sha256))
             reused += 1
+            notes.done(path)
             step(done, len(todo), path)
             continue
         checker = model.conversation(avoid=author) if hasattr(model, "conversation") else model
         done_check = _loop(store, "check", path, checker, saved, system=CHECK_SYSTEM, tools=[tool], max_turns=4, user=task)
-        same = bool(author) and done_check.answered_on == author
-        store.record_author(stage="check", file=path, model=done_check.answered_by, identity=done_check.answered_on,
-                            prompt=prompt_version("check"),
-                            note="not a second opinion: the same model wrote the extraction" if same else "")
         if saved:
             review = [t for t in saved[0].tables if not t.get("ok", True)]  # type: ignore[attr-defined]
             issues += len(review)
             store.put_review(f.sha256, review, agent=done_check.answered_by, extraction=store.extraction_stamp(f.sha256))
+            # the checker is the file's author once its review is stored, never before: one that submitted nothing
+            # checked nothing (plan 2026-11-28-one-journey P22, the audit's DR-10)
+            same = bool(author) and done_check.answered_on == author
+            store.record_author(stage="check", file=path, model=done_check.answered_by, identity=done_check.answered_on,
+                                prompt=prompt_version("check"),
+                                note="not a second opinion: the same model wrote the extraction" if same else "")
             _remember(store, cache, key, saved[0], done_check)
+        notes.done(path, "" if saved else
+                   f"{path}: no answer ({done_check.status}{': ' + done_check.error[:200] if done_check.error else ''})")
         step(done, len(todo), path)
-    return f"{len(todo)} files checked, {issues} issues" + _reuse_note(reused)
+    failed = len(notes.failed)
+    return (f"{len(todo) - failed} of {len(todo)} files checked, {issues} issues; {failed} gave no answer"
+            if failed else f"{len(todo)} files checked, {issues} issues") + _reuse_note(reused)
 
 
 # --- A10: the writer ------------------------------------------------------------------------------------------------------

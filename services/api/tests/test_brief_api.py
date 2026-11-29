@@ -108,7 +108,9 @@ def test_extraction_with_a_scripted_agent_then_edit_and_preview(client):
             "reason": "client amended the dose"}
     preview = c.put(f"/api/v1/projects/{pid}/brief", headers=H, json={**edit, "preview": True}).json()["data"]["impact"]
     assert any(ch["path"].endswith("dose.value") for ch in preview["changes"])
-    assert c.get(f"/api/v1/projects/{pid}/artifacts/brief/main", headers=H).json()["data"]["version"] == 2
+    v2 = c.get(f"/api/v1/projects/{pid}/artifacts/brief/main", headers=H).json()["data"]
+    assert v2["version"] == 2 and v2["created_by"] == f"agent:{result['run_id']}"
+    assert v2["reason"].startswith("extracted by A1 (1 field accepted, 0 rejected)")    # a run that ended as it should (P22)
     saved = c.put(f"/api/v1/projects/{pid}/brief", headers=H, json=edit).json()["data"]
     assert saved["artifact"]["version"] == 3 and saved["artifact"]["reason"] == "client amended the dose"
 
@@ -144,6 +146,196 @@ def test_an_intake_stopped_by_a_refused_key_keeps_its_failures_kind_for_start(cl
     last = next(r for r in c.get(f"/api/v1/projects/{pid}/brief", headers=H).json()["data"]["runs"]
                 if r["agent"] == "A1-proposal-intake")
     assert last["summary"]["failure"] == "key" and "refused the key (401)" in last["summary"]["error"]
+
+
+def _a1_trail(c, pid: str, version: int) -> tuple[dict, dict, int]:
+    """The brief's version, its audit event and the turns Agent activity counts for the project's latest A1 run."""
+    brief = c.get(f"/api/v1/projects/{pid}/artifacts/brief/main", headers=H).json()["data"]
+    assert brief["version"] == version
+    events = c.get(f"/api/v1/projects/{pid}/audit", headers=H).json()["data"]["events"]
+    revise = next(e for e in events if e["action"] == "artifact.revise" and e["resource_type"] == "brief"
+                  and e["resource_id"] == f"{pid}/main@v{version}")
+    runs = c.get(f"/api/v1/projects/{pid}/agent-runs", headers=H).json()["data"]["runs"]
+    return brief, revise, next(r for r in runs if r["agent"] == "A1-proposal-intake")["turns"]
+
+
+def test_a_failed_a1_run_names_its_failure_in_the_brief_version_and_the_audit_trail(client):
+    """P22 (the audit's J-11): an A1 run refused at its first call wrote the brief's next version as "extracted by A1 (0
+    fields accepted, 0 rejected)", by the run, while the run's record said LLM_UNAVAILABLE after 0 turns. The version's
+    reason now says what the run did; a version A1 gave no field to is the system's, and its reason names the run."""
+    from modeler_agents.run import LLMUnavailableError
+
+    c, store = client
+    pid = _initiate(c)
+    plan_before = c.get(f"/api/v1/projects/{pid}/artifacts/requirements/main", headers=H).json()["data"]["version"]
+
+    class KeyRefused:
+        provider, model = "test", "refused"
+
+        def complete(self, messages, tools):
+            raise LLMUnavailableError("the provider refused the key (401): check the key in the admin console (Keys)",
+                                      kind="key")
+
+    result = brief_api.run_extraction(store, "t1", pid, by="u1", model=KeyRefused(), fetch_identity=_no_pubchem)
+    assert result["status"] == "LLM_UNAVAILABLE" and result["accepted"] == 0
+    assert result["brief_version"] == 2 and result["drafted_by_code"] > 0       # code drafted from the proposal
+    brief, revise, turns = _a1_trail(c, pid, 2)
+    run = result["run_id"]
+    assert turns == 0
+    assert brief["reason"] == (f"A1 run {run} failed after 0 turns: its key was refused (key); nothing from A1; "
+                               f"{result['drafted_by_code']} drafted by code")
+    assert brief["created_by"] == "system"                                       # not agent:<run>: A1 gave it nothing
+    assert (revise["actor"], revise["reason"]) == ("system", brief["reason"])
+    plan = c.get(f"/api/v1/projects/{pid}/artifacts/requirements/main", headers=H).json()["data"]
+    assert plan["version"] == plan_before + 1 and plan["created_by"] == "system"  # the data plan derived from it
+
+
+class _ReadsTheDose:
+    """A1's model: it proposes the proposal's dose, then lists the documents every turn (`lost`: no answer after)."""
+
+    provider, model = "test", "scripted"
+
+    def __init__(self, sha: str, lost: bool = False):
+        self.sha, self.lost, self.calls = sha, lost, 0
+
+    def complete(self, messages, tools):
+        from modeler_agents.run import LLMUnavailableError
+
+        self.calls += 1
+        if self.calls > 1 and self.lost:
+            raise LLMUnavailableError("no answer within 600 s", kind="timeout")
+        name, args = ("propose_field", {"path": "scenarios[0].dose", "value": "50", "unit": "mg", "doc_sha256": self.sha,
+                                        "quote": "single oral dose of 50 mg", "page": 1}) if self.calls == 1 \
+            else ("list_documents", {})
+        return ChatResult(content="", finish_reason="", model="s", usage={"input_tokens": 1, "output_tokens": 1},
+                          tool_calls=(ToolCall(id=f"c{self.calls}", name=name, arguments=args),))
+
+
+def _proposal_sha(c, pid: str) -> str:
+    return next(d["sha256"] for d in c.get(f"/api/v1/projects/{pid}/documents", headers=H).json()["data"]["documents"]
+                if d["role"] == "proposal")
+
+
+def test_an_a1_read_cut_short_by_its_turn_limit_reads_in_part_and_stays_the_author_of_what_it_gave(client):
+    """P22 (the audit's J-11): a general read that reached its turn limit is "read in part", in its own words, with the
+    run's turns in all; the version A1 gave a field to stays the run's."""
+    c, store = client
+    pid = _initiate(c)
+    result = brief_api.run_extraction(store, "t1", pid, by="u1", model=_ReadsTheDose(_proposal_sha(c, pid)),
+                                      fetch_identity=_no_pubchem, max_turns=2)
+    assert result["status"] == "INCOMPLETE" and result["accepted"] == 1
+    brief, revise, turns = _a1_trail(c, pid, 2)
+    assert turns > 2                                        # the general read's 2, then the short passes on what it left
+    assert brief["reason"].startswith("read in part by A1: its general read stopped before it finished (stopped after 2 "
+                                      f"turns); {turns} turns in all, 1 field accepted, 0 rejected")
+    assert brief["created_by"] == revise["actor"] == f"agent:{result['run_id']}" and revise["reason"] == brief["reason"]
+
+
+def test_an_a1_read_stopped_for_repeating_itself_says_so_not_that_it_reached_its_turn_limit(client):
+    """P22's review: a general read the loop stopped because the model repeated the same calls (`llm.REPEAT_LIMIT`)
+    read "reached its turn limit (31 turns; …)" with a limit of 80, 31 being the whole run's turns. The reason now gives
+    the read's own words, and the turns as the run's in all."""
+    from modeler_agents.llm import REPEAT_LIMIT
+
+    c, store = client
+    pid = _initiate(c)
+    result = brief_api.run_extraction(store, "t1", pid, by="u1", model=_ReadsTheDose(_proposal_sha(c, pid)),
+                                      fetch_identity=_no_pubchem)
+    assert result["status"] == "INCOMPLETE" and result["accepted"] == 1
+    brief, revise, turns = _a1_trail(c, pid, 2)
+    assert 2 + REPEAT_LIMIT < turns < 80                    # stopped long before its limit; the short passes ran after
+    assert brief["reason"].startswith(
+        "read in part by A1: its general read stopped before it finished (stopped: it repeated the same calls with the "
+        f"same answers {REPEAT_LIMIT} turns in a row); {turns} turns in all, 1 field accepted, 0 rejected")
+    assert "turn limit" not in brief["reason"] and "stopped after" not in brief["reason"]
+    assert brief["created_by"] == revise["actor"] == f"agent:{result['run_id']}" and revise["reason"] == brief["reason"]
+
+
+def test_an_a1_run_that_raised_a_question_then_failed_is_the_author_of_the_question(client):
+    """P22's review: a run that raised a question (`mark_missing`) and then lost its model read "nothing from A1", by
+    `system`, while the version held the question with A1 as its author. The question counts as what A1 gave."""
+    from modeler_agents.run import LLMUnavailableError
+
+    class AsksThenLost:
+        provider, model = "test", "scripted"
+
+        def __init__(self):
+            self.calls = 0
+
+        def complete(self, messages, tools):
+            self.calls += 1
+            if self.calls > 1:
+                raise LLMUnavailableError("no answer within 600 s", kind="timeout")
+            return ChatResult(content="", finish_reason="", model="s", usage={"input_tokens": 1, "output_tokens": 1},
+                              tool_calls=(ToolCall(id="c1", name="mark_missing", arguments={
+                                  "path": "drug.salt_form", "question": "Which salt form is given?"}),))
+
+    c, store = client
+    pid = _initiate(c)
+    result = brief_api.run_extraction(store, "t1", pid, by="u1", model=AsksThenLost(), fetch_identity=_no_pubchem)
+    assert result["status"] == "LLM_UNAVAILABLE" and result["accepted"] == 0
+    brief, revise, turns = _a1_trail(c, pid, 2)
+    run = f"agent:{result['run_id']}"
+    assert turns == 1 and [(q["field"], q["raised_by"]) for q in brief["content"]["questions"]
+                           if q["raised_by"] == run] == [("drug.salt_form", run)]
+    assert brief["reason"].startswith("A1 failed after 1 turn: no answer in time (timeout); 0 fields accepted, 0 "
+                                      "rejected, 1 question raised before it stopped")
+    assert brief["created_by"] == revise["actor"] == run and revise["reason"] == brief["reason"]
+
+
+def test_an_a1_model_lost_after_one_field_names_the_failure_and_the_counts(client):
+    """P22 (the audit's J-11): a model lost after one accepted field names both the failure and what A1 gave."""
+    c, store = client
+    pid = _initiate(c)
+    result = brief_api.run_extraction(store, "t1", pid, by="u1", model=_ReadsTheDose(_proposal_sha(c, pid), lost=True),
+                                      fetch_identity=_no_pubchem)
+    assert result["status"] == "LLM_UNAVAILABLE" and result["accepted"] == 1
+    brief, revise, turns = _a1_trail(c, pid, 2)
+    assert turns == 1
+    assert brief["reason"].startswith("A1 failed after 1 turn: no answer in time (timeout); 1 field accepted, 0 rejected "
+                                      "before it stopped")
+    assert brief["created_by"] == revise["actor"] == f"agent:{result['run_id']}" and revise["reason"] == brief["reason"]
+
+
+@pytest.mark.parametrize(("status", "accepted", "said"), [
+    ("COMPLETED", 1, "extracted by A1 (1 field accepted, 0 rejected)"),
+    ("COMPLETED", 2, "extracted by A1 (2 fields accepted, 0 rejected)"),
+    ("LLM_UNAVAILABLE", 1, ("A1 failed after 1 turn: no answer in time (timeout); 1 field accepted, 0 rejected before "
+                            "it stopped")),
+])
+def test_the_a1_reason_counts_one_field_as_one_field(status, accepted, said):
+    """P22's third review: the counts said "1 fields accepted", where its turns and questions were singular for one."""
+    assert brief_api._a1_reason(status, "timeout", "", 1, accepted, 0, 0) == said
+
+
+def test_a_field_a_person_set_while_a1_read_is_not_counted_as_a1s_in_the_version(client):
+    """P22's second review: who the version is by was decided from A1's outcome, before the merge skips the fields a
+    person set meanwhile, so a version holding no field and no question of A1's read "extracted by A1 (1 fields accepted,
+    0 rejected)", by `agent:<run>`. It is now decided from the version as merged."""
+    c, store = client
+    pid = _initiate(c)
+    model = _ReadsTheDose(_proposal_sha(c, pid))
+    turn = model.complete
+
+    def edits_on_the_second_turn(messages, tools):
+        if model.calls == 1:                    # A1 proposed the dose; the person edits it before A1 is done
+            edit = {"changes": [{"path": "scenarios[0].dose", "status": "EDITED", "value": 100, "note": "amendment"}],
+                    "reason": "client amended the dose"}
+            assert c.put(f"/api/v1/projects/{pid}/brief", headers=H, json=edit).status_code == 200
+        return turn(messages, tools)
+
+    model.complete = edits_on_the_second_turn  # type: ignore[method-assign]
+    result = brief_api.run_extraction(store, "t1", pid, by="u1", model=model, fetch_identity=_no_pubchem, max_turns=3)
+    assert result["accepted"] == 1 and result["brief_version"] == 3          # v2: the person's edit
+    brief, revise, turns = _a1_trail(c, pid, 3)
+    run = result["run_id"]
+    dose = brief["content"]["groups"]["scenarios"][0]["dose"]
+    assert (dose["value"], dose["status"], dose["by"]) == (100.0, "EDITED", "u1")
+    assert not [q for q in brief["content"]["questions"] if q["raised_by"] == f"agent:{run}"]
+    assert brief["created_by"] == revise["actor"] == "system" and revise["reason"] == brief["reason"]
+    assert brief["reason"].startswith(f"read in part by A1 run {run}: its general read stopped before it finished "
+                                      f"(stopped after 3 turns); {turns} turns in all, 1 field accepted, 0 rejected; 1 "
+                                      "of the accepted not kept: a person changed it during the run")
 
 
 @pytest.mark.req("T-50")

@@ -13,6 +13,8 @@
     requests.jsonl               data request edits (wording, status), append-only
     run.json                     the background run: stage, counts, per-agent model, errors; a pause (why, where, when
                                  it resumes)
+    notes/<stage>.json           what a stage's latest run could not do, file by file (triage, extract, check: each
+                                 file with no answer, and why)
     publications/<id>.json       what each "Send to the model" rested on, written once (`dataroom.publish`, its shape)
 
 Every decision, entered value and confirmation is also written to the project's audit trail (21 CFR Part 11: who, when,
@@ -379,7 +381,8 @@ class DataRoomStore:
     # --- the background run -----------------------------------------------------------------------------------------------
 
     def set_stage_notes(self, stage: str, notes: list[str]) -> None:
-        """What a stage could not do, file by file (shown with the run)."""
+        """What a stage could not do, file by file. Not shown with the run yet (each file's turns and errors are in the
+        agents' step log, `agent_steps`); the stage's note counts them."""
         if not re.fullmatch(r"[a-z]+", stage):
             raise ValueError("not a stage")
         atomic_write_text(self._path("notes", f"{stage}.json"), json.dumps(notes, indent=1, ensure_ascii=False))
