@@ -20,7 +20,8 @@ whose variables are standard names. Where those names say everything a descripti
   A result that is not a number is below the LLOQ when it says so ("<0.500", "<", "BLQ"); one the dataset marks NOT
   DONE (PCSTAT) on every line it is written is a missing sample ("MS"); any other ("N.R.") stays unread and is said.
 - **SDTM EX** (exposure: what each subject was given): the product (EXTRT), its dose (EXDOSE, unit EXDOSU, one unit
-  per study), route (EXROUTE), dosage form (EXDOSFRM) and frequency (EXDOSFRQ), on the occasion EXGRPID, EPOCH or
+  per study), route (EXROUTE), dosage form (EXDOSFRM), frequency (EXDOSFRQ) and its start and end (EXSTDTC, EXENDTC:
+  an infusion's duration, `clinical.dose_durations`), on the occasion EXGRPID, EPOCH or
   EXTPT names when every value names a period ("PERIOD 2"). The room ties each concentration profile to it
   (`clinical.assignments`): an SDTM PC dataset names no treatment.
 - **SDTM PP** (PK parameters, a line per parameter): the parameter (PPTESTCD), its result (PPSTRESC, else PPSTRESN,
@@ -244,7 +245,8 @@ def _ex(sheet: _Sheet, path: str, sha256: str, doc: SourceDocument) -> tuple[lis
         occasion = _occasion(sheet, lines, "EX")
         columns = [sheet.column("USUBJID", "subject"), sheet.column("EXTRT", "treatment")]
         columns += [sheet.column(n, r, unit if r == "dose" else "") for n, r in (
-            ("EXDOSE", "dose"), ("EXROUTE", "route"), ("EXDOSFRM", "form"), ("EXDOSFRQ", "frequency")) if sheet.has(n)]
+            ("EXDOSE", "dose"), ("EXROUTE", "route"), ("EXDOSFRM", "form"), ("EXDOSFRQ", "frequency"),
+            ("EXSTDTC", "start"), ("EXENDTC", "end")) if sheet.has(n)]
         if occasion:
             columns.append(sheet.column(occasion, "period"))
         desc = TableDescription(

@@ -86,7 +86,8 @@ ROLES: dict[str, tuple[str, ...]] = {
     "disposition": ("subject", "status", "reason", "period"),
     # what each subject was given on each occasion (a dosing listing, a CRO's EX dataset): the product as written, its
     # dose (the column's unit), route and dosage form
-    "dosing": ("subject", "period", "treatment", "dose", "route", "form", "frequency", "group"),
+    # (its start and end date-times, EXSTDTC and EXENDTC, give an infusion's duration)
+    "dosing": ("subject", "period", "treatment", "dose", "route", "form", "frequency", "group", "start", "end"),
     "dissolution": ("unit", "time", "value", "statistic", "batch", "medium"),
     "composition": ("component", "function", "grade", "specification", "amount", "percent"),
     "solubility": ("medium", "ph", "solubility", "dose_volume", "temperature"),

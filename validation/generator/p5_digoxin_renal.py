@@ -1032,10 +1032,16 @@ def _expected(s101, demo101, truth101, nca101, urine101, f_by_code, numbers, dem
                                    "items, UNVERIFIED: check their coverage, not a pass/fail)")],
             "send_blocked_before_decisions": True, "send_blocked_after_decisions": True,
             "send_blocked_why": [
-                (f"{STUDY_IV}: its route states intravenous: only oral studies are sent from the Data room "
-                 "(publish._route); a gap: the IV arm that trains S1 cannot be sent from the room today"),
-                "the reference solubility has no pH, until a person enters it",
-                f"if no route fact is read for {STUDY_IV}, the room would send both arms as oral: a defect to catch"],
+                (f"{STUDY_RI}: the files describe a special population (…): the room does not keep such groups, and one "
+                 "mean over them would be sent as a healthy study and fitted. Not sent from here yet: enter each "
+                 "group's data on Inputs (it is classed apart there, never fitted) (SPECIAL_POPULATION, since "
+                 "2026-11-29; FINDINGS R8)"),
+                "the reference solubility has no pH, until a person enters it"],
+            "send_would_go": {
+                f"{STUDY_IV} · A": "an IV infusion of 5 min ('0.5 mg digoxin IV over 5 min'), 0.5 mg (FINDINGS G1, fixed)",
+                f"{STUDY_IV} · B": "oral tablet with its Weibull release, 0.5 mg (two 0.25 mg tablets)",
+                "note": (f"{STUDY_IV} is ready to go, but any held study stops the whole send (FINDINGS G3): until the "
+                         f"room sends what it can and holds the rest, {STUDY_IV}'s arms are entered on Inputs too")},
             "population_decision": {STUDY_IV: "European_ICRP_2002 (the CSR's ethnicity names Caucasian first)",
                                     STUDY_RI: "European_ICRP_2002 (the same); no renal impairment database exists in "
                                               "PK-Sim's list (catalog populations: Human only)",
@@ -1203,6 +1209,11 @@ per study. PK-Sim's population list has no renal impairment database.
 "Send to the model" is blocked before the decisions, and **still blocked after them**:
 
 {blocked}
+
+What would go once nothing holds it (FINDINGS G1, fixed 2026-11-29): {STUDY_IV} arm A as an **IV infusion of 5 min**
+(0.5 mg, from "0.5 mg digoxin IV over 5 min"), arm B as an **oral tablet** with its Weibull release (0.5 mg). But
+{STUDY_RI} is held (the room keeps no renal-function groups) and one held study stops the whole send (FINDINGS G3), so
+both studies are entered on Inputs for now.
 
 ## 2. Start
 

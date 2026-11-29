@@ -81,9 +81,13 @@ per study. PK-Sim's population list has no renal impairment database.
 
 "Send to the model" is blocked before the decisions, and **still blocked after them**:
 
-- NRV-DGX-101: its route states intravenous: only oral studies are sent from the Data room (publish._route); a gap: the IV arm that trains S1 cannot be sent from the room today
+- NRV-DGX-102: the files describe a special population (…): the room does not keep such groups, and one mean over them would be sent as a healthy study and fitted. Not sent from here yet: enter each group's data on Inputs (it is classed apart there, never fitted) (SPECIAL_POPULATION, since 2026-11-29; FINDINGS R8)
 - the reference solubility has no pH, until a person enters it
-- if no route fact is read for NRV-DGX-101, the room would send both arms as oral: a defect to catch
+
+What would go once nothing holds it (FINDINGS G1, fixed 2026-11-29): NRV-DGX-101 arm A as an **IV infusion of 5 min**
+(0.5 mg, from "0.5 mg digoxin IV over 5 min"), arm B as an **oral tablet** with its Weibull release (0.5 mg). But
+NRV-DGX-102 is held (the room keeps no renal-function groups) and one held study stops the whole send (FINDINGS G3), so
+both studies are entered on Inputs for now.
 
 ## 2. Start
 

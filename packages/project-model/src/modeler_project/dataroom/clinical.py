@@ -10,6 +10,7 @@ import re
 import statistics
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
+from datetime import datetime
 
 from modeler_intake.room_specs import TableDescription
 from modeler_project.dataroom.extract import parse_number, token_sets, unreadable
@@ -422,6 +423,53 @@ def assignments(tables: Sequence[ReadTable], *, per_dose: bool) -> dict[tuple[st
     for key, products in given.items():
         out[key] = " + ".join(" ".join(x for x in (name, "/".join(doses) if per_dose else "", route, form) if x)
                               for (name, route, form), doses in sorted(products.items()))
+    return out
+
+
+def _when(text: str) -> datetime | None:
+    """An ISO 8601 date-time with its clock time ("2026-03-02T08:02", seconds optional), else None (a date alone says no
+    duration)."""
+    t = text.strip()
+    if "T" not in t:
+        return None
+    try:
+        return datetime.fromisoformat(t)
+    except ValueError:
+        return None
+
+
+def dose_durations(tables: Sequence[ReadTable], treatments: Mapping[tuple[str, str], str]
+                   ) -> dict[str, tuple[float, str, Chip | None]]:
+    """Each treatment's infusion time from a dosing table's start and end date-times (EXSTDTC, EXENDTC): (minutes, how
+    it was found, the table's place). A treatment's minutes are the duration all but at most a fifth of its doses share
+    (the others are said: a deviation); none when its doses have no clock times, no duration (start equals end), or no
+    shared one. `treatments`: each (subject, occasion)'s treatment (`assignments`)."""
+    found: dict[str, list[float]] = defaultdict(list)
+    chips: dict[str, Chip] = {}
+    for t in tables:
+        for row in t.rows:
+            one = {c.role: c for c in row.cells}
+            if "start" not in one or "end" not in one or "subject" not in one:
+                continue
+            start, end = _when(one["start"].text), _when(one["end"].text)
+            if start is None or end is None or end <= start:
+                continue
+            period = one["period"].text if "period" in one else ""
+            got = treatments.get((subject_id(one["subject"].text), occasion_key(period)))
+            if got is None:
+                own = [v for (s, _o), v in treatments.items() if s == subject_id(one["subject"].text)]
+                got = own[0] if len(own) == 1 else None
+            if got:
+                found[got].append(round((end - start).total_seconds() / 60, 4))
+                chips.setdefault(got, one["start"].chip)
+    out: dict[str, tuple[float, str, Chip | None]] = {}
+    for treatment, minutes in found.items():
+        common, n = Counter(minutes).most_common(1)[0]
+        if n * 5 >= len(minutes) * 4:
+            other = len(minutes) - n
+            out[treatment] = (common, (f"the dosing data's start and end times: {common:g} min in {n} of {len(minutes)} "
+                                       "doses" + (f" ({other} took otherwise: a deviation to look at)" if other else "")),
+                              chips.get(treatment))
     return out
 
 

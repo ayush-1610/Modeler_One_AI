@@ -77,19 +77,21 @@ The "linear prediction" superposes the clearance the 200 mg oral dose shows: EM 
 | Genotype | **no genotype dimension** (an expected gap): the listing's CYP2C19 column is at most a table's group and is not used; each arm's mean pools EM, IM and PM. Groups by construction: SKP-VRC-201: EM 1003, 1004, 1006, 1007, 1010, 1014; IM 1005, 1008, 1009, 1011, 1012, 1015; PM 1001, 1002, 1013, 1016. SKP-VRC-202: EM 2002, 2003, 2010, 2012; IM 2001, 2006, 2007, 2009; PM 2004, 2005, 2008, 2011 |
 | Phenotype typo | the genotyping workbook calls subject **1008** (*1/*3) **PM**; the listing, the NCA and the scanned summary's counts say IM (the truth). The room cannot catch it (no genotype dimension): **a person's check** |
 | Population | decision **population:<study>** (on Inputs) suggests **Japanese_Population** ("Japanese"): the subjects are Japanese. All men: no sex decision |
-| Route row (a finding) | the room's Route row reads **Oral** for the IV arm too (`assemble` writes Oral for every arm) |
+| Route rows | each arm's own: IV **Intravenous infusion, 120 min** ("a 2-h infusion"), PO **Oral (tablet)** (FINDINGS R4, fixed 2026-11-29) |
 | Dissolution | one profile (6 vessels, 0.1 N HCl, USP 2, 50 rpm, 900 mL): **f2 does not apply** (one product); "0.1 N HCl" is pH 1.2 **by convention, not stated**; very rapid release (≥ 85 % in 15 min) |
 | Drug substance | MW **349.31** (free base, no salt); pKa **1.76** (base); log P **1.8**; fu **0.42**; blood-to-plasma about 1 (**literature, not measured**); solubility 0.71 (water, no pH), 2.9 (0.1 N HCl), 0.72 (pH 4.5), 0.70 mg/mL (pH 6.8); CYP2C19 (major), CYP2C9, CYP3A4 named, **no Km or Vmax**; the N-oxide not measured |
 | Data requests | none certain (a finding): the checklist counts a field's presence, so the qualitative metabolism statement covers "In vitro intrinsic clearance … with Km and Vmax where saturable", and the listing covers the actual sampling times. The room should ask for the CYP2C19 kinetics and the actual times |
 
-**"Send to the model" stays blocked**, before and after every decision, by:
+**"Send to the model" stays blocked**, before and after every decision: both studies are **held back for their
+genotype groups** (`GENOTYPE_GROUPS`, since 2026-11-29):
 
-- `SKP-VRC-202: multiple-dose studies are not sent yet: the model is built from single-dose data (its data have a profile per day)` (exact; if the Day column is not read as the period, the reason in brackets is "the files say …"
-  with the synopsis's "multiple-dose" design or "q12h" regimen);
-- for SKP-VRC-201, one of `SKP-VRC-201: the route is <the route as the files write it>: only oral studies are sent from the Data room (each arm's release is an oral tablet's Weibull fit; an IV study needs its infusion time and no release)` or `SKP-VRC-201 arm IV: Voriconazole for Intravenous Infusion 200 mg 'SKP' has no release input (no dissolution profile of it was read); its data request asks for one`.
+- `SKP-VRC-201: the files describe genotype groups (…): the room does not keep such groups, and one mean over them would be sent as a healthy study and fitted. Not sent from here yet: enter each group's data on Inputs (it is classed apart there, never fitted)`
+- `SKP-VRC-202: the files describe genotype groups (…): the room does not keep such groups, and one mean over them would be sent as a healthy study and fitted. Not sent from here yet: enter each group's data on Inputs (it is classed apart there, never fitted)` (behind it, the multiple-dose rule)
 
-Any block stops the whole send, so **nothing reaches Inputs from the Data room** for this delivery: expected, not a
-defect (the multiple-dose block is the platform's rule; the IV study is not sent because the room sends oral only).
+The room keeps no genotype groups, so one mean over EM, IM and PM would be sent as a healthy study and fitted, where
+MS-01 classes genotype studies apart (PGX). The IV arm itself would now go (an IV infusion of 120 min, FINDINGS G1).
+Any block stops the whole send, so **nothing reaches Inputs from the Data room** for this delivery: expected (FINDINGS
+R8: genotype groups; G2: multiple dose; G3: one held study holds the send).
 
 ## 2. Start
 

@@ -232,17 +232,25 @@ are in `validation/` (start at `validation/GUIDE.md`):
 Each project has its client folder, the zip to upload, `expected/EXPECTED_RESULTS.md`, `expected.json` for
 `validation/check_project.py` and a value key for `value_score`. The build is seeded and deterministic.
 
-Only projects 1 and 2 reach the model from the Data room: IV arms, an oral syrup and a multiple-dose study are not
-sent (finding G1).
+Since 2026-11-29 the room sends IV arms (with their infusion time) and oral solutions, each arm with its own dose
+and co-medication (G1 fixed). Projects 1, 2 and 3 reach the model from the Data room. Project 4 is held for its
+genotype groups and project 5 for its renal study: the room keeps no such groups (R8), and one held study holds the
+whole send (G3).
 
 Project 1 ran through every Data room agent on the free models:
 - scorer: 1,029 of 1,032 values found, 0 wrong values;
 - checker: 23 PASS, 6 DIFF, 8 MISSING.
 
-`validation/FINDINGS.md` lists what building and running the set found. Fix first: F1 (fu read 100 times too low from
-"91 % bound (fraction unbound 0.09)"), F2 (durations read as meal times) and F3 (decimal-comma demographics dropped),
-all in `dataroom/assemble.py`. Next: run each project on the server per the guide and record it in
-`validation/RUNS.md`.
+`validation/FINDINGS.md` lists what building and running the set found. F1 to F3 (wrong fu, meal times, weights) and G1,
+R4 are fixed (2026-11-29).
+
+Open:
+- G3: send what can go and hold the rest, with the person's acknowledgement;
+- R8: groups by genotype and renal function (needs an SME decision on which group, if any, trains);
+- G2: multiple dose;
+- R1: actual times on their own sheet.
+
+Next: run each project on the server per the guide and record it in `validation/RUNS.md`.
 
 ### 4.0h 2026-11-27: one way in (the upload feeds the Data room; step 1 in review)
 The owner asked why the agents do not start when the client's files are uploaded. Found: "Start from proposal" fed the

@@ -16,6 +16,19 @@ from modeler_intake.room import document_text, unmarked
 from modeler_intake.room_specs import Extraction, QuestionCard
 from modeler_intake.source_model import SourceDocument
 from modeler_project.dataroom import checklist
+from modeler_project.dataroom.administration import (
+    FORM_LABEL,
+    INFUSION_LABEL,
+    NO_ROUTE,
+    ROUTE_LABEL,
+    arm_administration,
+    arm_dose,
+    comedication,
+    drug_part,
+    infusion_key,
+    oral_form,
+    route_of,
+)
 from modeler_project.dataroom.bestats import be_results, csr_values
 from modeler_project.dataroom.clinical import (
     _code_key,
@@ -23,6 +36,7 @@ from modeler_project.dataroom.clinical import (
     analytes_in,
     assignments,
     dose_arms,
+    dose_durations,
     for_analyte,
     samples_from,
     study_view,
@@ -180,7 +194,7 @@ _UNIT_TO_PKSIM = {("height", "m"): 100.0, ("height", "in"): 2.54, ("height", "in
 
 def _demographics(tables: Sequence[ReadTable], members: Sequence[str]) -> dict[str, float | str | int]:
     """Mean, SD and range of age, weight and height over the subjects of a set; the sexes counted."""
-    rows: dict[str, dict[str, str]] = {}
+    rows: dict[str, tuple[dict[str, str], bool]] = {}    # subject -> its cells, and whether its table writes 71,9
     factors: dict[str, float] = {}
     for table in tables:
         for row in table.rows:
@@ -192,16 +206,17 @@ def _demographics(tables: Sequence[ReadTable], members: Sequence[str]) -> dict[s
                 if factor:
                     factors[c.role] = factor
             if one.get("subject", "").strip():
-                rows[subject_id(one["subject"])] = one
+                rows[subject_id(one["subject"])] = (one, table.decimal_comma)
     chosen = [rows[s] for s in members if s in rows] or list(rows.values())
     out: dict[str, float | str | int] = {"n": len(chosen)}
     for role in ("age", "weight", "height", "bmi"):
-        xs = [x * factors.get(role, 1.0) for r in chosen if (x := parse_number(r.get(role, ""))) is not None]
+        xs = [x * factors.get(role, 1.0) for r, comma in chosen
+              if (x := parse_number(r.get(role, ""), decimal_comma=comma)) is not None]
         if xs:
             out[f"{role}_mean"] = round(statistics.fmean(xs), 2)
             out[f"{role}_sd"] = round(statistics.stdev(xs), 2) if len(xs) > 1 else 0.0
             out[f"{role}_min"], out[f"{role}_max"] = min(xs), max(xs)
-    sexes = [r.get("sex", "").strip().upper()[:1] for r in chosen if r.get("sex", "").strip()]
+    sexes = [r.get("sex", "").strip().upper()[:1] for r, _comma in chosen if r.get("sex", "").strip()]
     if sexes:
         out["male"], out["female"] = sexes.count("M"), sexes.count("F")
     return out
@@ -251,18 +266,58 @@ def pka_type(text: str) -> str | None:
     return None if acid == base else ("acid" if acid else "base")
 
 
+_UNBOUND_WORDS = re.compile(r"(?i)\bunbound\b|\bfree\s+fraction\b|\bfraction\s+free\b|\bfu\b|\bf\s*u\b")
+_BOUND_WORDS = re.compile(r"(?i)(?<!un)\bbound\b|\bbinding\b")
+_NUMBER_IN_TEXT = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)?(?![\d])")
+
+
+def _value_spans(value: float, text: str) -> list[tuple[int, int]]:
+    """Where the value is written in the quote ("91", "91.0", "0,09"), as (start, end)."""
+    out = []
+    for m in _NUMBER_IN_TEXT.finditer(text):
+        try:
+            written = float(m.group().replace(",", "."))
+        except ValueError:
+            continue
+        if math.isclose(written, value, rel_tol=1e-9, abs_tol=1e-12):
+            out.append(m.span())
+    return out
+
+
 def fraction_unbound(value: float, unit: str, text: str) -> tuple[float | None, str]:
     """The fraction unbound from a binding value as written: a fraction (0-1) as is; a percentage bound or unbound by
-    the words beside it ("95 % bound", "fu 5 %"); None with the reason when the words do not say which."""
-    percent = "%" in unit or "%" in text or value > 1
+    the words beside it ("95 % bound", "fu 5 %"); None with the reason when the words do not say which.
+
+    The value's own place in the quote decides, never the quote as a whole: "About 91 % bound (fraction unbound
+    0.09)" holds a percent and a fraction, so 0.09 is the fraction unbound and 91 is a percent bound (2026-11-28,
+    validation project 2: the quote's "%" made 0.09 a percent, fu 0.0009; its "unbound" made 91 % unbound, fu 0.91).
+    A value the quote does not show is judged by the whole quote, as before."""
+    spans = _value_spans(value, text)
+    if spans:
+        after_percent = [re.match(r"\s*%", text[end:]) is not None for _start, end in spans]
+        percent = "%" in unit or value > 1 or any(after_percent)
+    else:
+        percent = "%" in unit or "%" in text or value > 1
     if not percent:
         return (value, "") if 0 <= value <= 1 else (None, f"{value:g} is not a fraction")
-    t = text.lower()
-    unbound = any(w in t for w in ("unbound", "free fraction", "fraction unbound", "fu "))
-    bound = not unbound and any(w in t for w in ("bound", "binding"))
-    if unbound:
+    if spans:
+        start, end = spans[0]
+        end += len(m.group()) if (m := re.match(r"\s*%", text[end:])) else 0
+
+        def distance(m: re.Match) -> int:
+            return start - m.end() if m.end() <= start else m.start() - end
+
+        near = [(distance(m), "unbound") for m in _UNBOUND_WORDS.finditer(text)]
+        near += [(distance(m), "bound") for m in _BOUND_WORDS.finditer(text)]
+        near = [n for n in near if n[0] >= 0]
+        word = min(near)[1] if near else None
+    else:
+        t = text.lower()
+        unbound_any = _UNBOUND_WORDS.search(t) is not None
+        word = "unbound" if unbound_any else ("bound" if _BOUND_WORDS.search(t) else None)
+    if word == "unbound":
         return round(value / 100, 6), f"{value:g} % unbound"
-    if bound:
+    if word == "bound":
         return round(1 - value / 100, 6), f"from {value:g} % bound"
     return None, f"{value:g} %: the file does not say bound or unbound"
 
@@ -282,15 +337,38 @@ def food_of(text: str) -> str | None:
     return None
 
 
+# a time that measures a fast ("a fast of at least 10 hours", "fasted for 10 h", "a 10 h fast"): never a meal time
+_FAST_BEFORE = re.compile(r"(?i)\bfast(?:ing|ed)?(?:\s+(?:period|overnight))?\s+(?:of|for|lasting)?\s*"
+                          r"(?:at\s+least|a\s+minimum\s+of|minimum|approximately|about|~)?\s*$")
+_FAST_AFTER = re.compile(r"(?i)\s*(?:of\s+)?(?:fast|fasting|overnight\s+fast)\b")
+# a time that measures how long ("eaten within 25 minutes", "for 10 hours", "over 30 min"): a meal time only when its
+# direction follows it at once ("within 30 minutes after the start of the meal"), not after a comma
+_DURATION_BEFORE = re.compile(r"(?i)(?:\bwithin|\bfor|\bover|\blasting|\bduration\s+of|\bno\s+(?:more|less)\s+than|"
+                              r"\bup\s+to|\bat\s+least|\ba\s+minimum\s+of|\bat\s+most|"
+                              r"\b(?:eaten|consumed|finished|completed|ingested|taken)\s+in)"
+                              r"\s*(?:about|approximately|~)?\s*$")
+_DIRECTION_NEXT = re.compile(r"(?i)\s+(?:after|before|prior\s+to|post)\b")
+
+
+def _is_duration(before: str, after: str) -> bool:
+    """Whether a time written between `before` and `after` measures a fast or a duration rather than placing a meal."""
+    if _FAST_BEFORE.search(before) or _FAST_AFTER.match(after):
+        return True
+    return _DURATION_BEFORE.search(before) is not None and _DIRECTION_NEXT.match(after) is None
+
+
 def meal_times(text: str) -> list[float] | None:
     """Meal times in hours after the dose (negative: before it) from words: "lunch 4 h and dinner 10 h after dosing",
     "30 minutes before dosing", "at 4, 8 and 12 hours post-dose"; None when no time is written with its unit (a clock
     time such as "07:30" is not a time after the dose). The first direction word after a time decides it ("dinner 10 h
     after dosing, breakfast 30 min before" is 10 and −0.5), and a dose given after the meal puts the meal before the dose
-    ("the dose 30 minutes after the start of breakfast" is −0.5): a meal's sign is what places it on the fed arms only."""
+    ("the dose 30 minutes after the start of breakfast" is −0.5): a meal's sign is what places it on the fed arms only.
+    A duration is no meal time (`_is_duration`): "eaten within 25 minutes", "an overnight fast of at least 10 hours"."""
     out: list[float] = []
     for m in re.finditer(r"((?:\d+(?:\.\d+)?\s*(?:,|and|&|or)\s*)*\d+(?:\.\d+)?)\s*" + _TIME_WORDS + r"\b(?=(.{0,60}))",
                          text, re.IGNORECASE):
+        if _is_duration(text[max(0, m.start() - 60):m.start()], text[m.end():]):
+            continue
         numbers = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", m.group(1))]
         factor = 1 / 60 if m.group(2).lower().startswith("min") else 1.0
         way = re.search(r"\b(before|prior|pre|after|post)", m.group(3), re.IGNORECASE)
@@ -547,6 +625,57 @@ def _role_in(text: str, products: Sequence[Any]) -> tuple[str | None, str]:
     return None, ""
 
 
+_SPECIAL_WORDS = re.compile(r"(?i)\brenal\s+(?:impairment|insufficiency|failure|disease)\b|\bimpaired\s+(?:renal|hepatic|kidney|"
+                            r"liver)\b|\bhepatic\s+(?:impairment|insufficiency|cirrhosis)\b|\bchild[- ]pugh\b|"
+                            r"\bend[- ]stage\s+renal\b|\b(?:haemo|hemo)?dialysis\b|\bpatients?\b|\bpa?ediatric\b|"
+                            r"\bchildren\b|\binfants?\b|\belderly\b|\bpregnan\w*|\b(?:mild|moderate|severe)\s+(?:renal|hepatic)\b")
+_PHENOTYPE = re.compile(r"(?i)(?:PM|IM|EM|NM|RM|UM|UPM|poor|intermediate|extensive|normal|rapid|ultra-?rapid)s?")
+_ENZYME = re.compile(r"(?i)\bCYP\s?\d[A-Z]\d+\b|\bUGT\d[A-Z]\d+\b|\bNAT2\b|\bSLCO1B1\b|\bTPMT\b")
+_GENOTYPE_WORDS = re.compile(r"(?i)\bgenotyp\w*|\b(?:poor|intermediate|extensive|normal|rapid|ultra-?rapid)\s+metaboli[sz]ers?\b|"
+                             r"\*\d+[A-Z]?\s*/\s*\*\d+")
+
+
+def population_groups(facts: Sequence[CheckedFact], concentrations: Sequence[ReadTable]) -> Problem | None:
+    """Why a study cannot be sent as one healthy mean (None when it can): its quoted facts or its concentrations' group
+    column name a special population (renal or hepatic impairment, patients, children, the elderly, pregnancy) or
+    genotype groups (CYP2C19 *2/*2, poor metabolisers). The room keeps neither, so its mean over the groups would be sent
+    as healthy and fitted, where MS-01 classes such studies apart (SPECIAL, PGX) and judges each group (FINDINGS R8)."""
+    texts = [t for f in facts if f.ok for t in (f.fact.value, f.fact.quote) if t]
+    groups = sorted({c.text.strip() for t in concentrations for row in t.rows for c in row.cells
+                     if c.role == "group" and c.text.strip()})
+    headers = sorted({c.label.strip() for t in concentrations for row in t.rows for c in row.cells
+                      if c.role == "group" and c.label.strip()})
+    texts += groups + headers
+    # a group column of metaboliser phenotypes only ("PM", "IM", "EM"), or headed by an enzyme ("CYP2C19")
+    if (groups and all(_PHENOTYPE.fullmatch(g) for g in groups)) or any(_ENZYME.search(h) for h in headers):
+        texts.insert(0, f"groups {', '.join(groups)}" + (f" under {', '.join(headers)}" if headers else "") + " (genotyped)")
+    for pattern, code, what in ((_SPECIAL_WORDS, "SPECIAL_POPULATION", "a special population"),
+                                (_GENOTYPE_WORDS, "GENOTYPE_GROUPS", "genotype groups")):
+        if hit := next((t for t in texts if pattern.search(t)), None):
+            return Problem(code=code, severity="error", message=(
+                f"the files describe {what} ({hit[:140]!r}): the room does not keep such groups, and one mean over them "
+                "would be sent as a healthy study and fitted. Not sent from here yet: enter each group's data on Inputs "
+                "(it is classed apart there, never fitted)"))
+    return None
+
+
+def _matching_product(code: str, products: Sequence[Any]) -> str | None:
+    """The card's one product whose name gives the route (and, for an oral one, the dosage form) that a treatment's own
+    words give, in the part naming the drug; None when none or several do."""
+    drugs = {p.name.split()[0] for p in products if p.name.split()}
+    part = drug_part(code, drugs)
+    route, form = route_of(part), oral_form([part])
+    if route not in ("iv", "oral"):
+        return None
+
+    def fits(name: str) -> bool:
+        theirs = oral_form([name])
+        return route_of(name) == route and (route != "oral" or not form or not theirs or theirs == form)
+
+    hits = [p.name for p in products if fits(p.name)]
+    return hits[0] if len(hits) == 1 else None
+
+
 def _code_decision(sid: str, code: str, codes: Sequence[str], question: QuestionCard,
                    facts: Sequence[CheckedFact]) -> RoomDecision:
     """Which of the card's products a treatment code stands for, when no file defines it: proposed first, confirmed by
@@ -569,6 +698,11 @@ def _code_decision(sid: str, code: str, codes: Sequence[str], question: Question
         if card := _by_role(products, _TEST_ROLES if test else _REFERENCE_ROLES):
             best, why = card, (f"no file defines treatment {code}; its letter is the usual mark of the "
                                f"{'test' if test else 'reference'} product: check it in the protocol's treatment table")
+    if not best and (card := _matching_product(code, products)):
+        # the treatment as the data write it ("MIDAZOLAM 3 mg ORAL SYRUP") and one product's name give the same route and
+        # form (FINDINGS R5, 2026-11-29: the combination arm was proposed as the injection, in the codes' order)
+        best, why = card, (f"no file defines treatment {code}; its own words give the route and form of {card} alone: "
+                           "check it in the protocol's treatment table")
     if not best:
         best = names[list(codes).index(code) % len(names)]
         why = (f"no file says what treatment {code} stands for: proposed, the card's product in the same order as the "
@@ -1014,6 +1148,7 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
     decisions: list[RoomDecision] = []
     # the products' release as the files write it (the vomiting rule is for immediate release)
     release = "; ".join(dict.fromkeys(f.fact.value for f in facts if f.ok and f.fact.field == "product.release"))
+    infusions: dict[str, dict[str, tuple[float, str, Chip | None]]] = {}   # study -> treatment -> EX duration
     for sid in study_ids:
         def mine(kind: str, sid: str = sid) -> list[ReadTable]:
             return [t for t in by_kind[kind] if not t.description.about or _same_study(t.description.about, sid)
@@ -1064,9 +1199,14 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                 decisions.append(choice)
                 per_dose = _pick(choice) == "per_dose"
             treatments = assignments(dosing, per_dose=per_dose)
+            infusions[sid] = dose_durations(dosing, treatments)
         view = _analyte_view(sid, modeled, named=named, concentrations=conc, pk_tables=pk, facts=sfacts, arms=arms,
                              study_values=study_values, release=release, rules=rules, question=question,
                              unnamed_pk=True, treatments=treatments)
+        # a study of a special population or of genotype groups: the room keeps no such groups, and one mean over them
+        # sent as healthy would be fitted (MS-01 classes these studies apart: SPECIAL, PGX); held until it can say them
+        if (held := population_groups(sfacts, conc)) is not None:
+            view = view.model_copy(update={"problems": (*view.problems, held)})
         mark = len(other_analytes)
         other_analytes += [_analyte_view(sid, a, named=named, concentrations=conc, pk_tables=pk, facts=sfacts, arms=arms,
                                          release=release, rules=rules, question=question, treatments=treatments)
@@ -1539,13 +1679,76 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
         occasion = "day" if any(x.code == "MULTIPLE_DOSE" for x in view.problems) else "arm"
         # in a food-effect question the fed arms are what the model predicts: never fitted (MS-01 §3.3 rule 5)
         food_effect = any(a.id == "food_effect" for a in checklist.chosen_applications(applications))
+        route_fact = next((v for v in view.facts if v.key.startswith("study.route")), None)
         for arm in view.arms or tuple(Arm(treatment=t) for t in sorted({n.treatment for n in view.nca})):
             owner = f"{sid} · {arm.treatment}"
-            inputs_rows.append(InputRow(block="protocol", owner=owner, name="ApplicationType", label="Route", value="Oral",
-                                        status="sponsor" if (r := next((v for v in view.facts if v.key.startswith("study.route")),
-                                                                       None)) else "missing",
-                                        sources=r.sources if r else ()))
-            if (dose_v and dose_info and dose_info.basis == "salt" and dose_info.dose_as_base_mg is not None
+            # each arm's route as its own words give it (an IV and an oral arm in one crossover), else the study's
+            adm = arm_administration(arm, facts=view.facts, products=products, analyte=view.analyte)
+            own_words = bool(adm.words) and (route_fact is None or adm.words != route_fact.as_written)
+            form = f" ({FORM_LABEL[adm.form]})" if adm.route == "oral" and adm.form in FORM_LABEL else ""
+            route_at = len(inputs_rows)
+            inputs_rows.append(InputRow(
+                block="protocol", owner=owner, name="ApplicationType", label="Route",
+                value=(ROUTE_LABEL[adm.route] + form) if adm.route else ("Oral" if adm.why == NO_ROUTE else None),
+                status="sponsor" if adm.words else "missing",
+                sources=((arm.source,) if arm.source else ()) if own_words else (route_fact.sources if route_fact else ()),
+                note=adm.why if adm.why else (f"as written: {adm.words}" if adm.words else "")))
+            if adm.route in ("iv", "iv_infusion", "iv_bolus"):
+                key = infusion_key(sid, arm.treatment)
+                given = entered.get(key)
+                if adm.route == "iv_infusion":
+                    inputs_rows.append(InputRow(block="protocol", owner=owner, name=key, label=INFUSION_LABEL,
+                                                value=adm.infusion_min, unit="min", status="sponsor",
+                                                note=f"as written: {adm.words}"))
+                elif adm.route == "iv_bolus":
+                    inputs_rows.append(InputRow(block="protocol", owner=owner, name=key, label=INFUSION_LABEL, value="bolus",
+                                                status="sponsor", note=f"a bolus, as written: {adm.words}"))
+                elif given is not None:
+                    inputs_rows.append(InputRow(block="protocol", owner=owner, name=key, label=INFUSION_LABEL,
+                                                value=given.value, unit="min" if not isinstance(given.value, str) else "",
+                                                status="entered", note=given.note))
+                elif (ex := infusions.get(sid, {}).get(arm.treatment)) is not None:
+                    # no word states it, the dosing data's start and end times do (SDTM EXSTDTC, EXENDTC)
+                    inputs_rows.append(InputRow(block="protocol", owner=owner, name=key, label=INFUSION_LABEL, value=ex[0],
+                                                unit="min", status="calculated", sources=(ex[2],) if ex[2] else (),
+                                                note=ex[1]))
+                else:
+                    inputs_rows.append(InputRow(block="protocol", owner=owner, name=key, label=INFUSION_LABEL, unit="min",
+                                                status="missing", note=adm.why))
+                    request("D", f"{owner}: the infusion time", (
+                        f"an IV dose ({adm.words}) whose duration no file states: PK-Sim needs the infusion's minutes, or "
+                        "that it was a bolus. Enter it (minutes, or \"bolus\") with its source, or ask the client"),
+                        input=key)
+                if adm.route == "iv" and inputs_rows[-1].status != "missing":
+                    # its duration found or entered: the route row says what the arm is sent as
+                    bolus = isinstance(inputs_rows[-1].value, str) and inputs_rows[-1].value.strip().lower() == "bolus"
+                    inputs_rows[route_at] = inputs_rows[route_at].model_copy(update={
+                        "value": ROUTE_LABEL["iv_bolus" if bolus else "iv_infusion"], "note": ""})
+            with_drug, unclear = comedication(arm, facts=view.facts, analyte=view.analyte, arms=view.arms)
+            if with_drug or unclear:
+                inputs_rows.append(InputRow(block="protocol", owner=owner, name="Co-medication", label="Given with",
+                                            value=with_drug or None, status="sponsor" if with_drug else "missing",
+                                            note=("a DDI arm: never fitted (MS-01), its own place in the plan"
+                                                  if with_drug else unclear)))
+            own_dose = arm_dose(" ; ".join(t for t in (arm.treatment, arm.meaning) if t),
+                                [view.analyte] if view.analyte else [])
+            if own_dose is not None and not (dose_v and isinstance(dose_v.value, float)
+                                             and abs(dose_v.value - own_dose[0]) < 1e-9
+                                             and (dose_v.unit or "mg") == own_dose[1]):
+                # the arm states its own dose, unlike the study's one (1 mg IV against 3 mg oral in one crossover)
+                value, unit, written = own_dose
+                if (dose_info and dose_info.basis == "salt" and dose_info.dose_as_base_mg and dose_info.dose_as_salt_mg
+                        and unit == "mg"):
+                    ratio = dose_info.dose_as_base_mg / dose_info.dose_as_salt_mg
+                    inputs_rows.append(InputRow(block="protocol", owner=owner, name="InputDose", label="Dose",
+                                                value=round(value * ratio, 6), unit="mg", status="calculated",
+                                                sources=((arm.source,) if arm.source else ()) + dose_info.sources,
+                                                note=f"the arm's {written} as the salt, given as the free base ({dose_info.rule})"))
+                else:
+                    inputs_rows.append(InputRow(block="protocol", owner=owner, name="InputDose", label="Dose", value=value,
+                                                unit=unit, status="sponsor", sources=(arm.source,) if arm.source else (),
+                                                note=f"as the arm states it: {written}"))
+            elif (dose_v and dose_info and dose_info.basis == "salt" and dose_info.dose_as_base_mg is not None
                     and isinstance(dose_v.value, float) and abs(dose_v.value - (dose_info.dose_as_salt_mg or 0)) < 1e-9):
                 # the study's dose is the salt's: PK-Sim is given the free base's (R14), both bases on the card
                 inputs_rows.append(InputRow(block="protocol", owner=owner, name="InputDose", label="Dose",
@@ -1557,7 +1760,9 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                                             unit=(dose_v.unit or "mg") if dose_v else "mg",
                                             status=dose_v.status if dose_v else "missing",
                                             sources=dose_v.sources if dose_v else ()))
-            if water and isinstance(water.value, float) and weight:
+            if adm.route in ("iv", "iv_infusion", "iv_bolus"):
+                pass                        # an IV dose drinks no water: no row to fill
+            elif water and isinstance(water.value, float) and weight:
                 inputs_rows.append(InputRow(block="protocol", owner=owner, name="Volume of water/body weight",
                                             label="Water with the dose", value=round(water.value / weight[0], 3), unit="ml/kg",
                                             status="calculated", sources=water.sources,

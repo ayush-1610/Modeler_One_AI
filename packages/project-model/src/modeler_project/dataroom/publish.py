@@ -24,11 +24,21 @@ What each arm's study record says:
   no rule places (a meal before the dose and no fed arm, a fed arm with meals only after the dose, meals with no time,
   fed arms naming different meals) blocks the send with what to decide. Every meal of a study takes the study's one
   meal decision's template (a known gap: a fed breakfast and later standard meals share it);
-- route: oral, the one the room sends (a route stated otherwise blocks; one not stated is said);
+- route, arm by arm (`dataroom.administration`, G1 2026-11-29): the arm's own words (its treatment, meaning, product
+  and dosage form), else the study's route fact when it names one route. An IV arm goes with its infusion time as
+  written ("over 2 h", "a 30-minute infusion"), as a bolus when the words say so, else with the dosing data's start
+  and end times (CDISC EX's EXSTDTC and EXENDTC) or the time a person entered in the room (asked through a data
+  request, never guessed); it has no formulation, food, meals or water. A co-medicated arm goes with its co-medication
+  (`co_medication`: the split classes it DDI, never fitted). A route the
+  words do not settle (the study names IV and oral and the arm neither; the arm and the study disagree) blocks; one
+  not stated at all is sent as oral, and said. Each arm's dose is its own where its words state one, else the study's,
+  converted to mg from its unit (g, µg; per kg kept as per kg); a unit outside the mass table blocks;
 - design: single dose; a multiple-dose study blocks ("the model is built from single-dose data"): its profiles are per
   day from each day's dose, and the regimen is free text, so no dose interval or count is mapped by guess;
-- formulation: an immediate-release tablet (a capsule when the files say so) with its Weibull release; a modified-release
-  product blocks (the MS-01 split classes it apart, PO-MR);
+- formulation (an oral arm): an immediate-release tablet (a capsule when the files say so) with its Weibull release; an
+  oral solution or suspension its words name (a syrup is a solution) as PK-Sim's Dissolved formulation, with no release
+  to fit; a product with neither blocks (its data request asks for its dissolution); a modified-release product blocks
+  (the MS-01 split classes it apart, PO-MR);
 - individual: the population and sex chosen in the room, the age (and its range), weight and height of the demographics
   table, else as the synopsis states them; with no age stated the individual is left to Inputs (D-29: no silent
   30-year-old) and the note names the population and sex chosen; water not given is said, never filled in silently.
@@ -90,6 +100,15 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict
 
 from modeler_project.dataroom import checklist
+from modeler_project.dataroom.administration import (
+    INFUSION_LABEL,
+    NO_ROUTE,
+    arm_administration,
+    arm_infusion,
+    comedication,
+    dose_in_mg,
+    infusion_key,
+)
 from modeler_project.dataroom.assemble import (
     MEAL_HIGH_FAT,
     MEAL_STANDARD,
@@ -244,19 +263,6 @@ _CAPSULE = re.compile(r"(?i)\bcapsules?\b")
 
 def _fact(study: RoomStudy, field: str) -> Value | None:
     return next((v for v in study.facts if v.key.split("[")[0] == field), None)
-
-
-def _route(study: RoomStudy) -> tuple[str, str]:
-    """("oral", a note) or ("", why it blocks)."""
-    fact = _fact(study, "study.route")
-    if fact is None:
-        return "oral", (f"{study.study_id}: the route is not stated in the files: sent as oral, the route of the tablets "
-                        "whose dissolution gives each arm's release; say so if it is not")
-    text = f"{fact.as_written} {fact.value if isinstance(fact.value, str) else ''}"
-    if _ORAL.search(text) and not _NOT_ORAL.search(text):
-        return "oral", ""
-    return "", (f"{study.study_id}: the route is {fact.as_written!r}: only oral studies are sent from the Data room (each "
-                "arm's release is an oral tablet's Weibull fit; an IV study needs its infusion time and no release)")
 
 
 def _multiple_dose(study: RoomStudy) -> str:
@@ -470,8 +476,12 @@ def _release_proposal(d: RoomDecision | None) -> dict[str, Any] | None:
 
 
 def _dataset(study: RoomStudy, arm: Arm, set_name: str, *, view: DataRoomView, rows: list[InputRow], by: str,
-             formulation_name: str, formulation: str, route_note: str, food: str, meals: list[dict[str, Any]],
-             notes: list[str]) -> tuple[ObservedDataset | None, str]:
+             route: str, notes: list[str], words: str = "", infusion_min: float | None = None,
+             formulation_name: str | None = None, formulation: str = "", route_note: str = "", food: str = "",
+             meals: list[dict[str, Any]] | None = None, comedication: str = "") -> tuple[ObservedDataset | None, str]:
+    """One arm's observed dataset and its study record. An oral arm's record has its dosage form (and the CPF
+    formulation of a solid one), food state, meals and water; an IV arm's has its infusion time (none: a bolus) and none
+    of those."""
     sid, treatment = study.study_id, arm.treatment
     owner = f"{sid} · {treatment}"
     profile = next((p for p in study.profiles if p.treatment == treatment and p.analysis_set == set_name), None)
@@ -481,13 +491,18 @@ def _dataset(study: RoomStudy, arm: Arm, set_name: str, *, view: DataRoomView, r
     dose = get.get("InputDose")
     if dose is None or not isinstance(dose.value, float):
         return None, f"{owner}: the dose is missing"
+    in_mg = dose_in_mg(dose.value, dose.unit)
+    if in_mg is None:
+        return None, f"{owner}: the dose's unit {dose.unit!r} is not a mass PK-Sim is given (mg, g, µg, or per kg)"
+    dose_mg, per_kg = in_mg
     demographics, individual_note, why = _individual(study, get)
     if why:
         return None, why
     said = [n for n in (route_note, individual_note) if n]
+    oral = route == "oral"
     water = get.get("Volume of water/body weight")
-    water_ml = water.value if water and isinstance(water.value, float) else None
-    if water_ml is None:
+    water_ml = water.value if oral and water and isinstance(water.value, float) else None
+    if oral and water_ml is None:
         said.append(f"{owner}: " + (water.note if water and water.note else f"the water with the dose is not given: {WATER_DEFAULT}"))
     analyte, matrix, about = _analyte_matrix(study, [p.name for p in (view.question.products if view.question else ())])
     source, read = _dataset_source(study)
@@ -495,10 +510,18 @@ def _dataset(study: RoomStudy, arm: Arm, set_name: str, *, view: DataRoomView, r
     times = tuple(p.time_h for p in points)
     arith = tuple(None if (p.mean is None or (p.n_geo == 0 and p.mean == 0)) else p.mean for p in points)
     n = profile.n_subjects
-    record = {"study_id": f"{sid}-{treatment}", "n": n, "design": "SD", "crossover": len(study.periods) > 1,
-              "route": "oral", "dose_mg": dose.value, "formulation": formulation, "formulation_name": formulation_name,
-              "food_state": food, "meals": meals, "water_ml_per_kg": water_ml,
-              "demographics": demographics, "statistic": "mean_sd", "n_timepoints": len(times)}
+    record: dict[str, Any] = {"study_id": f"{sid}-{treatment}", "n": n, "design": "SD", "crossover": len(study.periods) > 1,
+                              "route": route, "dose_mg": dose_mg}
+    if per_kg:
+        record["dose_per_kg"] = True
+    if oral:
+        record |= {"formulation": formulation, "formulation_name": formulation_name, "food_state": food,
+                   "meals": meals or [], "water_ml_per_kg": water_ml}
+    elif route == "iv_infusion":
+        record["infusion_time_min"] = infusion_min
+    if comedication:
+        record["co_medication"] = comedication
+    record |= {"demographics": demographics, "statistic": "mean_sd", "n_timepoints": len(times)}
     if study.lloq is not None:
         record["lloq"] = study.lloq
     series = (Series(name="arithmetic mean", statistic="arithmetic_mean", times=times, values=arith,
@@ -510,7 +533,16 @@ def _dataset(study: RoomStudy, arm: Arm, set_name: str, *, view: DataRoomView, r
     label = next((s.label for s in study.sets if s.name == set_name), set_name)
     how = (f"Data room: the mean of the {label.lower()} ({n} subjects in this arm); below the LLOQ counted 0 in the "
            "arithmetic mean and left out of the geometric mean")
-    note = "; ".join([how, *about, *([f"read from {read}"] if read else []), *said])
+    given = {"iv_infusion": f"an IV infusion over {infusion_min:g} min" if infusion_min else "",
+             "iv_bolus": "an IV bolus"}.get(route) or (
+        f"an oral {formulation.replace('ir_', '')}" + (" (PK-Sim's dissolved formulation: no release input)"
+                                                      if formulation in ("solution", "suspension") else ""))
+    if dose.unit and dose.unit != "mg":
+        given += f"; the dose {dose.value:g} {dose.unit} is {dose_mg:g} mg" + ("/kg" if per_kg else "")
+    if comedication:
+        given += f", with {comedication} (a DDI arm: never fitted)"
+    note = "; ".join([how, f"given as {given}" + (f" ({words})" if words else ""), *about,
+                      *([f"read from {read}"] if read else []), *said])
     dataset = ObservedDataset(
         id="ds-dr", kind="profile", study=record, analyte=analyte, matrix=matrix, time_unit="h", unit=unit, series=series,
         origin=Origin.CLIENT, extraction="TABLE", source=source, provider="CLIENT", purpose="model_building",
@@ -524,7 +556,8 @@ def _dataset(study: RoomStudy, arm: Arm, set_name: str, *, view: DataRoomView, r
     return checked.model_copy(update={"id": _dataset_id(checked)}), ""
 
 
-_BLOCKING_STUDY = ("TIME_UNIT_NOT_STATED", "UNIT_NOT_STATED", "SAMPLE_CONFLICT", "NO_CONCENTRATIONS")
+_BLOCKING_STUDY = ("TIME_UNIT_NOT_STATED", "UNIT_NOT_STATED", "SAMPLE_CONFLICT", "NO_CONCENTRATIONS", "SPECIAL_POPULATION",
+                   "GENOTYPE_GROUPS")
 
 
 def _already_loaded(ws: Workspace, study: RoomStudy, found: list[ObservedDataset]) -> str:
@@ -666,10 +699,6 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
         if why := _multiple_dose(study):
             blocked.append(f"{sid}: multiple-dose studies are not sent yet: the model is built from single-dose data ({why})")
             continue
-        route, route_note = _route(study)
-        if not route:
-            blocked.append(route_note)
-            continue
         set_name = chosen.get(f"analysis-set:{sid}", "modeling")
         arm_codes = {a.treatment for a in study.arms}
         treatments = {p.treatment for p in study.profiles}
@@ -677,28 +706,69 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
             blocked.append(f"{sid}: what treatment {', '.join(sorted(treatments - arm_codes))} stands for is not "
                            "given (its product is unknown)")
         sent = [a for a in study.arms if a.treatment in treatments]
+        # each arm's route from its own words (an IV and an oral arm in one crossover), else the study's
+        how = {a.treatment: arm_administration(a, facts=study.facts, products=view.products, analyte=study.analyte)
+               for a in sent}
+        given: dict[str, tuple[str, float | None, str]] = {}      # treatment -> (route, infusion minutes, a note)
+        for arm in sent:
+            adm = how[arm.treatment]
+            if adm.route == "" and adm.why == NO_ROUTE:
+                unstated = (f"{sid}: the route is not stated in the files: sent as oral, the route of the tablets whose "
+                            "dissolution gives each arm's release; say so if it is not")
+                given[arm.treatment] = ("oral", None, unstated)
+            elif adm.route in ("", "other"):
+                blocked.append(f"{sid} arm {arm.treatment}: {adm.why}")
+            elif adm.route == "oral":
+                given[arm.treatment] = ("oral", None, "")
+            else:
+                # an infusion time no word states: the dosing data's (calculated) or a person's (entered), as the room shows it
+                entered = next((r for r in rows if r.owner == f"{sid} · {arm.treatment}"
+                                and r.name == infusion_key(sid, arm.treatment) and r.status in ("entered", "calculated")), None)
+                route, minutes, why = arm_infusion(adm, entered.value if entered else None)
+                if not route:
+                    blocked.append(f"{sid} arm {arm.treatment}: {why} (enter it on the arm's {INFUSION_LABEL} in the "
+                                   "Data room's inputs)")
+                else:
+                    given[arm.treatment] = (route, minutes, "")
+        oral = [a for a in sent if given.get(a.treatment, ("",))[0] == "oral"]
         food_rows = {r.owner: r for r in rows if r.name == "Food state" and (r.owner == sid or r.owner.startswith(f"{sid} · "))}
-        food = {a.treatment: (food_rows.get(f"{sid} · {a.treatment}") or food_rows.get(sid)) for a in sent}
-        meals, meal_problem = _meals(rows, sid)
-        if meal_problem:
-            blocked.append(meal_problem)
-            continue
-        states = {a.treatment: str(food[a.treatment].value) if food[a.treatment] is not None else None  # type: ignore[union-attr]
-                  for a in sent}
-        fed = [a for a in sent if states[a.treatment] == "fed"]
-        kinds = {a.treatment: k for a in fed if (k := _meal_kind(a.meaning))}
-        if any(m["time_h"] <= 0 for m in meals) and len(set(kinds.values())) > 1:
-            blocked.append(f"{sid}: its fed arms name different meals (" + "; ".join(f"{t}: {k}" for t, k in sorted(kinds.items()))
-                           + "), and the study's one meal decision would give every fed arm the same: decide which meal "
-                           "each fed arm had (a meal per arm is not sent yet)")
-            continue
-        placed, said, unplaced = _place_meals(sid, sent, states, meals)
-        if unplaced:
-            blocked += unplaced
-            continue
-        notes += said
+        food = {a.treatment: (food_rows.get(f"{sid} · {a.treatment}") or food_rows.get(sid)) for a in oral}
+        placed: dict[str, list[dict[str, Any]]] = {}
+        if oral:
+            # food and meals are an oral dose's: an IV arm has neither on its record
+            meals, meal_problem = _meals(rows, sid)
+            if meal_problem:
+                blocked.append(meal_problem)
+                continue
+            states = {a.treatment: str(food[a.treatment].value) if food[a.treatment] is not None else None  # type: ignore[union-attr]
+                      for a in oral}
+            fed = [a for a in oral if states[a.treatment] == "fed"]
+            kinds = {a.treatment: k for a in fed if (k := _meal_kind(a.meaning))}
+            if any(m["time_h"] <= 0 for m in meals) and len(set(kinds.values())) > 1:
+                blocked.append(f"{sid}: its fed arms name different meals (" + "; ".join(f"{t}: {k}" for t, k in sorted(kinds.items()))
+                               + "), and the study's one meal decision would give every fed arm the same: decide which meal "
+                               "each fed arm had (a meal per arm is not sent yet)")
+                continue
+            placed, said, unplaced = _place_meals(sid, oral, states, meals)
+            if unplaced:
+                blocked += unplaced
+                continue
+            notes += said
         found: list[ObservedDataset] = []
         for arm in sent:
+            if arm.treatment not in given:
+                continue
+            route, minutes, route_note = given[arm.treatment]
+            # what else the arm was given (a perpetrator): on its record, the split classes it DDI, never fitted
+            with_drug, unclear = comedication(arm, facts=study.facts, analyte=study.analyte, arms=sent)
+            if unclear:
+                blocked.append(f"{sid} arm {arm.treatment}: {unclear}")
+                continue
+            if route != "oral":
+                got, why = _dataset(study, arm, set_name, view=view, rows=rows, by=by, route=route, infusion_min=minutes,
+                                    words=how[arm.treatment].words, comedication=with_drug, notes=notes)
+                found.append(got) if got is not None else blocked.append(why)
+                continue
             if not arm.product:
                 blocked.append(f"{sid} arm {arm.treatment}: its product is not known ({arm.meaning or 'no meaning given'})")
                 continue
@@ -707,7 +777,8 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
                                "modified release is not sent yet (the room fits an immediate-release tablet's Weibull "
                                "release, and the MS-01 split classes modified-release studies apart, PO-MR)")
                 continue
-            if arm.product not in formulations:
+            liquid = how[arm.treatment].form if how[arm.treatment].form in ("solution", "suspension") else ""
+            if arm.product not in formulations and not liquid:
                 blocked.append(f"{sid} arm {arm.treatment}: {arm.product} has no release input (no dissolution "
                                "profile of it was read); its data request asks for one")
                 continue
@@ -715,10 +786,16 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
             if state is None or state.value not in ("fed", "fasted"):
                 blocked.append(f"{sid} arm {arm.treatment}: the study does not say fed or fasted")
                 continue
-            kind = "ir_capsule" if any(_CAPSULE.search(w) for w in _product_words(view, arm)[1]) else "ir_tablet"
-            got, why = _dataset(study, arm, set_name, view=view, rows=rows, by=by, formulation_name=formulations[arm.product],
+            if arm.product in formulations:
+                kind = "ir_capsule" if any(_CAPSULE.search(w) for w in _product_words(view, arm)[1]) else "ir_tablet"
+                name: str | None = formulations[arm.product]
+            else:
+                # an oral solution or suspension: PK-Sim's Dissolved formulation, no release to fit (campaign.round_build)
+                kind, name = liquid, None
+            got, why = _dataset(study, arm, set_name, view=view, rows=rows, by=by, route="oral", formulation_name=name,
                                 formulation=kind, route_note=route_note, food=str(state.value),
-                                meals=placed[arm.treatment], notes=notes)
+                                meals=placed[arm.treatment], words=how[arm.treatment].words, comedication=with_drug,
+                                notes=notes)
             if got is None:
                 blocked.append(why)
             else:

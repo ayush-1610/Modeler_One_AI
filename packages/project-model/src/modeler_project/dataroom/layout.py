@@ -76,7 +76,8 @@ CHECK_SECTION: dict[str, str] = {
     "DOSE_BASIS_UNKNOWN": "model_input/substance", "DOSE_BASIS_NEEDS_MW": "model_input/substance",
     "SALT_MW_NOT_HEAVIER": "model_input/substance", "UNIT_UNKNOWN": "model_input/substance",
     "LOT_TWO_PRODUCTS": "model_input/products", "LOT_CONFLICT": "model_input/products",
-    "LOOKS_SIMULATED": "model_input/observed",
+    "LOOKS_SIMULATED": "model_input/observed", "SPECIAL_POPULATION": "model_input/design",
+    "GENOTYPE_GROUPS": "model_input/design",
     "NO_TIME_FOR_VALUES": "model_input/release", "TIME_WITHOUT_VALUES": "model_input/release", "NOT_SINK": "model_input/release",
     "PROFILE_PRODUCT_UNKNOWN": "supporting/other_dissolution",
 }
@@ -87,6 +88,8 @@ NEEDS_YOU: dict[str, str] = {
     "DOSE_BASIS_NEEDS_MW": "The dose needs both molecular weights",
     "SALT_MW_NOT_HEAVIER": "The salt's molecular weight is not above the base's",
     "LOOKS_SIMULATED": "Concentrations that look simulated",
+    "SPECIAL_POPULATION": "A special-population study the room cannot send yet",
+    "GENOTYPE_GROUPS": "A genotype-group study the room cannot send yet",
     "LOT_TWO_PRODUCTS": "One lot named for two products",
     "LOT_CONFLICT": "A lot written two ways",
     "FILE_NAMES_NOT_THE_DRUG": "A file that never names the drug",

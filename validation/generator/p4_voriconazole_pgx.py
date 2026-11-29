@@ -81,13 +81,11 @@ EXTRAP_MAX = 20.0                                              # % the CRO's foo
 # process rCYP450_MM, "In vitro Vmax/recombinant enzyme" (pmol/min/pmol rec. enzyme) and "Km" (µmol/l)
 OSP_KINETICS = {"CYP2C19": (1.19, 3.5, "Bhara et al 2011"), "CYP3A4": (2.12, 15.0, "VM 2.12 KM 15")}
 
-SEND_BLOCKED_MD = (f"{MD_STUDY}: multiple-dose studies are not sent yet: the model is built from single-dose data "
-                   "(its data have a profile per day)")
-SEND_BLOCKED_IV = (f"{SD_STUDY}: the route is <the route as the files write it>: only oral studies are sent from the Data "
-                   "room (each arm's release is an oral tablet's Weibull fit; an IV study needs its infusion time and no "
-                   "release)")
-SEND_BLOCKED_IV_ARM = (f"{SD_STUDY} arm IV: {IV_NAME} has no release input (no dissolution profile of it was read); its data "
-                       "request asks for one")
+# since 2026-11-29 (FINDINGS G1, R8): the IV arm is sent as an IV infusion; but each study's mean pools EM, IM and PM, so
+# the room holds both studies back (code GENOTYPE_GROUPS), the multiple-dose rule behind it for the second
+SEND_HELD_GENOTYPE = ("{study}: the files describe genotype groups (…): the room does not keep such groups, and one mean "
+                      "over them would be sent as a healthy study and fitted. Not sent from here yet: enter each group's "
+                      "data on Inputs (it is classed apart there, never fitted)")
 
 
 def build() -> Project:
@@ -807,10 +805,10 @@ def _expected(sd_subjects, md_subjects, info, client_nca, summary, truth, diss_d
                                      "genotype field; a genotype group can only be carried as a table's group')"),
                 "population_decision": {"id": f"population:{SD_STUDY}", **population},
                 "demographics": demo(sd_subjects), "demographics_em": demo(groups[SD_STUDY]["EM"]),
-                "route_row_gap": "the room's Route row (ApplicationType) reads 'Oral' for the IV arm too (assemble writes "
-                                 "Oral for every arm)",
-                "send_blocked": [SEND_BLOCKED_IV, SEND_BLOCKED_IV_ARM],
-                "send_blocked_note": "one of the two: the first when the study's first route fact names the IV infusion",
+                "route_rows": {"IV": "Intravenous infusion (120 min: 'a 2-h infusion')", "PO": "Oral (tablet)"},
+                "route_rows_note": "FINDINGS R4, fixed 2026-11-29: each arm's route from its own words",
+                "send_blocked": [SEND_HELD_GENOTYPE.format(study=SD_STUDY)],
+                "send_blocked_note": "the part in brackets quotes the genotype words the files give (the group column)",
                 "phenotype_typo": {"subject": typo_subject, "workbook": "PM", "diplotype": "*1/*3", "true": "IM",
                                    "room": "not caught (no genotype dimension): a person's check"},
             }, {
@@ -838,9 +836,10 @@ def _expected(sd_subjects, md_subjects, info, client_nca, summary, truth, diss_d
                 "genotype_groups": groups[MD_STUDY],
                 "population_decision": {"id": f"population:{MD_STUDY}", **population},
                 "demographics": demo(md_subjects),
-                "send_blocked": [SEND_BLOCKED_MD],
-                "send_blocked_note": ("exact; if the Day column is not read as the period, the same message ends '(the "
-                                      "files say ...)' with the synopsis's 'multiple-dose' design or 'q12h' regimen"),
+                "send_blocked": [SEND_HELD_GENOTYPE.format(study=MD_STUDY)],
+                "send_blocked_note": ("held first for its genotype groups; behind it, the multiple-dose rule: "
+                                      f"'{MD_STUDY}: multiple-dose studies are not sent yet: the model is built from "
+                                      "single-dose data'"),
             }],
             "dissolution": {"profiles": 1,
                             "f2": {"0.1 N HCl": {"f2": None, "note": "one product: f2 does not apply"}},
@@ -866,7 +865,7 @@ def _expected(sd_subjects, md_subjects, info, client_nca, summary, truth, diss_d
                               "listing covers 'Actual sampling … times'; the room should ask for the CYP2C19 kinetics and "
                               "the actual times, and does not (a finding)"),
             "send_blocked_before_decisions": True, "send_blocked_after_decisions": True,
-            "send_blocked": [SEND_BLOCKED_MD, f"{SEND_BLOCKED_IV}  (or)  {SEND_BLOCKED_IV_ARM}"],
+            "send_blocked": [SEND_HELD_GENOTYPE.format(study=SD_STUDY), SEND_HELD_GENOTYPE.format(study=MD_STUDY)],
         },
         "start": {"qoi.applications": ["APP-01 model build and verification", "APP-05 pharmacogenomics",
                                        "APP-18 dose and regimen"],
@@ -1084,19 +1083,21 @@ The "linear prediction" superposes the clearance the 200 mg oral dose shows: EM 
 | Genotype | **no genotype dimension** (an expected gap): the listing's CYP2C19 column is at most a table's group and is not used; each arm's mean pools EM, IM and PM. Groups by construction: {SD_STUDY}: {groups}. {MD_STUDY}: {groups_md} |
 | Phenotype typo | the genotyping workbook calls subject **{typo['subject']}** (*1/*3) **PM**; the listing, the NCA and the scanned summary's counts say IM (the truth). The room cannot catch it (no genotype dimension): **a person's check** |
 | Population | decision **population:<study>** (on Inputs) suggests **Japanese_Population** ("Japanese"): the subjects are Japanese. All men: no sex decision |
-| Route row (a finding) | the room's Route row reads **Oral** for the IV arm too (`assemble` writes Oral for every arm) |
+| Route rows | each arm's own: IV **Intravenous infusion, 120 min** ("a 2-h infusion"), PO **Oral (tablet)** (FINDINGS R4, fixed 2026-11-29) |
 | Dissolution | one profile (6 vessels, 0.1 N HCl, USP 2, 50 rpm, 900 mL): **f2 does not apply** (one product); "0.1 N HCl" is pH 1.2 **by convention, not stated**; very rapid release (≥ 85 % in 15 min) |
 | Drug substance | MW **{MW}** (free base, no salt); pKa **{PKA}** (base); log P **{LOGP}**; fu **{FU}**; blood-to-plasma about 1 (**literature, not measured**); solubility 0.71 (water, no pH), 2.9 (0.1 N HCl), 0.72 (pH 4.5), 0.70 mg/mL (pH 6.8); CYP2C19 (major), CYP2C9, CYP3A4 named, **no Km or Vmax**; the N-oxide not measured |
 | Data requests | none certain (a finding): the checklist counts a field's presence, so the qualitative metabolism statement covers "In vitro intrinsic clearance … with Km and Vmax where saturable", and the listing covers the actual sampling times. The room should ask for the CYP2C19 kinetics and the actual times |
 
-**"Send to the model" stays blocked**, before and after every decision, by:
+**"Send to the model" stays blocked**, before and after every decision: both studies are **held back for their
+genotype groups** (`GENOTYPE_GROUPS`, since 2026-11-29):
 
-- `{SEND_BLOCKED_MD}` (exact; if the Day column is not read as the period, the reason in brackets is "the files say …"
-  with the synopsis's "multiple-dose" design or "q12h" regimen);
-- for {SD_STUDY}, one of `{SEND_BLOCKED_IV}` or `{SEND_BLOCKED_IV_ARM}`.
+- `{SEND_HELD_GENOTYPE.format(study=SD_STUDY)}`
+- `{SEND_HELD_GENOTYPE.format(study=MD_STUDY)}` (behind it, the multiple-dose rule)
 
-Any block stops the whole send, so **nothing reaches Inputs from the Data room** for this delivery: expected, not a
-defect (the multiple-dose block is the platform's rule; the IV study is not sent because the room sends oral only).
+The room keeps no genotype groups, so one mean over EM, IM and PM would be sent as a healthy study and fitted, where
+MS-01 classes genotype studies apart (PGX). The IV arm itself would now go (an IV infusion of 120 min, FINDINGS G1).
+Any block stops the whole send, so **nothing reaches Inputs from the Data room** for this delivery: expected (FINDINGS
+R8: genotype groups; G2: multiple dose; G3: one held study holds the send).
 
 ## 2. Start
 
