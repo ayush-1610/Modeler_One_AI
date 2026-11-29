@@ -13,6 +13,33 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Fixed — Data room: the study and the dissolution medium that only a file's name writes (2026-11-29)
+- **What:**
+  - **The study:** a clinical table (concentrations, PK parameters, demographics, disposition, dosing, BE
+    statistics) whose description names no study takes it from its file's name, when the name writes exactly one
+    study the delivery names elsewhere: a checked study fact's subject, or the study the triage (A7) gave a file
+    (`assemble._named_by_file_name`). Treatment codes and names without a digit are not studies.
+  - **The medium:** a dissolution table whose description names no medium or pH takes the "pH" and number its file's
+    name writes ("Dissolution pH 6.8.tsv"). `_said_constants` already accepted a table's file name as where a delivery
+    states a condition.
+  - Each is said on the room's problems list (`NAMED_BY_FILE_NAME`, info). A description that names its study or medium
+    keeps its own.
+  - `calibrate_dataroom.sh --show <run folder>` now also scores the finished run again with the current code: a change
+    to the room's code is measured on the answers already recorded, with no model call.
+- **Why:** the Claude demo calibration (2026-11-29, $0.67, 3.9 min) scored 8 of 60, the same as qwen-coder. Its room
+  held the study as "study" with every set and exposure, and the five dissolution lots with no pH. The made-up
+  delivery writes "EX-01" and "pH 6.8" only in its file names. Claude Opus left them out of its table descriptions,
+  as the extractor's instructions say ("only as a file writes them"), while Nemotron Ultra took them from the names
+  (59 of 60). Real deliveries name the study in the file name the same way ("HGL-MET-101 plasma concentrations.xlsx").
+  Reproduced with no model: the hand-written answers with `about` and the medium removed give the same room, 7 of 60;
+  with this change, 59 of 60 (the one row left is the seeded card's unquoted regulator, which A6's stage drops).
+- **Impact:** the study a table belongs to and a profile's pH can now come from the file's name, said as such. No
+  prompt changes, so no agent's answers or cache are affected. A file name that writes two studies, or a study the
+  delivery names nowhere else, is still left for the person.
+- **Verified:** three tests (the careful reader's room scored against the answers; which names give a study; which give
+  a pH); the Data room, agents, validation and calibration suites (659 passed); the free run re-scored with `--show`
+  is unchanged at 59 of 60.
+
 ### Fixed — phase 0's baseline: one calibration run is one delivery; the report says what the room holds (2026-11-29)
 - **What:**
   - **One run, one delivery:** a room run starts at the earliest start any of its records gives

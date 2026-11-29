@@ -117,8 +117,9 @@ def test_the_report_says_what_the_room_holds_and_a_finished_runs_folder_can_be_s
     out = capsys.readouterr().out
     assert "ROOM HOLDS studies: none" in out and "problems:" in out
     (folder,) = (server / "out").glob("*-claude-demo")
-    _run(monkeypatch, "--show", str(folder))
-    assert capsys.readouterr().out.startswith("ROOM HOLDS studies: none")
+    _run(monkeypatch, "--show", str(folder))      # scored again by this code, with no model call
+    shown = capsys.readouterr().out
+    assert shown.startswith("ACCURACY 0 of 60 right") and "ROOM HOLDS studies: none" in shown
 
     tool = runpy.run_path(str(TOOL))                    # the hand-written answers' room holds the study and the lots
     from modeler_project.dataroom.synthetic import seed
