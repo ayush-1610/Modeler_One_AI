@@ -45,15 +45,23 @@ PRICES: dict[str, tuple[float, float, float, float]] = {
 HAIKU_LONG = (0.50, 0.625, 0.05, 2.50)        # Claude Haiku 5.5 when a prompt is over 100,000 tokens
 HAIKU_LONG_AT = 100_000
 
-# What one Data room delivery of about ten files takes, per agent: (input tokens, output tokens). Measured on three
-# made-up deliveries read end to end by Nemotron Ultra (2026-11-24; docs/plans/2026-11-24-data-story-next-phase.md
-# §2.2), the question stage after its digest. Counted by another model's tokenizer: an ESTIMATE until the calibration
-# run on Claude (decision D2) measures it.
-DELIVERY_TOKENS: dict[str, tuple[int, int]] = {
-    "A6": (22_000, 9_000), "A7": (47_000, 8_000), "A8": (510_000, 86_000), "A9": (21_000, 4_000), "A10": (5_000, 1_000),
+# What one Data room delivery of ten files takes on Claude, per agent: (calls, input tokens sent uncached, written to
+# the prompt cache, read from it, output tokens). Measured on the calibration run of 2026-11-29 (decision D2; the
+# made-up Exampleamide delivery; the "Claude demo" preset, Opus 5.5 for A8 and Sonnet 5.5 for the rest; $0.67, 58 of 60
+# right; `_platform/calibration/20261129T080841Z-claude-demo` on the server). Claude's own counts: its output includes
+# its thinking, and the loop's caching is in the reads. They replace Nemotron Ultra's counts of 2026-11-24 (A8 alone
+# 510,000 input and 86,000 output tokens, output × 1.5 for thinking, 60 % read from the cache), which put the same
+# delivery at $3.90. One delivery of small files (a 2-page synopsis, tables of 6 to 24 rows): to measure again on a
+# delivery of real size (the validation set, `validation/`).
+DELIVERY_CLAUDE: dict[str, tuple[int, int, int, int, int]] = {
+    "A6": (2, 6, 8_629, 5_807, 2_725), "A7": (20, 60, 12_126, 31_256, 4_316), "A8": (21, 60, 32_384, 129_112, 13_598),
+    "A9": (14, 42, 7_381, 17_240, 2_332), "A10": (2, 6, 6_638, 3_995, 2_614),
 }
-THINKING_FACTOR = 1.5          # Claude's thinking is billed as output
-CACHE_SHARE = (0.35, 0.60, 0.05)  # of a turn's input: uncached, read from the cache, written to it (the loop caches)
+# each agent's (input, output) tokens of that delivery: the agents' shares of a run (`dataroom.cost`)
+DELIVERY_TOKENS: dict[str, tuple[int, int]] = {a: (u + w + r, o) for a, (_c, u, w, r, o) in DELIVERY_CLAUDE.items()}
+_SENT = sum(i for i, _o in DELIVERY_TOKENS.values())
+# of the input: (uncached, read from the cache, written to it), as that run measured it
+CACHE_SHARE: tuple[float, float, float] = tuple(sum(t[k] for t in DELIVERY_CLAUDE.values()) / _SENT for k in (1, 3, 2))
 
 
 def claude_price_id(model: str) -> str | None:
@@ -64,16 +72,15 @@ def claude_price_id(model: str) -> str | None:
 
 def estimate_delivery_usd(models: dict[str, str]) -> float:
     """The estimated cost in dollars of one ten-file delivery when each Data room agent (A6 … A10) runs on the given
-    model id; an agent on a model with no price (a free or in-house one) costs nothing here."""
+    model id: each agent's tokens as the Claude calibration measured them (`DELIVERY_CLAUDE`), at that model's list
+    prices; an agent on a model with no price (a free or in-house one) costs nothing here."""
     total = 0.0
-    for agent, (tokens_in, tokens_out) in DELIVERY_TOKENS.items():
+    for agent, (_calls, uncached, written, read, out) in DELIVERY_CLAUDE.items():
         price = PRICES.get(claude_price_id(models.get(agent, "")) or "")
         if price is None:
             continue
         p_in, p_write, p_read, p_out = price
-        uncached, read, written = CACHE_SHARE
-        total += tokens_in * (uncached * p_in + read * p_read + written * p_write) / 1e6
-        total += tokens_out * THINKING_FACTOR * p_out / 1e6
+        total += (uncached * p_in + written * p_write + read * p_read + out * p_out) / 1e6
     return round(total, 2)
 
 

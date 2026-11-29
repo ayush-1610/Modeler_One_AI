@@ -13,6 +13,25 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Changed — the cost estimates, measured on Claude's calibration run (2026-11-29)
+- **What:**
+  - **The presets' estimate per delivery** (Admin → Agents, the calibration's dry run): each Data room agent's tokens
+    as Claude's calibration run measured them (`usage_report.DELIVERY_CLAUDE`: calls, input sent uncached, written to
+    and read from the prompt cache, output), at the agent's model's list price. Claude demo $3.90 → **$0.67** (the
+    run's own cost); all Opus → $0.89.
+  - **The Data room's estimate before a paid run** (`dataroom/cost.py`, guard 3): per file 6 to 10 calls (was 8.5 to
+    10), about 4,300 tokens of instructions a call (was 4,000), 2,600 to 6,000 output tokens with thinking included
+    (was 9,000 to 13,000 × 1.5), and the input priced as Claude's cache took it (74 % read, 26 % written; was priced
+    with no cache). The agents' shares from the same run (extraction 63 % of the input, was 84 %). The calibration
+    delivery: $3.70–5.01 → **$0.71–1.44**; it cost $0.67. The basis the page shows says so.
+- **Why:** the owner, 2026-11-29: recalibrate the estimate before phase 1. The old figures were Nemotron Ultra's
+  counts of 2026-11-24 with Claude's thinking assumed (× 1.5) and its cache not counted, about 6 times too high.
+- **Impact:** estimates only. The caps (per run and per month) are on what is actually spent and are unchanged.
+  One delivery of small files measured these numbers, so the high bounds keep headroom for larger files; they are to
+  be measured again on a delivery of real size (the validation set).
+- **Verified:** the estimate tests rewritten on the new figures (the delivery at $0.67 for Claude demo; 10 files of
+  40,000 characters on Opus at $1.34–2.57); the spend, calibration, admin presets and pause suites (50 passed).
+
 ### Fixed — Data room: the study and the dissolution medium that only a file's name writes (2026-11-29)
 - **What:**
   - **The study:** a clinical table (concentrations, PK parameters, demographics, disposition, dosing, BE

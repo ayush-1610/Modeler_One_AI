@@ -51,7 +51,7 @@ def _run(monkeypatch, *args: str) -> None:
 def test_a_dry_run_names_the_models_and_the_estimate_and_calls_nothing(server, monkeypatch, capsys):
     _run(monkeypatch, "--dry")
     out = capsys.readouterr().out
-    assert "A8 anthropic/claude-opus-5-5" in out and "estimate $3.90" in out and "of $90" in out
+    assert "A8 anthropic/claude-opus-5-5" in out and "estimate $0.67" in out and "of $90" in out
     assert not (server / "_platform" / "calibration").exists()
     assert platform_settings.PaidSpend(str(server)).month_usd() == 0
 
