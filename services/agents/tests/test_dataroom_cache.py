@@ -124,8 +124,10 @@ def _run(store: DataRoomStore, model: Recording, **kw: Any) -> dict[str, Any]:
     return doc
 
 
-def test_a_second_run_of_the_same_delivery_in_a_new_project_of_the_tenant_asks_no_model_to_triage_extract_or_check(
-        tmp_path):
+def test_a_second_run_of_the_same_delivery_in_a_new_project_of_the_tenant_asks_no_model_at_all(tmp_path):
+    """Plan 2026-11-28, phase 3 (never redo): its exit, a re-run of an unchanged delivery makes no model call. Triage,
+    extraction and the check were reused before; since 2026-11-29 the question card (A6) and the findings' wording
+    (A10) are too."""
     first, second, other = Recording(), Recording(), Recording()
     a = _project(tmp_path, "t1", "p1")
     _run(a, first)
@@ -140,8 +142,9 @@ def test_a_second_run_of_the_same_delivery_in_a_new_project_of_the_tenant_asks_n
     print("\nModel calls per agent on the Exampleamide delivery (10 files, 9 used, 6 with a table code accepts):\n" + table)
     assert (first.asked("A7 triage"), first.asked("A8 extract"), first.asked("A9 check")) == (10, 9, 6), table
     assert [second.calls[s] for s in PER_FILE] == [0, 0, 0], table
-    assert second.calls["A6 question"] == first.calls["A6 question"] > 0      # not cached: the card is drafted again
-    assert second.calls["A10 write"] == first.calls["A10 write"] > 0
+    assert first.calls["A6 question"] > 0 and first.calls["A10 write"] > 0, table
+    assert sum(second.calls.values()) == 0, table                              # no model call at all
+    assert b.question()[0] == a.question()[0] and b.writing() == a.writing()   # the same card and wording
     assert other.calls == first.calls, table                                    # never across tenants
 
     # the second project's room holds the same answers, each said to be reused, with the model that wrote it
@@ -212,18 +215,24 @@ def test_the_key_holds_the_question_and_the_model(tmp_path):
     _run(b, other)
     assert [other.asked(s) for s in PER_FILE] == [10, 9, 6]          # another model: asked again
 
-    class Reworded(Recording):
-        def answer(self, submit: str, task: str) -> dict[str, Any]:
-            got = super().answer(submit, task)
-            return {**got, "question": got["question"] + " (reworded)"} if submit == "submit_question" else got
-
+    # another question: a person rewords the card before the run (the card itself is cached since 2026-11-29, so the
+    # model would be given the same card again)
     c = _project(tmp_path, "t1", "p3")
-    reworded = Reworded()
+    card = a.question()[0]
+    c.set_question(card.model_copy(update={"question": card.question + " (reworded)"}), by="user:m", confirmed=True)
+    reworded = Recording()
     _run(c, reworded)
     assert [reworded.asked(s) for s in PER_FILE] == [10, 9, 0]       # another question: triage and extraction asked
     # again; the check's prompt holds no question, and the extraction it is shown is the same: reused
+    assert reworded.calls["A6 question"] == 0                        # the person's card: not asked
+    root = tmp_path / "t1" / "dataroom_cache"
+    kept = {d.name: len(list(d.glob("*.json"))) for d in sorted(root.iterdir()) if d.is_dir()}
+    # every answer kept: by model and by question; the card once per model, the wording once per room put to a model
+    # (the reworded card changes the room the writer is given: written again)
+    assert reworded.calls["A10 write"] > 0
+    assert kept == {"check": 6 * 2, "extract": 9 * 3, "question": 2, "triage": 10 * 3, "write": 3}, kept
     cleared = AnswerCache(Workspace(FileProjectStore(tmp_path), "t1", "p1")).clear()
-    assert cleared == (10 + 9 + 6) * 2 + 10 + 9                      # every answer kept: by model, by question
+    assert cleared == sum(kept.values())
     again = Recording()
     _run(_project(tmp_path, "t1", "p4"), again)
     assert [again.asked(s) for s in PER_FILE] == [10, 9, 6]          # a cleared cache: asked again

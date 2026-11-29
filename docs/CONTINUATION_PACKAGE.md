@@ -495,6 +495,10 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   author only of a review it stored; stage notes count files with no answer, kept whole across a pause or a restart.
   Three review rounds (5, 6 and 2 distinct defects, all fixed). Owner choices in its CHANGELOG entry.
 
+**2026-11-29: phase 3 (never redo) started; slice 1 done.** A6 and A10 cached; the room rebuild's arithmetic kept by
+input (`dataroom.memo`): a second run of an unchanged delivery makes 0 model calls, a rebuild 26 ms. **Next:** the
+public-source cache (D4, R8), then A1/A2 by input, then dependency keys. Plan §9, "Phase 3, in progress".
+
 **2026-11-29: the owner's decisions on the double AI reading of Inputs' `both` mode.**
 - Client files go in through the Data room only: the start page for a new project, the project's Data room for files
   that arrive later; not "+ Add data" or the Inputs Files tab (`docs/USING_THE_TOOL.md` §6a). That stops the double AI

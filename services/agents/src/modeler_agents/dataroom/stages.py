@@ -273,6 +273,26 @@ def _answer_key(store: DataRoomStore, stage: str, model: ChatModel, path: str, f
                                                    "task": shared + user}))
 
 
+def _whole_key(store: DataRoomStore, stage: str, model: ChatModel, *, basis: Any, readers: Sequence[SourceDocument],
+               system: str, tools: list[Tool], user: str, inputs: dict[str, str] | None = None) -> AnswerKey:
+    """The key of an answer about the whole delivery (A6's card, A10's wording; plan 2026-11-28 phase 3): every input it
+    rests on hashed into one (`basis`: the used files and their lines, or the room as put to the agent), with the same
+    prompt, model, effort and request fields as a file's key (R5: a new prompt or model is a new key)."""
+    m = _answering(model, "")
+    effort = getattr(m, "effort", None) or getattr(m, "reasoning_effort", None) or ""
+    sha = stable_sha256(basis)
+    reader = "; ".join(sorted({f"{d.parser}/{d.parser_version}" for d in readers})) + f"; lines {LINES_VERSION}"
+    return AnswerKey(tenant=store.ws.tenant_id, stage=stage, prompt_version=prompt_version(stage),  # type: ignore[arg-type]
+                     file_sha256=sha, path="", reader=reader, text_sha256=sha, model=f"{m.provider}/{m.model}",
+                     endpoint=str(getattr(m, "base_url", "") or ""), effort=str(effort), inputs=inputs or {},
+                     request_sha256=stable_sha256({"system": system, "tools": [t.schema() for t in tools], "task": user}))
+
+
+def _reused_outcome(hit: CachedAnswer) -> LoopOutcome:
+    """What a reused answer stands for in place of a conversation: no turn, no token, written by its model."""
+    return LoopOutcome(status="COMPLETED", final_text="", turns=0, answered_by=hit.author, answered_on=hit.identity)
+
+
 def _accepted(schema: type[BaseModel], answer: dict[str, Any], check: Callable[[BaseModel], list[str]]) -> bool:
     """A cached answer still fits its form and passes code's checks against this project's file."""
     try:
@@ -457,12 +477,26 @@ def question(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, 
                           "Submit the question card (with the quotes it rests on).")
     tools = _doc_tools(docs) + [submit]
     step(0, 1, "reading the proposal and the request")
-    # first from the digest and the pages alone, with no file to open: a model given the tools opened the files one per
-    # turn even with the digest in hand (2026-11-24); the tools come back only when no card could be saved
-    outcome = _loop(store, "question", "", model, saved, system=QUESTION_SYSTEM, tools=[submit], max_turns=3, user=(
-        f"The delivery, as code read it (every file, its parts, the lines that may state the question):\n{digest}\n\n"
-        f"The pages most likely to state the question:\n{material}\n\n"
-        "Write the question card from these now (each quote with its file), and submit it."))
+    first = (f"The delivery, as code read it (every file, its parts, the lines that may state the question):\n{digest}\n\n"
+             f"The pages most likely to state the question:\n{material}\n\n"
+             "Write the question card from these now (each quote with its file), and submit it.")
+    # the same delivery asked the same way (a demo again, the delivery in a new project): the card already accepted
+    # (phase 3, never redo), checked again against these files before it is used
+    cache = AnswerCache(store.ws)
+    key = _whole_key(store, "question", model, readers=[d for _f, d in docs.values()], system=QUESTION_SYSTEM,
+                     tools=[submit], user=first,
+                     basis={"files": [[p, f.sha256, parts_sha256(_parts(d))] for p, (f, d) in docs.items()],
+                            "digest": digest, "material": material})
+    hit = _cached(cache, key, lambda a: _accepted(QuestionCard, a, check))
+    if hit is not None:
+        saved.append(QuestionCard.model_validate(hit.answer))
+        _record_reuse(store, "question", "", hit, key)
+        outcome = _reused_outcome(hit)
+    else:
+        # first from the digest and the pages alone, with no file to open: a model given the tools opened the files one
+        # per turn even with the digest in hand (2026-11-24); the tools come back only when no card could be saved
+        outcome = _loop(store, "question", "", model, saved, system=QUESTION_SYSTEM, tools=[submit], max_turns=3,
+                        user=first)
     if not saved and not _too_large(outcome.error):
         outcome = _loop(store, "question", "", model, saved, system=QUESTION_SYSTEM, tools=tools, max_turns=8, user=(
             f"The delivery, as code read it (every file, its parts, the lines that may state the question):\n{digest}\n\n"
@@ -484,6 +518,8 @@ def question(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, 
         unstated = False
     if unstated:      # what no file names is left for the person, never kept as the model's guess
         card = card.model_copy(update={"regulator": ""})
+    if hit is None and not check(card):     # the card as code accepted it, whichever conversation wrote it: the next run's
+        _remember(store, cache, key, card, outcome)
     # the model whose submission was saved: in a chain, the one the conversation ended on
     store.set_question(card, by=f"agent:A6:{outcome.answered_by}", confirmed=False)  # type: ignore[arg-type]
     store.record_author(stage="question", file="", model=outcome.answered_by, identity=outcome.answered_on,
@@ -928,7 +964,19 @@ def write(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, ste
     tool = _submit_tool("submit_writing", _Writing, checked, saved,
                         "Submit {findings: {section id: line}, requests: {request title: wording}}.")
     step(0, 1, "writing")
-    written = _loop(store, "write", "", model, saved, system=WRITE_SYSTEM, tools=[tool], max_turns=6, user=material)
+    # the room as it was put to the agent before: the wording already accepted (phase 3, never redo; it was written
+    # again on every run)
+    cache = AnswerCache(store.ws)
+    key = _whole_key(store, "write", model, readers=[], basis=material, system=WRITE_SYSTEM, tools=[tool], user=material)
+    hit = _cached(cache, key, lambda a: _accepted(_Writing, a, checked))
+    if hit is not None:
+        saved.append(_Writing.model_validate(hit.answer))
+        _record_reuse(store, "write", "", hit, key)
+        written = _reused_outcome(hit)
+    else:
+        written = _loop(store, "write", "", model, saved, system=WRITE_SYSTEM, tools=[tool], max_turns=6, user=material)
+        if saved and not checked(saved[0]):
+            _remember(store, cache, key, saved[0], written)
     if not saved:
         return "nothing written"
     a = saved[0]

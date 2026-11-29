@@ -22,6 +22,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Sequence
 
 from modeler_project.dataroom.extract import is_bound, parse_number, unreadable
+from modeler_project.dataroom.memo import Memo
 from modeler_project.dataroom.model import (
     CheckedFact,
     Chip,
@@ -47,6 +48,10 @@ _MEDIUM = re.compile(r"(?i)\bpH\s*[=:]?\s*\d|buffer|\bhcl\b|water|fassif|fessif|
 _SOLUBILITY_UNITS = {"mg/ml": 1.0, "g/l": 1.0, "mg/l": 1e-3, "µg/ml": 1e-3, "ug/ml": 1e-3, "mcg/ml": 1e-3,
                      "μg/ml": 1e-3, "ng/ml": 1e-6, "mg/100ml": 1e-2, "g/100ml": 10.0, "% w/v": 10.0}
 
+
+
+# each profile's Weibull fit, by the profile itself (frozen: its key, times, means, SDs and units; phase 3, never redo)
+_FITS = Memo()
 
 def _norm(text: str) -> str:
     return re.sub(r"[^a-z0-9.]+", " ", text.lower()).strip()
@@ -233,7 +238,7 @@ def dissolution_views(table: ReadTable, *, products: dict[str, str] | None = Non
         key = ProfileKey(product=product or batch, role="", batch=batch, apparatus=const.get("apparatus", ""), rpm=rpm,
                          medium=medium, ph=ph, volume_ml=volume)
         profile = Profile(key=key, times_min=tuple(times), vessels=tuple(vessels), mean=tuple(means), sd=tuple(sds), n=n_units)
-        fit = fit_weibull(profile)
+        fit = _FITS.get(profile, lambda profile=profile: fit_weibull(profile))   # a frozen profile: its own key
         early = [m for t, m in zip(times, means, strict=True) if t <= rules.dissolution.very_rapid_within_min]
         very_rapid = bool(early) and max(early) >= rules.dissolution.very_rapid_percent
         plateau = bool(means) and max(means) < rules.dissolution.plateau_below_percent

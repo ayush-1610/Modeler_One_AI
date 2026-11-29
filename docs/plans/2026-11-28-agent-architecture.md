@@ -411,6 +411,17 @@ What it shows so far:
    `f8fc721`, reverted the same day, for phase 2 to start from.
 Exit, as above: one parse per file and reader version, and the calibration re-scored (`--show`) at 58 of 60 or better.
 
+**Phase 3, in progress (from 2026-11-29; the owner's choice the same day).**
+1. **The room redoes nothing unchanged (done 2026-11-29):** A6 and A10 in the answer cache (exact keys, R5); the
+   rebuild's NCA search, Weibull fits, table reads and fact checks kept by their whole input (`dataroom.memo`). A second
+   run of an unchanged delivery makes 0 model calls (was 6); a rebuild 26 ms (62 before, 89 before phase 1).
+2. **Public sources** (A2's PubChem, ChEMBL, openFDA, Europe PMC, web search): one platform-wide cache with a time to
+   live and each source's rate limit (D4, R8).
+3. **A1 and A2 by input** (A1: the proposal pages' hashes; A2: each input and the card fields it uses).
+4. **Dependency keys:** a card change re-runs only what reads the changed field. Each A7–A9 key already holds only the
+   card fields its prompt uses (a reworded question asks triage and extraction again, not the check); what is left is
+   the same for A1, A2 and A5.
+
 Order: 0 first (nothing is improved that is not measured); 1 and 2 next (they carry the rest); 3 to 6 in any order the
 owner prefers. One-way-in steps 1 to 5 come first where they overlap (the Data room page and the upload).
 

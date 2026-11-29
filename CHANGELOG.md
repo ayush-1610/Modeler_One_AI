@@ -13,6 +13,37 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Performance — phase 3, slice 1: the room's agents and its rebuild redo nothing unchanged (2026-11-29)
+- **What:** plan 2026-11-28 §4.3 (B3), "never redo":
+  - **The question card (A6) and the findings' wording (A10) are cached** like triage, extraction and the check, in the
+    tenant's answer cache with the same rules (exact key, per tenant, only an answer code accepted, checked again
+    before use).
+    - A6's key holds every used file and its lines, the digest and the pages it was asked from; the card is kept as
+      code accepted it (the regulator only as a file states it).
+    - A10's key holds the room as it is put to the writer.
+    - The prompt version, the model, its endpoint and its effort are in both keys (R5).
+  - **The rebuild's arithmetic is kept by its whole input** (`dataroom.memo.Memo`, exact, bounded):
+    - each study's NCA settings search, by every field of every sample, the client's values, the rules' sha256 and
+      the LLOQ;
+    - each dissolution profile's Weibull fit, by the frozen profile;
+    - each table read and each fact checked, by the description or the fact, the file and the document's stamp
+      (`room.document_stamp`: its reader, lines' version, grading bars, every part's lines and grades).
+    - They are memos of one process held in objects, which the C8 check allows.
+- **Why:** the owner chose phase 3 next, 2026-11-29. A re-run of an unchanged delivery asked A6 again, and asked A10 on
+  every run. A rebuild searched every study's NCA settings again (NCA about 495 times for 16 profiles), and refitted
+  and re-read everything, on each change, even one that touched none of it.
+- **Impact:**
+  - **The exit of phase 3's first half:** a second run of the made-up delivery in a new project of the company makes
+    no model call at all (was 6: A6 3, A10 3). A resumed run asks nothing it finished, the wording included. A changed
+    room is written again, and a reworded card asks triage and extraction again, as before.
+  - **A room rebuild** on the made-up delivery takes 26 ms, against 62 ms before this slice and 89 ms before phase 1.
+    The one-journey plan's target is under 25 ms.
+  - The same answers: the whole suite passes unchanged apart from the tests of the old behaviour.
+- **Verified:** a second run in a new project makes 0 calls, with the same card and wording; a resumed run makes none;
+  the cache keeps the card once per model and the wording once per room; an unchanged rebuild reads no table, checks
+  no fact, searches no NCA setting and fits no profile, and gives the same room; a changed table description is read
+  again, and only it; the whole suite (3,755 passed, apart from the container's Temporal and vault tests).
+
 ### Changed — phase 1, R2's second half: a PDF's text layer checked against OCR; two readings compared by characters (2026-11-29)
 - **What:**
   - **A text layer read by OCR beside it** (`source.pdf`): this happens where the layer cannot say its characters

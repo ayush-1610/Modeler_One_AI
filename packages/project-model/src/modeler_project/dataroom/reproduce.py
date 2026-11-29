@@ -16,6 +16,7 @@ import itertools
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from modeler_project.dataroom.memo import Memo
 from modeler_project.dataroom.model import NcaReproduction, NcaSettings, Sample
 from modeler_project.dataroom.rules import BlqRule, Rules
 from pbpk_domain.nca import NcaResult, nca
@@ -244,10 +245,23 @@ def settings_words(v: Variant, rules: Rules) -> NcaSettings:
                        lambda_z=lambda_words(v.lambda_z))
 
 
+# the reproductions already searched, by their whole input (`memo`): every field of every sample, the client's values,
+# the rules' sha256 and version, the LLOQ
+_SEARCHED = Memo()
+
+
 def reproduction(profiles: Sequence[Profile], rules: Rules, *, lloq: float | None
                  ) -> tuple[NcaReproduction | None, dict[tuple[str, str], Outcome], Variant | None]:
     """The study's reproduction (None when the client gives no value to compare), each profile's outcome, and the
-    settings found."""
+    settings found; searched once per input (`_SEARCHED`)."""
+    key = (tuple((p.key, tuple(p.samples), tuple(sorted(p.client.items()))) for p in profiles),
+           rules.sha256, rules.version, lloq)
+    repro, outcomes, found = _SEARCHED.get(key, lambda: _reproduction(profiles, rules, lloq=lloq))
+    return repro, dict(outcomes), found
+
+
+def _reproduction(profiles: Sequence[Profile], rules: Rules, *, lloq: float | None
+                  ) -> tuple[NcaReproduction | None, dict[tuple[str, str], Outcome], Variant | None]:
     search = Reproduction(profiles, rules, lloq=lloq)
     if not search.profiles:
         return None, {}, None
