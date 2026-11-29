@@ -95,6 +95,12 @@ def read_uploads(store: DataRoomStore, *, use_ocr: bool = True, workers: int | N
             store.put_doc(room.sha256, room.document)
     views = [file_view(r) for r in rooms]
     store.set_files(views)
+    # the room's full-text index (phase 1 slice 4): each file read is indexed once, here, by code; a file gone is forgotten
+    from modeler_project.dataroom.search_index import index_of
+
+    index = index_of(store)
+    index.update({r.sha256: r.document for r in rooms if r.document is not None and r.duplicate_of is None})
+    index.prune(r.sha256 for r in rooms if r.duplicate_of is None)
     return views
 
 

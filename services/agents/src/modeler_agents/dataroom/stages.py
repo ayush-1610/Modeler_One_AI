@@ -34,8 +34,6 @@ from modeler_intake.room import (
     part_quality,
     parts_sha256,
     readable_parts,
-    searchable_lines,
-    unmarked,
 )
 from modeler_intake.room_specs import FIELDS, ROLES, TOPICS, Extraction, Fact, FileTriage, QuestionCard
 from modeler_intake.source_model import SourceDocument
@@ -45,6 +43,7 @@ from modeler_project.dataroom.cdisc import describe_room
 from modeler_project.dataroom.clinical import colliding_samples
 from modeler_project.dataroom.extract import check_fact, read_table
 from modeler_project.dataroom.model import FileView
+from modeler_project.dataroom.search_index import SearchIndex, index_of
 from modeler_project.dataroom.store import DataRoomStore
 
 # One version per agent (plan 2026-11-26 §4, decision 4). dataroom-5: one instruction text for every file (the
@@ -84,6 +83,9 @@ Rules that always hold:
 - Never guess. What a file does not say stays unsaid; a missing input becomes a data request, not an assumption.
 - Use the tools to look; answer only by calling the submit tool. If it answers with problems, fix them and submit
   again. When it answers "saved", reply with the single word DONE."""
+
+
+_NO_INDEX = SearchIndex(None)          # tools built with no room (one file, a test): the scan answers
 
 
 def _parts(doc: SourceDocument) -> list[Part]:
@@ -183,7 +185,7 @@ def _focus(doc: SourceDocument, topics: Sequence[str], budget: int = FOCUS_CHARS
     return "\n\n".join(t for _i, t in sorted(chosen)) or "(no page names the topics; use the tools)"
 
 
-def _doc_tools(docs: dict[str, tuple[FileView, SourceDocument]]) -> list[Tool]:
+def _doc_tools(docs: dict[str, tuple[FileView, SourceDocument]], index: SearchIndex | None = None) -> list[Tool]:
     """Tools over the files (path -> (file, document))."""
 
     def get(path: str) -> SourceDocument:
@@ -204,16 +206,12 @@ def _doc_tools(docs: dict[str, tuple[FileView, SourceDocument]]) -> list[Tool]:
         return _numbered(found[part], int(first), int(last))
 
     def search(text: str, file: str = "") -> str:
-        want = unmarked(text)
-        hits = []
-        for path, (_f, doc) in docs.items():
-            if file and path != file:
-                continue
-            for part, number, line, normal in searchable_lines(doc):
-                if want and want in normal:
-                    hits.append(f"{path} · {part} L{number}: {line[:200]}")
-                    if len(hits) >= 40:
-                        return "\n".join(hits) + "\n(first 40 shown)"
+        # the room's index when there is one (phase 1 slice 4), the scan otherwise: the same lines in the same order
+        chosen = {f.sha256: (path, doc) for path, (f, doc) in docs.items() if not file or path == file}
+        found = (index or _NO_INDEX).search(text, chosen, limit=40)
+        hits = [f"{path} · {part} L{number}: {line[:200]}" for path, part, number, line in found[:40]]
+        if len(hits) >= 40:
+            return "\n".join(hits) + "\n(first 40 shown)"
         return "\n".join(hits) or "(not found)"
 
     string = {"type": "string"}
@@ -425,7 +423,7 @@ def question(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, 
 
     submit = _submit_tool("submit_question", QuestionCard, check, saved,
                           "Submit the question card (with the quotes it rests on).")
-    tools = _doc_tools(docs) + [submit]
+    tools = _doc_tools(docs, index_of(store)) + [submit]
     step(0, 1, "reading the proposal and the request")
     # first from the digest and the pages alone, with no file to open: a model given the tools opened the files one per
     # turn even with the digest in hand (2026-11-24); the tools come back only when no card could be saved
@@ -684,7 +682,8 @@ def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, s
                             "Submit this file's tables and facts.")
         # the file goes to the tools as an argument (`file`) or by the tool's own handler: every name, description and
         # schema is the same for every file
-        tools = [x for x in _doc_tools({path: (f, doc)}) if x.name != "search"] + [_search_one(path, doc), tool]
+        tools = [x for x in _doc_tools({path: (f, doc)}) if x.name != "search"] + [
+            _search_one(path, doc, f.sha256, index_of(store)), tool]
         topics = list(t.topics) if t else []
         said = _feedback_text((feedback or {}).get(path, []))
 
@@ -753,11 +752,10 @@ def _feedback_text(issues: list[dict[str, Any]]) -> str:
             "the pages show.")
 
 
-def _search_one(path: str, doc: SourceDocument) -> Tool:
+def _search_one(path: str, doc: SourceDocument, sha256: str = "", index: SearchIndex | None = None) -> Tool:
     def search(text: str) -> str:
-        want = unmarked(text)
-        hits = [f"{part} L{number}: {line[:200]}" for part, number, line, normal in searchable_lines(doc)
-                if want and want in normal]
+        found = (index or _NO_INDEX).search(text, {sha256 or path: (path, doc)}, limit=40)
+        hits = [f"{part} L{number}: {line[:200]}" for _path, part, number, line in found]
         return "\n".join(hits[:40]) + ("\n(first 40 shown)" if len(hits) > 40 else "") if hits else "(not found)"
 
     return Tool("search", "Lines of this file containing a text (case and spacing ignored).",
