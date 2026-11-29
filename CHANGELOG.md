@@ -13,6 +13,41 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Changed — phase 1, R2's second half: a PDF's text layer checked against OCR; two readings compared by characters (2026-11-29)
+- **What:**
+  - **A text layer read by OCR beside it** (`source.pdf`): this happens where the layer cannot say its characters
+    (5% or more: "(cid:12)" glyphs from a font with no Unicode map, replacement, private-use or control characters),
+    or where one image covers 70% or more of the page under it (a scan with the scanner's own OCR). A page with a logo
+    is not read twice.
+  - **The better reading is kept and both are recorded:** `Page.text_layer_garbled`, `text_layer_agreement` (the layer
+    against our OCR) and `text_layer_replaced`.
+    - A garbled layer is replaced by OCR's words.
+    - A layer that disagrees with a stable OCR reading (90% or more) is replaced.
+    - When neither can be trusted, the layer is kept and the page is partial ("its text layer and OCR agree on only
+      x%").
+    - With no OCR engine, a layer 30% or more garbled is unreadable, and 5% or more is partial.
+  - **Two readings compared by characters as well as words** (`reading_quality.reading_agreement`, the better of the
+    two). Slice 2's measure counted words. On the validation set's clean scans, OCR split and joined words differently
+    in its two readings ("labelclaim" against "label claim"): the made-up CoA scan agreed on 56% of its words but 93% of
+    its characters, and slice 2 graded it unreadable. Through the reader, the three clean scans now agree 96 to 99%
+    (good). Degraded pages with under 40% of their words found fall to 0.52 and below (unreadable).
+  - The bars and measures moved to one module, `reading_quality`, shared by the PDF reader, the OCR engine and the
+    grading. `source.parse.SOURCE_VERSION` 1.0.1 → **1.0.2**.
+- **Why:** the owner's review, R2: "each format keeps a second way to read it (the PDF's own text layer beside OCR),
+  and the better one is kept with both recorded". The owner asked to finish phase 1's open items, 2026-11-29. Running
+  the validation set through the reader found the false "unreadable".
+- **Impact:**
+  - The new reader version makes each room read its files again on its next run, which also gives pages OCR read
+    before slice 2 their second reading. Answers cached on a page's text stay valid where the text is unchanged.
+  - OCR runs on a page with a text layer only where the layer is garbled or lies over a page-sized image. On the
+    validation set that is no page: 36 pages, none checked, none replaced.
+  - Reading parameters, UNVERIFIED (made-up scans): 0.90 and 0.75 for agreement, 0.05 and 0.30 for garbled, 0.70 for
+    a page-sized image.
+- **Verified:** tests of the text layer kept when our OCR agrees, replaced when a stable reading disagrees, kept and
+  partial when neither holds, not read twice for a logo or with no OCR, a garbled layer replaced, and graded by how
+  garbled with no OCR; of the character measure on the CoA scan's split words; the validation PDFs through the reader
+  with RapidOCR.
+
 ### Decided — phase 1, slice 4: the full-text index is folded into phase 2 (2026-11-29)
 - **What:** an SQLite FTS5 index of every readable line per room (trigram, so a line containing the text is found, as
   the scan finds it) was built behind the agents' `search` and measured. It is not merged; the code is in commit

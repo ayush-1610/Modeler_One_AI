@@ -21,15 +21,17 @@ from importlib import metadata
 from io import BytesIO
 from typing import Any
 
+from modeler_intake.reading_quality import reading_agreement
 from modeler_intake.source.regions import round_box
 from modeler_intake.source_model import Word
 
 SCALE = 2.5            # render scale (1.0 = 72 dpi): a reading parameter, part of the engine's version
 MIN_CONFIDENCE = 0.5   # a recognised line below this is dropped (stamps, smudges, hatching)
-SECOND_READING = 1.3   # the second reading of a page, at this many times the size (R2): measured 2026-11-29 on a scan
-                       # degraded step by step, it agreed 97 to 100 % with the first where the page was readable and fell
-                       # with what was read (79 % where 38 % of the words were right, 62 % at 12 %, 33 to 43 % below);
-                       # a smaller one (0.7) lost small print on clean pages. A reading parameter, part of the version
+SECOND_READING = 1.3   # the second reading of a page, at this many times the size (R2). Measured 2026-11-29 (scans made
+                       # up and degraded step by step): it agreed 93 to 99 % with the first on clean and lightly
+                       # degraded pages and fell with what was read (0.52 where under 40 % of the words were found, 0.34
+                       # below); a smaller one (0.7) lost small print on clean pages. How far two readings agree:
+                       # `reading_quality.reading_agreement`. A reading parameter, part of the version
 
 
 @lru_cache(maxsize=1)
@@ -113,21 +115,6 @@ def _read_image(image: Any, scale: float) -> tuple[list[Word], float | None]:
     return words, (weighted / chars if chars else None)
 
 
-def agreement(first: Sequence[str], second: Sequence[str]) -> float:
-    """How far two readings of one page agree: twice the words both read (as a multiset, case ignored) over all the words
-    they read (1.0: the same words; 0.0: none in common, or nothing read)."""
-    count: dict[str, int] = {}
-    for w in second:
-        count[w.casefold()] = count.get(w.casefold(), 0) + 1
-    both = 0
-    for w in first:
-        if count.get(w.casefold(), 0) > 0:
-            both += 1
-            count[w.casefold()] -= 1
-    total = len(first) + len(second)
-    return 2 * both / total if total else 0.0
-
-
 @dataclass(frozen=True)
 class OcrReading:
     """One page read by OCR: its words, the recogniser's confidence and the two readings' agreement (`Page`)."""
@@ -159,7 +146,7 @@ class RapidOcr:
             return OcrReading(words=(), confidence=None, agreement=None)
         again, _ = _read_image(self._render(data, page, self.scale * self.second), self.scale * self.second)
         return OcrReading(words=tuple(words), confidence=confidence,
-                          agreement=round(agreement([w.text for w in words], [w.text for w in again]), 3))
+                          agreement=round(reading_agreement([w.text for w in words], [w.text for w in again]), 3))
 
     @staticmethod
     def _render(data: bytes, page: int, scale: float) -> Any:

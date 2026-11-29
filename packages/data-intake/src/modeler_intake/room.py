@@ -37,6 +37,7 @@ from pydantic import BaseModel, ConfigDict
 from modeler_intake.documents import TABLE_TEXT_SUFFIXES, sniff_delimiter
 from modeler_intake.documents import decode_text as _decode
 from modeler_intake.ocr import image_to_pdf
+from modeler_intake.reading_quality import GARBLED_PARTIAL, GARBLED_UNREADABLE, OCR_GOOD, OCR_READABLE
 from modeler_intake.source import parse_document, zip_members
 from modeler_intake.source_model import OcrEngine, SourceDocument
 
@@ -464,11 +465,8 @@ def _document_parts(doc: SourceDocument) -> list[Part]:
     return parts
 
 
-# How far a part's reading can be trusted (plan 2026-11-28 R2). Only a page read by OCR can be less than good: a text
-# layer, a sheet, a body and a delimited file are read as the file writes them. Reading parameters, UNVERIFIED: set
-# 2026-11-29 on one scan degraded step by step (`ocr.SECOND_READING`); to be checked on real scans.
-OCR_GOOD = 0.90         # the two readings agree on this share of the words or more: good
-OCR_READABLE = 0.75     # below this the reading is not trusted: the page is unreadable and a person reads it
+# How far a part's reading can be trusted (plan 2026-11-28 R2): the bars are `reading_quality`'s. Only a PDF page can
+# be less than good: a sheet, a body and a delimited file are read as the file writes them.
 Grade = Literal["good", "partial", "unreadable"]
 
 
@@ -486,8 +484,12 @@ def part_quality(doc: SourceDocument) -> dict[str, PartQuality]:
     def make(d: SourceDocument) -> dict[str, PartQuality]:
         out = {}
         for page in d.pages:
-            if not page.needs_ocr:
+            if not page.needs_ocr and not page.text_layer_replaced:
+                if (q := _text_layer_quality(page)) is not None:
+                    out[f"p{page.number}"] = q
                 continue
+            if page.text_layer_replaced and page.ocr_agreement is not None and page.ocr_agreement >= OCR_GOOD:
+                continue                             # its text layer set aside, read by OCR, and the reading holds
             if not page.words:
                 out[f"p{page.number}"] = PartQuality(grade="unreadable", why=(
                     "a scanned page with no text read (no OCR engine, or it found no words)"))
@@ -503,6 +505,21 @@ def part_quality(doc: SourceDocument) -> dict[str, PartQuality]:
         return out
 
     return _once(doc, "quality", make)  # type: ignore[return-value]
+
+
+def _text_layer_quality(page: object) -> PartQuality | None:
+    """A page read from its own text layer: less than good when the layer cannot say its characters, or when our OCR of
+    the page (read beside it, `source.pdf`) disagrees with it; None when it is good."""
+    garbled = float(getattr(page, "text_layer_garbled", 0.0) or 0.0)
+    agree = getattr(page, "text_layer_agreement", None)
+    if agree is not None and agree < OCR_READABLE:
+        return PartQuality(grade="partial", why=f"its text layer and OCR agree on only {agree:.0%} of the words")
+    if agree is None and garbled >= GARBLED_UNREADABLE:
+        return PartQuality(grade="unreadable", why=(
+            f"its text layer cannot say {garbled:.0%} of its characters, and no OCR read it instead"))
+    if agree is None and garbled >= GARBLED_PARTIAL:
+        return PartQuality(grade="partial", why=f"its text layer cannot say {garbled:.0%} of its characters")
+    return None
 
 
 def readable_parts(doc: SourceDocument) -> list[Part]:

@@ -55,6 +55,8 @@ from itertools import pairwise
 
 from modeler_intake.anchors import FigureRef, format_locator
 from modeler_intake.mapping_spec import ProseParagraph
+from modeler_intake.reading_quality import GARBLED_PARTIAL, OCR_GOOD, OCR_READABLE, SEARCHABLE_SCAN_AREA, garbled_share
+from modeler_intake.reading_quality import reading_agreement as _agreement
 from modeler_intake.source.regions import (
     LINE_TOLERANCE,
     clip,
@@ -225,10 +227,33 @@ def _page(plumber_page, data: bytes, table_engines: Sequence[PdfTableEngine], oc
         # a scan has none of): each cell takes the OCR words whose centres fall inside it
         tables = [_filled(t, words) if t.engine == "pdfplumber" and not any(c.text.strip() for c in t.cells) else t
                   for t in tables]
+    # R2's second way to read a page with a text layer: OCR beside it, where the layer cannot say its characters or lies
+    # over a page-sized scan (a scanner's own OCR); the better reading is kept and both are recorded
+    garbled = garbled_share(ch.get("text", "") for ch in plumber_page.chars) if n_chars else 0.0
+    layer_agreement, replaced = None, False
+    if (not needs_ocr and ocr is not None and n_chars > needs_ocr_max_chars
+            and (garbled >= GARBLED_PARTIAL or _covered_by_one_image(plumber_page))):
+        try:
+            reading = ocr.read(data, number) if callable(getattr(ocr, "read", None)) else None
+            ours = list(reading.words) if reading is not None else list(ocr.words(data, number))
+        except Exception as exc:  # noqa: BLE001 - an OCR engine that fails leaves the text layer, named
+            warnings.append(f"OCR_FAILED p:{number}: {ocr.name}: {type(exc).__name__}: {exc}")
+            reading, ours = None, []
+        ours = [w for w in ours if w.text.strip()]
+        if ours:
+            layer_agreement = round(_agreement([w.text for w in words], [w.text for w in ours]), 3)
+            stable = reading is not None and reading.agreement is not None and reading.agreement >= OCR_GOOD
+            if garbled >= GARBLED_PARTIAL or (layer_agreement < OCR_READABLE and stable):
+                replaced = True
+                words = tuple(Word(index=k, text=w.text, box=round_box(w.box)) for k, w in enumerate(ours, start=1))
+                tables = [_filled(t, words) if t.engine == "pdfplumber" else t for t in tables]
+                if reading is not None:
+                    confidence, agreement = reading.confidence, reading.agreement
     rotation = int(getattr(plumber_page, "rotation", 0) or 0)
     page = Page(number=number, width=float(plumber_page.width), height=float(plumber_page.height), rotation=rotation,
                 needs_ocr=needs_ocr, n_chars=n_chars, words=words, tables=tuple(tables), n_images=n_images,
-                ocr_confidence=None if confidence is None else round(confidence, 3), ocr_agreement=agreement)
+                ocr_confidence=None if confidence is None else round(confidence, 3), ocr_agreement=agreement,
+                text_layer_garbled=round(garbled, 3), text_layer_agreement=layer_agreement, text_layer_replaced=replaced)
     figures = []
     for k, image in enumerate(images, start=1):
         size = image.get("srcsize") or (0, 0)
@@ -242,6 +267,17 @@ def _body_chars(plumber_page) -> int:
     height = float(plumber_page.height)
     return sum(1 for ch in plumber_page.chars
                if MARGIN * height <= (float(ch["top"]) + float(ch["bottom"])) / 2 <= (1 - MARGIN) * height)
+
+
+def _covered_by_one_image(plumber_page) -> bool:
+    """Whether one image covers at least SEARCHABLE_SCAN_AREA of the page (a scan under a text layer, not a logo)."""
+    area = float(plumber_page.width) * float(plumber_page.height)
+    for image in plumber_page.images:
+        width = min(float(image["x1"]), float(plumber_page.width)) - max(float(image["x0"]), 0.0)
+        height = min(float(image["bottom"]), float(plumber_page.height)) - max(float(image["top"]), 0.0)
+        if area > 0 and width > 0 and height > 0 and width * height >= SEARCHABLE_SCAN_AREA * area:
+            return True
+    return False
 
 
 def _scan_sized(plumber_page) -> bool:

@@ -388,10 +388,17 @@ What it shows so far:
    size) and graded by how far the readings agree: good (90% or more), partial (75 to 90%: sent, its values to check
    against the page) or unreadable (below, or no text: never sent to an agent, a value from it refused, a "Needs you"
    item). The recogniser's own confidence was no guide (0.93 on a page 62% wrong). Thresholds UNVERIFIED, set on one
-   made-up scan. **Left for a later slice:** a PDF's text layer kept beside its OCR, the better one used and both
-   recorded (R2's second half).
+   made-up scan. **R2's second half, done 2026-11-29:** a PDF's text layer is read by OCR beside it where it is
+   garbled or lies over a page-sized scan, the better reading kept and both recorded; two readings are compared by the
+   better of their words' and characters' agreement (by words alone a clean scan whose words OCR split differently
+   graded unreadable). Reader version 1.0.2.
 3. **The library and the intake pipeline read the stored reading** (§3.1 findings 1 and 2): one parse per file and
-   reader version; Inputs' `both` mode reads once. With the one-journey plan's J-09 (library rows for client files) and
+   reader version; Inputs' `both` mode reads once. **2026-11-29:** J-09 and P11 are the one-journey session's (the
+   owner). Inputs' `both` mode is the earlier readers (A4 document reading, sheet triage and sheet reading) and the new
+   pipeline (A4 table mapper and prose) side by side on each file of "+ Add data", the Inputs Files tab and the API's
+   default way in: two AI readings of one file. It ends when one-way-in step 5 retires the earlier reader, which needs
+   Inputs' parity list signed (the one-journey plan); until then `MODELER_INTAKE_PIPELINE=legacy` on the server stops
+   the second reading. Left with that work, not built here. With the one-journey plan's J-09 (library rows for client files) and
    P11 (each document saved as it is read): which session builds which is agreed before this slice.
 4. **One full-text index per project** (SQLite FTS5, WAL, one writer: the read stage) behind every agent's `search`.
    **Built and measured 2026-11-29; folded into phase 2 (the owner, the same day).** On 100,000 lines (40 files), the index answered

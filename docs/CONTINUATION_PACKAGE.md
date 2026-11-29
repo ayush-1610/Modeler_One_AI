@@ -504,8 +504,10 @@ streams; every Data room turn and switch is recorded; each answer names the mode
 - Slice 1: a read document is worked out once (`room._PerDocument`, `dataroom.store.DocCache`); rebuild 89 → 68 ms.
   Slice 4 (an FTS5 index) built and measured: no faster than slice 1's scan on 100,000 lines; folded into phase 2's
   project memory (the owner), code kept in commit `f8fc721`. Slice 3: J-09 and P11 are the one-journey session's (the
-  owner); what is left of it (Inputs' `both` mode reading once) and R2's second half (a PDF's text layer kept beside
-  its OCR) are phase 1's open items. Plan §9, "Phase 1, in progress".
+  owner). R2's second half done 2026-11-29 (a PDF's text layer checked against OCR; readings compared by characters
+  too; reader 1.0.2). Inputs' `both` mode (two AI readings of a file from "+ Add data") ends with one-way-in step 5's
+  reader retirement, which waits on Inputs' parity list (one-journey plan); `MODELER_INTAKE_PIPELINE=legacy` stops it
+  meanwhile. Plan §9, "Phase 1, in progress".
 
 **2026-11-29: phase 0 done, its baseline recorded** (plan §9, "Phase 0 baseline").
 - Claude demo (server): **58 of 60**, 3.9 min, 59 calls, 74% cache read, $0.67 (estimate $3.90, 6 times too high).
