@@ -128,6 +128,11 @@ class Page(_B):
     words: tuple[Word, ...]
     tables: tuple[PageTable, ...]
     n_images: int = 0
+    # a page read by OCR: the recogniser's mean confidence over the characters kept, and how far a second reading of the
+    # page at another size agrees with it (the share of words both read, 0 to 1; plan 2026-11-28 R2). None: not read by
+    # OCR, or read before 2026-11-29 (once, without the second reading)
+    ocr_confidence: float | None = None
+    ocr_agreement: float | None = None
 
 
 class Paragraph(_B):

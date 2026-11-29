@@ -208,12 +208,18 @@ def _page(plumber_page, data: bytes, table_engines: Sequence[PdfTableEngine], oc
     needs_ocr = (n_images > 0 or drawn) and (n_chars <= needs_ocr_max_chars
                                              or (_body_chars(plumber_page) <= needs_ocr_max_chars
                                                  and (drawn or _scan_sized(plumber_page))))
+    confidence = agreement = None
     if needs_ocr and ocr is not None:
         try:
-            read = [w for w in ocr.words(data, number) if w.text.strip()]
+            if callable(getattr(ocr, "read", None)):       # an engine that says how far its reading can be trusted (R2)
+                reading = ocr.read(data, number)
+                read, confidence, agreement = list(reading.words), reading.confidence, reading.agreement
+            else:
+                read = list(ocr.words(data, number))
+            read = [w for w in read if w.text.strip()]
         except Exception as exc:  # noqa: BLE001 - an OCR engine that fails leaves the page needing OCR, named
             warnings.append(f"OCR_FAILED p:{number}: {ocr.name}: {type(exc).__name__}: {exc}")
-            read = []
+            read, confidence, agreement = [], None, None
         words = tuple(Word(index=k, text=w.text, box=round_box(w.box)) for k, w in enumerate(read, start=1))
         # a ruled table found on a scan has its grid but no text (its cells take the text layer's characters, which
         # a scan has none of): each cell takes the OCR words whose centres fall inside it
@@ -221,7 +227,8 @@ def _page(plumber_page, data: bytes, table_engines: Sequence[PdfTableEngine], oc
                   for t in tables]
     rotation = int(getattr(plumber_page, "rotation", 0) or 0)
     page = Page(number=number, width=float(plumber_page.width), height=float(plumber_page.height), rotation=rotation,
-                needs_ocr=needs_ocr, n_chars=n_chars, words=words, tables=tuple(tables), n_images=n_images)
+                needs_ocr=needs_ocr, n_chars=n_chars, words=words, tables=tuple(tables), n_images=n_images,
+                ocr_confidence=None if confidence is None else round(confidence, 3), ocr_agreement=agreement)
     figures = []
     for k, image in enumerate(images, start=1):
         size = image.get("srcsize") or (0, 0)

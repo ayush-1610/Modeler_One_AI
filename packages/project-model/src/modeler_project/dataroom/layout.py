@@ -99,6 +99,7 @@ NEEDS_YOU: dict[str, str] = {
     "DOSED_DIFFERS": "The number dosed differs between the report and the data",
     "MEAN_ROW_DIFFERS": "The client's mean row differs from the units",
     "RSD_ROW_DIFFERS": "The client's RSD row differs from the units",
+    "PART_UNREADABLE": "A page that could not be read reliably: read it and enter its values",
 }
 # a client's number that the data do not give: said as a conflict to settle, not a check
 _DIFFERS = frozenset({"NCA_DIFFERS", "MEAN_ROW_DIFFERS", "RSD_ROW_DIFFERS", "COMPLETERS_DIFFER", "DOSED_DIFFERS", "BE_CSR_DIFFERS"})

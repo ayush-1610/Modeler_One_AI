@@ -121,8 +121,12 @@ class Inputs:
                  decisions: Mapping[str, Mapping[str, str]] | None = None, entered: Sequence[Value] = (),
                  request_edits: Mapping[str, Mapping[str, str]] | None = None,
                  reviews: Mapping[str, Sequence[Mapping[str, Any]]] | None = None,
-                 writing: Mapping[str, Mapping[str, str]] | None = None) -> None:
+                 writing: Mapping[str, Mapping[str, str]] | None = None,
+                 scans: Mapping[str, SourceDocument] | None = None) -> None:
         self.files, self.docs, self.question, self.question_confirmed = files, docs, question, question_confirmed
+        # the read documents of the files with a page read by OCR or not read (by sha256), for their grades (R2): a
+        # file no agent could read has no extraction pointing into it, so it is not among `docs`
+        self.scans = dict(scans or {})
         self.extractions, self.decisions, self.entered = extractions, dict(decisions or {}), entered
         self.request_edits = dict(request_edits or {})
         self.reviews = dict(reviews or {})
@@ -882,6 +886,36 @@ def read_extractions(inputs: Inputs) -> tuple[list[ReadTable], list[CheckedFact]
     return tables, facts, problems + found
 
 
+def _reading_grades(inputs: Inputs, facts: Sequence[CheckedFact]) -> list[Problem]:
+    """Each part read less than well (plan 2026-11-28 R2, `modeler_intake.room.part_quality`): an unreadable one is for
+    a person (it is never sent to an agent, and no value is taken from it); a partial one says how many of the values
+    taken from it to check against the page."""
+    from modeler_intake.room import part_quality
+
+    problems = []
+    values: dict[tuple[str, str], int] = defaultdict(int)
+    for f in facts:
+        if f.ok and f.chip is not None:
+            values[(f.chip.file, f.chip.part)] += 1
+    for file in inputs.files:
+        if file.duplicate_of:
+            continue
+        doc = inputs.docs.get(file.sha256) or inputs.scans.get(file.sha256)
+        if doc is None:
+            continue
+        for part, q in part_quality(doc).items():
+            where = Chip(file=file.path, sha256=file.sha256, part=part, line=1, text="")
+            if q.grade == "unreadable":
+                problems.append(Problem(code="PART_UNREADABLE", severity="warning", where=where, message=(
+                    f"{part} of {file.path} could not be read reliably ({q.why}): it is not sent to the agents and no "
+                    "value is taken from it; read it on the page and enter what the modelling needs")))
+            elif n := values.get((file.path, part), 0):
+                problems.append(Problem(code="PART_PARTIAL", severity="warning", where=where, message=(
+                    f"{part} of {file.path} was read with doubts ({q.why}): check its {n} value{'s' if n > 1 else ''} "
+                    "against the page")))
+    return problems
+
+
 #: the table kinds a study number labels (a table's `about`)
 _STUDY_KINDS = ("concentrations", "pk_parameters", "demographics", "disposition", "dosing", "be_statistics")
 _FILE_PH = re.compile(r"(?i)(?<![a-z0-9.])ph ?\d+(?:[.,]\d+)?(?![\d.,]*\d)")
@@ -932,6 +966,7 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
     tables, facts, problems = read_extractions(inputs)
     tables, found = _named_by_file_name(tables, facts, triage)
     problems += found
+    problems += _reading_grades(inputs, facts)
     for f in facts:
         if not f.ok:
             problems.append(Problem(code="FACT_REFUSED", message=f"{_field_label(f.fact.field)} “{f.fact.value}” ({f.fact.file}): "
