@@ -247,20 +247,37 @@ class Workspace:
             approved and version.kind in (ArtifactKind.MAP, ArtifactKind.MODEL_PLAN)))
 
     def history(self, kind: ArtifactKind, artifact_id: str) -> list[dict[str, Any]]:
-        """Every version with its status, approvals and the field changes from the previous version."""
+        """Every version with its status, approvals and the field changes from the previous version.
+
+        The versions and the project's approvals are read once: O(V) in the versions. Every version but the last is
+        superseded by it (versions are numbered without gaps, `commit`), so only the last needs its staleness worked out.
+        It was O(V²): each row's `status` and `approvals_of` read every version and every approval again (the audit of
+        2026-11-28 measured the brief's history at 12 s for 200 versions and 96 s for 500; each Start save adds one)."""
         versions = self.versions(kind, artifact_id)
+        approvals: dict[ArtifactRef, list[Approval]] = {}
+        for a in self.store.approvals(self.tenant_id, self.project_id):
+            approvals.setdefault(a.ref, []).append(a)
         rows = []
         previous: dict[str, Any] = {}
-        for version in versions:
+        for i, version in enumerate(versions):
+            approved = approvals.get(version.ref, [])
+            if i < len(versions) - 1:
+                status = ArtifactStatus.SUPERSEDED
+            elif self.stale_reasons(version):
+                status = ArtifactStatus.STALE
+            elif any(a.record_sha256 == version.sha256 for a in approved):
+                status = ArtifactStatus.APPROVED
+            else:
+                status = ArtifactStatus.DRAFT
             rows.append({
                 "ref": version.ref,
                 "sha256": version.sha256,
-                "status": self.status(version),
+                "status": status,
                 "created_at": version.created_at,
                 "created_by": version.created_by,
                 "reason": version.reason,
                 "phase": PHASE_OF[kind],
-                "approvals": self.approvals_of(version.ref),
+                "approvals": approved,
                 "changes": diff(previous, version.content),
             })
             previous = version.content

@@ -12,7 +12,10 @@ A run ends in one of three states (plan 2026-11-24 §4):
   - `budget_cap`: a paid model's cap is reached (`modeler_agents.spend`). It waits for the cap to be raised or the
     agent to be switched to a free model;
   - `no_model`: the agent's model is chosen but cannot be used (no active key, a configuration the console refuses, no
-    model this project's files may go to). It waits for the model to be set up.
+    model this project's files may go to, a model its provider does not serve, a key it refuses). It waits for the model
+    to be set up;
+  - `interrupted`: the server stopped during the run (a deploy, a restart). The API, when it starts again, records the
+    run so and resumes it at once (`modeler_api.dataroom_runs.recover`).
   The API resumes a run by itself when its time comes, and at once when the administrator changes a model, a key or the
   cap (`modeler_api.dataroom_runs`). An agent with no model at all (agents off) is skipped and says so, as before.
 
@@ -47,7 +50,7 @@ WHERE = {"read": "reading", "question": "the question", "triage": "sorting", "ex
          "check": "checking", "write": "writing"}
 PER_FILE = ("triage", "extract", "check")       # the stages that step file by file (each step's note is the file)
 REST_MINUTES = (10, 20, 40)                      # the rests before a paused run resumes by itself; then a person does
-PauseReason = Literal["provider_unavailable", "budget_cap", "no_model"]
+PauseReason = Literal["provider_unavailable", "budget_cap", "no_model", "interrupted"]
 
 
 def _now() -> str:

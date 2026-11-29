@@ -501,7 +501,8 @@ def run_planning_job(store: ProjectStore, tenant_id: str, project_id: str, *, mo
 def start_draft(project_id: str, principal: Writer, store: StoreDep) -> dict[str, Any]:
     ws = workspace_for(project_id, principal, store)
     _ensure(ws, principal.user_id)
-    model = agent_jobs.require_chat_model("agents are off: the MS-01 default stands; explain changes yourself", "A5")
+    # through the company's data permissions: A5 is sent the project's CPF and plan, drawn from the client's files
+    model = agent_jobs.require_project_model("agents are off: the MS-01 default stands; explain changes yourself", "A5", ws)
     exploratory = _exploratory(ws)
 
     def job() -> None:

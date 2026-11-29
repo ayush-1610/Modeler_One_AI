@@ -13740,8 +13740,9 @@ export interface components {
          * @description Why and where a run paused (plan 2026-11-24 §4), and when it resumes by itself. `provider_unavailable`: no model of
          *     an agent's chain could answer (it resumes after 10, then 20, then 40 minutes; then `resume_at` is null and a person
          *     resumes it); `budget_cap`: a paid model's cap is reached (it resumes when the cap is raised or the agent switched
-         *     to a free model); `no_model`: the agent's chosen model cannot be used (it resumes when it is set up). An
-         *     administrator's change of a model, a key or the cap resumes it at once; nothing finished is read again.
+         *     to a free model); `no_model`: the agent's chosen model cannot be used (it resumes when it is set up);
+         *     `interrupted`: the server stopped during the run (a deploy, a restart), and it resumes when the server is up again.
+         *     An administrator's change of a model, a key or the cap resumes it at once; nothing finished is read again.
          */
         RoomRunPause: {
             /** At */
@@ -13756,7 +13757,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "provider_unavailable" | "budget_cap" | "no_model";
+            reason: "provider_unavailable" | "budget_cap" | "no_model" | "interrupted";
             /** Resume At */
             resume_at: string | null;
             /** Said */

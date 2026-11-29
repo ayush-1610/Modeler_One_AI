@@ -5,7 +5,9 @@ the worker that started it, as every agent job is. A run that pauses for a reaso
 itself (`pause.resume_at`) in its own record, beside the data; no state is kept in a process (C8):
 - the worker that ran it sets a timer for that moment (a daemon `threading.Timer`, the same kind of thread as a job);
 - every API process, when it starts, sets one for each paused run of the store (`pick_up`), so a restart loses none; a
-  run already due resumes at once;
+  run already due resumes at once; and a run the restart stopped in the middle (its record "running", its job gone) is
+  recorded as paused for `interrupted` and resumed at once (`recover`): before 2026-11-28 every deploy left such runs
+  failed for good ("the server restarted: run it again");
 - a timer resumes the run only if it is still paused and due, read again under the project's job lease, so two workers'
   timers (or a timer and a person) never resume it twice; a timer whose moment has moved on does nothing.
 An administrator's change of a model, a key or the paid cap resumes at once the paused runs it may unblock
@@ -29,7 +31,11 @@ from modeler_project import ProjectStore, Workspace
 from modeler_project.dataroom import DataRoomStore
 
 BUSY = "the Data room is already running for this project"
-REASONS = ("provider_unavailable", "budget_cap", "no_model")
+REASONS = ("provider_unavailable", "budget_cap", "no_model", "interrupted")
+INTERRUPTED = "The server restarted during the run."
+WHERE = {"read": "reading", "question": "the question", "triage": "sorting", "extract": "extraction",
+         "check": "checking", "write": "writing"}       # as `modeler_agents.dataroom.run.WHERE` says it
+PER_FILE = ("triage", "extract", "check")
 CLOCK = "system:dataroom-resume"          # who resumes a run when its rest is over (the audit trail's actor)
 SLACK_S = 1.0                             # a timer fires this long after the run is due, so it reads as due
 
@@ -126,6 +132,10 @@ def schedule(store: ProjectStore, tenant_id: str, project_id: str, resume_at: st
 
 def paused_runs(store: ProjectStore) -> list[tuple[str, str, dict[str, Any]]]:
     """Every paused Data room run of the store: (company, project, its record)."""
+    return _records(store, "paused")
+
+
+def _records(store: ProjectStore, state: str) -> list[tuple[str, str, dict[str, Any]]]:
     root = getattr(store, "root", None)
     if root is None or not Path(root).is_dir():
         return []
@@ -135,18 +145,42 @@ def paused_runs(store: ProjectStore) -> list[tuple[str, str, dict[str, Any]]]:
             doc = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if doc.get("state") == "paused":
+        if doc.get("state") == state:
             out.append((path.parts[-5], path.parts[-3], doc))
     return out
 
 
+def recover(store: ProjectStore, tenant_id: str, project_id: str) -> bool:
+    """A run the server stopped in the middle (its record "running", no job holding its lease on any worker): recorded
+    as paused for `interrupted`, where it was, and resumed now. The stage it was in goes on without what it finished (each
+    answer stored is not asked again). False when the run is not interrupted (still running somewhere, or not running)."""
+    room = _room(store, tenant_id, project_id)
+    doc = room.run()
+    if doc.get("state") != "running" or jobs.running(store, tenant_id, project_id, "dataroom"):
+        return False
+    stage = next((s for s in doc.get("stages", []) if s.get("state") == "running"), None)
+    if stage is not None:
+        stage["state"] = "paused"
+    at = datetime.now(UTC).isoformat(timespec="seconds")
+    sid = stage["id"] if stage else ""
+    doc.update(state="paused", pause={
+        "reason": "interrupted", "said": INTERRUPTED, "detail": "", "stage": sid, "where": WHERE.get(sid, sid),
+        "per_file": sid in PER_FILE, "done": int(stage.get("done") or 0) if stage else 0,
+        "total": int(stage.get("total") or 0) if stage else 0, "at": at, "resume_at": at})
+    room.set_run(doc)
+    room.audit(actor=CLOCK, action="dataroom.run.interrupted", resource_id="run",
+               after={"stage": sid, "run_id": doc.get("run_id")})
+    return resume(store, tenant_id, project_id, by=CLOCK, how="now", reasons=("interrupted",))
+
+
 def pick_up(store: ProjectStore) -> int:
-    """At the API's start: a timer for every paused run that resumes by itself (one already due resumes at once).
-    The number of timers set."""
+    """At the API's start: every run a restart stopped in the middle resumes at once (`recover`), and a timer is set for
+    every paused run that resumes by itself (one already due resumes at once). The number of runs picked up."""
     found = [(t, p, at) for t, p, doc in paused_runs(store) if (at := (doc.get("pause") or {}).get("resume_at"))]
+    recovered = sum(recover(store, t, p) for t, p, _doc in _records(store, "running"))
     for tenant_id, project_id, at in found:
         schedule(store, tenant_id, project_id, at)
-    return len(found)
+    return recovered + len(found)
 
 
 def resume_paused(store: ProjectStore, *, by: str, reasons: Collection[str]) -> int:

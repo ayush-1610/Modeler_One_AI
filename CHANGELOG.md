@@ -13,6 +13,73 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Performance — fewer reads from every open tab: the escalations poll, the Data room's rail and hidden tabs (2026-11-28)
+- **What:**
+  - **Escalations:** the decision bar read `/escalations` every 5 s on every page (about 18 reads a minute a tab with
+    the shell's own 30 s reads, each reading every campaign). It reads every 5 s on a campaign's page, where a running
+    campaign asks for a decision, and every 30 s elsewhere.
+  - **The Data room's rail:** each click of a section asked Next for a server render of the page (and its `/steps`
+    read) through `router.replace`. It now changes the address through the history API, which Next's router follows,
+    as Inputs and the plan already do: no request at all.
+  - **Hidden tabs:** the 10 s re-read of the whole room (about 170 KB, reassembled on the API when an agent turn changed
+    it) went on in a hidden tab. It reads only while the tab is visible; the run's end reads it again as before.
+- **Why:** the audit of 2026-11-28 (WEB-01, WEB-05, WEB-07); every poll competes with every page's reads on the API's
+  one process.
+- **Verified:** the web typecheck and build; the Data room and escalation browser specs (13 passed).
+- **Impact:** the bar shows a new escalation within 30 s off a campaign's page (5 s on it).
+
+### Performance — an artifact's history is read in O(V), not O(V²) (2026-11-28)
+- **What:** `Workspace.history` (History → Versions, and every page that lists an artifact's versions) worked out each
+  row's status with `status()` and its approvals with `approvals_of()`, each of which read every version and every
+  approval of the project again: O(V²) file reads and parses. It now reads the versions and the approvals once; every
+  version but the last is superseded by it (versions are numbered without gaps), so only the last has its staleness
+  worked out. Each row says what `status()` says of it.
+- **Why:** the audit of 2026-11-28 measured the brief's history at 12.3 s for 200 versions and 95.6 s for 500; each Start
+  save adds a version.
+- **Verified:** `test_workspace.py` (new: the rows' statuses equal `status()` of each version, approved, superseded and
+  stale; this artifact's versions are read once); fails on the code before. Measured here, 200 versions: 724 ms → 5 ms.
+- **Impact:** none on what is shown. `store.py` (locked) still parses every version file on each `latest()`: a cache
+  there is proposed for the owner's approval in its own PR.
+
+### Fixed — a deploy left the running Data room runs failed for good; writing the question did not resume a run (2026-11-28)
+- **What:**
+  - **A run a restart stopped is resumed:** every deploy stops the API, and a Data room run in the middle then read
+    "the run stopped before it finished (the server restarted): run it again" until a person did. When the API starts,
+    `dataroom_runs.pick_up` now finds each run whose record says "running" and whose job holds no lease on any worker,
+    records it as paused for a new reason, `interrupted` ("The server restarted during the run."), where it was, audits
+    it (`dataroom.run.interrupted`), and resumes it at once. The stage it was in goes on without what it finished (each
+    stored answer is not asked again). A run still running on a worker is left alone.
+  - **Writing the question goes on with a run paused at it:** the person could unblock A6 by writing the card, but the
+    run stayed paused until its next rest, or for good after three. Saving the card (`PUT …/dataroom/question`) now
+    resumes a run paused at the question; the page says so under the pause ("Or write the question below: the run goes
+    on with it").
+  - `RoomRunPause.reason` gains `interrupted`; `docs/api/openapi.json` and `lib/api-types.ts` regenerated.
+- **Why:** found by the read-only audit of 2026-11-28 (DR-03, DR-08); the owner deploys often, and their run was paused
+  at the question.
+- **Verified:** `test_dataroom_pause_api.py` (new: a run left running by a restart is picked up and resumed, audited, and
+  a finished or absent one is not touched; writing the card resumes a run paused at the question, and not one paused
+  elsewhere); both fail on the code before.
+- **Impact:** a deploy no longer costs a person a click per project, and nothing a run finished is redone. Still all or
+  nothing: a read stage stopped part way reads its files again (each file's text is kept only when the stage ends).
+- **Also:** the Data room report's provenance ("How this report was made") named every model switch's cause "its service
+  did not answer"; a switch after a model its provider does not serve, or a key it refuses, is now said as such
+  (`dataroom.made_by`; `test_dataroom.py`, new). Found by the audit's verifier of DR-01.
+
+### Fixed — A2, A3 and A5 took their model without the company's record of where its files may go (2026-11-28)
+- **What:** the literature agent (A2, started by itself at a project's start and from Inputs), the observed-data agent
+  (A3) and the planning agent (A5) resolved their model with `agent_jobs.chat_model`, which skips the company's data
+  permissions (`modeler_project.data_permissions`, kept on Admin → Companies). A company kept in-house therefore had A1
+  refused while A2 ran on a cloud service whose tools read the project's library, the proposal included, and A5 sent it
+  the CPF and the plan. Each now resolves through `project_model` / `require_project_model`, as A1, A4 and A6-A10 did:
+  only the models the company allows, else the work stops saying who records the permission. A2 at a project's start
+  then runs the structured sources alone. `require_chat_model`, left with no caller, is removed.
+- **Why:** found by the read-only audit of 2026-11-28 (two of its auditors, separately); 21 CFR Part 11 and the client's
+  terms: client data goes only where the client agreed.
+- **Verified:** `test_data_permissions.py` (new: A2 at the start gets no cloud model, A2, A3 and A5 asked for are
+  refused with why; and no module but `agent_jobs` calls `chat_model`); both fail on the code before.
+- **Impact:** a company with a recorded cloud permission sees no change. One kept in-house no longer has its files read
+  by a cloud model through A2, A3 or A5.
+
 ### Added — the validation set: five synthetic client deliveries with their expected results (2026-11-28)
 - **Why:** the owner asked for five realistic client projects that test the tool end to end, from the uploaded zip
   through the Data room, the MAP and the campaign to the results, each with expected results to compare against.
