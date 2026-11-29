@@ -46,9 +46,13 @@ export function pausedSentence(pause: Pause): string {
     return `Paused: ${lowerFirst(pause.said)} Stopped at ${pause.where}${files}. It goes on when the limit is raised or the agent ` +
       "is switched to a free model. Nothing finished is read again.";
   }
-  const next = pause.resume_at ? `Continues by itself at ${clock(pause.resume_at)}, or when you switch the model.`
-    : pause.reason === "no_model" ? "Continues once its model is set up (Admin → Models), or when you resume it."
-      : "It tried again three times by itself: a person must resume it.";
+  if (pause.reason === "interrupted") {
+    return `Paused at ${pause.where}${files}. ${pause.said} It goes on by itself now. Nothing finished is read again.`;
+  }
+  const question = pause.stage === "question" ? " Or write the question below: the run goes on with it." : "";
+  const next = pause.resume_at ? `Continues by itself at ${clock(pause.resume_at)}, or when you switch the model.${question}`
+    : pause.reason === "no_model" ? `Continues once its model is set up (Admin → Models), or when you resume it.${question}`
+      : `It tried again three times by itself: a person must resume it.${question}`;
   return `Paused at ${pause.where}${files}. ${pause.said} ${next} Nothing finished is read again.`;
 }
 

@@ -480,6 +480,33 @@ streams; every Data room turn and switch is recorded; each answer names the mode
 - Still open: consent per client rather than per project (done 2026-11-24, below), and an admin registry of clients'
   agreements.
 
+**2026-11-29: the one-journey plan, approved (all OJ recommendations).**
+- `docs/plans/2026-11-28-one-journey.md`: the Data room is the project page (Start, the Data plan and later Inputs as
+  its sections), one server-built waiting list, the brief owns the question and the send binds it, and the read-speed
+  design (§6) with a target and a Big-O per operation. Steps P0 to P26 in §8; P0's merge is PR #207.
+- **Next:** the owner deploys `main`; then P21 (agent setup checks), P22 (provenance) and P23 (the audit mirror's
+  timeout), each its own PR. P6, P7, P8 and P13 each start with a design note checked against the code (§8).
+
+**2026-11-29: phase 1 started (read once + search); slice 1 of 4 done.**
+- The estimates were recalibrated first on the Claude run (Claude demo $3.90 → $0.67; the Data room's range for the
+  calibration delivery $3.70–5.01 → $0.71–1.44; CHANGELOG).
+- Slice 1: a read document is worked out once (`room._PerDocument`, `dataroom.store.DocCache`); rebuild 89 → 68 ms.
+  **Next:** slice 2, a quality grade per part (R2); then 3 (the library and pipeline read the stored reading: agree with
+  the one-journey session who builds J-09 and P11) and 4 (FTS5). Plan §9, "Phase 1, in progress".
+
+**2026-11-29: phase 0 done, its baseline recorded** (plan §9, "Phase 0 baseline").
+- Claude demo (server): **58 of 60**, 3.9 min, 59 calls, 74% cache read, $0.67 (estimate $3.90, 6 times too high).
+  In-house re-scored **48 of 60**, free 59 of 60. Both server runs scored 8 on the day: the delivery writes the study
+  and the media only in its file names; fixed in the room (`_named_by_file_name`, CHANGELOG) and re-scored with
+  `--show` (no model call). **Phase 0 is done; next: phase 1 (read once + search), on the owner's go.**
+- In-house (qwen-coder, server): 8 of 60, 11.8 min, 92 calls, $0. Free (Nemotron Ultra, from a cloud session): 59 of
+  60, 16.3 min, 87 calls, $0, so the pipeline on `main` is sound and the in-house score is the model's. Extraction
+  (A8) is 75–81% of the tokens and model time on both; neither reports cache reads.
+- Fixed the same day: the baseline table split a stage-by-stage calibration run into "earlier" plus its last stage; the
+  report now says what the room holds, and `calibrate_dataroom.sh --show <folder>` prints it for a finished run.
+- **Next:** the owner deploys, runs `--show` on the in-house folder (`_platform/calibration/20261129T063941Z-in-house`),
+  then the Claude demo run once (capped at $5.50); its row completes the baseline. Then phase 1.
+
 **2026-11-28: the agent architecture plan, approved; phase 0 built.**
 - `docs/plans/2026-11-28-agent-architecture.md` (approved): a project memory, read once, never redo, events with a code
   conductor, a context assembler, a durable runtime with a model gateway and push updates; the owner's review in §12;

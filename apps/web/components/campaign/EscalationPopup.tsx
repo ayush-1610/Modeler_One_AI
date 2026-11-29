@@ -31,8 +31,10 @@ const said = (code: string) => code.replace(/_/g, " ").toLowerCase();
 
 export function EscalationPopup() {
   const path = usePathname();
-  const live = useResource("/api/v1/escalations", {}, { poll: () => true, interval: 5000 });
   const campaign = /^\/campaigns\/([^/]+)/.exec(path)?.[1];
+  // every 5 s on a campaign's page, where a running campaign asks for a decision; every 30 s elsewhere (the shell's own
+  // rate): it was 5 s on every page, about 18 reads a minute a tab, each reading every campaign (the audit, 2026-11-28)
+  const live = useResource("/api/v1/escalations", {}, { poll: () => true, interval: campaign ? 5000 : 30_000 });
   const projectMatch = /^\/projects\/([^/]+)/.exec(path)?.[1];
   const project = projectMatch && projectMatch !== "start" ? decodeURIComponent(projectMatch) : null;
   // which project each campaign belongs to: read only on a project's pages

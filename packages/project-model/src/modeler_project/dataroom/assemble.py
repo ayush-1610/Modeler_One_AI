@@ -1016,11 +1016,56 @@ def read_extractions(inputs: Inputs) -> tuple[list[ReadTable], list[CheckedFact]
     return tables, facts, problems + found
 
 
+#: the table kinds a study number labels (a table's `about`)
+_STUDY_KINDS = ("concentrations", "pk_parameters", "demographics", "disposition", "dosing", "be_statistics")
+_FILE_PH = re.compile(r"(?i)(?<![a-z0-9.])ph ?\d+(?:[.,]\d+)?(?![\d.,]*\d)")
+
+
+def _named_by_file_name(tables: Sequence[ReadTable], facts: Sequence[CheckedFact], triage: Mapping[str, Any]
+                        ) -> tuple[list[ReadTable], list[Problem]]:
+    """What a table's file name alone writes, when its description leaves it out: the study a clinical table is about
+    and the medium a dissolution table was run in ("EX-01 concentrations.tsv", "Dissolution pH 6.8.tsv"). The study is
+    one the delivery names elsewhere (a checked study fact's subject, or the study the triage gave a file), and the
+    file's name must write it; the medium is the name's "pH" and number, as `_said_constants` keeps a condition its
+    file name writes. Each is said (info). The calibration of 2026-11-29: Claude Opus left both out, as the extractor's
+    instructions say ("only as a file writes them"), so the study was "study" and every lot had no pH: 8 of 60 for a
+    room that held every value."""
+    studies = list(dict.fromkeys(
+        [f.fact.subject.strip() for f in facts if f.ok and f.fact.field.startswith("study.")
+         and f.fact.field != "study.treatment_code"]
+        + [str(getattr(t, "study", "") or "").strip() for t in triage.values() if t]))
+    studies = [s for s in studies if len(s) >= 3 and re.search(r"\d", s)]       # a study number, not a treatment code
+    out, problems = [], []
+    for table in tables:
+        desc = table.description
+        name = desc.file.rsplit("/", 1)[-1]
+        update: dict[str, Any] = {}
+        said = []
+        if desc.kind in _STUDY_KINDS and not desc.about.strip() and not desc.constants.get("study", "").strip():
+            named = [s for s in studies if re.search(rf"(?<![a-z0-9]){re.escape(_norm(s))}(?![a-z0-9])", _norm(name))]
+            if len(named) == 1:
+                update["about"] = named[0]
+                said.append(f"the study {named[0]}")
+        if desc.kind == "dissolution" and not {k.lower() for k in desc.constants} & {"medium", "ph"} \
+                and (m := _FILE_PH.search(name)):
+            update["constants"] = {**desc.constants, "medium": m.group(0)}
+            said.append(f"the medium {m.group(0)}")
+        if update:
+            table = table.model_copy(update={"description": desc.model_copy(update=update)})
+            problems.append(Problem(code="NAMED_BY_FILE_NAME", severity="info", message=(
+                f"the table on {desc.part} of {desc.file}: {' and '.join(said)} taken from the file's name (the file "
+                "itself does not write it)")))
+        out.append(table)
+    return out, problems
+
+
 def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
     rules = rules or load_rules()
     triage = {f.path: f.triage for f in inputs.files if f.triage}
     literature_files = {p for p, t in triage.items() if t and set(t.topics) & _LITERATURE_TOPICS}
     tables, facts, problems = read_extractions(inputs)
+    tables, found = _named_by_file_name(tables, facts, triage)
+    problems += found
     for f in facts:
         if not f.ok:
             problems.append(Problem(code="FACT_REFUSED", message=f"{_field_label(f.fact.field)} “{f.fact.value}” ({f.fact.file}): "

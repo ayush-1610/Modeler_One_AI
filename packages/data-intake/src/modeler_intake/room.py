@@ -18,13 +18,16 @@ a value read from it is shown at its place.
 
 from __future__ import annotations
 
+import bisect
 import csv
 import hashlib
 import io
 import json
 import re
+import threading
 import unicodedata
-from collections.abc import Iterable
+import weakref
+from collections.abc import Callable, Iterable
 from itertools import pairwise
 from pathlib import PurePosixPath
 
@@ -384,9 +387,45 @@ def _title_once(row: int, cols: dict[int, str], origins: dict[int, str]) -> None
         cols[first] = ""
 
 
+class _PerDocument:
+    """What is worked out from read documents (their numbered parts, plain lines, quote and search indexes), kept with
+    each document instance (plan 2026-11-28, phase 1: read once). A `SourceDocument` is frozen, so a value never goes
+    stale; an entry goes when its document does. A memo of one process, not job state (C8): another process works the
+    same values out for itself."""
+
+    def __init__(self) -> None:
+        self.values: dict[tuple[int, str], tuple[weakref.ref, object]] = {}
+        self._lock = threading.Lock()
+
+    def get(self, doc: SourceDocument, what: str, make: Callable[[SourceDocument], object]) -> object:
+        """`make(doc)`, worked out once per document (by identity: a copy, even an equal one, is worked out again)."""
+        key = (id(doc), what)
+        hit = self.values.get(key)
+        if hit is not None and hit[0]() is doc:
+            return hit[1]
+        value = make(doc)
+        with self._lock:
+            self.values[key] = (weakref.ref(doc, lambda _r, key=key: self.values.pop(key, None)), value)
+        return value
+
+
+_MEMO = _PerDocument()
+
+
+def _once(doc: SourceDocument, what: str, make: Callable[[SourceDocument], object]) -> object:
+    return _MEMO.get(doc, what, make)
+
+
 def document_parts(doc: SourceDocument) -> list[Part]:
     """The document as numbered parts of lines of located cells: one part per PDF page, per sheet, and the Word or text
-    body. What the agents read, what a table description points into, and what a quote is checked against."""
+    body. What the agents read, what a table description points into, and what a quote is checked against. Worked out
+    once per document: a room's rebuild asked for each document's parts about five times (its tables, each fact's
+    quote, the checks), and each time read them again (2026-11-29: 47 times for the made-up delivery's 10 files). The
+    list is shared: callers do not change it."""
+    return _once(doc, "parts", _document_parts)  # type: ignore[return-value]
+
+
+def _document_parts(doc: SourceDocument) -> list[Part]:
     parts: list[Part] = []
     for page in doc.pages:
         parts.append(Part(name=f"p{page.number}", page=page.number, width=page.width, height=page.height,
@@ -433,8 +472,8 @@ def parts_sha256(parts: Iterable[Part]) -> str:
 
 
 def document_text(doc: SourceDocument) -> list[tuple[str, list[str]]]:
-    """The document's parts as plain lines (`document_parts`, each line's cells joined by " | ")."""
-    return [(part.name, [line.text for line in part.lines]) for part in document_parts(doc)]
+    """The document's parts as plain lines (`document_parts`, each line's cells joined by " | "); worked out once."""
+    return _once(doc, "text", lambda d: [(part.name, [line.text for line in part.lines]) for part in document_parts(d)])  # type: ignore[return-value]
 
 
 def unmarked(text: str) -> str:
@@ -448,18 +487,34 @@ def find_quote(doc: SourceDocument, quote: str) -> tuple[str, int] | None:
     want = unmarked(quote)
     if len(want) < 3:
         return None
-    for part, lines in document_text(doc):
-        normal = [unmarked(ln) for ln in lines]
-        joined, starts, pos = "", [], 0
-        for ln in normal:
-            starts.append(pos)
-            joined += ln + " "
-            pos = len(joined)
+    for part, joined, starts in _quote_index(doc):
         at = joined.find(want)
         if at >= 0:
-            line = max(i for i, s in enumerate(starts) if s <= at) + 1
-            return part, line
+            return part, bisect.bisect_right(starts, at)
     return None
+
+
+def searchable_lines(doc: SourceDocument) -> list[tuple[str, int, str, str]]:
+    """Each line as (part, line number, its text, its text normalised as `unmarked` makes it): what an agent's `search`
+    tool looks in, worked out once per document (it normalised every line again at each search)."""
+    return _once(doc, "search", lambda d: [(part.name, ln.number, ln.text, unmarked(ln.text))  # type: ignore[return-value]
+                                           for part in document_parts(d) for ln in part.lines])
+
+
+def _quote_index(doc: SourceDocument) -> list[tuple[str, str, list[int]]]:
+    """Each part's lines normalised and joined, with where each line starts: what `find_quote` searches, worked out once
+    per document (it was worked out again for each quote checked)."""
+    def make(d: SourceDocument) -> list[tuple[str, str, list[int]]]:
+        out = []
+        for part, lines in document_text(d):
+            joined, starts = "", []
+            for ln in lines:
+                starts.append(len(joined))
+                joined += unmarked(ln) + " "
+            out.append((part, joined, starts))
+        return out
+
+    return _once(doc, "quotes", make)  # type: ignore[return-value]
 
 
 def numbers_in(text: str) -> list[float]:

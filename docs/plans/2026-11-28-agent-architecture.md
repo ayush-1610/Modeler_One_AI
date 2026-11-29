@@ -317,7 +317,13 @@ Sizes are sessions of work, estimated.
 | **5. Runtime** | Durable queue and worker process; per-provider concurrency; parallel files with pre-warm; the model gateway | 5–8 | a run survives an API restart; a 10-file delivery's wall clock measured against phase 0 |
 | **6. Report agent** | Built on the memory (§6) | 3–5 | a report whose every number is a reference to a confirmed record |
 
-**Phase 0, built 2026-11-28** (what remains is the owner's run on the server):
+**Phase 0, done 2026-11-29:** built 2026-11-28, the baseline recorded 2026-11-29 (below). Deviation from the row
+above: the baseline uses the calibration delivery for all three presets rather than the corpus benchmark on the
+in-house model, so the three compare on one delivery against one hand-written key of 60 values; and the re-score costs
+nothing, so every later phase is checked on the same recorded answers (`--show`) before any new paid run. The corpus
+benchmark and the five-project validation set (`validation/`, 2026-11-28) stay for the later phases' checks.
+
+Phase 0 as built 2026-11-28:
 - one log for every agent: the usage report and the admin pages read the Data room's turns (A6 to A10, in
   `dataroom/agent_steps.jsonl`) beside `agent_runs/`, one run per Data room run and stage;
 - each model call records how long it took (`ms` on the loop's `model_turn` step, retries included);
@@ -330,6 +336,62 @@ Sizes are sessions of work, estimated.
   Claude Opus 5.5). **To record the baseline:** run the corpus benchmark on the in-house model and the planned Claude
   calibration (`deploy/server/calibrate_dataroom.sh`), then this report; its output is the baseline phases 1 to 5 are
   measured against. Calls made before this change have no time recorded (shown as "—").
+
+**Phase 0 baseline, 2026-11-29** (the calibration on the made-up Exampleamide delivery, 10 files, 60 values). Per-stage
+numbers from `baseline.json`; the in-house table re-read with the fix of the same day (one run, not "earlier" plus the
+last stage). Accuracy re-scored with the Data room fix of the same day (the study and medium only a file's name writes)
+by `calibrate_dataroom.sh --show`, on the answers each run recorded, with no model call; before it, in-house and Claude
+both scored 8 of 60.
+
+| Preset (where) | Accuracy | Wall clock | Calls | Model time | Input | Output | Cache read | Spent | As if Opus 5.5 |
+|---|---|---|---|---|---|---|---|---|---|
+| In-house: qwen-coder for every agent (server) | **48 of 60** (1 wrong, 11 missing) | 11.8 min | 92 | 11m42s | 478,701 | 46,425 | 0% | $0 | $1.43 |
+| Free: Nemotron Ultra, gpt-oss-120b for A9 (a cloud session, `main` at c7904af) | **59 of 60** (1 wrong) | 16.3 min | 87 | 16m14s | 408,776 | 76,883 | 0% | $0 | $2.02 |
+| Claude demo: Opus 5.5 for A8, Sonnet 5.5 for the rest (server) | **58 of 60** (1 wrong, 1 missing) | 3.9 min | 59 | 3m50s | 254,742 | 25,585 | 74% | $0.67 | $0.89 |
+
+| Stage (agent) | In-house calls / model time | Free calls / model time | Claude calls / model time / spent |
+|---|---|---|---|
+| question (A6) | 11 / 1m51s | 3 / 49s | 2 / 18s / $0.05 |
+| triage (A7) | 20 / 21s | 20 / 1m49s | 20 / 43s / $0.08 |
+| extract (A8) | 45 / 9m14s | 44 / 12m10s | 21 / 2m05s / $0.46 |
+| check (A9) | 14 / 7s | 18 / 1m06s | 14 / 27s / $0.04 |
+| write (A10) | 2 / 9s | 2 / 20s | 2 / 18s / $0.04 |
+
+What it shows so far:
+- **Extraction is the cost and the time:** 75–81% of the input tokens and 75–79% of the model time on both. Phases 1
+  (read once), 3 (never redo) and 5 (parallel files) aim there first.
+- **Claude is the fastest and costs a sixth of its estimate:** 3.9 min (3 to 4 times faster), 59 calls, 74% of its
+  input read from the prompt cache, $0.67 against the $3.90 estimate (`estimate_delivery_usd` is about 6 times too
+  high: to recalibrate from these numbers). Extraction is still 63% of its input and 69% of its spend.
+- **No cache reads on the in-house and free services:** neither reports any; "as if" assumes Claude's caching.
+- **The low scores were the room's, not the models':** the delivery writes the study "EX-01" and the media "pH 6.8"
+  only in its file names. Claude left them out of its table descriptions, as the extractor's instructions say, so its
+  room named the study "study" (with all 7 sets and 10 exposures) and gave no lot a pH; Nemotron took them from the
+  names. Fixed in the room's code the same day (`assemble._named_by_file_name`); the answer key with both removed
+  scores 7 of 60 before the fix and 59 after; Claude's run 8 before, 58 after; qwen-coder's 8 before, 48 after.
+- **Claude's two misses:** the fasting written "overnight fast" (the key's words are "after an overnight fast", and
+  the scorer wants them all, in order) and the excluded-subject count not given.
+- **qwen-coder's twelve:** its pH 1.2 profiles grouped by unit ("1" to "6") instead of by lot and its pH 6.8 lots as
+  one, so no dissolution mean and no f2 (8 values); "crossover" for "two-period crossover"; the excluded subjects,
+  the fasting and the water not given.
+- **qwen-coder also quotes data-table lines as facts** (14 refused), and A6 took 11 calls where the others took 2 to
+  3. The free run's one wrong value is the excluded-subject count written with its reason ("4 (adverse event in
+  period 2)"), as on 2026-11-24.
+
+**Phase 1, in progress (from 2026-11-29; the owner's go the same day).** Slices, each its own commit into `main`:
+1. **A read document is worked out once (done 2026-11-29):** its numbered parts, plain lines, quote index and search
+   lines once per document instance; the room store keeps a document in memory while its file is unchanged (bounded,
+   256 MB). A room rebuild on the made-up delivery 89 → 68 ms; parts recomputed per second rebuild 47
+   → 0. The rest of a rebuild is the clinical arithmetic (NCA about 495 times for 16 profiles, once per set a subject
+   is in): phase 3's memo, which the one-journey plan's "rebuild under 25 ms" (its §7) needs as well.
+2. **A quality grade per part (R2):** good, partial or unreadable (OCR confidence, empty pages, tables that did not
+   parse); a part below the bar is a "needs a person" item, never sent to an agent as text, and a value from it cannot
+   be confirmed; a PDF keeps its text layer beside its OCR, the better one used and both recorded.
+3. **The library and the intake pipeline read the stored reading** (§3.1 findings 1 and 2): one parse per file and
+   reader version; Inputs' `both` mode reads once. With the one-journey plan's J-09 (library rows for client files) and
+   P11 (each document saved as it is read): which session builds which is agreed before this slice.
+4. **One full-text index per project** (SQLite FTS5, WAL, one writer: the read stage) behind every agent's `search`.
+Exit, as above: one parse per file and reader version, and the calibration re-scored (`--show`) at 58 of 60 or better.
 
 Order: 0 first (nothing is improved that is not measured); 1 and 2 next (they carry the rest); 3 to 6 in any order the
 owner prefers. One-way-in steps 1 to 5 come first where they overlap (the Data room page and the upload).

@@ -184,10 +184,11 @@ def start_research(project_id: str, principal: Writer, store: StoreDep, agent: L
     With agents off, the structured sources alone (code, no AI; plan 2026-11-05 §3.3)."""
     ws = workspace_for(project_id, principal, store)
     _matrix(ws)
+    # through the company's data permissions: A2's and A3's tools read the project's library, the proposal included
     if agent == "A3":
-        model = agent_jobs.require_chat_model("agents are off: enter the evidence by hand (Add a value)", "A3")
+        model = agent_jobs.require_project_model("agents are off: enter the evidence by hand (Add a value)", "A3", ws)
     else:
-        model, problem = agent_jobs.chat_model("A2")
+        model, problem = agent_jobs.project_model("A2", ws)
         if problem:
             raise HTTPException(status_code=409, detail=problem)
 

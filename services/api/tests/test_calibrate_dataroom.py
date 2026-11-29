@@ -51,7 +51,7 @@ def _run(monkeypatch, *args: str) -> None:
 def test_a_dry_run_names_the_models_and_the_estimate_and_calls_nothing(server, monkeypatch, capsys):
     _run(monkeypatch, "--dry")
     out = capsys.readouterr().out
-    assert "A8 anthropic/claude-opus-5-5" in out and "estimate $3.90" in out and "of $90" in out
+    assert "A8 anthropic/claude-opus-5-5" in out and "estimate $0.67" in out and "of $90" in out
     assert not (server / "_platform" / "calibration").exists()
     assert platform_settings.PaidSpend(str(server)).month_usd() == 0
 
@@ -108,3 +108,21 @@ def test_a_model_that_cannot_answer_is_waited_for_as_the_app_does_and_the_same_r
     out = capsys.readouterr().out
     assert "waiting 10 min" in out and len(waited) == 1 and 0 < waited[0] <= 600
     assert out.index("waiting 10 min") < out.index("  question  done")   # the same run went on after the wait
+
+
+def test_the_report_says_what_the_room_holds_and_a_finished_runs_folder_can_be_shown_again(server, monkeypatch, capsys):
+    """The in-house run of 2026-11-29 scored 8 of 60 with the study EX-01 'not found': the report now says which
+    studies, dissolution and answers the room holds, so a study under another name is told from one never found."""
+    _run(monkeypatch, "--cap", "0.05", "--out", str(server / "out"))
+    out = capsys.readouterr().out
+    assert "ROOM HOLDS studies: none" in out and "problems:" in out
+    (folder,) = (server / "out").glob("*-claude-demo")
+    _run(monkeypatch, "--show", str(folder))      # scored again by this code, with no model call
+    shown = capsys.readouterr().out
+    assert shown.startswith("ACCURACY 0 of 60 right") and "ROOM HOLDS studies: none" in shown
+
+    tool = runpy.run_path(str(TOOL))                    # the hand-written answers' room holds the study and the lots
+    from modeler_project.dataroom.synthetic import seed
+
+    key = tool["holds"](tool["_room"](server / "key", lambda s: seed(s, confirmed=True)))
+    assert key[0].startswith("ROOM HOLDS studies: 'EX-01' (") and "'LOT-R' pH 6.8" in key[1]

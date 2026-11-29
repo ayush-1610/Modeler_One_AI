@@ -87,6 +87,187 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
   The earlier fu and meal tests still pass.
 
+### Performance — phase 1, slice 1: a read document is worked out once (2026-11-29)
+- **What:** the start of phase 1 (plan 2026-11-28 §4.2, "read once"):
+  - **Per document:** a read document's numbered parts, its plain lines, the index a quote is searched in and the
+    lines an agent's `search` tool looks in are each worked out once per document instance
+    (`modeler_intake.room._PerDocument`). A `SourceDocument` is frozen, so they never go stale, and they go when the
+    document does. Before, each was worked out again at every call: 47 times per room rebuild for the made-up
+    delivery's 10 files (its tables, each fact's quote, the checks). Every line was also normalised again for each
+    quote checked and each search.
+  - **Per file:** the room store keeps a read document in memory while its file is unchanged (`dataroom.store.DocCache`,
+    keyed by the file's inode, time and size). A rebuild, and each agent stage, no longer decompresses and validates
+    every document again, so the per-document values carry over between rebuilds. It is bounded by an estimate of the
+    memory the documents take: 15 times the JSON, measured on a 3.8 MB SDTM file at 37 MB plus 20 MB of parts.
+    The budget is a fixed 256 MB (`DOC_CACHE_BYTES`); configuration is read only in the config modules (B5). A
+    document over the budget is read each time, as before.
+  - Both are memos of one process held in an object, which the C8 check (`tests/architecture/test_process_state.py`)
+    allows for memos. They hold no job state; a second process works the same values out for itself. No exception
+    was added.
+- **Why:** the owner approved phase 1, 2026-11-29. The one-journey plan (2026-11-28, §7) waits on phase 1 for the
+  room's rebuild.
+- **Impact:** a room rebuild on the made-up delivery goes from 89 to 68 ms (median of 10, no model). The parts are no
+  longer recomputed: 0 calls on a second rebuild, against 47. The rest of a rebuild is the clinical arithmetic: NCA
+  runs about 495 times for 16 subject and arm profiles, because a subject is computed again for each set it is in.
+  That is phase 3's job (never redo). Same room, same answers: the quote and search results are unchanged, tested
+  against the line-by-line search they replace.
+- **Verified:** tests that the parts, text and quote index are worked out once per document, a copy works them out
+  again, and the entries go with the document; quotes across lines and column marks; the store's document kept while
+  unchanged, read again once rewritten, one version kept, and the budget; a second rebuild works out no parts. The
+  reader, Data room, agents, validation, API Data room and architecture suites pass. The vault test fails in this
+  container as before, because it runs as root.
+
+### Changed — the cost estimates, measured on Claude's calibration run (2026-11-29)
+- **What:**
+  - **The presets' estimate per delivery** (Admin → Agents, the calibration's dry run): each Data room agent's tokens
+    as Claude's calibration run measured them (`usage_report.DELIVERY_CLAUDE`: calls, input sent uncached, written to
+    and read from the prompt cache, output), at the agent's model's list price. Claude demo $3.90 → **$0.67** (the
+    run's own cost); all Opus → $0.89.
+  - **The Data room's estimate before a paid run** (`dataroom/cost.py`, guard 3): per file 6 to 10 calls (was 8.5 to
+    10), about 4,300 tokens of instructions a call (was 4,000), 2,600 to 6,000 output tokens with thinking included
+    (was 9,000 to 13,000 × 1.5), and the input priced as Claude's cache took it (74 % read, 26 % written; was priced
+    with no cache). The agents' shares from the same run (extraction 63 % of the input, was 84 %). The calibration
+    delivery: $3.70–5.01 → **$0.71–1.44**; it cost $0.67. The basis the page shows says so.
+- **Why:** the owner, 2026-11-29: recalibrate the estimate before phase 1. The old figures were Nemotron Ultra's
+  counts of 2026-11-24 with Claude's thinking assumed (× 1.5) and its cache not counted, about 6 times too high.
+- **Impact:** estimates only. The caps (per run and per month) are on what is actually spent and are unchanged.
+  One delivery of small files measured these numbers, so the high bounds keep headroom for larger files; they are to
+  be measured again on a delivery of real size (the validation set).
+- **Verified:** the estimate tests rewritten on the new figures (the delivery at $0.67 for Claude demo; 10 files of
+  40,000 characters on Opus at $1.34–2.57); the spend, calibration, admin presets and pause suites (50 passed).
+
+### Fixed — Data room: the study and the dissolution medium that only a file's name writes (2026-11-29)
+- **What:**
+  - **The study:** a clinical table (concentrations, PK parameters, demographics, disposition, dosing, BE
+    statistics) whose description names no study takes it from its file's name, when the name writes exactly one
+    study the delivery names elsewhere: a checked study fact's subject, or the study the triage (A7) gave a file
+    (`assemble._named_by_file_name`). Treatment codes and names without a digit are not studies.
+  - **The medium:** a dissolution table whose description names no medium or pH takes the "pH" and number its file's
+    name writes ("Dissolution pH 6.8.tsv"). `_said_constants` already accepted a table's file name as where a delivery
+    states a condition.
+  - Each is said on the room's problems list (`NAMED_BY_FILE_NAME`, info). A description that names its study or medium
+    keeps its own.
+  - `calibrate_dataroom.sh --show <run folder>` now also scores the finished run again with the current code: a change
+    to the room's code is measured on the answers already recorded, with no model call.
+- **Why:** the Claude demo calibration (2026-11-29, $0.67, 3.9 min) scored 8 of 60, the same as qwen-coder. Its room
+  held the study as "study" with every set and exposure, and the five dissolution lots with no pH. The made-up
+  delivery writes "EX-01" and "pH 6.8" only in its file names. Claude Opus left them out of its table descriptions,
+  as the extractor's instructions say ("only as a file writes them"), while Nemotron Ultra took them from the names
+  (59 of 60). Real deliveries name the study in the file name the same way ("HGL-MET-101 plasma concentrations.xlsx").
+  Reproduced with no model: the hand-written answers with `about` and the medium removed give the same room, 7 of 60;
+  with this change, 59 of 60 (the one row left is the seeded card's unquoted regulator, which A6's stage drops).
+- **Impact:** the study a table belongs to and a profile's pH can now come from the file's name, said as such. No
+  prompt changes, so no agent's answers or cache are affected. A file name that writes two studies, or a study the
+  delivery names nowhere else, is still left for the person.
+- **Verified:** three tests (the careful reader's room scored against the answers; which names give a study; which give
+  a pH); the Data room, agents, validation and calibration suites (659 passed); the free run re-scored with `--show`
+  is unchanged at 59 of 60.
+
+### Docs — approved: one journey, the Data room as the project page, and the read-speed plan (2026-11-29)
+- **What:** `docs/plans/2026-11-28-one-journey.md`, approved by the owner on 2026-11-29 ("accept all OJ
+  recommendations"). After the start page a project has one working page, the Data room: Start's brief, the Data plan
+  and, after the owner signs Inputs' parity list, Inputs become its sections, and their old addresses redirect. One
+  "Waiting on you" list, built on the server. The brief owns the question of interest and the context of use, and the
+  signed send binds the brief version, so the send and the MAP are signed over one question (J-01). A room decision
+  counts as a person's confirmation (J-02). Reads become cheap through caches that check the files on every lookup;
+  gates and signatures always read fresh. 27 steps (P0 to P26), each one PR that stops for review; the integrity core
+  (P6, P7, P8, P13) opens each step with a design note checked against the code. Decisions OJ1 to OJ19 all take the
+  recommended option, with their conditions (OJ5 after `validation/FINDINGS.md` F1 to F3 and Q1; OJ12 after the
+  owner's parity rows and G1 to G3; OJ14's wording UNVERIFIED until the SME signs; OJ10's locked `pm/audit.py` PR
+  goes alone).
+- **Why:** the owner, 2026-11-28: Start, Inputs, the Data room and the Data plan do the same job and lag; make the
+  journey clear and fast, with the system design, data structures and Big-O stated. Built from the audit of
+  2026-11-28, five design proposals and two judges, then checked against the code in nine rounds (§10 and the
+  revision notes).
+- **Impact:** none until each step is built. Changes no locked file. Fits inside `2026-11-28-agent-architecture.md`
+  (§7 names what it shares and waits for) and builds on `2026-11-27-one-way-in.md`.
+
+### Fixed — phase 0's baseline: one calibration run is one delivery; the report says what the room holds (2026-11-29)
+- **What:**
+  - **One run, one delivery:** a room run starts at the earliest start any of its records gives
+    (`usage_report._room_rows`). The calibration starts each stage as its own room run under one id, so `runs.jsonl`
+    has a line per stage and `run.json` the last one. That last start had replaced the run's: the in-house baseline
+    showed a 10 s run of check and write, with the question, triage and extract turns (88 calls, 11m32s) in an
+    "earlier" run. The app's own runs (one start, resumed in the same record) are unchanged.
+  - **What the room holds:** the calibration report ends with the studies (by id, with their sets, exposures and
+    facts), the dissolution lots and pH, f2, and per file the extractor's tables, facts and model, its notes and the
+    problems code found (`holds`). `calibrate_dataroom.sh --show <run folder>` prints the same for a finished run, with
+    no model call.
+- **Why:** the first in-house baseline (qwen-coder, 2026-11-29) scored 8 of 60 with the study EX-01 "not found" and 51
+  values missing. The score alone cannot tell a study never extracted from one extracted under another name, which
+  the scorer does not match.
+- **Impact:** report only; no agent, prompt, scorer or score changes. The in-house run's per-stage numbers were all
+  recorded; the table re-reads them correctly.
+- **Verified:** a test of a run started stage by stage under one id (fails before the fix); a test of the report's room
+  section and of `--show`; the usage report and calibration tests.
+
+### Performance — fewer reads from every open tab: the escalations poll, the Data room's rail and hidden tabs (2026-11-28)
+- **What:**
+  - **Escalations:** the decision bar read `/escalations` every 5 s on every page (about 18 reads a minute a tab with
+    the shell's own 30 s reads, each reading every campaign). It reads every 5 s on a campaign's page, where a running
+    campaign asks for a decision, and every 30 s elsewhere.
+  - **The Data room's rail:** each click of a section asked Next for a server render of the page (and its `/steps`
+    read) through `router.replace`. It now changes the address through the history API, which Next's router follows,
+    as Inputs and the plan already do: no request at all.
+  - **Hidden tabs:** the 10 s re-read of the whole room (about 170 KB, reassembled on the API when an agent turn changed
+    it) went on in a hidden tab. It reads only while the tab is visible; the run's end reads it again as before.
+- **Why:** the audit of 2026-11-28 (WEB-01, WEB-05, WEB-07); every poll competes with every page's reads on the API's
+  one process.
+- **Verified:** the web typecheck and build; the Data room and escalation browser specs (13 passed).
+- **Impact:** the bar shows a new escalation within 30 s off a campaign's page (5 s on it).
+
+### Performance — an artifact's history is read in O(V), not O(V²) (2026-11-28)
+- **What:** `Workspace.history` (History → Versions, and every page that lists an artifact's versions) worked out each
+  row's status with `status()` and its approvals with `approvals_of()`, each of which read every version and every
+  approval of the project again: O(V²) file reads and parses. It now reads the versions and the approvals once; every
+  version but the last is superseded by it (versions are numbered without gaps), so only the last has its staleness
+  worked out. Each row says what `status()` says of it.
+- **Why:** the audit of 2026-11-28 measured the brief's history at 12.3 s for 200 versions and 95.6 s for 500; each Start
+  save adds a version.
+- **Verified:** `test_workspace.py` (new: the rows' statuses equal `status()` of each version, approved, superseded and
+  stale; this artifact's versions are read once); fails on the code before. Measured here, 200 versions: 724 ms → 5 ms.
+- **Impact:** none on what is shown. `store.py` (locked) still parses every version file on each `latest()`: a cache
+  there is proposed for the owner's approval in its own PR.
+
+### Fixed — a deploy left the running Data room runs failed for good; writing the question did not resume a run (2026-11-28)
+- **What:**
+  - **A run a restart stopped is resumed:** every deploy stops the API, and a Data room run in the middle then read
+    "the run stopped before it finished (the server restarted): run it again" until a person did. When the API starts,
+    `dataroom_runs.pick_up` now finds each run whose record says "running" and whose job holds no lease on any worker,
+    records it as paused for a new reason, `interrupted` ("The server restarted during the run."), where it was, audits
+    it (`dataroom.run.interrupted`), and resumes it at once. The stage it was in goes on without what it finished (each
+    stored answer is not asked again). A run still running on a worker is left alone.
+  - **Writing the question goes on with a run paused at it:** the person could unblock A6 by writing the card, but the
+    run stayed paused until its next rest, or for good after three. Saving the card (`PUT …/dataroom/question`) now
+    resumes a run paused at the question; the page says so under the pause ("Or write the question below: the run goes
+    on with it").
+  - `RoomRunPause.reason` gains `interrupted`; `docs/api/openapi.json` and `lib/api-types.ts` regenerated.
+- **Why:** found by the read-only audit of 2026-11-28 (DR-03, DR-08); the owner deploys often, and their run was paused
+  at the question.
+- **Verified:** `test_dataroom_pause_api.py` (new: a run left running by a restart is picked up and resumed, audited, and
+  a finished or absent one is not touched; writing the card resumes a run paused at the question, and not one paused
+  elsewhere); both fail on the code before.
+- **Impact:** a deploy no longer costs a person a click per project, and nothing a run finished is redone. Still all or
+  nothing: a read stage stopped part way reads its files again (each file's text is kept only when the stage ends).
+- **Also:** the Data room report's provenance ("How this report was made") named every model switch's cause "its service
+  did not answer"; a switch after a model its provider does not serve, or a key it refuses, is now said as such
+  (`dataroom.made_by`; `test_dataroom.py`, new). Found by the audit's verifier of DR-01.
+
+### Fixed — A2, A3 and A5 took their model without the company's record of where its files may go (2026-11-28)
+- **What:** the literature agent (A2, started by itself at a project's start and from Inputs), the observed-data agent
+  (A3) and the planning agent (A5) resolved their model with `agent_jobs.chat_model`, which skips the company's data
+  permissions (`modeler_project.data_permissions`, kept on Admin → Companies). A company kept in-house therefore had A1
+  refused while A2 ran on a cloud service whose tools read the project's library, the proposal included, and A5 sent it
+  the CPF and the plan. Each now resolves through `project_model` / `require_project_model`, as A1, A4 and A6-A10 did:
+  only the models the company allows, else the work stops saying who records the permission. A2 at a project's start
+  then runs the structured sources alone. `require_chat_model`, left with no caller, is removed.
+- **Why:** found by the read-only audit of 2026-11-28 (two of its auditors, separately); 21 CFR Part 11 and the client's
+  terms: client data goes only where the client agreed.
+- **Verified:** `test_data_permissions.py` (new: A2 at the start gets no cloud model, A2, A3 and A5 asked for are
+  refused with why; and no module but `agent_jobs` calls `chat_model`); both fail on the code before.
+- **Impact:** a company with a recorded cloud permission sees no change. One kept in-house no longer has its files read
+  by a cloud model through A2, A3 or A5.
+
 ### Added — the validation set: five synthetic client deliveries with their expected results (2026-11-28)
 - **Why:** the owner asked for five realistic client projects that test the tool end to end, from the uploaded zip
   through the Data room, the MAP and the campaign to the results, each with expected results to compare against.
@@ -211,6 +392,15 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Impact:** after the deploy the agents answer with the setting the server already holds. The paused Data room run
   resumes by itself at its next time, or at once with "Resume now"; Start's proposal reading is run again with "Read
   the proposal again" on Start, and the literature search with "Search the sources and the literature" on Inputs.
+
+### Fixed — one calibration run at a time (2026-11-29)
+- **What:** `deploy/server/calibrate_dataroom.sh` holds a lock (`flock` on `~/modeler-logs/calibration.lock`) for the
+  run's life; a second start while one runs stops at once and says how to see it. `--dry` is never blocked.
+- **Why:** the owner's first in-house measurement was started twice (the `ssh` start command held the terminal until
+  `< /dev/null` was added), so two runs shared the GPU: their timings were spoiled, and on Claude a second run would
+  have paid twice.
+- **Impact:** none on a single run. Checked by running the script twice at once with a stand-in for the run: the second
+  start was refused, `--dry` was not; no automated test runs the shell wrapper.
 
 ### Changed — the calibration run prints phase 0's baseline; the in-house preset runs on the server's own settings (2026-11-28)
 - **What:** `deploy/dev/calibrate_dataroom.py` (run by `deploy/server/calibrate_dataroom.sh`) ends with the phase 0

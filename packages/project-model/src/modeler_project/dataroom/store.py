@@ -31,6 +31,8 @@ import gzip
 import hashlib
 import json
 import re
+import threading
+from collections import OrderedDict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -44,6 +46,53 @@ from pbpk_domain.atomic_io import atomic_write_bytes, atomic_write_text, file_lo
 _SHA = re.compile(r"[0-9a-f]{64}")
 _ID = re.compile(r"[A-Za-z0-9_.:\-\s()/,&+%·]{1,200}")
 _PUBLICATION = re.compile(r"pub-\d{8}T\d{6}Z-[0-9a-f]{6}")
+
+
+DOC_CACHE_BYTES = 256_000_000     # what the documents kept may take (a fixed budget: configuration is read in one place, B5)
+MEMORY_PER_JSON_BYTE = 15        # measured 2026-11-29: a 3.8 MB document takes 37 MB in memory, its parts 20 MB more
+
+
+class DocCache:
+    """Read documents kept in memory while their file is unchanged (plan 2026-11-28, phase 1: read once). A room's
+    rebuild and every agent stage loaded each document again (decompress and validate) and so worked out its numbered
+    parts again (`modeler_intake.room.document_parts` keeps them with the document instance). Keyed by the file's
+    identity: a rewritten file (a new inode, time or size) is read again. Bounded by an estimate of the memory the
+    documents take (`DOC_CACHE_BYTES`). A memo of one process, not job state (C8): another process reads the same
+    files for itself."""
+
+    def __init__(self, budget: int = DOC_CACHE_BYTES) -> None:
+        self.budget = budget
+        self.entries: OrderedDict[tuple[str, int, int, int], tuple[SourceDocument, int]] = OrderedDict()
+        self.weight = 0
+        self._lock = threading.Lock()
+
+    def get(self, path: Path) -> SourceDocument | None:
+        try:
+            st = path.stat()
+        except FileNotFoundError:
+            return None
+        key = (str(path), st.st_ino, st.st_mtime_ns, st.st_size)
+        with self._lock:
+            if (hit := self.entries.get(key)) is not None:
+                self.entries.move_to_end(key)
+                return hit[0]
+        raw = gzip.decompress(path.read_bytes())
+        doc = SourceDocument.model_validate_json(raw)
+        weight = len(raw) * MEMORY_PER_JSON_BYTE
+        if weight > self.budget:
+            return doc
+        with self._lock:
+            for old in [k for k in self.entries if k[0] == key[0] and k != key]:     # the file's earlier version
+                self.weight -= self.entries.pop(old)[1]
+            if key not in self.entries:
+                self.entries[key] = (doc, weight)
+                self.weight += weight
+            while self.weight > self.budget and self.entries:
+                self.weight -= self.entries.popitem(last=False)[1][1]
+        return doc
+
+
+_DOCS = DocCache()
 
 
 def _sha(value: str) -> str:
@@ -174,10 +223,7 @@ class DataRoomStore:
         atomic_write_bytes(self._path("docs", f"{_sha(sha256)}.json.gz"), gzip.compress(doc.model_dump_json(by_alias=True).encode()))
 
     def doc(self, sha256: str) -> SourceDocument | None:
-        path = self._path("docs", f"{_sha(sha256)}.json.gz")
-        if not path.exists():
-            return None
-        return SourceDocument.model_validate_json(gzip.decompress(path.read_bytes()))
+        return _DOCS.get(self._path("docs", f"{_sha(sha256)}.json.gz"))
 
     def docs(self) -> dict[str, SourceDocument]:
         return {f.sha256: d for f in self.files() if not f.duplicate_of and (d := self.doc(f.sha256)) is not None}
