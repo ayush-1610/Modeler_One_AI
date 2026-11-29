@@ -479,10 +479,11 @@ streams; every Data room turn and switch is recorded; each answer names the mode
 - **Next:** the owner deploys `main`; then P21 (agent setup checks), P22 (provenance) and P23 (the audit mirror's
   timeout), each its own PR. P6, P7, P8 and P13 each start with a design note checked against the code (§8).
 
-**2026-11-29: phase 0's baseline, all three runs recorded** (plan §9, "Phase 0 baseline").
-- Claude demo (server): 8 of 60 on the day, 3.9 min, 59 calls, 74% cache read, $0.67 (estimate $3.90). Its room held
-  every value; the study and media were only in the file names. Fixed in the room (`_named_by_file_name`, CHANGELOG);
-  **next:** the owner deploys and re-scores the Claude and in-house runs with `--show` (no model call).
+**2026-11-29: phase 0 done, its baseline recorded** (plan §9, "Phase 0 baseline").
+- Claude demo (server): **58 of 60**, 3.9 min, 59 calls, 74% cache read, $0.67 (estimate $3.90, 6 times too high).
+  In-house re-scored **48 of 60**, free 59 of 60. Both server runs scored 8 on the day: the delivery writes the study
+  and the media only in its file names; fixed in the room (`_named_by_file_name`, CHANGELOG) and re-scored with
+  `--show` (no model call). **Phase 0 is done; next: phase 1 (read once + search), on the owner's go.**
 - In-house (qwen-coder, server): 8 of 60, 11.8 min, 92 calls, $0. Free (Nemotron Ultra, from a cloud session): 59 of
   60, 16.3 min, 87 calls, $0, so the pipeline on `main` is sound and the in-house score is the model's. Extraction
   (A8) is 75–81% of the tokens and model time on both; neither reports cache reads.

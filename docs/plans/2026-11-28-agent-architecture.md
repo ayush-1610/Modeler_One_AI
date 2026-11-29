@@ -317,7 +317,13 @@ Sizes are sessions of work, estimated.
 | **5. Runtime** | Durable queue and worker process; per-provider concurrency; parallel files with pre-warm; the model gateway | 5–8 | a run survives an API restart; a 10-file delivery's wall clock measured against phase 0 |
 | **6. Report agent** | Built on the memory (§6) | 3–5 | a report whose every number is a reference to a confirmed record |
 
-**Phase 0, built 2026-11-28** (what remains is the owner's run on the server):
+**Phase 0, done 2026-11-29:** built 2026-11-28, the baseline recorded 2026-11-29 (below). Deviation from the row
+above: the baseline uses the calibration delivery for all three presets rather than the corpus benchmark on the
+in-house model, so the three compare on one delivery against one hand-written key of 60 values; and the re-score costs
+nothing, so every later phase is checked on the same recorded answers (`--show`) before any new paid run. The corpus
+benchmark and the five-project validation set (`validation/`, 2026-11-28) stay for the later phases' checks.
+
+Phase 0 as built 2026-11-28:
 - one log for every agent: the usage report and the admin pages read the Data room's turns (A6 to A10, in
   `dataroom/agent_steps.jsonl`) beside `agent_runs/`, one run per Data room run and stage;
 - each model call records how long it took (`ms` on the loop's `model_turn` step, retries included);
@@ -333,14 +339,15 @@ Sizes are sessions of work, estimated.
 
 **Phase 0 baseline, 2026-11-29** (the calibration on the made-up Exampleamide delivery, 10 files, 60 values). Per-stage
 numbers from `baseline.json`; the in-house table re-read with the fix of the same day (one run, not "earlier" plus the
-last stage). Accuracy as scored on the day; the Data room fix of the same day (the study and medium only a file's name
-writes) changes the in-house and Claude scores, re-scored with `calibrate_dataroom.sh --show` at no cost.
+last stage). Accuracy re-scored with the Data room fix of the same day (the study and medium only a file's name writes)
+by `calibrate_dataroom.sh --show`, on the answers each run recorded, with no model call; before it, in-house and Claude
+both scored 8 of 60.
 
 | Preset (where) | Accuracy | Wall clock | Calls | Model time | Input | Output | Cache read | Spent | As if Opus 5.5 |
 |---|---|---|---|---|---|---|---|---|---|
-| In-house: qwen-coder for every agent (server) | **8 of 60** (1 wrong, 51 missing) | 11.8 min | 92 | 11m42s | 478,701 | 46,425 | 0% | $0 | $1.43 |
+| In-house: qwen-coder for every agent (server) | **48 of 60** (1 wrong, 11 missing) | 11.8 min | 92 | 11m42s | 478,701 | 46,425 | 0% | $0 | $1.43 |
 | Free: Nemotron Ultra, gpt-oss-120b for A9 (a cloud session, `main` at c7904af) | **59 of 60** (1 wrong) | 16.3 min | 87 | 16m14s | 408,776 | 76,883 | 0% | $0 | $2.02 |
-| Claude demo: Opus 5.5 for A8, Sonnet 5.5 for the rest (server) | **8 of 60** on the day (re-score to come) | 3.9 min | 59 | 3m50s | 254,742 | 25,585 | 74% | $0.67 | $0.89 |
+| Claude demo: Opus 5.5 for A8, Sonnet 5.5 for the rest (server) | **58 of 60** (1 wrong, 1 missing) | 3.9 min | 59 | 3m50s | 254,742 | 25,585 | 74% | $0.67 | $0.89 |
 
 | Stage (agent) | In-house calls / model time | Free calls / model time | Claude calls / model time / spent |
 |---|---|---|---|
@@ -361,7 +368,12 @@ What it shows so far:
   only in its file names. Claude left them out of its table descriptions, as the extractor's instructions say, so its
   room named the study "study" (with all 7 sets and 10 exposures) and gave no lot a pH; Nemotron took them from the
   names. Fixed in the room's code the same day (`assemble._named_by_file_name`); the answer key with both removed
-  scores 7 of 60 before the fix and 59 after.
+  scores 7 of 60 before the fix and 59 after; Claude's run 8 before, 58 after; qwen-coder's 8 before, 48 after.
+- **Claude's two misses:** the fasting written "overnight fast" (the key's words are "after an overnight fast", and
+  the scorer wants them all, in order) and the excluded-subject count not given.
+- **qwen-coder's twelve:** its pH 1.2 profiles grouped by unit ("1" to "6") instead of by lot and its pH 6.8 lots as
+  one, so no dissolution mean and no f2 (8 values); "crossover" for "two-period crossover"; the excluded subjects,
+  the fasting and the water not given.
 - **qwen-coder also quotes data-table lines as facts** (14 refused), and A6 took 11 calls where the others took 2 to
   3. The free run's one wrong value is the excluded-subject count written with its reason ("4 (adverse event in
   period 2)"), as on 2026-11-24.
