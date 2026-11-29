@@ -415,8 +415,10 @@ Exit, as above: one parse per file and reader version, and the calibration re-sc
 1. **The room redoes nothing unchanged (done 2026-11-29):** A6 and A10 in the answer cache (exact keys, R5); the
    rebuild's NCA search, Weibull fits, table reads and fact checks kept by their whole input (`dataroom.memo`). A second
    run of an unchanged delivery makes 0 model calls (was 6); a rebuild 26 ms (62 before, 89 before phase 1).
-2. **Public sources** (A2's PubChem, ChEMBL, openFDA, Europe PMC, web search): one platform-wide cache with a time to
-   live and each source's rate limit (D4, R8).
+2. **Public sources (done 2026-11-29):** PubChem, openFDA, ChEMBL, Europe PMC and the web search through one
+   platform-wide cache (`modeler_agents.public_cache`, `<read root>/_platform/public_cache`) with a time to live per
+   source and each source's rate limit across processes (D4, R8); 200 and 404 answers kept, never an error; the
+   request kept only as its hash.
 3. **A1 and A2 by input** (A1: the proposal pages' hashes; A2: each input and the card fields it uses).
 4. **Dependency keys:** a card change re-runs only what reads the changed field. Each A7–A9 key already holds only the
    card fields its prompt uses (a reworded question asks triage and extraction again, not the check); what is left is

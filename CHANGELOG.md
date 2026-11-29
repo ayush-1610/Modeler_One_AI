@@ -13,6 +13,37 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Performance — phase 3, slice 2: one platform-wide cache of the public sources' answers (2026-11-29)
+- **What:** `modeler_agents.public_cache.CachedTransport` sits under the public sources' HTTP clients: PubChem, openFDA
+  and ChEMBL for the compound's values, and Europe PMC and the web search for A2's literature.
+  - **Answered from the cache:** a request already answered, while the answer is younger than its source's time to
+    live. PubChem and ChEMBL 30 days; openFDA 7 days (labels change); a Europe PMC search and a web search 1 day; a
+    Europe PMC full text 30 days.
+  - **Rate limits, across processes:** each source is asked no faster than its limit, under a file lock.
+    - PubChem: 5 requests a second (its PUG REST policy).
+    - openFDA: 240 a minute (without a key).
+    - ChEMBL, Europe PMC and the web search publish none: a polite pace (0.2 s, 0.2 s, 1 s; UNVERIFIED).
+  - **What is kept:** a 200 answer, and a 404 ("no entry for this name") for a day, without its body. A refusal, a 429
+    or a server error is never kept.
+  - **What is not written down:** an entry is found by the sha256 of the request (method, address with parameters,
+    body). The request itself is not stored, so a query naming a client's compound code is not on disk, and a secret
+    header (the web search's key) is in neither the key nor the entry.
+  - **Where:** `<read root>/_platform/public_cache`, shared by every company (D4: public data). The API gives the
+    sources this transport (`agent_jobs.public_transport`, `structured_clients`, A2's `ResearchContext.web_transport`).
+    With no read root they are asked directly, as before.
+- **Why:** plan 2026-11-28 §3.1 finding 7: the public sources were asked again on every run, the same question for the
+  same drug. The owner asked for this slice, 2026-11-29 (D4, R8).
+- **Impact:**
+  - A second project on the same drug, a re-run or a retry gets the public answers from the cache, with no request
+    and no wait.
+  - The answers are the services' own, so the values are unchanged.
+  - Clearing the folder makes the next requests ask the services again.
+- **Verified:** a request answered once until its time to live, and another asked; a search kept a day and a full text
+  a month; a 404 kept a day without its body, and a 429, 500 or 403 never; neither the query nor the key on disk, and
+  two keys sharing one entry; PubChem's requests spaced 0.2 s, with no wait for an answer from the cache; PubChem's
+  and Europe PMC's clients and the web search through the cache; the API giving each source its cached transport, and
+  none with no read root. The whole suite passes (3,767), apart from the container's Temporal and vault tests.
+
 ### Performance — phase 3, slice 1: the room's agents and its rebuild redo nothing unchanged (2026-11-29)
 - **What:** plan 2026-11-28 §4.3 (B3), "never redo":
   - **The question card (A6) and the findings' wording (A10) are cached** like triage, extraction and the check, in the
