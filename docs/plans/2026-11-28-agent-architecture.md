@@ -419,7 +419,12 @@ Exit, as above: one parse per file and reader version, and the calibration re-sc
    platform-wide cache (`modeler_agents.public_cache`, `<read root>/_platform/public_cache`) with a time to live per
    source and each source's rate limit across processes (D4, R8); 200 and 404 answers kept, never an error; the
    request kept only as its hash.
-3. **A1 and A2 by input** (A1: the proposal pages' hashes; A2: each input and the card fields it uses).
+3. **A1 and A2 by input.** **A1 done 2026-11-29:** a finished reading's accepted calls kept in the tenant's answer
+   cache under every document's pages, the starting brief and the request; replayed through the same tools and
+   checked, the model asked only when one is refused. **A2 not yet, design for the owner:** its effects (papers
+   stored, evidence proposed with a new id) are written at once, so a replay refused halfway could leave duplicates;
+   the safe replay checks every effect first without applying it (a dry-run mode in the evidence agent), then applies
+   them. The public-source cache already serves its searches and papers.
 4. **Dependency keys:** a card change re-runs only what reads the changed field. Each A7–A9 key already holds only the
    card fields its prompt uses (a reworded question asks triage and extraction again, not the check); what is left is
    the same for A1, A2 and A5.

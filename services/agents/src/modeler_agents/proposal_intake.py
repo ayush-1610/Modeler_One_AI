@@ -401,9 +401,82 @@ def _risk_message(ctx: IntakeContext) -> str:
             "differ, why the stricter model risk fits (why_this_tier). Then stop.")
 
 
+# --- never redo (plan 2026-11-28 phase 3): the same documents read the same way are not read again ---------------------
+
+# the tools whose accepted calls change the brief: what a reading leaves behind, kept in order and replayed
+EFFECTS = ("propose_field", "propose_implied", "mark_missing", "draft_risk_assessment")
+_BEFORE_RISK = "_before_risk"           # where code added its own reading before the ICH M15 draft
+_NOT_DONE = ("REJECTED", "IGNORED", "ERROR")
+
+
+def _recording(tools: list[Tool], calls: list[dict[str, Any]]) -> list[Tool]:
+    """`tools` with each call of an effect tool that the brief took kept in `calls` (its name, arguments and the first
+    word of its answer, which a replay must give again)."""
+    def wrap(tool: Tool) -> Tool:
+        def handler(**arguments: Any) -> str:
+            said = tool.handler(**arguments)
+            if not str(said).startswith(_NOT_DONE):
+                calls.append({"tool": tool.name, "args": arguments, "said": str(said).split(" ", 1)[0]})
+            return said
+        return Tool(tool.name, tool.description, tool.parameters, handler)
+
+    return [wrap(t) if t.name in EFFECTS else t for t in tools]
+
+
+def _replayed(ctx: IntakeContext, calls: list[dict[str, Any]],
+              before_risk: Callable[[ProjectBrief], ProjectBrief] | None) -> bool:
+    """The calls applied again, in order, through the same tools (each checked again as when the model made it); False
+    as soon as one is not taken as it was."""
+    for call in calls:
+        if call["tool"] == _BEFORE_RISK:
+            if before_risk is not None:
+                ctx.brief = before_risk(ctx.brief)
+            continue
+        tools = {t.name: t for t in build_tools(ctx)}
+        said = str(tools[call["tool"]].handler(**call["args"]))
+        if said.split(" ", 1)[0] != call["said"]:
+            return False
+    return True
+
+
+def _intake_key(cache: Any, model: ChatModel, ctx: IntakeContext, *, user: str, context_note: str,
+                before_risk: bool) -> Any:
+    """Every input that can change A1's reading: the documents (each one's sha256, name, role and every page's text),
+    the brief as A1 found it, the context note, the request (instructions, tools, first message), the passes, the model
+    and its effort (R5)."""
+    from modeler_agents.dataroom.stages import _answering
+    from modeler_project.dataroom.answer_cache import AnswerKey, stable_sha256
+
+    records = [document_record(v) for v in ctx.library.documents()]
+    docs = [[r.sha256, r.name, r.role, r.n_pages,
+             stable_sha256([ctx.library.page_text(r.sha256, n) for n in range(1, int(r.n_pages or 0) + 1)])]
+            for r in records if r.role != "retrieved_record"]
+    basis = stable_sha256(docs)
+    m = _answering(model, "")
+    effort = getattr(m, "effort", None) or getattr(m, "reasoning_effort", None) or ""
+    return AnswerKey(tenant=cache.ws.tenant_id, stage="intake", prompt_version="A1", file_sha256=basis, path="",
+                     reader="library pages", text_sha256=basis, model=f"{m.provider}/{m.model}",
+                     endpoint=str(getattr(m, "base_url", "") or ""), effort=str(effort),
+                     inputs={"brief": stable_sha256(_unstamped(ctx.brief.to_content())), "context_note": stable_sha256(context_note),
+                             "passes": stable_sha256([PASSES, PASS_TURNS]), "before_risk": str(before_risk)},
+                     request_sha256=stable_sha256({"system": SYSTEM_PROMPT, "user": user,
+                                                   "tools": [t.schema() for t in build_tools(ctx)]}))
+
+
+def _unstamped(value: Any) -> Any:
+    """The brief as A1 reads it: without when and by whom each entry was written (a new project's brief is the same
+    brief at another time)."""
+    if isinstance(value, dict):
+        return {k: _unstamped(v) for k, v in value.items() if k not in ("at", "by", "raised_by")}
+    if isinstance(value, list):
+        return [_unstamped(v) for v in value]
+    return value
+
+
 def run_proposal_intake(model: ChatModel, ctx: IntakeContext, *, context_note: str = "", max_turns: int = 80,
                         log_step: Callable[[dict[str, Any]], None] = lambda s: None,
-                        before_risk: Callable[[ProjectBrief], ProjectBrief] | None = None) -> IntakeOutcome:
+                        before_risk: Callable[[ProjectBrief], ProjectBrief] | None = None,
+                        cache: Any = None) -> IntakeOutcome:
     """The general read of the documents, then a short pass on each group of Start fields it left empty (`PASSES`),
     and the ICH M15 draft when it was not made: everything Start needs proposed, each checked by code. `before_risk`:
     what the caller adds to the brief before the ICH M15 draft (code's reading of what the agent left empty, so the draft
@@ -411,7 +484,21 @@ def run_proposal_intake(model: ChatModel, ctx: IntakeContext, *, context_note: s
     user = (f"Drug: {ctx.brief.drug_name}.\n"
             + (f"Context from the person who started the project: {context_note}\n" if context_note else "")
             + "Fill the Project Brief from the uploaded documents. Start with list_documents.")
-    outcome: LoopOutcome = run_tool_loop(model, system=SYSTEM_PROMPT, user=user, tools=build_tools(ctx),
+    # the same documents, brief and request read before by this model (a demo again, the proposal in a new project of
+    # the company): its reading applied again, each call checked as it was (`cache`: the tenant's answer cache)
+    key = _intake_key(cache, model, ctx, user=user, context_note=context_note,
+                      before_risk=before_risk is not None) if cache is not None else None
+    if key is not None and (hit := cache.get(key)) is not None:
+        start, kept = ctx.brief, list(ctx.accepted)
+        if _replayed(ctx, hit.answer.get("calls", []), before_risk):
+            log_step({"type": "answer_reused", "from_project": hit.project, "from_run": hit.run, "key": key.digest()})
+            return IntakeOutcome(status="COMPLETED", brief=ctx.brief, accepted=ctx.accepted, rejected=ctx.rejected,
+                                 summary=("The same documents were read the same way in an earlier run: that reading "
+                                          f"was applied again, each value checked again (no model call; {hit.author})."),
+                                 usage={})
+        ctx.brief, ctx.accepted[:], ctx.rejected[:] = start, kept, []    # not taken as it was: the model reads them
+    calls: list[dict[str, Any]] = []
+    outcome: LoopOutcome = run_tool_loop(model, system=SYSTEM_PROMPT, user=user, tools=_recording(build_tools(ctx), calls),
                                          max_turns=max_turns, log_step=log_step)
     notes, usage = [outcome.final_text], dict(outcome.usage)
     # the short passes run after a general read that ran out of turns too (they fill what it left); not when the model
@@ -423,18 +510,22 @@ def run_proposal_intake(model: ChatModel, ctx: IntakeContext, *, context_note: s
         if text and (empty := _paths(ctx, paths)):
             follow_ups.append((title, _pass_message(ctx, title, empty, text)))
     for title, message in follow_ups:
-        done = run_tool_loop(model, system=SYSTEM_PROMPT, user=message, tools=build_tools(ctx), max_turns=PASS_TURNS,
-                             log_step=log_step)
+        done = run_tool_loop(model, system=SYSTEM_PROMPT, user=message, tools=_recording(build_tools(ctx), calls),
+                             max_turns=PASS_TURNS, log_step=log_step)
         notes.append(f"{title}: {done.final_text.strip()[:400]}")
         usage = {k: usage.get(k, 0) + done.usage.get(k, 0) for k in {*usage, *done.usage}}
     if before_risk is not None:
         ctx.brief = before_risk(ctx.brief)
+    calls.append({"tool": _BEFORE_RISK})
     basis = [ctx.brief.get(p).value for p in ("qoi.text", "qoi.context_of_use")]
     if usable and all(v not in (None, "") for v in basis) and ctx.brief.get("m15.influence_suggested").value is None:
-        done = run_tool_loop(model, system=SYSTEM_PROMPT, user=_risk_message(ctx), tools=build_tools(ctx), max_turns=4,
-                             log_step=log_step)
+        done = run_tool_loop(model, system=SYSTEM_PROMPT, user=_risk_message(ctx), tools=_recording(build_tools(ctx), calls),
+                             max_turns=4, log_step=log_step)
         notes.append(f"the model risk: {done.final_text.strip()[:400]}")
         usage = {k: usage.get(k, 0) + done.usage.get(k, 0) for k in {*usage, *done.usage}}
+    # a whole reading the model finished, by the model the key names (not one a chain switched to): the next run's
+    if key is not None and outcome.status == "COMPLETED" and outcome.answered_on == key.model:
+        cache.put(key, {"calls": calls}, author=outcome.answered_by, identity=outcome.answered_on)
     return IntakeOutcome(status=outcome.status, brief=ctx.brief, accepted=ctx.accepted, rejected=ctx.rejected,
                          summary="\n".join(x for x in notes if x), usage=usage, error=outcome.error,
                          failure=outcome.failure)

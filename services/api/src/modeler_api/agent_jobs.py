@@ -384,10 +384,13 @@ def proposal_intake(model, *, library, brief, actor: str, context_note: str, max
     """A1: read the proposal documents into the brief (the outcome carries the brief it produced). `before_risk`: code's
     reading of what A1 left empty, applied before A1 drafts the ICH M15 ratings."""
     from modeler_agents.proposal_intake import IntakeContext, run_proposal_intake
+    from modeler_project.dataroom.answer_cache import AnswerCache
 
     ctx = IntakeContext(library=library, brief=brief, actor=actor)
+    # the tenant's answer cache (phase 3, never redo): the same documents read the same way are not read again
+    ws = getattr(library, "ws", None)
     return run_proposal_intake(model, ctx, context_note=context_note, max_turns=max_turns, log_step=log_step,
-                               before_risk=before_risk)
+                               before_risk=before_risk, cache=AnswerCache(ws) if ws is not None else None)
 
 
 def literature_research(model, *, agent: Literal["A2", "A3"], ws, library, requirements, actor: str, drug: str,

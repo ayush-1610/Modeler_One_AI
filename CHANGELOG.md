@@ -13,6 +13,34 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Performance — phase 3, slice 3: A1's reading of the proposal is not done again; A2's design recorded (2026-11-29)
+- **What:**
+  - **A1 (the proposal into the brief)** keeps the calls of a finished reading that the brief took, in order:
+    `propose_field`, `propose_implied`, `mark_missing`, `draft_risk_assessment`, and where code adds its own reading
+    before the ICH M15 draft.
+    - They go in the tenant's answer cache (`intake`) under a key of everything the reading rests on: every document's
+      sha256, name, role and page text; the brief as A1 found it (without its times and authors); the context note;
+      the request (instructions, tools, first message); the passes; the model and its effort (R5).
+    - The same documents, brief and request read by the same model again (a demo, the proposal in a new project of the
+      company) are not read again. The calls are applied again through the same tools, each checked as when the model
+      made it. If one is not taken as it was, nothing of the replay is kept and the model reads the documents.
+    - Only a reading the model finished, by the model the key names, is kept. A rejected call is neither kept nor
+      replayed. The run's log says the reading was reused, from which project and run.
+  - **A2 (the literature search per input) is not cached yet.** Its effects are written at once and cannot be undone:
+    papers stored in the library, evidence proposed into the register with a new id each time. A replay refused halfway
+    would leave part of them, and the model's own search after it could propose the same value twice. The safe design
+    checks every effect first without applying it (the paper fetched through the public cache, the quote found on its
+    page), then stores and proposes. It needs a dry-run mode in the evidence agent, and is left for the owner's
+    decision. The public-source cache (slice 2) already answers A2's searches and papers without a request.
+- **Why:** plan 2026-11-28 §4.3 (B3): A1 keyed by the proposal pages, A2 per input. The owner asked for A1 and A2,
+  2026-11-29.
+- **Impact:** A1 on a proposal already read the same way costs no model call. A changed proposal, a field a person
+  typed, another model or another company reads it again.
+- **Verified:** the same proposal in a new project makes no model call and gives the same brief values, citations and
+  questions; another proposal, another starting brief, another model and another company are read by the model; a
+  replay a tool now refuses is dropped and the model reads again; the whole suite (3,770 passed, apart from the
+  container's Temporal and vault tests).
+
 ### Performance — phase 3, slice 2: one platform-wide cache of the public sources' answers (2026-11-29)
 - **What:** `modeler_agents.public_cache.CachedTransport` sits under the public sources' HTTP clients: PubChem, openFDA
   and ChEMBL for the compound's values, and Europe PMC and the web search for A2's literature.

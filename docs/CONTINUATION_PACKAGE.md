@@ -495,10 +495,11 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   author only of a review it stored; stage notes count files with no answer, kept whole across a pause or a restart.
   Three review rounds (5, 6 and 2 distinct defects, all fixed). Owner choices in its CHANGELOG entry.
 
-**2026-11-29: phase 3 (never redo) started; slices 1 and 2 done.** A6 and A10 cached; the room rebuild's arithmetic kept by
+**2026-11-29: phase 3 (never redo) started; slices 1 and 2 done, slice 3 half (A1).** A6 and A10 cached; the room rebuild's arithmetic kept by
 input (`dataroom.memo`): a second run of an unchanged delivery makes 0 model calls, a rebuild 26 ms. Slice 2 done the
-same day: the public sources through one platform-wide cache (`modeler_agents.public_cache`). **Next:** A1/A2 by input,
-then dependency keys. Plan §9, "Phase 3, in progress".
+same day: the public sources through one platform-wide cache (`modeler_agents.public_cache`). Slice 3: A1's reading
+replayed from the answer cache (done); A2 needs a dry-run mode first (design in the plan, the owner to decide).
+**Next:** A2 if the owner agrees, then dependency keys. Plan §9, "Phase 3, in progress".
 
 **2026-11-29: the owner's decisions on the double AI reading of Inputs' `both` mode.**
 - Client files go in through the Data room only: the start page for a new project, the project's Data room for files
