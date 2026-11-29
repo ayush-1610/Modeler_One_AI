@@ -491,12 +491,15 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   blocker and resumes only on a change that unblocks it, status views pass the project, and the one-time settings
   rewrite (`python -m modeler_api.settings_rewrite`, the operator runs it once after the deploy).
 
-**2026-11-29: phase 1 started (read once + search); slice 1 of 4 done.**
+**2026-11-29: phase 1 started (read once + search); slices 1 and 2 of 4 done.**
+- Slice 2: a quality grade per part (R2). OCR pages are read twice and graded by the readings' agreement; an unreadable
+  page is never sent to an agent, its values are refused, and it is a "Needs you" item (CHANGELOG). Thresholds
+  UNVERIFIED; OCR time about doubles on scanned pages.
 - The estimates were recalibrated first on the Claude run (Claude demo $3.90 → $0.67; the Data room's range for the
   calibration delivery $3.70–5.01 → $0.71–1.44; CHANGELOG).
 - Slice 1: a read document is worked out once (`room._PerDocument`, `dataroom.store.DocCache`); rebuild 89 → 68 ms.
-  **Next:** slice 2, a quality grade per part (R2); then 3 (the library and pipeline read the stored reading: agree with
-  the one-journey session who builds J-09 and P11) and 4 (FTS5). Plan §9, "Phase 1, in progress".
+  **Next:** slice 3 (the library and pipeline read the stored reading: the owner decides who builds the one-journey
+  plan's J-09 and P11) and 4 (FTS5). Plan §9, "Phase 1, in progress".
 
 **2026-11-29: phase 0 done, its baseline recorded** (plan §9, "Phase 0 baseline").
 - Claude demo (server): **58 of 60**, 3.9 min, 59 calls, 74% cache read, $0.67 (estimate $3.90, 6 times too high).

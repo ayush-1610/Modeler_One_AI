@@ -384,9 +384,12 @@ What it shows so far:
    256 MB). A room rebuild on the made-up delivery 89 → 68 ms; parts recomputed per second rebuild 47
    → 0. The rest of a rebuild is the clinical arithmetic (NCA about 495 times for 16 profiles, once per set a subject
    is in): phase 3's memo, which the one-journey plan's "rebuild under 25 ms" (its §7) needs as well.
-2. **A quality grade per part (R2):** good, partial or unreadable (OCR confidence, empty pages, tables that did not
-   parse); a part below the bar is a "needs a person" item, never sent to an agent as text, and a value from it cannot
-   be confirmed; a PDF keeps its text layer beside its OCR, the better one used and both recorded.
+2. **A quality grade per part (R2) (done 2026-11-29):** a page read by OCR is read twice (the second at 1.3 times the
+   size) and graded by how far the readings agree: good (90% or more), partial (75 to 90%: sent, its values to check
+   against the page) or unreadable (below, or no text: never sent to an agent, a value from it refused, a "Needs you"
+   item). The recogniser's own confidence was no guide (0.93 on a page 62% wrong). Thresholds UNVERIFIED, set on one
+   made-up scan. **Left for a later slice:** a PDF's text layer kept beside its OCR, the better one used and both
+   recorded (R2's second half).
 3. **The library and the intake pipeline read the stored reading** (§3.1 findings 1 and 2): one parse per file and
    reader version; Inputs' `both` mode reads once. With the one-journey plan's J-09 (library rows for client files) and
    P11 (each document saved as it is read): which session builds which is agreed before this slice.

@@ -17,7 +17,7 @@ import unicodedata
 from collections.abc import Iterable
 from itertools import pairwise
 
-from modeler_intake.room import Line, Part, document_parts, find_quote, numbers_in, unmarked
+from modeler_intake.room import Line, Part, document_parts, find_quote, numbers_in, part_quality, unmarked
 from modeler_intake.room_specs import Fact, TableDescription
 from modeler_intake.source_model import SourceDocument
 from modeler_project.dataroom.model import CheckedFact, Chip, Problem, ReadCell, ReadRow, ReadTable
@@ -183,6 +183,12 @@ def read_table(desc: TableDescription, doc: SourceDocument, *, file: str, sha256
     if part is None:
         return ReadTable(id=tid, description=desc, sha256=sha256, problems=(
             Problem(code="PART_NOT_FOUND", severity="error", message=f"{file} has no part {desc.part}"),))
+    if (quality := part_quality(doc).get(desc.part)) is not None and quality.grade == "unreadable":
+        # its reading is not trusted (plan 2026-11-28 R2): no value is read from it; a person reads the page
+        return ReadTable(id=tid, description=desc, sha256=sha256, problems=(
+            Problem(code="PART_UNREADABLE", severity="warning", message=(
+                f"the table on {desc.part} of {file}: the page could not be read reliably ({quality.why}), so no value "
+                "is read from it; read it on the page and enter its values")),))
     by_number = {line.number: line for line in part.lines}
     # a line holds as many cells as the widest header line or the furthest column described (a column may be left
     # undescribed: a ratio the client computed, a remark)
@@ -339,6 +345,9 @@ def check_fact(fact: Fact, doc: SourceDocument, *, file: str, sha256: str) -> Ch
     if not _value_in_quote(fact.value, fact.quote):
         return CheckedFact(fact=fact, ok=False, problem=f"the value {fact.value!r} is not in its quote")
     part, line = found
+    if (quality := part_quality(doc).get(part)) is not None and quality.grade == "unreadable":
+        return CheckedFact(fact=fact, ok=False, problem=(
+            f"the quote is on {part} of {file}, which could not be read reliably ({quality.why}): read it on the page"))
     return CheckedFact(fact=fact, ok=True, number=number_of(fact.value, fact.unit),
                        chip=Chip(file=file, sha256=sha256, part=part, line=line, text=fact.quote.strip()))
 
