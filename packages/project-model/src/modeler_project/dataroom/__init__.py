@@ -42,6 +42,14 @@ def _service(identity: str) -> str:
     return "our server" if provider in IN_HOUSE else CLOUD_SERVICES.get(provider, provider or "unknown")
 
 
+# a switch's kind (`modeler_agents.llm.failure_kind`) in the report's words
+SWITCH_WORDS = {"timeout": "no answer in time", "connect": "its service could not be reached",
+                "daily": "a daily limit spent", "key": "its key was refused",
+                "model": "its provider does not serve the model", "quota": "the account's spend limit was reached",
+                "request": "its provider refused the request as it is set up", "refusal": "the model declined the request",
+                "context": "the request was too long for it", "server": "its service did not answer"}
+
+
 def made_by(authors: list[dict], steps: list[dict]) -> tuple[MadeBy, ...]:
     """Who wrote each stage's latest answer for each file, with the models that could not answer before it."""
     switches: dict[tuple[str, str], list[str]] = {}
@@ -49,12 +57,15 @@ def made_by(authors: list[dict], steps: list[dict]) -> tuple[MadeBy, ...]:
         if s.get("type") == "model_switch":
             why = str(s.get("why", ""))
             # a model the provider does not serve, or a key it refuses, is said as what it is (the audit, 2026-11-28:
-            # a 404 that moved the chain on read "its service did not answer" in the report's provenance)
-            short = ("no answer in time" if "no answer within" in why else "a daily limit spent" if "daily" in why
-                     else "resting after a failure" if "resting" in why else "a second opinion" if "second opinion" in why
-                     else "its provider does not serve the model" if "does not serve" in why
-                     else "its key was refused" if "rejected the key" in why or "refused the" in why
-                     else "its service did not answer")
+            # a 404 that moved the chain on read "its service did not answer" in the report's provenance). The switch's
+            # kind first (plan 2026-11-28-one-journey P21: a 400 read "its key was refused"); the words for older records.
+            short = SWITCH_WORDS.get(str(s.get("kind", ""))) or (
+                "no answer in time" if "no answer within" in why else "a daily limit spent" if "daily" in why
+                else "resting after a failure" if "resting" in why else "a second opinion" if "second opinion" in why
+                else "its provider does not serve the model" if "does not serve" in why
+                else "its key was refused" if any(w in why for w in ("rejected the key", "refused the key",
+                                                                      "refused the credentials"))
+                else "its service did not answer")
             switches.setdefault((s.get("stage", ""), s.get("file", "")), []).append(f"{s.get('from')} → {s.get('to')} ({short})")
     latest: dict[tuple[str, str], dict] = {}
     for a in authors:

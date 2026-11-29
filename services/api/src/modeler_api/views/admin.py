@@ -190,10 +190,22 @@ class UsagePage(View):
     limit: int
 
 
+class AgentCheck(View):
+    """What the agent's provider last answered about its model (plan 2026-11-28-one-journey P21): `ok` True (it serves
+    the model and the fallback), False (it does not, in its own words, `said`) or None (not checked: no active key, no
+    answer); `model` the id asked about, `at` when."""
+
+    ok: bool | None
+    said: str
+    model: str
+    at: str
+
+
 class AgentRow(View):
     """One agent's model as the console sets it ("environment": the server's own configuration), and what it runs on
     now (`runs_on`, the model the next run would take, or why none). `choice`: the one-click choice the setting is (its
-    provider and model), None for any other setting."""
+    provider and model), None for any other setting. `check`: its provider's last answer about the model as it is set
+    (on save and on Test), None when it was never asked or the setting changed since."""
 
     agent: str
     label: str
@@ -207,6 +219,7 @@ class AgentRow(View):
     set_at: str | None
     reason: str | None
     runs_on: AgentsStatus
+    check: AgentCheck | None
 
 
 class AgentProvider(View):
@@ -268,8 +281,10 @@ class AgentPreset(View):
 class AgentsPage(View):
     """`efforts`, `claude_models` (Bedrock's model ids) and `claude_api_models` (the Claude API's): the choices for an agent
     on Claude, each provider's own ids (a Bedrock id saved for the Claude API answered 404, 2026-11-28); `groq_efforts`: on
-    GroqCloud; `choices`: the one-click choices each agent's row offers; `chain`: what every agent goes on with when its
-    model fails; `presets`: one click for every agent at once."""
+    GroqCloud; `models`: each provider's pick list of model ids (P21: Claude's own; for the others, the ids its active
+    key's last test listed, else its one-click model; `claude_models` and `claude_api_models` stay one release for
+    clients that read them); `choices`: the one-click choices each agent's row offers; `chain`: what every agent goes on
+    with when its model fails; `presets`: one click for every agent at once."""
 
     agents: list[AgentRow]
     chain: AgentChain
@@ -281,6 +296,7 @@ class AgentsPage(View):
     groq_efforts: list[str]
     claude_models: list[str]
     claude_api_models: list[str]
+    models: dict[str, list[str]]
     presets: list[AgentPreset]
 
 

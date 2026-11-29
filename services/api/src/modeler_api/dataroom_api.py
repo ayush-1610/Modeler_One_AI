@@ -210,7 +210,7 @@ class RoomRunStart(BaseModel):
 
 
 _PAUSE_KEYS = (("reason", "provider_unavailable"), ("said", ""), ("detail", ""), ("stage", ""), ("where", ""),
-               ("per_file", False), ("done", 0), ("total", 0), ("at", ""), ("resume_at", None))
+               ("per_file", False), ("done", 0), ("total", 0), ("at", ""), ("resume_at", None), ("kind", ""))
 
 
 def _run_view(room: DataRoomStore, running: bool, raw: dict[str, Any] | None = None) -> dict[str, Any]:

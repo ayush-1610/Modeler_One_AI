@@ -478,6 +478,10 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   design (§6) with a target and a Big-O per operation. Steps P0 to P26 in §8; P0's merge is PR #207.
 - **Next:** the owner deploys `main`; then P21 (agent setup checks), P22 (provenance) and P23 (the audit mirror's
   timeout), each its own PR. P6, P7, P8 and P13 each start with a design note checked against the code (§8).
+- **P21 built (in review):** a model id is checked with its provider on save and Test (409 if not served), per-provider
+  pick lists, failures kept by kind (`key`, `model`, `request`, `quota`, `refusal` new or read first), a pause names its
+  blocker and resumes only on a change that unblocks it, status views pass the project, and the one-time settings
+  rewrite (`python -m modeler_api.settings_rewrite`, the operator runs it once after the deploy).
 
 **2026-11-28: the agent architecture plan, approved; phase 0 built.**
 - `docs/plans/2026-11-28-agent-architecture.md` (approved): a project memory, read once, never redo, events with a code

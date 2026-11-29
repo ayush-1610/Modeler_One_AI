@@ -735,8 +735,9 @@ def _waiting_mappings(scope: _Scope, only: set[tuple[str, int]] | None = None) -
 # --- the page ---------------------------------------------------------------------------------------------------------
 
 
-def _empty_page(enabled: bool) -> dict[str, Any]:
-    return {"enabled": enabled, "running": False, "agents": agent_jobs.agents_status("A4"), "deliveries": [],
+def _empty_page(enabled: bool, ws: Workspace) -> dict[str, Any]:
+    # A4's status with the project: the company's data permissions apply, as when A4 starts (P21)
+    return {"enabled": enabled, "running": False, "agents": agent_jobs.agents_status("A4", ws=ws), "deliveries": [],
             "totals": {"files": 0, "files_by_state": {}, "regions": 0, "regions_mapped": 0, "regions_excluded": 0,
                        "regions_unread": 0, "silent_loss": 0, "outside_numeric": 0, "values_unassigned": 0,
                        "anchors_unresolved": 0, "needs_ocr_pages": 0, "values": 0},
@@ -816,7 +817,7 @@ def _page(scope: _Scope) -> dict[str, Any]:
     # the runs as they stood before any of the above was read (`_Scope.refresh`): "not running" means all of it is current
     running = scope.unfinished or jobs.running(ws.store, ws.tenant_id, ws.project_id, "intake")
     unassigned = review.unassigned(ws, reader=reader)
-    return {"enabled": True, "running": running, "agents": agent_jobs.agents_status("A4"), "deliveries": deliveries,
+    return {"enabled": True, "running": running, "agents": agent_jobs.agents_status("A4", ws=ws), "deliveries": deliveries,
             "totals": totals, "subjects": subjects, "unassigned": scope.rows(unassigned), "relink": _relinks(scope, unassigned),
             "analytes": [{"id": e.id, "label": e.label} for e in reader.entities("analyte")],
             "mappings": _waiting_mappings(scope), "request": _request_lines(scope), "rules": _rules()}
@@ -849,7 +850,7 @@ def get_delivery(project_id: str, principal: Reader, store: StoreDep) -> dict[st
     stored before the pipeline ran and starts the intake job when a run waits. Poll while `running`."""
     ws = workspace_for(project_id, principal, store)
     if not _on(ws):
-        return envelope(_empty_page(enabled=False))
+        return envelope(_empty_page(enabled=False, ws=ws))
     intake_pipeline_jobs.sweep(store, principal.tenant_id, project_id, by=principal.user_id)
     intake_pipeline_jobs.kick(store, principal.tenant_id, project_id, by=principal.user_id)
     with _refusals():

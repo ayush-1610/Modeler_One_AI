@@ -82,6 +82,28 @@ def test_research_job_runs_a2_and_records_the_run(setup):
     assert view["runs"][0]["run_id"] == result["run_id"]
 
 
+def test_a_research_run_stopped_by_a_refused_key_keeps_its_failures_kind_in_its_record(setup):
+    """P21 (the audit's LLM-03): the run's record kept the error's words only, and a page guessed from them. It keeps the
+    kind too (`summary.failure`), which a page maps to what to fix."""
+    from modeler_agents.run import LLMUnavailableError
+    from modeler_api.evidence_api import run_research_job
+
+    c, ws = setup
+
+    class KeyRefused:
+        provider, model = "anthropic", "claude-sonnet-5-5"
+
+        def complete(self, messages, tools):
+            raise LLMUnavailableError("The Claude API refused the key (401): check the key in the admin console (Keys)",
+                                      kind="key")
+
+    result = run_research_job(ws.store, "t1", "p1", model=KeyRefused())
+    assert (result["status"], result["failure"]) == ("LLM_UNAVAILABLE", "key")
+    run = next(r for r in c.get("/api/v1/projects/p1/evidence", headers=H).json()["data"]["runs"]
+               if r["run_id"] == result["run_id"])
+    assert run["summary"]["failure"] == "key" and "refused the key" in run["summary"]["error"]
+
+
 @pytest.mark.req("T-45", "T-19")
 def test_observed_data_manual_digitized_overlay_and_coverage(setup):
     c, ws = setup

@@ -184,14 +184,34 @@ def test_the_literature_the_observed_data_and_the_planning_agents_get_only_the_m
         assert refused.status_code == 409 and "may not be sent to GroqCloud" in refused.json()["detail"], (path, refused.text)
 
 
-def test_no_route_takes_an_agents_model_without_the_companys_record():
-    """Every agent of a project takes its model through `agent_jobs.project_model` (the company's record of where its
-    files may go); `chat_model` is the step inside it, called nowhere else."""
-    from pathlib import Path
+def test_the_pages_that_show_an_agents_status_show_it_off_when_the_company_allows_none_of_its_models(client, tmp_path,
+                                                                                                        monkeypatch):
+    """The audit, 2026-11-28 (LLM-05; P21): the evidence, plan and delivery pages read A2, A5 and A4 without the
+    project, so an in-house-only company saw them on, and starting one then answered 409. Each page now reads its agent
+    with the project's company record, as its start does (the plan's page, which needs assembled inputs, in
+    test_plan_api.py)."""
+    pid = _project(client)
+    monkeypatch.setattr(agent_jobs, "chat_model", lambda agent=None: (_M("groq"), None))      # every agent on GroqCloud
+    from modeler_project import ArtifactKind
+    from modeler_project.brief import empty_brief
+    from modeler_project.requirements import derive
 
-    import modeler_api
+    ws = Workspace(FileProjectStore(tmp_path), "acme", pid)
+    brief = ws.commit(ArtifactKind.BRIEF, "main", empty_brief("Renaldrug", by="ana").to_content(), actor="ana", reason="drug")
+    ws.commit(ArtifactKind.REQUIREMENTS, "main", derive(empty_brief("Renaldrug", by="ana")).to_content(),
+              derived_from=[brief.ref], actor="system", reason="derived")
+    for page in ("evidence", "delivery"):
+        answer = client.get(f"/api/v1/projects/{pid}/{page}", headers=_as("ana"))
+        assert answer.status_code == 200, (page, answer.text)
+        agents = answer.json()["data"]["agents"]
+        assert agents["enabled"] is False and "may not be sent to GroqCloud" in agents["problem"], (page, agents)
+    # the client's permission recorded for GroqCloud: the same pages show the agent on
+    DataPermissions(FileProjectStore(tmp_path), "acme").set(in_house_only=False, services={"groq": {"reference": "L-1"}},
+                                                            by="owner", reason="the client's letter")
+    agents = client.get(f"/api/v1/projects/{pid}/evidence", headers=_as("ana")).json()["data"]["agents"]
+    assert agents["enabled"] is True and agents["provider"] == "groq"
 
-    root = Path(modeler_api.__file__).parent
-    callers = sorted(str(p.relative_to(root)) for p in root.rglob("*.py")
-                     if p.name != "agent_jobs.py" and "agent_jobs.chat_model(" in p.read_text(encoding="utf-8"))
-    assert callers == []
+
+# that no route takes an agent's model without the company's record is checked on the source itself, by
+# tests/architecture/test_agent_model_seam.py (P21; a text search for "agent_jobs.chat_model(" missed an import of the
+# name, an alias, a getattr, and agent_jobs' own call for the project pages' status)

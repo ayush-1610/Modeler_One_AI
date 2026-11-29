@@ -85,6 +85,21 @@ def setup(tmp_path, monkeypatch, api_settings):
     app.dependency_overrides.clear()
 
 
+@pytest.mark.req("T-47")
+def test_the_plan_shows_its_agent_off_when_the_company_allows_none_of_its_models(setup, monkeypatch):
+    """The audit, 2026-11-28 (LLM-05; P21): the plan's page read A5 without the project, so an in-house-only company (or
+    one with no record, as here) saw it on, and Draft then answered 409. It reads A5 with the company's record now."""
+    from modeler_api import agent_jobs
+
+    class _Groq:
+        provider, model = "groq", "openai/gpt-oss-120b"
+
+    c, _ws, _root = setup
+    monkeypatch.setattr(agent_jobs, "chat_model", lambda agent=None: (_Groq(), None))
+    agents = c.get("/api/v1/projects/p1/plan", headers=H).json()["data"]["agents"]
+    assert agents["enabled"] is False and "may not be sent to GroqCloud" in agents["problem"]
+
+
 def test_the_plan_is_ms01_by_default_and_a_rule_breaking_drop_blocks_the_signature(setup):
     c, ws, _root = setup
     view = c.get("/api/v1/projects/p1/plan", headers=H).json()["data"]

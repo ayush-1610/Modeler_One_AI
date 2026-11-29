@@ -14,9 +14,11 @@ from modeler_agents.llm import (
     OpenAICompatChat,
     Tool,
     ToolCall,
+    ToolCallRejected,
     chat_model_from_env,
     run_tool_loop,
 )
+from modeler_agents.run import LLMUnavailableError
 
 pytestmark = pytest.mark.req("T-41")
 
@@ -722,3 +724,121 @@ def test_an_error_inside_a_stream_is_raised_and_a_server_that_cannot_stream_is_a
     assert plain.complete([{"role": "user", "content": "go"}], []).content == "whole" and plain.stream is False
     off = chat_model_from_env({"MODELER_LLM_PROVIDER": "litellm", "LITELLM_KEY": "k", "MODELER_LLM_STREAM": "0"})
     assert off.stream is False
+
+
+def test_a_list_of_models_says_its_status_so_a_refused_key_is_not_an_empty_list():
+    """P21: GET /models answered [] on any refusal, so a refused key read as "no list". Its status and the provider's
+    words now come with it (a mock transport answers: no provider is called)."""
+    def chat(handler) -> OpenAICompatChat:
+        return OpenAICompatChat(provider="groq", base_url="https://api.groq.com/openai/v1", api_key="gk", model="m",
+                                transport=httpx.MockTransport(handler))
+
+    listed = chat(lambda r: httpx.Response(200, json={"data": [{"id": "openai/gpt-oss-120b"}, {"id": "a"}]})).listing()
+    assert (listed.status, listed.ids, listed.said) == (200, ("a", "openai/gpt-oss-120b"), "")
+    refused = chat(lambda r: httpx.Response(401, json={"error": {"message": "Invalid API Key"}})).listing()
+    assert (refused.status, refused.ids, refused.said) == (401, (), "Invalid API Key")
+    assert chat(lambda r: httpx.Response(401, json={})).list_models() == []           # the list alone, as before
+
+    def unreachable(request):
+        raise httpx.ConnectError("connection refused")
+
+    lost = chat(unreachable).listing()
+    assert lost.status is None and lost.said == "cannot reach https://api.groq.com/openai/v1 (ConnectError)" and "gk" not in lost.said
+
+
+@pytest.mark.parametrize(("message", "kind"), [
+    ("reasoning_effort is not supported with this model", "request"),               # how the model is set up: request
+    ("This model's maximum context length is 8192 tokens", "context"),               # too long: the loop shortens it
+    ("The model `gpt-4o` does not exist or you do not have access to it", "model"),  # names the model: not served
+])
+def test_a_400_is_a_request_the_provider_refuses_as_the_model_is_set_up_unless_it_says_more(message, kind):
+    """P21: a 400 that was neither a tool call, a context length nor a model name got kind "server", so the Data room
+    retried it by the clock. It is kind "request" now: asked again it fails again."""
+    from modeler_agents.llm import failure_kind
+
+    chat = OpenAICompatChat(provider="groq", base_url="https://x/v1", api_key="k", model="gpt-4o", sleep=lambda s: None,
+                            transport=httpx.MockTransport(lambda r: httpx.Response(400, json={"error": {"message": message}})))
+    with pytest.raises(LLMUnavailableError) as caught:
+        chat.complete([{"role": "user", "content": "hi"}], [])
+    assert failure_kind(caught.value) == kind
+    # another refusal that is not a 400 keeps its kind (a 404 naming no model, say)
+    other = OpenAICompatChat(provider="groq", base_url="https://x/v1", api_key="k", model="m", sleep=lambda s: None,
+                             transport=httpx.MockTransport(lambda r: httpx.Response(405, json={"error": {"message": "no"}})))
+    with pytest.raises(LLMUnavailableError) as caught:
+        other.complete([{"role": "user", "content": "hi"}], [])
+    assert failure_kind(caught.value) == "server"
+
+
+def test_a_400_tool_call_refusal_still_goes_back_to_the_model():
+    with pytest.raises(ToolCallRejected):
+        OpenAICompatChat(provider="groq", base_url="https://x/v1", api_key="k", model="m", sleep=lambda s: None,
+                         transport=httpx.MockTransport(lambda r: httpx.Response(
+                             400, json={"error": {"message": "tool call validation failed: x"}}))).complete([], [])
+
+
+def test_an_administrators_change_ends_only_the_rests_it_can_fix():
+    """The review of P21: any agent, preset, chain or key change cleared every rest of the process, so a model resting
+    after it did not answer (the 2026-11-22 incident cost 600 s a stage) was waited on again by every new conversation
+    after an unrelated change. Each rest is kept with its kind now: a key made active for one provider ends that
+    provider's key, model and quota rests, an agent's model changed ends that model's, and a timeout, a lost connection
+    or a daily limit stays."""
+    from modeler_agents.llm import ModelHealth
+
+    now = [0.0]
+    health = ModelHealth(clock=lambda: now[0])
+    litellm, claude, groq = "litellm|http://proxy/v1|qwen", "anthropic||claude-opus-5-5", "groq|https://api.groq.com|gpt-oss"
+    health.failed(litellm, "timeout")
+    health.failed(claude, "key")
+    health.failed(groq, "daily")
+    assert not any(health.usable(k) for k in (litellm, claude, groq))
+    # a Claude API key made active: Claude's refused-key rest ends; the hung proxy and GroqCloud's day stay
+    assert health.forgive(providers={"anthropic"}) == [claude]
+    assert health.usable(claude) and not health.usable(litellm) and not health.usable(groq)
+    # an agent's model changed to the proxy's model: its timeout is the proxy's own, and stays
+    assert health.forgive(models={("litellm", "qwen")}) == [] and not health.usable(litellm)
+    # a model resting for two reasons ends one rest and keeps the other
+    health.failed(claude, "model")
+    health.failed(claude, "connect")
+    health.forgive(models={("anthropic", "claude-opus-5-5")})
+    assert not health.usable(claude)
+    now[0] = 601.0
+    assert health.usable(claude) and health.usable(litellm)
+
+
+def test_a_request_refused_as_one_agent_set_it_up_rests_the_model_for_no_other():
+    """The review of P21: a 400 (kind "request") rested the model an hour under a key without effort, so one agent's
+    effort that the model does not take moved every other agent on that model to the chain's next for an hour. A
+    request refusal rests nothing: it answers at once, and asked again by another agent's setting it may answer."""
+    from modeler_agents.llm import REST_S, FallbackChat, ModelHealth
+
+    assert "request" not in REST_S
+    health = ModelHealth()
+    refused = _client("groq", lambda r: httpx.Response(400, json={"error": {"message": "reasoning_effort is not supported"}}))
+    chain = FallbackChat([refused, _client("nvidia", lambda r: httpx.Response(200, json=_completion(content="ok")))],
+                         health=health)
+    assert chain.conversation().complete([{"role": "user", "content": "hi"}], []).content == "ok"
+    assert health.usable(chain.key(0)) and chain.conversation().index == 0
+
+
+def test_a_step_no_model_could_answer_names_every_model_it_tried():
+    """The review of P21: the pause's blocker named only the chain's last model, so a key made active for a provider in
+    the middle of the chain resumed nothing. The outcome names every model the conversation could not use, the ones it
+    passed over as resting included, the last one last."""
+    from modeler_agents.llm import FallbackChat, ModelHealth
+
+    health = ModelHealth()
+    down = [_client(p, lambda r: httpx.Response(401, json={"error": {"message": "bad key"}})) for p in ("litellm", "groq")]
+    chain = FallbackChat([*down, _client("nvidia", lambda r: httpx.Response(401, json={}))], health=health)
+    outcome = run_tool_loop(chain, system="s", user="u", tools=[])
+    assert (outcome.status, outcome.failure, outcome.answered_on) == ("LLM_UNAVAILABLE", "key", "nvidia/nvidia-m")
+    assert outcome.tried_on == ("litellm/litellm-m", "groq/groq-m", "nvidia/nvidia-m")
+    # with every model resting the next step is asked of the first again, and still names every one, that one last
+    again = run_tool_loop(chain, system="s", user="u", tools=[])
+    assert again.tried_on == ("groq/groq-m", "nvidia/nvidia-m", "litellm/litellm-m") == (*again.tried_on[:2], again.answered_on)
+    # a step that starts past a resting model names it too
+    health.reset()
+    health.failed(chain.key(0), "key")
+    passed = run_tool_loop(chain, system="s", user="u", tools=[])
+    assert passed.tried_on == ("litellm/litellm-m", "groq/groq-m", "nvidia/nvidia-m")
+    single = run_tool_loop(_client("groq", lambda r: httpx.Response(401, json={})), system="s", user="u", tools=[])
+    assert single.tried_on == ("groq/groq-m",)

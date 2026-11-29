@@ -13,6 +13,116 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Fixed — an agent's model is checked with its provider, failures are kept by kind, and a pause resumes only on what unblocks it (2026-11-29)
+- **What:** plan 2026-11-28-one-journey P21, for the audit's LLM-02, LLM-03, LLM-04, LLM-05 and LLM-09.
+  - **The model is checked with its provider (LLM-02):** on save (`PUT /admin/agents/{agent}`, `PUT /admin/agents`,
+    `POST /admin/agents:preset`) the provider is asked for the exact saved id, and the Claude fallback, through one
+    seam function, `agent_jobs.check_model`. The Claude API is asked through its Models API (`models.retrieve`, free).
+    Bedrock has no Models API, so the id is sent one minimal message (32 tokens, not on the paid ledger). The in-house
+    proxy, GroqCloud, NVIDIA and another OpenAI-compatible service are checked for the id in their `GET /models` list.
+    If the provider says the id is not served, the save is refused with a 409 that quotes it, and nothing is stored,
+    audited or resumed. If the provider cannot be asked (no active key, the key refused, no answer), the setting is
+    saved as "not checked: …". The answer is kept in `agents.json` under `checks`, apart from the settings' history,
+    and goes into the save's audit `after`. A new `POST /admin/agents/{agent}:test` asks again (the console's role, no
+    step-up and no audit event, like a key's test). The Models page shows the answer as a chip beside "Runs on now",
+    with a Test button. A check runs inside the admin's request, so it makes one short attempt: the Claude API's and
+    Bedrock's within 30 s and no SDK retries (`claude.CHECK_TIMEOUT_S`; Bedrock's key test too), where Bedrock's four
+    retries of 60 s each could hold a save with a fallback for about ten minutes. The provider's words never hold the
+    key: each opened secret field is replaced by its last 4 characters (`platform_settings.redacted`) before a check's
+    answer or a key test's message reaches the audit event, `agents.json`, `keys.json` or a page.
+  - **Per-provider pick lists (LLM-02):** `AgentsPage.models` gives each provider's ids: Claude's own in each provider's
+    form (the Claude API's narrowed to the ids its key's last test listed), and for the other providers the ids their
+    active key's last test listed, else the one-click model. A key's test now keeps the ids it listed, and a refused
+    key is told apart from an empty list (`OpenAICompatChat.listing`). A key's test keeps every id it lists (up to 5,000,
+    `SERVED_KEPT`: a cut at 300 hid the ids late in the alphabet of a catalog such as OpenRouter's). The page's model
+    fields are selects, whose last option, "another model… (type its id)", switches to a typed id the provider is asked
+    about on save. Another OpenAI-compatible service is typed until its key lists models. A Claude API key that may use
+    none of the three Claude models now fails its test. `claude_models` and `claude_api_models` stay for one release.
+  - **The stored settings rewritten once (LLM-09):** `uv run python -m modeler_api.settings_rewrite --by <who> --reason
+    <why>` writes each Claude setting stored in the other provider's form in its own provider's form. The setting keeps
+    who made it, when and why. A history row marked `rewrite: true` records the change, and earlier rows are not
+    edited. Each agent's change gets one `admin.agent.rewrite` audit event, with before, after, actor and reason, on
+    the platform owner's chain (or `_platform`). The events are written before the settings, under the file's lock: an
+    audit that fails (its database mirror down) leaves the settings as they were, the command says so and exits 1, and
+    a second run audits and rewrites them (at worst an event is written twice, never lost). A run after a rewrite
+    changes nothing and writes no event.
+  - **The failure's kind is kept and read (LLM-03):** A1's, A2's and A3's outcomes and run records keep the kind
+    (`summary.failure`). Two kinds are new: `quota`, for an account that may spend no more (the Claude API's 400 for a
+    Console workspace's spend limit or a spent credit balance, and its 402; an OpenAI-compatible 400 or 402 naming a
+    quota), which waited for an administrator as `request` and said "check the model"; and `refusal`, for Claude
+    declining a request, which read as `server`. Start maps the kind (key → Admin → Keys; model and request → Admin →
+    Models; quota → the provider's limit or credit; refusal → another model), says "could not be reached; read the
+    proposal again later" only for a timeout, a lost connection or a provider's own 5xx (`server` is also what an error
+    of no known kind is stored as), and reads the error's words only for older records. Those words now match the
+    Claude API's "refused the key (401)" and Bedrock's "refused the credentials (403)", and Start names the page Admin →
+    Models, not "Admin → Agents". In the Data room the kind is read first, so a Claude API 401 says "its key was
+    refused", and it is kept with the pause (`pause.kind`, read as `RoomRunPause.kind`): a paused room points to Admin →
+    Keys for a refused key, to the provider's limit for a spent account, and to Admin → Models otherwise. Switch notes
+    carry the kind too, and the report's provenance ("How this report was made", `made_by`) reads it: its word match
+    read a 400 switch, "refused the request (400)", as "its key was refused"; the words stay for older records.
+  - **A 400 waits for an administrator (LLM-04):** a Claude 400 (`BadRequestError`) and an OpenAI-compatible 400 that is
+    not a tool call, a context length, a model name or a quota now get the kind `request`. That kind, and `quota`, pause
+    the Data room as `no_model`, with no clock time. A Claude 400 "prompt is too long" stays a request the tool loop
+    shortens. A `request` failure rests no model (it answers at once, and the rest is kept per model while the 400 may
+    be one agent's own effort, which would have moved every agent on that model to the chain's next for an hour); a
+    `quota` failure rests the model an hour, as a refused key does.
+  - **A pause names its blocker, and only a change about it resumes the run (LLM-04):** `pause.blocker` names the
+    agent, the provider and model that failed last, and every provider the step tried (`providers`: each model of the
+    chain the conversation could not use, those passed over as resting included; `LoopOutcome.tried_on`). An A8
+    failure in the checker's round names A8, not A9. A `budget_cap` pause names the paid agent the cap stopped
+    (`BudgetCapReached.agent`, set by `PaidGuard`). The resume audit event carries the blocker. An agent's model change
+    resumes only the runs that agent blocked, a cap's included; a cap change resumes every cap's run. A key made active
+    resumes the runs whose step tried its provider, those of an agent on that provider, and those the chain could now
+    answer (a chain model skipped for want of a key). Adding a key resumes nothing, because a new key is not active. A
+    pause recorded before this names no blocker and resumes on any change, as before.
+  - **An administrator's change ends only the model rests it can fix:** each rest of the process (`ModelHealth`) is
+    kept with its kind. A key made active ends the refused-key, not-served and spent-account rests of its provider's
+    models, and an agent's model change those of its old and new models (`ModelHealth.forgive`, through
+    `agent_jobs.models_changed`); a chain or cap change ends none. A timeout, a lost connection and a daily limit keep
+    their rests, so a hung proxy is not waited on again (600 s a conversation) by every job after an unrelated edit.
+  - **The status views pass the project (LLM-05):** the evidence (A2), plan (A5) and delivery (A4) pages read their
+    agent with the company's data permissions. An in-house-only company now sees the agent as refused, instead of
+    "on" with the agent then refused when it starts.
+  - **The `chat_model` guard reads the code (LLM-05):** the text search for "agent_jobs.chat_model(" is replaced by
+    `tests/architecture/test_agent_model_seam.py`. It walks the API's code and refuses an import of `chat_model`, an
+    alias, a `getattr`, a call inside agent_jobs outside the three functions allowed to make it, and an `agents_status`
+    call that passes neither the project nor `admin=True`.
+- **Why:** the audit of 2026-11-28. Saves of 'claude-sonnet-5-55', 'claude-sonet-5-5', 'claude-3-opus-20240229' and
+  'gpt-4o' were accepted, and every call then failed. A Claude 401 read "its service did not answer" in the room, and
+  "stopped with an error" on Start. A 400 was retried at +10, +20 and +40 minutes. Any key change resumed every
+  company's paused runs. Four project pages showed agents "on" that their start then refused. A review of this change
+  before it was committed found, and this entry includes the fixes for: a Bedrock check that could hold a save for
+  about ten minutes; a model or key change that ended every rest of the process, a hung proxy's included; a blocker
+  naming only the chain's last model; a cap's pause resumed by any agent's change; a workspace's spend limit and a
+  refusal read as "check the model" and "read again later"; a 400 resting a shared model for an hour; a key's Test
+  keeping 300 ids; the rewrite writing before it audited; a provider's echoed key reaching the audit trail; and the
+  room pointing to Admin → Models for a refused key.
+- **Verified:** `uv run ruff check .` (all checks passed). `pytest tests/architecture`: 188 passed. `pytest
+  services/agents services/api packages/project-model packages/data-intake` (one vault test deselected): 2723 passed,
+  11 skipped. Every provider call is faked: a fake Anthropic and Bedrock client, `httpx.MockTransport`, and an offline
+  stub of `agent_jobs.check_model` in the API tests' conftest; every key in the tests is made up. The OpenAPI snapshot
+  and `api-types` are regenerated; the web typecheck and build pass. The pure specs' cases (`admin-console`,
+  `start-intake-words`, the new `dataroom-pause-words`) were checked on the transpiled helpers. The exit tests are new:
+  - a misspelled id is refused with the provider's answer (`test_admin_platform.py`);
+  - a Claude 401 reads "its key was refused" (`test_dataroom_pause.py`) and names Admin → Keys on Start;
+  - a 400 pauses with no clock time (`test_dataroom_pause.py`);
+  - a key for one provider resumes no run blocked on another, and a key for any provider the step tried resumes it
+    (`test_dataroom_pause_api.py`);
+  - an in-house-only company's pages show A2, A4 and A5 refused (`test_data_permissions.py`, `test_plan_api.py`);
+  - and, for the review's findings: the Bedrock check's one attempt (`test_claude_bedrock.py`), the quota and refusal
+    kinds (`test_claude_api.py`, `test_dataroom_pause.py`, `start-intake-words.spec.ts`), the rests a change ends
+    (`test_llm.py`, `test_dataroom_pause_api.py`), every model a step tried (`test_llm.py`, `test_dataroom_pause.py`),
+    the cap's pause naming its agent, the echoed key replaced, the whole catalog kept, the rewrite audited first
+    (`test_admin_platform.py`), the pause's kind (`test_dataroom_pause_api.py`, `dataroom-pause-words.spec.ts`), and
+    the provenance reading a switch's kind (`packages/project-model/tests/test_dataroom.py`).
+- **Impact:** API contract: `AgentRow.check`, `AgentsPage.models`, `RoomRunPause.kind` and the new `:test` path
+  (`docs/api/openapi.json`, `apps/web/lib/api-types.ts`). Saves of a model id the provider does not serve are refused
+  (409). Each Bedrock save and Test spends a few tokens, and waits at most 30 s an id. The model rests are per process:
+  another API worker keeps its rests until they end.
+  The operator runs the rewrite once on the server after the deploy. No migration (`agents.json`, `keys.json` and
+  `run.json` are files; `agent_runs.summary` is jsonb). No locked file changed. Phase 5's gateway takes over
+  `agent_jobs.check_model` as a unit.
+
 ### Docs — approved: one journey, the Data room as the project page, and the read-speed plan (2026-11-29)
 - **What:** `docs/plans/2026-11-28-one-journey.md`, approved by the owner on 2026-11-29 ("accept all OJ
   recommendations"). After the start page a project has one working page, the Data room: Start's brief, the Data plan

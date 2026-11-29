@@ -2,7 +2,9 @@
 model each agent uses, the providers' keys, and the monthly limits the administrator is warned against.
 
 Three files under `<read_root>/_platform/` (a name `admin_api` never lists as a company):
-- `agents.json`: each agent's current setting and the history of changes, each with who, when and why;
+- `agents.json`: each agent's current setting and the history of changes, each with who, when and why; and, apart from
+  both, the last check of each agent's model with its provider (`checks`: served or not, in the provider's words; plan
+  2026-11-28-one-journey P21), which is not a change of the setting, as a key's test is kept on the key;
 - `keys.json`: the providers' keys. Every secret field is sealed with AES-GCM under the master key, which lives only
   in the server's environment (`MODELER_MASTER_KEY`, 32 random bytes in base64); the record keeps the field's last 4
   characters to be recognised by, who added it and when, its state (new, active, retired) and its last test. A key
@@ -28,6 +30,7 @@ import binascii
 import json
 import os
 import uuid
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -39,6 +42,9 @@ from pbpk_domain.atomic_io import atomic_write_text, file_lock
 
 FOLDER = "_platform"
 ROTATE_AFTER_DAYS = 90
+#: the model ids a key's test keeps: every one a real catalog lists (OpenRouter's is several hundred; the review of P21
+#: found a cut at 300 hid the ids late in the alphabet from the Models page), bounded only against a runaway answer
+SERVED_KEPT = 5000
 
 # The agents a setting is kept for, by the prefix of their run names (`A4-sheet-reading` is A4, `A10-writer` is A10).
 # A6 … A10 are the Data room's five (plan 2026-11-21 v2 §9), each switched on its own.
@@ -138,7 +144,7 @@ KEY_PROVIDERS: dict[str, dict[str, Any]] = {
     "groq": {"label": "gpt-oss-120b on GroqCloud", "fields": (("api_key", "GroqCloud API key", True, True),)},
     "nvidia": {"label": "NVIDIA API catalog (build.nvidia.com)", "fields": (("api_key", "NVIDIA API key", True, True),)},
     # any OpenAI-compatible Chat Completions service (Cerebras, NVIDIA's API catalog, OpenRouter …): its address and key;
-    # the model is typed on the agent's row ("More…")
+    # the model is picked on the agent's row ("More…") from the ids the key's Test listed, or typed ("another model…")
     "openai_compat": {"label": "Another OpenAI-compatible service",
                       "fields": (("base_url", "Service address (ending in /v1)", False, True),
                                  ("api_key", "API key", True, True))},
@@ -151,6 +157,27 @@ KEY_PROVIDERS: dict[str, dict[str, Any]] = {
 
 class SettingsError(ValueError):
     """A setting or key the rules refuse, or one that cannot be used, with what to do."""
+
+
+_SHORTEST_SECRET = 8               # a field shorter than this is not looked for in a text (it would match common words)
+
+
+def redacted(text: str, provider: str, fields: dict[str, str] | None) -> str:
+    """`text` (a provider's words about a key: a Test's answer, a model check) with each secret field of the key opened
+    in `fields` replaced by its last 4 characters ("…abcd"), as the console shows a key, a cut at the text's end
+    included. A provider that echoes the token it received ("invalid token sk-…") never puts it in the audit trail, the
+    settings or a page (the review of P21)."""
+    spec = KEY_PROVIDERS.get(provider, {}).get("fields", ())
+    for name in (n for n, _label, secret, _required in spec if secret):
+        value = str((fields or {}).get(name) or "").strip()
+        if len(value) < _SHORTEST_SECRET:
+            continue
+        text = text.replace(value, f"…{value[-4:]}")
+        for n in range(len(value) - 1, _SHORTEST_SECRET - 1, -1):     # a text cut in the middle of the key
+            if text.endswith(value[:n]):
+                text = text[:-n] + "…"
+                break
+    return text
 
 
 def _now() -> str:
@@ -287,8 +314,16 @@ class KeyStore:
 
         return self._change(key_id, change)
 
-    def record_test(self, key_id: str, ok: bool, message: str) -> dict[str, Any]:
-        return self._change(key_id, lambda _d, r: r.update(tested_at=_now(), test_ok=ok, test_message=message[:300]))
+    def record_test(self, key_id: str, ok: bool, message: str, served: Sequence[str] = ()) -> dict[str, Any]:
+        """A test's answer, kept on the key; `served`: the model ids the provider listed for it (none: it lists none, or
+        was not asked), which the Models page offers for that provider (P21)."""
+        listed = [str(m) for m in served][:SERVED_KEPT]
+        return self._change(key_id, lambda _d, r: r.update(tested_at=_now(), test_ok=ok, test_message=message[:300],
+                                                           served=listed))
+
+    def active_record(self, provider: str) -> dict[str, Any] | None:
+        """The provider's active key as stored (sealed: nothing is opened)."""
+        return next((r for r in self.records() if r["provider"] == provider and r["state"] == "active"), None)
 
     def fields(self, key_id: str) -> tuple[str, dict[str, str]]:
         """The key's provider and every field opened (for a test or an agent's model only)."""
@@ -300,7 +335,7 @@ class KeyStore:
                                                             for k, v in record["secret"].items()}
 
     def active(self, provider: str) -> dict[str, str] | None:
-        record = next((r for r in self.records() if r["provider"] == provider and r["state"] == "active"), None)
+        record = self.active_record(provider)
         return self.fields(record["id"])[1] if record else None
 
 
@@ -344,6 +379,20 @@ class AgentSettings:
 
     def set(self, agent: str, provider: str, model: str, *, by: str, reason: str, effort: str = "",
             fallback: str = "") -> dict[str, Any]:
+        setting = self.validated(agent, provider, model, effort=effort, fallback=fallback) | {
+            "by": by, "at": _now(), "reason": reason.strip()}
+        with file_lock(self.path):
+            doc = _read(self.path, {"current": {}, "history": []})
+            before = doc["current"].get(agent)
+            doc["current"][agent] = setting
+            doc["history"].append({"agent": agent, "before": before, **setting})
+            _write(self.path, doc)
+        return setting
+
+    @staticmethod
+    def validated(agent: str, provider: str, model: str, *, effort: str = "", fallback: str = "") -> dict[str, Any]:
+        """The setting as it would be stored (provider, model, effort, fallback; a Claude id in its provider's form), or
+        SettingsError: checked before the provider is asked about the model (P21), so a refused form asks nobody."""
         if agent not in AGENTS:
             raise SettingsError(f"unknown agent {agent!r}; one of: {', '.join(AGENTS)}")
         if provider not in AGENT_PROVIDERS:
@@ -359,16 +408,57 @@ class AgentSettings:
             raise SettingsError(f"effort on GroqCloud is one of {', '.join(GROQ_EFFORTS)}")
         if claude and fallback.strip() == model.strip():
             raise SettingsError("the fallback model must differ from the model")
-        setting = {"provider": provider, "model": model.strip() if provider in KEY_PROVIDERS else "",
-                   "effort": effort if claude or groq else "", "fallback": fallback.strip() if claude else "",
-                   "by": by, "at": _now(), "reason": reason.strip()}
+        return {"provider": provider, "model": model.strip() if provider in KEY_PROVIDERS else "",
+                "effort": effort if claude or groq else "", "fallback": fallback.strip() if claude else ""}
+
+    def checks(self) -> dict[str, dict[str, Any]]:
+        """Each agent's last model check (P21): the provider, model and fallback asked about, `ok` (True served, False
+        not served, None not checked), the provider's words (`said`), who asked and when."""
+        return dict(_read(self.path, {}).get("checks") or {})
+
+    def record_checks(self, checks: dict[str, dict[str, Any]], *, by: str) -> dict[str, dict[str, Any]]:
+        """Keep the agents' model checks, apart from the settings and their history (a check changes no setting)."""
+        kept = {agent: {k: c.get(k) for k in ("provider", "model", "fallback", "ok", "said")} | {"by": by, "at": _now()}
+                for agent, c in checks.items()}
         with file_lock(self.path):
             doc = _read(self.path, {"current": {}, "history": []})
-            before = doc["current"].get(agent)
-            doc["current"][agent] = setting
-            doc["history"].append({"agent": agent, "before": before, **setting})
+            doc["checks"] = (doc.get("checks") or {}) | kept
             _write(self.path, doc)
-        return setting
+        return kept
+
+    def rewrite_served(self, *, by: str, reason: str,
+                       audit: Callable[[list[dict[str, Any]]], None] | None = None) -> list[dict[str, Any]]:
+        """The one-time rewrite of the stored settings (the audit's LLM-09; P21): each current setting whose Claude model
+        or fallback is stored in the other provider's form (saved before 2026-11-28) is written in its provider's form
+        (`_served_form`), keeping who made the setting, when and why. A history row says what changed, by whom and why
+        (`rewrite: true`); no earlier row is edited. The changes, each {agent, before, after}; none once every setting
+        is in its form, so a second run changes nothing.
+
+        `audit(changes)` is called before the file is written, under its lock: when it raises (the audit database's
+        mirror refusing, say), nothing is written and the error goes on, so a second run finds the same changes and
+        audits them again. A change is never kept without its audit event; the worst case is an event written twice
+        (the review of P21: written first, a failed audit was lost for good)."""
+        if not reason.strip():
+            raise SettingsError("say why (kept with the change)")
+        fields = ("provider", "model", "effort", "fallback")
+        changes: list[dict[str, Any]] = []
+        with file_lock(self.path):
+            doc = _read(self.path, {"current": {}, "history": []})
+            for agent, setting in sorted((doc.get("current") or {}).items()):
+                served = _served_form(setting)
+                if (served.get("model", ""), served.get("fallback", "")) == (setting.get("model", ""),
+                                                                             setting.get("fallback", "")):
+                    continue
+                before, after = {k: setting.get(k, "") for k in fields}, {k: served.get(k, "") for k in fields}
+                doc["current"][agent] = setting | {"model": after["model"], "fallback": after["fallback"]}
+                doc.setdefault("history", []).append({"agent": agent, "before": setting, **after, "by": by, "at": _now(),
+                                                      "reason": reason.strip(), "rewrite": True})
+                changes.append({"agent": agent, "before": before, "after": after})
+            if changes:
+                if audit is not None:
+                    audit(changes)
+                _write(self.path, doc)
+        return changes
 
 
 # --- what an agent goes on with when its model fails (the owner, 2026-11-22) -------------------------------------------

@@ -1099,3 +1099,24 @@ def test_the_provenance_says_why_a_model_handed_over_as_what_it_was():
     assert made.switches == ("Claude Sonnet → Nemotron Ultra (its provider does not serve the model)",
                              "GroqCloud → Nemotron Ultra (its key was refused)",
                              "Qwen → Nemotron Ultra (its service did not answer)")
+
+
+def test_the_provenance_reads_a_switchs_kind_so_a_refused_request_never_reads_as_a_refused_key():
+    """Plan 2026-11-28-one-journey P21: a 400 is said "refused the request (400)", which the word match read as "its key
+    was refused". A switch records its kind; the provenance reads that, and the words only for a record without one."""
+    from modeler_project.dataroom import made_by
+
+    authors = [{"stage": "extract", "file": "a.csv", "model": "Nemotron Ultra", "identity": "nvidia/nemotron", "at": "x"}]
+    steps = [{"type": "model_switch", "stage": "extract", "file": "a.csv", "from": "Claude Haiku", "to": "Nemotron Ultra",
+              "why": "The Claude API refused the request (400): effort is not supported", "kind": "request"},
+             {"type": "model_switch", "stage": "extract", "file": "a.csv", "from": "Claude Sonnet", "to": "Nemotron Ultra",
+              "why": "The Claude API refused the request (400): your credit balance is too low", "kind": "quota"},
+             {"type": "model_switch", "stage": "extract", "file": "a.csv", "from": "GroqCloud", "to": "Nemotron Ultra",
+              "why": "groq refused the key (HTTP 401)", "kind": "key"},
+             {"type": "model_switch", "stage": "extract", "file": "a.csv", "from": "Qwen", "to": "Nemotron Ultra",
+              "why": "refused the request (400)"}]
+    (made,) = made_by(authors, steps)
+    assert made.switches == ("Claude Haiku → Nemotron Ultra (its provider refused the request as it is set up)",
+                             "Claude Sonnet → Nemotron Ultra (the account's spend limit was reached)",
+                             "GroqCloud → Nemotron Ultra (its key was refused)",
+                             "Qwen → Nemotron Ultra (its service did not answer)")

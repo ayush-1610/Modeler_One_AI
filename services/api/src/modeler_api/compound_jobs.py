@@ -128,7 +128,8 @@ def run_research_job(store: ProjectStore, tenant_id: str, project_id: str, *, mo
                                              max_turns=max_turns, log_step=run.log_step, europe_pmc=europe_pmc,
                                              brief=brief)
     summary = {"proposed": len(outcome.proposed), "rejected": len(outcome.rejected), "not_found": outcome.not_found,
-               "access_requests": len(outcome.access_requests), "summary": outcome.summary[:4000], "error": outcome.error}
+               "access_requests": len(outcome.access_requests), "summary": outcome.summary[:4000], "error": outcome.error,
+               "failure": outcome.failure}
     run.finish(outcome, summary)
     _follow_inputs(ws, by=run.actor)   # what the agent found flows into the inputs (D-27)
     return {"run_id": run.run_id, "status": outcome.status, **summary}

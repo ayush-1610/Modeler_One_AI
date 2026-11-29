@@ -194,8 +194,9 @@ def run_extraction(store: ProjectStore, tenant_id: str, project_id: str, *, by: 
         outcome = agent_jobs.proposal_intake(model, library=library, brief=brief, actor=run.actor,
                                              context_note=context_note, max_turns=max_turns, log_step=run.log_step,
                                              before_risk=code_reads)
+        # the failure's kind beside its words (P21): Start says what to fix from the kind, not from the wording
         run.finish(outcome, {"accepted": len(outcome.accepted), "rejected": len(outcome.rejected),
-                             "summary": outcome.summary[:4000], "error": outcome.error})
+                             "summary": outcome.summary[:4000], "error": outcome.error, "failure": outcome.failure})
         brief = outcome.brief
         accepted_paths += [a["path"] for a in outcome.accepted]
         actor = run.actor
