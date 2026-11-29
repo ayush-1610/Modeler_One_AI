@@ -10,7 +10,7 @@ import httpx2
 import pytest
 from anthropic import Anthropic
 
-from modeler_agents.claude import SERVER_FALLBACK_BETA, ClaudeAPIChat, check_api_key
+from modeler_agents.claude import SERVER_FALLBACK_BETA, ClaudeAPIChat, check_api_key, check_model
 from modeler_agents.llm import LLMConfigError, chat_model_from_env
 from modeler_agents.run import LLMUnavailableError
 
@@ -129,11 +129,60 @@ def test_a_key_is_checked_for_free_by_the_list_of_models_it_may_use():
     listing = {"data": [{"type": "model", "id": m, "display_name": m, "created_at": "2026-10-01T00:00:00Z"}
                         for m in ("claude-opus-5-5", "claude-sonnet-5-5")], "has_more": False,
                "first_id": "claude-opus-5-5", "last_id": "claude-sonnet-5-5"}
-    ok, said = check_api_key(TEST_CREDENTIAL, client=ClaudeAPI([(200, listing)]).client())
-    assert ok and "claude-opus-5-5" in said
+    ok, said, served = check_api_key(TEST_CREDENTIAL, client=ClaudeAPI([(200, listing)]).client())
+    assert ok and "claude-opus-5-5" in said and served == ["claude-opus-5-5", "claude-sonnet-5-5"]
     refused = ClaudeAPI([(401, {"type": "error", "error": {"type": "authentication_error", "message": "bad key"}})])
-    ok, said = check_api_key(TEST_CREDENTIAL, client=refused.client())
-    assert not ok and "refused the key" in said
+    ok, said, served = check_api_key(TEST_CREDENTIAL, client=refused.client())
+    assert not ok and "refused the key" in said and served == []
+    # a key that may use none of the three Claude models fails: every agent on it would answer 404 (LLM-02)
+    other = {**listing, "data": [{"type": "model", "id": "claude-opus-4-8", "display_name": "x",
+                                  "created_at": "2026-10-01T00:00:00Z"}]}
+    ok, said, served = check_api_key(TEST_CREDENTIAL, client=ClaudeAPI([(200, other)]).client())
+    assert not ok and "none of claude-opus-5-5" in said and served == ["claude-opus-4-8"]
+
+
+def _info(model: str) -> dict:
+    return {"type": "model", "id": model, "display_name": "Claude Sonnet 5.5", "created_at": "2026-10-01T00:00:00Z",
+            "max_input_tokens": 1_000_000, "max_tokens": 128_000}
+
+
+def test_a_model_id_is_checked_for_free_by_the_models_api_in_the_apis_own_words():
+    """P21 (the audit's LLM-02): 'claude-sonnet-5-55' was saved unchecked and every call answered 404. The Models API is
+    asked for the exact id (GET /v1/models/{id}: no message, no token): served, not served in its words, or not checked
+    when the key is refused (the save is not refused for that)."""
+    api = ClaudeAPI([(200, _info("claude-sonnet-5-5"))])
+    assert check_model(TEST_CREDENTIAL, "claude-sonnet-5-5", client=api.client()) == (
+        True, "the Claude API serves claude-sonnet-5-5 (Claude Sonnet 5.5)")
+    assert api.requests[0].method == "GET" and api.requests[0].url.path == "/v1/models/claude-sonnet-5-5"
+    alias = ClaudeAPI([(200, _info("claude-sonnet-5-5-20261101"))])
+    assert check_model(TEST_CREDENTIAL, "claude-sonnet-5-5", client=alias.client())[1] == (
+        "the Claude API serves claude-sonnet-5-5 as claude-sonnet-5-5-20261101 (Claude Sonnet 5.5)")
+    missing = ClaudeAPI([(404, {"type": "error", "error": {"type": "not_found_error", "message": "model: claude-sonnet-5-55"}})])
+    assert check_model(TEST_CREDENTIAL, "claude-sonnet-5-55", client=missing.client()) == (
+        False, "the Claude API does not serve 'claude-sonnet-5-55' to this key: model: claude-sonnet-5-55")
+    refused = ClaudeAPI([(401, {"type": "error", "error": {"type": "authentication_error", "message": "invalid x-api-key"}})])
+    ok, said = check_model(TEST_CREDENTIAL, "claude-sonnet-5-5", client=refused.client())
+    assert ok is None and "refused the key (401)" in said and TEST_CREDENTIAL not in said
+
+
+def test_a_400_is_a_request_refused_as_the_model_is_set_up_and_a_prompt_too_long_is_shortened():
+    """P21 (the audit's LLM-04): a Claude 400 fell into the generic branch ("answered HTTP 400", kind "server"), paused as a
+    passing outage and was retried by the clock. It is a setup problem now (kind "request"); "prompt is too long" stays a
+    request the tool loop shortens."""
+    from modeler_agents.llm import ContextExceeded, failure_kind
+
+    bad = ClaudeAPI([(400, {"type": "error", "error": {"type": "invalid_request_error",
+                                                        "message": "fallbacks: claude-sonnet-5-5 is not allowed"}})])
+    with pytest.raises(LLMUnavailableError) as raised:
+        ClaudeAPIChat(model="claude-opus-5-5", api_key=TEST_CREDENTIAL, client=bad.client()).complete(
+            [{"role": "user", "content": "x"}], [])
+    assert failure_kind(raised.value) == "request" and "refused the request (400)" in str(raised.value)
+    assert "admin console (Models)" in str(raised.value)
+    long = ClaudeAPI([(400, {"type": "error", "error": {"type": "invalid_request_error",
+                                                         "message": "prompt is too long: 210000 tokens > 200000 maximum"}})])
+    with pytest.raises(ContextExceeded):
+        ClaudeAPIChat(model="claude-opus-5-5", api_key=TEST_CREDENTIAL, client=long.client()).complete(
+            [{"role": "user", "content": "x"}], [])
 
 
 def test_a_claude_model_id_is_sent_in_the_form_its_provider_serves():
@@ -151,3 +200,39 @@ def test_a_claude_model_id_is_sent_in_the_form_its_provider_serves():
                                 "MODELER_LLM_MODEL": "anthropic.claude-sonnet-5-5",
                                 "MODELER_LLM_FALLBACK": "anthropic.claude-haiku-5-5"})
     assert (chat.model, chat.fallback) == ("claude-sonnet-5-5", "claude-haiku-5-5")
+
+
+@pytest.mark.parametrize(("status", "message"), [
+    (400, "You have reached your specified workspace API usage limits. You will regain access on 2026-12-01 at 00:00 UTC."),
+    (400, "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade."),
+    (402, "Payment required"),
+])
+def test_a_spent_workspace_limit_or_credit_is_its_own_kind_not_the_model(status, message):
+    """The review of P21: the Claude API answers 400 when the Console workspace's spend limit (D1) is reached or its
+    credit is spent, and every such 400 read "check the agent's model" (kind "request"). It is kind "quota" now, naming
+    the workspace's limit or credit; the run still waits for an administrator."""
+    from modeler_agents.llm import failure_kind
+
+    body = {"type": "error", "error": {"type": "invalid_request_error" if status == 400 else "billing_error",
+                                       "message": message}}
+    with pytest.raises(LLMUnavailableError) as raised:
+        ClaudeAPIChat(model="claude-opus-5-5", api_key=TEST_CREDENTIAL, client=ClaudeAPI([(status, body)]).client()).complete(
+            [{"role": "user", "content": "x"}], [])
+    assert failure_kind(raised.value) == "quota"
+    assert "Console workspace's spend limit or credit" in str(raised.value) and message in str(raised.value)
+
+
+def test_a_refusal_is_its_own_kind_never_a_server_that_did_not_answer():
+    """The review of P21: Claude's refusal (stop_reason "refusal") had no kind and read as "server" on Start ("could not
+    be reached; read the proposal again later"), though asked again it is declined again."""
+    from modeler_agents.llm import failure_kind
+
+    refusal = {**_message(), "content": [], "stop_reason": "refusal",
+               "stop_details": {"type": "refusal", "category": "cyber", "explanation": "declined"}}
+    with pytest.raises(LLMUnavailableError) as raised:
+        ClaudeAPIChat(model="claude-opus-5-5", api_key=TEST_CREDENTIAL, client=ClaudeAPI([(200, refusal)]).client()).complete(
+            [{"role": "user", "content": "x"}], [])
+    assert failure_kind(raised.value) == "refusal" and "declined the request (cyber)" in str(raised.value)
+    # an error raised without a kind (a record of before) is read from its words
+    assert failure_kind(LLMUnavailableError("Claude declined the request (policy): no explanation given")) == "refusal"
+    assert failure_kind(LLMUnavailableError("x refused the request: HTTP 400: Your credit balance is too low")) == "quota"

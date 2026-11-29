@@ -328,3 +328,125 @@ def test_a_model_its_provider_does_not_serve_pauses_for_the_model_to_be_set_up_n
     HEALTH.reset()
     done = run_room(store, chat_for=lambda agent: Counting(), actor="user:admin", resume="now")
     assert done["state"] == "done", done.get("error")
+
+
+class KeyRefused(Counting):
+    """The Claude API's answer to a key it refuses (401), raised as the Claude client raises it (`kind="key"`)."""
+
+    provider, model = "anthropic", "claude-sonnet-5-5"
+
+    def complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> ChatResult:
+        raise LLMUnavailableError("The Claude API refused the key (401): check the key in the admin console (Keys), and "
+                                  "that its Console workspace has credit left", kind="key")
+
+
+class RequestRefused(Counting):
+    """A provider's 400 to a request as the model is set up (here an OpenAI-compatible one; P21: `kind="request"`)."""
+
+    provider, model = "groq", "openai/gpt-oss-120b"
+
+    def complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> ChatResult:
+        raise LLMUnavailableError("groq refused the request: HTTP 400: reasoning_effort is not supported", kind="request")
+
+
+def test_a_refused_key_pauses_for_the_key_to_be_set_up_saying_so_and_names_what_blocked_it(tmp_path):
+    """The audit, 2026-11-28 (LLM-03): a Claude API 401 paused as no_model but read "its service did not answer"; only
+    Bedrock's "refused the credentials" read right. The wording now reads the kind first. The pause names its blocker
+    (P21): the agent, and the provider and model that failed, so only a change about them resumes it."""
+    HEALTH.reset()
+    store, _used = _read(tmp_path)
+    doc = run_room(store, chat_for=lambda agent: KeyRefused(), actor="user:m", use_ocr=False)
+    pause = doc["pause"]
+    assert doc["state"] == "paused" and (pause["reason"], pause["stage"], pause["resume_at"]) == ("no_model", "question", None)
+    assert pause["said"] == "anthropic/claude-sonnet-5-5 cannot be used (its key was refused)."
+    assert pause["blocker"] == {"agent": "A6", "provider": "anthropic", "model": "claude-sonnet-5-5",
+                                "providers": ["anthropic"]}
+    # the failure's kind is kept with the pause, so the page says what to fix (Admin → Keys) without reading the words
+    assert pause["kind"] == "key"
+    # the resume's audit event names the blocker it went on from
+    HEALTH.reset()
+    done = run_room(store, chat_for=lambda agent: Counting(), actor="user:admin", resume="now")
+    assert done["state"] == "done", done.get("error")
+    (resumed,) = [r.event.after for r in store.ws.store.audit("t1").records() if r.event.action == "dataroom.run.resume"]
+    assert resumed["blocker"] == pause["blocker"]
+    # a key refusal raised without a kind is read from its wording, as before
+    from modeler_agents.dataroom.run import _why
+
+    assert _why("The Claude API refused the key (401): …") == "its key was refused"
+
+
+def test_a_400_pauses_for_the_model_to_be_set_up_with_no_clock_time(tmp_path):
+    """The audit, 2026-11-28 (LLM-04): a 400 that does not name the model got kind "server", paused as a passing outage
+    and was retried at 10, 20 and 40 minutes, each certain to fail. It now waits for an administrator (P21)."""
+    HEALTH.reset()
+    store, _used = _read(tmp_path)
+    doc = run_room(store, chat_for=lambda agent: RequestRefused(), actor="user:m", use_ocr=False)
+    pause = doc["pause"]
+    assert doc["state"] == "paused" and (pause["reason"], pause["resume_at"]) == ("no_model", None)
+    assert pause["said"] == ("groq/openai/gpt-oss-120b cannot be used (its provider refused the request as the model is set "
+                             "up in Admin → Models).")
+    assert pause["blocker"] == {"agent": "A6", "provider": "groq", "model": "openai/gpt-oss-120b", "providers": ["groq"]}
+    assert pause["kind"] == "request"
+    HEALTH.reset()
+
+
+def test_a_model_chosen_that_cannot_be_used_names_its_agent_as_the_blocker(tmp_path):
+    store, _used = _read(tmp_path)
+    doc = run_room(store, chat_for=lambda agent: "A6 is set to the Claude API, which has no active key", actor="user:m",
+                   use_ocr=False)
+    assert doc["pause"]["reason"] == "no_model" and doc["pause"]["blocker"] == {"agent": "A6", "provider": "", "model": "",
+                                                                                "providers": []}
+
+
+class Spent(Counting):
+    """The Claude API's 400 when the Console workspace's spend limit is reached (the review of P21: `kind="quota"`)."""
+
+    provider, model = "anthropic", "claude-opus-5-5"
+
+    def complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> ChatResult:
+        raise LLMUnavailableError("The Claude API refused the request (400): You have reached your specified workspace API "
+                                  "usage limits; the Console workspace's spend limit or credit is reached", kind="quota")
+
+
+def test_a_spent_workspace_limit_pauses_for_an_administrator_and_says_the_limit_not_the_model(tmp_path):
+    """The review of P21: the workspace's spend limit (a 400) read "its provider refused the request as the model is set
+    up in Admin → Models". It is its own kind: the run waits for an administrator, saying the limit was reached."""
+    HEALTH.reset()
+    store, _used = _read(tmp_path)
+    pause = run_room(store, chat_for=lambda agent: Spent(), actor="user:m", use_ocr=False)["pause"]
+    assert (pause["reason"], pause["resume_at"], pause["kind"]) == ("no_model", None, "quota")
+    assert pause["said"] == ("anthropic/claude-opus-5-5 cannot be used (its account's spend limit or credit at its provider "
+                             "was reached).")
+    from modeler_agents.dataroom.run import _why
+
+    assert _why("Claude declined the request (cyber): declined", "refusal") == "the model declined the request"
+    HEALTH.reset()
+
+
+def test_a_step_no_model_of_the_chain_could_answer_names_every_provider_it_tried(tmp_path):
+    """The review of P21: the blocker named only the chain's last model, so making active the key of a provider in the
+    middle of the chain (here the Claude API, refusing its key) resumed nothing, and the run waited for a person."""
+    HEALTH.reset()
+    store, _used = _read(tmp_path)
+    chain = FallbackChat([NotServed(), KeyRefused(), RequestRefused()], labels=["Sonnet (old id)", "Sonnet", "gpt-oss"])
+    pause = run_room(store, chat_for=lambda agent: chain if agent == "A6" else None, actor="user:m", use_ocr=False)["pause"]
+    assert (pause["reason"], pause["kind"]) == ("no_model", "request")
+    assert pause["blocker"] == {"agent": "A6", "provider": "groq", "model": "openai/gpt-oss-120b",
+                                "providers": ["anthropic", "groq"]}
+    HEALTH.reset()
+
+
+def test_a_cap_pause_names_the_paid_agent_it_stopped_so_another_agents_change_does_not_resume_it(tmp_path):
+    """The review of P21: a budget_cap pause named no blocker, so any agent's model change (A1's, which is not in the
+    Data room) resumed every cap-paused run of every company, to pause again at its first paid call. It names the paid
+    agent the cap stopped (A8 here), so only a change of A8's model, or of the cap, resumes it."""
+    HEALTH.reset()
+    store, _used = _read(tmp_path)
+    capped = SpendBudget(run_cap=1, month_cap=90, run_spent=1.0)
+    paid = PaidModel()
+    doc = run_room(store, chat_for=lambda agent: guard_paid(paid, capped, PAID, agent) if agent == "A8" else Counting(),
+                   actor="user:m", use_ocr=False)
+    pause = doc["pause"]
+    assert (pause["reason"], pause["stage"]) == ("budget_cap", "extract") and paid.calls == []
+    assert pause["blocker"] == {"agent": "A8", "provider": "", "model": "", "providers": []}
+    HEALTH.reset()

@@ -134,13 +134,16 @@ def test_a_projects_pages_say_why_the_agents_are_off_in_words_and_the_admin_cons
     assert "BEDROCK_REGION" in agent_jobs.agents_status("A4", admin=True)["problem"]
 
 
-def test_a_key_test_says_whether_it_answers_and_is_kept_with_the_key(client, monkeypatch):
+def test_a_key_test_says_whether_it_answers_and_is_kept_with_the_key(client, monkeypatch, tmp_path):
     key_id = _litellm(client)
     seen: list[tuple[str, dict]] = []
-    monkeypatch.setattr(agent_jobs, "test_key", lambda provider, fields: seen.append((provider, fields)) or (True, "answers"))
+    monkeypatch.setattr(agent_jobs, "test_key",
+                        lambda provider, fields: seen.append((provider, fields)) or (True, "answers", ["qwen-coder"]))
     (key,) = client.post(f"/api/v1/admin/keys/{key_id}:test", headers=_as("owner")).json()["data"]["keys"]
     assert seen == [("litellm", {"base_url": "http://127.0.0.1:4000/v1", "key": SECRET})]     # opened for the test only
     assert (key["test_ok"], key["test_message"]) == (True, "answers") and key["tested_at"]
+    # the ids it listed are kept on the key (not shown on the Keys page), for the Models page's pick list
+    assert "served" not in key and ps.KeyStore(str(tmp_path), MASTER).records()[0]["served"] == ["qwen-coder"]
 
 
 def test_only_the_owner_changes_settings_and_only_with_a_fresh_step_up(client):
@@ -297,7 +300,9 @@ def test_each_agent_row_offers_its_one_click_models_the_active_one_marked_and_a_
     assert {a: r["choice"] for a, r in rows.items() if a != "A7"} == dict.fromkeys(set(ps.AGENTS) - {"A7"})
     (event,) = [e for e in _audit(tmp_path) if e["action"] == "admin.agent.set"]
     assert (event["actor"], event["resource_id"], event["reason"]) == ("owner", "A7", "one-click switch")
-    assert event["after"] == {"provider": "groq", "model": "openai/gpt-oss-120b", "effort": "medium", "fallback": ""}
+    # the provider's answer about the model goes with the save (here the suite's offline stub: not checked)
+    assert event["after"] == {"provider": "groq", "model": "openai/gpt-oss-120b", "effort": "medium", "fallback": "",
+                              "check": {"ok": None, "said": "not checked: no provider is asked in tests"}}
     assert page["history"][0] == {"agent": "A7", "provider": "groq", "model": "openai/gpt-oss-120b", "by": "owner",
                                   "at": page["history"][0]["at"], "reason": "one-click switch"}
     # a custom model chosen under "More…" is no one-click choice
@@ -306,20 +311,46 @@ def test_each_agent_row_offers_its_one_click_models_the_active_one_marked_and_a_
     assert next(a for a in custom["agents"] if a["agent"] == "A7")["choice"] is None
 
 
-def test_a_groqcloud_key_test_lists_its_models_and_asks_none(monkeypatch):
-    """The test reads GroqCloud's list of models (no model is asked, so it costs nothing); here the list is faked."""
+def _listed(*ids: str, status: int = 200, said: str = ""):
+    """GroqCloud's (or any OpenAI-compatible service's) answer to GET /models, faked: no request leaves the test."""
+    from modeler_agents import llm
+
+    return lambda self: llm.ModelListing(status, tuple(ids), said)
+
+
+def test_a_groqcloud_key_test_lists_its_models_and_asks_none(client, monkeypatch):
+    """The test reads GroqCloud's list of models (no model is asked, so it costs nothing); here the list is faked. The
+    ids it lists become GroqCloud's pick list on the Models page (P21), which a page read asks no provider for."""
     from modeler_agents import llm
 
     seen: list[tuple[str, str]] = []
-    monkeypatch.setattr(llm.OpenAICompatChat, "list_models",
-                        lambda self: seen.append((self.base_url, self._headers["Authorization"])) or ["openai/gpt-oss-120b", "x"])
-    assert agent_jobs.test_key("groq", {"api_key": FAKE_GROQ}) == (True, "answers; serves openai/gpt-oss-120b")
+    listing = _listed("openai/gpt-oss-120b", "openai/gpt-oss-20b")
+    monkeypatch.setattr(llm.OpenAICompatChat, "listing",
+                        lambda self: seen.append((self.base_url, self._headers["Authorization"])) or listing(self))
+    assert agent_jobs.test_key("groq", {"api_key": FAKE_GROQ}) == (True, "answers; serves openai/gpt-oss-120b",
+                                                                   ["openai/gpt-oss-120b", "openai/gpt-oss-20b"])
     assert seen == [("https://api.groq.com/openai/v1", f"Bearer {FAKE_GROQ}")]
-    monkeypatch.setattr(llm.OpenAICompatChat, "list_models", lambda self: ["llama"])
-    assert agent_jobs.test_key("groq", {"api_key": FAKE_GROQ}) == (False, "answers, but openai/gpt-oss-120b is not among its 1 models")
-    monkeypatch.setattr(llm.OpenAICompatChat, "list_models", lambda self: [])
-    ok, message = agent_jobs.test_key("groq", {"api_key": FAKE_GROQ})
-    assert not ok and "check the key" in message
+    # before any key test, GroqCloud's pick list is its one-click model; after it, the ids its active key listed
+    page = client.get("/api/v1/admin/agents", headers=_as("owner")).json()["data"]
+    assert page["models"]["groq"] == ["openai/gpt-oss-120b"] and page["models"]["litellm"] == ["qwen-coder"]
+    assert page["models"]["openai_compat"] == []                              # typed until its key lists some
+    key_id = client.post("/api/v1/admin/keys", json={"provider": "groq", "fields": {"api_key": FAKE_GROQ}, "reason": "Groq"},
+                         headers=_as("owner")).json()["data"]["keys"][0]["id"]
+    client.post(f"/api/v1/admin/keys/{key_id}:activate", json={"reason": "in use"}, headers=_as("owner"))
+    client.post(f"/api/v1/admin/keys/{key_id}:test", headers=_as("owner"))
+    page = client.get("/api/v1/admin/agents", headers=_as("owner")).json()["data"]
+    assert page["models"]["groq"] == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"] and len(seen) == 2
+
+    monkeypatch.setattr(llm.OpenAICompatChat, "listing", _listed("llama"))
+    assert agent_jobs.test_key("groq", {"api_key": FAKE_GROQ}) == (
+        False, "answers, but openai/gpt-oss-120b is not among its 1 models", ["llama"])
+    monkeypatch.setattr(llm.OpenAICompatChat, "listing", _listed())
+    ok, message, served = agent_jobs.test_key("groq", {"api_key": FAKE_GROQ})
+    assert not ok and "check the key" in message and served == []
+    # a refused key is told apart from an empty list, in the provider's words
+    monkeypatch.setattr(llm.OpenAICompatChat, "listing", _listed(status=401, said="Invalid API Key"))
+    assert agent_jobs.test_key("groq", {"api_key": FAKE_GROQ})[:2] == (
+        False, "GroqCloud refused the key (HTTP 401: Invalid API Key)")
 
 
 
@@ -444,6 +475,15 @@ def test_a_bedrock_id_saved_for_the_claude_api_is_stored_and_sent_as_the_claude_
     page = client.get("/api/v1/admin/agents", headers=_as("owner")).json()["data"]
     assert page["claude_api_models"] == ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
     assert all(m.startswith("anthropic.") for m in page["claude_models"])
+    # each provider's pick list (P21): Claude's ids in each provider's own form
+    assert page["models"]["anthropic"] == page["claude_api_models"] and page["models"]["bedrock"] == page["claude_models"]
+    # the Claude API's narrowed to those its active key's last test listed
+    keys = ps.KeyStore(str(tmp_path), MASTER)
+    record = keys.add("anthropic", "Console", {"api_key": FAKE_BEDROCK}, by="u")
+    keys.activate(record["id"])
+    keys.record_test(record["id"], True, "answers", ["claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-4-8"])
+    page = client.get("/api/v1/admin/agents", headers=_as("owner")).json()["data"]
+    assert page["models"]["anthropic"] == ["claude-sonnet-5-5", "claude-haiku-5-5"]
     # stored in the Claude API's form whatever form it was given in (the API needs no key to store a setting)
     stored = ps.AgentSettings(str(tmp_path)).set("A6", "anthropic", "anthropic.claude-sonnet-5-5", by="u", reason="r",
                                                  fallback="anthropic.claude-haiku-5-5")
@@ -474,3 +514,258 @@ def test_a_setting_saved_in_the_other_form_before_the_fix_is_read_in_its_provide
     keys.activate(keys.add("anthropic", "x", {"api_key": "k" * 12}, by="u")["id"])
     labels = [label for label, _env in ps.chain_envs(root, MASTER, "A1")]
     assert labels == ["Claude Opus 5.5 (Claude API)"]          # the agent's own Sonnet, in either form, is not retried
+
+
+def _anthropic_key(client: TestClient) -> None:
+    key_id = client.post("/api/v1/admin/keys", json={"provider": "anthropic", "label": "Console", "reason": "Claude API",
+                                                      "fields": {"api_key": FAKE_BEDROCK}}, headers=_as("owner")).json()["data"]
+    client.post(f"/api/v1/admin/keys/{key_id['keys'][0]['id']}:activate", json={"reason": "in use"}, headers=_as("owner"))
+
+
+NOT_FOUND = "the Claude API does not serve 'claude-sonnet-5-55' to this key: model: claude-sonnet-5-55"
+
+
+def test_a_misspelled_model_id_is_refused_with_the_providers_answer_and_nothing_is_stored(client, tmp_path, monkeypatch):
+    """The audit, 2026-11-28 (LLM-02): 'claude-sonnet-5-55', 'claude-sonet-5-5', 'claude-3-opus-20240229' and 'gpt-4o' were
+    each saved with no error, and every call then failed. The provider is asked first (here its 404 is faked: no
+    network); an id it does not serve is refused in its words, nothing is stored, audited or resumed."""
+    _anthropic_key(client)
+    asked: list[tuple[str, str]] = []
+
+    def provider(name: str, model: str, fields: dict) -> tuple[bool | None, str]:
+        asked.append((name, model))
+        return (True, f"the Claude API serves {model}") if model == "claude-sonnet-5-5" else (False, NOT_FOUND)
+
+    monkeypatch.setattr(agent_jobs, "check_model", provider)
+    body = {"provider": "anthropic", "model": "claude-sonnet-5-55", "reason": "A1 on Sonnet"}
+    refused = client.put("/api/v1/admin/agents/A1", json=body, headers=_as("owner"))
+    assert refused.status_code == 409 and refused.json()["detail"] == f"{NOT_FOUND}; nothing was changed"
+    assert asked == [("anthropic", "claude-sonnet-5-55")]
+    stored = ps.AgentSettings(str(tmp_path))
+    assert stored.doc()["current"] == {} and stored.doc()["history"] == [] and stored.checks() == {}
+    assert not [e for e in _audit(tmp_path) if e["action"] == "admin.agent.set"]
+    # every agent at once, and a fallback the provider does not serve: refused the same, nothing changed
+    every = client.put("/api/v1/admin/agents", json=body, headers=_as("owner"))
+    assert every.status_code == 409 and NOT_FOUND in every.json()["detail"]
+    fallback = client.put("/api/v1/admin/agents/A1", json=body | {"model": "claude-sonnet-5-5",
+                                                                    "fallback": "claude-sonnet-5-55"}, headers=_as("owner"))
+    assert fallback.status_code == 409 and "the fallback: " + NOT_FOUND in fallback.json()["detail"]
+    assert stored.doc()["current"] == {}
+
+    # an id it serves is saved, with its answer as the row's status and in the save's audit event
+    page = client.put("/api/v1/admin/agents/A1", json=body | {"model": "claude-sonnet-5-5"}, headers=_as("owner")).json()["data"]
+    row = page["agents"][0]
+    assert row["check"] == {"ok": True, "said": "the Claude API serves claude-sonnet-5-5", "model": "claude-sonnet-5-5",
+                            "at": row["check"]["at"]}
+    (event,) = [e for e in _audit(tmp_path) if e["action"] == "admin.agent.set"]
+    assert event["after"]["check"] == {"ok": True, "said": "the Claude API serves claude-sonnet-5-5"}
+    # the check is kept apart from the setting's history: a check is not a change
+    assert [h["agent"] for h in stored.doc()["history"]] == ["A1"] and stored.checks()["A1"]["by"] == "owner"
+
+
+def test_a_provider_that_cannot_be_asked_leaves_the_setting_saved_and_not_checked(client, tmp_path, monkeypatch):
+    """A hurried switch is never blocked: no active key, or no answer from the provider, saves the setting and says
+    "not checked: …" as its status."""
+    page = client.put("/api/v1/admin/agents/A2", json={"provider": "anthropic", "model": "claude-opus-5-5", "reason": "x"},
+                      headers=_as("owner")).json()["data"]
+    row = next(a for a in page["agents"] if a["agent"] == "A2")
+    assert row["model"] == "claude-opus-5-5"
+    assert (row["check"]["ok"], row["check"]["said"]) == (
+        None, "not checked: Claude API (Anthropic Console key) has no active key (Keys)")
+    _anthropic_key(client)
+    monkeypatch.setattr(agent_jobs, "check_model",
+                        lambda p, m, f: (None, "not checked: the Claude API could not be reached from the server"))
+    page = client.put("/api/v1/admin/agents/A2", json={"provider": "anthropic", "model": "claude-haiku-5-5", "reason": "y"},
+                      headers=_as("owner")).json()["data"]
+    row = next(a for a in page["agents"] if a["agent"] == "A2")
+    assert row["model"] == "claude-haiku-5-5" and row["check"]["ok"] is None and "could not be reached" in row["check"]["said"]
+    # a setting changed by hand since its check (here on disk) shows no status: the check was about another model
+    store = ps.AgentSettings(str(tmp_path))
+    store.set("A2", "anthropic", "claude-opus-5-5", by="u", reason="r")
+    assert next(a for a in client.get("/api/v1/admin/agents", headers=_as("owner")).json()["data"]["agents"]
+                if a["agent"] == "A2")["check"] is None
+
+
+def test_test_asks_the_provider_again_and_shows_its_answer_as_the_rows_status(client, tmp_path, monkeypatch):
+    _anthropic_key(client)
+    client.put("/api/v1/admin/agents/A8", json={"provider": "anthropic", "model": "claude-opus-5-5",
+                                                "fallback": "claude-sonnet-5-5", "reason": "A8 on Opus"}, headers=_as("owner"))
+    asked: list[str] = []
+    answers = {"claude-opus-5-5": (True, "the Claude API serves claude-opus-5-5"),
+               "claude-sonnet-5-5": (False, "the Claude API does not serve 'claude-sonnet-5-5' to this key: model: x")}
+    monkeypatch.setattr(agent_jobs, "check_model", lambda p, m, f: asked.append(m) or answers[m])
+    # the console's role, no step-up: a test changes no setting
+    tested = client.post("/api/v1/admin/agents/A8:test", headers=_as("owner-stale"))
+    assert tested.status_code == 200, tested.text
+    row = next(a for a in tested.json()["data"]["agents"] if a["agent"] == "A8")
+    assert asked == ["claude-opus-5-5", "claude-sonnet-5-5"] and row["check"]["ok"] is False
+    assert row["check"]["said"] == ("the Claude API serves claude-opus-5-5; the fallback: the Claude API does not serve "
+                                    "'claude-sonnet-5-5' to this key: model: x")
+    assert (row["model"], row["fallback"]) == ("claude-opus-5-5", "claude-sonnet-5-5")        # nothing changed
+    assert [e["action"] for e in _audit(tmp_path)].count("admin.agent.set") == 1               # and nothing audited
+    assert client.post("/api/v1/admin/agents/A8:test", headers=_as("ana")).status_code == 403
+    assert client.post("/api/v1/admin/agents/A11:test", headers=_as("owner")).status_code == 404
+    environment = client.post("/api/v1/admin/agents/A1:test", headers=_as("owner"))
+    assert environment.status_code == 409 and "server's own configuration" in environment.json()["detail"]
+
+
+def test_each_provider_is_asked_for_the_exact_saved_id_in_its_own_words(offline_model_check, monkeypatch):
+    """`agent_jobs.check_model` (the seam; P21): the Claude API's Models API, Bedrock's one minimal message, the id in
+    an OpenAI-compatible provider's list. Every provider is faked: no request leaves the test."""
+    from modeler_agents import claude, llm
+
+    check = offline_model_check
+    asked: list[tuple] = []
+    monkeypatch.setattr(claude, "check_model", lambda key, model: asked.append(("anthropic", key, model)) or (
+        False, f"the Claude API does not serve {model!r} to this key: model: {model}"))
+    assert check("anthropic", "claude-sonet-5-5", {"api_key": FAKE_BEDROCK}) == (
+        False, "the Claude API does not serve 'claude-sonet-5-5' to this key: model: claude-sonet-5-5")
+    monkeypatch.setattr(claude, "check_bedrock_model", lambda model, **kw: asked.append(("bedrock", model, kw["region"])) or (
+        True, f"Amazon Bedrock serves {model}"))
+    assert check("bedrock", "anthropic.claude-opus-5-5", {"aws_region": "ap-south-1", "api_key": FAKE_BEDROCK})[0] is True
+    assert asked == [("anthropic", FAKE_BEDROCK, "claude-sonet-5-5"), ("bedrock", "anthropic.claude-opus-5-5", "ap-south-1")]
+
+    monkeypatch.setattr(llm.OpenAICompatChat, "listing", _listed("openai/gpt-oss-120b", "openai/gpt-oss-20b"))
+    assert check("groq", "openai/gpt-oss-120b", {"api_key": FAKE_GROQ}) == (
+        True, "GroqCloud serves openai/gpt-oss-120b (one of the 2 models it lists)")
+    assert check("groq", "gpt-4o", {"api_key": FAKE_GROQ}) == (
+        False, "GroqCloud does not serve 'gpt-4o': it lists 2 models (openai/gpt-oss-120b, openai/gpt-oss-20b)")
+    # a refused key and no answer are "not checked", which never refuses a save
+    monkeypatch.setattr(llm.OpenAICompatChat, "listing", _listed(status=401, said="Invalid API Key"))
+    assert check("nvidia", "nvidia/nemotron-3-ultra-550b-a55b", {"api_key": "nvapi-test-0000"}) == (
+        None, "not checked: NVIDIA's API catalog refused the key (HTTP 401: Invalid API Key)")
+    monkeypatch.setattr(llm.OpenAICompatChat, "listing", _listed(status=None, said="cannot reach http://h/v1 (ConnectError)"))
+    ok, said = check("litellm", "qwen-coder", {"base_url": "http://h/v1", "key": SECRET})
+    assert ok is None and said == "not checked: no list of models from http://h/v1 (cannot reach http://h/v1 (ConnectError))"
+    assert SECRET not in said
+
+    def broken(self):
+        raise RuntimeError("unexpected")
+
+    monkeypatch.setattr(llm.OpenAICompatChat, "listing", broken)
+    assert check("openai_compat", "m", {"base_url": "http://h/v1", "api_key": "k"}) == (None, "not checked: RuntimeError: unexpected")
+
+
+@pytest.mark.req("F-404")
+def test_a_setting_stored_in_the_other_form_is_rewritten_once_audited_and_a_second_run_changes_nothing(tmp_path, api_settings):
+    """LLM-09 (P21): settings saved before 2026-11-28 keep "anthropic.claude-…" for the Claude API on disk. The operator's
+    one-time rewrite writes each in its provider's form, with a history row and one audit event per agent naming the
+    before, the after, who ran it and why; the original rows stay as written, and a second run finds nothing."""
+    from modeler_api import settings_rewrite
+
+    settings = api_settings(read_root=str(tmp_path), master_key=MASTER)
+    store = ps.AgentSettings(str(tmp_path))
+    store.path.parent.mkdir(parents=True, exist_ok=True)
+    legacy = {"provider": "anthropic", "model": "anthropic.claude-sonnet-5-5", "effort": "", "fallback": "anthropic.claude-opus-5-5",
+              "by": "u", "at": "2026-11-27T10:00:00+00:00", "reason": "r"}
+    bedrock = {"provider": "bedrock", "model": "claude-haiku-5-5", "effort": "", "fallback": "", "by": "v",
+               "at": "2026-11-26T10:00:00+00:00", "reason": "s"}
+    fine = {"provider": "groq", "model": "openai/gpt-oss-120b", "effort": "medium", "fallback": "", "by": "w",
+            "at": "2026-11-25T10:00:00+00:00", "reason": "t"}
+    history = [{"agent": "A1", "before": None, **legacy}, {"agent": "A7", "before": None, **bedrock},
+               {"agent": "A8", "before": None, **fine}]
+    store.path.write_text(json.dumps({"current": {"A1": legacy, "A7": bedrock, "A8": fine}, "history": history}))
+
+    told = settings_rewrite.rewrite(settings, by="ops:ana", reason="LLM-09: settings saved before the 2026-11-28 fix")
+    assert "A1, A7" in told and "_platform" in told
+    doc = json.loads(store.path.read_text())
+    assert (doc["current"]["A1"]["model"], doc["current"]["A1"]["fallback"]) == ("claude-sonnet-5-5", "claude-opus-5-5")
+    assert doc["current"]["A7"]["model"] == "anthropic.claude-haiku-5-5" and doc["current"]["A8"] == fine
+    # the setting keeps who made it, when and why; the history keeps its rows as written, and says the rewrite
+    assert {k: doc["current"]["A1"][k] for k in ("by", "at", "reason")} == {"by": "u", "at": legacy["at"], "reason": "r"}
+    assert doc["history"][:3] == history
+    rows = doc["history"][3:]
+    assert [(r["agent"], r["by"], r["rewrite"], r["model"]) for r in rows] == [
+        ("A1", "ops:ana", True, "claude-sonnet-5-5"), ("A7", "ops:ana", True, "anthropic.claude-haiku-5-5")]
+    assert rows[0]["before"] == legacy
+    events = [json.loads(line)["event"] for line in (tmp_path / "_platform" / "audit.jsonl").read_text().splitlines()]
+    assert [(e["action"], e["resource_id"], e["actor"]) for e in events] == [
+        ("admin.agent.rewrite", "A1", "ops:ana"), ("admin.agent.rewrite", "A7", "ops:ana")]
+    assert events[0]["before"] == {"provider": "anthropic", "model": "anthropic.claude-sonnet-5-5", "effort": "",
+                                   "fallback": "anthropic.claude-opus-5-5"}
+    assert events[0]["after"] == {"provider": "anthropic", "model": "claude-sonnet-5-5", "effort": "", "fallback": "claude-opus-5-5"}
+    assert events[0]["reason"] == "LLM-09: settings saved before the 2026-11-28 fix"
+
+    again = settings_rewrite.rewrite(settings, by="ops:ana", reason="again")
+    assert again.startswith("nothing to rewrite") and json.loads(store.path.read_text()) == doc
+    assert len((tmp_path / "_platform" / "audit.jsonl").read_text().splitlines()) == 2
+    assert settings_rewrite.main(["--by", "ops:ana", "--reason", "a third time"]) == 0
+    with pytest.raises(ps.SettingsError, match="say why"):
+        store.rewrite_served(by="ops:ana", reason=" ")
+
+
+def test_a_key_a_provider_echoes_never_reaches_the_audit_trail_a_page_or_the_settings(client, tmp_path, monkeypatch,
+                                                                                         offline_model_check):
+    """The review of P21: a gateway behind "another OpenAI-compatible service" that answers 401 with the token it
+    received put the key into the save's audit event (hash-chained, mirrored, never removed), agents.json and the
+    Models page. The key's opened fields are replaced by their last 4 characters first (here the gateway is faked)."""
+    from modeler_agents import llm
+
+    echoed = "e" * 20 + "wxyz"                 # a made-up key, built so the secret scan does not read it as one
+    monkeypatch.setattr(llm.OpenAICompatChat, "listing",
+                        lambda self: llm.ModelListing(401, (), f"invalid token {self._headers['Authorization'][7:]}"))
+    ok, said = offline_model_check("openai_compat", "m", {"base_url": "http://gateway/v1", "api_key": echoed})
+    assert ok is None and echoed not in said and said.endswith("invalid token …wxyz)")
+    ok, message, _served = agent_jobs.test_key("openai_compat", {"base_url": "http://gateway/v1", "api_key": echoed})
+    assert not ok and echoed not in message and "…wxyz" in message
+    # through the console: the key's Test, a save's check and its audit event hold none of it
+    monkeypatch.setattr(agent_jobs, "check_model", offline_model_check)
+    key_id = client.post("/api/v1/admin/keys", json={"provider": "openai_compat", "reason": "gateway", "fields": {
+        "base_url": "http://gateway/v1", "api_key": echoed}}, headers=_as("owner")).json()["data"]["keys"][0]["id"]
+    client.post(f"/api/v1/admin/keys/{key_id}:activate", json={"reason": "in use"}, headers=_as("owner"))
+    client.post(f"/api/v1/admin/keys/{key_id}:test", headers=_as("owner"))
+    page = client.put("/api/v1/admin/agents/A2", json={"provider": "openai_compat", "model": "m", "reason": "gateway"},
+                      headers=_as("owner"))
+    assert page.status_code == 200, page.text
+    assert echoed not in page.text and "…wxyz" in page.text
+    for path in (tmp_path / "_platform" / "agents.json", tmp_path / "_platform" / "keys.json",
+                 tmp_path / "platform" / "audit.jsonl"):
+        assert echoed not in path.read_text(encoding="utf-8"), path
+    # a provider's text cut in the middle of the key keeps none of it either
+    assert ps.redacted(f"said: {echoed[:20]}", "openai_compat", {"api_key": echoed}) == "said: …"
+    assert ps.redacted("no key here", "openai_compat", {"api_key": echoed}) == "no key here"
+
+
+def test_a_key_test_keeps_every_model_id_a_large_catalog_lists(tmp_path):
+    """The review of P21: a key's Test kept the first 300 ids (sorted), so on a catalog such as OpenRouter's the ids late
+    in the alphabet could not be picked on the Models page, though the provider serves them."""
+    keys = ps.KeyStore(str(tmp_path), MASTER)
+    key_id = keys.add("openai_compat", "OpenRouter", {"base_url": "https://openrouter.example/v1", "api_key": "k" * 12},
+                      by="u")["id"]
+    catalog = sorted([f"a-ai/model-{i:03d}" for i in range(250)] + [f"x-ai/model-{i:03d}" for i in range(100)])
+    keys.record_test(key_id, True, "answers; serves 350 models", catalog)
+    assert next(r for r in keys.records() if r["id"] == key_id)["served"] == catalog
+    assert "x-ai/model-099" in next(r for r in keys.records() if r["id"] == key_id)["served"]
+
+
+@pytest.mark.req("F-404")
+def test_the_rewrite_audits_before_it_writes_so_a_failed_audit_leaves_the_settings_for_a_second_run(tmp_path, api_settings,
+                                                                                                    monkeypatch):
+    """The review of P21: the rewrite wrote agents.json first and audited after, so with the audit database's mirror down
+    the change was kept without its event, and a second run found nothing to rewrite: the event was lost for good. The
+    events are written first now: a refused audit leaves the settings as they were, and a second run does both."""
+    from modeler_api import settings_rewrite
+
+    settings = api_settings(read_root=str(tmp_path), master_key=MASTER)
+    store = ps.AgentSettings(str(tmp_path))
+    store.path.parent.mkdir(parents=True, exist_ok=True)
+    legacy = {"provider": "anthropic", "model": "anthropic.claude-sonnet-5-5", "effort": "", "fallback": "", "by": "u",
+              "at": "2026-11-27T10:00:00+00:00", "reason": "r"}
+    store.path.write_text(json.dumps({"current": {"A6": legacy}, "history": [{"agent": "A6", "before": None, **legacy}]}))
+    before = store.path.read_text()
+
+    def down(_event):
+        raise ConnectionError("the audit database does not answer")
+
+    monkeypatch.setattr(settings_rewrite, "audit_mirror", lambda _settings: down)
+    with pytest.raises(settings_rewrite.RewriteError, match="no setting was rewritten"):
+        settings_rewrite.rewrite(settings, by="ops:ana", reason="LLM-09")
+    assert store.path.read_text() == before                                       # nothing written
+    assert settings_rewrite.main(["--by", "ops:ana", "--reason", "LLM-09"]) == 1    # the CLI says so, no traceback
+    # the database answers again: the second run rewrites and audits
+    monkeypatch.setattr(settings_rewrite, "audit_mirror", lambda _settings: None)
+    told = settings_rewrite.rewrite(settings, by="ops:ana", reason="LLM-09")
+    assert told.startswith("rewrote A6")
+    assert json.loads(store.path.read_text())["current"]["A6"]["model"] == "claude-sonnet-5-5"
+    events = [json.loads(line)["event"] for line in (tmp_path / "_platform" / "audit.jsonl").read_text().splitlines()]
+    assert [(e["action"], e["resource_id"]) for e in events] == [("admin.agent.rewrite", "A6")]

@@ -15,7 +15,13 @@ A monthly limit (E) on a company's, a project's or a person's agent use warns th
 reached (the overview and the Limits page); it never stops an agent, and the companies' people never see it (answer 2).
 Paid models alone (`platform_settings.PAID_PROVIDERS`) also have a hard cap, per run and per month, platform-wide (the
 owner's decision D3, 2026-11-24): reaching it pauses the Data room's run, and raising it resumes the run. Changing a
-model, the chain, a key or that cap resumes at once the Data room runs it may unblock (`dataroom_runs`).
+model, the chain, a key or that cap resumes at once the Data room runs it unblocks (`dataroom_runs`): an agent's model
+the runs that agent blocked, a key made active the runs whose step tried its provider (plan 2026-11-28-one-journey P21).
+
+Before an agent's model is saved, its provider is asked whether it serves that exact id (`agent_jobs.check_model`; P21,
+the audit's LLM-02). A provider that answers "not served" refuses the save, in its own words, and nothing changes; one
+that cannot be asked (no active key, no answer) leaves the setting saved and "not checked: …". The answer is the row's
+status, asked again by its Test (`POST /admin/agents/{agent}:test`), and kept apart from the settings' history.
 
 Costs are estimates: each run's tokens priced at a Claude model's list prices with its conversations cached
 (`agent_jobs.recorded_usage`). The tokens are those of the model that ran the agents, so they are a guide to choose a
@@ -25,7 +31,7 @@ model and a budget, not an invoice.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -350,20 +356,115 @@ def _store(settings: Settings) -> FileProjectStore:
     return FileProjectStore(settings.read_root, audit_mirror=audit_mirror(settings))
 
 
-def _resume_paused(settings: Settings, principal: Principal, reasons: tuple[str, ...]) -> None:
-    """The Data room runs paused for what this change may have unblocked resume at once (plan 2026-11-24 §4): a model or
-    the chain switched (every reason), a key added or made active (a provider that did not answer, a model without a
-    key), the paid cap changed. A run the change did not unblock pauses again before its next model call."""
-    dataroom_runs.resume_paused(_store(settings), by=principal.user_id, reasons=reasons)
+def _resume_paused(settings: Settings, principal: Principal, reasons: tuple[str, ...], *,
+                   agents: Collection[str] | None = None, provider: str | None = None,
+                   models: Collection[tuple[str, str]] = ()) -> None:
+    """The Data room runs paused for what this change unblocks resume at once (plan 2026-11-24 §4; P21): a model or the
+    chain switched (every reason), a key made active (a provider that did not answer, a model without a key), the paid
+    cap changed. A pause names its blocker (agent; the provider and model that failed last, and every provider the step
+    tried), and only a change about it resumes it: `agents`, the agents whose model changed (None: every agent; a cap's
+    pause names the paid agent it stopped); `provider`, the provider whose key was made active, matched against every
+    provider the step tried, the blocked agent's own, and the chain's (a chain model skipped for want of a key joins the
+    chain once it has one). A pause recorded before P21 names none and resumes on any change, as before.
+
+    The change also ends this process's model rests it can fix (`agent_jobs.models_changed`: a refused key, a model not
+    served, an account's limit) on `provider`'s models and on `models` (the changed agents' old and new models, as
+    (provider, model id)), so the resumed run asks the model just fixed; every other rest stays (the review of P21). A
+    run the change did not unblock pauses again before its next call."""
+    if provider or models:
+        agent_jobs.models_changed(providers=[provider] if provider else [], models=models)
+    own = ps.AgentSettings(settings.read_root).doc()["current"] if provider else {}
+    chained = {c["provider"] for c in ps.MODEL_CHOICES
+               if c["id"] in ps.chain_doc(settings.read_root)["choices"]} if provider else set()
+
+    def unblocks(blocker: dict[str, Any]) -> bool:
+        agent = str(blocker.get("agent") or "")
+        if agents is not None and agent not in agents:
+            return False
+        tried = {blocker.get("provider"), *(blocker.get("providers") or ())}
+        return provider is None or provider in tried | chained | {(own.get(agent) or {}).get("provider")}
+
+    dataroom_runs.resume_paused(_store(settings), by=principal.user_id, reasons=reasons, unblocks=unblocks)
+
+
+def _touched(*settings: dict[str, Any] | None) -> set[tuple[str, str]]:
+    """The models (provider, model id) of agents' settings, their fallbacks included: a change's old and new models."""
+    return {(str(s.get("provider") or ""), str(s.get(k) or "")) for s in settings if s for k in ("model", "fallback")
+            if s.get(k)}
 
 
 AGENT_CHANGE = dataroom_runs.REASONS                       # a model switched: a paid one for a free one too
 KEY_CHANGE = ("provider_unavailable", "no_model")
+CHECKED = ("ok", "said")                                   # a model check as a save's audit event carries it
+
+
+def _check(settings: Settings, provider: str, model: str, fallback: str = "",
+           asked: dict[tuple[str, str], tuple[bool | None, str]] | None = None) -> dict[str, Any] | None:
+    """The provider's answer about an agent's model and its Claude fallback (P21), each id in the form it is stored:
+    ok True (served), False (one is not served: a save is refused) or None (not checked: no active key, no answer).
+    None for a provider that takes no model (the environment, off). `asked`: answers already given in this request (a
+    preset or every agent at once asks about each model once)."""
+    if provider not in ps.KEY_PROVIDERS:
+        return None
+    asked = {} if asked is None else asked
+    try:
+        fields = ps.KeyStore(settings.read_root, settings.master_key).active(provider)
+    except ps.SettingsError as exc:
+        fields, why = None, str(exc)
+    else:
+        why = f"{ps.AGENT_PROVIDERS[provider]} has no active key (Keys)"
+    answers = []
+    for m in (model, fallback):
+        if not m:
+            continue
+        if (provider, m) not in asked:
+            asked[provider, m] = agent_jobs.check_model(provider, m, fields) if fields is not None else (
+                None, f"{agent_jobs.NOT_CHECKED}: {why}")
+        answers.append(asked[provider, m])
+    oks = [ok for ok, _said in answers]
+    ok = False if False in oks else None if None in oks else True
+    said = answers[0][1] if len(answers) == 1 else f"{answers[0][1]}; the fallback: {answers[1][1]}"
+    return {"provider": provider, "model": model, "fallback": fallback, "ok": ok, "said": said}
+
+
+def _not_served(check: dict[str, Any] | None) -> None:
+    """409 with the provider's own words when it does not serve the model (or the fallback): nothing is stored."""
+    if check is not None and check["ok"] is False:
+        raise HTTPException(status_code=409, detail=f"{check['said']}; nothing was changed")
+
+
+def _pick_lists(keys: ps.KeyStore) -> dict[str, list[str]]:
+    """Each provider's model ids, the Models page's pick list (P21; no provider is asked here): Claude's own ids in
+    each provider's form, the Claude API's narrowed to those its active key's last test listed; for the OpenAI-
+    compatible providers the ids their active key's last test listed, else the one-click model (none for another
+    service, whose model is then typed)."""
+    out: dict[str, list[str]] = {}
+    for provider in ps.AGENT_PROVIDERS:
+        if provider not in ps.KEY_PROVIDERS:
+            continue
+        served = [str(m) for m in (keys.active_record(provider) or {}).get("served") or []]
+        if provider == "bedrock":
+            out[provider] = list(agent_jobs.CLAUDE_MODELS)
+        elif provider == "anthropic":
+            out[provider] = [m for m in agent_jobs.CLAUDE_API_MODELS if m in served] or list(agent_jobs.CLAUDE_API_MODELS)
+        else:
+            out[provider] = served or [c["model"] for c in ps.MODEL_CHOICES if c["provider"] == provider]
+    return out
+
+
+def _row_check(check: dict[str, Any] | None, setting: dict[str, Any]) -> dict[str, Any] | None:
+    """The last check of an agent's model, shown only while it is about the setting as it stands."""
+    if not check or (check.get("provider"), check.get("model"), check.get("fallback") or "") != (
+            setting.get("provider"), setting.get("model", ""), setting.get("fallback", "")):
+        return None
+    return {"ok": check.get("ok"), "said": str(check.get("said") or ""), "model": str(check.get("model") or ""),
+            "at": str(check.get("at") or "")}
 
 
 def _agents_page(settings: Settings) -> dict[str, Any]:
     store, keys = ps.AgentSettings(settings.read_root), ps.KeyStore(settings.read_root, settings.master_key)
     doc = store.doc()
+    checks = doc.get("checks") or {}
     active = {r["provider"] for r in keys.records() if r["state"] == "active"}
     rows = []
     for agent, label in ps.AGENTS.items():
@@ -376,7 +477,8 @@ def _agents_page(settings: Settings) -> dict[str, Any]:
                      "model": setting.get("model", ""), "effort": setting.get("effort", ""),
                      "fallback": setting.get("fallback", ""), "choice": choice, "set_by": setting.get("by"),
                      "set_at": setting.get("at"), "reason": setting.get("reason"),
-                     "runs_on": agent_jobs.agents_status(agent, admin=True)})
+                     "runs_on": agent_jobs.agents_status(agent, admin=True),
+                     "check": _row_check(checks.get(agent), setting) if provider in ps.KEY_PROVIDERS else None})
     chain = ps.chain_doc(settings.read_root)
     return envelope({
         "agents": rows,
@@ -387,7 +489,7 @@ def _agents_page(settings: Settings) -> dict[str, Any]:
         "choices": [c | {"has_active_key": c["provider"] in active} for c in ps.MODEL_CHOICES],
         "environment": agent_jobs.agents_status(admin=True),
         "efforts": list(ps.EFFORTS), "groq_efforts": list(ps.GROQ_EFFORTS), "claude_models": list(agent_jobs.CLAUDE_MODELS),
-        "claude_api_models": list(agent_jobs.CLAUDE_API_MODELS),
+        "claude_api_models": list(agent_jobs.CLAUDE_API_MODELS), "models": _pick_lists(keys),
         "presets": _presets(doc["current"], active),
         "history": [{k: h[k] for k in ("agent", "provider", "model", "by", "at", "reason")}
                     for h in reversed(doc["history"][-50:])],
@@ -433,18 +535,36 @@ def set_preset(body: PresetSet, principal: Admin, settings: SettingsDep) -> dict
     store = ps.AgentSettings(settings.read_root)
     fields = ("provider", "model", "effort", "fallback")
     reason = f"preset {preset['label']}: {body.reason.strip()}"
+    # every model the preset names is checked with its provider before any agent changes (each id asked once)
+    asked: dict[tuple[str, str], tuple[bool | None, str]] = {}
+    try:
+        forms = {agent: store.validated(agent, provider, model, effort=effort, fallback=fallback)
+                 for agent, (provider, model, effort, fallback) in preset["agents"].items()}
+    except ps.SettingsError as exc:
+        raise _refused(exc) from exc
+    checks = {agent: _check(settings, f["provider"], f["model"], f["fallback"], asked) for agent, f in forms.items()}
+    for check in checks.values():
+        _not_served(check)
+    touched: set[tuple[str, str]] = set()
     try:
         for agent, (provider, model, effort, fallback) in preset["agents"].items():
             before = store.current(agent)
             setting = store.set(agent, provider, model, by=principal.user_id, reason=reason, effort=effort,
                                 fallback=fallback)
+            touched |= _touched(before, setting)
             _changed(settings, principal, "admin.agent.set", agent, reason=reason,
                      before={k: before.get(k, "") for k in fields} if before else None,
-                     after={k: setting[k] for k in fields} | {"preset": preset["id"]})
+                     after={k: setting[k] for k in fields} | {"preset": preset["id"]} | _checked(checks[agent]))
     except ps.SettingsError as exc:
         raise _refused(exc) from exc
-    _resume_paused(settings, principal, AGENT_CHANGE)
+    store.record_checks({a: c for a, c in checks.items() if c is not None}, by=principal.user_id)
+    _resume_paused(settings, principal, AGENT_CHANGE, models=touched)
     return _agents_page(settings)
+
+
+def _checked(check: dict[str, Any] | None) -> dict[str, Any]:
+    """A save's audit `after` with the provider's answer about the model (none for a provider that takes no model)."""
+    return {"check": {k: check[k] for k in CHECKED}} if check is not None else {}
 
 
 @router.get("/admin/agents", **answers(AgentsPage))
@@ -472,10 +592,19 @@ def set_agent_chain(body: ChainSet, principal: Admin, settings: SettingsDep) -> 
 
 @router.put("/admin/agents/{agent}", **answers(AgentsPage))
 def set_agent(agent: str, body: AgentSet, principal: Admin, settings: SettingsDep) -> dict[str, Any]:
+    """One agent's model. Its provider is asked first whether it serves the model (and the Claude fallback): an id it
+    does not serve is refused with its words, nothing stored and no run resumed (P21); an answer that could not be had
+    is kept as "not checked: …" and the setting saved. Only the runs this agent blocked resume."""
     _root(settings)
     ensure_step_up(principal)
     store = ps.AgentSettings(settings.read_root)
     before = store.current(agent)
+    try:
+        form = store.validated(agent, body.provider, body.model, effort=body.effort, fallback=body.fallback)
+    except ps.SettingsError as exc:
+        raise _refused(exc) from exc
+    check = _check(settings, form["provider"], form["model"], form["fallback"])
+    _not_served(check)
     try:
         setting = store.set(agent, body.provider, body.model, by=principal.user_id, reason=body.reason,
                             effort=body.effort, fallback=body.fallback)
@@ -483,8 +612,28 @@ def set_agent(agent: str, body: AgentSet, principal: Admin, settings: SettingsDe
         raise _refused(exc) from exc
     _changed(settings, principal, "admin.agent.set", agent, reason=body.reason,
              before={k: before.get(k, "") for k in ("provider", "model", "effort", "fallback")} if before else None,
-             after={k: setting[k] for k in ("provider", "model", "effort", "fallback")})
-    _resume_paused(settings, principal, AGENT_CHANGE)
+             after={k: setting[k] for k in ("provider", "model", "effort", "fallback")} | _checked(check))
+    if check is not None:
+        store.record_checks({agent: check}, by=principal.user_id)
+    _resume_paused(settings, principal, AGENT_CHANGE, agents={agent}, models=_touched(before, setting))
+    return _agents_page(settings)
+
+
+@router.post("/admin/agents/{agent}:test", **answers(AgentsPage))
+def test_agent(agent: str, principal: Admin, settings: SettingsDep) -> dict[str, Any]:
+    """Ask the agent's provider again whether it serves the agent's model (and its Claude fallback), and keep the answer
+    as the row's status (P21). Like a key's test it changes no setting: the console's role, no step-up, no audit event."""
+    _root(settings)
+    if agent not in ps.AGENTS:
+        raise HTTPException(status_code=404, detail=f"no agent {agent!r}; one of: {', '.join(ps.AGENTS)}")
+    store = ps.AgentSettings(settings.read_root)
+    setting = store.current(agent) or {}
+    provider = setting.get("provider", "environment")
+    check = _check(settings, provider, setting.get("model", ""), setting.get("fallback", ""))
+    if check is None:
+        how = "off" if provider == "off" else "on the server's own configuration (run modeler_agents.llm_check there)"
+        raise HTTPException(status_code=409, detail=f"{ps.AGENTS[agent]} is {how}: the console sets no model of it to test")
+    store.record_checks({agent: check}, by=principal.user_id)
     return _agents_page(settings)
 
 
@@ -504,16 +653,27 @@ def set_every_agent(body: AgentSet, principal: Admin, settings: SettingsDep) -> 
                                                         "Keys and make it active first; no agent was changed")
     fields = ("provider", "model", "effort", "fallback")
     try:
+        form = store.validated(next(iter(ps.AGENTS)), body.provider, body.model, effort=body.effort,
+                               fallback=body.fallback)
+    except ps.SettingsError as exc:
+        raise _refused(exc) from exc
+    check = _check(settings, form["provider"], form["model"], form["fallback"])        # asked once, for every agent
+    _not_served(check)
+    touched: set[tuple[str, str]] = set()
+    try:
         for agent in ps.AGENTS:
             before = store.current(agent)
             setting = store.set(agent, body.provider, body.model, by=principal.user_id, reason=body.reason,
                                 effort=body.effort, fallback=body.fallback)
+            touched |= _touched(before, setting)
             _changed(settings, principal, "admin.agent.set", agent, reason=body.reason,
                      before={k: before.get(k, "") for k in fields} if before else None,
-                     after={k: setting[k] for k in fields} | {"every_agent": True})
+                     after={k: setting[k] for k in fields} | {"every_agent": True} | _checked(check))
     except ps.SettingsError as exc:
         raise _refused(exc) from exc
-    _resume_paused(settings, principal, AGENT_CHANGE)
+    if check is not None:
+        store.record_checks(dict.fromkeys(ps.AGENTS, check), by=principal.user_id)
+    _resume_paused(settings, principal, AGENT_CHANGE, models=touched)
     return _agents_page(settings)
 
 
@@ -560,8 +720,8 @@ def add_key(body: KeyAdd, principal: Admin, settings: SettingsDep) -> dict[str, 
                                                                           by=principal.user_id)
     except ps.SettingsError as exc:
         raise _refused(exc) from exc
+    # a new key is not used until it is made active (`activate_key`), so adding one resumes no run (P21)
     _changed(settings, principal, "admin.key.add", record["id"], after=_key_named(record), reason=body.reason)
-    _resume_paused(settings, principal, KEY_CHANGE)
     return _keys_page(settings)
 
 
@@ -581,8 +741,12 @@ def test_key(key_id: str, principal: Admin, settings: SettingsDep) -> dict[str, 
         provider, fields = store.fields(key_id)
     except ps.SettingsError as exc:
         raise _refused(exc) from exc
-    ok, message = kc.test_key(settings, fields) if provider == "keycloak" else agent_jobs.test_key(provider, fields)
-    store.record_test(key_id, ok, message)
+    served: list[str] = []
+    if provider == "keycloak":
+        ok, message = kc.test_key(settings, fields)
+    else:                                   # the ids it lists become the provider's pick list on the Models page
+        ok, message, served = agent_jobs.test_key(provider, fields)
+    store.record_test(key_id, ok, ps.redacted(message, provider, fields), served)     # never the key it was sent
     return _keys_page(settings)
 
 
@@ -598,7 +762,8 @@ def activate_key(key_id: str, body: KeyChange, principal: Admin, settings: Setti
         raise _refused(exc) from exc
     _changed(settings, principal, "admin.key.activate", key_id, after=_key_named(record) | {"retired": replaced},
              reason=body.reason)
-    _resume_paused(settings, principal, KEY_CHANGE)
+    if record["provider"] in ps.AGENT_PROVIDERS:        # the runs blocked on this provider (not Keycloak's key)
+        _resume_paused(settings, principal, KEY_CHANGE, provider=record["provider"])
     return _keys_page(settings)
 
 

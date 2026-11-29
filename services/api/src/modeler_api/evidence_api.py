@@ -145,7 +145,9 @@ def _view(ws: Workspace) -> dict[str, Any]:
         "blocking": [r.req_id for r in blocking(rows)],
         "access_requests": access_requests(ws),
         "register": version_view(ws, register, with_content=False) if register else None,
-        "agents": agent_jobs.agents_status("A2"), "running": jobs.running(ws.store, ws.tenant_id, ws.project_id, "research"),
+        # with the project, so an agent the company's data permissions refuse reads off here too, not only when it starts
+        "agents": agent_jobs.agents_status("A2", ws=ws),
+        "running": jobs.running(ws.store, ws.tenant_id, ws.project_id, "research"),
         "runs": [{k: r.get(k) for k in ("run_id", "agent", "status", "model", "started_at", "finished_at", "summary")}
                  for r in runs[:5]],
     }

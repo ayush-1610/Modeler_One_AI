@@ -3,7 +3,9 @@
 Routers reach the LLM edge only through this module and never import `modeler_agents` themselves (bar two deterministic
 helpers, the quote check and the recipe review, which leave the agents package in phase 5c), so replacing an agent or
 the agents package touches this file, not the HTTP layer. What is here:
-- the configured model (`chat_model`, `require_chat_model`, `agents_status`);
+- the configured model (`chat_model`, `require_chat_model`, `agents_status`), and the providers asked about it: a key's
+  test (`test_key`) and whether a provider serves an agent's exact model id (`check_model`, plan 2026-11-28-one-journey
+  P21; one function, so phase 5's gateway can take it over as a unit);
 - an agent run's record (`AgentRun`: started, each step logged, finished once) and the records a page lists;
 - one entry point per agent: A1 proposal intake, A2/A3 literature research, A4 sheet triage, sheet reading, client
   documents, and the intake pipeline's table mapper and prose extractor, A5 planning, and the Data room's run (its
@@ -16,6 +18,7 @@ never needs to load.
 from __future__ import annotations
 
 import logging
+from collections.abc import Collection
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -146,36 +149,123 @@ def agents_status(agent: str | None = None, *, admin: bool = False, ws: Any = No
     return {"enabled": True, "provider": model.provider, "model": model.model, "then": list(getattr(model, "labels", [])[1:])}
 
 
-def test_key(provider: str, fields: dict[str, str]) -> tuple[bool, str]:
-    """Whether a stored key answers: the in-house proxy and GroqCloud list the models they serve with it (no model is
-    asked, so a test costs nothing)."""
+LISTED = ("litellm", "groq", "nvidia", "openai_compat")    # the OpenAI-compatible providers, which list their models
+_NAMED = {"litellm": "The in-house proxy", "groq": "GroqCloud", "nvidia": "NVIDIA's API catalog",
+          "openai_compat": "The service"}
+
+
+def _listing(provider: str, fields: dict[str, str], model: str = "") -> tuple[str, Any]:
+    """An OpenAI-compatible provider's GET /models with the key (no model is asked, so it costs nothing): its address
+    and what it answered (`modeler_agents.llm.ModelListing`)."""
     from modeler_agents.llm import PROVIDERS, OpenAICompatChat
 
-    if provider == "litellm":
-        served = OpenAICompatChat(provider="litellm", base_url=fields["base_url"], api_key=fields["key"], model="",
-                                  timeout_s=30, max_retries=0).list_models()
-        return (True, f"answers; serves {', '.join(served)}") if served else (
-            False, f"no list of models from {fields['base_url']}: check the address and the key")
-    if provider in ("groq", "nvidia"):     # a fixed address: the key answers with a list holding the default model
-        fixed = PROVIDERS[provider]
-        served = OpenAICompatChat(provider=provider, base_url=fixed.base_url, api_key=fields["api_key"], model="",
-                                  timeout_s=30, max_retries=0).list_models()
+    base = (fields.get("base_url") or PROVIDERS[provider].base_url).strip()
+    key = fields.get("key" if provider == "litellm" else "api_key") or ""
+    chat = OpenAICompatChat(provider=provider, base_url=base, api_key=key, model=model, timeout_s=30, max_retries=0)
+    return base, chat.listing()
+
+
+def test_key(provider: str, fields: dict[str, str]) -> tuple[bool, str, list[str]]:
+    """Whether a stored key answers, and the model ids it lists: the in-house proxy, GroqCloud, NVIDIA and any other
+    OpenAI-compatible service list the models they serve with it, the Claude API those the key may use (no model is
+    asked, so a test costs nothing); Bedrock lists none, and is sent one short message. The ids listed become that
+    provider's pick list on the Models page (P21). The answer never holds the key: a provider that echoes the token it
+    received has it replaced by its last 4 characters (`platform_settings.redacted`)."""
+    ok, message, served = _test_key(provider, fields)
+    return ok, platform_settings.redacted(message, provider, fields), served
+
+
+def _test_key(provider: str, fields: dict[str, str]) -> tuple[bool, str, list[str]]:
+    from modeler_agents.llm import PROVIDERS
+
+    if provider in LISTED:
+        base, listing = _listing(provider, fields)
+        served = list(listing.ids)
+        if listing.status in (401, 403):
+            return False, f"{_NAMED[provider]} refused the key (HTTP {listing.status}: {listing.said})", []
+        fixed = provider in ("groq", "nvidia")        # a fixed address: only the key can be wrong
         if not served:
-            return False, f"no list of models from {fixed.base_url}: check the key (and that the server may reach it)"
-        return (True, f"answers; serves {fixed.model}") if fixed.model in served else (
-            False, f"answers, but {fixed.model} is not among its {len(served)} models")
-    if provider == "openai_compat":
-        served = OpenAICompatChat(provider="openai_compat", base_url=fields["base_url"], api_key=fields["api_key"], model="",
-                                  timeout_s=30, max_retries=0).list_models()
-        return (True, f"answers; serves {len(served)} models") if served else (
-            False, f"no list of models from {fields['base_url']}: check the address and the key")
+            where = f"HTTP {listing.status}: {listing.said}" if listing.status else listing.said
+            return False, (f"no list of models from {base} ({where}): check the key (and that the server may reach it)"
+                           if fixed else f"no list of models from {base} ({where}): check the address and the key"), []
+        if fixed:                                     # the key answers with a list holding the default model
+            default = PROVIDERS[provider].model
+            return (True, f"answers; serves {default}", served) if default in served \
+                else (False, f"answers, but {default} is not among its {len(served)} models", served)
+        if provider == "litellm":
+            return True, f"answers; serves {', '.join(served)}", served
+        return True, f"answers; serves {len(served)} models", served
     if provider == "bedrock":
-        return _test_bedrock(fields)
+        ok, message = _test_bedrock(fields)
+        return ok, message, []
     if provider == "anthropic":
         from modeler_agents.claude import check_api_key
 
         return check_api_key(fields["api_key"])
-    return False, f"{provider} keys cannot be tested yet"
+    return False, f"{provider} keys cannot be tested yet", []
+
+
+NOT_CHECKED = "not checked"
+
+
+def check_model(provider: str, model: str, fields: dict[str, str]) -> tuple[bool | None, str]:
+    """Whether `provider` serves the exact model id `model` with this key (its fields opened), in the provider's own
+    words (plan 2026-11-28-one-journey P21; the audit's LLM-02: a misspelled id was saved, and every call then failed):
+    - the Claude API: the Models API's answer for that id (free);
+    - Amazon Bedrock: one minimal message to that id (no Models API there; a few tokens, not metered);
+    - the in-house proxy, GroqCloud, NVIDIA and another OpenAI-compatible service: the id among the models GET /models
+      lists (free).
+    True: served; False: not served, which refuses a save; None: the provider could not be asked (its key refused, no
+    answer, an error of its own), said "not checked: …", which never blocks a save. The provider's words go to the
+    save's audit event and the Models page, so a key it echoes is replaced by its last 4 characters first (the review
+    of P21: a gateway's 401 named the token it received)."""
+    try:
+        if provider == "anthropic":
+            from modeler_agents.claude import check_model as ask_claude
+
+            ok, said = ask_claude(fields["api_key"], model)
+        elif provider == "bedrock":
+            from modeler_agents.claude import check_bedrock_model
+
+            ok, said = check_bedrock_model(model, region=fields["aws_region"], api_key=fields.get("api_key"),
+                                           aws_access_key=fields.get("aws_access_key"),
+                                           aws_secret_key=fields.get("aws_secret_key"))
+        elif provider in LISTED:
+            ok, said = _listed(provider, model, fields)
+        else:
+            ok, said = None, f"{provider} cannot be asked about a model"
+    except Exception as exc:  # noqa: BLE001 - a check that cannot be made is said, and never stops a save
+        ok, said = None, f"{type(exc).__name__}: {str(exc)[:200]}"
+    said = platform_settings.redacted(said, provider, fields)[:300]
+    return ok, (f"{NOT_CHECKED}: {said}" if ok is None and not said.startswith(NOT_CHECKED) else said)
+
+
+def _listed(provider: str, model: str, fields: dict[str, str]) -> tuple[bool | None, str]:
+    base, listing = _listing(provider, fields, model)
+    named = _NAMED[provider]
+    if listing.status in (401, 403):
+        return None, f"{named} refused the key (HTTP {listing.status}: {listing.said})"
+    if listing.status != 200 or not listing.ids:
+        return None, f"no list of models from {base} ({f'HTTP {listing.status}: ' if listing.status else ''}{listing.said})"
+    if model in listing.ids:
+        return True, f"{named} serves {model} (one of the {len(listing.ids)} models it lists)"
+    shown = ", ".join(listing.ids[:8]) + (", …" if len(listing.ids) > 8 else "")
+    return False, f"{named} does not serve {model!r}: it lists {len(listing.ids)} models ({shown})"
+
+
+def models_changed(*, providers: Collection[str] = (), models: Collection[tuple[str, str]] = ()) -> list[str]:
+    """An administrator made a key active for `providers`, or changed agents' models (`models`: each (provider, model
+    id), the old and the new): this process's rests that the change can fix end (`modeler_agents.llm.HEALTH.forgive`: a
+    refused key, a model not served, an account's limit), so a run resumed by the change asks the model just fixed
+    instead of skipping it. Every other rest stays: a model that did not answer is not waited on again by every new
+    conversation because an unrelated setting changed (the review of P21). The rests are per process: another worker
+    keeps its own until they end (phase 5's gateway keeps one for all). The models whose rests ended."""
+    from modeler_agents.claude import model_for
+    from modeler_agents.llm import HEALTH
+
+    pairs = {(p, m) for p, m in models if p and m}
+    pairs |= {(p, model_for(p, m)) for p, m in pairs}          # as the model is built: a Claude id in its provider's form
+    return HEALTH.forgive(providers=set(providers), models=pairs)
 
 
 def estimate_delivery_usd(models: dict[str, str]) -> float:
@@ -193,12 +283,13 @@ BEDROCK_TEST_MODEL = "anthropic.claude-haiku-5-5"     # the cheapest Claude: a k
 
 def _test_bedrock(fields: dict[str, str]) -> tuple[bool, str]:
     """One short message to Claude Haiku 5.5 with the key (Bedrock offers no list of models to ask instead)."""
-    from modeler_agents.claude import ClaudeBedrockChat
+    from modeler_agents.claude import CHECK_TIMEOUT_S, ClaudeBedrockChat
     from modeler_agents.run import LLMUnavailableError
 
+    # one short attempt, as a model's check makes: a key's Test runs inside the admin's request
     chat = ClaudeBedrockChat(model=BEDROCK_TEST_MODEL, region=fields["aws_region"], api_key=fields.get("api_key"),
                              aws_access_key=fields.get("aws_access_key"), aws_secret_key=fields.get("aws_secret_key"),
-                             max_tokens=256, timeout_s=60)
+                             max_tokens=256, timeout_s=CHECK_TIMEOUT_S, max_retries=0)
     try:
         result = chat.complete([{"role": "user", "content": "Reply with the single word: ready"}], [])
     except LLMUnavailableError as exc:

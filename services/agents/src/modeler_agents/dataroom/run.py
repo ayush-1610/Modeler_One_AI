@@ -12,12 +12,15 @@ A run ends in one of three states (plan 2026-11-24 §4):
   - `budget_cap`: a paid model's cap is reached (`modeler_agents.spend`). It waits for the cap to be raised or the
     agent to be switched to a free model;
   - `no_model`: the agent's model is chosen but cannot be used (no active key, a configuration the console refuses, no
-    model this project's files may go to, a model its provider does not serve, a key it refuses). It waits for the model
-    to be set up;
+    model this project's files may go to, a model its provider does not serve, a key it refuses, its account's spend
+    limit or credit reached, a request it refuses as the model is set up: a 400). It waits for the model or its key to
+    be set up; the failure's kind (`pause.kind`: key, model, quota, request) says which;
   - `interrupted`: the server stopped during the run (a deploy, a restart). The API, when it starts again, records the
     run so and resumes it at once (`modeler_api.dataroom_runs.recover`).
-  The API resumes a run by itself when its time comes, and at once when the administrator changes a model, a key or the
-  cap (`modeler_api.dataroom_runs`). An agent with no model at all (agents off) is skipped and says so, as before.
+  The pause names what blocked it (`pause.blocker`: the agent; the provider and model that last failed, and every
+  provider the step tried, when a model was asked). The API resumes a run by itself when its time comes, and at once
+  when the administrator changes what blocked it: that agent's model, the key of a provider it tried, or the cap
+  (`modeler_api.dataroom_runs`). An agent with no model at all (agents off) is skipped and says so, as before.
 
 `run_room(..., resume="auto" | "now")` resumes a paused run in the same record. The stages finished before the pause are
 not run again; the stage it paused in goes on without the files it already did (`attempted`); and every stage skips the
@@ -32,7 +35,7 @@ from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
-from modeler_agents.llm import ChatModel
+from modeler_agents.llm import QUOTA_WORDS, ChatModel
 from modeler_project.dataroom.reading import read_uploads
 from modeler_project.dataroom.store import DataRoomStore
 
@@ -59,21 +62,44 @@ def _now() -> str:
 
 class RunPaused(Exception):
     """The run stops for a reason that passes: it is paused, never failed. `said` is the reason in a plain sentence;
-    `detail` the provider's own words, when there are any."""
+    `detail` the provider's own words, when there are any; `blocker` what blocked it ({agent, provider, model,
+    providers}: the agent, the model that last failed and every provider the step tried, when a model was asked), so an
+    administrator's change resumes only the runs it unblocks (plan 2026-11-28-one-journey P21; the audit's LLM-04);
+    `kind` the failure's kind (`llm.failure_kind`), so a page says what to fix without reading the words."""
 
-    def __init__(self, reason: PauseReason, said: str, detail: str = ""):
+    def __init__(self, reason: PauseReason, said: str, detail: str = "", blocker: dict[str, Any] | None = None,
+                 kind: str = ""):
         super().__init__(said)
-        self.reason, self.said, self.detail = reason, said, detail
+        self.reason, self.said, self.detail, self.blocker, self.kind = reason, said, detail, blocker, kind
 
 
-def unavailable(label: str, error: str, kind: str = "") -> RunPaused:
-    """No model of a chain could answer one step: the run pauses there. A model the provider does not serve, or a key it
-    refuses, will not answer on its own later: the run waits for the model to be set up (`no_model`, resumed by an
+#: the failures an administrator fixes (Admin → Keys or Models), which the clock's rests could only repeat
+SETUP_KINDS = ("model", "key", "quota", "request")
+
+
+def blocker(agent: str, on: str = "", tried: Sequence[str] = ()) -> dict[str, Any]:
+    """What blocked a step: its agent; the model that failed last as provider and model id ("anthropic/claude-…"); and
+    every provider the step tried (`tried`, provider/model ids: a chain's models that could not answer it), so a key made
+    active for any of them resumes it, not only the last one's (the review of P21)."""
+    provider, _, model = on.partition("/")
+    providers = list(dict.fromkeys(t.partition("/")[0] for t in (*tried, on) if t.partition("/")[0]))
+    return {"agent": agent, "provider": provider, "model": model, "providers": providers}
+
+
+def unavailable(label: str, error: str, kind: str = "", *, agent: str = "", on: str = "",
+                tried: Sequence[str] = ()) -> RunPaused:
+    """No model of a chain could answer one step: the run pauses there. A model the provider does not serve, a key it
+    refuses, an account's spend limit or credit reached, or a request it refuses as the model is set up (a 400), will
+    not answer on its own later: the run waits for the model or its key to be set up (`no_model`, resumed by an
     administrator's change in Admin → Models or Keys), not for the clock's rests, which could only fail again (found on
-    the owner's server, 2026-11-28: a 404 retried at 10, 20 and 40 minutes, then waited)."""
-    if kind in ("model", "key"):
-        return RunPaused("no_model", f"{label or 'The AI model'} cannot be used ({_why(error, kind)}).", error)
-    return RunPaused("provider_unavailable", f"{label or 'The AI model'} could not answer ({_why(error)}).", error)
+    the owner's server, 2026-11-28: a 404 retried at 10, 20 and 40 minutes, then waited). `agent`, `on` (provider/model,
+    the model that failed last) and `tried` (every model the step tried) name the blocker; `kind` is kept with it."""
+    stuck = blocker(agent, on, tried) if agent else None
+    if kind in SETUP_KINDS:
+        return RunPaused("no_model", f"{label or 'The AI model'} cannot be used ({_why(error, kind)}).", error, stuck,
+                         kind)
+    return RunPaused("provider_unavailable", f"{label or 'The AI model'} could not answer ({_why(error, kind)}).", error,
+                     stuck, kind)
 
 
 class _Run:
@@ -107,7 +133,8 @@ class _Run:
         stage.update(update)
         self.save()
 
-    def pause(self, reason: PauseReason, said: str, detail: str = "") -> None:
+    def pause(self, reason: PauseReason, said: str, detail: str = "", blocker: dict[str, Any] | None = None,
+              kind: str = "") -> None:
         stage = next((s for s in self.doc["stages"] if s["state"] == "running"), None)
         if stage is not None:
             stage["state"] = "paused"
@@ -120,7 +147,8 @@ class _Run:
             "where": WHERE.get(stage["id"], stage["id"]) if stage else "", "per_file": bool(stage and stage["id"] in PER_FILE),
             "done": int(stage.get("done") or 0) if stage else 0, "total": int(stage.get("total") or 0) if stage else 0,
             "at": now.isoformat(timespec="seconds"),
-            "resume_at": (now + timedelta(minutes=rest)).isoformat(timespec="seconds") if rest else None}
+            "resume_at": (now + timedelta(minutes=rest)).isoformat(timespec="seconds") if rest else None,
+            "blocker": blocker, "kind": kind}
 
 
 def _resumed(store: DataRoomStore, by: str, how: str) -> tuple[_Run, str] | None:
@@ -138,15 +166,24 @@ def _resumed(store: DataRoomStore, by: str, how: str) -> tuple[_Run, str] | None
     doc.update(state="running", error="", finished_at=None, pause=None, auto_resumes=tries)
     doc.setdefault("resumes", []).append({"at": _now(), "by": by, "how": how, "stage": where, "reason": pause.get("reason")})
     store.audit(actor=by, action="dataroom.run.resume", resource_id="run",
-                after={"how": how, "stage": where, "reason": pause.get("reason"), "run_id": doc.get("run_id")})
+                after={"how": how, "stage": where, "reason": pause.get("reason"), "run_id": doc.get("run_id"),
+                       "blocker": pause.get("blocker")})
     return _Run(store, doc), where
 
 
 def _why(error: str, kind: str = "") -> str:
-    """A switch's or a pause's reason in a few plain words."""
+    """A switch's or a pause's reason in a few plain words: the failure's kind first (`llm.failure_kind`), its wording
+    only for an error that carries none (the audit, 2026-11-28, LLM-03: the Claude API's "refused the key (401)" read
+    "its service did not answer")."""
     e = error.lower()
+    if kind == "key" or any(w in e for w in ("rejected the key", "refused the key", "refused the credentials")):
+        return "its key was refused"
     if kind == "model" or "does not serve" in e:
         return "its provider does not serve the model named in Admin → Models"
+    if kind == "quota" or any(w in e for w in QUOTA_WORDS):
+        return "its account's spend limit or credit at its provider was reached"
+    if kind == "refusal" or "declined the request" in e:
+        return "the model declined the request"
     if "no answer within" in e or "timed out" in e:
         return "no answer in time"
     if "daily limit" in e or "per day" in e:
@@ -155,8 +192,8 @@ def _why(error: str, kind: str = "") -> str:
         return "too many requests: its rate limit was reached"
     if "quota" in e or "insufficient" in e or "credit balance" in e:
         return "its quota was spent"
-    if "rejected the key" in e or "refused the credentials" in e:
-        return "its key was refused"
+    if kind == "request" or "refused the request (400)" in e or "refused the request: http 400" in e:
+        return "its provider refused the request as the model is set up in Admin → Models"
     if "longer than" in e or "context window" in e:
         return "the request was too long for it"
     if "resting" in e:
@@ -226,7 +263,7 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
     from modeler_agents.dataroom import stages as agent_stages
     from modeler_agents.spend import BudgetCapReached
 
-    paused_at = ""
+    paused_at, stage_agent = "", ""                       # stage_agent: the agent of the stage under way
     if resume:
         got = _resumed(store, actor, resume)
         if got is None:
@@ -269,7 +306,8 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
                 run.step(sid, state="skipped", note=f"no AI model is set up for {agent}: the admin console sets one")
                 continue
             if isinstance(model, str):                       # one chosen that cannot be used: wait for it to be set up
-                raise RunPaused("no_model", f"{agent}'s model cannot be used: {model.rstrip('.')}.", model)
+                raise RunPaused("no_model", f"{agent}'s model cannot be used: {model.rstrip('.')}.", model, blocker(agent))
+            stage_agent = agent
             run.doc["agents"][agent] = f"{model.provider}/{model.model}"
 
             def step(done: int, total: int, note: str = "", _sid: str = sid, _base: int = base) -> None:
@@ -286,15 +324,18 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
             if switches:
                 # said where the run is shown (the governance review: the switch is told, with what went where)
                 run.doc["agents"][agent] = " then ".join(dict.fromkeys([switches[0]["from"], *(x["to"] for x in switches)]))
-                said = dict.fromkeys(f"{x['from']} could not answer ({_why(x['why'])}): went on with {x['to']}"
-                                     for x in switches)
+                said = dict.fromkeys(f"{x['from']} could not answer ({_why(x['why'], x.get('kind', ''))}): went on "
+                                     f"with {x['to']}" for x in switches)
                 note += "; " + "; ".join(said)
             run.step(sid, state="done", note=note)
         run.doc["state"] = "done"
     except RunPaused as exc:
-        run.pause(exc.reason, exc.said, exc.detail)
+        run.pause(exc.reason, exc.said, exc.detail, exc.blocker, exc.kind)
     except BudgetCapReached as exc:
-        run.pause("budget_cap", exc.said[:1].upper() + exc.said[1:] + ".", str(exc))
+        # the paid agent the cap stopped (the checker's round sends A8's work back under the check stage), so an agent's
+        # model change resumes only the cap's run that agent was paused in (the review of P21); a cap change resumes all
+        run.pause("budget_cap", exc.said[:1].upper() + exc.said[1:] + ".", str(exc),
+                  blocker(getattr(exc, "agent", "") or stage_agent))
     except Exception as exc:  # noqa: BLE001 - a failed run is recorded with its reason, never left "running"
         run.doc["state"] = "failed"
         run.doc["error"] = f"{type(exc).__name__}: {exc}"

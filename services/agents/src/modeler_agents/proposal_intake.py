@@ -335,6 +335,9 @@ class IntakeOutcome:
     summary: str
     usage: dict[str, int]
     error: str = ""
+    # LLM_UNAVAILABLE's kind (`llm.failure_kind`: key, model, request, daily, context, timeout, connect, server), kept in
+    # the run's record so a page says what to fix from the kind, not from the wording (plan 2026-11-28-one-journey P21)
+    failure: str = ""
 
 
 # After the general read, one short conversation per group of Start fields still empty, the proposal's text given in the
@@ -433,4 +436,5 @@ def run_proposal_intake(model: ChatModel, ctx: IntakeContext, *, context_note: s
         notes.append(f"the model risk: {done.final_text.strip()[:400]}")
         usage = {k: usage.get(k, 0) + done.usage.get(k, 0) for k in {*usage, *done.usage}}
     return IntakeOutcome(status=outcome.status, brief=ctx.brief, accepted=ctx.accepted, rejected=ctx.rejected,
-                         summary="\n".join(x for x in notes if x), usage=usage, error=outcome.error)
+                         summary="\n".join(x for x in notes if x), usage=usage, error=outcome.error,
+                         failure=outcome.failure)

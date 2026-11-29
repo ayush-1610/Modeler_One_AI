@@ -57,9 +57,35 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set Agent */
+        /**
+         * Set Agent
+         * @description One agent's model. Its provider is asked first whether it serves the model (and the Claude fallback): an id it
+         *     does not serve is refused with its words, nothing stored and no run resumed (P21); an answer that could not be had
+         *     is kept as "not checked: …" and the setting saved. Only the runs this agent blocked resume.
+         */
         put: operations["set_agent_api_v1_admin_agents__agent__put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/agents/{agent}:test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Agent
+         * @description Ask the agent's provider again whether it serves the agent's model (and its Claude fallback), and keep the answer
+         *     as the row's status (P21). Like a key's test it changes no setting: the console's role, no step-up, no audit event.
+         */
+        post: operations["test_agent_api_v1_admin_agents__agent__test_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3582,6 +3608,22 @@ export interface components {
             reason: string;
         };
         /**
+         * AgentCheck
+         * @description What the agent's provider last answered about its model (plan 2026-11-28-one-journey P21): `ok` True (it serves
+         *     the model and the fallback), False (it does not, in its own words, `said`) or None (not checked: no active key, no
+         *     answer); `model` the id asked about, `at` when.
+         */
+        AgentCheck: {
+            /** At */
+            at: string;
+            /** Model */
+            model: string;
+            /** Ok */
+            ok: boolean | null;
+            /** Said */
+            said: string;
+        };
+        /**
          * AgentPreset
          * @description A one-click setting for every agent at once (plan 2026-11-24 §3): what it does, its estimated cost for one
          *     delivery of about ten files (0 for free and in-house models; an estimate until the calibration run measures it), the
@@ -3618,11 +3660,13 @@ export interface components {
          * AgentRow
          * @description One agent's model as the console sets it ("environment": the server's own configuration), and what it runs on
          *     now (`runs_on`, the model the next run would take, or why none). `choice`: the one-click choice the setting is (its
-         *     provider and model), None for any other setting.
+         *     provider and model), None for any other setting. `check`: its provider's last answer about the model as it is set
+         *     (on save and on Test), None when it was never asked or the setting changed since.
          */
         AgentRow: {
             /** Agent */
             agent: string;
+            check: components["schemas"]["AgentCheck"] | null;
             /** Choice */
             choice: string | null;
             /** Effort */
@@ -3725,8 +3769,10 @@ export interface components {
          * AgentsPage
          * @description `efforts`, `claude_models` (Bedrock's model ids) and `claude_api_models` (the Claude API's): the choices for an agent
          *     on Claude, each provider's own ids (a Bedrock id saved for the Claude API answered 404, 2026-11-28); `groq_efforts`: on
-         *     GroqCloud; `choices`: the one-click choices each agent's row offers; `chain`: what every agent goes on with when its
-         *     model fails; `presets`: one click for every agent at once.
+         *     GroqCloud; `models`: each provider's pick list of model ids (P21: Claude's own; for the others, the ids its active
+         *     key's last test listed, else its one-click model; `claude_models` and `claude_api_models` stay one release for
+         *     clients that read them); `choices`: the one-click choices each agent's row offers; `chain`: what every agent goes on
+         *     with when its model fails; `presets`: one click for every agent at once.
          */
         AgentsPage: {
             /** Agents */
@@ -3745,6 +3791,10 @@ export interface components {
             groq_efforts: string[];
             /** History */
             history: components["schemas"]["AgentChange"][];
+            /** Models */
+            models: {
+                [key: string]: string[];
+            };
             /** Presets */
             presets: components["schemas"]["AgentPreset"][];
             /** Providers */
@@ -13742,7 +13792,11 @@ export interface components {
          *     resumes it); `budget_cap`: a paid model's cap is reached (it resumes when the cap is raised or the agent switched
          *     to a free model); `no_model`: the agent's chosen model cannot be used (it resumes when it is set up);
          *     `interrupted`: the server stopped during the run (a deploy, a restart), and it resumes when the server is up again.
-         *     An administrator's change of a model, a key or the cap resumes it at once; nothing finished is read again.
+         *     An administrator's change of a model, a key or the cap resumes it at once; nothing finished is read again. `kind`:
+         *     the failure's kind when a model failed (`key`, `model`, `quota`, `request` for a `no_model` pause; `timeout`,
+         *     `connect`, `daily`, `server`, `refusal` for a provider that did not answer; empty otherwise), so the page says what
+         *     to fix (Admin → Keys for a refused key or a spent account, Admin → Models for the model) without reading the words
+         *     (the review of plan 2026-11-28-one-journey P21).
          */
         RoomRunPause: {
             /** At */
@@ -13751,6 +13805,8 @@ export interface components {
             detail: string;
             /** Done */
             done: number;
+            /** Kind */
+            kind: string;
             /** Per File */
             per_file: boolean;
             /**
@@ -16048,6 +16104,39 @@ export interface operations {
                 "application/json": components["schemas"]["AgentSet"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_AgentsPage_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_agent_api_v1_admin_agents__agent__test_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                agent: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

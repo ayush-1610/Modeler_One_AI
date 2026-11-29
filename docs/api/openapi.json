@@ -295,6 +295,43 @@
         "title": "AgentChange",
         "type": "object"
       },
+      "AgentCheck": {
+        "additionalProperties": false,
+        "description": "What the agent's provider last answered about its model (plan 2026-11-28-one-journey P21): `ok` True (it serves\nthe model and the fallback), False (it does not, in its own words, `said`) or None (not checked: no active key, no\nanswer); `model` the id asked about, `at` when.",
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ok"
+          },
+          "said": {
+            "title": "Said",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "said",
+          "model",
+          "at"
+        ],
+        "title": "AgentCheck",
+        "type": "object"
+      },
       "AgentPreset": {
         "additionalProperties": false,
         "description": "A one-click setting for every agent at once (plan 2026-11-24 §3): what it does, its estimated cost for one\ndelivery of about ten files (0 for free and in-house models; an estimate until the calibration run measures it), the\nproviders it needs, those with no active key, and whether the agents are on it now.",
@@ -377,11 +414,21 @@
       },
       "AgentRow": {
         "additionalProperties": false,
-        "description": "One agent's model as the console sets it (\"environment\": the server's own configuration), and what it runs on\nnow (`runs_on`, the model the next run would take, or why none). `choice`: the one-click choice the setting is (its\nprovider and model), None for any other setting.",
+        "description": "One agent's model as the console sets it (\"environment\": the server's own configuration), and what it runs on\nnow (`runs_on`, the model the next run would take, or why none). `choice`: the one-click choice the setting is (its\nprovider and model), None for any other setting. `check`: its provider's last answer about the model as it is set\n(on save and on Test), None when it was never asked or the setting changed since.",
         "properties": {
           "agent": {
             "title": "Agent",
             "type": "string"
+          },
+          "check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "choice": {
             "anyOf": [
@@ -467,7 +514,8 @@
           "set_by",
           "set_at",
           "reason",
-          "runs_on"
+          "runs_on",
+          "check"
         ],
         "title": "AgentRow",
         "type": "object"
@@ -676,7 +724,7 @@
       },
       "AgentsPage": {
         "additionalProperties": false,
-        "description": "`efforts`, `claude_models` (Bedrock's model ids) and `claude_api_models` (the Claude API's): the choices for an agent\non Claude, each provider's own ids (a Bedrock id saved for the Claude API answered 404, 2026-11-28); `groq_efforts`: on\nGroqCloud; `choices`: the one-click choices each agent's row offers; `chain`: what every agent goes on with when its\nmodel fails; `presets`: one click for every agent at once.",
+        "description": "`efforts`, `claude_models` (Bedrock's model ids) and `claude_api_models` (the Claude API's): the choices for an agent\non Claude, each provider's own ids (a Bedrock id saved for the Claude API answered 404, 2026-11-28); `groq_efforts`: on\nGroqCloud; `models`: each provider's pick list of model ids (P21: Claude's own; for the others, the ids its active\nkey's last test listed, else its one-click model; `claude_models` and `claude_api_models` stay one release for\nclients that read them); `choices`: the one-click choices each agent's row offers; `chain`: what every agent goes on\nwith when its model fails; `presets`: one click for every agent at once.",
         "properties": {
           "agents": {
             "items": {
@@ -733,6 +781,16 @@
             "title": "History",
             "type": "array"
           },
+          "models": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Models",
+            "type": "object"
+          },
           "presets": {
             "items": {
               "$ref": "#/components/schemas/AgentPreset"
@@ -759,6 +817,7 @@
           "groq_efforts",
           "claude_models",
           "claude_api_models",
+          "models",
           "presets"
         ],
         "title": "AgentsPage",
@@ -28353,7 +28412,7 @@
       },
       "RoomRunPause": {
         "additionalProperties": false,
-        "description": "Why and where a run paused (plan 2026-11-24 §4), and when it resumes by itself. `provider_unavailable`: no model of\nan agent's chain could answer (it resumes after 10, then 20, then 40 minutes; then `resume_at` is null and a person\nresumes it); `budget_cap`: a paid model's cap is reached (it resumes when the cap is raised or the agent switched\nto a free model); `no_model`: the agent's chosen model cannot be used (it resumes when it is set up);\n`interrupted`: the server stopped during the run (a deploy, a restart), and it resumes when the server is up again.\nAn administrator's change of a model, a key or the cap resumes it at once; nothing finished is read again.",
+        "description": "Why and where a run paused (plan 2026-11-24 §4), and when it resumes by itself. `provider_unavailable`: no model of\nan agent's chain could answer (it resumes after 10, then 20, then 40 minutes; then `resume_at` is null and a person\nresumes it); `budget_cap`: a paid model's cap is reached (it resumes when the cap is raised or the agent switched\nto a free model); `no_model`: the agent's chosen model cannot be used (it resumes when it is set up);\n`interrupted`: the server stopped during the run (a deploy, a restart), and it resumes when the server is up again.\nAn administrator's change of a model, a key or the cap resumes it at once; nothing finished is read again. `kind`:\nthe failure's kind when a model failed (`key`, `model`, `quota`, `request` for a `no_model` pause; `timeout`,\n`connect`, `daily`, `server`, `refusal` for a provider that did not answer; empty otherwise), so the page says what\nto fix (Admin → Keys for a refused key or a spent account, Admin → Models for the model) without reading the words\n(the review of plan 2026-11-28-one-journey P21).",
         "properties": {
           "at": {
             "title": "At",
@@ -28366,6 +28425,10 @@
           "done": {
             "title": "Done",
             "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
           },
           "per_file": {
             "title": "Per File",
@@ -28419,7 +28482,8 @@
           "done",
           "total",
           "at",
-          "resume_at"
+          "resume_at",
+          "kind"
         ],
         "title": "RoomRunPause",
         "type": "object"
@@ -34225,6 +34289,7 @@
     },
     "/api/v1/admin/agents/{agent}": {
       "put": {
+        "description": "One agent's model. Its provider is asked first whether it serves the model (and the Claude fallback): an id it\ndoes not serve is refused with its words, nothing stored and no run resumed (P21); an answer that could not be had\nis kept as \"not checked: …\" and the setting saved. Only the runs this agent blocked resume.",
         "operationId": "set_agent_api_v1_admin_agents__agent__put",
         "parameters": [
           {
@@ -34286,6 +34351,65 @@
           }
         },
         "summary": "Set Agent",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/agents/{agent}:test": {
+      "post": {
+        "description": "Ask the agent's provider again whether it serves the agent's model (and its Claude fallback), and keep the answer\nas the row's status (P21). Like a key's test it changes no setting: the console's role, no step-up, no audit event.",
+        "operationId": "test_agent_api_v1_admin_agents__agent__test_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent",
+            "required": true,
+            "schema": {
+              "title": "Agent",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_AgentsPage_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Test Agent",
         "tags": [
           "admin"
         ]

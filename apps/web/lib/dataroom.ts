@@ -28,6 +28,19 @@ export type NeedItem = Schema<"NeedItem">;
 /** The question card with every field filled (the contract leaves a field with a default optional). */
 export type QuestionCard = Required<Schema<"QuestionCard">>;
 
+/** What a run paused for want of a working model (`no_model`) waits for, by the failure's kind the pause carries
+ *  (`pause.kind`; the review of plan 2026-11-28-one-journey P21): a refused key at Admin → Keys, a spent account at its
+ *  provider, the model (one not served, a request refused as it is set up) at Admin → Models. */
+export function setupWaitsFor(kind: string | null | undefined): string {
+  if (kind === "key") return "Continues once its key is fixed (Admin → Keys), or when you resume it.";
+  if (kind === "quota") {
+    // raised in the provider's own console, which this server does not hear of: a person resumes it then
+    return "Resume it once its provider's spend limit is raised or credit added, or choose another model (Admin → "
+      + "Models).";
+  }
+  return "Continues once its model is set up (Admin → Models), or when you resume it.";
+}
+
 export function fullCard(card: Schema<"QuestionCard">): QuestionCard {
   return { question: card.question, regulator: card.regulator ?? "", approach: card.approach ?? "",
            context_of_use: card.context_of_use ?? "", products: card.products ?? [], checklist: card.checklist ?? [],

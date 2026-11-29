@@ -308,6 +308,7 @@ class ResearchOutcome:
     summary: str
     usage: dict[str, int]
     error: str = ""
+    failure: str = ""            # LLM_UNAVAILABLE's kind (`llm.failure_kind`), kept in the run's record (P21)
 
 
 def unfinished(ctx: ResearchContext) -> list[RequirementItem]:
@@ -341,7 +342,8 @@ def run_research(model: ChatModel, ctx: ResearchContext, *, drug: str, max_turns
         usage = {k: usage.get(k, 0) + again.usage.get(k, 0) for k in {*usage, *again.usage}}
         outcome = again if again.error else outcome
     return ResearchOutcome(status=outcome.status, proposed=ctx.proposed, rejected=ctx.rejected, not_found=ctx.not_found,
-                           access_requests=ctx.access_requests, summary=summary, usage=usage, error=outcome.error)
+                           access_requests=ctx.access_requests, summary=summary, usage=usage, error=outcome.error,
+                           failure=outcome.failure)
 
 
 # The search per input, side by side (plan 2026-11-05 §3.3: "search per input in parallel, cap turns per input"). What
@@ -404,6 +406,8 @@ def run_research_per_input(model: ChatModel, ctx: ResearchContext, *, drug: str,
         lines.append(f"{len(open_inputs) - len(chosen)} more inputs wait for the next search (the turns of this one are spent): "
                      + ", ".join(r.req_id for r in open_inputs[len(chosen):]))
     errors = [o.error for _r, o in done if o.error]
+    # the kind of the first search that failed (each input's own conversation), as the error said is the first's
+    failure = next((o.failure for _r, o in done if o.error), "")
     left = [r for r in unfinished(ctx) if r in chosen] if not errors else []
     remaining = max_turns - sum(o.turns for _r, o in done)
     final = done[-1][1]
@@ -417,4 +421,4 @@ def run_research_per_input(model: ChatModel, ctx: ResearchContext, *, drug: str,
         o.status == "LLM_UNAVAILABLE" for _r, o in done) else "INCOMPLETE")
     return ResearchOutcome(status=status_, proposed=ctx.proposed, rejected=ctx.rejected, not_found=ctx.not_found,
                            access_requests=ctx.access_requests, summary="\n".join(lines), usage=usage,
-                           error=errors[0] if errors else "")
+                           error=errors[0] if errors else "", failure=failure)

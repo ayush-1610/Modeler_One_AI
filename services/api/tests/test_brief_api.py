@@ -120,6 +120,32 @@ def test_extraction_with_a_scripted_agent_then_edit_and_preview(client):
     assert bad.status_code == 422 and "not one of" in bad.json()["detail"]
 
 
+def test_an_intake_stopped_by_a_refused_key_keeps_its_failures_kind_for_start(client):
+    """P21 (the audit's LLM-03): Start guessed why A1 stopped from the error's words, and the Claude API's "refused the
+    key (401)" matched none of them ("the AI model stopped with an error"). A1's run record keeps the kind
+    (`summary.failure`), which Start maps to Admin → Keys."""
+    from modeler_agents.run import LLMUnavailableError
+
+    c, store = client
+    pid = _initiate(c)
+
+    class KeyRefused:
+        provider, model = "anthropic", "claude-sonnet-5-5"
+
+        def complete(self, messages, tools):
+            raise LLMUnavailableError("The Claude API refused the key (401): check the key in the admin console (Keys)",
+                                      kind="key")
+
+    def no_pubchem(name):
+        raise IdentityError("PubChem is not reachable from this host")
+
+    result = brief_api.run_extraction(store, "t1", pid, by="u1", model=KeyRefused(), fetch_identity=no_pubchem)
+    assert result["status"] == "LLM_UNAVAILABLE"
+    last = next(r for r in c.get(f"/api/v1/projects/{pid}/brief", headers=H).json()["data"]["runs"]
+                if r["agent"] == "A1-proposal-intake")
+    assert last["summary"]["failure"] == "key" and "refused the key (401)" in last["summary"]["error"]
+
+
 @pytest.mark.req("T-50")
 def test_the_agents_m15_draft_waits_on_a_person_who_confirms_it_in_place(client):
     # page review 1 (the owner's decisions 1b and 4 of 2026-10-29): suggested ratings and why, never a value until confirmed

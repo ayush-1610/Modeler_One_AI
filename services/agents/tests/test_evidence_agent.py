@@ -228,3 +228,30 @@ def test_a2_searches_each_open_input_in_its_own_conversation_side_by_side(tmp_pa
     assert len(requirements) > 3 and len(seen) == len(set(seen)) == budget // 3     # one conversation per input, within budget
     assert set(outcome.not_found) == set(seen) and outcome.status == "COMPLETED"
     assert "more inputs wait for the next search" in outcome.summary
+
+
+class KeyRefused:
+    """A model whose provider refuses its key, as the Claude client raises it (`kind="key"`)."""
+
+    provider, model = "anthropic", "claude-sonnet-5-5"
+
+    def complete(self, messages, tools):
+        from modeler_agents.run import LLMUnavailableError
+
+        raise LLMUnavailableError("The Claude API refused the key (401): check the key in the admin console (Keys)",
+                                  kind="key")
+
+
+def test_a_search_stopped_by_a_refused_key_says_its_failures_kind_for_the_run_record(tmp_path):
+    """P21 (the audit's LLM-03): the tool loop knew the failure's kind, but A2's and A3's outcome kept only its words, so
+    a page had to guess from them. The outcome carries the kind (`failure`), which the run's record keeps."""
+    from modeler_agents.evidence_agent import run_research_per_input
+    from modeler_agents.observed_data_agent import run_observed_data
+
+    ws = Workspace(FileProjectStore(tmp_path), "t1", "p1")
+    requirements = literature_items(derive(empty_brief("X", by="u")))
+    ctx = ResearchContext(ws=ws, library=DocumentLibrary(ws), requirements=requirements, actor="agent:ar_10",
+                          europe_pmc=EuropePMC(transport=httpx.MockTransport(_transport)))
+    for run in (run_research, run_research_per_input, run_observed_data):
+        outcome = run(KeyRefused(), ctx, drug="Exampleamide", max_turns=6)
+        assert (outcome.status, outcome.failure) == ("LLM_UNAVAILABLE", "key") and "refused the key" in outcome.error, run

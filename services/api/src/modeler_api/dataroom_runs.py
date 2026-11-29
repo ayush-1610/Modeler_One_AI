@@ -10,8 +10,9 @@ itself (`pause.resume_at`) in its own record, beside the data; no state is kept 
   failed for good ("the server restarted: run it again");
 - a timer resumes the run only if it is still paused and due, read again under the project's job lease, so two workers'
   timers (or a timer and a person) never resume it twice; a timer whose moment has moved on does nothing.
-An administrator's change of a model, a key or the paid cap resumes at once the paused runs it may unblock
-(`resume_paused`), and a person may resume one now (`POST …/dataroom/run:resume`).
+An administrator's change of a model, a key or the paid cap resumes at once the paused runs it unblocks
+(`resume_paused`: a pause names its blocker, the agent and the model that failed; plan 2026-11-28-one-journey P21), and
+a person may resume one now (`POST …/dataroom/run:resume`).
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -183,7 +184,16 @@ def pick_up(store: ProjectStore) -> int:
     return recovered + len(found)
 
 
-def resume_paused(store: ProjectStore, *, by: str, reasons: Collection[str]) -> int:
-    """Resume at once every paused run paused for one of `reasons` (the administrator changed what stopped it: a model,
-    a key, the paid cap). The number resumed. A run the change did not unblock pauses again before its next model call."""
-    return sum(resume(store, t, p, by=by, how="now", reasons=reasons) for t, p, _doc in paused_runs(store))
+def resume_paused(store: ProjectStore, *, by: str, reasons: Collection[str],
+                  unblocks: Callable[[dict[str, Any]], bool] = lambda blocker: True) -> int:
+    """Resume at once every paused run paused for one of `reasons` whose blocker the change unblocks (the administrator
+    changed what stopped it: a model, a key, the paid cap; `unblocks` reads the pause's {agent, provider, model,
+    providers}; a cap's pause names the paid agent it stopped). A pause with no blocker (recorded before 2026-11-29)
+    counts as unblocked, as before. The number resumed. A run the
+    change did not unblock after all pauses again before its next model call."""
+    def blocked_by(doc: dict[str, Any]) -> bool:
+        blocker = (doc.get("pause") or {}).get("blocker")
+        return not isinstance(blocker, dict) or unblocks(blocker)
+
+    return sum(resume(store, t, p, by=by, how="now", reasons=reasons) for t, p, doc in paused_runs(store)
+               if blocked_by(doc))

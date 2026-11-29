@@ -176,4 +176,4 @@ def run_observed_data(model: ChatModel, ctx: ResearchContext, *, drug: str, max_
                             log_step=log_step)
     return ResearchOutcome(status=outcome.status, proposed=ctx.proposed, rejected=ctx.rejected, not_found=ctx.not_found,
                            access_requests=ctx.access_requests, summary=outcome.final_text, usage=outcome.usage,
-                           error=outcome.error)
+                           error=outcome.error, failure=outcome.failure)
