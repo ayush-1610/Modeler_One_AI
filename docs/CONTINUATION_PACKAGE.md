@@ -487,15 +487,17 @@ streams; every Data room turn and switch is recorded; each answer names the mode
 - **Next:** the owner deploys `main`; then P21 (agent setup checks), P22 (provenance) and P23 (the audit mirror's
   timeout), each its own PR. P6, P7, P8 and P13 each start with a design note checked against the code (§8).
 
-**2026-11-29: phase 1 started (read once + search); slices 1 and 2 of 4 done.**
+**2026-11-29: phase 1 (read once + search): slices 1 and 2 done, 4 folded into phase 2, 3 partly another session's.**
 - Slice 2: a quality grade per part (R2). OCR pages are read twice and graded by the readings' agreement; an unreadable
   page is never sent to an agent, its values are refused, and it is a "Needs you" item (CHANGELOG). Thresholds
   UNVERIFIED; OCR time about doubles on scanned pages.
 - The estimates were recalibrated first on the Claude run (Claude demo $3.90 → $0.67; the Data room's range for the
   calibration delivery $3.70–5.01 → $0.71–1.44; CHANGELOG).
 - Slice 1: a read document is worked out once (`room._PerDocument`, `dataroom.store.DocCache`); rebuild 89 → 68 ms.
-  **Next:** slice 3 (the library and pipeline read the stored reading: the owner decides who builds the one-journey
-  plan's J-09 and P11) and 4 (FTS5). Plan §9, "Phase 1, in progress".
+  Slice 4 (an FTS5 index) built and measured: no faster than slice 1's scan on 100,000 lines; folded into phase 2's
+  project memory (the owner), code kept in commit `f8fc721`. Slice 3: J-09 and P11 are the one-journey session's (the
+  owner); what is left of it (Inputs' `both` mode reading once) and R2's second half (a PDF's text layer kept beside
+  its OCR) are phase 1's open items. Plan §9, "Phase 1, in progress".
 
 **2026-11-29: phase 0 done, its baseline recorded** (plan §9, "Phase 0 baseline").
 - Claude demo (server): **58 of 60**, 3.9 min, 59 calls, 74% cache read, $0.67 (estimate $3.90, 6 times too high).

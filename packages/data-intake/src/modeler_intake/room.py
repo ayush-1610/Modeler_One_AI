@@ -517,14 +517,6 @@ def readable_parts(doc: SourceDocument) -> list[Part]:
 _GOOD = PartQuality(grade="good")
 
 
-def reading_stamp(doc: SourceDocument) -> str:
-    """What an index of the document's readable lines depends on: its reader, the lines' version, the grading's bars
-    and the readable parts' lines themselves (an index stamped otherwise is built again). Worked out once."""
-    return _once(doc, "stamp", lambda d: hashlib.sha256("|".join(  # type: ignore[return-value]
-        (d.parser_version, LINES_VERSION, f"{OCR_GOOD:g}", f"{OCR_READABLE:g}", parts_sha256(readable_parts(d)))).encode()
-    ).hexdigest())
-
-
 def parts_sha256(parts: Iterable[Part]) -> str:
     """The sha256 of the parts exactly as the agents read them: each part's name, and each line's number and cells. Two
     readings of a file that give the same lines give the same hash, whatever read them (a reader change that moves one

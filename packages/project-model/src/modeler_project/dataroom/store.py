@@ -115,10 +115,6 @@ class DataRoomStore:
         self.available = root is not None
         self.base: Path | None = (Path(root) / ws.tenant_id / "projects" / ws.project_id / "dataroom") if root else None
 
-    def index_path(self) -> Path:
-        """The room's full-text index of its read files (`dataroom.search_index`)."""
-        return self._path("search.sqlite")
-
     def _path(self, *parts: str) -> Path:
         if self.base is None:
             raise RuntimeError("the project store has no file root: the Data room is off")

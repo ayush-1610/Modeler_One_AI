@@ -13,6 +13,22 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Decided — phase 1, slice 4: the full-text index is folded into phase 2 (2026-11-29)
+- **What:** an SQLite FTS5 index of every readable line per room (trigram, so a line containing the text is found, as
+  the scan finds it) was built behind the agents' `search` and measured. It is not merged; the code is in commit
+  `f8fc721`, reverted the same day, so there is no change in behaviour.
+- **Why:** on 100,000 lines (40 files) it gave the same lines in the same order as the scan on 300 searches, but was
+  no faster:
+  - 0.8 against 9.7 ms for a text found nowhere;
+  - 15 to 59 ms against 2 to 12 ms for a common text (the scan stops at the 41st hit);
+  - 3 s and 49 MB to build per 100,000 lines.
+
+  Slice 1 had already made the scan fast. Each search normalised every line again (1.1 s per 100,000 lines); it now
+  does so once per document. The owner chose to put full-text search in phase 2's project memory (one SQLite file per
+  project), where it also searches across the project's sources.
+- **Impact:** none on the product. Recorded in plan 2026-11-28 §9 (phase 1, item 4) as a deviation from the approved
+  plan.
+
 ### Added — phase 1, slice 2: a quality grade per part; an unreadable page is for a person (2026-11-29)
 - **What:** plan 2026-11-28, review point R2:
   - **The second reading:** a page read by OCR is read again at 1.3 times the size (`ocr.SECOND_READING`). The page

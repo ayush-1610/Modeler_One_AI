@@ -394,13 +394,14 @@ What it shows so far:
    reader version; Inputs' `both` mode reads once. With the one-journey plan's J-09 (library rows for client files) and
    P11 (each document saved as it is read): which session builds which is agreed before this slice.
 4. **One full-text index per project** (SQLite FTS5, WAL, one writer: the read stage) behind every agent's `search`.
-   **Built and measured 2026-11-29; not merged, the owner to decide.** On 100,000 lines (40 files), the index answered
+   **Built and measured 2026-11-29; folded into phase 2 (the owner, the same day).** On 100,000 lines (40 files), the index answered
    as the scan does (300 searches, the same lines in the same order) but no faster: 0.8 against 9.7 ms for a text found
    nowhere, 15 to 59 ms against 2 to 12 ms for a common one (the scan stops at the 41st hit). It costs 3 s and 49 MB to
    build per 100,000 lines. Slice 1 already made the scan fast: each search normalised every line again (1.1 s per
    100,000 lines), now once per document. Recommended: no separate index now; full-text search goes into phase 2's
    project memory (one SQLite file per project, `knowledge.sqlite`), where it also serves searches across the project's
-   sources. The code is on the session branch (`search_index.py`), for that phase.
+   sources. The owner chose that. The code (`dataroom/search_index.py`, its tests and the agents' wiring) is in commit
+   `f8fc721`, reverted the same day, for phase 2 to start from.
 Exit, as above: one parse per file and reader version, and the calibration re-scored (`--show`) at 58 of 60 or better.
 
 Order: 0 first (nothing is improved that is not measured); 1 and 2 next (they carry the rest); 3 to 6 in any order the
