@@ -19,9 +19,12 @@ def room_inputs(store: DataRoomStore) -> Inputs:
     wanted = {t.file or e.file for e in extractions for t in e.tables} | {f.file or e.file for e in extractions for f in e.facts}
     by_path = {f.path: f.sha256 for f in files}
     docs = {sha: d for path in wanted if (sha := by_path.get(path)) and (d := store.doc(sha)) is not None}
+    # a file with a page read by OCR, or not read, is graded (R2) even when no agent's answer points into it
+    scans = {f.sha256: d for f in files if not f.duplicate_of and f.sha256 not in docs and (f.ocr_pages or f.state != "read")
+             and (d := store.doc(f.sha256)) is not None}
     return Inputs(files=files, docs=docs, question=question, question_confirmed=confirmed, extractions=extractions,
                   decisions=store.decisions(), entered=store.entered(), request_edits=store.request_edits(),
-                  reviews=store.reviews(), writing=store.writing())
+                  reviews=store.reviews(), writing=store.writing(), scans=scans)
 
 
 def room_view(store: DataRoomStore) -> DataRoomView:

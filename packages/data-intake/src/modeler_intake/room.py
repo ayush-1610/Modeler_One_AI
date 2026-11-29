@@ -30,6 +30,7 @@ import weakref
 from collections.abc import Callable, Iterable
 from itertools import pairwise
 from pathlib import PurePosixPath
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -463,6 +464,59 @@ def _document_parts(doc: SourceDocument) -> list[Part]:
     return parts
 
 
+# How far a part's reading can be trusted (plan 2026-11-28 R2). Only a page read by OCR can be less than good: a text
+# layer, a sheet, a body and a delimited file are read as the file writes them. Reading parameters, UNVERIFIED: set
+# 2026-11-29 on one scan degraded step by step (`ocr.SECOND_READING`); to be checked on real scans.
+OCR_GOOD = 0.90         # the two readings agree on this share of the words or more: good
+OCR_READABLE = 0.75     # below this the reading is not trusted: the page is unreadable and a person reads it
+Grade = Literal["good", "partial", "unreadable"]
+
+
+class PartQuality(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    grade: Grade
+    why: str = ""            # in a plain sentence, for any grade but good
+
+
+def part_quality(doc: SourceDocument) -> dict[str, PartQuality]:
+    """Each part's grade (`document_parts`' names; a part not listed is good): good, partial (sent to the agents, its
+    values to be checked against the page) or unreadable (never sent to an agent as text; a value quoted from it is
+    refused; a person reads it). Worked out once per document."""
+    def make(d: SourceDocument) -> dict[str, PartQuality]:
+        out = {}
+        for page in d.pages:
+            if not page.needs_ocr:
+                continue
+            if not page.words:
+                out[f"p{page.number}"] = PartQuality(grade="unreadable", why=(
+                    "a scanned page with no text read (no OCR engine, or it found no words)"))
+            elif page.ocr_agreement is None:
+                out[f"p{page.number}"] = PartQuality(grade="partial", why=(
+                    "read by OCR once, before its reading was checked: read the file again to grade it"))
+            elif page.ocr_agreement < OCR_READABLE:
+                out[f"p{page.number}"] = PartQuality(grade="unreadable", why=(
+                    f"OCR's two readings agree on only {page.ocr_agreement:.0%} of the words"))
+            elif page.ocr_agreement < OCR_GOOD:
+                out[f"p{page.number}"] = PartQuality(grade="partial", why=(
+                    f"OCR's two readings agree on {page.ocr_agreement:.0%} of the words"))
+        return out
+
+    return _once(doc, "quality", make)  # type: ignore[return-value]
+
+
+def readable_parts(doc: SourceDocument) -> list[Part]:
+    """The parts an agent may be sent: all but those graded unreadable (`part_quality`)."""
+    quality = part_quality(doc)
+    if not any(q.grade == "unreadable" for q in quality.values()):
+        return document_parts(doc)
+    return _once(doc, "readable", lambda d: [p for p in document_parts(d)  # type: ignore[return-value]
+                                             if quality.get(p.name, _GOOD).grade != "unreadable"])
+
+
+_GOOD = PartQuality(grade="good")
+
+
 def parts_sha256(parts: Iterable[Part]) -> str:
     """The sha256 of the parts exactly as the agents read them: each part's name, and each line's number and cells. Two
     readings of a file that give the same lines give the same hash, whatever read them (a reader change that moves one
@@ -495,10 +549,11 @@ def find_quote(doc: SourceDocument, quote: str) -> tuple[str, int] | None:
 
 
 def searchable_lines(doc: SourceDocument) -> list[tuple[str, int, str, str]]:
-    """Each line as (part, line number, its text, its text normalised as `unmarked` makes it): what an agent's `search`
-    tool looks in, worked out once per document (it normalised every line again at each search)."""
+    """Each line of the parts an agent may read (`readable_parts`) as (part, line number, its text, its text normalised
+    as `unmarked` makes it): what an agent's `search` tool looks in, worked out once per document (it normalised every
+    line again at each search)."""
     return _once(doc, "search", lambda d: [(part.name, ln.number, ln.text, unmarked(ln.text))  # type: ignore[return-value]
-                                           for part in document_parts(d) for ln in part.lines])
+                                           for part in readable_parts(d) for ln in part.lines])
 
 
 def _quote_index(doc: SourceDocument) -> list[tuple[str, str, list[int]]]:

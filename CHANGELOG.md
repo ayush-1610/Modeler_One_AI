@@ -274,6 +274,44 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   `run.json` are files; `agent_runs.summary` is jsonb). No locked file changed. Phase 5's gateway takes over
   `agent_jobs.check_model` as a unit.
 
+### Added — phase 1, slice 2: a quality grade per part; an unreadable page is for a person (2026-11-29)
+- **What:** plan 2026-11-28, review point R2:
+  - **The second reading:** a page read by OCR is read again at 1.3 times the size (`ocr.SECOND_READING`). The page
+    records how far the two readings agree (`Page.ocr_agreement`, the share of words both read) beside the recogniser's
+    mean confidence (`Page.ocr_confidence`). The OCR engine's version says so (`…@2.5+1.3`).
+  - **The grade** (`room.part_quality`): only a page read by OCR can be less than good; a text layer, a sheet, a body
+    and a delimited file are read as the file writes them.
+    - The two readings agree on 90% or more: **good**.
+    - 75% to 90%: **partial**. Sent to the agents as before; each value taken from it is said, to be checked against
+      the page (`PART_PARTIAL`).
+    - Below 75%, or a scan with no text read: **unreadable**. It is never sent to an agent as text: not in its pages,
+      its search or its read tool, and the agent is told why. A fact quoted from it and a table described on it are
+      refused. It is a "Needs you" item: "A page that could not be read reliably: read it and enter its values"
+      (`PART_UNREADABLE`, a warning, so it never blocks a send for good).
+    - A page OCR read before this change (once, with no second reading) is partial ("read the file again to grade
+      it"). Files already read are not read again by themselves.
+  - The room grades every file with an OCR page or not fully read, even one no agent's answer points into
+    (`Inputs.scans`).
+- **Why:** the owner's review (R2): "a part below the bar becomes a needs a person record and is never sent to an agent
+  as text; a value from it cannot be confirmed". Measured 2026-11-29 on a scan degraded step by step: the recogniser's
+  confidence was no guide. It stayed at 0.93 on a page whose words were 62% wrong, and at 0.88 at 88% wrong. The two
+  readings' agreement fell with what was read: 97 to 100% on readable pages, 79% at 38% of the words right, 62% at
+  12%, 33 to 43% below. A second reading at 0.7 times the size lost small print on clean pages; at 1.3 it did not.
+- **Impact:**
+  - OCR takes about twice as long, on scanned pages only (about 2.8 s a page here).
+  - In a room with pages OCR read earlier, the values from those pages are now said as "check against the page" until
+    the file is read again.
+  - No file with a text layer, a sheet or a body changes: the agents get the same text and their cached answers stay
+    valid.
+  - The thresholds (0.90, 0.75) and the second reading's size are reading parameters, UNVERIFIED: set on one made-up
+    scan and to be checked on real scans. R2's other half, a PDF's text layer kept beside its OCR with the better one
+    used, is a later slice.
+- **Verified:** tests of the agreement; the grades (good, partial, unreadable, read once, no text); an unreadable page
+  left out of the agents' parts, search and read tool, with the reason; a quote in it still found, so it can be
+  refused; RapidOCR's own double reading of a rendered scan (agreement 90% or more); in the room, the refused fact and
+  table, the "Needs you" item and the partial page's count of values. The whole suite passes (3,670), apart from the
+  container's Temporal and vault tests.
+
 ### Changed — the Data room sends IV arms and oral solutions, each arm as it was given (2026-11-29)
 - **Why:** validation projects 3, 4 and 5 (FINDINGS G1). "Send to the model" sent only oral tablets whose release
   came from a dissolution profile. An IV arm was refused ("only oral studies are sent"), and an oral syrup too ("has no

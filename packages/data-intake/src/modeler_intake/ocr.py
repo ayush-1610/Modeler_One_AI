@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import unicodedata
 from collections.abc import Sequence
+from dataclasses import dataclass
 from functools import lru_cache
 from importlib import metadata
 from io import BytesIO
@@ -25,6 +26,10 @@ from modeler_intake.source_model import Word
 
 SCALE = 2.5            # render scale (1.0 = 72 dpi): a reading parameter, part of the engine's version
 MIN_CONFIDENCE = 0.5   # a recognised line below this is dropped (stamps, smudges, hatching)
+SECOND_READING = 1.3   # the second reading of a page, at this many times the size (R2): measured 2026-11-29 on a scan
+                       # degraded step by step, it agreed 97 to 100 % with the first where the page was readable and fell
+                       # with what was read (79 % where 38 % of the words were right, 62 % at 12 %, 33 to 43 % below);
+                       # a smaller one (0.7) lost small print on clean pages. A reading parameter, part of the version
 
 
 @lru_cache(maxsize=1)
@@ -88,16 +93,48 @@ def _line_words(text: str, line_box: Sequence[Sequence[float]], char_boxes: Sequ
 
 def words_of_image(image: Any, *, scale: float = 1.0) -> list[Word]:
     """The words of an image (a PIL image or an array), boxes in pixels divided by `scale`, in reading order."""
+    return _read_image(image, scale)[0]
+
+
+def _read_image(image: Any, scale: float) -> tuple[list[Word], float | None]:
+    """The words of an image and the recogniser's mean confidence over their characters (None: no text kept)."""
     result, _ = _recogniser()(image, return_word_box=True)
     found: list[tuple[str, tuple[float, float, float, float]]] = []
+    weighted, chars = 0.0, 0
     for line in result or []:
         line_box, text, confidence = line[0], unicodedata.normalize("NFKC", str(line[1])), float(line[2])
         if confidence < MIN_CONFIDENCE or not text.strip():
             continue
+        weighted, chars = weighted + confidence * len(text), chars + len(text)
         char_boxes = line[3] if len(line) > 3 else None
         found.extend(_line_words(text, line_box, char_boxes, scale))
     found.sort(key=lambda w: (round(w[1][1] / 4), w[1][0]))   # top to bottom (4-point bands), then left to right
-    return [Word(index=k, text=text, box=round_box(box)) for k, (text, box) in enumerate(found, start=1)]
+    words = [Word(index=k, text=text, box=round_box(box)) for k, (text, box) in enumerate(found, start=1)]
+    return words, (weighted / chars if chars else None)
+
+
+def agreement(first: Sequence[str], second: Sequence[str]) -> float:
+    """How far two readings of one page agree: twice the words both read (as a multiset, case ignored) over all the words
+    they read (1.0: the same words; 0.0: none in common, or nothing read)."""
+    count: dict[str, int] = {}
+    for w in second:
+        count[w.casefold()] = count.get(w.casefold(), 0) + 1
+    both = 0
+    for w in first:
+        if count.get(w.casefold(), 0) > 0:
+            both += 1
+            count[w.casefold()] -= 1
+    total = len(first) + len(second)
+    return 2 * both / total if total else 0.0
+
+
+@dataclass(frozen=True)
+class OcrReading:
+    """One page read by OCR: its words, the recogniser's confidence and the two readings' agreement (`Page`)."""
+
+    words: tuple[Word, ...]
+    confidence: float | None
+    agreement: float | None
 
 
 class RapidOcr:
@@ -105,19 +142,34 @@ class RapidOcr:
 
     name = "rapidocr"
 
-    def __init__(self, scale: float = SCALE) -> None:
+    def __init__(self, scale: float = SCALE, second: float = SECOND_READING) -> None:
         self.scale = scale
-        self.version = f"{_version()}@{scale:g}"
+        self.second = second
+        self.version = f"{_version()}@{scale:g}+{second:g}"
 
     def words(self, data: bytes, page: int) -> Sequence[Word]:
+        return words_of_image(self._render(data, page, self.scale), scale=self.scale)
+
+    def read(self, data: bytes, page: int) -> OcrReading:
+        """The page's words (as `words`), with the recogniser's confidence and a second reading of the page at
+        `second` times the size to say how far the reading can be trusted (plan 2026-11-28 R2: the recogniser's own
+        confidence stayed at 0.93 on a page whose words were 62 % wrong; the two readings agreed on 79 % of them)."""
+        words, confidence = _read_image(self._render(data, page, self.scale), self.scale)
+        if not words:
+            return OcrReading(words=(), confidence=None, agreement=None)
+        again, _ = _read_image(self._render(data, page, self.scale * self.second), self.scale * self.second)
+        return OcrReading(words=tuple(words), confidence=confidence,
+                          agreement=round(agreement([w.text for w in words], [w.text for w in again]), 3))
+
+    @staticmethod
+    def _render(data: bytes, page: int, scale: float) -> Any:
         import pypdfium2 as pdfium
 
         document = pdfium.PdfDocument(data)
         try:
-            image = document[page - 1].render(scale=self.scale).to_pil()
+            return document[page - 1].render(scale=scale).to_pil()
         finally:
             document.close()
-        return words_of_image(image, scale=self.scale)
 
 
 def image_to_pdf(data: bytes) -> bytes:

@@ -27,7 +27,16 @@ from pydantic import BaseModel, ValidationError
 
 from modeler_agents.dataroom.run import RUN_STAGES, note_about, unavailable
 from modeler_agents.llm import ChatModel, LoopOutcome, Tool, run_tool_loop
-from modeler_intake.room import LINES_VERSION, Part, document_parts, parts_sha256, searchable_lines, unmarked
+from modeler_intake.room import (
+    LINES_VERSION,
+    Part,
+    document_parts,
+    part_quality,
+    parts_sha256,
+    readable_parts,
+    searchable_lines,
+    unmarked,
+)
 from modeler_intake.room_specs import FIELDS, ROLES, TOPICS, Extraction, Fact, FileTriage, QuestionCard
 from modeler_intake.source_model import SourceDocument
 from modeler_project.dataroom import room_view
@@ -78,7 +87,16 @@ Rules that always hold:
 
 
 def _parts(doc: SourceDocument) -> list[Part]:
-    return document_parts(doc)
+    """The parts an agent is sent: all but a page whose reading is not trusted (plan 2026-11-28 R2: never sent to an
+    agent as text; a person reads it)."""
+    return readable_parts(doc)
+
+
+def _withheld(doc: SourceDocument) -> str:
+    """What the agent is told of the pages it is not sent ("" when none)."""
+    gone = [name for name, q in part_quality(doc).items() if q.grade == "unreadable"]
+    return (f"; not shown: {', '.join(gone)} (the scan could not be read reliably; a person reads "
+            f"{'them' if len(gone) > 1 else 'it'})") if gone else ""
 
 
 def _numbered(part: Part, first: int, last: int) -> str:
@@ -181,8 +199,11 @@ def _doc_tools(docs: dict[str, tuple[FileView, SourceDocument]]) -> list[Tool]:
         return _outline(get(file))
 
     def read_lines(file: str, part: str, first: int = 1, last: int = 60) -> str:
-        found = {p.name: p for p in _parts(get(file))}
+        doc = get(file)
+        found = {p.name: p for p in _parts(doc)}
         if part not in found:
+            if (q := part_quality(doc).get(part)) is not None and q.grade == "unreadable":
+                raise KeyError(f"{part} of {file} could not be read reliably ({q.why}): a person reads it")
             raise KeyError(f"{file} has no part {part!r}; it has {', '.join(list(found)[:40])}")
         return _numbered(found[part], int(first), int(last))
 
@@ -541,7 +562,7 @@ def triage(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, st
 
         tool = _submit_tool("submit_triage", FileTriage, checked, saved, "Submit the file's triage.")
         text = "\n\n".join(_numbered(part, 1, PREVIEW_LINES) for part in _parts(doc)[:2])
-        task = f"File: {path} ({f.kind}, {f.pages} pages; parts: {len(_parts(doc))})\n\nIts first lines:\n{text}"
+        task = f"File: {path} ({f.kind}, {f.pages} pages; parts: {len(_parts(doc))}{_withheld(doc)})\n\nIts first lines:\n{text}"
         key = _answer_key(store, "triage", model, path, f, doc, system=TRIAGE_SYSTEM, tools=[tool], shared=context,
                           user=task, inputs={"question": stable_sha256(card.question if card else "")})
         hit = _cached(cache, key, lambda a, checked=checked: _accepted(FileTriage, a, checked)) if reuse else None
@@ -710,7 +731,7 @@ def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, s
                  topics: list[str] = topics, said: str = said) -> str:
             """The file's own block, after the delivery's."""
             return (f"File: {path} ({f.kind}; "
-                    f"{'OCR on pages ' + ', '.join(map(str, f.ocr_pages)) if f.ocr_pages else 'text layer'})"
+                    f"{'OCR on pages ' + ', '.join(map(str, f.ocr_pages)) if f.ocr_pages else 'text layer'}{_withheld(doc)})"
                     f"{'; the triage says: ' + t.reason if t else ''}\n\n{extract_vocabulary(topics)}\n\nIts parts: "
                     f"{', '.join(f'{p.name} ({len(p.lines)} lines)' for p in _parts(doc)[:120])}\n\n"
                     f"The pages most likely to hold what the checklist needs (open others with the tools):\n"
