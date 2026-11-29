@@ -25,7 +25,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     keyed by the file's inode, time and size). A rebuild, and each agent stage, no longer decompresses and validates
     every document again, so the per-document values carry over between rebuilds. It is bounded by an estimate of the
     memory the documents take: 15 times the JSON, measured on a 3.8 MB SDTM file at 37 MB plus 20 MB of parts.
-    `MODELER_DOC_CACHE_MB` sets the budget, 256 by default. A document over the budget is read each time, as before.
+    The budget is a fixed 256 MB (`DOC_CACHE_BYTES`); configuration is read only in the config modules (B5). A
+    document over the budget is read each time, as before.
   - Both are memos of one process held in an object, which the C8 check (`tests/architecture/test_process_state.py`)
     allows for memos. They hold no job state; a second process works the same values out for itself. No exception
     was added.

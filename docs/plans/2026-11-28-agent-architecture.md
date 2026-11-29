@@ -381,7 +381,7 @@ What it shows so far:
 **Phase 1, in progress (from 2026-11-29; the owner's go the same day).** Slices, each its own commit into `main`:
 1. **A read document is worked out once (done 2026-11-29):** its numbered parts, plain lines, quote index and search
    lines once per document instance; the room store keeps a document in memory while its file is unchanged (bounded,
-   `MODELER_DOC_CACHE_MB`). A room rebuild on the made-up delivery 89 → 68 ms; parts recomputed per second rebuild 47
+   256 MB). A room rebuild on the made-up delivery 89 → 68 ms; parts recomputed per second rebuild 47
    → 0. The rest of a rebuild is the clinical arithmetic (NCA about 495 times for 16 profiles, once per set a subject
    is in): phase 3's memo, which the one-journey plan's "rebuild under 25 ms" (its §7) needs as well.
 2. **A quality grade per part (R2):** good, partial or unreadable (OCR confidence, empty pages, tables that did not

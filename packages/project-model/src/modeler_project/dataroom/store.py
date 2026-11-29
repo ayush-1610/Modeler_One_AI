@@ -30,7 +30,6 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
-import os
 import re
 import threading
 from collections import OrderedDict
@@ -49,7 +48,7 @@ _ID = re.compile(r"[A-Za-z0-9_.:\-\s()/,&+%·]{1,200}")
 _PUBLICATION = re.compile(r"pub-\d{8}T\d{6}Z-[0-9a-f]{6}")
 
 
-DOC_CACHE_BYTES = int(os.environ.get("MODELER_DOC_CACHE_MB", "256")) * 1_000_000
+DOC_CACHE_BYTES = 256_000_000     # what the documents kept may take (a fixed budget: configuration is read in one place, B5)
 MEMORY_PER_JSON_BYTE = 15        # measured 2026-11-29: a 3.8 MB document takes 37 MB in memory, its parts 20 MB more
 
 
@@ -58,8 +57,8 @@ class DocCache:
     rebuild and every agent stage loaded each document again (decompress and validate) and so worked out its numbered
     parts again (`modeler_intake.room.document_parts` keeps them with the document instance). Keyed by the file's
     identity: a rewritten file (a new inode, time or size) is read again. Bounded by an estimate of the memory the
-    documents take (`MODELER_DOC_CACHE_MB`, 256 by default). A memo of one process, not job state (C8): another process
-    reads the same files for itself."""
+    documents take (`DOC_CACHE_BYTES`). A memo of one process, not job state (C8): another process reads the same
+    files for itself."""
 
     def __init__(self, budget: int = DOC_CACHE_BYTES) -> None:
         self.budget = budget
