@@ -13,6 +13,80 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Changed — the Data room sends IV arms and oral solutions, each arm as it was given (2026-11-29)
+- **Why:** validation projects 3, 4 and 5 (FINDINGS G1). "Send to the model" sent only oral tablets whose release
+  came from a dissolution profile. An IV arm was refused ("only oral studies are sent"), and an oral syrup too ("has no
+  release input"). The S1 IV data of all three projects could reach the model only through Inputs. Fixing it exposed
+  three more risks, fixed in the same change:
+  - one study dose went to every arm (1 mg IV against 3 mg oral);
+  - a dose's unit was never converted, so 250 µg would go as 250 mg;
+  - a DDI arm, and a renal-impairment or genotype-group study, would have been sent as healthy data and fitted.
+- **What** (`dataroom/administration.py`, new; `assemble`, `publish`, `cdisc`, `clinical`):
+  - **Route, arm by arm:** read from the arm's own words (its treatment, meaning, product and dosage form), else the
+    study's route fact when it names one route. When the arm and the study disagree, or the study names IV and oral
+    and the arm neither, the send blocks and says which to settle. The room's Route row shows it ("Intravenous
+    infusion", "Oral (solution)"; R4 fixed).
+  - **IV arms:** sent with their infusion time, taken from the first that gives one:
+    - the words ("over 2 h", "a 30-minute infusion");
+    - "bolus";
+    - CDISC EX's start and end times (EXSTDTC, EXENDTC; the duration most doses share, deviations said);
+    - a person's entry (a data request names the arm's "Infusion time" row, and the page's Enter form takes minutes or
+      "bolus").
+
+    Never guessed. An IV record has no formulation, food, meals or water.
+  - **Oral liquids:** a solution or suspension the words name (a syrup is a solution) goes as PK-Sim's Dissolved
+    formulation, with no release to fit (`campaign.round_build`). A tablet still needs its dissolution.
+  - **Dose:** an arm's own dose where its words state one (the part naming the drug in "A + B"), else the study's. It
+    is converted to mg from its unit (g, µg; per kg kept as per kg). A unit outside the mass table blocks.
+  - **Co-medication:** the other parts of a combined treatment, or a stated co-medication on the arm whose words name
+    its drug, go on the record's `co_medication`. The split then classes the arm DDI, never fitted in S1–S3. A study
+    stating one that no arm names blocks.
+  - **Held, with why:** a study whose facts or concentration groups name a special population (renal or hepatic
+    impairment, patients, children, the elderly, pregnancy) or genotype groups (a phenotype column, "CYP2C19") is not
+    sent. The room keeps no such groups, so one mean over them would be fitted as healthy (codes SPECIAL_POPULATION,
+    GENOTYPE_GROUPS).
+  - **Product suggestions:** a treatment code no file defines is proposed as the one product whose name gives the
+    route and form the code's own words give. Project 3's "ITRACONAZOLE … + MIDAZOLAM 3 mg ORAL SYRUP" is the syrup,
+    not the injection (R5, part).
+  - **Web:** the arm's infusion row shows PK-Sim's name, "Infusion time". `room_specs`: the dosing table takes `start`
+    and `end` roles.
+- **Impact:**
+  - Project 3 is sent whole from the room with no AI model: IV-SD 2 min 1 mg, two PO-SOL-FASTED 3 mg, and a DDI arm.
+  - Project 4 is held for its genotype groups, project 5 for its renal study. One held study still holds the whole
+    send (G3), so they enter on Inputs.
+  - The validation set's expectations for projects 2 to 5 are regenerated. Not run on PK-Sim.
+- **Tests:** in `test_dataroom.py`:
+  - an IV-infusion arm and an oral-solution arm sent each as given, with its own dose, and their records accepted by
+    the split's `StudyRecord`;
+  - an IV arm with no duration waits, then is sent with the entered minutes, or as a bolus;
+  - dose units;
+  - each arm's route, infusion and form from its words; an arm and a study that disagree;
+  - special-population and genotype studies held, and a healthy "normal renal function" study not held;
+  - co-medication on the DDI arm and not on its control.
+
+  The old "an IV study is not sent" test now checks that an IV study's infusion time is asked for.
+
+### Fixed — fu, meal times and decimal-comma weights read from the client's words (2026-11-29)
+- **Why:** validation project 2 (FINDINGS F1 to F3). Each was a wrong or lost model input.
+- **What** (`dataroom/assemble.py`):
+  - **F1, fu:** `fraction_unbound` gave 0.0009 from "About 91 % bound (fraction unbound 0.09)". The quote's "%" made 0.09
+    a percent, and its "unbound" made 91 % unbound (0.91). Percent and bound or unbound are now judged from the words
+    beside the value: 0.09 is the fraction, and 91 % bound gives 0.09.
+  - **F2, meals:** `meal_times` read "eaten within 25 minutes" as a meal at +0.42 h, and "an overnight fast of at least
+    10 hours" as a meal at 10 h. A time measuring a fast is never a meal time. A duration ("within", "for", "over", "at
+    least", "eaten in") is one only when its direction follows at once ("within 30 minutes after the start of the
+    meal").
+  - **F3, weights:** `_demographics` read a decimal-comma table's numbers without its decimal comma, so "71,9" was lost
+    and the individual fell back to the report's mean. Each row keeps its table's decimal comma.
+- **Impact:** the room's fu, its fed and fasted arms' meals, and its individual's weight, age and height are read as the
+  client wrote them. Project 2's expectations now say these are fixed.
+- **Tests:**
+  - `test_a_binding_quote_with_both_a_percent_and_a_fraction_gives_the_fraction_either_way`;
+  - `test_a_duration_is_no_meal_time_and_a_time_with_its_direction_still_is`;
+  - `test_demographics_written_with_decimal_commas_keep_their_numbers`.
+
+  The earlier fu and meal tests still pass.
+
 ### Added — the validation set: five synthetic client deliveries with their expected results (2026-11-28)
 - **Why:** the owner asked for five realistic client projects that test the tool end to end, from the uploaded zip
   through the Data room, the MAP and the campaign to the results, each with expected results to compare against.

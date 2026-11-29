@@ -490,10 +490,14 @@
     "send_blocked_before_decisions": true,
     "send_blocked_after_decisions": true,
     "send_blocked_why": [
-      "NRV-DGX-101: its route states intravenous: only oral studies are sent from the Data room (publish._route); a gap: the IV arm that trains S1 cannot be sent from the room today",
-      "the reference solubility has no pH, until a person enters it",
-      "if no route fact is read for NRV-DGX-101, the room would send both arms as oral: a defect to catch"
+      "NRV-DGX-102: the files describe a special population (…): the room does not keep such groups, and one mean over them would be sent as a healthy study and fitted. Not sent from here yet: enter each group's data on Inputs (it is classed apart there, never fitted) (SPECIAL_POPULATION, since 2026-11-29; FINDINGS R8)",
+      "the reference solubility has no pH, until a person enters it"
     ],
+    "send_would_go": {
+      "NRV-DGX-101 · A": "an IV infusion of 5 min ('0.5 mg digoxin IV over 5 min'), 0.5 mg (FINDINGS G1, fixed)",
+      "NRV-DGX-101 · B": "oral tablet with its Weibull release, 0.5 mg (two 0.25 mg tablets)",
+      "note": "NRV-DGX-101 is ready to go, but any held study stops the whole send (FINDINGS G3): until the room sends what it can and holds the rest, NRV-DGX-101's arms are entered on Inputs too"
+    },
     "population_decision": {
       "NRV-DGX-101": "European_ICRP_2002 (the CSR's ethnicity names Caucasian first)",
       "NRV-DGX-102": "European_ICRP_2002 (the same); no renal impairment database exists in PK-Sim's list (catalog populations: Human only)",

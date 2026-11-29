@@ -681,7 +681,8 @@ def _expected(demo, seqs, profiles, nca, stats_set, ratios, with_partial, diss_d
             "substance_more": {"solid_form": "propanediol monohydrate (a solvate, not a salt)", "pka_type": "acid",
                                "bp_ratio": 0.9,
                                "fu_note": ("written 'About 91 % bound (fraction unbound 0.09)': fu is 0.09. 0.0009 (the "
-                                           "fraction read as a percent because its quote also says '91 %') is a defect"),
+                                           "fraction read as a percent because its quote also says '91 %') is a defect "
+                                           "(FINDINGS F1, fixed 2026-11-29: the words beside each value decide)"),
                                "particle_size_um": {"d10": PSD[0], "d50": PSD[1], "d90": PSD[2], "method": "laser diffraction"},
                                "caco2": {c.split(" (")[0].lower(): v for c, _conc, v, _cls in CACO2},
                                "iv_literature": {"cl_ml_min": IV_CL_ML_MIN, "vss_l": IV_VSS_L, "f": 0.78}},
@@ -689,11 +690,11 @@ def _expected(demo, seqs, profiles, nca, stats_set, ratios, with_partial, diss_d
                 "fu 0.09, never 0.0009 (a fraction beside '91 % bound')",
                 "PK-Sim dose 10 mg, never 12.30 mg (the solvate's) nor 8.13 mg (10 mg converted as if the solvate's)",
                 ("no meal at +0.42 h ('eaten within 25 minutes') and the 10 h dinner on both arms ('an overnight fast "
-                 "of at least 10 hours' is no meal)"),
+                 "of at least 10 hours' is no meal; FINDINGS F2, fixed 2026-11-29)"),
                 "1006 in the completed set (17): only the statistics leave it out",
                 (f"the individual's mean weight {w_mean} kg (the listing's 17 modeling subjects, decimal commas); "
-                 f"{w_all} kg is the CSR's all-subject mean, a fallback that shows the listing's decimal-comma weights "
-                 "were not read (assemble._demographics reads numbers without the table's decimal comma)"),
+                 f"{w_all} kg is the CSR's all-subject mean, a fallback that would show the listing's decimal-comma "
+                 "weights were not read (FINDINGS F3, fixed 2026-11-29)"),
                 "APP-14 removed on Start: no vbe-crossover template for a one-product question"],
             "problems_expected": [
                 "BE_NOT_COMPUTED (info): one product, the arms are food states",

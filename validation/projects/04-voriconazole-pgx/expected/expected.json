@@ -199,12 +199,15 @@
           "weight_mean_kg": 61.9,
           "height_mean_cm": 173.8
         },
-        "route_row_gap": "the room's Route row (ApplicationType) reads 'Oral' for the IV arm too (assemble writes Oral for every arm)",
+        "route_rows": {
+          "IV": "Intravenous infusion (120 min: 'a 2-h infusion')",
+          "PO": "Oral (tablet)"
+        },
+        "route_rows_note": "FINDINGS R4, fixed 2026-11-29: each arm's route from its own words",
         "send_blocked": [
-          "SKP-VRC-201: the route is <the route as the files write it>: only oral studies are sent from the Data room (each arm's release is an oral tablet's Weibull fit; an IV study needs its infusion time and no release)",
-          "SKP-VRC-201 arm IV: Voriconazole for Intravenous Infusion 200 mg 'SKP' has no release input (no dissolution profile of it was read); its data request asks for one"
+          "SKP-VRC-201: the files describe genotype groups (…): the room does not keep such groups, and one mean over them would be sent as a healthy study and fitted. Not sent from here yet: enter each group's data on Inputs (it is classed apart there, never fitted)"
         ],
-        "send_blocked_note": "one of the two: the first when the study's first route fact names the IV infusion",
+        "send_blocked_note": "the part in brackets quotes the genotype words the files give (the group column)",
         "phenotype_typo": {
           "subject": "1008",
           "workbook": "PM",
@@ -372,9 +375,9 @@
           "height_mean_cm": 172.6
         },
         "send_blocked": [
-          "SKP-VRC-202: multiple-dose studies are not sent yet: the model is built from single-dose data (its data have a profile per day)"
+          "SKP-VRC-202: the files describe genotype groups (…): the room does not keep such groups, and one mean over them would be sent as a healthy study and fitted. Not sent from here yet: enter each group's data on Inputs (it is classed apart there, never fitted)"
         ],
-        "send_blocked_note": "exact; if the Day column is not read as the period, the same message ends '(the files say ...)' with the synopsis's 'multiple-dose' design or 'q12h' regimen"
+        "send_blocked_note": "held first for its genotype groups; behind it, the multiple-dose rule: 'SKP-VRC-202: multiple-dose studies are not sent yet: the model is built from single-dose data'"
       }
     ],
     "dissolution": {
@@ -444,8 +447,8 @@
     "send_blocked_before_decisions": true,
     "send_blocked_after_decisions": true,
     "send_blocked": [
-      "SKP-VRC-202: multiple-dose studies are not sent yet: the model is built from single-dose data (its data have a profile per day)",
-      "SKP-VRC-201: the route is <the route as the files write it>: only oral studies are sent from the Data room (each arm's release is an oral tablet's Weibull fit; an IV study needs its infusion time and no release)  (or)  SKP-VRC-201 arm IV: Voriconazole for Intravenous Infusion 200 mg 'SKP' has no release input (no dissolution profile of it was read); its data request asks for one"
+      "SKP-VRC-201: the files describe genotype groups (…): the room does not keep such groups, and one mean over them would be sent as a healthy study and fitted. Not sent from here yet: enter each group's data on Inputs (it is classed apart there, never fitted)",
+      "SKP-VRC-202: the files describe genotype groups (…): the room does not keep such groups, and one mean over them would be sent as a healthy study and fitted. Not sent from here yet: enter each group's data on Inputs (it is classed apart there, never fitted)"
     ]
   },
   "start": {
