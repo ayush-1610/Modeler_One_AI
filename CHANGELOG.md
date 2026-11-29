@@ -13,6 +13,25 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Fixed — phase 0's baseline: one calibration run is one delivery; the report says what the room holds (2026-11-29)
+- **What:**
+  - **One run, one delivery:** a room run starts at the earliest start any of its records gives
+    (`usage_report._room_rows`). The calibration starts each stage as its own room run under one id, so `runs.jsonl`
+    has a line per stage and `run.json` the last one. That last start had replaced the run's: the in-house baseline
+    showed a 10 s run of check and write, with the question, triage and extract turns (88 calls, 11m32s) in an
+    "earlier" run. The app's own runs (one start, resumed in the same record) are unchanged.
+  - **What the room holds:** the calibration report ends with the studies (by id, with their sets, exposures and
+    facts), the dissolution lots and pH, f2, and per file the extractor's tables, facts and model, its notes and the
+    problems code found (`holds`). `calibrate_dataroom.sh --show <run folder>` prints the same for a finished run, with
+    no model call.
+- **Why:** the first in-house baseline (qwen-coder, 2026-11-29) scored 8 of 60 with the study EX-01 "not found" and 51
+  values missing. The score alone cannot tell a study never extracted from one extracted under another name, which
+  the scorer does not match.
+- **Impact:** report only; no agent, prompt, scorer or score changes. The in-house run's per-stage numbers were all
+  recorded; the table re-reads them correctly.
+- **Verified:** a test of a run started stage by stage under one id (fails before the fix); a test of the report's room
+  section and of `--show`; the usage report and calibration tests.
+
 ### Performance — fewer reads from every open tab: the escalations poll, the Data room's rail and hidden tabs (2026-11-28)
 - **What:**
   - **Escalations:** the decision bar read `/escalations` every 5 s on every page (about 18 reads a minute a tab with

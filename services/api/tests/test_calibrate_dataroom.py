@@ -108,3 +108,20 @@ def test_a_model_that_cannot_answer_is_waited_for_as_the_app_does_and_the_same_r
     out = capsys.readouterr().out
     assert "waiting 10 min" in out and len(waited) == 1 and 0 < waited[0] <= 600
     assert out.index("waiting 10 min") < out.index("  question  done")   # the same run went on after the wait
+
+
+def test_the_report_says_what_the_room_holds_and_a_finished_runs_folder_can_be_shown_again(server, monkeypatch, capsys):
+    """The in-house run of 2026-11-29 scored 8 of 60 with the study EX-01 'not found': the report now says which
+    studies, dissolution and answers the room holds, so a study under another name is told from one never found."""
+    _run(monkeypatch, "--cap", "0.05", "--out", str(server / "out"))
+    out = capsys.readouterr().out
+    assert "ROOM HOLDS studies: none" in out and "problems:" in out
+    (folder,) = (server / "out").glob("*-claude-demo")
+    _run(monkeypatch, "--show", str(folder))
+    assert capsys.readouterr().out.startswith("ROOM HOLDS studies: none")
+
+    tool = runpy.run_path(str(TOOL))                    # the hand-written answers' room holds the study and the lots
+    from modeler_project.dataroom.synthetic import seed
+
+    key = tool["holds"](tool["_room"](server / "key", lambda s: seed(s, confirmed=True)))
+    assert key[0].startswith("ROOM HOLDS studies: 'EX-01' (") and "'LOT-R' pH 6.8" in key[1]
