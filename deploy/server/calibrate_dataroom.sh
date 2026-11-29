@@ -6,7 +6,15 @@
 #   calibrate_dataroom.sh --dry                  the models, the estimate and this month's spend; no call
 #   calibrate_dataroom.sh                        the "Claude demo" preset, capped at $5.50
 #   calibrate_dataroom.sh --preset free          the same run on the free models ($0), to compare
+#
+# One run at a time: a second start while one runs stops at once (two runs would share the model, spoil each other's
+# timings and, on Claude, pay twice). `--dry` calls nothing and is never blocked.
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/_env.sh"
 cd "$REPO"
+if [[ " $* " != *" --dry "* ]]; then
+  exec 9>"$LOGS/calibration.lock"
+  flock -n 9 || { echo "calibrate_dataroom.sh: a calibration run is already running (one at a time). See it with:" >&2
+                  echo "  pgrep -af calibrate_dataroom" >&2; exit 1; }
+fi
 exec uv run python deploy/dev/calibrate_dataroom.py "$@"

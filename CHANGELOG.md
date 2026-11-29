@@ -138,6 +138,15 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   resumes by itself at its next time, or at once with "Resume now"; Start's proposal reading is run again with "Read
   the proposal again" on Start, and the literature search with "Search the sources and the literature" on Inputs.
 
+### Fixed — one calibration run at a time (2026-11-29)
+- **What:** `deploy/server/calibrate_dataroom.sh` holds a lock (`flock` on `~/modeler-logs/calibration.lock`) for the
+  run's life; a second start while one runs stops at once and says how to see it. `--dry` is never blocked.
+- **Why:** the owner's first in-house measurement was started twice (the `ssh` start command held the terminal until
+  `< /dev/null` was added), so two runs shared the GPU: their timings were spoiled, and on Claude a second run would
+  have paid twice.
+- **Impact:** none on a single run. Checked by running the script twice at once with a stand-in for the run: the second
+  start was refused, `--dry` was not; no automated test runs the shell wrapper.
+
 ### Changed — the calibration run prints phase 0's baseline; the in-house preset runs on the server's own settings (2026-11-28)
 - **What:** `deploy/dev/calibrate_dataroom.py` (run by `deploy/server/calibrate_dataroom.sh`) ends with the phase 0
   baseline of the run it just made (per stage: calls, model time, tokens, cache share, spent, the cost as if on Claude
