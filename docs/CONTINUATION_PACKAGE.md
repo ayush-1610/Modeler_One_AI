@@ -472,6 +472,13 @@ streams; every Data room turn and switch is recorded; each answer names the mode
 - Still open: consent per client rather than per project (done 2026-11-24, below), and an admin registry of clients'
   agreements.
 
+**2026-11-29: the one-journey plan, approved (all OJ recommendations).**
+- `docs/plans/2026-11-28-one-journey.md`: the Data room is the project page (Start, the Data plan and later Inputs as
+  its sections), one server-built waiting list, the brief owns the question and the send binds it, and the read-speed
+  design (§6) with a target and a Big-O per operation. Steps P0 to P26 in §8; P0's merge is PR #207.
+- **Next:** the owner deploys `main`; then P21 (agent setup checks), P22 (provenance) and P23 (the audit mirror's
+  timeout), each its own PR. P6, P7, P8 and P13 each start with a design note checked against the code (§8).
+
 **2026-11-29: phase 0's baseline, two of three runs recorded** (plan §9, "Phase 0 baseline").
 - In-house (qwen-coder, server): 8 of 60, 11.8 min, 92 calls, $0. Free (Nemotron Ultra, from a cloud session): 59 of
   60, 16.3 min, 87 calls, $0, so the pipeline on `main` is sound and the in-house score is the model's. Extraction
