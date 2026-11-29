@@ -32,6 +32,7 @@ from __future__ import annotations
 import traceback
 import uuid
 from collections.abc import Callable, Sequence
+from collections.abc import Set as AbstractSet
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
@@ -202,15 +203,22 @@ def _why(error: str, kind: str = "") -> str:
 
 
 def _check_again(store: DataRoomStore, chat_for: Callable[[str], ChatModel | str | None], actor: str,
-                 files: Sequence[str] | None, focus_chars: int | None, agent_stages: Any, redo: Sequence[str] = ()) -> str:
+                 files: Sequence[str] | None, focus_chars: int | None, agent_stages: Any,
+                 redo: Sequence[str] = (), checked: AbstractSet[str] = frozenset(),
+                 resumed: bool = False) -> tuple[str, set[str]]:
     """The checker's findings back to the extractor, once: each file A9 flagged is extracted again with its issues in
     the prompt, then checked again (a new delivery, 2026-11-24: A9 saw the error, A8 never heard of it). One round per
     extraction: an extraction made on the checker's issues (`checker_issues`) is checked again but never sent back, so a
     run cannot loop, and a run resumed after a pause in the middle of the round finishes it (the files already sent back
     are only checked) without sending a file back twice. What A9 still finds after it stays on the room as before. Both
-    steps use the answer cache unless the run was asked to redo their stage (`redo`)."""
+    steps use the answer cache unless the run was asked to redo their stage (`redo`). `checked`: the files the check
+    stage's main pass was done with in this call (asked, answered or not), which the round does not ask again: that
+    pass checked their extraction as it stands, and its note says how. `resumed`: the check stage went on after a
+    pause in this call, so a file sent back and not checked since was sent back before the pause; else in an earlier
+    run. Returns what the round did, as the check stage's note says it, and the files its check was done with (asked,
+    answered or not)."""
     flagged: dict[str, list[dict[str, Any]]] = {}
-    pending: set[str] = set()                       # sent back before a pause, not yet checked again
+    pending: set[str] = set()                       # sent back and not checked since: before a pause, in practice
     for f in store.files():
         if f.duplicate_of or f.same_content_as or f.state not in ("read", "partly_read") or (files and f.path not in files):
             continue
@@ -219,7 +227,9 @@ def _check_again(store: DataRoomStore, chat_for: Callable[[str], ChatModel | str
             continue
         sent_back = bool((got[1] or {}).get("checker_issues"))
         current = store.review_current(f.sha256)
-        if sent_back and not current:
+        if sent_back and not current and got[0].tables and f.path not in checked:
+            # one with no table left has nothing to check: never asked, it is not waiting to be (P22's second review);
+            # one the main pass just asked is not asked twice, nor counted twice (P22's third review)
             pending.add(f.path)
         elif not sent_back and current and (issues := (store.review(f.sha256) or {}).get("issues")):
             flagged[f.path] = issues
@@ -227,24 +237,65 @@ def _check_again(store: DataRoomStore, chat_for: Callable[[str], ChatModel | str
     checker = chat_for("A9") if flagged or pending else None
     if (checker is None or isinstance(checker, str)
             or (flagged and (extractor is None or isinstance(extractor, str)))):
-        return ""
+        return "", set()
     noop = lambda *_a, **_k: None
+    asked: set[str] = set()
+
+    def looked_at(done: int, _total: int, path: str = "") -> None:
+        if done and path:                           # a file the round's check is done with, answered or not
+            asked.add(path)
+
+    # the round's files with no answer said beside the main pass's, not in their place: each stage keeps them in its
+    # notes as it goes (`keep`), and a file the round is done with is said as the round found it (plan
+    # 2026-11-28-one-journey P22, the audit's DR-10)
     if flagged:
         agent_stages.extract(store, extractor, actor=actor, redo=True, only=set(flagged), step=noop,
                              focus_chars=focus_chars or agent_stages.FOCUS_CHARS, feedback=flagged,
-                             reuse="extract" not in redo)
+                             reuse="extract" not in redo, keep=store.stage_notes("extract"))
     # an extraction made again is checked again (its own look in the cache); one that got no new answer keeps its review
     # and is not asked again
-    agent_stages.check(store, checker, actor=actor, redo=False, only=set(flagged) | pending, step=noop,
-                       focus_chars=focus_chars or agent_stages.FOCUS_CHARS, reuse="check" not in redo, recheck=True)
+    agent_stages.check(store, checker, actor=actor, redo=False, only=set(flagged) | pending, step=looked_at,
+                       focus_chars=focus_chars or agent_stages.FOCUS_CHARS, reuse="check" not in redo, recheck=True,
+                       keep=store.stage_notes("check"))
+    # a file is said to be checked again only when its review is of its extraction as it now stands, and to have given
+    # no answer only when the checker was asked and gave none: one whose new extraction has no table was never asked
+    # (P22's reviews)
+    shas = {f.path: f.sha256 for f in store.files()}
+    unanswered = lambda paths: [p for p in paths if p in asked and not store.review_current(shas[p])]
     said = []
     if flagged:
-        still = sum(1 for path, issues in store.reviews().items() if path in flagged and issues)
-        said.append(f"{len(flagged)} flagged {'file' if len(flagged) == 1 else 'files'} extracted again with the checker's "
-                    f"issues; {still} still {'has' if still == 1 else 'have'} issues")
+        # only a file whose extraction was made again on the checker's issues is said to be (plan 2026-11-28-one-journey
+        # P22, the audit's DR-10); one that got no new answer keeps its extraction and the checker's issues
+        redone, bare = [], []                       # bare: made again with no table, so no checker was asked
+        for p in flagged:
+            if (got := store.extraction(shas[p])) is not None and (got[1] or {}).get("checker_issues"):
+                redone.append(p)
+                if not got[0].tables:
+                    bare.append(p)
+        silent = unanswered(redone)
+        looked = [p for p in redone if p in asked and p not in silent]
+        still = sum(1 for p in looked if (store.review(shas[p]) or {}).get("issues"))
+        if redone:
+            said.append(f"{len(redone)} flagged {'file' if len(redone) == 1 else 'files'} extracted again with the checker's "
+                        "issues" + (f"; {len(silent)} gave no answer when checked again" if silent else "")
+                        + (f"; {still} {f'of the {len(looked)} checked again ' if len(looked) < len(redone) else ''}still "
+                           f"{'has' if still == 1 else 'have'} issues" if looked else "")
+                        + (f"; {len(bare)} {'has' if len(bare) == 1 else 'have'} no table left to check" if bare else ""))
+        if len(redone) < len(flagged):
+            left = len(flagged) - len(redone)
+            said.append(f"{left} flagged {'file' if left == 1 else 'files'} gave no new answer and "
+                        f"{'keeps' if left == 1 else 'keep'} the checker's issues")
     if pending:
-        said.append(f"{len(pending)} {'file' if len(pending) == 1 else 'files'} extracted again before the pause checked again")
-    return "; ".join(said)
+        silent = unanswered(pending)
+        said.append(f"{len(pending)} {'file' if len(pending) == 1 else 'files'} extracted again "
+                    + ("before the pause " if resumed else "in an earlier run ")
+                    + (f"checked again ({len(silent)} gave no answer)" if silent else "checked again"))
+    return "; ".join(said), asked
+
+
+def note_about(note: str, paths: set[str]) -> bool:
+    """Whether a stage's note is about one of `paths` (an agent's "path: no answer (…)", code's "path, …")."""
+    return any(note.startswith((f"{p}: ", f"{p}, ")) for p in paths)
 
 
 def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str | None], actor: str,
@@ -264,6 +315,7 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
     from modeler_agents.spend import BudgetCapReached
 
     paused_at, stage_agent = "", ""                       # stage_agent: the agent of the stage under way
+    checked_now: set[str] = set()                         # the files the check stage's main pass did in this call
     if resume:
         got = _resumed(store, actor, resume)
         if got is None:
@@ -288,11 +340,16 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
                 continue
             only: set[str] | None = set(files) if files else None
             base = 0
+            before: list[str] = []
             if sid == paused_at:
                 # where a resumed run goes on: the files this stage already did are not done again, even with `redo`
                 base = int(run.stage(sid).get("done") or 0)
                 if attempted := set(run.stage(sid).get("attempted") or ()):
                     only = (only if only is not None else {f.path for f in store.files()}) - attempted
+                    # what those files could not do before the pause stays in the stage's notes, beside what the rest
+                    # cannot do now (P22's review: the resumed stage wrote its notes in their place); the stage keeps
+                    # them in its notes from its start, so a restart in the middle of it loses none (P22's second review)
+                    before = [n for n in store.stage_notes(sid) if note_about(n, attempted)]
             run.step(sid, state="running")
             if sid == "read":
                 # its own name: `files` is the caller's filter of the agents' stages, which the files read must not replace
@@ -313,12 +370,22 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
             def step(done: int, total: int, note: str = "", _sid: str = sid, _base: int = base) -> None:
                 if _sid in PER_FILE and note and done:       # the file just done: a resumed stage does not do it again
                     run.stage(_sid).setdefault("attempted", []).append(note)
+                    if _sid == "check":                      # nor does the checker's round (P22's third review)
+                        checked_now.add(note)
                 run.step(_sid, done=_base + done, total=_base + total, note=note)
 
             note = getattr(agent_stages, sid)(store, model, actor=actor, redo=sid in redo, only=only,
-                                              focus_chars=focus_chars or agent_stages.FOCUS_CHARS, step=step)
+                                              focus_chars=focus_chars or agent_stages.FOCUS_CHARS, step=step,
+                                              **({"keep": before} if before else {}))
             note = note or run.stage(sid)["note"]
-            if sid == "check" and (again := _check_again(store, chat_for, actor, files, focus_chars, agent_stages, redo)):
+            again, reached = (_check_again(store, chat_for, actor, files, focus_chars, agent_stages, redo,
+                                           checked=checked_now, resumed=sid == paused_at)
+                              if sid == "check" else ("", set()))
+            # counted once the checker's round is done: a file it checked again is said as the round found it, not
+            # twice (P22's second review)
+            if unanswered := sum(1 for n in before if ": no answer (" in n and not note_about(n, reached)):
+                note += f"; {unanswered} {'file' if unanswered == 1 else 'files'} tried before the pause gave no answer"
+            if again:
                 note += f"; {again}"
             switches = getattr(model, "switches", [])
             if switches:
