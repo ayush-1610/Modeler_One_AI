@@ -38,10 +38,10 @@ function summary(run: Run): string {
           run.finished_at ? `finished ${when(run.finished_at)}` : ""].filter(Boolean).join(" · ");
 }
 
-/** Where a paused run stopped, why, and when it goes on: "Paused at extraction: 7 of 11 files done. NVIDIA could not
+/** Where a paused run stopped, why, and when it goes on: "Paused at extraction: 7 of 11 files attempted. NVIDIA could not
  *  answer (…). Continues by itself at 14:20, or when you switch the model. Nothing finished is read again." */
 export function pausedSentence(pause: Pause): string {
-  const files = pause.per_file && pause.total ? `: ${pause.done} of ${pause.total} files done` : "";
+  const files = pause.per_file && pause.total ? `: ${pause.done} of ${pause.total} files attempted` : "";
   if (pause.reason === "budget_cap") {
     return `Paused: ${lowerFirst(pause.said)} Stopped at ${pause.where}${files}. It goes on when the limit is raised or the agent ` +
       "is switched to a free model. Nothing finished is read again.";
