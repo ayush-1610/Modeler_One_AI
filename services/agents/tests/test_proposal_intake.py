@@ -263,3 +263,20 @@ def test_a1_still_runs_its_passes_when_the_general_read_runs_out_of_turns(librar
                                                            actor="agent:ar_8"), max_turns=3)
     assert outcome.status == "INCOMPLETE" and len(passes) >= 3
     assert outcome.brief.get("qoi.text").status is FieldStatus.EXTRACTED
+
+
+def test_a1_says_its_failures_kind_for_the_run_record(library):
+    """P21 (the audit's LLM-03): Start guessed why A1 stopped from the error's words, and the Claude API's "refused the
+    key (401)" matched none of them. The outcome carries the kind (`failure`), which A1's run record keeps."""
+    from modeler_agents.run import LLMUnavailableError
+
+    class KeyRefused:
+        provider, model = "anthropic", "claude-sonnet-5-5"
+
+        def complete(self, messages, tools):
+            raise LLMUnavailableError("The Claude API refused the key (401): check the key in the admin console (Keys)",
+                                      kind="key")
+
+    outcome = run_proposal_intake(KeyRefused(), IntakeContext(library=library, brief=empty_brief("Dapagliflozin", by="u1"),
+                                                              actor="agent:ar_9"))
+    assert (outcome.status, outcome.failure) == ("LLM_UNAVAILABLE", "key") and "refused the key" in outcome.error

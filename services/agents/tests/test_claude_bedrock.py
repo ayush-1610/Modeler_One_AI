@@ -156,3 +156,55 @@ def test_bedrock_is_configured_by_name_and_says_what_is_missing():
         chat_model_from_env({k: v for k, v in env.items() if k != "BEDROCK_REGION"})
     with pytest.raises(LLMConfigError, match="MODELER_LLM_EFFORT must be one of"):
         chat_model_from_env(env | {"MODELER_LLM_EFFORT": "extreme"})
+
+
+def test_a_model_id_is_checked_on_bedrock_by_one_minimal_message_to_that_exact_id():
+    """P21: Bedrock has no Models API, so the saved id itself is sent one short message (a few tokens): served, not served
+    in Bedrock's words, or not checked when the credentials are refused (which may mean the model is not enabled)."""
+    from modeler_agents.claude import BEDROCK_CHECK_TOKENS, check_bedrock_model
+
+    def client(bedrock: Bedrock) -> AnthropicBedrockMantle:
+        return AnthropicBedrockMantle(aws_region="ap-south-1", api_key=TEST_CREDENTIAL, max_retries=0,
+                                      http_client=httpx2.Client(transport=httpx2.MockTransport(bedrock)))
+
+    served = Bedrock([(200, _message([{"type": "text", "text": "ready"}], "end_turn", model=FALLBACK))])
+    assert check_bedrock_model(FALLBACK, region="ap-south-1", client=client(served)) == (
+        True, f"Amazon Bedrock serves {FALLBACK} in ap-south-1 ({FALLBACK})")
+    assert served.body(0)["model"] == FALLBACK and served.body(0)["max_tokens"] == BEDROCK_CHECK_TOKENS
+    missing = Bedrock([(404, {"type": "error", "error": {"type": "not_found_error", "message": "model not found"}})])
+    ok, said = check_bedrock_model("anthropic.claude-sonet-5-5", region="ap-south-1", client=client(missing))
+    assert ok is False and "does not serve the model 'anthropic.claude-sonet-5-5'" in said
+    invalid = Bedrock([(400, {"type": "error", "error": {"type": "invalid_request_error",
+                                                          "message": "The provided model identifier is invalid."}})])
+    assert check_bedrock_model("anthropic.claude-x", region="ap-south-1", client=client(invalid))[0] is False
+    other = Bedrock([(400, {"type": "error", "error": {"type": "invalid_request_error", "message": "max_tokens: invalid"}})])
+    assert check_bedrock_model(MODEL, region="ap-south-1", client=client(other))[0] is None     # not about the model
+    refused = Bedrock([(403, {"type": "error", "error": {"type": "permission_error", "message": "denied"}})])
+    ok, said = check_bedrock_model(MODEL, region="ap-south-1", client=client(refused))
+    assert ok is None and "refused the credentials (403)" in said and "enabled in the AWS account" in said
+
+
+def test_a_model_check_makes_one_short_attempt_never_the_sdks_retries(monkeypatch):
+    """The review of P21: the check runs inside an admin's save and Test, and built Bedrock's client with four retries of
+    60 s each, so a Bedrock that did not answer held a save with a fallback for about ten minutes. It makes one attempt
+    within `CHECK_TIMEOUT_S` now (the client is faked: nothing is sent)."""
+    from modeler_agents import claude
+    from modeler_agents.claude import CHECK_TIMEOUT_S, check_bedrock_model
+
+    built: list[dict] = []
+
+    class Unreachable:
+        def __init__(self, **kw):
+            built.append(kw)
+
+        @property
+        def beta(self):
+            raise claude.anthropic.APITimeoutError(request=httpx2.Request("POST", "https://bedrock-mantle.example/v1"))
+
+    monkeypatch.setattr(claude, "AnthropicBedrockMantle", Unreachable)
+    ok, said = check_bedrock_model(MODEL, region="ap-south-1", api_key=TEST_CREDENTIAL)
+    assert ok is None and "could not be reached" in said
+    assert [(b["max_retries"], b["timeout"]) for b in built] == [(0, CHECK_TIMEOUT_S)] and CHECK_TIMEOUT_S <= 30
+    # an agent's own model keeps the SDK's retries
+    ClaudeBedrockChat(model=MODEL, region="ap-south-1", api_key=TEST_CREDENTIAL)
+    assert built[-1]["max_retries"] == 4

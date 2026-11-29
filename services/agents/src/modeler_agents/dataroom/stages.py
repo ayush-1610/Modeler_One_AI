@@ -25,7 +25,7 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
-from modeler_agents.dataroom.run import unavailable
+from modeler_agents.dataroom.run import RUN_STAGES, unavailable
 from modeler_agents.llm import ChatModel, LoopOutcome, Tool, run_tool_loop
 from modeler_intake.room import (
     LINES_VERSION,
@@ -149,13 +149,17 @@ def _loop(store: DataRoomStore, stage: str, file: str, model: ChatModel, saved: 
     submitted is dropped (`saved` emptied), so the answer kept and its author are the next model's (plan 2026-11-24 §4).
     A step that no model of the chain could answer, for a reason that passes (no answer in time, a rate limit or a
     quota, the service down or refusing its key), and that saved nothing, pauses the run (`RunPaused`): nothing of it is
-    kept, and the run resumes at this step. A request too long for the model is the caller's to shorten."""
+    kept, and the run resumes at this step. The pause names its blocker: the stage's agent (the checker's round sends
+    its extraction to A8 and its check to A9, by their stage), the model that failed last and every model the step tried.
+    A request too long for the model is the caller's to shorten."""
     def log(step: dict[str, Any]) -> None:
         store.log_agent_step(stage=stage, file=file, model=getattr(model, "label", f"{model.provider}/{model.model}"),
                              step=step)
     outcome = run_tool_loop(model, log_step=log, on_restart=saved.clear, **kw)
     if outcome.status == "LLM_UNAVAILABLE" and outcome.failure != "context" and not saved:
-        raise unavailable(outcome.answered_by, outcome.error, outcome.failure)
+        agent = next((a for sid, _label, a in RUN_STAGES if sid == stage), "")
+        raise unavailable(outcome.answered_by, outcome.error, outcome.failure, agent=agent, on=outcome.answered_on,
+                          tried=outcome.tried_on)
     return outcome
 
 def _too_large(error: str) -> bool:

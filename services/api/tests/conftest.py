@@ -83,6 +83,19 @@ def _structured_sources_stay_offline(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def offline_model_check(monkeypatch):
+    """No test asks a provider whether it serves a model (plan 2026-11-28-one-journey P21): saving an agent's model with
+    an active key checks it through `agent_jobs.check_model`, answered here "not checked", so the setting is saved as
+    before. A test of the check asks for this fixture by name and gets the real function, its providers faked."""
+    from modeler_api import agent_jobs
+
+    real = agent_jobs.check_model
+    monkeypatch.setattr(agent_jobs, "check_model",
+                        lambda provider, model, fields: (None, f"{agent_jobs.NOT_CHECKED}: no provider is asked in tests"))
+    return real
+
+
+@pytest.fixture(autouse=True)
 def _readings_start_at_once(monkeypatch):
     """The reading job waits a few seconds for the rest of a delivery sent in batches (plan 2026-11-10, R4 review);
     in tests every upload is one request, so it starts at once."""

@@ -180,7 +180,9 @@ def _view(ws: Workspace, version, plan: ModelPlan, cpf: CPF, rows: list[dict[str
         "signed": bool(latest and latest[1].signed),
         "deviations": [d.model_dump(mode="json") for d in plan.deviations],
         "deviations_pending": len(plan.pending_deviations()),
-        "agents": agent_jobs.agents_status("A5"), "running": jobs.running(ws.store, ws.tenant_id, ws.project_id, "planning"),
+        # with the project: the company's data permissions apply, as when A5 starts (P21)
+        "agents": agent_jobs.agents_status("A5", ws=ws),
+        "running": jobs.running(ws.store, ws.tenant_id, ws.project_id, "planning"),
     }
 
 

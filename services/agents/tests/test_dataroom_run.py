@@ -230,6 +230,34 @@ def test_what_the_checker_finds_goes_back_to_the_extractor_once(tmp_path):
     assert store.reviews() == {}
 
 
+def test_an_extractor_that_fails_in_the_checkers_round_pauses_the_run_naming_a8_not_the_checker(tmp_path):
+    """P21: a pause names its blocker (agent, provider, model), so an administrator's change resumes only the runs it
+    unblocks. The checker's round sends a flagged file back to the extractor during the check stage: when the extractor
+    fails there, the pause names A8, whose model must be fixed, not A9 (the stage's own agent)."""
+    from modeler_agents.run import LLMUnavailableError
+
+    class Refused(Scripted):
+        provider, model = "anthropic", "claude-opus-5-5"
+
+        def complete(self, messages, tools):
+            if "A checker read your earlier description" in messages[1]["content"]:
+                raise LLMUnavailableError("The Claude API refused the key (401): invalid x-api-key", kind="key")
+            return super().complete(messages, tools)
+
+    store = _store(tmp_path)
+    run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
+    extractor = Refused({"submit_extraction": _extraction(store)})
+    checker = Scripted({"submit_review": [{"tables": [{"table": 1, "ok": False, "issue": "column 3 is the period"}]}]})
+    sorter = Scripted({})
+    models = {"A7": sorter, "A8": extractor, "A9": checker}
+    doc = run_room(store, chat_for=lambda agent: models[agent], actor="user:m", stages=["triage", "extract", "check"],
+                   use_ocr=False)
+    pause = doc["pause"]
+    assert doc["state"] == "paused" and (pause["reason"], pause["stage"], pause["resume_at"]) == ("no_model", "check", None)
+    assert pause["blocker"] == {"agent": "A8", "provider": "anthropic", "model": "claude-opus-5-5", "providers": ["anthropic"]}
+    assert pause["said"] == "anthropic/claude-opus-5-5 cannot be used (its key was refused)."
+
+
 def test_the_question_stage_reads_a_digest_of_every_file_first():
     """A6 took 2 to 9 minutes (2026-11-24): it spent its 14 turns opening files one by one and guessing part names. Code
     now gives it every file's parts and the lines that may state the question, products and design, quotable as

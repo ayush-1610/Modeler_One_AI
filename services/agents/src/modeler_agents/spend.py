@@ -28,6 +28,7 @@ class BudgetCapReached(RuntimeError):
 
     def __init__(self, scope: Literal["run", "month"], cap: float, spent: float):
         self.scope, self.cap, self.spent = scope, cap, spent
+        self.agent = ""                 # the agent whose call it refused (`PaidGuard` names it), for the run's pause
         self.said = (f"the run reached its ${cap:g} limit for paid models (Admin → Limits)" if scope == "run"
                      else f"paid models reached this month's ${cap:g} limit (Admin → Limits)")
         super().__init__(f"{self.said}: ${spent:.2f} spent")
@@ -83,7 +84,11 @@ class PaidGuard:
 
     def complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Any:
         inner, budget = self.__dict__["inner"], self.__dict__["budget"]
-        budget.check()
+        try:
+            budget.check()
+        except BudgetCapReached as exc:
+            exc.agent = exc.agent or self.__dict__["agent"]
+            raise
         result = inner.complete(messages, tools)
         # priced as the model that answered (Claude's own fallback may have), else as the one asked
         budget.add(provider=inner.provider, model=result.model or inner.model, usage=result.usage, agent=self.__dict__["agent"])

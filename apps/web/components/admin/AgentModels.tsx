@@ -4,12 +4,15 @@
 // fresh step-up (the API asks for it; the browser's session confirms the person and sends the change once more).
 // Each agent's row offers three one-click models (plan 2026-11-21 v2 §9): Qwen Coder, Claude and gpt-oss-120b on
 // GroqCloud; a click is kept with the reason "one-click switch" and who made it. "More…" keeps the detailed form for any
-// other choice (a model name, an effort, a fallback).
+// other choice (a model, an effort, a fallback). Since plan 2026-11-28-one-journey P21 (the audit's LLM-02) the model is
+// picked from its provider's own ids, the provider is asked about it on save (an id it does not serve is refused in its
+// words) and on the row's Test, and its answer is the row's status.
 
 import Link from "next/link";
 import { useState } from "react";
 
 import { Panel } from "@/components/kit/Panel";
+import { ANOTHER_MODEL, checkChip, firstModel, modelOptions, pickList } from "@/lib/agent-models";
 import { send, type Schema } from "@/lib/api";
 import { when } from "@/lib/admin";
 import { Icon } from "@/components/kit/icons";
@@ -31,15 +34,77 @@ function RunsOn({ row }: { row: Row }) {
       </span>;
 }
 
+/** What the agent's provider last answered about its model (on save, and on Test, which asks again): served, not served
+ *  (its words beside it), not checked (no active key, no answer). */
+function ModelStatus({ row, onSaved }: { row: Row; onSaved: (p: Page) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const chip = checkChip(row.check);
+
+  async function test() {
+    setBusy(true);
+    setProblem(null);
+    const env = await send("post", "/api/v1/admin/agents/{agent}:test", { agent: row.agent });
+    setBusy(false);
+    if (env.errors?.length || !env.data) { setProblem(env.errors?.[0]?.message ?? "no answer"); return; }
+    onSaved(env.data);
+  }
+
+  return (
+    <div className="model-status" data-testid={`agent-status-${row.agent}`}>
+      <span className={`chip ${chip.tone}`} title={row.check ? `${row.check.said} (${when(row.check.at)})` : ""}
+            data-testid={`agent-check-${row.agent}`}><span className="chip-dot" />{chip.label}</span>
+      <button type="button" className="btn small" disabled={busy} onClick={() => void test()}
+              data-testid={`agent-test-${row.agent}`}>{busy ? "Asking…" : "Test"}</button>
+      {row.check && <div className="muted" data-testid={`agent-check-said-${row.agent}`}>{row.check.said}</div>}
+      {problem && <span className="banner err" data-testid={`agent-test-problem-${row.agent}`}>{problem}</span>}
+    </div>
+  );
+}
+
+/** A provider's model, picked from its own ids (`modelOptions`), or typed: for another OpenAI-compatible service whose
+ *  key has listed none yet (Keys → Test lists them), and through "another model…" for an id the list lacks (the review
+ *  of P21: a model past the list's cut could not be chosen). The provider is asked about a typed id on save. */
+function ModelPick({ page, provider, value, saved, onChange, testId }: {
+  page: Page; provider: string; value: string; saved: string; onChange: (model: string) => void; testId: string;
+}) {
+  const [typing, setTyping] = useState(false);
+  const options = modelOptions(page.models, provider, saved, value);
+  if (options.length === 0 || typing) {
+    return (
+      <label>Model<input value={value} onChange={(e) => onChange(e.target.value)} data-testid={testId}
+                         placeholder="the model's id, as the service lists it" />
+        {options.length > 0 && (
+          <button type="button" className="btn small" onClick={() => setTyping(false)} data-testid={`${testId}-list`}>
+            Pick from the list</button>
+        )}
+      </label>
+    );
+  }
+  const listed = page.models[provider] ?? [];
+  return (
+    <label>Model
+      <select value={value} onChange={(e) => (e.target.value === ANOTHER_MODEL ? setTyping(true) : onChange(e.target.value))}
+              data-testid={testId}>
+        {!value && <option value="">choose a model</option>}
+        {options.map((m) => m === ANOTHER_MODEL
+          ? <option key={m} value={m}>another model… (type its id)</option>
+          : <option key={m} value={m}>{m}{listed.includes(m) ? "" : " (not in the provider's list)"}</option>)}
+      </select>
+    </label>
+  );
+}
+
 /** The efforts a provider takes: Claude's own, GroqCloud's (low, medium, high), none for the others. */
 function effortsFor(page: Page, provider: string): string[] {
   return provider === "bedrock" || provider === "anthropic" ? page.efforts : provider === "groq" ? page.groq_efforts : [];
 }
 
-/** A provider's one-click model and effort, the form's starting point when the provider is changed in it. */
+/** A provider's one-click model (or its list's first) and effort, the form's starting point when the provider is changed
+ *  in it. */
 function defaultsFor(page: Page, provider: string): { model: string; effort: string } {
   const c = page.choices.find((x) => x.provider === provider);
-  return { model: c?.model ?? "", effort: c?.effort ?? "" };
+  return { model: firstModel(page.models, provider, c?.model ?? ""), effort: c?.effort ?? "" };
 }
 
 /** What a model can do, in small marks: every one calls tools; only Claude reads a scanned page itself. */
@@ -141,9 +206,8 @@ function AgentEditor({ row, page, onSaved }: { row: Row; page: Page; onSaved: (p
         </select>
       </label>
       {needsModel && (
-        <label>Model<input value={model} onChange={(e) => setModel(e.target.value)}
-                           placeholder={defaultsFor(page, provider).model || "the model's name"}
-                           list={claude ? `claude-models-${provider}` : undefined} data-testid={`agent-model-${row.agent}`} /></label>
+        <ModelPick page={page} provider={provider} value={model} saved={provider === row.provider ? row.model : ""}
+                   onChange={setModel} testId={`agent-model-${row.agent}`} />
       )}
       {efforts.length > 0 && (
         <label>Effort
@@ -157,7 +221,8 @@ function AgentEditor({ row, page, onSaved }: { row: Row; page: Page; onSaved: (p
         <label>Fallback model
           <select value={fallback} onChange={(e) => setFallback(e.target.value)} data-testid={`agent-fallback-${row.agent}`}>
             <option value="">none</option>
-            {claudeModels(page, provider).filter((m) => m !== model.trim()).map((m) => <option key={m} value={m}>{m}</option>)}
+            {pickList(page.models, provider, provider === row.provider ? row.fallback : "").filter((m) => m !== model.trim())
+              .map((m) => <option key={m} value={m}>{m}</option>)}
           </select>
         </label>
       )}
@@ -168,12 +233,6 @@ function AgentEditor({ row, page, onSaved }: { row: Row; page: Page; onSaved: (p
       {problem && <span className="banner err" data-testid={`agent-problem-${row.agent}`}>{problem}</span>}
     </div>
   );
-}
-
-/** A Claude provider's own model ids: the Claude API's bare "claude-…", Bedrock's "anthropic.claude-…" (the page offered
- *  Bedrock's for the Claude API too, and every call then answered 404, 2026-11-28). */
-function claudeModels(page: Page, provider: string): string[] {
-  return provider === "anthropic" ? page.claude_api_models : page.claude_models;
 }
 
 /** One click for every agent at once (plan 2026-11-24 §3): Free, In-house only, Claude demo, Claude all Opus, each with
@@ -273,8 +332,7 @@ function SwitchEveryAgent({ page, onSaved }: { page: Page; onSaved: (p: Page) =>
           </select>
         </label>
         {needsModel && (
-          <label>Model<input value={model} onChange={(e) => setModel(e.target.value)} list={claude ? `claude-models-${provider}` : undefined}
-                             placeholder={defaultsFor(page, provider).model || "the model's name"} data-testid="switch-model" /></label>
+          <ModelPick page={page} provider={provider} value={model} saved="" onChange={setModel} testId="switch-model" />
         )}
         {efforts.length > 0 && (
           <label>Effort
@@ -288,7 +346,7 @@ function SwitchEveryAgent({ page, onSaved }: { page: Page; onSaved: (p: Page) =>
           <label>Fallback model
             <select value={fallback} onChange={(e) => setFallback(e.target.value)} data-testid="switch-fallback">
               <option value="">none</option>
-              {claudeModels(page, provider).filter((m) => m !== model.trim()).map((m) => <option key={m} value={m}>{m}</option>)}
+              {pickList(page.models, provider).filter((m) => m !== model.trim()).map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
           </label>
         )}
@@ -387,8 +445,6 @@ export function AgentModels({ initial }: { initial: Page }) {
   const env = page.environment;
   return (
     <>
-      <datalist id="claude-models-bedrock">{page.claude_models.map((m) => <option key={m} value={m} />)}</datalist>
-      <datalist id="claude-models-anthropic">{page.claude_api_models.map((m) => <option key={m} value={m} />)}</datalist>
       <Presets page={page} onSaved={setPage} />
       <SwitchEveryAgent page={page} onSaved={setPage} />
       <FailoverChain key={page.chain.set_at ?? "none"} page={page} onSaved={setPage} />
@@ -399,8 +455,10 @@ export function AgentModels({ initial }: { initial: Page }) {
           is kept with who made it. Each uses its provider&apos;s active key (<Link href="/admin/keys">Keys</Link>), and the
           next run takes it: nothing
           restarts. Every one calls tools; only Claude reads a scanned page itself (the others read its OCR text).
-          &ldquo;More…&rdquo; sets any other model, its effort (how much the model thinks, and so its cost and speed) or,
-          on Claude, a fallback model. An agent left &ldquo;as the server&apos;s environment says&rdquo; runs on{" "}
+          &ldquo;More…&rdquo; sets any other model its provider lists (a key&apos;s Test under Keys lists them), its effort
+          (how much the model thinks, and so its cost and speed) or, on Claude, a fallback model. Saving asks the provider
+          whether it serves the model: one it does not serve is refused in its words; its answer is the row&apos;s status,
+          and Test asks again. An agent left &ldquo;as the server&apos;s environment says&rdquo; runs on{" "}
           <strong>{env.enabled ? `${env.provider} · ${env.model}` : "nothing (agents off)"}</strong>.
         </p>
         <div className="table-scroll">
@@ -424,7 +482,10 @@ export function AgentModels({ initial }: { initial: Page }) {
                     {a.effort ? <div className="muted">effort {a.effort}</div> : null}
                     {a.fallback ? <div className="muted">fallback <code>{a.fallback}</code></div> : null}
                   </td>
-                  <td><RunsOn row={a} /></td>
+                  <td>
+                    <RunsOn row={a} />
+                    {page.providers.find((p) => p.id === a.provider)?.needs_model && <ModelStatus row={a} onSaved={setPage} />}
+                  </td>
                   <td>{a.set_at ? <>{when(a.set_at)}<div className="muted">{a.reason}{a.set_by ? ` (${a.set_by})` : ""}</div></>
                                 : <span className="muted">never</span>}</td>
                 </tr>

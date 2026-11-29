@@ -58,7 +58,7 @@ import re
 import threading
 import time
 import uuid
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
@@ -148,6 +148,16 @@ class LLMConfigError(RuntimeError):
     """A provider is selected but not usable (unknown name or missing key)."""
 
 
+@dataclass(frozen=True)
+class ModelListing:
+    """What an OpenAI-compatible endpoint answered to GET /models: its HTTP status (None: no answer), the model ids it
+    lists, and its own words when it refused (a 401 is told apart from an empty list; plan 2026-11-28-one-journey P21)."""
+
+    status: int | None
+    ids: tuple[str, ...] = ()
+    said: str = ""
+
+
 class OpenAICompatChat:
     """Chat Completions on an OpenAI-compatible endpoint (the LiteLLM proxy in front of Ollama, or GroqCloud).
     `reasoning_effort` is sent only when given (gpt-oss on GroqCloud); without it the request is the proxy's as before."""
@@ -187,14 +197,23 @@ class OpenAICompatChat:
             deadline = time.monotonic() + STREAM_TOTAL_WAITS * self._timeout
             return response, _assembled(response.iter_lines(), deadline, self._timeout)
 
-    def list_models(self) -> list[str]:
-        """The model names the endpoint serves (GET /models); [] when it cannot say."""
+    def listing(self) -> ModelListing:
+        """GET /models as the endpoint answered it: the status, the ids, and its words on a refusal (never the key)."""
         try:
             with httpx.Client(timeout=30, transport=self._transport) as client:
                 response = client.get(self.base_url + "/models", headers=self._headers)
-            return sorted(str(m.get("id")) for m in response.json().get("data", [])) if response.status_code == 200 else []
-        except (httpx.HTTPError, ValueError, AttributeError):
-            return []
+        except httpx.HTTPError as exc:
+            return ModelListing(None, (), f"cannot reach {self.base_url} ({type(exc).__name__})")
+        if response.status_code != 200:
+            return ModelListing(response.status_code, (), _error_message(response))
+        try:
+            return ModelListing(200, tuple(sorted(str(m.get("id")) for m in response.json().get("data", []))))
+        except (ValueError, AttributeError, TypeError):
+            return ModelListing(200, (), "its answer holds no list of models")
+
+    def list_models(self) -> list[str]:
+        """The model names the endpoint serves (GET /models); [] when it cannot say."""
+        return list(self.listing().ids)
 
     def complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> ChatResult:
         body: dict[str, Any] = {"model": self.model, "messages": _plain(messages), "temperature": 0, "stream": False}
@@ -350,6 +369,9 @@ def _check_context(chat: OpenAICompatChat, body: dict[str, Any], result: ChatRes
 
 _CONTEXT_WORDS = ("context length", "context_length", "context window", "maximum context", "too many tokens",
                   "prompt is too long", "request too large", "reduce the length", "reduce your message size")
+#: a refusal that says the account may spend no more (a spend limit reached, its credit or quota spent): it waits for an
+#: administrator to raise it, and is told apart from a request refused as the model is set up (`kind="quota"`)
+QUOTA_WORDS = ("credit balance", "usage limit", "spend limit", "insufficient_quota", "exceeded your current quota")
 _WINDOW_NUMBER = re.compile(r"(?:maximum context length is|context length of|context window of|limit)\D{0,12}(\d{3,7})",
                             re.IGNORECASE)
 
@@ -396,7 +418,12 @@ def raise_refusal(chat: OpenAICompatChat, response: httpx.Response) -> None:
         served = chat.list_models()
         raise LLMUnavailableError(f"{chat.provider} does not serve the model {chat.model!r} (HTTP {status}: {message}); "
                                   f"it serves: {', '.join(served) or 'unknown'} — set MODELER_LLM_MODEL", kind="model")
-    raise LLMUnavailableError(f"{chat.provider} refused the request: HTTP {status}: {message}")
+    if status in (400, 402) and any(w in lowered for w in QUOTA_WORDS):
+        raise LLMUnavailableError(f"{chat.provider} refused the request: HTTP {status}: {message}; its account's limit is "
+                                  "reached", kind="quota")
+    # any other 400 comes back the same when asked again: how the model is set up, not a passing outage (P21)
+    raise LLMUnavailableError(f"{chat.provider} refused the request: HTTP {status}: {message}",
+                              kind="request" if status == 400 else "")
 
 
 def _error_message(response: httpx.Response) -> str:
@@ -566,24 +593,40 @@ def _bedrock(env: Mapping[str, str]) -> ChatModel:
 
 
 #: how long a model rests after it failed in a way that will repeat (seconds): no answer in time or no connection, a
-#: daily limit spent, a refused key or a model not served. A server error on one request rests nothing unless it
-#: repeats across conversations (NVIDIA answered 502 to one document only, 2026-11-22).
-REST_S = {"timeout": 600.0, "connect": 600.0, "daily": 6 * 3600.0, "key": 3600.0, "model": 3600.0, "server": 600.0}
+#: daily limit spent, a refused key, a model not served, an account's limit reached. A server error on one request rests
+#: nothing unless it repeats across conversations (NVIDIA answered 502 to one document only, 2026-11-22). A request
+#: refused as it is set up (`request`, a 400) rests nothing: the rest is kept per model, and the 400 may be one agent's
+#: own setting (an effort the model does not take), so it would rest the model for every agent (the review of P21); it
+#: answers at once, so asking again costs no wait. The rests are this process's own: an administrator's change of a key
+#: or a model ends the rests it can fix (`ModelHealth.forgive`), and no other.
+REST_S = {"timeout": 600.0, "connect": 600.0, "daily": 6 * 3600.0, "key": 3600.0, "model": 3600.0, "quota": 3600.0,
+          "server": 600.0}
+#: the rests an administrator's change of a key or a model can end: a refused key, a model not served, an account's limit
+#: (a new key may serve other models, or be of an account with credit). No answer, no connection and a daily limit are the
+#: provider's own, and stay (the incident of 2026-11-22 cost 600 s a stage on a model that did not answer)
+SETUP_RESTS = ("key", "model", "quota")
 SERVER_ERRORS_TO_REST = 3            # server errors in different conversations within REST_S["server"] rest a model
 #: the largest request a provider takes (tokens) when it is fixed and small: GroqCloud's free tier
 REQUEST_CAP = {"groq": 8000}
 
 
 def failure_kind(exc: BaseException) -> str:
-    """What kind of failure an unavailable model's error is (timeout, connect, daily, key, model, context, server)."""
+    """What kind of failure an unavailable model's error is: timeout, connect, daily, key (a refused key or credentials),
+    model (a model the provider does not serve), quota (the account's spend limit or credit reached), request (a 400 the
+    provider gives for how the model is set up), refusal (the model declined the request), context (a request too long,
+    the caller's to shorten) or server. The client's own `kind` first; the wording only for an error raised without one.
+    Key, model, quota and request wait for an administrator (Admin → Keys or Models), never for the clock."""
     if isinstance(exc, ContextExceeded):
         return "context"
     if getattr(exc, "kind", ""):
         return exc.kind
     e = str(exc).lower()
     for kind, words in (("timeout", ("no answer within", "timed out")), ("connect", ("cannot reach",)),
-                        ("daily", ("daily limit", "per day")), ("key", ("rejected the key",)),
-                        ("model", ("does not serve the model",))):
+                        ("daily", ("daily limit", "per day")),
+                        ("key", ("rejected the key", "refused the key", "refused the credentials")),
+                        ("model", ("does not serve the model",)), ("quota", QUOTA_WORDS),
+                        ("request", ("refused the request (400)", "refused the request: http 400")),
+                        ("refusal", ("declined the request",))):
         if any(w in e for w in words):
             return kind
     return "server"
@@ -591,17 +634,18 @@ def failure_kind(exc: BaseException) -> str:
 
 class ModelHealth:
     """Which models are resting after a failure that will repeat, shared by every conversation of the process: a model
-    that did not answer in time is not waited on again by the next stage or file (the incident cost 600 s a stage)."""
+    that did not answer in time is not waited on again by the next stage or file (the incident cost 600 s a stage).
+    Each rest is kept with its kind, so an administrator's change ends only the rests it can fix (`forgive`)."""
 
     def __init__(self, clock: Callable[[], float] = time.monotonic):
         self._clock = clock
         self._lock = threading.Lock()
-        self._until: dict[str, float] = {}
+        self._until: dict[str, dict[str, float]] = {}       # a model's key -> each kind of rest -> until when
         self._server: dict[str, list[float]] = {}
 
     def usable(self, key: str) -> bool:
         with self._lock:
-            return self._until.get(key, 0.0) <= self._clock()
+            return max(self._until.get(key, {}).values(), default=0.0) <= self._clock()
 
     def failed(self, key: str, kind: str) -> None:
         now = self._clock()
@@ -612,9 +656,28 @@ class ModelHealth:
                 if len(recent) < SERVER_ERRORS_TO_REST:
                     return
             if kind in REST_S:
-                self._until[key] = max(self._until.get(key, 0.0), now + REST_S[kind])
+                rests = self._until.setdefault(key, {})
+                rests[kind] = max(rests.get(kind, 0.0), now + REST_S[kind])
+
+    def forgive(self, *, providers: Collection[str] = (), models: Collection[tuple[str, str]] = (),
+                kinds: Collection[str] = SETUP_RESTS) -> list[str]:
+        """End the rests of `kinds` (a refused key, a model not served, an account's limit) of the models an
+        administrator's change can fix: every model of `providers` (a key made active for it), and each (provider,
+        model id) of `models` (an agent's model changed). Every other rest stays: a model that did not answer, or whose
+        daily limit is spent, is not waited on again because an unrelated setting changed (the review of P21). The keys
+        whose rests ended."""
+        ended = []
+        with self._lock:
+            for key, rests in self._until.items():
+                provider, _base, model = key.split("|", 2)
+                if provider not in providers and (provider, model) not in models:
+                    continue
+                if [kind for kind in kinds if rests.pop(kind, None) is not None]:
+                    ended.append(key)
+        return ended
 
     def reset(self) -> None:
+        """End every rest (a test's clean start)."""
         with self._lock:
             self._until.clear()
             self._server.clear()
@@ -684,6 +747,9 @@ class ChainConversation:
         self.chain = chain
         self.index = chain.start(avoid)
         self.switches: list[dict[str, str]] = []
+        # the models this conversation could not use: each one that failed in it, and each it passed over as resting
+        # after a failure (`tried_on`)
+        self._passed: list[int] = [i for i in range(self.index) if not chain.health.usable(chain.key(i))]
         if self.index:
             why = ("it is resting after a recent failure" if not chain.health.usable(chain.key(0))
                    else "a second opinion: not the model that wrote what it checks")
@@ -706,9 +772,18 @@ class ChainConversation:
     def label(self) -> str:
         return self.chain.labels[self.index]
 
+    @property
+    def tried_on(self) -> tuple[str, ...]:
+        """Every model (provider/model id) this conversation could not use, the one it is on last: each failed here, or
+        rested after a failure. A step no model of the chain could answer names them all as its
+        blocker, so a key made active for any of them resumes it (the review of P21)."""
+        on = [*(i for i in self._passed if i != self.index), self.index]
+        return tuple(dict.fromkeys(f"{self.chain.models[i].provider}/{self.chain.models[i].model}" for i in on))
+
     def _next(self, after: int, too_long: ContextExceeded | None) -> int | None:
         for i in range(after + 1, len(self.chain.models)):
             if not self.chain.health.usable(self.chain.key(i)):
+                self._passed.append(i)
                 continue
             cap = REQUEST_CAP.get(self.chain.models[i].provider)
             if too_long is not None and cap is not None and too_long.window is not None and cap <= too_long.window:
@@ -726,10 +801,12 @@ class ChainConversation:
                 kind = failure_kind(exc)
                 if kind != "context":
                     self.chain.health.failed(self.chain.key(self.index), kind)
+                    self._passed.append(self.index)
                 nxt = self._next(self.index, exc if isinstance(exc, ContextExceeded) else None)
                 if nxt is None:
                     raise
-                self._switched({"from": self.chain.labels[self.index], "to": self.chain.labels[nxt], "why": str(exc)[:300]})
+                self._switched({"from": self.chain.labels[self.index], "to": self.chain.labels[nxt], "why": str(exc)[:300],
+                                "kind": kind})
                 self.index = nxt
                 if len(messages) > 2:
                     # a conversation under way starts again on the next model (`run_tool_loop`), never goes on there
@@ -778,9 +855,13 @@ class LoopOutcome:
     error: str = ""
     answered_by: str = ""          # the model that answered last (a chain's: the one the conversation ended on)
     answered_on: str = ""          # that model as provider/model id (who wrote it, whatever its label)
-    # LLM_UNAVAILABLE's kind (`failure_kind`: timeout, connect, daily, key, model, server; "context" for a request too long
-    # for the model even shortened): a caller pauses on a failure that passes, and shortens a request that is too long
+    # LLM_UNAVAILABLE's kind (`failure_kind`: timeout, connect, daily, key, model, quota, request, refusal, server;
+    # "context" for a request too long for the model even shortened): a caller pauses on a failure that passes, and
+    # shortens a request that is too long
     failure: str = ""
+    # LLM_UNAVAILABLE's models (provider/model id): every one the conversation could not use, `answered_on` last (a
+    # chain's; a single model's is that model)
+    tried_on: tuple[str, ...] = ()
 
 
 def run_tool_loop(model: ChatModel, *, system: str, user: str, tools: list[Tool], max_turns: int = 30,
@@ -809,6 +890,9 @@ def run_tool_loop(model: ChatModel, *, system: str, user: str, tools: list[Tool]
 
     def ident() -> str:
         return f"{model.provider}/{model.model}"
+
+    def tried() -> tuple[str, ...]:
+        return tuple(getattr(model, "tried_on", ()) or (ident(),))
     task: dict[str, Any] = {"role": "user", "content": shared + user}
     if shared and user:
         task[CACHE_PREFIX] = len(shared)
@@ -870,7 +954,8 @@ def run_tool_loop(model: ChatModel, *, system: str, user: str, tools: list[Tool]
                                   shared=shared, on_restart=on_restart)
             merged = {k: usage.get(k, 0) + again.usage.get(k, 0) for k in {*usage, *again.usage}}
             return LoopOutcome(again.status, again.final_text, turn - 1 + again.turns, merged, error=again.error,
-                               answered_by=again.answered_by, answered_on=again.answered_on, failure=again.failure)
+                               answered_by=again.answered_by, answered_on=again.answered_on, failure=again.failure,
+                               tried_on=again.tried_on)
         except ToolCallRejected as exc:
             log_step({"type": "tool_call_rejected", "turn": turn, "error": str(exc)})
             messages.append({"role": "user", "content": f"Your last tool call was refused: {exc}. Call the tool again with "
@@ -880,7 +965,7 @@ def run_tool_loop(model: ChatModel, *, system: str, user: str, tools: list[Tool]
             log_switches()
             log_step({"type": "llm_unavailable", "turn": turn, "error": str(exc)})
             return LoopOutcome("LLM_UNAVAILABLE", "", turn - 1, usage, error=str(exc), answered_by=who(), answered_on=ident(),
-                               failure=failure_kind(exc))
+                               failure=failure_kind(exc), tried_on=tried())
         log_switches()
         for name, tokens in result.usage.items():     # the cache's reads and writes too, where the provider reports them
             usage[name] = usage.get(name, 0) + int(tokens or 0)

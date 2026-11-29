@@ -206,10 +206,12 @@ function IntakeStatus({ view }: { view: BriefView }) {
   if (last && last.status !== "COMPLETED") {
     // why it stopped, in plain words (the owner, 2026-11-22: it stopped with no word why), and what it still filled
     const error = typeof last.summary?.error === "string" ? last.summary.error : "";
+    // the failure's kind, kept in the run's record (P21): what to fix is said from it, not from the error's words
+    const failure = typeof last.summary?.failure === "string" ? last.summary.failure : "";
     const accepted = typeof last.summary?.accepted === "number" ? last.summary.accepted : 0;
     return (
       <p className="start-notice muted" data-testid="start-intake">
-        The intake agent&apos;s last read ({last.model}) did not finish: {intakeStopped(last.status, error)}.
+        The intake agent&apos;s last read ({last.model}) did not finish: {intakeStopped(last.status, error, failure)}.
         {accepted > 0 ? ` It filled ${accepted} ${accepted === 1 ? "field" : "fields"}, each checked against its quote.` : ""}
         {" "}Code drafted what it left, and the ICH M15 rule (UNVERIFIED) the model risk if it had none.
       </p>

@@ -35,6 +35,9 @@
 .model-more { margin-top: 6px; }
 .model-more > summary { cursor: pointer; font-size: 13px; color: var(--brand-ink); min-height: 28px; display: inline-flex; align-items: center; }
 .model-more[open] > summary { margin-bottom: 6px; }
+/* the provider's last answer about an agent's model, and its Test (plan 2026-11-28-one-journey P21) */
+.model-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.model-status > .muted { flex-basis: 100%; font-size: 12px; overflow-wrap: anywhere; }
 
 /* the models an agent goes on with when its own cannot answer (the owner, 2026-11-22) */
 .chain-list { margin: 8px 0 12px; padding-left: 22px; display: grid; gap: 10px; }

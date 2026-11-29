@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
 import { send, upload, type Schema } from "@/lib/api";
-import { baseName, when, type Run } from "@/lib/dataroom";
+import { baseName, setupWaitsFor, when, type Run } from "@/lib/dataroom";
 import { fetchResource, put, readAgain, useMutation } from "@/lib/hooks";
 
 import { ESTIMATE, RESUME, RUN, UPLOADS } from "./acts";
@@ -51,7 +51,7 @@ export function pausedSentence(pause: Pause): string {
   }
   const question = pause.stage === "question" ? " Or write the question below: the run goes on with it." : "";
   const next = pause.resume_at ? `Continues by itself at ${clock(pause.resume_at)}, or when you switch the model.${question}`
-    : pause.reason === "no_model" ? `Continues once its model is set up (Admin → Models), or when you resume it.${question}`
+    : pause.reason === "no_model" ? `${setupWaitsFor(pause.kind)}${question}`
       : `It tried again three times by itself: a person must resume it.${question}`;
   return `Paused at ${pause.where}${files}. ${pause.said} ${next} Nothing finished is read again.`;
 }

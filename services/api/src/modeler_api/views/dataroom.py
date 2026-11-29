@@ -46,7 +46,11 @@ class RoomRunPause(View):
     resumes it); `budget_cap`: a paid model's cap is reached (it resumes when the cap is raised or the agent switched
     to a free model); `no_model`: the agent's chosen model cannot be used (it resumes when it is set up);
     `interrupted`: the server stopped during the run (a deploy, a restart), and it resumes when the server is up again.
-    An administrator's change of a model, a key or the cap resumes it at once; nothing finished is read again."""
+    An administrator's change of a model, a key or the cap resumes it at once; nothing finished is read again. `kind`:
+    the failure's kind when a model failed (`key`, `model`, `quota`, `request` for a `no_model` pause; `timeout`,
+    `connect`, `daily`, `server`, `refusal` for a provider that did not answer; empty otherwise), so the page says what
+    to fix (Admin → Keys for a refused key or a spent account, Admin → Models for the model) without reading the words
+    (the review of plan 2026-11-28-one-journey P21)."""
 
     reason: Literal["provider_unavailable", "budget_cap", "no_model", "interrupted"]
     said: str                        # the reason in a plain sentence
@@ -58,6 +62,7 @@ class RoomRunPause(View):
     total: int
     at: str
     resume_at: str | None            # when it resumes by itself; null: it waits for a change or a person
+    kind: str                        # the failure's kind (`modeler_agents.llm.failure_kind`); empty for a pause before it
 
 
 class RoomRun(View):

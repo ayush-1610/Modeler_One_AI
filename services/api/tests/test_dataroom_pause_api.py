@@ -57,8 +57,10 @@ def _room(root, tenant: str = "t1", project: str = "p1") -> DataRoomStore:
     return DataRoomStore(Workspace(FileProjectStore(root), tenant, project))
 
 
-def _paused(room: DataRoomStore, reason: str, resume_at: datetime | None = None) -> None:
-    """A run's record as a run on a model leaves it when it pauses at extraction, 3 of 8 files done."""
+def _paused(room: DataRoomStore, reason: str, resume_at: datetime | None = None,
+            blocker: dict[str, str] | None = None) -> None:
+    """A run's record as a run on a model leaves it when it pauses at extraction, 3 of 8 files done; `blocker`: what
+    blocked it (P21; none: a pause recorded before it named one)."""
     states = {"read": "done", "question": "done", "triage": "done", "extract": "paused", "check": "waiting", "write": "waiting"}
     room.set_run({"run_id": "r1", "state": "paused", "started_at": "2026-11-24T10:00:00+00:00", "finished_at": None,
                   "actor": "u1", "error": "", "agents": {}, "auto_resumes": 0, "resumes": [],
@@ -68,7 +70,8 @@ def _paused(room: DataRoomStore, reason: str, resume_at: datetime | None = None)
                   "pause": {"reason": reason, "said": "Nemotron Ultra could not answer (its service did not answer).",
                             "detail": "nvidia unavailable: HTTP 503", "stage": "extract", "where": "extraction",
                             "per_file": True, "done": 3, "total": 8, "at": "2026-11-24T10:05:00+00:00",
-                            "resume_at": resume_at.isoformat(timespec="seconds") if resume_at else None}})
+                            "resume_at": resume_at.isoformat(timespec="seconds") if resume_at else None,
+                            **({"blocker": blocker} if blocker else {})}})
 
 
 def _done(room: DataRoomStore, timeout: float = 30.0) -> dict[str, Any]:
@@ -225,34 +228,62 @@ def test_the_months_paid_spend_counts_every_agents_paid_calls(client, tmp_path, 
     assert extractor.calls == 0
 
 
-def test_a_change_of_a_model_a_key_or_a_permission_resumes_the_runs_it_may_unblock(client, tmp_path):
-    rate, cap, nokey = _room(tmp_path, "t1", "p1"), _room(tmp_path, "t1", "p2"), _room(tmp_path, "t2", "p3")
-    _paused(rate, "provider_unavailable", datetime.now(UTC) + timedelta(days=1))
+GROQ = {"agent": "A8", "provider": "groq", "model": "openai/gpt-oss-120b"}
+CLAUDE = {"agent": "A6", "provider": "anthropic", "model": "claude-sonnet-5-5"}
+
+
+def _resumes(root, tenant: str) -> list[dict[str, Any]]:
+    return [r.event.after for r in FileProjectStore(root).audit(tenant).records() if r.event.action == "dataroom.run.resume"]
+
+
+def test_a_change_of_a_model_a_key_or_a_permission_resumes_only_the_runs_it_unblocks(client, tmp_path):
+    """The audit, 2026-11-28 (LLM-04): any agent, chain, preset or key change, for any provider, resumed every paused run
+    of every company. A pause now names its blocker (P21), and a change resumes the runs it unblocks: a key made active
+    those blocked on its provider, an agent's model those that agent blocked. A pause recorded before names none, and
+    any change resumes it, as before; a key only added (not active) resumes nothing."""
+    on_groq, on_claude, cap, legacy = (_room(tmp_path, "t1", "p1"), _room(tmp_path, "t1", "p2"), _room(tmp_path, "t1", "p4"),
+                                       _room(tmp_path, "t2", "p3"))
+    _paused(on_groq, "provider_unavailable", datetime.now(UTC) + timedelta(days=1), blocker=GROQ)
+    _paused(on_claude, "no_model", blocker=CLAUDE)
     _paused(cap, "budget_cap")
-    _paused(nokey, "no_model")
-    # a key added: the provider that did not answer and the model without a key go on; the cap does not move
+    _paused(legacy, "no_model")
+    # a key added: it is not used until it is made active, so nothing resumes
     added = client.post("/api/v1/admin/keys", headers=_as("owner"), json={
         "provider": "groq", "reason": "a new key", "fields": {"api_key": "gsk-test"}})
     assert added.status_code == 200, added.text
-    _done(rate)
-    _done(nokey)
-    assert cap.run()["state"] == "paused"
-    # a model switched: every paused run goes on (a paid model for a free one included)
+    time.sleep(0.2)
+    assert {r.run()["state"] for r in (on_groq, on_claude, cap, legacy)} == {"paused"}
+    # made active: the run GroqCloud blocked goes on, and the one paused before blockers were named; Claude's and the
+    # cap's do not move
+    key_id = added.json()["data"]["keys"][0]["id"]
+    assert client.post(f"/api/v1/admin/keys/{key_id}:activate", json={"reason": "in use"}, headers=_as("owner")).status_code == 200
+    _done(on_groq)
+    _done(legacy)
+    assert on_claude.run()["state"] == "paused" and cap.run()["state"] == "paused"
+    (resumed,) = _resumes(tmp_path, "t1")
+    assert resumed["blocker"] == GROQ and resumed["how"] == "now"          # the resume's audit event names the blocker
+    # A8's model switched: the run A8 blocked goes on (and the cap's, which names no agent); A6's does not
+    _paused(on_groq, "no_model", blocker=GROQ)
     switched = client.put("/api/v1/admin/agents/A8", headers=_as("owner"), json={"provider": "off", "reason": "free for now"})
     assert switched.status_code == 200, switched.text
+    _done(on_groq)
     _done(cap)
+    assert on_claude.run()["state"] == "paused"
+    # A6's model switched: its run goes on
+    assert client.put("/api/v1/admin/agents/A6", headers=_as("owner"), json={"provider": "off", "reason": "x"}).status_code == 200
+    _done(on_claude)
     # the client's permission recorded by the administrator for the company (the owner, 2026-11-24): each of its runs
     # that no allowed model could do goes on; another company's does not
-    _paused(rate, "no_model")
+    _paused(on_groq, "no_model")
     _paused(cap, "no_model")
-    _paused(nokey, "no_model")
+    _paused(legacy, "no_model")
     client.post("/api/v1/projects", headers=_as("t"), json={"name": "Renal Demo", "compound": "Renaldrug"})
     page = client.put("/api/v1/admin/companies/t1/data-permissions", headers=_as("owner"), json={
         "in_house_only": False, "reason": "the client's letter", "services": {"groq": {"reference": "L-1"}}})
     assert page.status_code == 200, page.text
-    _done(rate)
+    _done(on_groq)
     _done(cap)
-    assert nokey.run()["state"] == "paused"
+    assert legacy.run()["state"] == "paused"
 
 
 def _at_question(room: DataRoomStore, reason: str = "no_model") -> None:
@@ -306,3 +337,97 @@ def test_a_run_the_server_stopped_in_the_middle_is_resumed_when_the_api_starts_a
     assert "dataroom.run.interrupted" in events
     # a finished run, and one with no record, are not touched
     assert not dataroom_runs.recover(store, "t1", "p1") and not dataroom_runs.recover(store, "t1", "nothing")
+
+
+def _key(client: TestClient, provider: str, fields: dict[str, str]) -> None:
+    """A key added and made active (made-up values, never a real key)."""
+    added = client.post("/api/v1/admin/keys", headers=_as("owner"), json={"provider": provider, "reason": "a key",
+                                                                          "fields": fields})
+    assert added.status_code == 200, added.text
+    key_id = next(k["id"] for k in added.json()["data"]["keys"] if k["provider"] == provider and k["state"] == "new")
+    assert client.post(f"/api/v1/admin/keys/{key_id}:activate", json={"reason": "in use"}, headers=_as("owner")).status_code == 200
+
+
+def test_a_key_made_active_resumes_a_run_blocked_on_any_provider_its_step_tried_or_its_chain_lacked(client, tmp_path):
+    """The review of P21: the blocker named only the chain's last model, so a key made active for a provider in the middle
+    of the chain, or for a chain model that had no key when the run paused, resumed nothing, and the run waited for a
+    person. Every provider the step tried is matched now, and the chain's; a provider the run never needed is not."""
+    mid, keyless, other = _room(tmp_path, "t1", "p1"), _room(tmp_path, "t1", "p2"), _room(tmp_path, "t2", "p3")
+    _paused(mid, "no_model", blocker={"agent": "A8", "provider": "groq", "model": "openai/gpt-oss-120b",
+                                      "providers": ["litellm", "anthropic", "groq"]})
+    _paused(keyless, "no_model", blocker={"agent": "A6", "provider": "litellm", "model": "qwen-coder",
+                                          "providers": ["litellm"]})
+    _paused(other, "no_model", blocker={"agent": "A7", "provider": "litellm", "model": "qwen-coder", "providers": ["litellm"]})
+    # the Claude API's key made active: the run whose step tried it goes on; the others do not
+    _key(client, "anthropic", {"api_key": "a" * 16})
+    _done(mid)
+    assert keyless.run()["state"] == "paused" and other.run()["state"] == "paused"
+    # the chain names NVIDIA, which had no key when the runs paused (`chain_envs` left it out): its key made active
+    # resumes every run the chain could now answer
+    chained = client.put("/api/v1/admin/agent-chain", headers=_as("owner"),
+                         json={"choices": ["nemotron-ultra"], "reason": "a model to go on with"})
+    assert chained.status_code == 200, chained.text
+    _paused(keyless, "no_model", blocker={"agent": "A6", "provider": "litellm", "model": "qwen-coder",
+                                          "providers": ["litellm"]})
+    _paused(other, "no_model", blocker={"agent": "A7", "provider": "litellm", "model": "qwen-coder", "providers": ["litellm"]})
+    _key(client, "nvidia", {"api_key": "n" * 16})
+    _done(keyless)
+    _done(other)
+
+
+def test_a_cap_pause_resumes_on_its_agents_model_or_the_cap_and_never_on_another_agents_change(client, tmp_path):
+    """The review of P21: a budget_cap pause named no blocker, so A1's model change (Start's agent) resumed every
+    cap-paused run of every company, each to pause again at its first paid call. It names the paid agent now."""
+    room = _room(tmp_path)
+    _paused(room, "budget_cap", blocker={"agent": "A8", "provider": "", "model": "", "providers": []})
+    assert client.put("/api/v1/admin/agents/A1", headers=_as("owner"), json={"provider": "off", "reason": "x"}).status_code == 200
+    time.sleep(0.2)
+    assert room.run()["state"] == "paused" and _resumes(tmp_path, "t1") == []
+    assert client.put("/api/v1/admin/agents/A8", headers=_as("owner"), json={"provider": "off", "reason": "free"}).status_code == 200
+    _done(room)
+    _paused(room, "budget_cap", blocker={"agent": "A8", "provider": "", "model": "", "providers": []})
+    raised = client.put("/api/v1/admin/limits/paid", headers=_as("owner"), json={"run_usd": 50, "month_usd": 500,
+                                                                                   "reason": "more room"})
+    assert raised.status_code == 200, raised.text
+    _done(room)
+
+
+def test_an_administrators_change_ends_only_the_model_rests_it_can_fix(client, tmp_path):
+    """The review of P21: every agent, preset, chain or key change cleared every rest of the process (`HEALTH.reset`), so
+    a hung proxy resting after its 600 s timeout was waited on again by every new conversation after an unrelated
+    change. A Claude API key made active ends Claude's refused-key rest and keeps the proxy's timeout; an agent's model
+    change ends a model rest on its old or new model only."""
+    from modeler_agents.llm import HEALTH
+
+    HEALTH.reset()
+    proxy, claude, haiku = ("litellm|http://proxy/v1|qwen-coder", "anthropic||claude-sonnet-5-5",
+                            "anthropic||claude-haiku-5-5")
+    HEALTH.failed(proxy, "timeout")
+    HEALTH.failed(claude, "key")
+    HEALTH.failed(haiku, "model")
+    try:
+        _key(client, "anthropic", {"api_key": "a" * 16})
+        assert HEALTH.usable(claude) and HEALTH.usable(haiku) and not HEALTH.usable(proxy)
+        HEALTH.failed(haiku, "model")
+        # A3 switched off: nothing of the proxy's or Claude's rests ends
+        assert client.put("/api/v1/admin/agents/A3", headers=_as("owner"), json={"provider": "off", "reason": "x"}).status_code == 200
+        assert not HEALTH.usable(proxy) and not HEALTH.usable(haiku)
+        # A3 put on Haiku: its model's rest ends, the proxy's timeout stays
+        page = client.put("/api/v1/admin/agents/A3", headers=_as("owner"),
+                          json={"provider": "anthropic", "model": "claude-haiku-5-5", "reason": "y"})
+        assert page.status_code == 200, page.text
+        assert HEALTH.usable(haiku) and not HEALTH.usable(proxy)
+    finally:
+        HEALTH.reset()
+
+
+def test_a_pause_is_read_with_its_failures_kind_so_the_page_says_what_to_fix(client, tmp_path):
+    """The review of P21: the room said "its key was refused" and then pointed to Admin → Models, as the pause it was
+    served carried no kind. The kind is read with the pause now (empty for a pause recorded before it)."""
+    room = _room(tmp_path)
+    _paused(room, "no_model")
+    assert client.get(f"{API}/run", headers=_as("viewer")).json()["data"]["pause"]["kind"] == ""
+    doc = room.run()
+    doc["pause"]["kind"] = "key"
+    room.set_run(doc)
+    assert client.get(f"{API}/run", headers=_as("viewer")).json()["data"]["pause"]["kind"] == "key"

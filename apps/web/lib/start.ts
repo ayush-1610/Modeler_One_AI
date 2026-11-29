@@ -80,10 +80,15 @@ export function marks(view: BriefView, answer: Answer): Marks {
   };
 }
 
-/** Why the intake agent's last read stopped, in plain words, from its run's status and error (the owner, 2026-11-22:
- *  "read the proposal" on Start stopped with no word why). The server's own settings stay in the admin console and the
- *  server's log; this says what happened and who can change it. */
-export function intakeStopped(status: string, error: string | null | undefined): string {
+/** A provider's own server error in an error's words (HTTP 5xx, or its "unavailable"). */
+const SERVER_ERROR = /http 5\d\d|\(5\d\d\)|answered 5\d\d|unavailable|overloaded/;
+
+/** Why the intake agent's last read stopped, in plain words, from its run's status, the failure's kind (`failure`,
+ *  stored in the run's record since plan 2026-11-28-one-journey P21) and, for a record written before it, the error's
+ *  words (the owner, 2026-11-22: "read the proposal" on Start stopped with no word why; the audit, 2026-11-28, LLM-03:
+ *  the Claude API's "refused the key (401)" matched none of the words and read "stopped with an error"). The server's own
+ *  settings stay in the admin console and the server's log; this says what happened and who can change it. */
+export function intakeStopped(status: string, error: string | null | undefined, failure?: string | null): string {
   const e = (error ?? "").toLowerCase();
   if (/repeated the same calls/.test(e)) {
     return "it kept repeating the same searches (on a small context window it forgets what it found), so it was "
@@ -92,22 +97,52 @@ export function intakeStopped(status: string, error: string | null | undefined):
   if (status === "INCOMPLETE" || /stopped after \d+ turns/.test(e)) {
     return "it used all its turns, and its short passes then filled what Start still needed";
   }
-  if (/context window|context length|prompt was cut|too large|too long/.test(e)) {
+  const kind = failure || kindOf(e);
+  if (kind === "context") {
     return "the proposal and the agent's instructions are longer than the AI model on this server can read at once "
       + "(its context window); an administrator can raise the window on the server, or choose another model for the "
-      + "intake agent in Admin → Agents";
+      + "intake agent in Admin → Models";
   }
-  if (/daily limit|per day/.test(e)) {
+  if (kind === "daily") {
     return "the AI model's daily allowance at its provider is used up; it renews within a day, or an administrator can "
-      + "choose another model for the intake agent in Admin → Agents";
+      + "choose another model for the intake agent in Admin → Models";
   }
-  if (/rejected the key|http 401|http 403/.test(e)) {
-    return "the AI provider refused the key; an administrator can check it in Admin → Keys";
-  }
-  if (/does not serve the model/.test(e)) {
+  if (kind === "key") return "the AI provider refused the key; an administrator can check it in Admin → Keys";
+  if (kind === "model") {
     return "the AI provider does not serve the model chosen for the intake agent; an administrator can choose another "
-      + "in Admin → Agents";
+      + "in Admin → Models";
   }
-  if (/unavailable|timed out|timeout|connect/.test(e)) return "the AI model could not be reached; read the proposal again later";
+  if (kind === "quota") {
+    return "the AI provider's account has reached its spend limit or has no credit left; an administrator can raise the "
+      + "limit or add credit in the provider's console, or choose another model for the intake agent in Admin → Models";
+  }
+  if (kind === "request") {
+    return "the AI provider refused the request as the intake agent's model is set up; an administrator can check the "
+      + "model in Admin → Models";
+  }
+  if (kind === "refusal") {
+    return "the AI model declined to read the proposal (the run's record says why); asked again it declines again, so an "
+      + "administrator can choose another model for the intake agent in Admin → Models";
+  }
+  // "server" is also what an error of no known kind is stored as: only a provider's own 5xx is worth reading again later
+  // (the review of P21: a refusal read "could not be reached; read the proposal again later")
+  if (kind === "timeout" || kind === "connect" || (kind === "server" && SERVER_ERROR.test(e))) {
+    return "the AI model could not be reached; read the proposal again later";
+  }
   return "the AI model stopped with an error (the run's record has it)";
+}
+
+/** A failure's kind read from its words: only for a run recorded before its kind was kept (P21). */
+function kindOf(e: string): string {
+  if (/context window|context length|prompt was cut|too large|too long/.test(e)) return "context";
+  if (/daily limit|per day/.test(e)) return "daily";
+  if (/rejected the key|refused the key|refused the credentials|http 401|http 403/.test(e)) return "key";
+  if (/does not serve the model/.test(e)) return "model";
+  if (/credit balance|usage limit|spend limit|insufficient_quota|exceeded your current quota/.test(e)) return "quota";
+  if (/refused the request \(400\)|refused the request: http 400/.test(e)) return "request";
+  if (/declined the request/.test(e)) return "refusal";
+  if (/timed out|timeout|no answer within/.test(e)) return "timeout";
+  if (/could not be reached|cannot reach|connect/.test(e)) return "connect";
+  if (SERVER_ERROR.test(e)) return "server";
+  return "";
 }
