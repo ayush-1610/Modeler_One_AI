@@ -169,6 +169,13 @@ automatically, cell by cell. The data plan, derived from the brief, ticks off wh
 
 New projects use the Data room as their Inputs step (existing projects keep their Inputs page).
 
+> **Client files go in through the Data room only (the owner, 2026-11-29).** A new project: drop the files on the start
+> page, and they go straight into the Data room. Files that arrive later: upload them in that project's Data room. Do
+> not use **Add data** or the Inputs page's **Files** tab for client files: those read each file twice with AI (the
+> earlier A4 readers and the new pipeline side by side), at twice the cost. They are retired when the owner signs
+> Inputs' parity list (the one-journey plan). Do not set `MODELER_INTAKE_PIPELINE=legacy` meanwhile: Inputs features
+> may rely on the new pipeline; ask for a check of what Inputs depends on first.
+
 1. **Drop the delivery.** Drag the zip, or many files, onto the Data room, then press **Run**. The progress panel
    shows each stage: reading (scans go through our own OCR on the server), understanding the question, sorting the
    files, extracting, checking every number, putting it together. You can leave and come back.

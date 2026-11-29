@@ -495,6 +495,16 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   author only of a review it stored; stage notes count files with no answer, kept whole across a pause or a restart.
   Three review rounds (5, 6 and 2 distinct defects, all fixed). Owner choices in its CHANGELOG entry.
 
+**2026-11-29: the owner's decisions on the double AI reading of Inputs' `both` mode.**
+- Client files go in through the Data room only: the start page for a new project, the project's Data room for files
+  that arrive later; not "+ Add data" or the Inputs Files tab (`docs/USING_THE_TOOL.md` §6a). That stops the double AI
+  cost with no code change.
+- Retiring the earlier readers is the one-journey session's: it brings Inputs' parity list, the owner reviews and signs
+  it, then the earlier readers go.
+- `MODELER_INTAKE_PIPELINE=legacy` stays off: Inputs features may rely on the new pipeline; a check of what Inputs
+  depends on comes first if it is ever wanted.
+- Next for this session: phase 3, never redo (the owner).
+
 **2026-11-29: phase 1 (read once + search): slices 1 and 2 done, 4 folded into phase 2, 3 partly another session's.**
 - Slice 2: a quality grade per part (R2). OCR pages are read twice and graded by the readings' agreement; an unreadable
   page is never sent to an agent, its values are refused, and it is a "Needs you" item (CHANGELOG). Thresholds
