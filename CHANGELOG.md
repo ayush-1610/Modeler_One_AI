@@ -13,6 +13,25 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Docs — approved: one journey, the Data room as the project page, and the read-speed plan (2026-11-29)
+- **What:** `docs/plans/2026-11-28-one-journey.md`, approved by the owner on 2026-11-29 ("accept all OJ
+  recommendations"). After the start page a project has one working page, the Data room: Start's brief, the Data plan
+  and, after the owner signs Inputs' parity list, Inputs become its sections, and their old addresses redirect. One
+  "Waiting on you" list, built on the server. The brief owns the question of interest and the context of use, and the
+  signed send binds the brief version, so the send and the MAP are signed over one question (J-01). A room decision
+  counts as a person's confirmation (J-02). Reads become cheap through caches that check the files on every lookup;
+  gates and signatures always read fresh. 27 steps (P0 to P26), each one PR that stops for review; the integrity core
+  (P6, P7, P8, P13) opens each step with a design note checked against the code. Decisions OJ1 to OJ19 all take the
+  recommended option, with their conditions (OJ5 after `validation/FINDINGS.md` F1 to F3 and Q1; OJ12 after the
+  owner's parity rows and G1 to G3; OJ14's wording UNVERIFIED until the SME signs; OJ10's locked `pm/audit.py` PR
+  goes alone).
+- **Why:** the owner, 2026-11-28: Start, Inputs, the Data room and the Data plan do the same job and lag; make the
+  journey clear and fast, with the system design, data structures and Big-O stated. Built from the audit of
+  2026-11-28, five design proposals and two judges, then checked against the code in nine rounds (§10 and the
+  revision notes).
+- **Impact:** none until each step is built. Changes no locked file. Fits inside `2026-11-28-agent-architecture.md`
+  (§7 names what it shares and waits for) and builds on `2026-11-27-one-way-in.md`.
+
 ### Performance — fewer reads from every open tab: the escalations poll, the Data room's rail and hidden tabs (2026-11-28)
 - **What:**
   - **Escalations:** the decision bar read `/escalations` every 5 s on every page (about 18 reads a minute a tab with
