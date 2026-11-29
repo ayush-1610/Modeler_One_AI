@@ -49,7 +49,8 @@ RUN_STAGES: tuple[tuple[str, str, str], ...] = (
     ("check", "Checking every number", "A9"),
     ("write", "Putting it together", "A10"),
 )
-# where a paused run stopped, as the page says it ("Paused at extraction: 7 of 11 files done")
+# where a paused run stopped, as the page says it ("Paused at extraction: 7 of 11 files attempted": a file tried counts,
+# answered or not; plan 2026-11-28-one-journey P22, the owner's wording)
 WHERE = {"read": "reading", "question": "the question", "triage": "sorting", "extract": "extraction",
          "check": "checking", "write": "writing"}
 PER_FILE = ("triage", "extract", "check")       # the stages that step file by file (each step's note is the file)

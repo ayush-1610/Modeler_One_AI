@@ -104,13 +104,13 @@ test("a paused run says where and why it stopped and when it goes on, and resume
   await page.goto(`/projects/${projectId}/dataroom`);
   await expect(page.getByTestId("run-progress")).toHaveAttribute("data-state", "paused");
   await expect(page.getByTestId("dr-run-paused")).toContainText(
-    "Paused: the run reached its $10 limit for paid models (Admin → Limits). Stopped at extraction: 3 of 8 files done.");
+    "Paused: the run reached its $10 limit for paid models (Admin → Limits). Stopped at extraction: 3 of 8 files attempted.");
 
   // a provider that did not answer: it goes on by itself, or now
   fixture("pause", root, projectId, "provider_unavailable");
   await page.reload();
   const paused = page.getByTestId("dr-run-paused");
-  await expect(paused).toContainText("Paused at extraction: 3 of 8 files done.");
+  await expect(paused).toContainText("Paused at extraction: 3 of 8 files attempted.");
   await expect(paused).toContainText("Nemotron Ultra could not answer (too many requests: its rate limit was reached).");
   await expect(paused).toContainText("Continues by itself at");
   await expect(paused).toContainText("Nothing finished is read again.");

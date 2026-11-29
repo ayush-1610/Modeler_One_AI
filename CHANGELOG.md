@@ -33,7 +33,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     that the version holds: a run that raised one and then lost its model no longer reads "nothing from A1". When a person set an accepted field while
     A1 read (the merge keeps the person's), the reason adds "; K of the accepted not kept: a person changed it during
     the run". "; K drafted by code" follows as before.
-  - **Who the version is by (J-11; the owner to confirm in review):** the brief version, and the data plan version
+  - **Who the version is by (J-11; confirmed by the owner on 2026-11-29):** the brief version, and the data plan version
     derived from it, are by `agent:<run>` only when the version holds at least one field or one question of A1's,
     with `agent:<run>` as its author. This is read from the version as merged, under the brief's lock, not from the
     run's outcome: a field a person set while A1 read stays the person's and does not count (`_a1_version`).
@@ -56,7 +56,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     only the files the round's check asked and that gave none. A file whose extraction made again has no table is
     never put to the checker, which checks tables: the round says "K has no table left to check", and such a file is
     no longer taken as waiting to be checked again, so a later check run says nothing of it (before, every later run
-    said "extracted again before the pause checked again", with no pause and no checker asked).
+    said "extracted again before the pause checked again", with no pause and no checker asked). The owner confirmed
+    this on 2026-11-29.
     - The round no longer asks again a file the check stage's main pass was done with in the same call (answered or
       not, `run_room`'s `checked_now`): that pass checked the extraction as it stands, and its note says how. Before,
       a file sent back in an earlier run whose look again gave no answer was asked twice by every later check run, and
@@ -149,10 +150,11 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   fewer of them) and `RunSummary.summary` gains no key, so `docs/api/openapi.json` and `apps/web/lib/api-types.ts`
   are unchanged. Records already written are not rewritten. The brief versions and audit events written before keep
   their wording, and the chain verifies as before. The author rows of checkers that submitted nothing stay in the
-  append-only `authors.jsonl`, and the next valid check of the file overrides them in the report. A stage's done/total,
-  `attempted` (P21's targeted resume) and the pause's "N of M files done" still count the files attempted, not the
-  files answered: whether the pause sentence should say "attempted" is the owner's wording choice. No locked file
-  changed and no migration is needed.
+  append-only `authors.jsonl`, and the next valid check of the file overrides them in the report. A stage's done/total
+  and `attempted` (P21's targeted resume) count the files attempted, answered or not, so the paused room now says
+  "Paused at extraction: N of M files attempted", not "files done" (`pausedSentence` in
+  `apps/web/components/dataroom/Intake.tsx`; the owner's choice, 2026-11-29; `apps/web/e2e/dataroom.spec.ts` pins
+  it). No locked file changed and no migration is needed.
   Left as they were, noted for later:
   - A1's status is its general read's, so a short pass that fails after a completed read still reads "extracted by
     A1".
