@@ -81,13 +81,43 @@ def _room(root: Path, fill) -> object:
     return store
 
 
+def holds(store: DataRoomStore) -> list[str]:
+    """What the run's room holds, as lines: the studies, dissolution and f2 it built, what the extractor answered per file
+    and the problems code found. A low score then shows whether the model found nothing or found it under another name
+    (the in-house run of 2026-11-29: 8 of 60, the study EX-01 not found)."""
+    view = room_view(store)
+    studies = "; ".join(f"{s.study_id!r} ({len(s.sets)} sets, {len(s.exposures)} exposures, {len(s.facts)} facts)"
+                        for s in view.studies) or "none"
+    dissolution = ", ".join(f"{d.batch!r} pH {d.ph:g}" if d.ph is not None else repr(d.batch) for d in view.dissolution)
+    problems = Counter(p.code for p in view.problems)
+    lines = [f"ROOM HOLDS studies: {studies}", (f"  dissolution: {dissolution or 'none'}; f2: {len(view.f2)}; "
+                                                f"substance values: {len(view.substance)}; solubility rows: "
+                                                f"{len(view.solubility)}")]
+    for f in store.files():
+        got = store.extraction(f.sha256)
+        if f.duplicate_of or got is None:
+            continue
+        answer, agent = got
+        lines.append(f"  {f.path}: {len(answer.tables)} tables, {len(answer.facts)} facts, {len(answer.not_found)} not "
+                     f"found ({agent.get('model', '?')})")
+    notes = store.stage_notes("extract")
+    lines += [f"  extract note: {n[:160]}" for n in notes[:5]]
+    lines.append("  problems: " + (", ".join(f"{code} {n}" for code, n in problems.most_common()) or "none"))
+    lines += [f"    {p.code}: {p.message[:140]}" for p in view.problems[:8]]
+    return lines
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--preset", default="claude-demo")
     parser.add_argument("--cap", type=float, default=5.5)
     parser.add_argument("--out", default="")
     parser.add_argument("--dry", action="store_true")
+    parser.add_argument("--show", default="", help="a finished run's folder: print what its room holds, then stop")
     args = parser.parse_args()
+    if args.show:
+        print("\n".join(holds(DataRoomStore(Workspace(FileProjectStore(Path(args.show) / "run"), "t1", "calibration")))))
+        return
     read_root, master_key = os.environ.get("MODELER_READ_ROOT", ""), os.environ.get("MODELER_MASTER_KEY", "")
     if not read_root:
         sys.exit("MODELER_READ_ROOT is not set: run it through deploy/server/calibrate_dataroom.sh")
@@ -182,6 +212,7 @@ def main() -> None:
     for s, what, k, g in scored:
         if s != "OK":
             print(f"  {s:8s} {what}: expected {str(k)[:60]}, got {str(g)[:60]}")
+    print("\n".join(holds(store)))
     print(f"report: {out / 'report.json'}")
 
     # phase 0's baseline (plan 2026-11-28): the same run read back from its own records, as the server's report reads

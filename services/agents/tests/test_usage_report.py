@@ -152,6 +152,23 @@ def test_the_baseline_gives_each_delivery_its_wall_clock_and_each_stage_its_call
     assert "wall clock 12m30s" in printed and "question" in printed and "90%" in printed
 
 
+def test_a_run_whose_stages_were_started_one_by_one_under_one_id_is_one_delivery_from_its_first_start(tmp_path):
+    """The in-house baseline of 2026-11-29: the calibration starts each stage as its own room run with the same id, so
+    `runs.jsonl` has a line per stage and `run.json` the last one. The last stage's start had become the run's: the
+    table showed a 10 s run of check and write, and the question, triage and extract turns in an 'earlier' run."""
+    from modeler_agents.usage_report import deliveries
+
+    free = {"input_tokens": 4000, "output_tokens": 300}
+    stages = [("question", "06:40:00", "06:42:00"), ("extract", "06:42:00", "06:51:00"), ("write", "06:51:17", "06:51:29")]
+    _room(tmp_path, runs=[{"run_id": "calibration-1", "started_at": f"2026-11-29T{a}+00:00",
+                           "finished_at": f"2026-11-29T{b}+00:00", "state": "done", "actor": "user:calibration"}
+                          for _s, a, b in stages],
+          turns=[_turn(f"2026-11-29T{a[:-2]}30+00:00", s, "qwen-coder", free, 1000) for s, a, _b in stages])
+    (row,) = deliveries(tmp_path)
+    assert (row["run_id"], row["started_at"], row["wall_seconds"]) == ("calibration-1", "2026-11-29T06:40:00+00:00", 689)
+    assert [s["stage"] for s in row["stages"]] == ["question", "extract", "write"]
+
+
 def test_the_loop_records_how_long_each_model_call_took():
     from modeler_agents.llm import ChatResult, run_tool_loop
 

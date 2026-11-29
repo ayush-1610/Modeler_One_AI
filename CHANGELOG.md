@@ -32,6 +32,25 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Impact:** none until each step is built. Changes no locked file. Fits inside `2026-11-28-agent-architecture.md`
   (§7 names what it shares and waits for) and builds on `2026-11-27-one-way-in.md`.
 
+### Fixed — phase 0's baseline: one calibration run is one delivery; the report says what the room holds (2026-11-29)
+- **What:**
+  - **One run, one delivery:** a room run starts at the earliest start any of its records gives
+    (`usage_report._room_rows`). The calibration starts each stage as its own room run under one id, so `runs.jsonl`
+    has a line per stage and `run.json` the last one. That last start had replaced the run's: the in-house baseline
+    showed a 10 s run of check and write, with the question, triage and extract turns (88 calls, 11m32s) in an
+    "earlier" run. The app's own runs (one start, resumed in the same record) are unchanged.
+  - **What the room holds:** the calibration report ends with the studies (by id, with their sets, exposures and
+    facts), the dissolution lots and pH, f2, and per file the extractor's tables, facts and model, its notes and the
+    problems code found (`holds`). `calibrate_dataroom.sh --show <run folder>` prints the same for a finished run, with
+    no model call.
+- **Why:** the first in-house baseline (qwen-coder, 2026-11-29) scored 8 of 60 with the study EX-01 "not found" and 51
+  values missing. The score alone cannot tell a study never extracted from one extracted under another name, which
+  the scorer does not match.
+- **Impact:** report only; no agent, prompt, scorer or score changes. The in-house run's per-stage numbers were all
+  recorded; the table re-reads them correctly.
+- **Verified:** a test of a run started stage by stage under one id (fails before the fix); a test of the report's room
+  section and of `--show`; the usage report and calibration tests.
+
 ### Performance — fewer reads from every open tab: the escalations poll, the Data room's rail and hidden tabs (2026-11-28)
 - **What:**
   - **Escalations:** the decision bar read `/escalations` every 5 s on every page (about 18 reads a minute a tab with
@@ -223,6 +242,15 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Impact:** after the deploy the agents answer with the setting the server already holds. The paused Data room run
   resumes by itself at its next time, or at once with "Resume now"; Start's proposal reading is run again with "Read
   the proposal again" on Start, and the literature search with "Search the sources and the literature" on Inputs.
+
+### Fixed — one calibration run at a time (2026-11-29)
+- **What:** `deploy/server/calibrate_dataroom.sh` holds a lock (`flock` on `~/modeler-logs/calibration.lock`) for the
+  run's life; a second start while one runs stops at once and says how to see it. `--dry` is never blocked.
+- **Why:** the owner's first in-house measurement was started twice (the `ssh` start command held the terminal until
+  `< /dev/null` was added), so two runs shared the GPU: their timings were spoiled, and on Claude a second run would
+  have paid twice.
+- **Impact:** none on a single run. Checked by running the script twice at once with a stand-in for the run: the second
+  start was refused, `--dry` was not; no automated test runs the shell wrapper.
 
 ### Changed — the calibration run prints phase 0's baseline; the in-house preset runs on the server's own settings (2026-11-28)
 - **What:** `deploy/dev/calibrate_dataroom.py` (run by `deploy/server/calibrate_dataroom.sh`) ends with the phase 0

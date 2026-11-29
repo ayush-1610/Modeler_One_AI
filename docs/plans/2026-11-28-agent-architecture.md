@@ -331,6 +331,34 @@ Sizes are sessions of work, estimated.
   calibration (`deploy/server/calibrate_dataroom.sh`), then this report; its output is the baseline phases 1 to 5 are
   measured against. Calls made before this change have no time recorded (shown as "—").
 
+**Phase 0 baseline, 2026-11-29** (the calibration on the made-up Exampleamide delivery, 10 files, 60 values; the Claude
+run is still to come). Per-stage numbers from `baseline.json`; the in-house table re-read with the fix of the same day
+(one run, not "earlier" plus the last stage).
+
+| Preset (where) | Accuracy | Wall clock | Calls | Model time | Input | Output | Cache read | Spent | As if Opus 5.5 |
+|---|---|---|---|---|---|---|---|---|---|
+| In-house: qwen-coder for every agent (server) | **8 of 60** (1 wrong, 51 missing) | 11.8 min | 92 | 11m42s | 478,701 | 46,425 | 0% | $0 | $1.43 |
+| Free: Nemotron Ultra, gpt-oss-120b for A9 (a cloud session, `main` at c7904af) | **59 of 60** (1 wrong) | 16.3 min | 87 | 16m14s | 408,776 | 76,883 | 0% | $0 | $2.02 |
+| Claude demo: Opus 5.5 for A8, Sonnet 5.5 for the rest (server) | to come | | | | | | | | |
+
+| Stage (agent) | In-house calls / model time | Free calls / model time |
+|---|---|---|
+| question (A6) | 11 / 1m51s | 3 / 49s |
+| triage (A7) | 20 / 21s | 20 / 1m49s |
+| extract (A8) | 45 / 9m14s | 44 / 12m10s |
+| check (A9) | 14 / 7s | 18 / 1m06s |
+| write (A10) | 2 / 9s | 2 / 20s |
+
+What it shows so far:
+- **Extraction is the cost and the time:** 75–81% of the input tokens and 75–79% of the model time on both. Phases 1
+  (read once), 3 (never redo) and 5 (parallel files) aim there first.
+- **No cache reads on either:** neither service reports any. "As if" assumes Claude's conversation caching; the
+  Claude run gives the real share.
+- **The in-house model is not yet usable for extraction:** the study EX-01 and every dissolution lot are missing; A6
+  took 11 calls where Nemotron took 3. Whether it extracted nothing or wrote them under other names is read with
+  `calibrate_dataroom.sh --show <its run folder>` (added the same day). The free run's one wrong value is the
+  excluded-subject count written with its reason ("4 (adverse event in period 2)"), as on 2026-11-24.
+
 Order: 0 first (nothing is improved that is not measured); 1 and 2 next (they carry the rest); 3 to 6 in any order the
 owner prefers. One-way-in steps 1 to 5 come first where they overlap (the Data room page and the upload).
 

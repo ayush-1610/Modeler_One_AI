@@ -218,8 +218,17 @@ def _room_starts(room: Path) -> list[tuple[datetime, str, str, str | None]]:
 
 def _room_rows(room: Path) -> dict[str, dict[str, Any]]:
     """Each of the room's runs by id: `runs.jsonl` keeps a line per finish or pause (a run's last line says its state
-    and end; its first, its start), `run.json` the run in progress."""
+    and end), `run.json` the run in progress. A run starts at the earliest start any of its lines records: a caller that
+    runs the stages one by one under one id (the calibration, `run_id=`) writes a line, and a new `run.json`, per stage.
+    The latest one's start had replaced the run's (the in-house baseline of 2026-11-29: the run shown as starting at its
+    last stage, 10 s long, and its first four stages' turns put in an 'earlier' run)."""
     rows: dict[str, dict[str, Any]] = {}
+
+    def merge(row: dict[str, Any]) -> None:
+        known = rows.get(row["run_id"], {})
+        starts = [s for s in (known.get("started_at"), row.get("started_at")) if _time(s) is not None]
+        rows[row["run_id"]] = {**known, **row, "started_at": min(starts, key=_time) if starts else None}
+
     history = room / "runs.jsonl"
     for line in history.read_text(encoding="utf-8").splitlines() if history.exists() else []:
         try:
@@ -227,14 +236,13 @@ def _room_rows(room: Path) -> dict[str, dict[str, Any]]:
         except ValueError:
             continue
         if row.get("run_id"):
-            rows[row["run_id"]] = {**rows.get(row["run_id"], {}), **row,
-                                   "started_at": rows.get(row["run_id"], {}).get("started_at") or row.get("started_at")}
+            merge(row)
     live = room / "run.json"
     if live.exists():
         try:
             row = json.loads(live.read_text(encoding="utf-8"))
             if row.get("run_id"):
-                rows[row["run_id"]] = {**rows.get(row["run_id"], {}), **row}
+                merge(row)
         except ValueError:
             pass
     return rows

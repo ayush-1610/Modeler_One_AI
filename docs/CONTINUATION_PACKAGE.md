@@ -479,6 +479,15 @@ streams; every Data room turn and switch is recorded; each answer names the mode
 - **Next:** the owner deploys `main`; then P21 (agent setup checks), P22 (provenance) and P23 (the audit mirror's
   timeout), each its own PR. P6, P7, P8 and P13 each start with a design note checked against the code (§8).
 
+**2026-11-29: phase 0's baseline, two of three runs recorded** (plan §9, "Phase 0 baseline").
+- In-house (qwen-coder, server): 8 of 60, 11.8 min, 92 calls, $0. Free (Nemotron Ultra, from a cloud session): 59 of
+  60, 16.3 min, 87 calls, $0, so the pipeline on `main` is sound and the in-house score is the model's. Extraction
+  (A8) is 75–81% of the tokens and model time on both; neither reports cache reads.
+- Fixed the same day: the baseline table split a stage-by-stage calibration run into "earlier" plus its last stage; the
+  report now says what the room holds, and `calibrate_dataroom.sh --show <folder>` prints it for a finished run.
+- **Next:** the owner deploys, runs `--show` on the in-house folder (`_platform/calibration/20261129T063941Z-in-house`),
+  then the Claude demo run once (capped at $5.50); its row completes the baseline. Then phase 1.
+
 **2026-11-28: the agent architecture plan, approved; phase 0 built.**
 - `docs/plans/2026-11-28-agent-architecture.md` (approved): a project memory, read once, never redo, events with a code
   conductor, a context assembler, a durable runtime with a model gateway and push updates; the owner's review in §12;
