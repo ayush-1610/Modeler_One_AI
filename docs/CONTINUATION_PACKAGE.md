@@ -490,6 +490,10 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   pick lists, failures kept by kind (`key`, `model`, `request`, `quota`, `refusal` new or read first), a pause names its
   blocker and resumes only on a change that unblocks it, status views pass the project, and the one-time settings
   rewrite (`python -m modeler_api.settings_rewrite`, the operator runs it once after the deploy).
+- **P22 built (its PR follows #209):** an A1 run's brief version and audit reason say what the run did (failed, cut
+  short, or extracted), and are by `agent:<run>` only when the version holds a field or question of the run's; A9 is an
+  author only of a review it stored; stage notes count files with no answer, kept whole across a pause or a restart.
+  Three review rounds (5, 6 and 2 distinct defects, all fixed). Owner choices in its CHANGELOG entry.
 
 **2026-11-29: phase 1 (read once + search): slices 1 and 2 done, 4 folded into phase 2, 3 partly another session's.**
 - Slice 2: a quality grade per part (R2). OCR pages are read twice and graded by the readings' agreement; an unreadable

@@ -29,6 +29,157 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Impact:** none on the product. Recorded in plan 2026-11-28 §9 (phase 1, item 4) as a deviation from the approved
   plan.
 
+### Fixed — provenance: an A1 run's brief version says what the run did, A9 is an author only of a review it stored, stage notes count a file with no answer (2026-11-29)
+- **What:** plan 2026-11-28-one-journey P22, for the audit's J-11 and DR-10.
+  - **The A1 reason is written from the run's outcome (J-11):** `run_extraction` now writes the brief version's
+    reason from the general read's status, its failure's kind (P21's `failure`) and its own words (`error`), and from
+    the run's turns. The same text goes into the `artifact.revise` audit event. The turns are the run's in all (the
+    general read, its short passes and the ICH M15 draft), counted from its `model_turn` steps, the same count Agent
+    activity shows (`_a1_reason`). The wordings are:
+    - a completed run keeps "extracted by A1 (N fields accepted, M rejected)";
+    - a general read the loop stopped reads "read in part by A1: its general read stopped before it finished
+      (<its own words>); T turns in all, N fields accepted, M rejected". Its words say why: "stopped after N turns" at
+      its turn limit, or "stopped: it repeated the same calls with the same answers 5 turns in a row" (`REPEAT_LIMIT`),
+      which can come long before the limit;
+    - a model that could not be used reads "A1 failed after T turns: " plus the room's words for the kind and the kind
+      (`SWITCH_WORDS`, e.g. "its key was refused (key)"), then either "N fields accepted, M rejected before it
+      stopped" or "nothing from A1".
+    Each count is singular for one ("1 field accepted", "1 turn", "1 question raised"; before, a completed run with one
+    field read "1 fields accepted"). The counts add ", K questions raised" when A1 raised questions (`mark_missing`)
+    that the version holds: a run that raised one and then lost its model no longer reads "nothing from A1". When a person set an accepted field while
+    A1 read (the merge keeps the person's), the reason adds "; K of the accepted not kept: a person changed it during
+    the run". "; K drafted by code" follows as before.
+  - **Who the version is by (J-11; the owner to confirm in review):** the brief version, and the data plan version
+    derived from it, are by `agent:<run>` only when the version holds at least one field or one question of A1's,
+    with `agent:<run>` as its author. This is read from the version as merged, under the brief's lock, not from the
+    run's outcome: a field a person set while A1 read stays the person's and does not count (`_a1_version`).
+    Otherwise they are by `system`, and the reason names the run ("A1 run ar_… failed after 0 turns: …"), so the
+    trail still leads to it. A field's own `by` and a question's `raised_by` are unchanged. Going back to
+    `agent:<run>` in every case is one line in `_a1_version`.
+  - **A9 is an author only of a review it stored (DR-10):** `check()` records the checker in `authors.jsonl` after
+    `put_review`, and never for a conversation that submitted nothing. The report's "How this report was made"
+    (`made_by`) no longer names a model that checked nothing. A redo that gives no answer leaves the file to the
+    earlier checker, whose review stands. The recheck in the checker's round calls the same `check()`, so it is
+    covered too.
+  - **Stage notes count a file with no answer (DR-10):** triage says "S of T files sorted; F gave no answer" and the
+    check "C of T files checked, I issues; F gave no answer", as the extraction already did. When no file failed, the
+    wording is as before. The checker's round says "extracted again" only of a flagged file whose extraction was made
+    again on the checker's issues. A file that got no new answer "keeps the checker's issues". A file extracted again
+    whose look again gave no answer is said so ("K gave no answer when checked again"), and "still has issues" counts
+    only the files checked again on their new extraction ("S of the C checked again still have issues" when some were
+    not): the review of the earlier extraction stays on the file, but no one checked the new one. A file extracted
+    again before a pause reads "checked again (K gave no answer)" when its look gave none. "Gave no answer" counts
+    only the files the round's check asked and that gave none. A file whose extraction made again has no table is
+    never put to the checker, which checks tables: the round says "K has no table left to check", and such a file is
+    no longer taken as waiting to be checked again, so a later check run says nothing of it (before, every later run
+    said "extracted again before the pause checked again", with no pause and no checker asked).
+    - The round no longer asks again a file the check stage's main pass was done with in the same call (answered or
+      not, `run_room`'s `checked_now`): that pass checked the extraction as it stands, and its note says how. Before,
+      a file sent back in an earlier run whose look again gave no answer was asked twice by every later check run, and
+      counted twice: "0 of 1 files checked, 0 issues; 1 gave no answer; 1 file extracted again before the pause checked
+      again (1 gave no answer)", with no pause, while its notes held it once. It now reads "0 of 1 files checked, 0
+      issues; 1 gave no answer". A resumed check stage whose main pass asks the files the round sent back before the
+      pause is said the same way, once.
+    - So a file sent back and not checked since is left to the round only when the check stage went on after a pause
+      (its files tried before the pause are not asked by the main pass again), and "before the pause" is said only
+      then. Where the stage did not resume, the round says "extracted again in an earlier run".
+  - **The stage notes files (DR-10):** triage and check now write their files with no answer, and why, to
+    `notes/<stage>.json`, as the extraction already did. Each of the three writes the file whole when it starts and
+    as each file is done (`stages._Notes`): the notes it keeps (`keep`) and its own. So the file on disk is complete
+    whenever the server stops: a deploy or a restart does not unwind a run's thread, and the run then resumes as
+    `interrupted` from what is on disk. Nothing is merged back afterwards, so no note is written twice when a stage
+    fails before its first file.
+    - A resumed stage goes on without the files it tried before the pause (P21's `attempted`): it keeps their notes
+      beside its own, and its note adds "F tried before the pause gave no answer". F is counted after the checker's
+      round, leaving out the files the round checked again: those are said as the round found them.
+    - The checker's round keeps the main pass's notes beside its own, also when it pauses or the server stops in it.
+      A kept note about a file is dropped only once the round is done with that file (answered, or noted again). A
+      flagged file the round did not reach before a pause, or that its check never asked, keeps its note.
+    The store's docstrings no longer say the notes are shown with the run. Showing them changes the API contract
+    (`RoomRunStage`), so it is left for P25 with J-12.
+- **Why:** the audit of 2026-11-28 (J-11, DR-10). Part 11: what an audit reason or an author record says must be true
+  of what happened.
+  - An A1 run whose key was refused at its first call (LLM_UNAVAILABLE, 0 turns) wrote the brief's next version as
+    "extracted by A1 (0 fields accepted, 0 rejected); 4 drafted by code", by `agent:<run>`. Its audit event and the
+    data plan's version said the same, while Agent activity showed the run failed after 0 turns.
+  - A checker that answered in words without submitting was recorded as having checked the file. After a valid review
+    by another model, a redo that submitted nothing took that model's place in the report.
+  - Triage and check counted files with no answer as sorted and checked. The round said a file was extracted again
+    when the extractor gave no answer.
+  - The review of this change before it was committed found more of the same: a general read stopped for repeating
+    the same calls read "reached its turn limit (31 turns; …)" with a limit of 80, 31 being the whole run's turns; a
+    run that raised a question and then lost its model read "nothing from A1", by `system`, while the version held the
+    question with A1 as its author; a file whose look again gave no answer was said to "still have issues" from the
+    review of its earlier extraction; and a resumed stage, or a pause in the checker's round, lost the notes of the
+    files that gave no answer before it.
+  - Its second review found that the fix fell short in the same way:
+    - The kept notes were put back only in `finally` blocks, after each stage had emptied its file. A server stopped
+      by a deploy runs no `finally`, so after the restart a resumed stage's earlier notes, or the main pass's in the
+      checker's round, were lost while the stage notes still counted them. Merging in `finally` also wrote a note
+      twice when the stage failed before its first file.
+    - The round dropped the main pass's note of every flagged file, even one it never reached or its check never
+      asked.
+    - "Gave no answer when checked again" was said of a file whose new extraction had no table, so no checker was
+      asked.
+    - "F tried before the pause gave no answer" counted files the round then checked again.
+    - The A1 version's author was decided before the merge, so a version holding only a person's field read
+      "extracted by A1 (1 fields accepted, 0 rejected)", by `agent:<run>`.
+  - Its third review found that a file sent back in an earlier run, whose look again gave no answer, was taken as
+    sent back before a pause by every later check run. The main pass asked it, then the round asked it again, and
+    the stage note counted the one silent file twice and spoke of a pause that never happened. The same double count
+    followed a pause in the round's look when the resumed main pass asked the files again. The second ask predates
+    P22; P22's "gave no answer" counts made it a double count. The new A1 wordings also kept "1 fields accepted".
+- **Verified:** `uv run ruff check .` (all checks passed). `pytest tests/architecture`: 188 passed. `pytest
+  services/agents services/api packages/project-model`: 2092 passed, 11 skipped. Every model is a scripted class,
+  with no network and no key. The exit tests are new, and each fails without the change:
+  - a failed A1 run's brief version and its audit event name the failure, the run and 0 turns, and the version and
+    the data plan are by `system` (`test_a_failed_a1_run_names_its_failure_in_the_brief_version_and_the_audit_trail`);
+  - a read cut short at its turn limit, and one stopped for repeating the same calls with the default limit of 80,
+    each read "in part" in the read's own words, with the run's turns in all as Agent activity counts them; a model
+    lost after one field names the failure and the counts; a run that raised a question and then lost its model
+    counts the question and is the version's author; a field a person set while A1 read leaves the version by
+    `system`, its reason naming the run and the field not kept
+    (`test_a_field_a_person_set_while_a1_read_is_not_counted_as_a1s_in_the_version`; all in
+    `services/api/tests/test_brief_api.py`);
+  - a check that submitted nothing records no author, and a silent redo leaves the earlier checker in the report
+    (`test_a_check_that_submitted_nothing_records_no_author`);
+  - stage notes count a file with no answer; a round whose extractor gave no answer does not say "extracted again"
+    and keeps the main pass's notes, and a later round that gets an answer drops that file's note; a file whose look
+    again gave no answer is not said to still have issues; a resumed stage keeps the notes of the files it tried
+    before the pause; a pause in the checker's round keeps the main pass's extract and check notes through the
+    resume. From the second review: the notes on disk stay whole when the server stops in a resumed stage or in the
+    round, and the run recovered as `interrupted` keeps them (`test_a_restart_in_…`, with a stop the run's `finally`
+    blocks would not survive); a redone file with no table "has no table left to check" and a later run says nothing
+    of it; a file the round checks again after a pause is not counted as tried before it, nor twice; a stage that
+    fails before its first file notes no file twice; the round keeps the note of a file its check did not ask, and,
+    paused, of a flagged file it did not reach (all in `services/agents/tests/test_dataroom_run.py`). From the third
+    review: a file the main pass just checked is not checked again by the round, nor counted twice, in a run and in a
+    resumed check stage, and the round says "before the pause" only of a resumed check stage
+    (`test_a_file_the_main_pass_just_checked_is_not_checked_again_by_the_round`,
+    `test_a_resumed_check_stage_does_not_ask_twice_a_file_its_main_pass_asked`,
+    `test_the_round_says_before_the_pause_only_of_a_resumed_check_stage`); one field reads "1 field accepted"
+    (`test_the_a1_reason_counts_one_field_as_one_field`).
+  The completed run's wording is pinned in `test_extraction_with_a_scripted_agent_then_edit_and_preview`, and the
+  cache tests' "10 files sorted; …" and "6 flagged files extracted again …" pass unchanged.
+- **Impact:** no API contract change. The reasons and notes are free text, `MadeBy` rows keep their shape (there are
+  fewer of them) and `RunSummary.summary` gains no key, so `docs/api/openapi.json` and `apps/web/lib/api-types.ts`
+  are unchanged. Records already written are not rewritten. The brief versions and audit events written before keep
+  their wording, and the chain verifies as before. The author rows of checkers that submitted nothing stay in the
+  append-only `authors.jsonl`, and the next valid check of the file overrides them in the report. A stage's done/total,
+  `attempted` (P21's targeted resume) and the pause's "N of M files done" still count the files attempted, not the
+  files answered: whether the pause sentence should say "attempted" is the owner's wording choice. No locked file
+  changed and no migration is needed.
+  Left as they were, noted for later:
+  - A1's status is its general read's, so a short pass that fails after a completed read still reads "extracted by
+    A1".
+  - An A1 run that raises anything but an unavailable model stays RUNNING and writes no version.
+  - The accepted count includes fields a person set during the run; the reason says how many of them were not kept.
+  - With agents off, the reason says "drug identity resolved" even when PubChem could not be reached.
+  - A check's author row does not name the extraction it checked.
+  - After a pause in the checker's round, a flagged file it had already extracted again with no table is not counted
+    in the resumed round's note, so the note says fewer files were extracted again than the run extracted (the third
+    review; its two verifiers split: nothing the note says is false).
+
 ### Fixed — an agent's model is checked with its provider, failures are kept by kind, and a pause resumes only on what unblocks it (2026-11-29)
 - **What:** plan 2026-11-28-one-journey P21, for the audit's LLM-02, LLM-03, LLM-04, LLM-05 and LLM-09.
   - **The model is checked with its provider (LLM-02):** on save (`PUT /admin/agents/{agent}`, `PUT /admin/agents`,

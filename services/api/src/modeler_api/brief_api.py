@@ -88,7 +88,7 @@ from modeler_project.brief_from_room import RoomError, draft_brief_from_room
 from modeler_project.brief_ops import BRIEF_ID, EditError, edit_field, locked, resolve_identity, save_brief, summary
 from modeler_project.client_data import ingest
 from modeler_project.data_plan import refresh_data_plan
-from modeler_project.dataroom import DataRoomStore
+from modeler_project.dataroom import SWITCH_WORDS, DataRoomStore
 from modeler_project.documents import DocumentLibrary, LibraryEntry, LibraryError, document_record
 from modeler_project.evidence import SourceType
 from modeler_project.evidence_register import items as evidence_items
@@ -159,6 +159,46 @@ def _merge_agent_result(latest: ProjectBrief, produced: ProjectBrief, paths: lis
     return merged.model_copy(update={"questions": (*merged.questions, *extra)})
 
 
+def _a1_reason(status: str, failure: str, error: str, turns: int, accepted: int, rejected: int, raised: int, *,
+               left: int = 0, run_id: str = "") -> str:
+    """What A1's run did, as the brief version it leads to says it (plan 2026-11-28-one-journey P22, the audit's J-11: a
+    run refused at its first call read "extracted by A1"). `status`, `failure` and `error` are the general read's;
+    `turns` the run's in all (the general read, its short passes and the ICH M15 draft); `raised` the questions A1 raised
+    (`mark_missing`) that the version holds; `left` the accepted fields the version does not hold from A1, a person
+    having set them while A1 read. `run_id`: named when the version is not the run's own (it holds no field and no
+    question of A1's, so its author is `system`), so the trail still leads to the run."""
+    who = f"A1 run {run_id}" if run_id else "A1"
+    counts = f"{accepted} {'field' if accepted == 1 else 'fields'} accepted, {rejected} rejected" + (
+        f", {raised} {'question' if raised == 1 else 'questions'} raised" if raised else "")
+    spent = f"{turns} {'turn' if turns == 1 else 'turns'}"
+    # P22's second review: a field a person set during the run is theirs in the version, not A1's
+    kept = (f"; {left} of the accepted not kept: a person changed {'it' if left == 1 else 'them'} during the run"
+            if left else "")
+    if status == "COMPLETED":
+        return f"extracted by {who} ({counts})" + kept
+    if status == "INCOMPLETE":
+        # the general read's own words: its turn limit ("stopped after N turns") or the loop's stop on a model repeating
+        # the same calls (`llm.REPEAT_LIMIT`), long before the limit
+        return (f"read in part by {who}: its general read stopped before it finished ({error or 'no reason given'}); "
+                f"{spent} in all, {counts}") + kept
+    why = f"{SWITCH_WORDS[failure]} ({failure})" if failure in SWITCH_WORDS else failure or "the model could not be used"
+    return (f"{who} failed after {spent}: {why}; "
+            + (f"{counts} before it stopped" if accepted or rejected or raised else "nothing from A1")) + kept
+
+
+def _a1_version(merged: ProjectBrief, run: Any, outcome: Any, turns: int) -> tuple[str, str]:
+    """Who the brief version A1's run leads to is by, and what its reason says of the run (P22, the audit's J-11): the
+    run (`agent:<run>`) when the version holds a field or a question of A1's, each with A1 as its author; else `system`,
+    its reason naming the run. Read from the version as merged, not from the run's outcome: a field a person set while A1
+    read stays the person's, and is not A1's in the version (P22's second review)."""
+    kept = sum(1 for a in outcome.accepted if merged.get(a["path"]).by == run.actor)
+    raised = sum(1 for q in merged.questions if q.raised_by == run.actor)
+    gave = kept > 0 or raised > 0
+    return run.actor if gave else "system", _a1_reason(
+        outcome.status, outcome.failure, outcome.error, turns, len(outcome.accepted), len(outcome.rejected), raised,
+        left=len(outcome.accepted) - kept, run_id="" if gave else run.run_id)
+
+
 def run_extraction(store: ProjectStore, tenant_id: str, project_id: str, *, by: str, context_note: str = "",
                    model=None, fetch_identity=None, max_turns: int = 80) -> dict[str, Any]:
     """Resolve identity and (with a model) run A1; commit the result as the brief's next version. Returns a summary."""
@@ -178,8 +218,8 @@ def run_extraction(store: ProjectStore, tenant_id: str, project_id: str, *, by: 
     accepted_paths = [p for p in ("drug.pubchem_cid", "drug.smiles", "drug.inchikey", "drug.mw_free_base")
                       if brief.get(p) != start.get(p)]
     result: dict[str, Any] = {"identity_notes": notes, "run_id": None, "status": "IDENTITY_ONLY"}
-    actor = "system"
     drafted: list[str] = []
+    a1: tuple[Any, Any, int] | None = None              # A1's run, its outcome and its turns
 
     def code_reads(produced: ProjectBrief) -> ProjectBrief:
         # what A1 left empty, read by code before A1 drafts the ICH M15 ratings, so that draft has a question and a
@@ -191,17 +231,25 @@ def run_extraction(store: ProjectStore, tenant_id: str, project_id: str, *, by: 
     if model is not None:
         run = agent_jobs.AgentRun(getattr(store, "root", None), tenant_id=tenant_id, project_id=project_id,
                                   agent="A1-proposal-intake", model=model, max_turns=max_turns)
+        turns = 0
+
+        def log_step(step: dict[str, Any]) -> None:
+            nonlocal turns
+            if step.get("type") == "model_turn":       # the turns Agent activity counts in the run's steps (`_run_row`)
+                turns += 1
+            run.log_step(step)
+
         outcome = agent_jobs.proposal_intake(model, library=library, brief=brief, actor=run.actor,
-                                             context_note=context_note, max_turns=max_turns, log_step=run.log_step,
+                                             context_note=context_note, max_turns=max_turns, log_step=log_step,
                                              before_risk=code_reads)
         # the failure's kind beside its words (P21): Start says what to fix from the kind, not from the wording
         run.finish(outcome, {"accepted": len(outcome.accepted), "rejected": len(outcome.rejected),
                              "summary": outcome.summary[:4000], "error": outcome.error, "failure": outcome.failure})
         brief = outcome.brief
         accepted_paths += [a["path"] for a in outcome.accepted]
-        actor = run.actor
         result.update(run_id=run.run_id, status=outcome.status, accepted=len(outcome.accepted),
                       rejected=len(outcome.rejected))
+        a1 = (run, outcome, turns)
     # what the agent left empty (or everything, with agents off), drafted by code from the proposal's words, each to
     # confirm on Start (the owner, 2026-11-06: everything there, pre-selected); then the ICH M15 ratings by the rule
     # `m15_draft.yaml` when nothing suggested them (approved by the owner 2026-11-07; UNVERIFIED)
@@ -210,11 +258,10 @@ def run_extraction(store: ProjectStore, tenant_id: str, project_id: str, *, by: 
     drafted += ruled
     accepted_paths += drafted
     result["drafted_by_code"] = len(dict.fromkeys(drafted))
-    reason = ((f"extracted by A1 ({result.get('accepted', 0)} fields accepted, {result.get('rejected', 0)} rejected)"
-               if model is not None else "drug identity resolved")
-              + (f"; {result['drafted_by_code']} drafted by code" if drafted else ""))
     with ws.editing(ArtifactKind.BRIEF, BRIEF_ID):  # the person may have edited the brief while A1 read
         merged = _merge_agent_result(_brief(ws) or start, brief, accepted_paths)
+        actor, reason = _a1_version(merged, *a1) if a1 else ("system", "drug identity resolved")
+        reason += f"; {result['drafted_by_code']} drafted by code" if drafted else ""
         version = save_brief(ws, merged, actor=actor, reason=reason, derived_from=_document_refs(ws))
         refresh_data_plan(ws, actor=actor, reason="derived from the brief")
     result["brief_version"] = version.version
