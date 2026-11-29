@@ -94,6 +94,28 @@ def test_history_shows_changes_between_versions(ws):
     assert [(c.path, c.before, c.after) for c in rows[1]["changes"]] == [("dose", 50, 100)]
 
 
+def test_history_reads_the_versions_once_and_says_what_status_says_of_each(ws, monkeypatch):
+    """The audit of 2026-11-28: the brief's history read every version once per version (12 s for 200, 96 s for 500).
+    It now reads them once, and each row's status is what `status` says of that version: approved, stale, superseded."""
+    _doc, brief, req, *_ = _chain(ws)
+    ws.approve(req.ref, by="lead", meaning="Reviewed")
+    for dose in (60, 70, 80):
+        ws.commit(K.REQUIREMENTS, "main", {"items": ["fu"], "dose": dose}, derived_from=[brief.ref], actor="u", reason="edit")
+    approved = ws.commit(K.REQUIREMENTS, "main", {"items": ["fu", "logp"]}, derived_from=[brief.ref], actor="u", reason="x")
+    ws.approve(approved.ref, by="lead", meaning="Reviewed")
+    expected = [ws.status(v) for v in ws.versions(K.REQUIREMENTS, "main")]
+    reads: list[tuple] = []
+    versions = ws.store.versions
+    monkeypatch.setattr(ws.store, "versions", lambda *a: reads.append(a) or versions(*a))
+    rows = ws.history(K.REQUIREMENTS, "main")
+    assert [r["status"] for r in rows] == expected == [ArtifactStatus.SUPERSEDED] * 4 + [ArtifactStatus.APPROVED]
+    assert [len(r["approvals"]) for r in rows] == [1, 0, 0, 0, 1]
+    assert sum(1 for a in reads if a[2] is K.REQUIREMENTS) == 1           # this artifact's versions, read once
+    # the last version goes stale when what it was derived from changes; the earlier ones stay superseded
+    ws.commit(K.BRIEF, "main", {"dose": 75}, derived_from=[_doc.ref], actor="u", reason="dose corrected")
+    assert ws.history(K.REQUIREMENTS, "main")[-1]["status"] == ArtifactStatus.STALE == ws.status(approved)
+
+
 def test_every_commit_and_approval_is_on_a_verifiable_audit_chain(ws):
     _doc, brief, *_ = _chain(ws)
     ws.approve(brief.ref, by="lead", meaning="Reviewed", note="checked against the PDF")

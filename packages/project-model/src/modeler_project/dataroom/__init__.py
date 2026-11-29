@@ -48,8 +48,12 @@ def made_by(authors: list[dict], steps: list[dict]) -> tuple[MadeBy, ...]:
     for s in steps:
         if s.get("type") == "model_switch":
             why = str(s.get("why", ""))
+            # a model the provider does not serve, or a key it refuses, is said as what it is (the audit, 2026-11-28:
+            # a 404 that moved the chain on read "its service did not answer" in the report's provenance)
             short = ("no answer in time" if "no answer within" in why else "a daily limit spent" if "daily" in why
                      else "resting after a failure" if "resting" in why else "a second opinion" if "second opinion" in why
+                     else "its provider does not serve the model" if "does not serve" in why
+                     else "its key was refused" if "rejected the key" in why or "refused the" in why
                      else "its service did not answer")
             switches.setdefault((s.get("stage", ""), s.get("file", "")), []).append(f"{s.get('from')} → {s.get('to')} ({short})")
     latest: dict[tuple[str, str], dict] = {}

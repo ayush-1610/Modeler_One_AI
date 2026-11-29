@@ -110,16 +110,6 @@ def require_project_model(off: str, agent: str, ws: Any) -> Any:
     return model
 
 
-def require_chat_model(off: str, agent: str | None = None) -> Any:
-    """The model an agent endpoint needs: 409 with the configuration error, or with `off` when agents are off."""
-    model, problem = chat_model(agent)
-    if problem:
-        raise HTTPException(status_code=409, detail=problem)
-    if model is None:
-        raise HTTPException(status_code=409, detail=off)
-    return model
-
-
 #: why the agents are off, as a project's pages say it (final review round 7: a hover title on Client files read "agents
 #: are off (MODELER_LLM_PROVIDER not set)"); the setting's name and a configuration error go to the server's log and the
 #: admin console, which name what to set

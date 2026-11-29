@@ -298,6 +298,10 @@ def put_dataroom_question(project_id: str, principal: Writer, store: StoreDep, b
     if not body.card.question.strip():
         raise HTTPException(status_code=422, detail="say what the modelling must answer")
     room.set_question(body.card, by=principal.user_id, confirmed=body.confirmed, reason=body.reason)
+    # a run paused at the question goes on with the card the person wrote: the question stage is then done, and the
+    # rest of the run reads the card (the audit, 2026-11-28: the run stayed paused until its next rest, or for good)
+    if (room.run().get("pause") or {}).get("stage") == "question":
+        dataroom_runs.resume(store, principal.tenant_id, project_id, by=principal.user_id, how="now")
     if body.confirmed:
         _draft_brief(room, principal)
         # one question card (D3): the card confirmed here is the question Start holds, confirmed by the same person

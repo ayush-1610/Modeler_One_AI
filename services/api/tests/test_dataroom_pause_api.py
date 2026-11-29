@@ -253,3 +253,56 @@ def test_a_change_of_a_model_a_key_or_a_permission_resumes_the_runs_it_may_unblo
     _done(rate)
     _done(cap)
     assert nokey.run()["state"] == "paused"
+
+
+def _at_question(room: DataRoomStore, reason: str = "no_model") -> None:
+    """A run's record as it pauses at the question, the read done (the owner's server, 2026-11-28)."""
+    states = {"read": "done", "question": "paused", "triage": "waiting", "extract": "waiting", "check": "waiting",
+              "write": "waiting"}
+    room.set_run({"run_id": "r1", "state": "paused", "started_at": "2026-11-28T10:00:00+00:00", "finished_at": None,
+                  "actor": "u1", "error": "", "agents": {}, "auto_resumes": 0, "resumes": [],
+                  "params": {"stages": list(STAGES), "redo": [], "files": [], "focus_chars": None, "use_ocr": False},
+                  "stages": [{"id": s, "label": s, "agent": "", "state": states[s], "done": 0, "total": 0, "note": ""}
+                             for s in STAGES],
+                  "pause": {"reason": reason, "said": "A6 cannot be used.", "detail": "", "stage": "question",
+                            "where": "the question", "per_file": False, "done": 0, "total": 0,
+                            "at": "2026-11-28T10:05:00+00:00", "resume_at": None}})
+
+
+def test_writing_the_question_goes_on_with_a_run_paused_at_the_question(client, tmp_path):
+    """The audit, 2026-11-28: the person could unblock A6 by writing the card, but the run stayed paused until its next
+    rest (or for good, after three). Saving the card now resumes a run paused at the question; the stage is then done."""
+    room = _room(tmp_path)
+    _at_question(room)
+    card = {"question": "Is the reformulated Exampleamide tablet bioequivalent to Refamide?", "products": [],
+            "checklist": [], "quotes": []}
+    saved = client.put(f"{API}/question", headers=_as("t"), json={"card": card})
+    assert saved.status_code == 200, saved.text
+    doc = _done(room)
+    assert doc["resumes"][0]["by"] == "u1" and doc["resumes"][0]["stage"] == "question"
+    # a run paused anywhere else is left for its own reason to clear
+    _paused(room, "provider_unavailable", datetime.now(UTC) + timedelta(days=1))
+    assert client.put(f"{API}/question", headers=_as("t"), json={"card": card}).status_code == 200
+    time.sleep(0.2)
+    assert room.run()["state"] == "paused"
+
+
+def test_a_run_the_server_stopped_in_the_middle_is_resumed_when_the_api_starts_again(client, tmp_path):
+    """The audit, 2026-11-28: every deploy stopped the running Data room runs, which then read "the server restarted: run
+    it again" for good. At its start the API records such a run as paused for `interrupted`, where it was, and resumes it;
+    a run whose job still holds its lease on a worker is left running."""
+    store = FileProjectStore(tmp_path)
+    stopped = _room(tmp_path)
+    _paused(stopped, "provider_unavailable")
+    doc = stopped.run()
+    doc.update(state="running", pause=None)
+    doc["stages"] = [{**s, "state": "running" if s["id"] == "extract" else s["state"]} for s in doc["stages"]]
+    stopped.set_run(doc)                                         # as a restart leaves it: running, its job gone
+    assert client.get(f"{API}/run", headers=_as("t")).json()["data"]["state"] == "failed"    # what the page said
+    assert dataroom_runs.pick_up(store) == 1
+    done = _done(stopped)
+    assert done["resumes"][0]["reason"] == "interrupted" and done["resumes"][0]["stage"] == "extract"
+    events = [r.event.action for r in store.audit("t1").records()]
+    assert "dataroom.run.interrupted" in events
+    # a finished run, and one with no record, are not touched
+    assert not dataroom_runs.recover(store, "t1", "p1") and not dataroom_runs.recover(store, "t1", "nothing")
