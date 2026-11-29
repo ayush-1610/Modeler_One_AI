@@ -232,17 +232,25 @@ are in `validation/` (start at `validation/GUIDE.md`):
 Each project has its client folder, the zip to upload, `expected/EXPECTED_RESULTS.md`, `expected.json` for
 `validation/check_project.py` and a value key for `value_score`. The build is seeded and deterministic.
 
-Only projects 1 and 2 reach the model from the Data room: IV arms, an oral syrup and a multiple-dose study are not
-sent (finding G1).
+Since 2026-11-29 the room sends IV arms (with their infusion time) and oral solutions, each arm with its own dose
+and co-medication (G1 fixed). Projects 1, 2 and 3 reach the model from the Data room. Project 4 is held for its
+genotype groups and project 5 for its renal study: the room keeps no such groups (R8), and one held study holds the
+whole send (G3).
 
 Project 1 ran through every Data room agent on the free models:
 - scorer: 1,029 of 1,032 values found, 0 wrong values;
 - checker: 23 PASS, 6 DIFF, 8 MISSING.
 
-`validation/FINDINGS.md` lists what building and running the set found. Fix first: F1 (fu read 100 times too low from
-"91 % bound (fraction unbound 0.09)"), F2 (durations read as meal times) and F3 (decimal-comma demographics dropped),
-all in `dataroom/assemble.py`. Next: run each project on the server per the guide and record it in
-`validation/RUNS.md`.
+`validation/FINDINGS.md` lists what building and running the set found. F1 to F3 (wrong fu, meal times, weights) and G1,
+R4 are fixed (2026-11-29).
+
+Open:
+- G3: send what can go and hold the rest, with the person's acknowledgement;
+- R8: groups by genotype and renal function (needs an SME decision on which group, if any, trains);
+- G2: multiple dose;
+- R1: actual times on their own sheet.
+
+Next: run each project on the server per the guide and record it in `validation/RUNS.md`.
 
 ### 4.0h 2026-11-27: one way in (the upload feeds the Data room; step 1 in review)
 The owner asked why the agents do not start when the client's files are uploaded. Found: "Start from proposal" fed the
@@ -482,6 +490,26 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   pick lists, failures kept by kind (`key`, `model`, `request`, `quota`, `refusal` new or read first), a pause names its
   blocker and resumes only on a change that unblocks it, status views pass the project, and the one-time settings
   rewrite (`python -m modeler_api.settings_rewrite`, the operator runs it once after the deploy).
+
+**2026-11-29: phase 1 started (read once + search); slice 1 of 4 done.**
+- The estimates were recalibrated first on the Claude run (Claude demo $3.90 → $0.67; the Data room's range for the
+  calibration delivery $3.70–5.01 → $0.71–1.44; CHANGELOG).
+- Slice 1: a read document is worked out once (`room._PerDocument`, `dataroom.store.DocCache`); rebuild 89 → 68 ms.
+  **Next:** slice 2, a quality grade per part (R2); then 3 (the library and pipeline read the stored reading: agree with
+  the one-journey session who builds J-09 and P11) and 4 (FTS5). Plan §9, "Phase 1, in progress".
+
+**2026-11-29: phase 0 done, its baseline recorded** (plan §9, "Phase 0 baseline").
+- Claude demo (server): **58 of 60**, 3.9 min, 59 calls, 74% cache read, $0.67 (estimate $3.90, 6 times too high).
+  In-house re-scored **48 of 60**, free 59 of 60. Both server runs scored 8 on the day: the delivery writes the study
+  and the media only in its file names; fixed in the room (`_named_by_file_name`, CHANGELOG) and re-scored with
+  `--show` (no model call). **Phase 0 is done; next: phase 1 (read once + search), on the owner's go.**
+- In-house (qwen-coder, server): 8 of 60, 11.8 min, 92 calls, $0. Free (Nemotron Ultra, from a cloud session): 59 of
+  60, 16.3 min, 87 calls, $0, so the pipeline on `main` is sound and the in-house score is the model's. Extraction
+  (A8) is 75–81% of the tokens and model time on both; neither reports cache reads.
+- Fixed the same day: the baseline table split a stage-by-stage calibration run into "earlier" plus its last stage; the
+  report now says what the room holds, and `calibrate_dataroom.sh --show <folder>` prints it for a finished run.
+- **Next:** the owner deploys, runs `--show` on the in-house folder (`_platform/calibration/20261129T063941Z-in-house`),
+  then the Claude demo run once (capped at $5.50); its row completes the baseline. Then phase 1.
 
 **2026-11-28: the agent architecture plan, approved; phase 0 built.**
 - `docs/plans/2026-11-28-agent-architecture.md` (approved): a project memory, read once, never redo, events with a code

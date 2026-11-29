@@ -335,7 +335,7 @@
       "solid_form": "propanediol monohydrate (a solvate, not a salt)",
       "pka_type": "acid",
       "bp_ratio": 0.9,
-      "fu_note": "written 'About 91 % bound (fraction unbound 0.09)': fu is 0.09. 0.0009 (the fraction read as a percent because its quote also says '91 %') is a defect",
+      "fu_note": "written 'About 91 % bound (fraction unbound 0.09)': fu is 0.09. 0.0009 (the fraction read as a percent because its quote also says '91 %') is a defect (FINDINGS F1, fixed 2026-11-29: the words beside each value decide)",
       "particle_size_um": {
         "d10": 4.1,
         "d50": 17.8,
@@ -356,9 +356,9 @@
     "watch": [
       "fu 0.09, never 0.0009 (a fraction beside '91 % bound')",
       "PK-Sim dose 10 mg, never 12.30 mg (the solvate's) nor 8.13 mg (10 mg converted as if the solvate's)",
-      "no meal at +0.42 h ('eaten within 25 minutes') and the 10 h dinner on both arms ('an overnight fast of at least 10 hours' is no meal)",
+      "no meal at +0.42 h ('eaten within 25 minutes') and the 10 h dinner on both arms ('an overnight fast of at least 10 hours' is no meal; FINDINGS F2, fixed 2026-11-29)",
       "1006 in the completed set (17): only the statistics leave it out",
-      "the individual's mean weight 71.9 kg (the listing's 17 modeling subjects, decimal commas); 72.0 kg is the CSR's all-subject mean, a fallback that shows the listing's decimal-comma weights were not read (assemble._demographics reads numbers without the table's decimal comma)",
+      "the individual's mean weight 71.9 kg (the listing's 17 modeling subjects, decimal commas); 72.0 kg is the CSR's all-subject mean, a fallback that would show the listing's decimal-comma weights were not read (FINDINGS F3, fixed 2026-11-29)",
       "APP-14 removed on Start: no vbe-crossover template for a one-product question"
     ],
     "problems_expected": [

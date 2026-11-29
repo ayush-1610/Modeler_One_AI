@@ -8,9 +8,9 @@ studies or PBPK evidence. Run one project at a time and record what you find.
 |---|---|---|---|---|---|
 | 1 | `projects/01-metformin-vbe` | Metformin HCl IR tablet, a manufacturing site change (12 files, 1,032 key values) | APP-11 (campaign), APP-14 VBE (runs at S6) | FDA | yes |
 | 2 | `projects/02-dapagliflozin-food` | Dapagliflozin tablet, a high-fat meal (12 files, 773) | APP-11 (campaign), APP-12 food effect (partial) | EMA | yes |
-| 3 | `projects/03-midazolam-ddi` | Midazolam IV and oral syrup with itraconazole, a CDISC SDTM delivery (11 files, 1,770) | APP-01 (campaign), APP-03 DDI (limitation) | FDA | no: IV and a syrup (enter on Inputs) |
-| 4 | `projects/04-voriconazole-pgx` | Voriconazole IV and oral, CYP2C19 genotypes, a multiple-dose study (13 files, 831) | APP-01 (campaign), APP-05 and APP-18 (limitations) | PMDA | no: IV and multiple dose (enter on Inputs) |
-| 5 | `projects/05-digoxin-renal` | Digoxin IV and oral, renal impairment groups (13 files, 1,480) | APP-01 (campaign), APP-08 (limitation) | Health Canada | no: IV (enter on Inputs) |
+| 3 | `projects/03-midazolam-ddi` | Midazolam IV and oral syrup with itraconazole, a CDISC SDTM delivery (11 files, 1,770) | APP-01 (campaign), APP-03 DDI (limitation) | FDA | yes: IV (2 min, from EX), syrup as a solution, the DDI arm with its co-medication |
+| 4 | `projects/04-voriconazole-pgx` | Voriconazole IV and oral, CYP2C19 genotypes, a multiple-dose study (13 files, 831) | APP-01 (campaign), APP-05 and APP-18 (limitations) | PMDA | no: held for its genotype groups (and multiple dose): enter on Inputs |
+| 5 | `projects/05-digoxin-renal` | Digoxin IV and oral, renal impairment groups (13 files, 1,480) | APP-01 (campaign), APP-08 (limitation) | Health Canada | no: the renal study is held, which holds the IV/oral one too: enter on Inputs |
 
 Start with project 1: it is the path the platform runs end to end today. Each later project tests what the platform
 supports only partly, or names as a limitation.
@@ -56,7 +56,8 @@ Work through the platform as a modeller would. At each step, compare the page wi
    not, the BE computed by code (project 1), the dissolution and f2, the dose card, the problems raised, the data
    requests.
 4. **Send to the model.** Give a reason and confirm your identity. Check: anything EXPECTED_RESULTS.md says must
-   block it (projects 3, 4 and 5 are blocked today: see the table above).
+   block it (projects 4 and 5 are held today: see the table above), and how each arm is sent (route, infusion time,
+   form, dose, co-medication).
 5. **Start.** The brief is drafted from the room: confirm each draft, give the ICH M15 ratings. Check the
    applications, the agencies, the formulation types and the scenarios.
 6. **Inputs.** Enter what EXPECTED_RESULTS.md lists as still missing (the value, its unit and its source are given),
@@ -86,9 +87,9 @@ Work through the platform as a modeller would. At each step, compare the page wi
   platform's current support. The first approved run on PK-Sim becomes the project's baseline. A later run that
   differs from it is a regression to explain.
 - **Known gaps**, named in EXPECTED_RESULTS.md, are expected results, not failures. Examples: the cover e-mail (.eml)
-  and project 3's define.xml are not read; IV arms, oral solutions and multiple-dose studies are not sent from the
-  Data room (projects 3, 4 and 5 enter their observed data on Inputs); DDI, pharmacogenomics, renal impairment and
-  dosing regimens end as MAP limitations.
+  and project 3's define.xml are not read; a multiple-dose study, and a study of a special population or of genotype
+  groups, is held back from the send (projects 4 and 5 enter their observed data on Inputs); DDI, pharmacogenomics,
+  renal impairment and dosing regimens end as MAP limitations.
 - **Open findings** ([FINDINGS.md](FINDINGS.md)) show as DIFF or MISSING until they are fixed: the expected results
   hold what a correct platform does.
 - **A value-key mismatch that is only a label or a unit spelling** (the scorer's "missing rows read under other

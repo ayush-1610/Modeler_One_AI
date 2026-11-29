@@ -297,7 +297,7 @@ function InputLine({ r }: { r: InputRow }) {
   return (
     <>
       <Row testId={`input-${r.name}`} highlight={r.status === "missing"} cells={[
-        <span key="n" className="dr-file"><code className="dr-pk">{r.block === "target" ? METRIC[r.name] ?? r.name : r.name}</code>
+        <span key="n" className="dr-file"><code className="dr-pk">{r.block === "target" ? METRIC[r.name] ?? r.name : pkName(r.name)}</code>
           <span className="dr-file-kind">{r.block === "target" ? targetLabel(r) : r.label}</span></span>,
         <span key="v" className="dr-value">{valueText(r.value, r.unit)}</span>,
         <StatusTag key="s" status={r.status} />,
@@ -364,6 +364,12 @@ function Publish({ projectId }: { projectId: string }) {
       )}
     </Card>
   );
+}
+
+/** The PK-Sim input a row fills: an arm's infusion time is keyed per arm in the room ("infusion_time:<study>:<arm>"),
+ *  PK-Sim's own name for it is "Infusion time". */
+function pkName(name: string): string {
+  return name.startsWith("infusion_time:") ? "Infusion time" : name;
 }
 
 /** An evaluation target's label in words: "Cmax (geometric mean, modeling set, N = 6)". */

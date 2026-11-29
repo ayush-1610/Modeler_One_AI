@@ -73,12 +73,18 @@ t½ is about 6 h against 24 h of sampling, so AUC0-t is the robust ratio.
 
 Itraconazole troughs (mean, ng/mL): day 3 141, day 4 260, day 5 333.
 
-**Send to the model stays blocked after the decisions**: the room sends oral tablet arms with a Weibull release from a
-dissolution profile only. Checked with code only, a confirmed card and every decision taken: each of the four arms
-"has no release input (no dissolution profile of it was read)"; with the agents' route fact VTX-101 also says "only
-oral studies are sent from the Data room". The room's own plan calls every arm "verification" (calibration is a
-reference product's). The observed profiles reach the model through Inputs: a gap of the platform this delivery
-shows, not a fault of the delivery.
+**Send to the model** goes through once the decisions are taken (checked with code only, every decision as
+suggested; FINDINGS G1, fixed 2026-11-29). Each arm is sent as it was given:
+
+| Arm | Sent as | Dose | MS-01 class |
+|---|---|---|---|
+| VTX-101 IV | IV infusion, 2 min (from EX's start and end times: no file's words state it) | 1 mg | IV-SD |
+| VTX-101 oral | oral solution (PK-Sim's Dissolved formulation: no release to fit) | 3 mg | PO-SOL-FASTED |
+| VTX-102 day 5 | oral solution, **with itraconazole** (its co-medication) | 3 mg | DDI (never fitted) |
+| VTX-102 day 1 | oral solution | 3 mg | PO-SOL-FASTED |
+
+Check that the day-5 arm is tied to the **syrup** (the room proposes it from the treatment's own words) and carries
+the co-medication. The room's own plan calls every arm "verification" (calibration is a reference product's).
 
 ## 2. Start
 

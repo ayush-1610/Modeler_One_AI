@@ -123,6 +123,156 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   `run.json` are files; `agent_runs.summary` is jsonb). No locked file changed. Phase 5's gateway takes over
   `agent_jobs.check_model` as a unit.
 
+### Changed — the Data room sends IV arms and oral solutions, each arm as it was given (2026-11-29)
+- **Why:** validation projects 3, 4 and 5 (FINDINGS G1). "Send to the model" sent only oral tablets whose release
+  came from a dissolution profile. An IV arm was refused ("only oral studies are sent"), and an oral syrup too ("has no
+  release input"). The S1 IV data of all three projects could reach the model only through Inputs. Fixing it exposed
+  three more risks, fixed in the same change:
+  - one study dose went to every arm (1 mg IV against 3 mg oral);
+  - a dose's unit was never converted, so 250 µg would go as 250 mg;
+  - a DDI arm, and a renal-impairment or genotype-group study, would have been sent as healthy data and fitted.
+- **What** (`dataroom/administration.py`, new; `assemble`, `publish`, `cdisc`, `clinical`):
+  - **Route, arm by arm:** read from the arm's own words (its treatment, meaning, product and dosage form), else the
+    study's route fact when it names one route. When the arm and the study disagree, or the study names IV and oral
+    and the arm neither, the send blocks and says which to settle. The room's Route row shows it ("Intravenous
+    infusion", "Oral (solution)"; R4 fixed).
+  - **IV arms:** sent with their infusion time, taken from the first that gives one:
+    - the words ("over 2 h", "a 30-minute infusion");
+    - "bolus";
+    - CDISC EX's start and end times (EXSTDTC, EXENDTC; the duration most doses share, deviations said);
+    - a person's entry (a data request names the arm's "Infusion time" row, and the page's Enter form takes minutes or
+      "bolus").
+
+    Never guessed. An IV record has no formulation, food, meals or water.
+  - **Oral liquids:** a solution or suspension the words name (a syrup is a solution) goes as PK-Sim's Dissolved
+    formulation, with no release to fit (`campaign.round_build`). A tablet still needs its dissolution.
+  - **Dose:** an arm's own dose where its words state one (the part naming the drug in "A + B"), else the study's. It
+    is converted to mg from its unit (g, µg; per kg kept as per kg). A unit outside the mass table blocks.
+  - **Co-medication:** the other parts of a combined treatment, or a stated co-medication on the arm whose words name
+    its drug, go on the record's `co_medication`. The split then classes the arm DDI, never fitted in S1–S3. A study
+    stating one that no arm names blocks.
+  - **Held, with why:** a study whose facts or concentration groups name a special population (renal or hepatic
+    impairment, patients, children, the elderly, pregnancy) or genotype groups (a phenotype column, "CYP2C19") is not
+    sent. The room keeps no such groups, so one mean over them would be fitted as healthy (codes SPECIAL_POPULATION,
+    GENOTYPE_GROUPS).
+  - **Product suggestions:** a treatment code no file defines is proposed as the one product whose name gives the
+    route and form the code's own words give. Project 3's "ITRACONAZOLE … + MIDAZOLAM 3 mg ORAL SYRUP" is the syrup,
+    not the injection (R5, part).
+  - **Web:** the arm's infusion row shows PK-Sim's name, "Infusion time". `room_specs`: the dosing table takes `start`
+    and `end` roles.
+- **Impact:**
+  - Project 3 is sent whole from the room with no AI model: IV-SD 2 min 1 mg, two PO-SOL-FASTED 3 mg, and a DDI arm.
+  - Project 4 is held for its genotype groups, project 5 for its renal study. One held study still holds the whole
+    send (G3), so they enter on Inputs.
+  - The validation set's expectations for projects 2 to 5 are regenerated. Not run on PK-Sim.
+- **Tests:** in `test_dataroom.py`:
+  - an IV-infusion arm and an oral-solution arm sent each as given, with its own dose, and their records accepted by
+    the split's `StudyRecord`;
+  - an IV arm with no duration waits, then is sent with the entered minutes, or as a bolus;
+  - dose units;
+  - each arm's route, infusion and form from its words; an arm and a study that disagree;
+  - special-population and genotype studies held, and a healthy "normal renal function" study not held;
+  - co-medication on the DDI arm and not on its control.
+
+  The old "an IV study is not sent" test now checks that an IV study's infusion time is asked for.
+
+### Fixed — fu, meal times and decimal-comma weights read from the client's words (2026-11-29)
+- **Why:** validation project 2 (FINDINGS F1 to F3). Each was a wrong or lost model input.
+- **What** (`dataroom/assemble.py`):
+  - **F1, fu:** `fraction_unbound` gave 0.0009 from "About 91 % bound (fraction unbound 0.09)". The quote's "%" made 0.09
+    a percent, and its "unbound" made 91 % unbound (0.91). Percent and bound or unbound are now judged from the words
+    beside the value: 0.09 is the fraction, and 91 % bound gives 0.09.
+  - **F2, meals:** `meal_times` read "eaten within 25 minutes" as a meal at +0.42 h, and "an overnight fast of at least
+    10 hours" as a meal at 10 h. A time measuring a fast is never a meal time. A duration ("within", "for", "over", "at
+    least", "eaten in") is one only when its direction follows at once ("within 30 minutes after the start of the
+    meal").
+  - **F3, weights:** `_demographics` read a decimal-comma table's numbers without its decimal comma, so "71,9" was lost
+    and the individual fell back to the report's mean. Each row keeps its table's decimal comma.
+- **Impact:** the room's fu, its fed and fasted arms' meals, and its individual's weight, age and height are read as the
+  client wrote them. Project 2's expectations now say these are fixed.
+- **Tests:**
+  - `test_a_binding_quote_with_both_a_percent_and_a_fraction_gives_the_fraction_either_way`;
+  - `test_a_duration_is_no_meal_time_and_a_time_with_its_direction_still_is`;
+  - `test_demographics_written_with_decimal_commas_keep_their_numbers`.
+
+  The earlier fu and meal tests still pass.
+
+### Performance — phase 1, slice 1: a read document is worked out once (2026-11-29)
+- **What:** the start of phase 1 (plan 2026-11-28 §4.2, "read once"):
+  - **Per document:** a read document's numbered parts, its plain lines, the index a quote is searched in and the
+    lines an agent's `search` tool looks in are each worked out once per document instance
+    (`modeler_intake.room._PerDocument`). A `SourceDocument` is frozen, so they never go stale, and they go when the
+    document does. Before, each was worked out again at every call: 47 times per room rebuild for the made-up
+    delivery's 10 files (its tables, each fact's quote, the checks). Every line was also normalised again for each
+    quote checked and each search.
+  - **Per file:** the room store keeps a read document in memory while its file is unchanged (`dataroom.store.DocCache`,
+    keyed by the file's inode, time and size). A rebuild, and each agent stage, no longer decompresses and validates
+    every document again, so the per-document values carry over between rebuilds. It is bounded by an estimate of the
+    memory the documents take: 15 times the JSON, measured on a 3.8 MB SDTM file at 37 MB plus 20 MB of parts.
+    The budget is a fixed 256 MB (`DOC_CACHE_BYTES`); configuration is read only in the config modules (B5). A
+    document over the budget is read each time, as before.
+  - Both are memos of one process held in an object, which the C8 check (`tests/architecture/test_process_state.py`)
+    allows for memos. They hold no job state; a second process works the same values out for itself. No exception
+    was added.
+- **Why:** the owner approved phase 1, 2026-11-29. The one-journey plan (2026-11-28, §7) waits on phase 1 for the
+  room's rebuild.
+- **Impact:** a room rebuild on the made-up delivery goes from 89 to 68 ms (median of 10, no model). The parts are no
+  longer recomputed: 0 calls on a second rebuild, against 47. The rest of a rebuild is the clinical arithmetic: NCA
+  runs about 495 times for 16 subject and arm profiles, because a subject is computed again for each set it is in.
+  That is phase 3's job (never redo). Same room, same answers: the quote and search results are unchanged, tested
+  against the line-by-line search they replace.
+- **Verified:** tests that the parts, text and quote index are worked out once per document, a copy works them out
+  again, and the entries go with the document; quotes across lines and column marks; the store's document kept while
+  unchanged, read again once rewritten, one version kept, and the budget; a second rebuild works out no parts. The
+  reader, Data room, agents, validation, API Data room and architecture suites pass. The vault test fails in this
+  container as before, because it runs as root.
+
+### Changed — the cost estimates, measured on Claude's calibration run (2026-11-29)
+- **What:**
+  - **The presets' estimate per delivery** (Admin → Agents, the calibration's dry run): each Data room agent's tokens
+    as Claude's calibration run measured them (`usage_report.DELIVERY_CLAUDE`: calls, input sent uncached, written to
+    and read from the prompt cache, output), at the agent's model's list price. Claude demo $3.90 → **$0.67** (the
+    run's own cost); all Opus → $0.89.
+  - **The Data room's estimate before a paid run** (`dataroom/cost.py`, guard 3): per file 6 to 10 calls (was 8.5 to
+    10), about 4,300 tokens of instructions a call (was 4,000), 2,600 to 6,000 output tokens with thinking included
+    (was 9,000 to 13,000 × 1.5), and the input priced as Claude's cache took it (74 % read, 26 % written; was priced
+    with no cache). The agents' shares from the same run (extraction 63 % of the input, was 84 %). The calibration
+    delivery: $3.70–5.01 → **$0.71–1.44**; it cost $0.67. The basis the page shows says so.
+- **Why:** the owner, 2026-11-29: recalibrate the estimate before phase 1. The old figures were Nemotron Ultra's
+  counts of 2026-11-24 with Claude's thinking assumed (× 1.5) and its cache not counted, about 6 times too high.
+- **Impact:** estimates only. The caps (per run and per month) are on what is actually spent and are unchanged.
+  One delivery of small files measured these numbers, so the high bounds keep headroom for larger files; they are to
+  be measured again on a delivery of real size (the validation set).
+- **Verified:** the estimate tests rewritten on the new figures (the delivery at $0.67 for Claude demo; 10 files of
+  40,000 characters on Opus at $1.34–2.57); the spend, calibration, admin presets and pause suites (50 passed).
+
+### Fixed — Data room: the study and the dissolution medium that only a file's name writes (2026-11-29)
+- **What:**
+  - **The study:** a clinical table (concentrations, PK parameters, demographics, disposition, dosing, BE
+    statistics) whose description names no study takes it from its file's name, when the name writes exactly one
+    study the delivery names elsewhere: a checked study fact's subject, or the study the triage (A7) gave a file
+    (`assemble._named_by_file_name`). Treatment codes and names without a digit are not studies.
+  - **The medium:** a dissolution table whose description names no medium or pH takes the "pH" and number its file's
+    name writes ("Dissolution pH 6.8.tsv"). `_said_constants` already accepted a table's file name as where a delivery
+    states a condition.
+  - Each is said on the room's problems list (`NAMED_BY_FILE_NAME`, info). A description that names its study or medium
+    keeps its own.
+  - `calibrate_dataroom.sh --show <run folder>` now also scores the finished run again with the current code: a change
+    to the room's code is measured on the answers already recorded, with no model call.
+- **Why:** the Claude demo calibration (2026-11-29, $0.67, 3.9 min) scored 8 of 60, the same as qwen-coder. Its room
+  held the study as "study" with every set and exposure, and the five dissolution lots with no pH. The made-up
+  delivery writes "EX-01" and "pH 6.8" only in its file names. Claude Opus left them out of its table descriptions,
+  as the extractor's instructions say ("only as a file writes them"), while Nemotron Ultra took them from the names
+  (59 of 60). Real deliveries name the study in the file name the same way ("HGL-MET-101 plasma concentrations.xlsx").
+  Reproduced with no model: the hand-written answers with `about` and the medium removed give the same room, 7 of 60;
+  with this change, 59 of 60 (the one row left is the seeded card's unquoted regulator, which A6's stage drops).
+- **Impact:** the study a table belongs to and a profile's pH can now come from the file's name, said as such. No
+  prompt changes, so no agent's answers or cache are affected. A file name that writes two studies, or a study the
+  delivery names nowhere else, is still left for the person.
+- **Verified:** three tests (the careful reader's room scored against the answers; which names give a study; which give
+  a pH); the Data room, agents, validation and calibration suites (659 passed); the free run re-scored with `--show`
+  is unchanged at 59 of 60.
+
 ### Docs — approved: one journey, the Data room as the project page, and the read-speed plan (2026-11-29)
 - **What:** `docs/plans/2026-11-28-one-journey.md`, approved by the owner on 2026-11-29 ("accept all OJ
   recommendations"). After the start page a project has one working page, the Data room: Start's brief, the Data plan
@@ -141,6 +291,25 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   revision notes).
 - **Impact:** none until each step is built. Changes no locked file. Fits inside `2026-11-28-agent-architecture.md`
   (§7 names what it shares and waits for) and builds on `2026-11-27-one-way-in.md`.
+
+### Fixed — phase 0's baseline: one calibration run is one delivery; the report says what the room holds (2026-11-29)
+- **What:**
+  - **One run, one delivery:** a room run starts at the earliest start any of its records gives
+    (`usage_report._room_rows`). The calibration starts each stage as its own room run under one id, so `runs.jsonl`
+    has a line per stage and `run.json` the last one. That last start had replaced the run's: the in-house baseline
+    showed a 10 s run of check and write, with the question, triage and extract turns (88 calls, 11m32s) in an
+    "earlier" run. The app's own runs (one start, resumed in the same record) are unchanged.
+  - **What the room holds:** the calibration report ends with the studies (by id, with their sets, exposures and
+    facts), the dissolution lots and pH, f2, and per file the extractor's tables, facts and model, its notes and the
+    problems code found (`holds`). `calibrate_dataroom.sh --show <run folder>` prints the same for a finished run, with
+    no model call.
+- **Why:** the first in-house baseline (qwen-coder, 2026-11-29) scored 8 of 60 with the study EX-01 "not found" and 51
+  values missing. The score alone cannot tell a study never extracted from one extracted under another name, which
+  the scorer does not match.
+- **Impact:** report only; no agent, prompt, scorer or score changes. The in-house run's per-stage numbers were all
+  recorded; the table re-reads them correctly.
+- **Verified:** a test of a run started stage by stage under one id (fails before the fix); a test of the report's room
+  section and of `--show`; the usage report and calibration tests.
 
 ### Performance — fewer reads from every open tab: the escalations poll, the Data room's rail and hidden tabs (2026-11-28)
 - **What:**
@@ -333,6 +502,15 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Impact:** after the deploy the agents answer with the setting the server already holds. The paused Data room run
   resumes by itself at its next time, or at once with "Resume now"; Start's proposal reading is run again with "Read
   the proposal again" on Start, and the literature search with "Search the sources and the literature" on Inputs.
+
+### Fixed — one calibration run at a time (2026-11-29)
+- **What:** `deploy/server/calibrate_dataroom.sh` holds a lock (`flock` on `~/modeler-logs/calibration.lock`) for the
+  run's life; a second start while one runs stops at once and says how to see it. `--dry` is never blocked.
+- **Why:** the owner's first in-house measurement was started twice (the `ssh` start command held the terminal until
+  `< /dev/null` was added), so two runs shared the GPU: their timings were spoiled, and on Claude a second run would
+  have paid twice.
+- **Impact:** none on a single run. Checked by running the script twice at once with a stand-in for the run: the second
+  start was refused, `--dry` was not; no automated test runs the shell wrapper.
 
 ### Changed — the calibration run prints phase 0's baseline; the in-house preset runs on the server's own settings (2026-11-28)
 - **What:** `deploy/dev/calibrate_dataroom.py` (run by `deploy/server/calibrate_dataroom.sh`) ends with the phase 0

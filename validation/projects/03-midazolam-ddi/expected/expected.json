@@ -112,7 +112,7 @@
       "treatment-product:VTX-101:MIDAZOLAM 3 mg ORAL SYRUP": "Midazolam hydrochloride oral syrup 2 mg/mL",
       "treatment-product:VTX-102:MIDAZOLAM 3 mg ORAL SYRUP": "Midazolam hydrochloride oral syrup 2 mg/mL",
       "treatment-product:VTX-102:ITRACONAZOLE 200 mg ORAL CAPSULE + MIDAZOLAM 3 mg ORAL SYRUP": "Midazolam hydrochloride oral syrup 2 mg/mL",
-      "note": "asked when the card names more than one product: the EX labels are in no document. With no file naming them, the room proposes the card's products in order, which ties VTX-102's day-5 treatment to the injection: wrong; it is the midazolam syrup (itraconazole is the co-medication)"
+      "note": "asked when the card names more than one product: the EX labels are in no document. The room proposes the product whose name gives the route and form the treatment's own words give, in the part naming midazolam: VTX-102's day-5 treatment is the syrup, itraconazole its co-medication (FINDINGS R5, fixed 2026-11-29; it proposed the injection before)"
     },
     "studies": [
       {
@@ -404,8 +404,39 @@
       "mass balance"
     ],
     "send_blocked_before_decisions": true,
-    "send_blocked_after_decisions": true,
-    "send_blocked_why": "the room sends oral immediate-release tablet arms with a Weibull release fitted to a dissolution profile only (dataroom/publish.py). Checked with code only, a confirmed card and every decision taken: each of the four arms '<product> has no release input (no dissolution profile of it was read)'; with the agents' route fact, VTX-101 also 'only oral studies are sent from the Data room'. The observed profiles reach the model through Inputs: a gap this project shows, not a fault of the delivery"
+    "send_blocked_after_decisions": false,
+    "send_why": "checked with code only (no AI model), a confirmed card and every decision taken as suggested: the four arms are sent, each as it was given (FINDINGS G1, fixed 2026-11-29). VTX-101's IV arm is an IV infusion of 2 min, from EX's EXSTDTC and EXENDTC (no file's words state it), at 1 mg; each syrup arm an oral solution (PK-Sim's Dissolved formulation: no release to fit) at 3 mg; VTX-102's day-5 arm carries its co-medication, itraconazole, so the split classes it DDI",
+    "send_datasets": [
+      {
+        "arm": "VTX-101 · MIDAZOLAM 1 mg INTRAVENOUS INJECTION",
+        "route": "iv_infusion",
+        "infusion_time_min": 2.0,
+        "dose_mg": 1.0,
+        "split_class": "IV-SD"
+      },
+      {
+        "arm": "VTX-101 · MIDAZOLAM 3 mg ORAL SYRUP",
+        "route": "oral",
+        "formulation": "solution",
+        "dose_mg": 3.0,
+        "split_class": "PO-SOL-FASTED"
+      },
+      {
+        "arm": "VTX-102 · ITRACONAZOLE 200 mg ORAL CAPSULE + MIDAZOLAM 3 mg ORAL SYRUP",
+        "route": "oral",
+        "formulation": "solution",
+        "dose_mg": 3.0,
+        "co_medication": "ITRACONAZOLE 200 mg ORAL CAPSULE",
+        "split_class": "DDI"
+      },
+      {
+        "arm": "VTX-102 · MIDAZOLAM 3 mg ORAL SYRUP",
+        "route": "oral",
+        "formulation": "solution",
+        "dose_mg": 3.0,
+        "split_class": "PO-SOL-FASTED"
+      }
+    ]
   },
   "start": {
     "qoi.applications": [

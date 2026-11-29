@@ -535,6 +535,50 @@ def test_fraction_unbound_is_converted_once_from_what_the_words_say():
     assert fraction_unbound(95.0, "%", "95 %")[0] is None
 
 
+def test_a_binding_quote_with_both_a_percent_and_a_fraction_gives_the_fraction_either_way():
+    """Validation project 2 (F1): the quote's "%" made 0.09 a percent (fu 0.0009) and its "unbound" made 91 % unbound
+    (fu 0.91). The words beside each value decide."""
+    from modeler_project.dataroom.assemble import fraction_unbound
+
+    quote = "About 91 % bound (fraction unbound 0.09)"
+    assert fraction_unbound(0.09, "", quote) == (0.09, "")
+    assert fraction_unbound(91.0, "%", quote) == (0.09, "from 91 % bound")
+    assert fraction_unbound(9.0, "%", "unbound 9 % (91 % bound)") == (0.09, "9 % unbound")
+    assert fraction_unbound(0.05, "", "fu 0.05 (95 % bound)") == (0.05, "")
+
+
+def test_a_duration_is_no_meal_time_and_a_time_with_its_direction_still_is():
+    """Validation project 2 (F2): "eaten within 25 minutes" was a meal at +0.42 h and "an overnight fast of at least
+    10 hours" a meal at +10 h."""
+    from modeler_project.dataroom.assemble import meal_times
+
+    fed = ("one tablet with 240 mL of water 30 minutes after the start of a standard high-fat, high-calorie breakfast "
+           "(Table 1), eaten within 25 minutes, after an overnight fast of at least 10 hours.")
+    assert meal_times(fed) == [-0.5]
+    assert meal_times("one tablet with 240 mL of water after an overnight fast of at least 10 hours.") is None
+    assert meal_times("subjects fasted for 10 hours; lunch 4 h after dosing") == [4.0]
+    assert meal_times("after a 10 h fast, breakfast 30 min before dosing") == [-0.5]
+    assert meal_times("the dose was given within 30 minutes after the start of the meal") == [-0.5]
+
+
+def test_demographics_written_with_decimal_commas_keep_their_numbers():
+    """Validation project 2 (F3): "71,9" was read without the table's decimal comma, so every weight was lost."""
+    from modeler_project.dataroom.assemble import _demographics
+
+    text = "Subject;Sex;Age;Weight\n1001;M;34;71,9\n1002;F;29;58,4\n1003;M;41;80,0\n"
+    doc = parse_document(text.encode(), "dm.csv")
+    part = document_parts(doc)[0]
+    desc = TableDescription(file="dm.csv", kind="demographics", about="EX", part=part.name, header_lines=[1],
+                            first_line=2, last_line=len(part.lines),
+                            columns=[C(index=1, role="subject"), C(index=2, role="sex"), C(index=3, role="age"),
+                                     C(index=4, role="weight", unit="kg")])
+    table = read_table(desc, doc, file="dm.csv", sha256=doc.file_sha256)
+    assert table.decimal_comma
+    dem = _demographics([table], ["1001", "1002", "1003"])
+    assert dem["weight_mean"] == 70.1 and dem["weight_min"] == 58.4 and dem["weight_max"] == 80.0
+    assert (dem["male"], dem["female"]) == (2, 1)
+
+
 def test_the_pka_type_is_read_never_assumed_and_the_population_matches_whole_words():
     from modeler_project.dataroom.assemble import pka_type, population_of, sex_of
 
@@ -909,9 +953,10 @@ def test_a_multiple_dose_or_not_oral_study_or_a_modified_release_product_is_not_
         field="study.regimen", subject="EX-01", value="100 mg once daily for 7 days", quote="100 mg once daily for 7 days"))
     assert any(b.startswith("EX-01: multiple-dose studies are not sent yet: the model is built from single-dose data")
                for b in md)
+    # an IV study is sent since G1 (2026-11-29), but its quote states no duration: the infusion time is asked for
     iv = blocked("route.txt", "Route: intravenous infusion over 30 min.", Fact(
         field="study.route", subject="EX-01", value="intravenous infusion", quote="Route: intravenous infusion"))
-    assert any("the route is 'intravenous infusion': only oral studies are sent" in b for b in iv)
+    assert any(b.startswith('EX-01 arm A: an IV dose with no stated duration and no "bolus"') for b in iv)
     er = blocked("er.txt", "Refamide 100 mg is an extended-release tablet.", Fact(
         field="product.release", subject="Refamide 100 mg", value="extended-release", product="Refamide 100 mg",
         quote="Refamide 100 mg is an extended-release tablet."))
@@ -928,6 +973,155 @@ def test_a_multiple_dose_or_not_oral_study_or_a_modified_release_product_is_not_
         field="study.route", subject="EX-01", value="oral", quote="Route: oral.")])]), by="u")
     assert oral.blocked == () and not any("route" in n for n in oral.notes)
     assert {(d.study["route"], d.study["design"], d.study["formulation"]) for d in oral.datasets} == {("oral", "SD", "ir_tablet")}
+
+
+def _iv_and_solution_room(room, *, codes: str, facts: list, entered=()):
+    """The send room with its two arms given another way: `codes` the file's sentence, `facts` its treatment codes."""
+    from modeler_intake.room_specs import ProductRef, QuestionCard
+
+    card = QuestionCard(question="Build and verify the model on its IV and oral data", products=[
+        ProductRef(name="Refamide 10 mg/mL injection", role="reference"),
+        ProductRef(name="Refamide 2 mg/mL oral solution", role="test")])
+    return _send_room(room, drop=("study.treatment_code",), files=[("codes.txt", f"{codes}\n", (), facts)],
+                      question=card, entered=entered)
+
+
+def test_an_iv_infusion_arm_and_an_oral_solution_arm_are_sent_each_as_given_with_its_own_dose(room):
+    """G1 (validation projects 3 to 5, 2026-11-29): only oral tablets with a dissolution-based release were sent. An IV
+    arm goes with its infusion time and no release; an oral solution as PK-Sim's dissolved form; each arm its own dose."""
+    from modeler_project.dataroom.publish import plan_publication
+
+    codes = ("Treatments: A = 10 mg intravenous infusion over 30 min (Refamide 10 mg/mL injection); B = 20 mg oral "
+             "solution (Refamide 2 mg/mL oral solution).")
+    view = _iv_and_solution_room(room, codes=codes, facts=[
+        Fact(field="study.treatment_code", subject="A", value="10 mg intravenous infusion over 30 min",
+             product="Refamide 10 mg/mL injection", quote=codes),
+        Fact(field="study.treatment_code", subject="B", value="20 mg oral solution",
+             product="Refamide 2 mg/mL oral solution", quote=codes)])
+    routes = {r.owner: r.value for r in view.inputs if r.name == "ApplicationType"}
+    assert routes == {"EX-01 · A": "Intravenous infusion", "EX-01 · B": "Oral (solution)"}
+    doses = {r.owner: (r.value, r.unit) for r in view.inputs if r.name == "InputDose"}
+    assert doses == {"EX-01 · A": (10.0, "mg"), "EX-01 · B": (20.0, "mg")}
+    plan = plan_publication(view, by="u")
+    assert plan.blocked == (), plan.blocked
+    got = {d.study["study_id"]: d.study for d in plan.datasets}
+    iv, oral = got["EX-01-A"], got["EX-01-B"]
+    assert (iv["route"], iv["infusion_time_min"], iv["dose_mg"]) == ("iv_infusion", 30.0, 10.0)
+    assert not {"formulation", "food_state", "meals", "water_ml_per_kg"} & set(iv)
+    assert (oral["route"], oral["formulation"], oral["formulation_name"], oral["dose_mg"]) == ("oral", "solution", None, 20.0)
+    assert oral["food_state"] == "fasted"
+    from pbpk_domain.campaign.split import StudyRecord
+
+    for record in (iv, oral):                    # what the MAP's split reads takes each record as it is
+        StudyRecord(**{k: v for k, v in record.items() if k in StudyRecord.model_fields})
+
+
+def test_an_iv_arm_with_no_stated_duration_waits_for_its_infusion_time_and_takes_it_entered(room):
+    """No guess: an IV dose with no duration and no "bolus" asks for its infusion time (a data request a person may
+    answer in the room); entered as minutes, or as "bolus", it is sent so."""
+    from modeler_project.dataroom.administration import infusion_key
+    from modeler_project.dataroom.model import Value
+    from modeler_project.dataroom.publish import plan_publication
+
+    codes = ("Treatments: A = 10 mg intravenous injection (Refamide 10 mg/mL injection); B = 20 mg oral solution "
+             "(Refamide 2 mg/mL oral solution).")
+    facts = [Fact(field="study.treatment_code", subject="A", value="10 mg intravenous injection",
+                  product="Refamide 10 mg/mL injection", quote=codes),
+             Fact(field="study.treatment_code", subject="B", value="20 mg oral solution",
+                  product="Refamide 2 mg/mL oral solution", quote=codes)]
+    key = infusion_key("EX-01", "A")
+    view = _iv_and_solution_room(room, codes=codes, facts=facts)
+    row = next(r for r in view.inputs if r.name == key)
+    assert row.status == "missing" and row.label == "Infusion time"
+    assert any(q.input == key and q.status == "open" for q in view.requests)
+    blocked = plan_publication(view, by="u").blocked
+    assert any(b.startswith("EX-01 arm A: an IV dose with no stated duration") for b in blocked)
+    for value, route in ((2.0, "iv_infusion"), ("bolus", "iv_bolus")):
+        entered = [Value(key=key, label="Infusion time", value=value, unit="min" if value != "bolus" else "",
+                         status="entered", note="the protocol's section 6.2, by e-mail")]
+        sent = plan_publication(_iv_and_solution_room(room, codes=codes, facts=facts, entered=entered), by="u")
+        assert sent.blocked == (), sent.blocked
+        iv = next(d.study for d in sent.datasets if d.study["study_id"] == "EX-01-A")
+        assert iv["route"] == route and iv.get("infusion_time_min") == (2.0 if route == "iv_infusion" else None)
+
+
+def test_a_dose_is_sent_in_mg_from_its_unit_and_one_outside_the_mass_table_blocks():
+    from modeler_project.dataroom.administration import arm_dose, dose_in_mg
+
+    assert dose_in_mg(250, "µg") == (0.25, False) and dose_in_mg(0.5, "g") == (500.0, False)
+    assert dose_in_mg(2, "mg/kg") == (2.0, True) and dose_in_mg(3, "IU") is None
+    assert arm_dose("0.5 mg digoxin oral (2 x 0.25 mg tablets)") == (0.5, "mg", "0.5 mg")
+    assert arm_dose("ITRACONAZOLE 200 mg ORAL CAPSULE + MIDAZOLAM 3 mg ORAL SYRUP", ["midazolam"]) == (3.0, "mg", "3 mg")
+    assert arm_dose("Digoxin Injection USP 0.25 mg/mL") is None
+
+
+def test_an_arms_route_infusion_and_form_are_read_from_its_own_words():
+    from modeler_project.dataroom.administration import administration
+
+    def read(text, study_route="", drugs=()):
+        a = administration([text], study_route=study_route, drugs=drugs)
+        return a.route, a.infusion_min, a.form
+
+    assert read("MIDAZOLAM 3 mg ORAL SYRUP") == ("oral", None, "solution")
+    assert read("ITRACONAZOLE 200 mg ORAL CAPSULE + MIDAZOLAM 3 mg ORAL SYRUP", drugs=["midazolam"]) == ("oral", None, "solution")
+    assert read("0.5 mg digoxin IV over 5 min") == ("iv_infusion", 5.0, "")
+    assert read("voriconazole 200 mg as a 2-h intravenous infusion") == ("iv_infusion", 120.0, "")
+    assert read("1 mg IV bolus") == ("iv_bolus", None, "")
+    assert read("MIDAZOLAM 1 mg INTRAVENOUS INJECTION")[0] == "iv"          # no duration: asked, never guessed
+    assert read("reference", "intravenous infusion over 30 minutes") == ("iv_infusion", 30.0, "")
+    assert read("reference", "intravenous and oral")[0] == ""               # the study names both: say which
+    assert read("test tablet") == ("oral", None, "ir_tablet")
+    assert read("10 mg subcutaneous injection")[0] == "other"
+    # an arm's own route against the study's: the files disagree, so neither is picked
+    conflict = administration(["test tablet"], study_route="intravenous infusion over 30 min")
+    assert conflict.route == "" and "name different routes: say which" in conflict.why
+
+
+def test_a_special_population_or_genotype_study_is_held_and_a_healthy_one_is_not():
+    """One mean over renal groups or CYP2C19 phenotypes sent as healthy would be fitted (MS-01 classes them apart)."""
+    from modeler_project.dataroom.assemble import population_groups
+    from modeler_project.dataroom.model import CheckedFact
+
+    def fact(value, quote):
+        return CheckedFact(fact=Fact(field="study.population", subject="S", value=value, quote=quote), ok=True)
+
+    renal = population_groups([fact("24 subjects", "24 subjects with normal renal function or mild, moderate or severe "
+                                                     "renal impairment")], [])
+    assert renal is not None and renal.code == "SPECIAL_POPULATION" and renal.severity == "error"
+    healthy = population_groups([fact("12 healthy adults", "12 healthy adults with normal renal function (eGFR >= 90)")], [])
+    assert healthy is None
+    gene = population_groups([fact("16 men", "16 healthy men: 6 extensive, 6 intermediate and 4 poor metabolisers")], [])
+    assert gene is not None and gene.code == "GENOTYPE_GROUPS"
+    # a group column of phenotypes only (a listing's "CYP2C19" column: PM, EM, IM)
+    text = "Subject\tCYP2C19\tTime\tConc\n1\tPM\t1\t2.0\n2\tEM\t1\t1.5\n"
+    doc = parse_document(text.encode(), "c.tsv")
+    part = document_parts(doc)[0]
+    desc = TableDescription(file="c.tsv", kind="concentrations", about="S", part=part.name, header_lines=[1], first_line=2,
+                            last_line=len(part.lines), time_unit="h", value_unit="ng/mL",
+                            columns=[C(index=1, role="subject"), C(index=2, role="group"), C(index=3, role="time"),
+                                     C(index=4, role="value")])
+    table = read_table(desc, doc, file="c.tsv", sha256=doc.file_sha256)
+    listed = population_groups([], [table])
+    assert listed is not None and listed.code == "GENOTYPE_GROUPS"
+
+
+def test_a_co_medicated_arm_goes_with_its_co_medication_and_its_control_without():
+    """A DDI arm sent as plain midazolam would be fitted; with its co-medication the split classes it DDI."""
+    from modeler_project.dataroom.administration import comedication
+    from modeler_project.dataroom.model import Arm, Value
+
+    combined = Arm(treatment="ITRACONAZOLE 200 mg ORAL CAPSULE + MIDAZOLAM 3 mg ORAL SYRUP")
+    alone = Arm(treatment="MIDAZOLAM 3 mg ORAL SYRUP")
+    assert comedication(combined, facts=[], analyte="Midazolam", arms=[combined, alone]) == ("ITRACONAZOLE 200 mg ORAL CAPSULE", "")
+    assert comedication(alone, facts=[], analyte="Midazolam", arms=[combined, alone]) == ("", "")
+    stated = [Value(key="study.comedication[S]", label="", as_written="itraconazole 200 mg once daily, days 1 to 5")]
+    a, b = Arm(treatment="A", meaning="midazolam 3 mg alone"), Arm(treatment="B", meaning="midazolam on day 5 of itraconazole")
+    assert comedication(b, facts=stated, analyte="midazolam", arms=[a, b])[0].startswith("itraconazole")
+    assert comedication(a, facts=stated, analyte="midazolam", arms=[a, b]) == ("", "")
+    c, d = Arm(treatment="A", meaning="reference"), Arm(treatment="B", meaning="test")
+    assert "say which arm was given it" in comedication(c, facts=stated, analyte="midazolam", arms=[c, d])[1]
+    none = [Value(key="study.comedication", label="", as_written="No concomitant medication was allowed")]
+    assert comedication(c, facts=none, analyte="x", arms=[c, d]) == ("", "")
 
 
 def test_each_value_is_sent_with_its_own_source_entered_literature_by_convention_and_fitted(room):

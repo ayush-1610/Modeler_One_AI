@@ -1048,10 +1048,10 @@ def _expected(profiles, subjects_a, subjects_b, nca_of, client_nca, planted, ddi
                 f"treatment-product:{STUDY_A}:{EX_LABEL['PO']}": PRODUCT_PO,
                 f"treatment-product:{STUDY_B}:{EX_LABEL['PO']}": PRODUCT_PO,
                 f"treatment-product:{STUDY_B}:{EX_LABEL['DDI']}": PRODUCT_PO,
-                "note": ("asked when the card names more than one product: the EX labels are in no document. With no "
-                         "file naming them, the room proposes the card's products in order, which ties VTX-102's day-5 "
-                         "treatment to the injection: wrong; it is the midazolam syrup (itraconazole is the "
-                         "co-medication)")},
+                "note": ("asked when the card names more than one product: the EX labels are in no document. The room "
+                         "proposes the product whose name gives the route and form the treatment's own words give, in "
+                         "the part naming midazolam: VTX-102's day-5 treatment is the syrup, itraconazole its "
+                         "co-medication (FINDINGS R5, fixed 2026-11-29; it proposed the injection before)")},
             "studies": [
                 {"id": STUDY_A, "design": "two-period crossover", "route": "iv (2-min injection) and oral", "food": "fasted",
                  "arms": [[EX_LABEL["IV"], "other"], [EX_LABEL["PO"], "other"]],
@@ -1113,13 +1113,21 @@ def _expected(profiles, subjects_a, subjects_b, nca_of, client_nca, planted, ddi
                                   "(it names midazolam); its values must not become midazolam's"),
                                   "no PERSONAL_DATA (DM has no names, initials or dates of birth)"],
             "requests_expected": ["intestinal permeability", "fraction metabolised per enzyme", "mass balance"],
-            "send_blocked_before_decisions": True, "send_blocked_after_decisions": True,
-            "send_blocked_why": ("the room sends oral immediate-release tablet arms with a Weibull release fitted to a "
-                                 "dissolution profile only (dataroom/publish.py). Checked with code only, a confirmed card "
-                                 "and every decision taken: each of the four arms '<product> has no release input (no "
-                                 "dissolution profile of it was read)'; with the agents' route fact, VTX-101 also 'only "
-                                 "oral studies are sent from the Data room'. The observed profiles reach the model "
-                                 "through Inputs: a gap this project shows, not a fault of the delivery"),
+            "send_blocked_before_decisions": True, "send_blocked_after_decisions": False,
+            "send_why": ("checked with code only (no AI model), a confirmed card and every decision taken as suggested: "
+                         "the four arms are sent, each as it was given (FINDINGS G1, fixed 2026-11-29). VTX-101's IV arm "
+                         "is an IV infusion of 2 min, from EX's EXSTDTC and EXENDTC (no file's words state it), at 1 mg; "
+                         "each syrup arm an oral solution (PK-Sim's Dissolved formulation: no release to fit) at 3 mg; "
+                         "VTX-102's day-5 arm carries its co-medication, itraconazole, so the split classes it DDI"),
+            "send_datasets": [
+                {"arm": f"{STUDY_A} · {EX_LABEL['IV']}", "route": "iv_infusion", "infusion_time_min": 2.0, "dose_mg": 1.0,
+                 "split_class": "IV-SD"},
+                {"arm": f"{STUDY_A} · {EX_LABEL['PO']}", "route": "oral", "formulation": "solution", "dose_mg": 3.0,
+                 "split_class": "PO-SOL-FASTED"},
+                {"arm": f"{STUDY_B} · {EX_LABEL['DDI']}", "route": "oral", "formulation": "solution", "dose_mg": 3.0,
+                 "co_medication": "ITRACONAZOLE 200 mg ORAL CAPSULE", "split_class": "DDI"},
+                {"arm": f"{STUDY_B} · {EX_LABEL['PO']}", "route": "oral", "formulation": "solution", "dose_mg": 3.0,
+                 "split_class": "PO-SOL-FASTED"}],
         },
         "start": {"qoi.applications": ["APP-01 model build and verification", "APP-03 enzyme DDI"], "proj.agencies": ["FDA"],
                   "scope.formulation_types": ["solution"],
@@ -1292,12 +1300,18 @@ t½ is about 6 h against 24 h of sampling, so AUC0-t is the robust ratio.
 
 Itraconazole troughs (mean, ng/mL): day 3 {trough['day 3']:.0f}, day 4 {trough['day 4']:.0f}, day 5 {trough['day 5']:.0f}.
 
-**Send to the model stays blocked after the decisions**: the room sends oral tablet arms with a Weibull release from a
-dissolution profile only. Checked with code only, a confirmed card and every decision taken: each of the four arms
-"has no release input (no dissolution profile of it was read)"; with the agents' route fact VTX-101 also says "only
-oral studies are sent from the Data room". The room's own plan calls every arm "verification" (calibration is a
-reference product's). The observed profiles reach the model through Inputs: a gap of the platform this delivery
-shows, not a fault of the delivery.
+**Send to the model** goes through once the decisions are taken (checked with code only, every decision as
+suggested; FINDINGS G1, fixed 2026-11-29). Each arm is sent as it was given:
+
+| Arm | Sent as | Dose | MS-01 class |
+|---|---|---|---|
+| VTX-101 IV | IV infusion, 2 min (from EX's start and end times: no file's words state it) | 1 mg | IV-SD |
+| VTX-101 oral | oral solution (PK-Sim's Dissolved formulation: no release to fit) | 3 mg | PO-SOL-FASTED |
+| VTX-102 day 5 | oral solution, **with itraconazole** (its co-medication) | 3 mg | DDI (never fitted) |
+| VTX-102 day 1 | oral solution | 3 mg | PO-SOL-FASTED |
+
+Check that the day-5 arm is tied to the **syrup** (the room proposes it from the treatment's own words) and carries
+the co-medication. The room's own plan calls every arm "verification" (calibration is a reference product's).
 
 ## 2. Start
 

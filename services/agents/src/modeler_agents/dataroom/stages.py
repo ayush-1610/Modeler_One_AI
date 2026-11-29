@@ -27,7 +27,7 @@ from pydantic import BaseModel, ValidationError
 
 from modeler_agents.dataroom.run import RUN_STAGES, unavailable
 from modeler_agents.llm import ChatModel, LoopOutcome, Tool, run_tool_loop
-from modeler_intake.room import LINES_VERSION, Part, document_parts, parts_sha256, unmarked
+from modeler_intake.room import LINES_VERSION, Part, document_parts, parts_sha256, searchable_lines, unmarked
 from modeler_intake.room_specs import FIELDS, ROLES, TOPICS, Extraction, Fact, FileTriage, QuestionCard
 from modeler_intake.source_model import SourceDocument
 from modeler_project.dataroom import room_view
@@ -192,12 +192,11 @@ def _doc_tools(docs: dict[str, tuple[FileView, SourceDocument]]) -> list[Tool]:
         for path, (_f, doc) in docs.items():
             if file and path != file:
                 continue
-            for part in _parts(doc):
-                for ln in part.lines:
-                    if want and want in unmarked(ln.text):
-                        hits.append(f"{path} · {part.name} L{ln.number}: {ln.text[:200]}")
-                        if len(hits) >= 40:
-                            return "\n".join(hits) + "\n(first 40 shown)"
+            for part, number, line, normal in searchable_lines(doc):
+                if want and want in normal:
+                    hits.append(f"{path} · {part} L{number}: {line[:200]}")
+                    if len(hits) >= 40:
+                        return "\n".join(hits) + "\n(first 40 shown)"
         return "\n".join(hits) or "(not found)"
 
     string = {"type": "string"}
@@ -740,8 +739,8 @@ def _feedback_text(issues: list[dict[str, Any]]) -> str:
 def _search_one(path: str, doc: SourceDocument) -> Tool:
     def search(text: str) -> str:
         want = unmarked(text)
-        hits = [f"{part.name} L{ln.number}: {ln.text[:200]}" for part in _parts(doc) for ln in part.lines
-                if want and want in unmarked(ln.text)]
+        hits = [f"{part} L{number}: {line[:200]}" for part, number, line, normal in searchable_lines(doc)
+                if want and want in normal]
         return "\n".join(hits[:40]) + ("\n(first 40 shown)" if len(hits) > 40 else "") if hits else "(not found)"
 
     return Tool("search", "Lines of this file containing a text (case and spacing ignored).",
