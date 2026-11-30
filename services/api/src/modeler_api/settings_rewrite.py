@@ -24,7 +24,7 @@ from modeler_api import keycloak_admin as kc
 from modeler_api import platform_settings as ps
 from modeler_api.config import Settings, get_settings
 from modeler_api.keycloak_connect import NO_OWNER_CHAIN, owner_chains
-from modeler_api.part11 import audit_mirror
+from modeler_api.part11 import audit_mirror, log_command
 from modeler_project import FileProjectStore
 
 REASON = "settings saved before 2026-11-28 written in the form their provider serves (the audit's LLM-09)"
@@ -78,8 +78,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--by", required=True, help="who runs it, for the audit trail")
     parser.add_argument("--reason", default=REASON)
     args = parser.parse_args(argv)
+    settings = get_settings()
+    log_command(settings)  # a failed audit write's lines, kept where QA reads them
     try:
-        print(rewrite(get_settings(), by=args.by, reason=args.reason))
+        print(rewrite(settings, by=args.by, reason=args.reason))
     except (RewriteError, ps.SettingsError) as exc:
         print(f"settings rewrite: {exc}", file=sys.stderr)
         return 1

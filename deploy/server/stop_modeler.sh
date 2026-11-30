@@ -19,6 +19,10 @@ done
 pkill -f "uvicorn modeler_api.main:app --host 0.0.0.0 --port $API_PORT" 2>/dev/null || true
 pkill -f "next-server" 2>/dev/null || true
 pkill -f "apps/web/server.mjs" 2>/dev/null || true
+# The API ends the requests in progress before it exits, an audit write among them (up to 40 s, the runbook's §3.1):
+# wait for it, 60 s at most, before PostgreSQL stops below, so such a write is not failed by the stop itself.
+for _ in $(seq 1 60); do api_running || break; sleep 1; done
+api_running && echo "the API has not exited after 60 s; PostgreSQL is stopped all the same" >&2
 # Keycloak, when it was started with the stack
 [ -f "$LOGS/keycloak.pid" ] && bash "$REPO/deploy/server/keycloak.sh" stop
 # PostgreSQL last, once nothing uses it

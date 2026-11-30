@@ -8,6 +8,7 @@ signature becomes a row as soon as it is taken. Pilot and development deployment
 
 from __future__ import annotations
 
+import logging
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -34,6 +35,27 @@ def part11_store(settings: Settings) -> Part11Store | None:
 def audit_mirror(settings: Settings) -> AuditMirror | None:
     store = part11_store(settings)
     return store.mirror_audit if store is not None else None
+
+
+COMMANDS_LOG = "commands.log"
+"""In the server's logs (MODELER_LOGS), beside `api.log`: the Part 11 store's lines of the commands run on the server
+that write audit events (`log_command`)."""
+
+
+def log_command(settings: Settings) -> None:
+    """For a command run on the server that writes audit events through the Part 11 database (`keycloak_connect`,
+    `settings_rewrite`): the store's lines on a failed audit write go to the operator's terminal and are appended to
+    `commands.log`, each beginning with its time, level and logger as in the API's log, so QA finds them where it reads
+    the API's (docs/runbooks/part11-audit-mirror.md §2, §3.2). Before, they reached the terminal only, untimed (logging's
+    last resort), and were kept nowhere."""
+    if settings.part11_store != "postgres":  # files only: the store writes nothing, and logs nothing
+        return
+    logs = Path(settings.logs or Path.home() / "modeler-logs")
+    logs.mkdir(parents=True, exist_ok=True)
+    timed = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s", "%Y-%m-%dT%H:%M:%S%z")  # api_logging.json
+    for handler in (logging.StreamHandler(sys.stderr), logging.FileHandler(logs / COMMANDS_LOG, encoding="utf-8")):
+        handler.setFormatter(timed)
+        logging.getLogger().addHandler(handler)
 
 
 def record_signature(settings: Settings, tenant_id: str, signature: Signature) -> None:

@@ -13,6 +13,95 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Fixed — the audit mirror's timeout: a commit that lands late no longer locks a company out, and a database that does not answer stops with a runbook (2026-11-29)
+- **What:** plan 2026-11-28-one-journey P23, for the audit's ST-04 (its mirror half), as the owner decided in OJ17 (a).
+  In `modeler_storage.part11`, `modeler_api.part11` with the two server commands that write audit events, and the
+  server's start and stop scripts (none locked); `modeler_project/audit.py` (locked) is unchanged.
+  - **Bounded on the server:** an audit append's transaction begins with `SET LOCAL statement_timeout`, `lock_timeout`
+    and `idle_in_transaction_session_timeout` (5 s each by default, in the `BEGIN` round trip), so a statement, a lock
+    wait or an idle transaction ends on the server and rolls back. A connection is made, or taken from the pool, within
+    5 s (before: 60 s, and forever for a free one). None of these ends a COMMIT already sent (PostgreSQL 16).
+  - **Cancelled when the caller's wait ends:** `_Loop.run` cancels the call when its 30 s wait ends, for every call of
+    the store; before, it kept running and a COMMIT it reached later landed with nobody waiting. A cancelled append is
+    rolled back, or its connection closed when the ROLLBACK gets no answer within 5 s.
+  - **A COMMIT the database answered is final:** it runs in a task the caller's cancel does not reach
+    (`asyncio.shield`); the store waits for its answer up to 5 s after the cancel and records it whenever it reads it,
+    and nothing after it (the pool's reset failing, the caller's wait ending) fails the append. A COMMIT answered with
+    `ROLLBACK` fails as "did not take" (before, also before P23, the file line was written for an event the database
+    does not hold). The pool's reset of the connection runs in such a task too. The store logs the error of either,
+    naming the company and the event, whenever it comes, also once nobody waits for it (`its COMMIT failed (…)`); an
+    append whose ROLLBACK the cancel interrupts ends cancelled. So asyncio logs no "Task exception was never
+    retrieved", which names no company.
+  - **One head read decides a COMMIT that may have landed:** `Part11Store.audit_head` reads the company's last database
+    event on a connection and in a transaction of its own, after taking the company's advisory lock under a
+    `lock_timeout`, so it waits for an append still in flight. The append goes on only when the database holds exactly
+    this record (same seq and row_hash), or the store read the COMMIT's answer meanwhile; a head read refused at once
+    (too many connections, the database shutting down) waits for that answer instead, within its 10 s. Otherwise
+    nothing is written and the append fails with "did not take", "does not link" or "already holds". No database row
+    is ever copied into the file chain (OJ17).
+  - **A refusal stays the refusal:** "already holds" and "does not link" are recorded before they are raised, so a
+    timeout or a failed reset while the transaction is ended does not turn them into "did not answer" or "did not take".
+  - **A database that does not answer:** when the head read fails and the COMMIT's answer was not read within its
+    10 s, the append fails with the new `Part11Unanswered` ("did not answer whether it holds"); one given up before its
+    COMMIT says "did not answer in time … was not written". Every error but a refused connection names the new
+    runbook, [`docs/runbooks/part11-audit-mirror.md`](docs/runbooks/part11-audit-mirror.md); a refused connection is
+    still raised as the OSError it is, and its log line names the runbook. "Already holds" names its three causes (a
+    late commit, a file line lost after the database took its event, a change outside the platform). Every failed
+    append is logged with its action, resource, actor, time and row_hash.
+  - **`verify` reports every database event the file chain lacks**, past its end, within it, or of a company the
+    database knows whose file chain is missing, and a file line whose `prev_hash` differs (before: none of these). It
+    reads the database once it has taken the company's lock, so a write in flight has ended (it says when it cannot
+    take it); `verify_all` reads the file chain again after the database, so an event appended meanwhile is not
+    reported.
+  - **The API's log is kept, each line timed** (`deploy/server/run_modeler.sh`): each start of the API writes a log
+    of its own, `api.<UTC start time>.log`, and `api.log` points to the newest (before: every start, so every deploy
+    and watchdog restart, emptied the one `api.log`, also while the API it replaced still wrote to it). Nothing renames
+    a log, so each line stays in the log of the API that wrote it. The API starts with
+    `deploy/server/api_logging.json`, so each line begins with its time, level and logger (before: the store's lines
+    had neither). One `run_modeler.sh` runs at a time (`flock`; a watchdog run leaves it to the one under way), so a
+    start still waiting for its API's port does not start a second one. `stop_modeler.sh` waits up to 60 s for the API
+    to end its requests before it stops PostgreSQL, so a stop does not fail an audit write in progress. The runbook
+    makes these logs QA's record of which action failed.
+  - **The commands' lines are kept too:** `keycloak_connect` (`keycloak.sh connect`) and `settings_rewrite` write
+    audit events through the same mirror; with the database copy on, they now log the store's lines timed to the
+    terminal and append them to `$MODELER_LOGS/commands.log` (`modeler_api.part11.log_command`). Before, the lines
+    reached the operator's terminal only, untimed, and the runbook's search of `api.log` could not find them.
+  - **The runbook** (new, for QA and the operator): each error, what is known and whether the chains agree; what QA
+    checks; how the platform resumes; what never to do. Only "already holds" and "does not link" stop a company's
+    writes; a difference below the file chain's last event (a line removed within it, a line edited) stops none, and
+    verify reports it. Most writers store their change before their audit append,
+    also while their company is stopped, so QA checks every failed action's change except for the five tested to write
+    their event first (`Memberships` add, set_owner, remove; `ProjectArchive` archive, restore) and `settings_rewrite`;
+    a database event of an action that wrote its event first and then failed records something that did not happen,
+    and OJ17 (b) must never copy it.
+  - The bounds are `Part11Store` keywords (`timeout`, `statement_timeout`, `lock_timeout`, `connect_timeout`,
+    `head_read_timeout`): `statement_timeout`, `lock_timeout` and `connect_timeout` must be shorter than `timeout`, and
+    `connect_timeout` shorter than `head_read_timeout`. The API uses the defaults.
+- **Why:** the audit of 2026-11-28 (ST-04). When `.result(30)` gave up, the coroutine kept running and its COMMIT
+  could land after the caller had failed the action. The file line was never written, and every later append of that
+  company failed with "the database already holds … audit event N". Reproduced on PostgreSQL 16 before the change.
+  Part 11: nothing may be written to either chain that did not happen, and the two must never disagree silently.
+- **Verified:** ruff clean; `pytest tests/architecture` 188 passed; `pytest packages/storage services/api
+  packages/project-model` 1826 passed, 47 skipped (the real-PostgreSQL tests skip under root). Run as an ordinary
+  account against a real PostgreSQL 16 set up by `postgres.sh install`: `test_part11_postgres.py`,
+  `test_postgres_deploy.py`, `test_part11_mirror.py`, `test_audit_refused_after_store.py` and
+  `test_audit_writes_wait_their_turn.py`, 75 passed, the plan's four exit tests among them.
+- **Impact:** no API contract change, no migration, no locked file. Records already written are untouched. A healthy
+  append sends three more `SET LOCAL` statements in its `BEGIN` round trip; `verify` takes one head read per company
+  and also checks each company the database knows. The server's log directory keeps one API log per start and
+  `commands.log`; nothing removes them. A stop waits up to 60 s for the API's requests in progress, so a deploy can
+  take up to a minute longer; a start does not wait for an API still ending its requests. The longest one append
+  waits for a database that does not answer grows from 30 s to 40 s, and `audit.py`'s process-wide lock makes other
+  writes queue behind it (runbook §3.1). Left as they were, for later:
+  - a refused audit write still answers a bare 500 (the API has no exception handler; adding one is a contract
+    decision for the owner);
+  - signatures get the cancel, but no head read and no server bounds (no lock-out: each attempt has a new id);
+  - a writer that stores its change before its audit append still keeps the change when the append fails (before
+    P23 too), also while its company is stopped; the runbook tells QA to record it. Refusing a stopped company's
+    writes before they are stored would need the owner's approval;
+  - routes that write the audit trail on the event loop block the API while such a write waits;
+  - the backfill sends one INSERT per missing record, so a very large pilot history may not fit in 30 s.
+
 ### Fixed — provenance: an A1 run's brief version says what the run did, A9 is an author only of a review it stored, stage notes count a file with no answer (2026-11-29)
 - **What:** plan 2026-11-28-one-journey P22, for the audit's J-11 and DR-10.
   - **The A1 reason is written from the run's outcome (J-11):** `run_extraction` now writes the brief version's
