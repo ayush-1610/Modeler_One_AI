@@ -81,11 +81,13 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   could land after the caller had failed the action. The file line was never written, and every later append of that
   company failed with "the database already holds … audit event N". Reproduced on PostgreSQL 16 before the change.
   Part 11: nothing may be written to either chain that did not happen, and the two must never disagree silently.
-- **Verified:** ruff clean; `pytest tests/architecture` 188 passed; `pytest packages/storage services/api
-  packages/project-model` 1826 passed, 47 skipped (the real-PostgreSQL tests skip under root). Run as an ordinary
-  account against a real PostgreSQL 16 set up by `postgres.sh install`: `test_part11_postgres.py`,
-  `test_postgres_deploy.py`, `test_part11_mirror.py`, `test_audit_refused_after_store.py` and
-  `test_audit_writes_wait_their_turn.py`, 75 passed, the plan's four exit tests among them.
+- **Verified** (on the tree merged with `main` at 55eab8f1): ruff clean; `pytest tests/architecture` 188 passed;
+  `pytest tests/architecture services/agents services/api packages/project-model packages/data-intake
+  packages/pbpk-domain packages/storage` 3781 passed, 48 skipped (the real-PostgreSQL tests skip under root; one
+  root-only vault test deselected); web typecheck with the API contract check passes. Run as an ordinary account
+  against a real PostgreSQL 16 set up by `postgres.sh install`: `test_part11_postgres.py`, `test_postgres_deploy.py`,
+  `test_part11_mirror.py`, `test_audit_refused_after_store.py`, `test_audit_writes_wait_their_turn.py` and
+  `test_api_log.py`, 82 passed, the plan's four exit tests among them.
 - **Impact:** no API contract change, no migration, no locked file. Records already written are untouched. A healthy
   append sends three more `SET LOCAL` statements in its `BEGIN` round trip; `verify` takes one head read per company
   and also checks each company the database knows. The server's log directory keeps one API log per start and
