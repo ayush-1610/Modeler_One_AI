@@ -280,3 +280,100 @@ def test_a1_says_its_failures_kind_for_the_run_record(library):
     outcome = run_proposal_intake(KeyRefused(), IntakeContext(library=library, brief=empty_brief("Dapagliflozin", by="u1"),
                                                               actor="agent:ar_9"))
     assert (outcome.status, outcome.failure) == ("LLM_UNAVAILABLE", "key") and "refused the key" in outcome.error
+
+
+# --- never redo (plan 2026-11-28, phase 3) ---------------------------------------------------------------------------
+
+def _reading(sha: str) -> list:
+    return [
+        [("list_documents", {}), ("read_page", {"doc_sha256": sha, "page": 1})],
+        [("propose_field", {"path": "qoi.text", "value": "predict the food effect of the 10 mg IR tablet",
+                            "quote": "predict the food effect of the 10 mg immediate-release tablet", "doc_sha256": sha,
+                            "page": 1}),
+         ("propose_field", {"path": "scenarios[0].dose", "value": "10", "unit": "mg",
+                            "quote": "single oral dose of 10 mg under fasted", "doc_sha256": sha, "page": 1}),
+         ("propose_field", {"path": "drug.modality", "value": "tablet", "quote": "PBPK model of dapagliflozin",
+                            "doc_sha256": sha, "page": 1}),                       # rejected: not kept, not replayed
+         ("mark_missing", {"path": "proj.client", "question": "Which company is the client?"})],
+        [],
+    ]
+
+
+def _project(tmp_path, project: str, proposal: bytes = PROPOSAL, tenant: str = "t1"):
+    from modeler_project.dataroom.answer_cache import AnswerCache
+
+    ws = Workspace(FileProjectStore(tmp_path), tenant, project)
+    lib = DocumentLibrary(ws)
+    lib.add(proposal, "proposal.txt", role="proposal", by="u1")
+    return lib, AnswerCache(ws), lib.documents()[0].content["sha256"]
+
+
+class Counting(Scripted):
+    def __init__(self, turns):
+        super().__init__(turns)
+        self.calls = 0
+
+    def complete(self, messages, tools):
+        self.calls += 1
+        return super().complete(messages, tools)
+
+
+def test_the_same_proposal_read_again_in_a_new_project_asks_no_model_and_gives_the_same_brief(tmp_path):
+    lib, cache, sha = _project(tmp_path, "p1")
+    first = Counting(_reading(sha))
+    one = run_proposal_intake(first, IntakeContext(library=lib, brief=empty_brief("Dapagliflozin", by="u1"),
+                                                   actor="agent:ar_1"), cache=cache)
+    assert first.calls > 0 and one.brief.value("scenarios[0].dose") == 10.0
+    lib2, cache2, sha2 = _project(tmp_path, "p2")
+    assert sha2 == sha
+    second, steps = Counting([]), []
+    two = run_proposal_intake(second, IntakeContext(library=lib2, brief=empty_brief("Dapagliflozin", by="u1"),
+                                                    actor="agent:ar_2"), cache=cache2, log_step=steps.append)
+    assert second.calls == 0 and two.status == "COMPLETED" and "no model call" in two.summary
+    from modeler_agents.proposal_intake import _unstamped
+
+    # the same values, statuses and citations; written now by the run that reused them (its `by` and `at`)
+    assert _unstamped(two.brief.to_content()["fields"]) == _unstamped(one.brief.to_content()["fields"])
+    assert [q.field for q in two.brief.questions] == ["proj.client"] and two.rejected == []
+    assert [a["path"] for a in two.accepted] == [a["path"] for a in one.accepted]
+    assert steps[0]["type"] == "answer_reused" and steps[0]["from_project"] == "p1"
+
+
+def test_another_proposal_another_starting_brief_another_model_or_another_company_is_read_by_the_model(tmp_path):
+    lib, cache, sha = _project(tmp_path, "p1")
+    run_proposal_intake(Counting(_reading(sha)), IntakeContext(library=lib, brief=empty_brief("Dapagliflozin", by="u1"),
+                                                               actor="a"), cache=cache)
+
+    def asked(lib_, cache_, brief, model):
+        run_proposal_intake(model, IntakeContext(library=lib_, brief=brief, actor="a"), cache=cache_)
+        return model.calls
+
+    other_lib, other_cache, other_sha = _project(tmp_path, "p2", PROPOSAL + b"\nThe study is in Japan.")
+    assert asked(other_lib, other_cache, empty_brief("Dapagliflozin", by="u1"), Counting(_reading(other_sha))) > 0
+    same_lib, same_cache, _ = _project(tmp_path, "p3")
+    typed = edit_field(empty_brief("Dapagliflozin", by="u1"), "drug.salt_form", value="propanediol monohydrate",
+                       status=FieldStatus.EDITED, note="typed", by="u1")
+    assert asked(same_lib, same_cache, typed, Counting(_reading(sha))) > 0                     # a person typed a field
+
+    class Other(Counting):
+        model = "another"
+
+    lib4, cache4, _ = _project(tmp_path, "p4")
+    assert asked(lib4, cache4, empty_brief("Dapagliflozin", by="u1"), Other(_reading(sha))) > 0  # another model
+    lib5, cache5, _ = _project(tmp_path, "p1", tenant="t2")
+    assert asked(lib5, cache5, empty_brief("Dapagliflozin", by="u1"), Counting(_reading(sha))) > 0   # never across companies
+
+
+def test_a_reading_that_is_not_taken_as_it_was_is_not_used_and_the_model_reads_again(tmp_path, monkeypatch):
+    from modeler_agents import proposal_intake
+
+    lib, cache, sha = _project(tmp_path, "p1")
+    run_proposal_intake(Counting(_reading(sha)), IntakeContext(library=lib, brief=empty_brief("Dapagliflozin", by="u1"),
+                                                               actor="a"), cache=cache)
+    lib2, cache2, _ = _project(tmp_path, "p2")
+    monkeypatch.setattr(proposal_intake, "HUMAN_ONLY", {*proposal_intake.HUMAN_ONLY, "scenarios[0].dose"})
+    again = Counting(_reading(sha))
+    out = run_proposal_intake(again, IntakeContext(library=lib2, brief=empty_brief("Dapagliflozin", by="u1"), actor="b"),
+                              cache=cache2)
+    assert again.calls > 0 and out.brief.value("scenarios[0].dose") is None          # the replay refused: read again
+    assert out.brief.value("qoi.text") == "predict the food effect of the 10 mg IR tablet"

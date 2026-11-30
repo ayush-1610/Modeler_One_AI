@@ -384,10 +384,13 @@ def proposal_intake(model, *, library, brief, actor: str, context_note: str, max
     """A1: read the proposal documents into the brief (the outcome carries the brief it produced). `before_risk`: code's
     reading of what A1 left empty, applied before A1 drafts the ICH M15 ratings."""
     from modeler_agents.proposal_intake import IntakeContext, run_proposal_intake
+    from modeler_project.dataroom.answer_cache import AnswerCache
 
     ctx = IntakeContext(library=library, brief=brief, actor=actor)
+    # the tenant's answer cache (phase 3, never redo): the same documents read the same way are not read again
+    ws = getattr(library, "ws", None)
     return run_proposal_intake(model, ctx, context_note=context_note, max_turns=max_turns, log_step=log_step,
-                               before_risk=before_risk)
+                               before_risk=before_risk, cache=AnswerCache(ws) if ws is not None else None)
 
 
 def literature_research(model, *, agent: Literal["A2", "A3"], ws, library, requirements, actor: str, drug: str,
@@ -400,17 +403,32 @@ def literature_research(model, *, agent: Literal["A2", "A3"], ws, library, requi
     from modeler_agents.sources import EuropePMC
 
     ctx = ResearchContext(ws=ws, library=library, requirements=requirements, actor=actor,
-                          europe_pmc=europe_pmc or EuropePMC(), facts=project_facts(brief, drug))
+                          europe_pmc=europe_pmc or EuropePMC(transport=public_transport("europe_pmc")),
+                          facts=project_facts(brief, drug), web_transport=public_transport("web_search"))
     # A2 searches each open input in its own conversation, side by side (plan 2026-11-05 §3.3)
     runner = run_research_per_input if agent == "A2" else run_observed_data
     return runner(model, ctx, drug=drug, max_turns=max_turns, log_step=log_step)
 
 
+def public_transport(source: str) -> Any:
+    """A public source's transport through the platform's cache of their answers (`modeler_agents.public_cache`: plan
+    2026-11-28 phase 3, D4, R8), under `<read root>/_platform/public_cache`; None (the plain client, as before) when the
+    API has no read root."""
+    read_root = get_settings().read_root
+    if not read_root:
+        return None
+    from modeler_agents.public_cache import CachedTransport
+
+    return CachedTransport(source, platform_settings._folder(read_root) / "public_cache")
+
+
 def structured_clients() -> tuple[Any, Any, Any]:
-    """The free structured sources' clients (PubChem, openFDA, ChEMBL); tests replace this to answer offline."""
+    """The free structured sources' clients (PubChem, openFDA, ChEMBL), through the platform's public-source cache;
+    tests replace this to answer offline."""
     from modeler_agents.structured_sources import ChEMBL, OpenFDA, PubChem
 
-    return PubChem(), OpenFDA(), ChEMBL()
+    return (PubChem(transport=public_transport("pubchem")), OpenFDA(transport=public_transport("openfda")),
+            ChEMBL(transport=public_transport("chembl")))
 
 
 def compound_sources(*, ws, library, requirements, drug: str, actor: str, log_step):

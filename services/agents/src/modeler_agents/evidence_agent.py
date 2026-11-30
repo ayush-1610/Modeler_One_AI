@@ -80,6 +80,8 @@ class ResearchContext:
     not_found: dict[str, str] = field(default_factory=dict)
     access_requests: list[str] = field(default_factory=list)
     papers: dict[str, Any] = field(default_factory=dict)   # id -> Paper seen in searches
+    # the web search's transport: the platform's public-source cache (`public_cache`), None for the plain client
+    web_transport: Any = None
 
 
 def _target_allowed(requirement: RequirementItem, target: str) -> bool:
@@ -256,7 +258,7 @@ def reading_tools(ctx: ResearchContext, *, kinds: tuple[str, ...] = ("parameter"
         return document_record(doc).sha256
 
     s = {"type": "string"}
-    web = search_tool(store_page)
+    web = search_tool(store_page, transport=ctx.web_transport)
     return [*([web] if web is not None else []),
         Tool("list_requirements", "The data-plan items to find, with the conditions to record.",
              {"type": "object", "properties": {}}, list_requirements),

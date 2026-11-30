@@ -133,6 +133,12 @@ class Page(_B):
     # OCR, or read before 2026-11-29 (once, without the second reading)
     ocr_confidence: float | None = None
     ocr_agreement: float | None = None
+    # a page with a text layer (R2's second way to read it): the share of its characters the layer cannot say; and,
+    # where our OCR read it too (a garbled layer, or a layer over a page-sized scan), how far the two agree and whether
+    # OCR's words replaced the layer's (the words are then OCR's, its confidence and agreement above)
+    text_layer_garbled: float = 0.0
+    text_layer_agreement: float | None = None
+    text_layer_replaced: bool = False
 
 
 class Paragraph(_B):

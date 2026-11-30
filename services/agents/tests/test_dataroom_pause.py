@@ -120,10 +120,11 @@ def test_a_provider_that_does_not_answer_pauses_the_run_and_the_resumed_run_asks
     assert len(resumed) == 1 and resumed[0].actor == "system:dataroom-resume"
     assert resumed[0].after["run_id"] == doc["run_id"]
 
-    # and once everything is stored, a resume or a new run asks no model anything but the writing
+    # and once everything is stored, a resume or a new run asks no model anything (the writing is reused too since
+    # 2026-11-29: the room put to the writer is the same)
     nothing = Counting()
     run_room(store, chat_for=lambda agent: nothing, actor="user:m", use_ocr=False)
-    assert {s for s, _f in nothing.calls} == {"submit_writing"}
+    assert nothing.calls == []
 
 
 def test_the_rests_grow_while_a_resume_finishes_nothing_and_then_a_person_resumes_it(tmp_path):

@@ -10,7 +10,8 @@ from collections.abc import Sequence
 import pytest
 
 from modeler_intake import synthetic
-from modeler_intake.ocr import OcrReading, agreement
+from modeler_intake.ocr import OcrReading
+from modeler_intake.reading_quality import agreement, char_agreement, reading_agreement
 from modeler_intake.room import (
     OCR_GOOD,
     OCR_READABLE,
@@ -65,6 +66,20 @@ def test_two_readings_agree_on_the_share_of_words_both_read():
     assert agreement(["a", "b", "c", "d"], ["a", "b", "x", "y"]) == 0.5
     assert agreement(["7", "7", "7"], ["7"]) == 0.5                                     # a multiset: once is once
     assert agreement([], []) == 0.0 and agreement(["a"], []) == 0.0
+
+
+def test_two_readings_that_split_words_differently_agree_on_their_characters():
+    """The made-up CoA scan (2026-11-29): OCR joined words in one reading and split them in the other; by words the two
+    agreed on 56 %, by characters on 93 %. A reading is judged by the better of the two."""
+    first = ["Product:MetforminHydrochlorideTabletsUSP5o0mg", "labelclaim(limit95.0-105.0%)", "Conclusion:complieswith",
+             "specification"]
+    second = ["Product:MetforminHydrochlorideTabletsUSP5o0", "mg", "label", "claim", "(limit95.0-105.0%)",
+              "Conclusion:complieswithspecification"]
+    assert agreement(first, second) == 0.0 and char_agreement(first, second) > 0.9
+    assert reading_agreement(first, second) == char_agreement(first, second)
+    garbage = ["Iot", "I23O1:", "asxay", "9q.B%"]
+    assert reading_agreement(["Lot", "L2301:", "assay", "99.8%"], garbage) < 0.5        # a misread falls on both
+    assert char_agreement(["ab"], ["ab"]) == 0.0 and char_agreement(["abc"], ["ABC"]) == 1.0
 
 
 def test_an_ocr_page_is_graded_by_how_far_its_two_readings_agree():

@@ -102,6 +102,147 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   - routes that write the audit trail on the event loop block the API while such a write waits;
   - the backfill sends one INSERT per missing record, so a very large pilot history may not fit in 30 s.
 
+### Performance — phase 3, slice 3: A1's reading of the proposal is not done again; A2's design recorded (2026-11-29)
+- **What:**
+  - **A1 (the proposal into the brief)** keeps the calls of a finished reading that the brief took, in order:
+    `propose_field`, `propose_implied`, `mark_missing`, `draft_risk_assessment`, and where code adds its own reading
+    before the ICH M15 draft.
+    - They go in the tenant's answer cache (`intake`) under a key of everything the reading rests on: every document's
+      sha256, name, role and page text; the brief as A1 found it (without its times and authors); the context note;
+      the request (instructions, tools, first message); the passes; the model and its effort (R5).
+    - The same documents, brief and request read by the same model again (a demo, the proposal in a new project of the
+      company) are not read again. The calls are applied again through the same tools, each checked as when the model
+      made it. If one is not taken as it was, nothing of the replay is kept and the model reads the documents.
+    - Only a reading the model finished, by the model the key names, is kept. A rejected call is neither kept nor
+      replayed. The run's log says the reading was reused, from which project and run.
+  - **A2 (the literature search per input) is not cached yet.** Its effects are written at once and cannot be undone:
+    papers stored in the library, evidence proposed into the register with a new id each time. A replay refused halfway
+    would leave part of them, and the model's own search after it could propose the same value twice. The safe design
+    checks every effect first without applying it (the paper fetched through the public cache, the quote found on its
+    page), then stores and proposes. It needs a dry-run mode in the evidence agent, and is left for the owner's
+    decision. The public-source cache (slice 2) already answers A2's searches and papers without a request.
+- **Why:** plan 2026-11-28 §4.3 (B3): A1 keyed by the proposal pages, A2 per input. The owner asked for A1 and A2,
+  2026-11-29.
+- **Impact:** A1 on a proposal already read the same way costs no model call. A changed proposal, a field a person
+  typed, another model or another company reads it again.
+- **Verified:** the same proposal in a new project makes no model call and gives the same brief values, citations and
+  questions; another proposal, another starting brief, another model and another company are read by the model; a
+  replay a tool now refuses is dropped and the model reads again; the whole suite (3,770 passed, apart from the
+  container's Temporal and vault tests).
+
+### Performance — phase 3, slice 2: one platform-wide cache of the public sources' answers (2026-11-29)
+- **What:** `modeler_agents.public_cache.CachedTransport` sits under the public sources' HTTP clients: PubChem, openFDA
+  and ChEMBL for the compound's values, and Europe PMC and the web search for A2's literature.
+  - **Answered from the cache:** a request already answered, while the answer is younger than its source's time to
+    live. PubChem and ChEMBL 30 days; openFDA 7 days (labels change); a Europe PMC search and a web search 1 day; a
+    Europe PMC full text 30 days.
+  - **Rate limits, across processes:** each source is asked no faster than its limit, under a file lock.
+    - PubChem: 5 requests a second (its PUG REST policy).
+    - openFDA: 240 a minute (without a key).
+    - ChEMBL, Europe PMC and the web search publish none: a polite pace (0.2 s, 0.2 s, 1 s; UNVERIFIED).
+  - **What is kept:** a 200 answer, and a 404 ("no entry for this name") for a day, without its body. A refusal, a 429
+    or a server error is never kept.
+  - **What is not written down:** an entry is found by the sha256 of the request (method, address with parameters,
+    body). The request itself is not stored, so a query naming a client's compound code is not on disk, and a secret
+    header (the web search's key) is in neither the key nor the entry.
+  - **Where:** `<read root>/_platform/public_cache`, shared by every company (D4: public data). The API gives the
+    sources this transport (`agent_jobs.public_transport`, `structured_clients`, A2's `ResearchContext.web_transport`).
+    With no read root they are asked directly, as before.
+- **Why:** plan 2026-11-28 §3.1 finding 7: the public sources were asked again on every run, the same question for the
+  same drug. The owner asked for this slice, 2026-11-29 (D4, R8).
+- **Impact:**
+  - A second project on the same drug, a re-run or a retry gets the public answers from the cache, with no request
+    and no wait.
+  - The answers are the services' own, so the values are unchanged.
+  - Clearing the folder makes the next requests ask the services again.
+- **Verified:** a request answered once until its time to live, and another asked; a search kept a day and a full text
+  a month; a 404 kept a day without its body, and a 429, 500 or 403 never; neither the query nor the key on disk, and
+  two keys sharing one entry; PubChem's requests spaced 0.2 s, with no wait for an answer from the cache; PubChem's
+  and Europe PMC's clients and the web search through the cache; the API giving each source its cached transport, and
+  none with no read root. The whole suite passes (3,767), apart from the container's Temporal and vault tests.
+
+### Performance — phase 3, slice 1: the room's agents and its rebuild redo nothing unchanged (2026-11-29)
+- **What:** plan 2026-11-28 §4.3 (B3), "never redo":
+  - **The question card (A6) and the findings' wording (A10) are cached** like triage, extraction and the check, in the
+    tenant's answer cache with the same rules (exact key, per tenant, only an answer code accepted, checked again
+    before use).
+    - A6's key holds every used file and its lines, the digest and the pages it was asked from; the card is kept as
+      code accepted it (the regulator only as a file states it).
+    - A10's key holds the room as it is put to the writer.
+    - The prompt version, the model, its endpoint and its effort are in both keys (R5).
+  - **The rebuild's arithmetic is kept by its whole input** (`dataroom.memo.Memo`, exact, bounded):
+    - each study's NCA settings search, by every field of every sample, the client's values, the rules' sha256 and
+      the LLOQ;
+    - each dissolution profile's Weibull fit, by the frozen profile;
+    - each table read and each fact checked, by the description or the fact, the file and the document's stamp
+      (`room.document_stamp`: its reader, lines' version, grading bars, every part's lines and grades).
+    - They are memos of one process held in objects, which the C8 check allows.
+- **Why:** the owner chose phase 3 next, 2026-11-29. A re-run of an unchanged delivery asked A6 again, and asked A10 on
+  every run. A rebuild searched every study's NCA settings again (NCA about 495 times for 16 profiles), and refitted
+  and re-read everything, on each change, even one that touched none of it.
+- **Impact:**
+  - **The exit of phase 3's first half:** a second run of the made-up delivery in a new project of the company makes
+    no model call at all (was 6: A6 3, A10 3). A resumed run asks nothing it finished, the wording included. A changed
+    room is written again, and a reworded card asks triage and extraction again, as before.
+  - **A room rebuild** on the made-up delivery takes 26 ms, against 62 ms before this slice and 89 ms before phase 1.
+    The one-journey plan's target is under 25 ms.
+  - The same answers: the whole suite passes unchanged apart from the tests of the old behaviour.
+- **Verified:** a second run in a new project makes 0 calls, with the same card and wording; a resumed run makes none;
+  the cache keeps the card once per model and the wording once per room; an unchanged rebuild reads no table, checks
+  no fact, searches no NCA setting and fits no profile, and gives the same room; a changed table description is read
+  again, and only it; the whole suite (3,755 passed, apart from the container's Temporal and vault tests).
+
+### Changed — phase 1, R2's second half: a PDF's text layer checked against OCR; two readings compared by characters (2026-11-29)
+- **What:**
+  - **A text layer read by OCR beside it** (`source.pdf`): this happens where the layer cannot say its characters
+    (5% or more: "(cid:12)" glyphs from a font with no Unicode map, replacement, private-use or control characters),
+    or where one image covers 70% or more of the page under it (a scan with the scanner's own OCR). A page with a logo
+    is not read twice.
+  - **The better reading is kept and both are recorded:** `Page.text_layer_garbled`, `text_layer_agreement` (the layer
+    against our OCR) and `text_layer_replaced`.
+    - A garbled layer is replaced by OCR's words.
+    - A layer that disagrees with a stable OCR reading (90% or more) is replaced.
+    - When neither can be trusted, the layer is kept and the page is partial ("its text layer and OCR agree on only
+      x%").
+    - With no OCR engine, a layer 30% or more garbled is unreadable, and 5% or more is partial.
+  - **Two readings compared by characters as well as words** (`reading_quality.reading_agreement`, the better of the
+    two). Slice 2's measure counted words. On the validation set's clean scans, OCR split and joined words differently
+    in its two readings ("labelclaim" against "label claim"): the made-up CoA scan agreed on 56% of its words but 93% of
+    its characters, and slice 2 graded it unreadable. Through the reader, the three clean scans now agree 96 to 99%
+    (good). Degraded pages with under 40% of their words found fall to 0.52 and below (unreadable).
+  - The bars and measures moved to one module, `reading_quality`, shared by the PDF reader, the OCR engine and the
+    grading. `source.parse.SOURCE_VERSION` 1.0.1 → **1.0.2**.
+- **Why:** the owner's review, R2: "each format keeps a second way to read it (the PDF's own text layer beside OCR),
+  and the better one is kept with both recorded". The owner asked to finish phase 1's open items, 2026-11-29. Running
+  the validation set through the reader found the false "unreadable".
+- **Impact:**
+  - The new reader version makes each room read its files again on its next run, which also gives pages OCR read
+    before slice 2 their second reading. Answers cached on a page's text stay valid where the text is unchanged.
+  - OCR runs on a page with a text layer only where the layer is garbled or lies over a page-sized image. On the
+    validation set that is no page: 36 pages, none checked, none replaced.
+  - Reading parameters, UNVERIFIED (made-up scans): 0.90 and 0.75 for agreement, 0.05 and 0.30 for garbled, 0.70 for
+    a page-sized image.
+- **Verified:** tests of the text layer kept when our OCR agrees, replaced when a stable reading disagrees, kept and
+  partial when neither holds, not read twice for a logo or with no OCR, a garbled layer replaced, and graded by how
+  garbled with no OCR; of the character measure on the CoA scan's split words; the validation PDFs through the reader
+  with RapidOCR.
+
+### Decided — phase 1, slice 4: the full-text index is folded into phase 2 (2026-11-29)
+- **What:** an SQLite FTS5 index of every readable line per room (trigram, so a line containing the text is found, as
+  the scan finds it) was built behind the agents' `search` and measured. It is not merged; the code is in commit
+  `f8fc721`, reverted the same day, so there is no change in behaviour.
+- **Why:** on 100,000 lines (40 files) it gave the same lines in the same order as the scan on 300 searches, but was
+  no faster:
+  - 0.8 against 9.7 ms for a text found nowhere;
+  - 15 to 59 ms against 2 to 12 ms for a common text (the scan stops at the 41st hit);
+  - 3 s and 49 MB to build per 100,000 lines.
+
+  Slice 1 had already made the scan fast. Each search normalised every line again (1.1 s per 100,000 lines); it now
+  does so once per document. The owner chose to put full-text search in phase 2's project memory (one SQLite file per
+  project), where it also searches across the project's sources.
+- **Impact:** none on the product. Recorded in plan 2026-11-28 §9 (phase 1, item 4) as a deviation from the approved
+  plan.
+
 ### Fixed — provenance: an A1 run's brief version says what the run did, A9 is an author only of a review it stored, stage notes count a file with no answer (2026-11-29)
 - **What:** plan 2026-11-28-one-journey P22, for the audit's J-11 and DR-10.
   - **The A1 reason is written from the run's outcome (J-11):** `run_extraction` now writes the brief version's
@@ -122,7 +263,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     that the version holds: a run that raised one and then lost its model no longer reads "nothing from A1". When a person set an accepted field while
     A1 read (the merge keeps the person's), the reason adds "; K of the accepted not kept: a person changed it during
     the run". "; K drafted by code" follows as before.
-  - **Who the version is by (J-11; the owner to confirm in review):** the brief version, and the data plan version
+  - **Who the version is by (J-11; confirmed by the owner on 2026-11-29):** the brief version, and the data plan version
     derived from it, are by `agent:<run>` only when the version holds at least one field or one question of A1's,
     with `agent:<run>` as its author. This is read from the version as merged, under the brief's lock, not from the
     run's outcome: a field a person set while A1 read stays the person's and does not count (`_a1_version`).
@@ -145,7 +286,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     only the files the round's check asked and that gave none. A file whose extraction made again has no table is
     never put to the checker, which checks tables: the round says "K has no table left to check", and such a file is
     no longer taken as waiting to be checked again, so a later check run says nothing of it (before, every later run
-    said "extracted again before the pause checked again", with no pause and no checker asked).
+    said "extracted again before the pause checked again", with no pause and no checker asked). The owner confirmed
+    this on 2026-11-29.
     - The round no longer asks again a file the check stage's main pass was done with in the same call (answered or
       not, `run_room`'s `checked_now`): that pass checked the extraction as it stands, and its note says how. Before,
       a file sent back in an earlier run whose look again gave no answer was asked twice by every later check run, and
@@ -238,10 +380,11 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   fewer of them) and `RunSummary.summary` gains no key, so `docs/api/openapi.json` and `apps/web/lib/api-types.ts`
   are unchanged. Records already written are not rewritten. The brief versions and audit events written before keep
   their wording, and the chain verifies as before. The author rows of checkers that submitted nothing stay in the
-  append-only `authors.jsonl`, and the next valid check of the file overrides them in the report. A stage's done/total,
-  `attempted` (P21's targeted resume) and the pause's "N of M files done" still count the files attempted, not the
-  files answered: whether the pause sentence should say "attempted" is the owner's wording choice. No locked file
-  changed and no migration is needed.
+  append-only `authors.jsonl`, and the next valid check of the file overrides them in the report. A stage's done/total
+  and `attempted` (P21's targeted resume) count the files attempted, answered or not, so the paused room now says
+  "Paused at extraction: N of M files attempted", not "files done" (`pausedSentence` in
+  `apps/web/components/dataroom/Intake.tsx`; the owner's choice, 2026-11-29; `apps/web/e2e/dataroom.spec.ts` pins
+  it). No locked file changed and no migration is needed.
   Left as they were, noted for later:
   - A1's status is its general read's, so a short pass that fails after a completed read still reads "extracted by
     A1".

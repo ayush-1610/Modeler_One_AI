@@ -504,19 +504,39 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   `docs/runbooks/part11-audit-mirror.md` (that one's log line does), every failed append is logged with its action,
   the server keeps a timed API log per start (`api.log` points to the newest) and the server commands' lines
   in `commands.log`, with a time on each line, and `verify` reports a database event the file chain lacks, also of a
-  company whose file chain is missing, once it has taken the company's lock, so a write in flight has ended. Five
+  company whose file chain is missing, once it has taken the company's lock, so a write in flight has ended. Seven
   review rounds, two verifiers per finding (the PR lists them). Left for later: the bare 500
   (no exception handler), signatures without a head read, writers that store before their audit append.
 
-**2026-11-29: phase 1 started (read once + search); slices 1 and 2 of 4 done.**
+**2026-11-29: phase 3 (never redo) started; slices 1 and 2 done, slice 3 half (A1).** A6 and A10 cached; the room rebuild's arithmetic kept by
+input (`dataroom.memo`): a second run of an unchanged delivery makes 0 model calls, a rebuild 26 ms. Slice 2 done the
+same day: the public sources through one platform-wide cache (`modeler_agents.public_cache`). Slice 3: A1's reading
+replayed from the answer cache (done); A2 needs a dry-run mode first (design in the plan, the owner to decide).
+**Next:** A2 if the owner agrees, then dependency keys. Plan §9, "Phase 3, in progress".
+
+**2026-11-29: the owner's decisions on the double AI reading of Inputs' `both` mode.**
+- Client files go in through the Data room only: the start page for a new project, the project's Data room for files
+  that arrive later; not "+ Add data" or the Inputs Files tab (`docs/USING_THE_TOOL.md` §6a). That stops the double AI
+  cost with no code change.
+- Retiring the earlier readers is the one-journey session's: it brings Inputs' parity list, the owner reviews and signs
+  it, then the earlier readers go.
+- `MODELER_INTAKE_PIPELINE=legacy` stays off: Inputs features may rely on the new pipeline; a check of what Inputs
+  depends on comes first if it is ever wanted.
+- Next for this session: phase 3, never redo (the owner).
+
+**2026-11-29: phase 1 (read once + search): slices 1 and 2 done, 4 folded into phase 2, 3 partly another session's.**
 - Slice 2: a quality grade per part (R2). OCR pages are read twice and graded by the readings' agreement; an unreadable
   page is never sent to an agent, its values are refused, and it is a "Needs you" item (CHANGELOG). Thresholds
   UNVERIFIED; OCR time about doubles on scanned pages.
 - The estimates were recalibrated first on the Claude run (Claude demo $3.90 → $0.67; the Data room's range for the
   calibration delivery $3.70–5.01 → $0.71–1.44; CHANGELOG).
 - Slice 1: a read document is worked out once (`room._PerDocument`, `dataroom.store.DocCache`); rebuild 89 → 68 ms.
-  **Next:** slice 3 (the library and pipeline read the stored reading: the owner decides who builds the one-journey
-  plan's J-09 and P11) and 4 (FTS5). Plan §9, "Phase 1, in progress".
+  Slice 4 (an FTS5 index) built and measured: no faster than slice 1's scan on 100,000 lines; folded into phase 2's
+  project memory (the owner), code kept in commit `f8fc721`. Slice 3: J-09 and P11 are the one-journey session's (the
+  owner). R2's second half done 2026-11-29 (a PDF's text layer checked against OCR; readings compared by characters
+  too; reader 1.0.2). Inputs' `both` mode (two AI readings of a file from "+ Add data") ends with one-way-in step 5's
+  reader retirement, which waits on Inputs' parity list (one-journey plan); `MODELER_INTAKE_PIPELINE=legacy` stops it
+  meanwhile. Plan §9, "Phase 1, in progress".
 
 **2026-11-29: phase 0 done, its baseline recorded** (plan §9, "Phase 0 baseline").
 - Claude demo (server): **58 of 60**, 3.9 min, 59 calls, 74% cache read, $0.67 (estimate $3.90, 6 times too high).

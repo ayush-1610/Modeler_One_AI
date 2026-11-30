@@ -17,9 +17,10 @@ import unicodedata
 from collections.abc import Iterable
 from itertools import pairwise
 
-from modeler_intake.room import Line, Part, document_parts, find_quote, numbers_in, part_quality, unmarked
+from modeler_intake.room import Line, Part, document_parts, document_stamp, find_quote, numbers_in, part_quality, unmarked
 from modeler_intake.room_specs import Fact, TableDescription
 from modeler_intake.source_model import SourceDocument
+from modeler_project.dataroom.memo import Memo
 from modeler_project.dataroom.model import CheckedFact, Chip, Problem, ReadCell, ReadRow, ReadTable
 
 _NUMBER = re.compile(r"^[<>≤≥~]?\s*[-−+]?\d[\d,]*(?:\.\d+)?(?:[eE][-+]?\d+)?$|^[-−+]?\.\d+$")
@@ -176,8 +177,18 @@ def _header_cells(desc: TableDescription, by_number: dict[int, Line], centres: l
     return out
 
 
+# what a table description read, and what a fact's check gave, by their whole input (the description or the fact, the
+# file, and the document's stamp: phase 3, never redo; a room's rebuild read every table and checked every fact again)
+_READ, _CHECKED = Memo(128), Memo(4096)        # a read table can be large (every cell with its place): fewer kept
+
+
 def read_table(desc: TableDescription, doc: SourceDocument, *, file: str, sha256: str) -> ReadTable:
-    """Every cell the description names, line by line, each with its place."""
+    """Every cell the description names, line by line, each with its place (once per input, `_READ`)."""
+    return _READ.get((desc.model_dump_json(), file, sha256, document_stamp(doc)),
+                     lambda: _read_table(desc, doc, file=file, sha256=sha256))
+
+
+def _read_table(desc: TableDescription, doc: SourceDocument, *, file: str, sha256: str) -> ReadTable:
     tid = table_id(sha256, desc)
     part = parts_by_name(doc).get(desc.part)
     if part is None:
@@ -319,7 +330,13 @@ def _data_row(quote: str) -> bool:
 
 
 def check_fact(fact: Fact, doc: SourceDocument, *, file: str, sha256: str) -> CheckedFact:
-    """The fact with its place, when its quote is in the file and its value in the quote; refused otherwise."""
+    """The fact with its place, when its quote is in the file and its value in the quote; refused otherwise (once per
+    input, `_CHECKED`)."""
+    return _CHECKED.get((fact.model_dump_json(), file, sha256, document_stamp(doc)),
+                        lambda: _check_fact(fact, doc, file=file, sha256=sha256))
+
+
+def _check_fact(fact: Fact, doc: SourceDocument, *, file: str, sha256: str) -> CheckedFact:
     if not fact.value.strip():
         return CheckedFact(fact=fact, ok=False, problem="the fact has no value")
     if _data_row(fact.quote):

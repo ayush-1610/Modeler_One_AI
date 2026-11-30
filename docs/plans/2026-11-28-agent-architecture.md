@@ -388,13 +388,46 @@ What it shows so far:
    size) and graded by how far the readings agree: good (90% or more), partial (75 to 90%: sent, its values to check
    against the page) or unreadable (below, or no text: never sent to an agent, a value from it refused, a "Needs you"
    item). The recogniser's own confidence was no guide (0.93 on a page 62% wrong). Thresholds UNVERIFIED, set on one
-   made-up scan. **Left for a later slice:** a PDF's text layer kept beside its OCR, the better one used and both
-   recorded (R2's second half).
+   made-up scan. **R2's second half, done 2026-11-29:** a PDF's text layer is read by OCR beside it where it is
+   garbled or lies over a page-sized scan, the better reading kept and both recorded; two readings are compared by the
+   better of their words' and characters' agreement (by words alone a clean scan whose words OCR split differently
+   graded unreadable). Reader version 1.0.2.
 3. **The library and the intake pipeline read the stored reading** (§3.1 findings 1 and 2): one parse per file and
-   reader version; Inputs' `both` mode reads once. With the one-journey plan's J-09 (library rows for client files) and
+   reader version; Inputs' `both` mode reads once. **2026-11-29:** J-09 and P11 are the one-journey session's (the
+   owner). Inputs' `both` mode is the earlier readers (A4 document reading, sheet triage and sheet reading) and the new
+   pipeline (A4 table mapper and prose) side by side on each file of "+ Add data", the Inputs Files tab and the API's
+   default way in: two AI readings of one file. It ends when one-way-in step 5 retires the earlier reader, which needs
+   Inputs' parity list signed (the one-journey plan); until then `MODELER_INTAKE_PIPELINE=legacy` on the server stops
+   the second reading. Left with that work, not built here. With the one-journey plan's J-09 (library rows for client files) and
    P11 (each document saved as it is read): which session builds which is agreed before this slice.
 4. **One full-text index per project** (SQLite FTS5, WAL, one writer: the read stage) behind every agent's `search`.
+   **Built and measured 2026-11-29; folded into phase 2 (the owner, the same day).** On 100,000 lines (40 files), the index answered
+   as the scan does (300 searches, the same lines in the same order) but no faster: 0.8 against 9.7 ms for a text found
+   nowhere, 15 to 59 ms against 2 to 12 ms for a common one (the scan stops at the 41st hit). It costs 3 s and 49 MB to
+   build per 100,000 lines. Slice 1 already made the scan fast: each search normalised every line again (1.1 s per
+   100,000 lines), now once per document. Recommended: no separate index now; full-text search goes into phase 2's
+   project memory (one SQLite file per project, `knowledge.sqlite`), where it also serves searches across the project's
+   sources. The owner chose that. The code (`dataroom/search_index.py`, its tests and the agents' wiring) is in commit
+   `f8fc721`, reverted the same day, for phase 2 to start from.
 Exit, as above: one parse per file and reader version, and the calibration re-scored (`--show`) at 58 of 60 or better.
+
+**Phase 3, in progress (from 2026-11-29; the owner's choice the same day).**
+1. **The room redoes nothing unchanged (done 2026-11-29):** A6 and A10 in the answer cache (exact keys, R5); the
+   rebuild's NCA search, Weibull fits, table reads and fact checks kept by their whole input (`dataroom.memo`). A second
+   run of an unchanged delivery makes 0 model calls (was 6); a rebuild 26 ms (62 before, 89 before phase 1).
+2. **Public sources (done 2026-11-29):** PubChem, openFDA, ChEMBL, Europe PMC and the web search through one
+   platform-wide cache (`modeler_agents.public_cache`, `<read root>/_platform/public_cache`) with a time to live per
+   source and each source's rate limit across processes (D4, R8); 200 and 404 answers kept, never an error; the
+   request kept only as its hash.
+3. **A1 and A2 by input.** **A1 done 2026-11-29:** a finished reading's accepted calls kept in the tenant's answer
+   cache under every document's pages, the starting brief and the request; replayed through the same tools and
+   checked, the model asked only when one is refused. **A2 not yet, design for the owner:** its effects (papers
+   stored, evidence proposed with a new id) are written at once, so a replay refused halfway could leave duplicates;
+   the safe replay checks every effect first without applying it (a dry-run mode in the evidence agent), then applies
+   them. The public-source cache already serves its searches and papers.
+4. **Dependency keys:** a card change re-runs only what reads the changed field. Each A7–A9 key already holds only the
+   card fields its prompt uses (a reworded question asks triage and extraction again, not the check); what is left is
+   the same for A1, A2 and A5.
 
 Order: 0 first (nothing is improved that is not measured); 1 and 2 next (they carry the rest); 3 to 6 in any order the
 owner prefers. One-way-in steps 1 to 5 come first where they overlap (the Data room page and the upload).

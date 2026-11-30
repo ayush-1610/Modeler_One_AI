@@ -1,6 +1,11 @@
 """The Data room's exact answer cache (plan 2026-11-24 §5 item 2): an agent's answer for one file and one stage (triage
 A7, extraction A8, check A9), kept by every input that can change it, so a file already read the same way is not read
-again: a demo shown again, a delivery sent again in a new project, a run again after a fix to another file.
+again: a demo shown again, a delivery sent again in a new project, a run again after a fix to another file. Since
+2026-11-29 (plan 2026-11-28, phase 3: never redo) also the two answers about the whole delivery: the question card (A6,
+keyed by every used file's lines and the digest it was asked from; `file_sha256` and `text_sha256` are then that
+input's hash and `path` is empty) and the findings' wording (A10, keyed by the room as it was put to it). And A1's
+reading of the proposal (`intake`: the calls that changed the brief, replayed and checked again; keyed by every
+document's pages, the brief it started from and the request) and A2's search for one input (`research`).
 
     <root>/<tenant>/dataroom_cache/<stage>/<key sha256>.json      one answer, with its key and who wrote it
 
@@ -34,8 +39,8 @@ from modeler_project.workspace import Workspace
 from pbpk_domain.atomic_io import atomic_write_text
 
 CACHE_DIR = "dataroom_cache"
-CachedStage = Literal["triage", "extract", "check"]
-CACHED_STAGES: tuple[str, ...] = ("triage", "extract", "check")
+CachedStage = Literal["question", "triage", "extract", "check", "write", "intake", "research"]
+CACHED_STAGES: tuple[str, ...] = ("question", "triage", "extract", "check", "write", "intake", "research")
 _TENANT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}")
 
 

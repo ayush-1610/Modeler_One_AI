@@ -9,7 +9,7 @@
 straight into the project's Data room store, exactly the forms the agents submit; code reads and checks every value
 from the cells when the page asks for the room, as always. Prints, as JSON, the files the room holds.
 
-`pause` turns the finished run's record into one paused at extraction, 3 of 8 files done, as a run on a model leaves it
+`pause` turns the finished run's record into one paused at extraction, 3 of 8 files attempted, as a run on a model leaves it
 (plan 2026-11-24 §4): `provider_unavailable` (it resumes by itself in 10 minutes) or `budget_cap` (it waits for the cap).
 No model is called: the flows run with none, so the run resumed from it skips its agent stages and finishes.
 """
