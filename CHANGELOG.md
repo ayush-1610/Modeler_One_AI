@@ -53,6 +53,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     applications) as the clicker (`settle`). Each click is refused when its item changed since it was shown, or when a
     decide of any id landed since it was read. [Use the room's] on a scenario of an arm a person named fed writes fed as
     a person's value, with no citations and no decision id. No route calls them yet.
+  - The room's answer lists a decision not in the brief yet, or a field where Start and the room differ, with both people
+    named; nothing is written on a read.
   - Why: a person's Data room decision must count as confirmed in the brief, and a Start edit must drop the decision id.
   - Impact: a brief saved before P6 keeps its bytes and sha256; no existing caller of `edit_field` changes behaviour.
     The next draft from the room of such a brief writes `studies` on the scenarios its arms take (one new version). While

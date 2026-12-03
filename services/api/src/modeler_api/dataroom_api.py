@@ -56,7 +56,9 @@ from modeler_api.views.dataroom import (
 )
 from modeler_intake.room import Part, document_parts, page_png, reading_pdf
 from modeler_intake.room_specs import QuestionCard
-from modeler_project import ProjectStore
+from modeler_project import ProjectStore, Workspace
+from modeler_project.brief import ProjectBrief
+from modeler_project.brief_ops import BRIEF_ID
 from modeler_project.dataroom import DataRoomStore, DataRoomView, room_view
 from modeler_project.dataroom.checklist import DECISION as APPLICATIONS_DECISION
 from modeler_project.dataroom.model import FileView, Value
@@ -72,6 +74,8 @@ from modeler_project.dataroom.publish import (
 from modeler_project.dataroom.reading import import_existing
 from modeler_project.inputs import refresh_inputs
 from modeler_project.members import Memberships
+from modeler_project.room_decisions import need_items, pending
+from modeler_project.workspace import ArtifactKind
 
 router = APIRouter(prefix="/api/v1", tags=["dataroom"])
 
@@ -150,13 +154,31 @@ def _named(view: DataRoomView, principal: Any, store: ProjectStore) -> DataRoomV
                                                          store.audit(principal.tenant_id)).people()}
     except (AttributeError, OSError, ValueError):   # a store with no file root keeps no people list
         pass
-    if not any(d.by in names for d in view.decisions):
+    if not any(d.by in names for d in view.decisions) and not any(v.by in names for n in view.needs_you for v in n.values):
         return view
-    return view.model_copy(update={"decisions": tuple(d.model_copy(update={"by": names.get(d.by, d.by)}) for d in view.decisions)})
+    needs = tuple(n.model_copy(update={"values": tuple(v.model_copy(update={"by": names.get(v.by, v.by)}) for v in n.values)})
+                  if n.values else n for n in view.needs_you)
+    return view.model_copy(update={"decisions": tuple(d.model_copy(update={"by": names.get(d.by, d.by)}) for d in view.decisions),
+                                   "needs_you": needs})
+
+
+def _with_brief_items(view: DataRoomView, ws: Workspace) -> DataRoomView:
+    """The room with the brief items its decisions leave open (a decision not in the brief yet, a field where Start and the
+    room differ) right after the question's item. A read: nothing is written, and the cached room stays without them."""
+    version = ws.latest(ArtifactKind.BRIEF, BRIEF_ID)
+    if version is None:
+        return view
+    brief = ProjectBrief.from_content(version.content)
+    items = need_items(pending(brief, view), brief, view)
+    if not items:
+        return view
+    needs = list(view.needs_you)
+    at = next((i + 1 for i, n in enumerate(needs) if n.id == "question"), 0)
+    return view.model_copy(update={"needs_you": tuple(needs[:at] + list(items) + needs[at:])})
 
 
 def _answer(room: DataRoomStore, principal: Any) -> dict[str, Any]:
-    return envelope(_named(room_of(room), principal, room.ws.store))
+    return envelope(_named(_with_brief_items(room_of(room), room.ws), principal, room.ws.store))
 
 
 @router.get(BASE, **ROOM)
