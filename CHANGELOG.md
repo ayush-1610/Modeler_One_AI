@@ -44,6 +44,9 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   - **Contract:** `NeedItem` gains the kinds `not_in_brief` and `two_values`, with `decision`, `path`, `values`, `takes`
     and `seen`; a new schema `NeedValue`; and `Requirements.no_checklist`. `docs/api/openapi.json` and `api-types.ts`
     regenerated; the web `NEED_KIND` labels the two kinds (the buttons come later).
+  - The Data room's send is refused while a brief item is open (a room decision not in the brief yet, or a field where
+    Start and the room differ): `plan_publication` blocks with "the brief and the room's decisions differ: ...", naming
+    each item and where to settle it. It reads the brief and writes nothing.
   - Why: a person's Data room decision must count as confirmed in the brief, and a Start edit must drop the decision id.
   - Impact: a brief saved before P6 keeps its bytes and sha256; no existing caller of `edit_field` changes behaviour.
     The next draft from the room of such a brief writes `studies` on the scenarios its arms take (one new version). While

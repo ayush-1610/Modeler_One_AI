@@ -6,10 +6,11 @@ import pytest
 
 from modeler_project.brief import Citation, FieldStatus, ProjectBrief, empty_brief
 from modeler_project.brief_from_room import draft_from_room
-from modeler_project.brief_ops import agent_set, edit_field
+from modeler_project.brief_ops import agent_set, edit_field, save_brief
 from modeler_project.dataroom import room_view, synthetic
 from modeler_project.dataroom.checklist import applications_decision
 from modeler_project.dataroom.model import Arm, Chip, DataRoomView, InputRow, NeedValue, Option, RoomDecision, RoomStudy, Value
+from modeler_project.dataroom.publish import plan_publication
 from modeler_project.dataroom.reading import read_uploads
 from modeler_project.dataroom.store import DataRoomStore
 from modeler_project.dataroom.synthetic import QUESTION, REF, TEST, delivery_zip, seed
@@ -431,3 +432,39 @@ def test_place_finds_a_food_decisions_targets(case, specs, room, expected):
     for p in placed:
         if p.set_studies or p.add:
             assert after.get(p.path.replace("food_state", "studies")).value == ["EX-01"]
+
+
+def _synthetic(tmp_path) -> Workspace:
+    """The synthetic room: food stated, every decision made as suggested (test_brief_from_room's `_room`)."""
+    ws = Workspace(FileProjectStore(tmp_path), "t1", "p1")
+    store = DataRoomStore(ws)
+    store.add_upload("delivery.zip", delivery_zip(), by="u1")
+    read_uploads(store, use_ocr=False, workers=1)
+    seed(store, confirmed=True)
+    store.set_question(BOTH, by="u1", confirmed=True, reason="the card also names the food effect")   # so it offers food_effect
+    for d in room_view(store).decisions:
+        store.decide(d.id, d.suggested, by="Dr Modeller", reason="as suggested")
+    return ws
+
+
+def test_the_send_is_refused_while_a_brief_item_is_open(tmp_path):
+    ws = _synthetic(tmp_path)               # test_brief_from_room.py's `_room`, copied: food stated, all decided
+    store = DataRoomStore(ws)
+    DIFFER = "the brief and the room's decisions differ: "
+
+    def differ(view, **kw) -> str:
+        return next((b for b in plan_publication(view, by="u1", **kw).blocked if b.startswith(DIFFER)), "")
+
+    mine = edit_field(empty_brief("Exampleamide", by="u1"), "qoi.applications", value=["APP-05"], status=FieldStatus.EDITED, by="u1")
+    save_brief(ws, mine, actor="u1", reason="Start")
+    store.decide("applications", "food_effect", by="u2", reason="the question is the food effect")
+    assert ("Applications: Start says APP-05 pharmacogenomics, the room APP-12 food effect (settle it in Needs you)"
+            in differ(room_view(store), ws=ws))
+    drafted = agent_set(empty_brief("Exampleamide", by="u1"), "qoi.applications", value=["APP-11", "APP-14"], unit=None, citations=(),
+                        status=FieldStatus.DRAFTED, confidence=None, by="code:data-room")
+    save_brief(ws, drafted, actor="code:data-room", reason="drafted")
+    view = room_view(store)
+    assert "Applications of the question: not in the brief yet (Apply it in Needs you)" in differ(view, ws=ws)
+    applied, _p = write(drafted, pending(drafted, view), by="u1")
+    save_brief(ws, applied, actor="u1", reason="applied")
+    assert differ(view, ws=ws) == "" and differ(view) == ""          # settled; and without `ws` nothing is read
