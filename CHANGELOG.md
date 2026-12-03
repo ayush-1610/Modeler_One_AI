@@ -47,6 +47,12 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   - The Data room's send is refused while a brief item is open (a room decision not in the brief yet, or a field where
     Start and the room differ): `plan_publication` blocks with "the brief and the room's decisions differ: ...", naming
     each item and where to settle it. It reads the brief and writes nothing.
+  - **Science:** a person's room decision is projected into the brief in their name (`project_decision`: the version's
+    actor is the decider, only while their row is still the latest, a food decision placed on the room as it is inside
+    the brief lock), and a click applies it, takes the room's value, or keeps Start's ("As on Start" for the
+    applications) as the clicker (`settle`). Each click is refused when its item changed since it was shown, or when a
+    decide of any id landed since it was read. [Use the room's] on a scenario of an arm a person named fed writes fed as
+    a person's value, with no citations and no decision id. No route calls them yet.
   - Why: a person's Data room decision must count as confirmed in the brief, and a Start edit must drop the decision id.
   - Impact: a brief saved before P6 keeps its bytes and sha256; no existing caller of `edit_field` changes behaviour.
     The next draft from the room of such a brief writes `studies` on the scenarios its arms take (one new version). While

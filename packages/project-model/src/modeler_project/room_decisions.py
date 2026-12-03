@@ -7,10 +7,12 @@ choice means for each brief field follows §4's tables: written (`write`), alrea
 differing from Start (`two_values`), which only a person settles. A food decision's fields are the scenarios of its
 study's arms that take it, found by the drafter's own match (`brief_from_room.match`), so the two agree.
 
-This half is pure and takes no lock: `picks` reads the choices in force, `place` places one on the brief, `pending` lists
-what is not in the brief yet, `write` applies the writes, and `need_items` gives the room's two Needs you items ("Not in
-the brief yet", and "Start and the room differ"). The decide's projection under the brief lock and the clicks follow
-(`project_decision`, `settle`).
+The first half is pure and takes no lock: `picks` reads the choices in force, `place` places one on the brief, `pending`
+lists what is not in the brief yet, `write` applies the writes, and `need_items` gives the room's two Needs you items
+("Not in the brief yet", and "Start and the room differ"). The second half writes, each under the brief lock (§5):
+`project_decision` projects a decide in its maker's name (21 CFR Part 11: the version's actor is the decider), and
+`settle` takes a click on an item ([Apply], [Use the room's], [Keep Start's]) as the clicker, refused when the item
+changed since it was shown. Neither calls the room's drafter, which takes the brief lock itself.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from modeler_project.artifacts import ArtifactKind
 from modeler_project.brief import Citation, FieldRecord, FieldStatus, ProjectBrief, parse_path
 from modeler_project.brief_from_room import (
     CODE,
@@ -38,11 +41,13 @@ from modeler_project.brief_from_room import (
     match,
     wanted_scenarios,
 )
-from modeler_project.brief_ops import agent_set, edit_field
-from modeler_project.dataroom import room_view  # noqa: F401  (the decide's projection reads the room; tests patch it here)
-from modeler_project.dataroom.checklist import DECISION, recorded_codes
+from modeler_project.brief_ops import BRIEF_ID, agent_set, edit_field, save_brief
+from modeler_project.data_plan import refresh_data_plan
+from modeler_project.dataroom import room_view  # read inside the brief lock (tests patch it here)
+from modeler_project.dataroom.checklist import DECISION, as_on_start, recorded_codes
 from modeler_project.dataroom.layout import _decision_section
 from modeler_project.dataroom.model import DataRoomView, NeedItem, NeedValue, RoomDecision
+from modeler_project.dataroom.store import DataRoomStore
 from modeler_project.plan import application_label
 from modeler_project.room_basis import ArmLine, StatedLine, arms_of, brief_codes, chip_citation
 from modeler_project.steps import _named
@@ -286,25 +291,36 @@ def _note(src: RoomPick, by: str) -> str:
 def write(brief: ProjectBrief, placements: Iterable[Placement], *, by: str | None = None) -> tuple[ProjectBrief, list[str]]:
     """The brief with each `write` placement applied in order (pure), as `by` or else the pick's decider; the paths
     written. An add takes the group's length at that moment, its `studies` first; so does a `set_studies` placement
-    written with the decision id. A placement for a named fed arm writes that pick's value and names it."""
+    written with the decision id. A placement for a named fed arm writes that pick's fed and names it, with no citations
+    and no decision id."""
     paths: list[str] = []
     for p in placements:
         if p.state != "write" or p.status is None:
             continue
-        src = p.fed_arm or p.pick
-        who = by or src.by
-        _group, index, sub = parse_path(p.path)
-        if p.add:
-            index = len(brief.groups.get("scenarios", ()))
-        path = f"scenarios[{index}].{sub}" if p.add else p.path
-        if p.add or (p.set_studies and p.stamp and p.fed_arm is None):
-            brief = agent_set(brief, f"scenarios[{index}].studies", value=[p.pick.study], unit=None, citations=(),
-                              status=FieldStatus.DRAFTED, confidence=None, by=CODE,
-                              note=NOTE.format(where="its studies", why="the room studies whose arms it stands for"))
-        brief = edit_field(brief, path, value=src.value, status=p.status, by=who, citations=p.citations,
-                           decision=p.pick.decision if p.stamp else None, note=_note(src, who))
+        brief, path = _put(brief, p, by)
         paths.append(path)
     return brief, paths
+
+
+def _put(brief: ProjectBrief, p: Placement, by: str | None, *, start: NeedValue | None = None) -> tuple[ProjectBrief, str]:
+    """One placement written (as `write` says); `start`: Start's value it replaces, named in the note ([Use the room's]).
+    A named fed arm's placement writes that arm's fed as a person's value: no citations, no decision id and no studies
+    (§2.5, §4), whatever the placement's own `citations` and `stamp`."""
+    src = p.fed_arm or p.pick
+    fed_arm = p.fed_arm is not None
+    who = by or src.by
+    _group, index, sub = parse_path(p.path)
+    if p.add:
+        index = len(brief.groups.get("scenarios", ()))
+    path = f"scenarios[{index}].{sub}" if p.add else p.path
+    if p.add or (p.set_studies and p.stamp and not fed_arm):
+        brief = agent_set(brief, f"scenarios[{index}].studies", value=[p.pick.study], unit=None, citations=(),
+                          status=FieldStatus.DRAFTED, confidence=None, by=CODE,
+                          note=NOTE.format(where="its studies", why="the room studies whose arms it stands for"))
+    note = _note(src, who) + (f"; Start had {start.value}, set by {start.by} at {start.at}" if start is not None else "")
+    brief = edit_field(brief, path, value=src.value, status=p.status, by=who, citations=() if fed_arm else p.citations,
+                       decision=p.pick.decision if p.stamp and not fed_arm else None, note=note)
+    return brief, path
 
 
 # --- need_items: what is left for a person, in the room's Needs you ---------------------------------------------------
@@ -403,4 +419,107 @@ def need_items(placements: Iterable[Placement], brief: ProjectBrief, view: DataR
     return tuple(out)
 
 
-__all__ = ["Placement", "RoomPick", "need_items", "pending", "picks", "place", "projected", "start_codes", "write"]
+# --- the writes under the brief lock: the decide's projection and the three clicks (§3.5, §5) ---------------------------
+
+CHANGED = "changed since it was shown: look again"
+TAKES = {"apply": "Apply", "room": "Use the room's", "start": "Keep Start's"}
+VERBS = {"apply": "applied in Needs you:", "room": "the room's value over Start's, in Needs you:",
+         "start": "Start's value kept, in Needs you:"}
+
+
+class SettleRefused(ValueError):
+    """A click refused (the route's 409): its item changed since it was shown, or it does not offer that click."""
+
+
+def _chosen_by(src: RoomPick) -> str:
+    return f"the Data room's decision {src.decision}: {src.label}, chosen by {src.by} at {src.at}"
+
+
+def _save(room: DataRoomStore, brief: ProjectBrief, *, actor: str, reason: str) -> None:
+    """The brief's next version, then the data plan derived from it; the actor of both is the person whose word it is."""
+    save_brief(room.ws, brief, actor=actor, reason=reason)
+    refresh_data_plan(room.ws, actor=actor, reason="derived from the brief")
+
+
+def _head(room: DataRoomStore) -> ProjectBrief | None:
+    version = room.ws.latest(ArtifactKind.BRIEF, BRIEF_ID)
+    return ProjectBrief.from_content(version.content) if version is not None else None
+
+
+def project_decision(room: DataRoomStore, view: DataRoomView, row: Mapping[str, str]) -> list[str]:
+    """The decide's projection (§3.5): `row`, the row `room.decide` just returned, written into the brief in the decider's
+    name, under the brief lock. A food decision reads the room again inside the lock, so its arms (which one
+    `fed-arm:<sid>` names follows the pick) are the room's while the brief cannot change; the applications use `view`,
+    the route's read. Nothing is written unless `row` is still the latest for its decision (a later choice is projected
+    by its own route), and a choice already in the brief writes no version and no data plan. Returns the paths written."""
+    decision, by = str(row.get("id", "")), str(row.get("by", ""))
+    if not projected(decision):
+        return []
+    with room.ws.editing(ArtifactKind.BRIEF, BRIEF_ID):
+        if decision != DECISION:
+            view = room_view(room)
+        rows = room.decisions()
+        if rows.get(decision) != dict(row):
+            return []
+        head = _head(room)
+        if head is None:
+            return []
+        chosen = picks(view, rows, only={decision})
+        brief, paths = write(head, [p for pick in chosen for p in place(head, pick, view)], by=by)
+        if paths:
+            _save(room, brief, actor=by, reason="; ".join(_chosen_by(pick) for pick in chosen))
+    return paths
+
+
+def settle(room: DataRoomStore, view: DataRoomView, read: Mapping[str, Mapping[str, str]], *, decision: str,
+           take: Literal["apply", "room", "start"], path: str, seen: str, by: str) -> list[str]:
+    """A click on a Needs you item (§3.5), as `by`, under the brief lock: [Apply] writes the decision's writes, [Use the
+    room's] writes the room's value on `path`, [Keep Start's] records Start's value as the room's choice and writes what
+    that choice then places. `read` is the rows the route read just before `view`. A click on an item no longer open
+    writes nothing (a double click makes one version); one whose item changed since it was shown (another `seen`, or a
+    decide since `read`), or that the item does not offer, is refused (`SettleRefused`) and writes nothing. Returns the
+    paths written."""
+    with room.ws.editing(ArtifactKind.BRIEF, BRIEF_ID):
+        rows = room.decisions()
+        head = _head(room)
+        if head is None:
+            return []
+        placed = [p for pick in picks(view, rows, only={decision}) for p in place(head, pick, view) if p.state != "in_brief"]
+        clicked = f"brief:{decision}:{path}" if path else f"brief:{decision}"
+        item = next((i for i in need_items(placed, head, view) if i.id == clicked), None)
+        if item is None:
+            return []
+        if item.seen != seen or rows != {k: dict(v) for k, v in read.items()}:
+            raise SettleRefused(CHANGED)
+        if take not in item.takes:
+            raise SettleRefused(f"{TAKES[take]} is not offered for this item")
+        if take == "apply":
+            done = [p for p in placed if p.state == "write"]
+            brief, paths = write(head, done, by=by)
+        else:
+            (two,) = [p for p in placed if p.state == "two_values" and p.path == path]
+            record = head.get(path)
+            start = _start_value(record)
+            if take == "room":
+                done = [two]
+                brief, written = _put(head, two.model_copy(update={"state": "write", "status": FieldStatus.EDITED,
+                                                                   "citations": two.pick.citations}), by, start=start)
+                paths = [written]
+            else:
+                chosen = as_on_start(start_codes(record) or ()) if decision == DECISION else str(record.value)
+                made = room.decide(decision, chosen, by=by,
+                                   reason=f"kept Start's value: {start.value}, set by {start.by} at {start.at}")
+                again = room.decisions()
+                if again.get(decision) != made:
+                    return []                           # a decide landed in between: its own route projects it
+                done = [q for pick in picks(view, again, only={decision}) for q in place(head, pick, view)
+                        if q.state == "write"]
+                brief, paths = write(head, done, by=by)
+        if paths:
+            sources = dict.fromkeys(_chosen_by(p.fed_arm or p.pick) for p in done)
+            _save(room, brief, actor=by, reason=f"{VERBS[take]} " + "; ".join(sources))
+    return paths
+
+
+__all__ = ["Placement", "RoomPick", "SettleRefused", "need_items", "pending", "picks", "place", "project_decision",
+           "projected", "settle", "start_codes", "write"]
