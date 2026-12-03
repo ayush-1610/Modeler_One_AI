@@ -36,6 +36,11 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     study's stated food (round 9). Before, the match keyed on route, dose, food and product alone.
   - **Science:** a field a room decision set (its `decision` names a decision in the basis) is left as it is: neither
     drafted over nor named in Start's kept notice.
+  - **Science:** a room decision's pick is placed on the brief by the note's §4 rules (`pm/room_decisions.py`, pure):
+    written, already in the brief, or differing from Start. A food decision's fields are the scenarios its study's arms
+    take by the drafter's own match, never another study's stated food or another decision's field, and never a
+    scenario of an arm a person named fed. The room's two Needs you items ("Not in the brief yet", "Start and the room
+    differ") are built from the placements. Nothing calls it yet, so nothing is written.
   - **Contract:** `NeedItem` gains the kinds `not_in_brief` and `two_values`, with `decision`, `path`, `values`, `takes`
     and `seen`; a new schema `NeedValue`; and `Requirements.no_checklist`. `docs/api/openapi.json` and `api-types.ts`
     regenerated; the web `NEED_KIND` labels the two kinds (the buttons come later).
