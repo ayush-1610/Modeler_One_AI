@@ -7,10 +7,15 @@ On the server, after the Claude key is added and made active in Admin → Keys:
 
     bash deploy/server/calibrate_dataroom.sh                     # the "Claude demo" preset, capped at $5.50
     bash deploy/server/calibrate_dataroom.sh --dry               # what it would run, and the estimate; no call
+    bash deploy/server/calibrate_dataroom.sh --again <run folder>   # the same delivery again, as a new project of that
+                                                                    # run's store: the answers are reused (no model call)
 
 Options: --preset claude-demo | claude-opus | in-house | free (the admin console's presets), --cap USD (the run's hard
-cap; default 5.5), --out DIR (the folder each run's own folder goes in; default the platform folder's calibration/),
---dry.
+cap; default 5.5, but with --again $0), --out DIR (the folder each run's own folder goes in; default the platform
+folder's calibration/), --dry, --show FOLDER (print what a finished run's room holds), --again FOLDER (as above). With
+--again the preset is the first run's (from its report.json; --preset is not read), --out does not apply (the second run's
+folder goes inside the first run's) and --cap defaults to $0, so an answer that is not in the cache stops the run (a paid call
+is made only when --cap is passed).
 
 The key comes from the platform's key store (what Admin → Keys writes; MODELER_READ_ROOT and MODELER_MASTER_KEY, as the
 server's scripts set them). The in-house model, when Keys has no entry for it, runs on the server's own settings
@@ -21,7 +26,8 @@ tokens, the share read from the prompt cache, what was spent and the cost as if 
 `baseline.json` beside `report.json`. Each paid call is priced at list prices and recorded on the platform's paid ledger, so the
 month's cap (Admin → Limits) counts this run; the run stops before a call once the cap is reached (the call that
 crosses it finishes). The question card is confirmed as the model drafted it, so what the model proposed is what the
-rest of the run uses. Nothing is written into any project: the run's store is a temporary folder beside the report.
+rest of the run uses. Nothing is written into any project: the run's store is a folder beside the report (`run/`;
+with --again, the first run's `run/`).
 """
 
 from __future__ import annotations
@@ -71,8 +77,8 @@ def _models(preset_id: str, read_root: str, master_key: str) -> dict[str, tuple[
     return out
 
 
-def _room(root: Path, fill) -> object:
-    store = DataRoomStore(Workspace(FileProjectStore(root), "t1", "calibration"))
+def _room(root: Path, fill, project: str = "calibration") -> DataRoomStore:
+    store = DataRoomStore(Workspace(FileProjectStore(root), "t1", project))
     for name, data in delivery().items():
         store.add_upload(name, data, by="user:calibration")
     if fill is not None:
@@ -121,16 +127,49 @@ def holds(store: DataRoomStore) -> list[str]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--preset", default="claude-demo")
-    parser.add_argument("--cap", type=float, default=5.5)
+    parser.add_argument("--cap", type=float, default=None,
+                        help="the run's hard cap in USD (default 5.5; with --again the default is 0, so a cache miss stops the "
+                             "run: pass --cap to allow paid calls)")
     parser.add_argument("--out", default="")
     parser.add_argument("--dry", action="store_true")
     parser.add_argument("--show", default="", help="a finished run's folder: print what its room holds, then stop")
+    parser.add_argument("--again", default=None, help="a finished run's folder: run its delivery again as a new project of the "
+                                                      "same store and tenant, to show the answers are reused (no model call). "
+                                                      "The preset is the first run's (its report.json), --out does not apply, "
+                                                      "--cap defaults to $0 (a cache miss stops the run; "
+                                                      "pass --cap to allow paid calls)")
     args = parser.parse_args()
+    first_dir = Path(args.again) if args.again is not None and args.again != "" else None
+    if args.again == "":
+        sys.exit("--again needs a finished run's folder (an empty value was given)")
+    if first_dir is not None:
+        if args.dry or args.show:
+            sys.exit("--again runs alone: one at a time, not with --dry or --show")
+        if not (first_dir / "report.json").is_file() or not (first_dir / "run").is_dir():
+            sys.exit(f"no finished calibration run in {first_dir} (it needs a report.json and a run/ folder)")
+        try:
+            first_report = json.loads((first_dir / "report.json").read_text())
+            first_preset = first_report["preset"]
+        except (ValueError, KeyError, TypeError):      # not JSON, not an object, or no preset
+            sys.exit(f"no finished calibration run in {first_dir}: its report.json is damaged or has no preset")
+        if "again_of" in first_report:
+            sys.exit(f"no finished calibration run in {first_dir}: it is a second run (again-*); point --again at the first "
+                     f"run's folder, {first_report['again_of']}")
+        args.preset = first_preset
+        first_score = first_report.get("score") or {}
+        first_score = {"OK": first_score.get("OK", "?"), "of": first_score.get("of", "?")}
     if args.show:
         # the finished run's room assembled and scored by this code: a change to the room's code is measured on the
         # answers already recorded, with no model call
         import tempfile
 
+        try:
+            shown = json.loads((Path(args.show) / "report.json").read_text())
+        except (OSError, ValueError):
+            shown = None
+        if isinstance(shown, dict) and "again_of" in shown:
+            sys.exit(f"{args.show} is a second run's folder (again-*): --show reads a first run's folder, whose room is in "
+                     f"its own run/ ({shown['again_of']})")
         store = DataRoomStore(Workspace(FileProjectStore(Path(args.show) / "run"), "t1", "calibration"))
         with tempfile.TemporaryDirectory() as tmp:
             key = room_view(_room(Path(tmp) / "key", lambda s: seed(s, confirmed=True)))
@@ -140,32 +179,38 @@ def main() -> None:
     if not read_root:
         sys.exit("MODELER_READ_ROOT is not set: run it through deploy/server/calibrate_dataroom.sh")
 
+    cap = args.cap if args.cap is not None else (0.0 if first_dir else 5.5)
     models = _models(args.preset, read_root, master_key)
     estimate = estimate_delivery_usd({a: label.split("/", 1)[1] for a, (label, _env) in models.items()})
     caps = platform_settings.PaidCaps(read_root).current()
     ledger = platform_settings.PaidSpend(read_root)
     print(f"preset {args.preset}: " + ", ".join(f"{a} {label}" for a, (label, _e) in models.items()))
-    print(f"estimate ${estimate:.2f} (a ten-file delivery); run cap ${args.cap:g}; this month's paid spend "
+    print(f"estimate ${estimate:.2f} (a ten-file delivery); run cap ${cap:g}; this month's paid spend "
           f"${ledger.month_usd():.2f} of ${caps['month_usd']:g}")
     if args.dry:
         return
 
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    # a fresh folder for every run: a run never starts from another's answers
+    # a first run gets a fresh folder, so it never starts from another's answers; --again is the exception (next comment)
     parent = Path(args.out) if args.out else resolve_root(read_root) / platform_settings.FOLDER / "calibration"
-    out = parent / f"{stamp}-{args.preset}"
+    # --again: the same store root and tenant, so the answer cache the first run filled is hit, but a new project
+    project = f"again-{stamp}" if first_dir else "calibration"
+    out = first_dir / project if first_dir else parent / f"{stamp}-{args.preset}"
+    store_root = (first_dir if first_dir else out) / "run"
+    if first_dir and out.exists():
+        sys.exit(f"a second run already started this second in {out}: run --again again")
     out.mkdir(parents=True, exist_ok=True)
     rows: list[dict] = []
-    run_id = f"calibration-{stamp}"
+    run_id = project if first_dir else f"calibration-{stamp}"
 
     def record(row: dict) -> None:
         rows.append(row)
-        ledger.record(row | {"run_id": run_id, "tenant_id": "_platform", "project_id": "calibration"})
+        ledger.record(row | {"run_id": run_id, "tenant_id": "_platform", "project_id": project})
 
-    budget = SpendBudget(run_cap=args.cap, month_cap=caps["month_usd"], month_spent=ledger.month_usd, record=record)
+    budget = SpendBudget(run_cap=cap, month_cap=caps["month_usd"], month_spent=ledger.month_usd, record=record)
     chats = {a: guard_paid(chat_model_from_env(env), budget, platform_settings.PAID_PROVIDERS, a)
              for a, (_label, env) in models.items()}
-    store = _room(out / "run", None)
+    store = _room(store_root, None, project)
     log: list[dict] = []
 
     def stage(names: list[str], label: str = "") -> dict:
@@ -213,14 +258,21 @@ def main() -> None:
         tally = by_agent.setdefault(f"{row['agent']} {row['model']}", Counter())
         tally.update({k: row[k] for k in ("input_tokens", "output_tokens", "cache_write", "cache_read", "usd")}, calls=1)
     report = {"preset": args.preset, "models": {a: label for a, (label, _e) in models.items()}, "estimate_usd": estimate,
-              "cap_usd": args.cap, "usd": round(budget.run_spent, 4), "minutes": round((time.time() - began) / 60, 1),
+              "cap_usd": cap, "usd": round(budget.run_spent, 4), "minutes": round((time.time() - began) / 60, 1),
               "score": {"OK": counts["OK"], "WRONG": counts["WRONG"], "MISSING": counts["MISSING"], "of": len(scored)},
               "baseline": BASELINE,
               "rows": [{"status": s, "what": w, "key": str(k), "got": str(g)} for s, w, k, g in scored],
               "by_agent": {k: dict(v) for k, v in by_agent.items()}, "stages": log, "calls": rows}
+    delivered: list[dict] | None = None     # the usage report's rows, read once, from the room's own records
+    if first_dir:
+        delivered = deliveries(store_root)      # only --again needs them before its report (its calls)
+        # "calls" is the model calls of each project's run (the usage report), the paid rows move to "paid_calls"
+        made = {p: sum(r["total"]["calls"] for r in delivered if r["project"] == p) for p in ("calibration", project)}
+        report |= {"again_of": str(first_dir.resolve()), "calls": {"first": made["calibration"], "again": made[project]},
+                   "paid_calls": rows}
     (out / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False, default=str))
 
-    print(f"\nCOST ${budget.run_spent:.2f} (estimate ${estimate:.2f}, cap ${args.cap:g}) over {len(rows)} paid calls, "
+    print(f"\nCOST ${budget.run_spent:.2f} (estimate ${estimate:.2f}, cap ${cap:g}) over {len(rows)} paid calls, "
           f"{report['minutes']} min")
     for name, t in sorted(by_agent.items()):
         print(f"  {name:28s} {t['calls']:3d} calls  in {t['input_tokens']:>9,}  out {t['output_tokens']:>7,}  "
@@ -228,13 +280,18 @@ def main() -> None:
     print("\n".join(accuracy(scored)))
     print("\n".join(holds(store)))
     print(f"report: {out / 'report.json'}")
+    if delivered is None:
+        delivered = deliveries(store_root)
 
     # phase 0's baseline (plan 2026-11-28): the same run read back from its own records, as the server's report reads
     # every project's (`usage_report --deliveries`)
-    rows = deliveries(out / "run")
+    rows = [r for r in delivered if r["project"] == project]
     (out / "baseline.json").write_text(json.dumps(rows, indent=1, ensure_ascii=False, default=str))
     print("\n" + _deliveries_table(rows))
     print(f"baseline: {out / 'baseline.json'}")
+    if first_dir:
+        print(f"\nREUSE the second run made {report['calls']['again']} model calls (the first made {report['calls']['first']}); "
+              f"score {counts['OK']} of {len(scored)} (the first {first_score['OK']} of {first_score['of']})")
 
 
 if __name__ == "__main__":

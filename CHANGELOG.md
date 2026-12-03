@@ -13,6 +13,51 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Decided — phase 3 (never redo) is closed; A2's reuse goes to phase 2, the card-change keys to phase 4 (2026-12-03)
+- **What:** the owner closed phase 3 of plan 2026-11-28-agent-architecture with what is built (slice 1 `38c3079`, slice 2
+  `25e0aa7`, A1's replay `55eab8f`, and `--again` `53267b4`, `ea1da1d`). A2's per-input reuse moves to phase 2 (the project
+  memory). The card-change ("dependency") keys for A1, A2 and A5 move to phase 4 (events and the conductor), where the
+  one-journey plan's P8 question stamp on each triage and extraction lands. No code changes in this entry.
+- **Why:**
+  - A2's effects (papers stored, evidence proposed with a new random id) are written at once and cannot be undone, so a
+    replay refused halfway could leave duplicate evidence; the safe replay needs a dry-run mode, which the project
+    memory's records make simpler.
+  - Building the keys with P8's stamp avoids two incompatible designs.
+- **Impact:**
+  - A second project on the same drug pays A2's model turns again (its paper and search fetches are served by the public cache).
+  - Editing the question card re-runs A1, A2 and A5 in full.
+  - A7–A9 keys already hold only the card fields their prompts use.
+- **Pending:** the live check on the server (`calibrate_dataroom.sh --preset free`, then `--again` on its folder; two
+  projects for the same drug and the public cache folder) is the owner's. Plan §9 and `docs/CONTINUATION_PACKAGE.md` §4
+  are updated; §4.1 is unchanged.
+
+### Added — `calibrate_dataroom.sh --again <run folder>`: the proof that an unchanged delivery makes no model call (2026-12-03)
+- **What:** `deploy/dev/calibrate_dataroom.py` takes `--again FOLDER`: it reads the preset from `FOLDER/report.json` and runs the
+  same delivery again as a new project (`again-<stamp>`) in the same store root and tenant as the first run, so the answer
+  cache the first run filled is hit. It writes `FOLDER/again-<stamp>/report.json` (the run's keys, plus `again_of` and
+  `calls: {first, again}`; the paid rows move to `paid_calls`) and `baseline.json`, and prints
+  `REUSE the second run made N model calls (the first made M)`. It runs alone (not with `--dry` or `--show`) and stops when the folder
+  holds no finished run: no `report.json`, a damaged one or one with no preset, no `run/` store, or a second run's own `again-*`
+  folder (point it at the first run's), and an empty `--again ""` stops with a plain message instead of starting a first
+  run (commit `ea1da1d` added the `run/` and `again-*` refusals). A second run's id is `again-<stamp>` (the stamp once).
+  The usage text says what `--again` takes from the first run: the preset (from its `report.json`; `--preset` is not
+  read), `--out` does not apply, and `--cap` defaults to $0 (see the review fixes below).
+  `deploy/server/calibrate_dataroom.sh` lists it (it is a run, so the lock applies).
+- **Review fixes (same entry, unmerged):** a first run writes `report.json` before it reads the usage rows (`deliveries()`), as it
+  did before this change; only `--again` reads them first (it needs the calls), and each run reads them once. `--cap` has no
+  fixed default: a first run gets $5.50, `--again` gets $0, so a cache miss on a paid preset stops the run (the stage prints
+  PAUSED) instead of buying the delivery again; an explicit `--cap` is honoured in both, and `report.json`'s `cap_usd` is the cap
+  used. The REUSE line also prints both runs' scores (`score 58 of 60 (the first 58 of 60)`). A second `--again` in the same
+  second as an existing `again-<stamp>` folder stops with a plain message before any model is built. `--show` on a second run's
+  folder stops with a message that it reads a first run's folder. `again_of` is an absolute path.
+- **Why:** closes phase 3 ("never redo") of plan 2026-11-28-agent-architecture: the cache was proved on a scripted model; this
+  shows it on the real models.
+- **Impact:** a tool only; the first run's path and output are unchanged. The second run is expected to cost $0.
+- **Verified:** `test_calibrate_dataroom.py` runs a first run on a scripted paid model whose answers code accepts, then `--again`
+  twice: 0 model calls, $0, no new paid-ledger row, the first report and baseline unchanged, the same score as the first run.
+  The first run is on `claude-opus` and `--again` is given no `--preset`, so a regression that ignores the report's preset
+  fails the test. Not yet run on the real models.
+
 ### Fixed — the audit mirror's timeout: a commit that lands late no longer locks a company out, and a database that does not answer stops with a runbook (2026-11-29)
 - **What:** plan 2026-11-28-one-journey P23, for the audit's ST-04 (its mirror half), as the owner decided in OJ17 (a).
   In `modeler_storage.part11`, `modeler_api.part11` with the two server commands that write audit events, and the
@@ -13548,3 +13593,5 @@ record it here so a reader knows which context produced which work.
 | 2026-11-24 (cloud session, branch `claude/optimistic-feynman-zy100a`) | per commit trailer | Where the client's files may go moved from each project's Data room and Settings to a company setting the administrator keeps on Admin → Companies (the owner's request) |
 | 2026-11-25 → 26 (cloud session, branch `claude/exciting-galileo-x1ziov`) | per commit trailer | Read-only assessment of the owner's PBPK corpus audit (30 project folders) against the codebase, with a rule-by-rule map and a Data room mockup (session files, not committed); the plan `2026-11-26-data-room-groups-and-corpus-benchmark.md` with the owner's decisions; phases 0 and 1: one prompt version per agent, the Data room's group map, the room in the value scorer, P03 scored code-only |
 | 2026-11-27 (cloud session, branch `claude/optimistic-feynman-zy100a`) | per commit trailer | People added and managed from the admin console only: `keycloak.sh connect`, a company's people on its page, a temporary first password shown once |
+| 2026-11-28 → 29 (cloud session, branch `claude/optimistic-feynman-zy100a`) | per commit trailer | Agent architecture plan (approved): phase 0 (one usage log, the calibration baseline: Claude demo 58/60, $0.67; free 59/60; in-house 48/60), the cost estimates recalibrated, phase 1 (a read document worked out once; a quality grade per page; a PDF's text layer checked against OCR; the FTS5 index folded into phase 2), phase 3 slices 1–3 (A6/A10 and the rebuild redo nothing unchanged; the public-source cache; A1's reading replayed); the Data room's study and medium from a file's name |
+| 2026-12-03 (same cloud session, after 3–4 days) | per commit trailer | Status of phase 3 for the owner (a progress page); the owner's decision to close it; `calibrate_dataroom.sh --again`; the docs closing phase 3 |

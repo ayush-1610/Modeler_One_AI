@@ -218,7 +218,7 @@ T-25 (parallel from week 2) · T-29 (P3) · T-30 (human, parallel) · T-19 (P3) 
 Critical path to the first unattended S0→S2 campaign (P1 milestone): T-01 → T-02 → T-03 → T-04/T-10 → T-13, with
 T-05 → T-07 → T-08 → T-18 and T-09 in parallel.
 
-## 4. Where things stand (2026-11-28)
+## 4. Where things stand (2026-12-03)
 
 ### 4.0i 2026-11-28: the validation set (five client deliveries with expected results) and what it found
 The owner asked for five realistic client projects to validate the tool end to end, each with expected results. They
@@ -507,6 +507,19 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   company whose file chain is missing, once it has taken the company's lock, so a write in flight has ended. Seven
   review rounds, two verifiers per finding (the PR lists them). Left for later: the bare 500
   (no exception handler), signatures without a head read, writers that store before their audit append.
+
+**2026-12-03: phase 3 (never redo) closed (the owner).** The owner came back after 3 to 4 days and approved closing it with what is built.
+- Built: slice 1 (38c3079), A6 and A10 and the room rebuild redo nothing unchanged (a second run of an unchanged delivery
+  makes 0 model calls, was 6); slice 2 (25e0aa7), one platform-wide cache of the public sources' answers (tested with a
+  stand-in service only); slice 3 half (55eab8f), A1's reading replayed from the answer cache; and
+  `calibrate_dataroom.sh --again <run folder>` (53267b4, ea1da1d), which runs a finished calibration's delivery again as
+  a new project and reports each run's model calls (proven with a scripted model, not yet on real models).
+- Moved: A2's per-input reuse to phase 2, because its effects cannot be undone and a replay refused halfway could leave
+  duplicate evidence (the safe replay needs a dry-run mode, which the project memory makes simpler); the card-change keys
+  for A1, A2 and A5 to phase 4, to be built with the one-journey plan's P8 question stamp.
+- The live check on the server is pending the owner (`--preset free`, then `--again`; expected "REUSE the second run
+  made 0 model calls"; then two projects for the same drug and a look at the public cache folder).
+- §4.1 is unchanged: no S0–S7 stage changed status. Plan §9, "Phase 3, closed".
 
 **2026-11-29: phase 3 (never redo) started; slices 1 and 2 done, slice 3 half (A1).** A6 and A10 cached; the room rebuild's arithmetic kept by
 input (`dataroom.memo`): a second run of an unchanged delivery makes 0 model calls, a rebuild 26 ms. Slice 2 done the

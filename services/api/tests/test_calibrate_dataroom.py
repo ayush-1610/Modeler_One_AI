@@ -7,14 +7,17 @@ from __future__ import annotations
 
 import base64
 import json
+import os
+import re
 import runpy
 import sys
+import time
 from pathlib import Path
 
 import pytest
 
 from modeler_agents import llm
-from modeler_agents.llm import ChatResult
+from modeler_agents.llm import ChatResult, ToolCall
 from modeler_api import platform_settings
 
 pytestmark = pytest.mark.req("T-47")
@@ -126,3 +129,204 @@ def test_the_report_says_what_the_room_holds_and_a_finished_runs_folder_can_be_s
 
     key = tool["holds"](tool["_room"](server / "key", lambda s: seed(s, confirmed=True)))
     assert key[0].startswith("ROOM HOLDS studies: 'EX-01' (") and "'LOT-R' pH 6.8" in key[1]
+
+
+_FILE = re.compile(r"^File: (.+?)(?: \(|$)", re.MULTILINE)
+
+
+def _answering(parts_of):
+    """A scripted model whose answers code accepts for every stage: each submit tool is answered from the made-up
+    delivery's hand-written answers (`synthetic`), so the answer cache is filled. Paid (anthropic) with usage, and one
+    identity for every run, as the cache key holds `provider/model`."""
+    from modeler_project.dataroom.synthetic import QUESTION, answers
+
+    triage, extractions = answers(parts_of())
+    by_file = {"submit_triage": {t.path: t.model_dump(mode="json") for t in triage},
+               "submit_extraction": {e.file: e.model_dump(mode="json") for e in extractions}}
+
+    class Answering:
+        provider, calls = "anthropic", 0
+
+        def __init__(self, model: str):
+            self.model = model
+
+        def complete(self, messages, tools):
+            type(self).calls += 1
+            submit = next(t["function"]["name"] for t in tools if t["function"]["name"].startswith("submit_"))
+            task = messages[1]["content"]
+            if messages[-1]["role"] == "tool":      # code took the answer
+                return ChatResult(content="DONE", tool_calls=(), finish_reason="stop", model=self.model,
+                                  usage={"input_tokens": 1000, "output_tokens": 100})
+            if submit == "submit_question":
+                answer = QUESTION.model_dump(mode="json")
+            elif submit == "submit_writing":
+                answer = {"findings": {}, "requests": {}}
+            elif submit == "submit_review":
+                answer = {"tables": [{"table": i, "ok": True, "issue": ""}
+                                     for i in range(1, len(re.findall(r"^Table \d+ \(", task, re.MULTILINE)) + 1)]}
+            else:
+                answer = by_file[submit].get(_FILE.search(task).group(1), {"file": "", "tables": [], "facts": []})
+            return ChatResult(content="", tool_calls=(ToolCall(id="c", name=submit, arguments=answer,
+                                                               raw_arguments=json.dumps(answer)),),
+                              finish_reason="tool_calls", model=self.model,
+                              usage={"input_tokens": 1000, "output_tokens": 100})
+
+    return Answering
+
+
+@pytest.fixture
+def answering(server, monkeypatch, tmp_path_factory):
+    from modeler_intake.room import document_parts
+    from modeler_project import FileProjectStore, Workspace
+    from modeler_project.dataroom import DataRoomStore
+    from modeler_project.dataroom.reading import read_uploads
+    from modeler_project.dataroom.synthetic import delivery
+
+    def parts_of() -> dict[str, str]:
+        store = DataRoomStore(Workspace(FileProjectStore(tmp_path_factory.mktemp("parts")), "t1", "p"))
+        for name, data in delivery().items():
+            store.add_upload(name, data, by="user:test")
+        read_uploads(store, use_ocr=False, workers=1)
+        out = {}
+        for f in store.files():
+            doc = store.doc(f.sha256) if not f.duplicate_of else None
+            if doc is not None and (found := document_parts(doc)):
+                out[f.path] = found[0].name
+        return out
+
+    model = _answering(parts_of)
+    monkeypatch.setattr(llm, "chat_model_from_env", lambda env=None: model(env["MODELER_LLM_MODEL"]))
+    return model
+
+
+def _agains(folder: Path) -> list[Path]:
+    return sorted(folder.glob("again-*"))
+
+
+def test_a_finished_run_run_again_as_a_new_project_asks_no_model(answering, monkeypatch, capsys):
+    # the first run is on claude-opus, not the default: --again takes the preset from the run's report.json, so a break
+    # there (the default preset, whose cache keys all miss) shows as a different preset and as paid calls
+    server_out = Path(os.environ["MODELER_READ_ROOT"]) / "out"
+    _run(monkeypatch, "--preset", "claude-opus", "--cap", "50", "--out", str(server_out))
+    (folder,) = server_out.glob("*-claude-opus")
+    first_bytes = (folder / "report.json").read_bytes()
+    first_baseline = (folder / "baseline.json").read_bytes()
+    first_report = json.loads(first_bytes)
+    paid_before = len(platform_settings.PaidSpend(os.environ["MODELER_READ_ROOT"]).rows())
+    assert paid_before > 0
+    capsys.readouterr()
+    answering.calls = 0
+
+    _run(monkeypatch, "--again", str(folder))                      # no --preset
+    out = capsys.readouterr().out
+    (again,) = _agains(folder)
+    report = json.loads((again / "report.json").read_text())
+    assert "REUSE the second run made 0 model calls" in out and answering.calls == 0
+    assert report["calls"]["again"] == 0 and report["calls"]["first"] > 0 and report["usd"] == 0
+    assert report["again_of"] == str(folder.resolve()) and report["preset"] == "claude-opus"
+    assert report["cap_usd"] == 0 and first_report["cap_usd"] == 50          # --again defaults to $0: a cache miss stops
+    ok = first_report["score"]["OK"]
+    assert f"score {ok} of 60 (the first {ok} of 60)" in out
+    assert out.startswith("preset claude-opus:")
+    assert report["score"] == first_report["score"] and report["rows"] == first_report["rows"]     # rebuilt from the cache
+    assert (folder / "report.json").read_bytes() == first_bytes and (folder / "baseline.json").read_bytes() == first_baseline
+    ledger = platform_settings.PaidSpend(os.environ["MODELER_READ_ROOT"]).rows()
+    assert len(ledger) == paid_before and not any(r["run_id"].startswith("again-") for r in ledger)
+    assert json.loads((again / "baseline.json").read_text()) == []         # a run with no model call has no delivery row
+    assert not any(r["project_id"] == again.name for r in ledger)
+
+    time.sleep(1.1)                                        # the stamp is to the second
+    _run(monkeypatch, "--again", str(folder))
+    assert len(_agains(folder)) == 2 and answering.calls == 0
+    assert json.loads(_agains(folder)[1].joinpath("report.json").read_text())["calls"]["again"] == 0
+
+
+def test_again_needs_a_finished_run_and_runs_alone(server, monkeypatch, tmp_path):
+    called = []
+    monkeypatch.setattr(llm, "chat_model_from_env", lambda env=None: called.append(env) or Scripted(env["MODELER_LLM_MODEL"]))
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    with pytest.raises(SystemExit, match="no finished calibration run"):
+        _run(monkeypatch, "--again", str(empty))
+    for other in (["--dry"], ["--show", str(empty)]):
+        with pytest.raises(SystemExit, match="one at a time"):
+            _run(monkeypatch, "--again", str(empty), *other)
+    (empty / "report.json").write_text(json.dumps({"preset": "claude-demo"}))      # a report but no run/ store
+    with pytest.raises(SystemExit, match="no finished calibration run"):
+        _run(monkeypatch, "--again", str(empty))
+    with pytest.raises(SystemExit, match="needs a finished run's folder"):         # an empty value is not "no --again"
+        _run(monkeypatch, "--again", "")
+    (empty / "run").mkdir()
+    for damaged in ("not json{", "[1, 2]", json.dumps({"cap_usd": 1})):       # not JSON, not an object, no preset
+        (empty / "report.json").write_text(damaged)
+        with pytest.raises(SystemExit, match="no finished calibration run"):
+            _run(monkeypatch, "--again", str(empty))
+    assert sorted(p.name for p in empty.iterdir()) == ["report.json", "run"] and list((empty / "run").iterdir()) == []
+    (empty / "run").rmdir()
+    assert called == [] and not _agains(empty) and not (empty / "run").exists()
+
+
+def test_again_refuses_a_second_runs_own_folder(server, monkeypatch, capsys):
+    _run(monkeypatch, "--cap", "0.05", "--out", str(server / "out"))
+    (folder,) = (server / "out").glob("*-claude-demo")
+    second = folder / "again-20990101T000000Z"
+    second.mkdir()
+    (second / "report.json").write_text(json.dumps({"preset": "claude-demo", "again_of": str(folder)}))
+    called = []
+    monkeypatch.setattr(llm, "chat_model_from_env", lambda env=None: called.append(env) or Scripted(env["MODELER_LLM_MODEL"]))
+    with pytest.raises(SystemExit, match="no finished calibration run"):      # no run/ folder
+        _run(monkeypatch, "--again", str(second))
+    (second / "run").mkdir()                                          # even with one, a second run is refused
+    with pytest.raises(SystemExit, match="first run's folder"):
+        _run(monkeypatch, "--again", str(second))
+    assert called == [] and [p.name for p in folder.glob("again-*")] == [second.name]
+    assert sorted(p.name for p in second.iterdir()) == ["report.json", "run"]
+
+
+def test_a_first_run_writes_its_report_before_it_reads_the_usage_rows_and_gets_the_5_50_cap(server, monkeypatch):
+    from modeler_agents import usage_report
+
+    seen = []
+    real = usage_report.deliveries
+    out_dir = server / "out"
+
+    def spy(root):
+        seen.append([p.exists() for p in out_dir.glob("*/report.json")])
+        return real(root)
+
+    monkeypatch.setattr(usage_report, "deliveries", spy)
+    _run(monkeypatch, "--cap", "0.05", "--out", str(out_dir))
+    assert seen == [[True]]                                  # read once, after report.json was written
+    _run(monkeypatch, "--out", str(server / "out2"))
+    (folder,) = (server / "out2").glob("*-claude-demo")
+    assert json.loads((folder / "report.json").read_text())["cap_usd"] == 5.5
+
+
+def test_again_in_the_same_second_stops_before_any_model_is_built(server, monkeypatch):
+    import datetime as dt
+
+    _run(monkeypatch, "--cap", "0.05", "--out", str(server / "out"))
+    (folder,) = (server / "out").glob("*-claude-demo")
+    frozen = dt.datetime(2099, 1, 2, 3, 4, 5, tzinfo=dt.UTC)
+
+    class Clock(dt.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return frozen
+
+    monkeypatch.setattr(dt, "datetime", Clock)
+    (folder / "again-20990102T030405Z").mkdir()
+    called = []
+    monkeypatch.setattr(llm, "chat_model_from_env", lambda env=None: called.append(env) or Scripted(env["MODELER_LLM_MODEL"]))
+    with pytest.raises(SystemExit, match="already started this second"):
+        _run(monkeypatch, "--again", str(folder))
+    assert called == [] and [p.name for p in folder.glob("again-*")] == ["again-20990102T030405Z"]
+    assert list((folder / "again-20990102T030405Z").iterdir()) == []
+
+
+def test_show_on_a_second_runs_folder_says_to_use_the_first_runs(server, monkeypatch):
+    second = server / "out" / "again-20990101T000000Z"
+    second.mkdir(parents=True)
+    (second / "report.json").write_text(json.dumps({"preset": "claude-demo", "again_of": str(server / "out")}))
+    with pytest.raises(SystemExit, match="second run's folder.*first run's folder"):
+        _run(monkeypatch, "--show", str(second))

@@ -411,23 +411,38 @@ What it shows so far:
    `f8fc721`, reverted the same day, for phase 2 to start from.
 Exit, as above: one parse per file and reader version, and the calibration re-scored (`--show`) at 58 of 60 or better.
 
-**Phase 3, in progress (from 2026-11-29; the owner's choice the same day).**
+**Phase 3, closed 2026-12-03 (the owner; it began 2026-11-29).**
 1. **The room redoes nothing unchanged (done 2026-11-29):** A6 and A10 in the answer cache (exact keys, R5); the
    rebuild's NCA search, Weibull fits, table reads and fact checks kept by their whole input (`dataroom.memo`). A second
    run of an unchanged delivery makes 0 model calls (was 6); a rebuild 26 ms (62 before, 89 before phase 1).
 2. **Public sources (done 2026-11-29):** PubChem, openFDA, ChEMBL, Europe PMC and the web search through one
    platform-wide cache (`modeler_agents.public_cache`, `<read root>/_platform/public_cache`) with a time to live per
    source and each source's rate limit across processes (D4, R8); 200 and 404 answers kept, never an error; the
-   request kept only as its hash.
-3. **A1 and A2 by input.** **A1 done 2026-11-29:** a finished reading's accepted calls kept in the tenant's answer
-   cache under every document's pages, the starting brief and the request; replayed through the same tools and
-   checked, the model asked only when one is refused. **A2 not yet, design for the owner:** its effects (papers
-   stored, evidence proposed with a new id) are written at once, so a replay refused halfway could leave duplicates;
-   the safe replay checks every effect first without applying it (a dry-run mode in the evidence agent), then applies
-   them. The public-source cache already serves its searches and papers.
-4. **Dependency keys:** a card change re-runs only what reads the changed field. Each A7–A9 key already holds only the
-   card fields its prompt uses (a reworded question asks triage and extraction again, not the check); what is left is
-   the same for A1, A2 and A5.
+   request kept only as its hash. Tested with a stand-in service only, not yet against the real services.
+3. **A1 done (55eab8f); A2 moved to phase 2.** A1's finished reading is kept in the tenant's answer cache under every
+   document's pages, the starting brief and the request; it is replayed through the same tools and checked, and the
+   model is asked only when one call is refused. A2 moves because its effects (papers stored in the library, evidence
+   proposed with a new random id each time) are written at once and cannot be undone, so a replay refused halfway could
+   leave duplicate evidence. The safe replay checks every effect first without applying it (a dry-run mode in the
+   evidence agent), then applies them, and the project memory's records make that simpler. Cost meanwhile: a second
+   project on the same drug pays A2's model turns again; its paper and search fetches are already served by the public
+   cache.
+4. **Dependency keys: moved to phase 4.** The one-journey plan's P8 adds a question stamp to each triage and extraction
+   record, and the conductor in phase 4 is where it lands. Building the keys for A1, A2 and A5 with it avoids two
+   incompatible designs. Each A7–A9 key already holds only the card fields its prompt uses (a reworded question asks
+   triage and extraction again, not the check). Cost meanwhile: editing the question card re-runs A1, A2 and A5 in full.
+5. **The tool for the proof on real models (2026-12-03; the live check is pending):** `calibrate_dataroom.sh --again
+   <run folder>` runs a finished calibration's delivery again as a new project of the same company and reports each
+   run's model calls (commits 53267b4, ea1da1d). Proven only with a scripted model (0 calls on the second run, $0, no
+   ledger row); not yet run on real models. **The live check on the server is pending the owner:**
+   `calibrate_dataroom.sh --preset free`, then `--again` on its folder (expected: "REUSE the second run made 0 model
+   calls"), then two projects for the same drug and a look at `~/modeler-data/read-root/_platform/public_cache/*`. The
+   result is recorded here when the owner sends it.
+
+Phase 2 now also carries A2's per-input reuse (item 3), and phase 4 the card-change keys for A1, A2 and A5 (item 4).
+Exit, as closed: the table's first half (an unchanged delivery re-run makes 0 model calls) is met with a scripted model,
+the live check pending; its second half (a card change re-runs only what reads the changed field) moves to phase 4 with
+item 4.
 
 Order: 0 first (nothing is improved that is not measured); 1 and 2 next (they carry the rest); 3 to 6 in any order the
 owner prefers. One-way-in steps 1 to 5 come first where they overlap (the Data room page and the upload).
