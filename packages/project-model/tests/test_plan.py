@@ -428,3 +428,22 @@ def test_the_signed_map_carries_starts_m15_assessment_and_says_what_a_log_scale_
     assert any(r.fit_policy and r.fit_policy.scale.value == "log" for r in campaign_cpf(plan, cpf).parameters)
     assert not any("log scale" in line for line in doc.split_limitations)
     assert structure_from_brief(None).risk_assessment is None                # no Start: none, and the hash as before
+
+
+@pytest.mark.req("T-50")
+def test_structure_reads_the_codes_recorded_as_on_start():
+    from modeler_intake.room_specs import QuestionCard
+    from modeler_project.brief import FieldStatus, empty_brief
+    from modeler_project.brief_ops import edit_field
+    from modeler_project.plan import structure_from_brief
+    from modeler_project.room_basis import RoomBasis
+
+    basis = RoomBasis(card=QuestionCard(question="Effect of food on the drug"), confirmed=True,
+                      applications=("as-on-start:APP-05+APP-12",), applications_chosen=True)
+    assert basis.codes == ("APP-05", "APP-12")
+    brief = edit_field(empty_brief("Exampleamide", by="u1"), "qoi.applications", value=["APP-05", "APP-12"],
+                       status=FieldStatus.EDITED, by="u1")
+    structure = structure_from_brief(brief, room=basis).model_copy(update={"model_risk": "medium"})
+    assert structure.room_applications == structure.application_codes == ("APP-05", "APP-12")
+    cpf = _cpf()
+    assert not [v for v in validate(build_default(cpf, ROWS, structure), cpf, ROWS) if v.rule == "room-applications"]

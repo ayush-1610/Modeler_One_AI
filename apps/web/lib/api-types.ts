@@ -11265,6 +11265,11 @@ export interface components {
              */
             count: number;
             /**
+             * Decision
+             * @default
+             */
+            decision: string;
+            /**
              * Detail
              * @default
              */
@@ -11275,9 +11280,19 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "question" | "decision" | "conflict" | "check";
+            kind: "question" | "decision" | "conflict" | "check" | "not_in_brief" | "two_values";
+            /**
+             * Path
+             * @default
+             */
+            path: string;
             /** Section */
             section: string;
+            /**
+             * Seen
+             * @default
+             */
+            seen: string;
             /**
              * Severity
              * @default warning
@@ -11289,8 +11304,41 @@ export interface components {
              * @default []
              */
             sources: components["schemas"]["Chip"][];
+            /**
+             * Takes
+             * @default []
+             */
+            takes: ("apply" | "room" | "start")[];
             /** Title */
             title: string;
+            /**
+             * Values
+             * @default []
+             */
+            values: components["schemas"]["NeedValue"][];
+        };
+        /**
+         * NeedValue
+         * @description One side of a "two values" need: what Start holds or what the room holds, and who set it and when.
+         */
+        NeedValue: {
+            /**
+             * At
+             * @default
+             */
+            at: string;
+            /**
+             * By
+             * @default
+             */
+            by: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "start" | "room";
+            /** Value */
+            value: string;
         };
         /** ObservedDataset */
         ObservedDataset: {
@@ -13097,6 +13145,11 @@ export interface components {
             items: components["schemas"]["RequirementItem"][];
             /** Label */
             label: string;
+            /**
+             * No Checklist
+             * @default []
+             */
+            no_checklist: string[];
             /**
              * Properties
              * @default []

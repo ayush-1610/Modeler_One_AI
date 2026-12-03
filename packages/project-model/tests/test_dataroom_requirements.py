@@ -435,3 +435,30 @@ def test_no_question_card_no_checklist():
     view = assemble(Inputs(files=[], docs={}))
     assert view.requirements is None and not [d for d in view.decisions if d.id == "applications"]
     assert next(s for s in view.sections if s.id == "requirements").status == "empty"
+
+
+@pytest.mark.req("T-47")
+def test_keep_starts_applications_records_as_on_start_and_the_checklist_follows():
+    card = _card("Effect of a strong CYP3A4 inhibitor on the victim drug")       # read as ddi_victim only
+    assert checklist.as_on_start(["APP-12", "APP-05"]) == "as-on-start:APP-05+APP-12"
+    assert checklist.recorded_codes("as-on-start:APP-05+APP-99") == ("APP-05",) and checklist.recorded_codes("ddi_victim") == ()
+    assert not any(o.id.startswith("as-on-start:") for o in checklist.applications_decision(card, {}).options)
+
+    def kept(*codes):
+        row = {"id": "applications", "chosen": checklist.as_on_start(codes), "reason": "kept Start's value",
+               "by": "u1", "at": "2026-12-03T10:00:00Z"}
+        return checklist.applications_decision(card, {"applications": row})
+
+    d = kept("APP-03")
+    assert d.chosen == "as-on-start:APP-03" and d.suggested == "ddi_victim"
+    (option,) = [o for o in d.options if o.id == "as-on-start:APP-03"]
+    assert (option.label, option.detail) == ("As on Start: APP-03 enzyme DDI", "Start's applications, kept by a person")
+    assert {a.id for a in checklist.chosen_applications(d)} == {"ddi_victim", "ddi_perpetrator"}
+    assert {a.id for a in checklist.chosen_applications(kept("APP-10"))} == {"special_populations.geriatrics",
+                                                                           "special_populations.ethnicity"}
+    assert {a.id for a in checklist.chosen_applications(kept("APP-12"))} == {"food_effect"}
+    assert checklist.chosen_applications(kept("APP-11")) == ()                  # pbbm_bridging_vbe needs APP-11 and APP-14
+    assert checklist.requirements(card, kept("APP-05"), _ev()).no_checklist == ("APP-05 pharmacogenomics",)
+    assert checklist.requirements(card, kept("APP-11"), _ev()).no_checklist == ("APP-11 absorption and formulation",)
+    assert checklist.requirements(card, kept("APP-03"), _ev()).no_checklist == ()
+    assert checklist.requirements(card, kept("APP-01"), _ev()).no_checklist == ()   # the core items are always asked

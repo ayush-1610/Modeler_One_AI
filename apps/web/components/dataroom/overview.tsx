@@ -179,6 +179,7 @@ export function Headline({ room }: { room: Room }) {
 
 const NEED_KIND: Record<NeedItem["kind"], [string, string]> = {
   question: ["info", "Question"], decision: ["warn", "Decide"], conflict: ["bad", "Settle"], check: ["warn", "Check"],
+  not_in_brief: ["warn", "Apply"], two_values: ["bad", "Settle"],
 };
 
 /** What needs a person first (plan 2026-11-26 §9, slice 5d), as code lists it (`room.needs_you`): the question, what

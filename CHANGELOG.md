@@ -22,6 +22,14 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   - **Science:** an arm a person named fed (`fed-arm:<sid>`) is read fed for the brief and the send's basis, as the send
     already reads it (`pm/dataroom/publish.py:734-735`): an arm's own Food state row is read before its study's. Before,
     the brief read the study's fasted. The room also gains readers for a chip's citation and the decided studies.
+  - **Science:** "As on Start" (applications option id `as-on-start:<codes>`) records Start's codes as the applications
+    choice; the room's checklist follows the room applications those codes cover (the stated rule: an application is in
+    force when every brief code it maps to is recorded), and names the codes no room checklist covers
+    (`Requirements.no_checklist`, APP-01 excepted: the core items are always asked). The room basis reads such an id as
+    exactly its codes.
+  - **Contract:** `NeedItem` gains the kinds `not_in_brief` and `two_values`, with `decision`, `path`, `values`, `takes`
+    and `seen`; a new schema `NeedValue`; and `Requirements.no_checklist`. `docs/api/openapi.json` and `api-types.ts`
+    regenerated; the web `NEED_KIND` labels the two kinds (the buttons come later).
   - Why: a person's Data room decision must count as confirmed in the brief, and a Start edit must drop the decision id.
   - Impact: a brief saved before P6 keeps its bytes and sha256; no existing caller of `edit_field` changes behaviour.
 
