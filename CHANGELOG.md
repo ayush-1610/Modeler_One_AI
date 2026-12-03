@@ -13,6 +13,24 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Decided — phase 3 (never redo) is closed; A2's reuse goes to phase 2, the card-change keys to phase 4 (2026-12-03)
+- **What:** the owner closed phase 3 of plan 2026-11-28-agent-architecture with what is built (slice 1 `38c3079`, slice 2
+  `25e0aa7`, A1's replay `55eab8f`, and `--again` `53267b4`, `ea1da1d`). A2's per-input reuse moves to phase 2 (the project
+  memory). The card-change ("dependency") keys for A1, A2 and A5 move to phase 4 (events and the conductor), where the
+  one-journey plan's P8 question stamp on each triage and extraction lands. No code changes in this entry.
+- **Why:**
+  - A2's effects (papers stored, evidence proposed with a new random id) are written at once and cannot be undone, so a
+    replay refused halfway could leave duplicate evidence; the safe replay needs a dry-run mode, which the project
+    memory's records make simpler.
+  - Building the keys with P8's stamp avoids two incompatible designs.
+- **Impact:**
+  - A second project on the same drug pays A2's model turns again (its paper and search fetches are served by the public cache).
+  - Editing the question card re-runs A1, A2 and A5 in full.
+  - A7–A9 keys already hold only the card fields their prompts use.
+- **Pending:** the live check on the server (`calibrate_dataroom.sh --preset free`, then `--again` on its folder; two
+  projects for the same drug and the public cache folder) is the owner's. Plan §9 and `docs/CONTINUATION_PACKAGE.md` §4
+  are updated; §4.1 is unchanged.
+
 ### Added — `calibrate_dataroom.sh --again <run folder>`: the proof that an unchanged delivery makes no model call (2026-12-03)
 - **What:** `deploy/dev/calibrate_dataroom.py` takes `--again FOLDER`: it reads the preset from `FOLDER/report.json` and runs the
   same delivery again as a new project (`again-<stamp>`) in the same store root and tenant as the first run, so the answer
@@ -13561,3 +13579,5 @@ record it here so a reader knows which context produced which work.
 | 2026-11-24 (cloud session, branch `claude/optimistic-feynman-zy100a`) | per commit trailer | Where the client's files may go moved from each project's Data room and Settings to a company setting the administrator keeps on Admin → Companies (the owner's request) |
 | 2026-11-25 → 26 (cloud session, branch `claude/exciting-galileo-x1ziov`) | per commit trailer | Read-only assessment of the owner's PBPK corpus audit (30 project folders) against the codebase, with a rule-by-rule map and a Data room mockup (session files, not committed); the plan `2026-11-26-data-room-groups-and-corpus-benchmark.md` with the owner's decisions; phases 0 and 1: one prompt version per agent, the Data room's group map, the room in the value scorer, P03 scored code-only |
 | 2026-11-27 (cloud session, branch `claude/optimistic-feynman-zy100a`) | per commit trailer | People added and managed from the admin console only: `keycloak.sh connect`, a company's people on its page, a temporary first password shown once |
+| 2026-11-28 → 29 (cloud session, branch `claude/optimistic-feynman-zy100a`) | per commit trailer | Agent architecture plan (approved): phase 0 (one usage log, the calibration baseline: Claude demo 58/60, $0.67; free 59/60; in-house 48/60), the cost estimates recalibrated, phase 1 (a read document worked out once; a quality grade per page; a PDF's text layer checked against OCR; the FTS5 index folded into phase 2), phase 3 slices 1–3 (A6/A10 and the rebuild redo nothing unchanged; the public-source cache; A1's reading replayed); the Data room's study and medium from a file's name |
+| 2026-12-03 (same cloud session, after 3–4 days) | per commit trailer | Status of phase 3 for the owner (a progress page); the owner's decision to close it; `calibrate_dataroom.sh --again`; the docs closing phase 3 |
