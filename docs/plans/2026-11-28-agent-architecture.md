@@ -431,10 +431,10 @@ Exit, as above: one parse per file and reader version, and the calibration re-sc
    record, and the conductor in phase 4 is where it lands. Building the keys for A1, A2 and A5 with it avoids two
    incompatible designs. Each A7–A9 key already holds only the card fields its prompt uses (a reworded question asks
    triage and extraction again, not the check). Cost meanwhile: editing the question card re-runs A1, A2 and A5 in full.
-5. **The proof on real models (2026-12-03):** `calibrate_dataroom.sh --again <run folder>` runs a finished calibration's
+5. **The tool for the proof on real models (2026-12-03; the live check is pending):** `calibrate_dataroom.sh --again <run folder>` runs a finished calibration's
    delivery again as a new project of the same company and reports each run's model calls (commits 53267b4, ea1da1d).
-   Proven with a scripted model (0 calls on the second run, $0, no ledger row). **The live check on the server is
-   pending the owner:** `calibrate_dataroom.sh --preset free`, then `--again` on its folder (expected: "REUSE the second
+   Proven only with a scripted model (0 calls on the second run, $0, no ledger row); not yet run on real models.
+   **The live check on the server is pending the owner:** `calibrate_dataroom.sh --preset free`, then `--again` on its folder (expected: "REUSE the second
    run made 0 model calls"), then two projects for the same drug and a look at
    `~/modeler-data/read-root/_platform/public_cache/*`. The result is recorded here when the owner sends it.
 

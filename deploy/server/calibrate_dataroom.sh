@@ -8,7 +8,10 @@
 #   calibrate_dataroom.sh --preset free          the same run on the free models ($0), to compare
 #   calibrate_dataroom.sh --show <run folder>    what a finished run's room holds (its studies, lots, answers); no call
 #   calibrate_dataroom.sh --again <run folder>   that run's delivery again as a new project of its store: the answers it
-#                                                cached are reused, so it should make 0 model calls (it is a run: the lock applies)
+#                                                cached are reused, so it should make 0 model calls (it is a run:
+#                                                the lock applies).
+#                                                The preset is the first run's (its report.json; --preset is not read), --out does
+#                                                not apply, and --cap still applies (an answer not in the cache is a paid call)
 #
 # One run at a time: a second start while one runs stops at once (two runs would share the model, spoil each other's
 # timings and, on Claude, pay twice). `--dry` and `--show` call nothing and are never blocked.

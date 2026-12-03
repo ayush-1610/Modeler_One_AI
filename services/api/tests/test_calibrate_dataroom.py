@@ -204,25 +204,33 @@ def _agains(folder: Path) -> list[Path]:
 
 
 def test_a_finished_run_run_again_as_a_new_project_asks_no_model(answering, monkeypatch, capsys):
-    _run(monkeypatch, "--cap", "50", "--out", str(server_out := Path(os.environ["MODELER_READ_ROOT"]) / "out"))
-    (folder,) = server_out.glob("*-claude-demo")
+    # the first run is on claude-opus, not the default: --again takes the preset from the run's report.json, so a break
+    # there (the default preset, whose cache keys all miss) shows as a different preset and as paid calls
+    server_out = Path(os.environ["MODELER_READ_ROOT"]) / "out"
+    _run(monkeypatch, "--preset", "claude-opus", "--cap", "50", "--out", str(server_out))
+    (folder,) = server_out.glob("*-claude-opus")
     first_bytes = (folder / "report.json").read_bytes()
+    first_baseline = (folder / "baseline.json").read_bytes()
+    first_report = json.loads(first_bytes)
     paid_before = len(platform_settings.PaidSpend(os.environ["MODELER_READ_ROOT"]).rows())
     assert paid_before > 0
     capsys.readouterr()
     answering.calls = 0
 
-    _run(monkeypatch, "--again", str(folder))
+    _run(monkeypatch, "--again", str(folder))                      # no --preset
     out = capsys.readouterr().out
     (again,) = _agains(folder)
     report = json.loads((again / "report.json").read_text())
     assert "REUSE the second run made 0 model calls" in out and answering.calls == 0
     assert report["calls"]["again"] == 0 and report["calls"]["first"] > 0 and report["usd"] == 0
-    assert report["again_of"] == str(folder) and report["preset"] == "claude-demo"
-    assert (folder / "report.json").read_bytes() == first_bytes
+    assert report["again_of"] == str(folder) and report["preset"] == "claude-opus"
+    assert out.startswith("preset claude-opus:")
+    assert report["score"] == first_report["score"] and report["rows"] == first_report["rows"]     # rebuilt from the cache
+    assert (folder / "report.json").read_bytes() == first_bytes and (folder / "baseline.json").read_bytes() == first_baseline
     ledger = platform_settings.PaidSpend(os.environ["MODELER_READ_ROOT"]).rows()
     assert len(ledger) == paid_before and not any(r["run_id"].startswith("again-") for r in ledger)
-    assert all(r["project"] == again.name for r in json.loads((again / "baseline.json").read_text()))
+    assert json.loads((again / "baseline.json").read_text()) == []         # a run with no model call has no delivery row
+    assert not any(r["project_id"] == again.name for r in ledger)
 
     time.sleep(1.1)                                        # the stamp is to the second
     _run(monkeypatch, "--again", str(folder))
@@ -243,6 +251,15 @@ def test_again_needs_a_finished_run_and_runs_alone(server, monkeypatch, tmp_path
     (empty / "report.json").write_text(json.dumps({"preset": "claude-demo"}))      # a report but no run/ store
     with pytest.raises(SystemExit, match="no finished calibration run"):
         _run(monkeypatch, "--again", str(empty))
+    with pytest.raises(SystemExit, match="needs a finished run's folder"):         # an empty value is not "no --again"
+        _run(monkeypatch, "--again", "")
+    (empty / "run").mkdir()
+    for damaged in ("not json{", "[1, 2]", json.dumps({"cap_usd": 1})):       # not JSON, not an object, no preset
+        (empty / "report.json").write_text(damaged)
+        with pytest.raises(SystemExit, match="no finished calibration run"):
+            _run(monkeypatch, "--again", str(empty))
+    assert sorted(p.name for p in empty.iterdir()) == ["report.json", "run"] and list((empty / "run").iterdir()) == []
+    (empty / "run").rmdir()
     assert called == [] and not _agains(empty) and not (empty / "run").exists()
 
 
