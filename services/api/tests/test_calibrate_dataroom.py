@@ -223,7 +223,10 @@ def test_a_finished_run_run_again_as_a_new_project_asks_no_model(answering, monk
     report = json.loads((again / "report.json").read_text())
     assert "REUSE the second run made 0 model calls" in out and answering.calls == 0
     assert report["calls"]["again"] == 0 and report["calls"]["first"] > 0 and report["usd"] == 0
-    assert report["again_of"] == str(folder) and report["preset"] == "claude-opus"
+    assert report["again_of"] == str(folder.resolve()) and report["preset"] == "claude-opus"
+    assert report["cap_usd"] == 0 and first_report["cap_usd"] == 50          # --again defaults to $0: a cache miss stops
+    ok = first_report["score"]["OK"]
+    assert f"score {ok} of 60 (the first {ok} of 60)" in out
     assert out.startswith("preset claude-opus:")
     assert report["score"] == first_report["score"] and report["rows"] == first_report["rows"]     # rebuilt from the cache
     assert (folder / "report.json").read_bytes() == first_bytes and (folder / "baseline.json").read_bytes() == first_baseline
@@ -278,3 +281,52 @@ def test_again_refuses_a_second_runs_own_folder(server, monkeypatch, capsys):
         _run(monkeypatch, "--again", str(second))
     assert called == [] and [p.name for p in folder.glob("again-*")] == [second.name]
     assert sorted(p.name for p in second.iterdir()) == ["report.json", "run"]
+
+
+def test_a_first_run_writes_its_report_before_it_reads_the_usage_rows_and_gets_the_5_50_cap(server, monkeypatch):
+    from modeler_agents import usage_report
+
+    seen = []
+    real = usage_report.deliveries
+    out_dir = server / "out"
+
+    def spy(root):
+        seen.append([p.exists() for p in out_dir.glob("*/report.json")])
+        return real(root)
+
+    monkeypatch.setattr(usage_report, "deliveries", spy)
+    _run(monkeypatch, "--cap", "0.05", "--out", str(out_dir))
+    assert seen == [[True]]                                  # read once, after report.json was written
+    _run(monkeypatch, "--out", str(server / "out2"))
+    (folder,) = (server / "out2").glob("*-claude-demo")
+    assert json.loads((folder / "report.json").read_text())["cap_usd"] == 5.5
+
+
+def test_again_in_the_same_second_stops_before_any_model_is_built(server, monkeypatch):
+    import datetime as dt
+
+    _run(monkeypatch, "--cap", "0.05", "--out", str(server / "out"))
+    (folder,) = (server / "out").glob("*-claude-demo")
+    frozen = dt.datetime(2099, 1, 2, 3, 4, 5, tzinfo=dt.UTC)
+
+    class Clock(dt.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return frozen
+
+    monkeypatch.setattr(dt, "datetime", Clock)
+    (folder / "again-20990102T030405Z").mkdir()
+    called = []
+    monkeypatch.setattr(llm, "chat_model_from_env", lambda env=None: called.append(env) or Scripted(env["MODELER_LLM_MODEL"]))
+    with pytest.raises(SystemExit, match="already started this second"):
+        _run(monkeypatch, "--again", str(folder))
+    assert called == [] and [p.name for p in folder.glob("again-*")] == ["again-20990102T030405Z"]
+    assert list((folder / "again-20990102T030405Z").iterdir()) == []
+
+
+def test_show_on_a_second_runs_folder_says_to_use_the_first_runs(server, monkeypatch):
+    second = server / "out" / "again-20990101T000000Z"
+    second.mkdir(parents=True)
+    (second / "report.json").write_text(json.dumps({"preset": "claude-demo", "again_of": str(server / "out")}))
+    with pytest.raises(SystemExit, match="second run's folder.*first run's folder"):
+        _run(monkeypatch, "--show", str(second))

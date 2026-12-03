@@ -43,6 +43,13 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   The usage text says what `--again` takes from the first run: the preset (from its `report.json`; `--preset` is not
   read), `--out` does not apply, and `--cap` still applies, as an answer not in the cache is a paid call.
   `deploy/server/calibrate_dataroom.sh` lists it (it is a run, so the lock applies).
+- **Review fixes (same entry, unmerged):** a first run writes `report.json` before it reads the usage rows (`deliveries()`), as it
+  did before this change; only `--again` reads them first (it needs the calls), and each run reads them once. `--cap` has no
+  fixed default: a first run gets $5.50, `--again` gets $0, so a cache miss on a paid preset stops the run (the stage prints
+  PAUSED) instead of buying the delivery again; an explicit `--cap` is honoured in both, and `report.json`'s `cap_usd` is the cap
+  used. The REUSE line also prints both runs' scores (`score 58 of 60 (the first 58 of 60)`). A second `--again` in the same
+  second as an existing `again-<stamp>` folder stops with a plain message before any model is built. `--show` on a second run's
+  folder stops with a message that it reads a first run's folder. `again_of` is an absolute path.
 - **Why:** closes phase 3 ("never redo") of plan 2026-11-28-agent-architecture: the cache was proved on a scripted model; this
   shows it on the real models.
 - **Impact:** a tool only; the first run's path and output are unchanged. The second run is expected to cost $0.

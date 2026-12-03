@@ -11,7 +11,8 @@
 #                                                cached are reused, so it should make 0 model calls (it is a run:
 #                                                the lock applies).
 #                                                The preset is the first run's (its report.json; --preset is not read), --out does
-#                                                not apply, and --cap still applies (an answer not in the cache is a paid call)
+#                                                not apply, and --cap defaults to $0 with --again: a cache miss stops the run;
+#                                                pass --cap to allow paid calls
 #
 # One run at a time: a second start while one runs stops at once (two runs would share the model, spoil each other's
 # timings and, on Claude, pay twice). `--dry` and `--show` call nothing and are never blocked.
