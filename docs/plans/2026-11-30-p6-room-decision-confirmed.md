@@ -10,13 +10,15 @@ at the base. Where the plan's reference has moved or no longer holds, this note 
 
 ## 1. Base and scope
 
-**Base.** origin/main `7fc7d74e`. The note was drafted at `55eab8f1`; PR #212 (P23), merged between them, changes the
+**Base.** origin/main `7fc7d74e`. The citations were rechecked at `1b3ff654` (main after the calibration `--again`
+work): no cited code file changed. The note was drafted at `55eab8f1`; PR #212 (P23), merged between them, changes the
 storage package's `part11.py`, the API's `part11.py`, `keycloak_connect.py` and `settings_rewrite.py`, deploy scripts,
-docs and tests, none of the files below, so every line cited is the same at both. The plan read the code at `cefe1de`.
-Since then, `brief.py`, `brief_ops.py`, `brief_from_room.py`, `room_basis.py`, `steps.py`, `plan.py`,
-`dataroom/checklist.py` and `dataroom/model.py` have not changed. `api/dataroom_api.py` has one changed line (:213, P21), and
-`ag/proposal_intake.py` gained A1's answer cache (`55eab8f1`). `dataroom/assemble.py`,
-`publish.py`, `store.py`, `layout.py` and `api/brief_api.py` have moved; the new lines are given where each is used.
+`CHANGELOG.md`, docs and tests, none of the code files below, so every line cited is the same at both. The plan read
+the code at `cefe1de`. Since then, `brief.py`, `brief_ops.py`, `brief_from_room.py`, `room_basis.py`, `steps.py`,
+`plan.py`, `dataroom/checklist.py` and `dataroom/model.py` have not changed. `api/dataroom_api.py` has one changed line
+(:213, P21), and `ag/proposal_intake.py` changed for P21 (`2ad79db4`) and gained A1's answer cache (`55eab8f1`).
+`dataroom/assemble.py`, `publish.py`, `store.py`, `layout.py` and `api/brief_api.py` have moved; the new lines are
+given where each is used.
 
 **What P6 does.** It fixes J-02 (§10.3, plan line 662). Today a person's choice in the room reaches the brief only as a code
 draft, if at all. A food decision writes nothing to the brief (`api/dataroom_api.py:343-344` drafts only for
@@ -94,7 +96,7 @@ P6 does not touch `pm/dataroom/store.py`, `layout.py` or `assemble.py`, where th
 
 ## 2. Data
 
-### 2.1 `FieldRecord.decision` (`pm/brief.py:53-62`; the plan's `:53-63`)
+### 2.1 `FieldRecord.decision` (`pm/brief.py:53-63`)
 
 ```python
     # the Data room decision this record mirrors, written by P6: "applications" or "food:<study>" (`RoomDecision.id`)
@@ -186,15 +188,18 @@ class Requirements(_B):              # :532-542, one field added
 
 ```python
 class RoomPick(_B):
-    """A person's choice in force for a decision P6 projects: the latest row, while the decision still offers it."""
-    decision: str                    # "applications" or "food:<study>"
+    """A person's choice in force: for a decision P6 projects, the latest row, while the decision still offers it; or
+    the `fed-arm:<study>` choice a `fed_arm` placement shows and records."""
+    decision: str                    # "applications", "food:<study>" or "fed-arm:<study>"
     title: str                       # the decision's title
     chosen: str                      # the option id
     label: str                       # the option's label
     value: Any                       # the brief value: the codes' labels, or "fasted" / "fed"
     codes: tuple[str, ...] = ()      # the applications: the brief codes
-    study: str = ""                  # food: the study id
-    citations: tuple[Citation, ...] = ()   # the decision's evidence as citations; () for the applications
+    study: str = ""                  # food and fed-arm: the study id
+    citations: tuple[Citation, ...] = ()   # the decision's evidence as citations; () for the applications and fed-arm,
+                                           # which have none (`pm/dataroom/checklist.py:182-185`,
+                                           # `pm/dataroom/assemble.py:768-781`)
     by: str                          # the row's subject
     at: str
     reason: str = ""
@@ -210,8 +215,9 @@ class Placement(_B):
     set_studies: bool = False        # a scenario with no studies that is the study's (§3.5): code sets them first,
                                      # when its food is written with the decision id
     stamp: bool = True               # write: False when it confirms a document's value (§4): no decision id, no studies
-    fed_arm: bool = False            # two_values on a named fed arm's scenario (§3.5): the room's side is fed, and
-                                     # [Use the room's] writes it with () and no decision id
+    fed_arm: RoomPick | None = None  # two_values on a named fed arm's scenario (§3.5): the `fed-arm:<sid>` pick, value
+                                     # "fed"; it is the room's side, and [Use the room's] writes it with () and no
+                                     # decision id, its note and the version's reason naming this pick, not `pick`
 ```
 
 ---
@@ -260,18 +266,20 @@ The data of §2.1 and §2.2 only. `coerce` (`:345`) is unchanged: it maps labels
   without `studies`. A twin takes the union of both arms' studies; today the first arm's citations win and the second
   study is lost.
   - **It never merges** an arm of a study in `decided` with an arm of another study.
-  - `decided = decided_studies(basis.decisions)` is the studies with a `food:<sid>` decision. Such a decision exists
-    exactly when no file of that study states its food (`pm/dataroom/assemble.py:1267-1270`). Its row is the study's
-    (`:1658-1664`), so every arm of a decided study takes its food, except an arm a person named in `fed-arm:<sid>`.
-    That decision is raised when the pick is not fed and a meal is timed at or before the dose (`:1826-1835`); the
-    named arm gets a fed row of its own (`:1840-1844`), which `arms_of` reads first (§3.4), as the send does.
+  - `decided` maps each study with a `food:<sid>` decision (`decided_studies`, §3.4) to its food citations (below).
+    Such a decision exists exactly when no file of that study states its food (`pm/dataroom/assemble.py:1267-1270`).
+    Its row is the study's (`:1658-1664`), so every arm of a decided study takes its food, except an arm a person named
+    in `fed-arm:<sid>`. That decision is raised when the pick is not fed and a meal is timed at or before the dose
+    (`:1826-1835`); the named arm gets a fed row of its own (`:1840-1844`), which `arms_of` reads first (§3.4), as the
+    send does.
   - **A study's status can change** after its scenario is drafted: a stated study becomes decided once its statement
     leaves the reading (a file's extraction replaced, `pm/dataroom/store.py:284-286`). So the match reads a scenario's
-    studies as its `studies` less its decided studies when it holds more than one, and the drafter, the only writer of
-    `studies`, writes them so at each draft, on every scenario. A scenario left with none is a scenario with no
-    studies; its food, drafted from the statement that left, is another study's room draft (below) unless it cites
-    `()`, and then waits for a person on Start. So a scenario is a decided study's only when its studies are exactly
-    that study.
+    studies as its `studies` less its decided studies when it holds more than one. The drafter writes them so on each
+    scenario a wanted item takes, at each draft; P6's `write` sets them too, by `CODE`, on a scenario it adds or gives
+    the study (§3.5). `put` skips an empty list (`:160-161`), so a scenario whose two or more studies all became
+    decided keeps its list, which the match reads as none: it is a scenario with no studies. Its food, drafted from a
+    statement that left, cites that statement, so it is another study's room draft (below) and waits for a person on
+    Start. So a scenario is a decided study's only when its studies, read so, are exactly that study.
 - **`_Drafter.put`** (`:159-171`) returns at once for a record whose `decision` names a decision in `basis.decisions`.
   Such a field is neither written nor put in `kept`. Its EDITED or CONFIRMED status already makes `writable()` refuse it
   (`:79`); the skip keeps a value the sent snapshot predates out of Start's kept notice
@@ -281,7 +289,7 @@ The data of §2.1 and §2.2 only. `coerce` (`:345`) is unchanged: it maps labels
 
   ```python
   def match(brief: ProjectBrief, wanted: list[dict[str, tuple[Any, tuple[Citation, ...]]]], *,
-            decided: frozenset[str]) -> list[int | None]      # the scenario each wanted item takes; None: add one
+            decided: Mapping[str, tuple[Citation, ...]]) -> list[int | None]   # the scenario each item takes; None: add
   ```
 
   A wanted item W *fits* a scenario i when, for each of `route`, `dose`, `product` and (unless W holds a decided study)
@@ -291,7 +299,10 @@ The data of §2.1 and §2.2 only. `coerce` (`:345`) is unchanged: it maps labels
   1. an i whose studies meet W's (for a W of a decided study: are exactly its study), and that W fits;
   2. for a W with no decided study: an i with no studies that W fits, as today;
   3. for a W of a decided study: an i whose studies are exactly its study, whatever its route and dose (a person may
-     have changed them on Start, `web/components/start/ScopeGates.tsx:55-57, 94`), one whose product agrees first;
+     have changed them on Start, `web/components/start/ScopeGates.tsx:55-57, 94`). Within each round below, every item
+     first takes an i whose product agrees, and only then one whose product differs, so a tie on food never moves one
+     arm's scenario, and the dose a person set there, to an arm of another product: Start's row does not show the
+     product (`web/components/start/ScopeGates.tsx:80-99`), and `put` would rewrite its draft;
   4. for a W of a decided study: an i with no studies that W fits on route, dose and product, that no W of a study
      whose food a file states fits, `food_state` included, and whose food is not another study's room draft (below).
      Such an i serves no other study.
@@ -315,14 +326,22 @@ The data of §2.1 and §2.2 only. `coerce` (`:345`) is unchanged: it maps labels
   person's scenario and adds none, after a Start edit of its route or dose too. The probes `probe_post_send.py` and
   `snapshot_probe.py` showed today's extra scenario.
 
-  **Another study's room draft.** A `food_state` DRAFTED by `CODE` whose citations are neither `()` nor exactly W's food
-  citations is another study's stated food. A decided study's row cites exactly its decision's evidence
-  (`pm/dataroom/assemble.py:1658-1664`, drafted with those chips, `pm/room_basis.py:301-309`); a stated study's row
-  cites its own statement (`pm/dataroom/assemble.py:1641-1657, 1665-1669`). Such a draft dates from before P6 (its
-  study's arm no longer fits it once a person changed its route, dose or product on Start,
-  `pm/brief_from_room.py:179-181`), or from a statement that has since left the reading (above). It is left for a person
-  on Start, and W gets a scenario of its own. A stated food whose chips give no citation drafts `()` and cannot be told
-  apart; pass 4's other exclusion still covers it while its study's arm fits it.
+  **Another study's room draft.** A `food_state` DRAFTED by `CODE` whose citations are neither `()` nor exactly the
+  food citations of W's study is another study's stated food: a stated study's row cites its own statement
+  (`pm/dataroom/assemble.py:1641-1657, 1665-1669`). Such a draft dates from before P6 (its study's arm no longer fits it
+  once a person changed its route, dose or product on Start, `pm/brief_from_room.py:179-181`), or from a statement that
+  has since left the reading (above). It is left for a person on Start, and W gets a scenario of its own. A stated food
+  whose chips give no citation drafts `()` and cannot be told apart; pass 4's other exclusion still covers it while its
+  study's arm fits it.
+
+  A decided study's food citations are `chip_citation` of its `food:<sid>` decision's evidence (§3.4), not W's own: its
+  row cites that evidence (`pm/dataroom/assemble.py:1658-1664`), every arm taking the row carries it
+  (`ArmLine.food.cites`, `pm/room_basis.py:301-309`), and a named fed arm's own row cites nothing
+  (`pm/dataroom/assemble.py:1841-1844`). So a named fed arm's scenario the room drafted before P6, from the study's row
+  (`pm/room_basis.py:301-302`), is its own.
+  `place` reads them from the view's decision. The drafter, whose basis holds no decision evidence
+  (`pm/room_basis.py:88-100`), takes those the study's arms carry other than a named arm's `()`, else `()`; in a study
+  whose only arm is named, it so reads that arm's draft as another study's, and the arm gets a scenario of its own.
 - `writable()`, `put`'s other rules, `draft_from_room`'s other puts and `draft_brief_from_room` are unchanged.
 
 ### 3.4 `pm/room_basis.py` and `pm/dataroom/checklist.py`
@@ -394,10 +413,15 @@ def settle(room: DataRoomStore, view: DataRoomView, *, decision: str, take: Lite
 #### `place`
 
 The rows of §4. For the applications it gives one placement on `qoi.applications`. For food, `place` runs the drafter's
-`match` (§3.3) on `wanted_scenarios(arms_of(view), decided=…)`, the pick's value as the food of the study's arms whose
-Food state row is the study's (the view is assembled before the decide's append, so that row may still hold the
-suggestion or an earlier choice). An arm named in `fed-arm:<sid>` keeps its own fed (below). So a brief from before P6,
-one Start drafted, and an arm that arrives after its study's others are matched as the drafter would. The targets are:
+`match` (§3.3) on `wanted_scenarios(arms_of(view), decided=…)`, the pick's value as the food of the arms that take it:
+every arm of the study for a fed pick, which raises no `fed-arm:<sid>` (`pm/dataroom/assemble.py:1826-1834`), else
+the arms whose Food state row is the study's. Under a pick that is not fed, an arm named in `fed-arm:<sid>` keeps its
+own fed (below). Which arm is named depends on the pick itself: `fed-arm:<sid>` is raised only while the pick is not
+fed, and its stored choice comes back each time it is (`:882-887`). So for a pick that is not fed, `view` must be
+assembled under it. The read paths' view is. `project_decision` reads the room again after the decide's append
+(below). `settle` refuses a view that does not hold the latest row (409), and offers a fasted [Keep Start's] only where
+no arm can be named. So a brief from before P6, one Start drafted, and an arm that arrives after its study's others are
+matched as the drafter would. The targets are:
 - every scenario whose studies, read as the match reads them (§3.3), are exactly the study, except the one the match
   gives a named fed arm and one whose `food_state` carries another decision's id (§4);
 - a scenario with no studies that an item of the study takes (pass 4, its food first), with `set_studies`, which
@@ -422,11 +446,13 @@ placement.
 
 **A named fed arm.** The scenario the match gives an arm named in `fed-arm:<sid>` gets no write and no item, save one
 case: when its route is empty or `oral` and its food still carries this decision's earlier projection of fasted (written
-before the arm was named), `place` gives a `two_values` placement with `fed_arm`, offering [Use the room's] only, the
-room's side the arm's fed with `fed-arm:<sid>`'s maker and time. The click writes fed, EDITED, with `()` and no decision
-id: a person's value, which the drafter then keeps. Without it the brief would hold, in the person's name, a food the
-send no longer sends, and the drafter's skip (§3.3) would hide it. Otherwise that arm's fed stays the drafter's and
-Start's, as today (§9, point 1).
+before the arm was named), `place` gives a `two_values` placement offering [Use the room's] only. Its `fed_arm` is the
+`fed-arm:<sid>` pick, built from the view's merged decision (`pm/dataroom/assemble.py:768-781, 882-887`): title "A meal
+at dosing in <sid>", the arm's option ("Treatment <arm> was dosed fed"), value fed, its maker and time. That is the
+room's side. The click writes fed, EDITED, with `()` and no decision id: a person's value, which the drafter then
+keeps. Its note and the version's reason name that pick, not `food:<sid>` (`write`, `settle`). Without it the brief
+would hold, in the person's name, a food the send no longer sends, and the drafter's skip (§3.3) would hide it.
+Otherwise that arm's fed stays the drafter's and Start's, as today (§9, point 1).
 
 That is round 9's "study plus route, dose and product": the match keys on them when it gives a scenario its studies, and
 the targets follow those studies. The food state is not a key; it only orders the candidates. One `food:<sid>` covers
@@ -453,36 +479,47 @@ drafter's to draft, matched by study, at the next draft. Apart from `studies`, P
   citations=p.citations, decision=p.pick.decision if p.stamp else None, note=…)`.
   - An `add` takes n, the group's length at that moment, and first runs `agent_set(scenarios[n].studies, [study],
     DRAFTED, by=CODE)`, which creates item n (`pm/brief.py:398-409`). So adds apply in any order.
-  - A `set_studies` placement first runs the same `agent_set` on its scenario; so does [Use the room's] on one.
-  - The note: "the Data room's decision “<title>”: <label>", the reason when given, and, when `by` is not the decider,
-    "chosen by <decider> at <at>, applied by <by>".
+  - A `set_studies` placement whose `stamp` is True first runs the same `agent_set` on its scenario; so does [Use the
+    room's] on one, save a `fed_arm` one (no decision id).
+  - The note names the placement's source pick, `p.fed_arm` when set, else `p.pick`: "the Data room's decision
+    “<title>”: <label>", the reason when given, and, when `by` is not that pick's decider, "chosen by <decider> at <at>,
+    applied by <by>".
 
 #### `project_decision` (the decide route)
 
-1. Take `ws.editing(BRIEF, "main")`.
-2. Inside it, read `room.decisions()`. If the latest row for `row["id"]` does not equal `row`, the row `decide()` returned
+1. For a food decision, read the room again, `room_view(room)` (`pm/dataroom/__init__.py:30-34`), and use it in place of
+   `view`, the route's read from before the append. Which arm `fed-arm:<sid>` names follows this pick (`place`): from
+   fed back to fasted, the old view names none, while the new pick brings the stored choice back. Deriving that from
+   the old view would copy the meal rule into P6 (`pm/dataroom/assemble.py:1808-1844`: the `meal:<sid>` choice and the
+   parsed meal times, which a view under a fed pick does not show); re-reading costs one assembly (§5). The
+   applications' placement reads nothing in the view that the pick changes.
+2. Take `ws.editing(BRIEF, "main")`.
+3. Inside it, read `room.decisions()`. If the latest row for `row["id"]` does not equal `row`, the row `decide()` returned
    (`pm/dataroom/store.py:344`), return `[]`: a later choice is in force, and its own route projects it, or [Apply] does
    after a crash. Two decides a moment apart thus end with the later one in the brief, and no one is written in another's
-   name.
-3. Read the brief head, `ws.latest(ArtifactKind.BRIEF, BRIEF_ID)` (as `pm/brief_from_room.py:242`; no brief: `[]`).
-4. Run `picks(view, rows, only={row["id"]})`, then `place`, then `write` as the decider.
-5. If anything was written, `save_brief(actor=row["by"], reason="the Data room's decision <id>: <label>, chosen by <by> at
+   name. Rows are only appended, so `row` still the latest here means step 1's view holds it.
+4. Read the brief head, `ws.latest(ArtifactKind.BRIEF, BRIEF_ID)` (as `pm/brief_from_room.py:242`; no brief: `[]`).
+5. Run `picks(view, rows, only={row["id"]})`, then `place`, then `write` as the decider.
+6. If anything was written, `save_brief(actor=row["by"], reason="the Data room's decision <id>: <label>, chosen by <by> at
    <at>")`, then `refresh_data_plan` (`pm/data_plan.py:41-50`), which derives the data plan when it is STALE or missing.
    Nothing written: no data plan either, so a decide already in the brief commits nothing in the decider's name.
-6. Release.
+7. Release.
 
 #### `settle` (the three clicks)
 
 1. Take the brief lock, then read the rows and the head, then `place` the decision's pick and build its items
    (`need_items`). Only placements on `path` count (all of the decision's when `path` is empty, as [Apply]'s item sends
    it). The clicked item is `brief:<decision>` (empty `path`) or `brief:<decision>:<path>`. Not open: 200, nothing
-   written. Open with another `seen`: 409, "changed since it was shown: look again", nothing written. So a click never
-   records what its item did not show: a scenario that moved to the clicked index after a removal (`pm/brief.py:412-417`,
-   `api/brief_api.py:719-735`), a Start value changed since, or a newer room choice.
+   written. Open with another `seen`, or the route's view holding another choice for the decision than the latest row
+   (`chosen`, `by`, `at`; a decide landed between that read and the lock): 409, "changed since it was shown: look
+   again", nothing written. So a click never records what its item did not show: a scenario that moved to the clicked
+   index after a removal (`pm/brief.py:412-417`, `api/brief_api.py:719-735`), a Start value changed since, or a newer
+   room choice; and `place` reads the arms under the pick in force.
 2. Then, by `take` (409 when the item does not offer it, `need_items`):
    - **`apply`** writes the `write` placements in order, as the clicker.
    - **`room`** writes each `two_values` placement as EDITED, with the pick's citations and the decision id (a
-     `fed_arm` one: fed, `()`, no decision id), as the clicker. The note names Start's value, who set it and when.
+     `fed_arm` one: fed, `()`, no decision id), as the clicker. The note names the source pick as `write` does
+     (`fed-arm:<sid>`'s title, choice, maker and time on a `fed_arm` one), then Start's value, who set it and when.
    - **`start`**, on a `two_values` placement:
      1. Choose the option for Start's value.
         - Applications: always `as_on_start(start_codes(record))`, as the plan says (line 154), never a card option
@@ -492,16 +529,22 @@ drafter's to draft, matched by study, at the next draft. Apart from `studies`, P
         - Food: Start's value. Offered only when it is fed or fasted (a NOT_APPLICABLE has none, and the decision offers
           only those two, `pm/dataroom/assemble.py:802`), not on a named fed arm's scenario, and only when the new
           choice would raise no `two_values` item on the study's other targets: one decision sets the food of the
-          study's arms that take it (`:1658-1664`), so it cannot keep two.
+          study's arms that take it (`:1658-1664`), so it cannot keep two. The check places the new choice on the
+          route's view, assembled under the old one. That is exact for fed, which every arm takes (`place`). Fasted
+          is offered only for a study with no `meal:<sid>` decision in the view, since only a meal can name an arm
+          (`:1808-1810`), and a view under fed shows neither the stored `fed-arm:<sid>` choice nor whether fasted
+          would raise it again. Elsewhere a person chooses fasted in the room's decision, whose route reads the room
+          again (`project_decision` step 1).
      2. Call `room.decide(decision, chosen, by=clicker, reason="kept Start's value: <value>, set by <who> at <at>")`,
         still inside the brief lock, so Start's value cannot change between its read and the record.
      3. Read the rows again. If the latest row for the decision does not equal the one `room.decide` returned, a decide
         landed in between (that route appends outside the brief lock, `api/dataroom_api.py:342`): write nothing more;
-        that route, waiting for the lock, projects its own row (`project_decision` step 2). Otherwise write every `write`
-        placement of the new choice as the clicker: the study's other scenarios, and the clicked field itself when Start's
-        value is EXTRACTED, RETRIEVED or COMPUTED (CONFIRMED, citations kept, no decision id and no `studies`: §4).
-3. If anything was written, `save_brief(actor=clicker, reason=…)`, the reason naming each pick's decider and time, then
-   `refresh_data_plan`; then release.
+        that route, waiting for the lock, projects its own row (`project_decision` step 3). Otherwise write every `write`
+        placement of the new choice, placed on the same view, as the clicker: the study's other scenarios, and the
+        clicked field itself when Start's value is EXTRACTED, RETRIEVED or COMPUTED (CONFIRMED, citations kept, no
+        decision id and no `studies`: §4).
+3. If anything was written, `save_brief(actor=clicker, reason=…)`, the reason naming each placement's source pick
+   (`fed-arm:<sid>`'s on a `fed_arm` one) with its decider and time, then `refresh_data_plan`; then release.
 
 A click on an item that is no longer open writes nothing. A double click therefore makes one version. This is forced,
 since `edit_field` stamps `at` (`pm/brief_ops.py:61`), so `commit`'s no-op never fires. A click on an item that changed
@@ -515,9 +558,9 @@ since it was shown is refused.
   - `two_values`: one per placement, "<`steps._named(path)`>: Start and the room differ" (`pm/steps.py:72-76`, which
     numbers a scenario), with both `NeedValue`s. Start's side is its record's value, `by` and `at`, or "not
     applicable". `takes` is `("room", "start")`, or `("room",)` where `settle` does not offer `start`. For food, the
-    detail says [Keep Start's] sets the study's food and names the study's other scenarios it rewrites; on a named fed
-    arm's scenario it says the room names that arm fed (`fed-arm:<sid>`). Id
-    `brief:<decision>:<path>`.
+    detail says [Keep Start's] sets the study's food and names the study's other scenarios it rewrites, or, where it is
+    not offered, why; on a named fed arm's scenario it says the room names that arm fed (`fed-arm:<sid>`), and the
+    room's side is that pick's (`Placement.fed_arm`). Id `brief:<decision>:<path>`.
 - **`seen`.** The sha256 of the item's `values` (subjects, before `_named`), `path`, the paths its detail lists and, for
   a scenario path, every record of that scenario (`studies` included). It changes when Start's value, its maker or time,
   the room's choice, its maker or time, or the scenario at that index changes.
@@ -553,7 +596,8 @@ between the last two refuses after signing (409, `api/dataroom_api.py:452-453`).
   1. `view = room_view(room)` replaces `room_of(room)` at `:335`.
   2. The checks are unchanged (`:336-341`).
   3. `row = room.decide(…)` keeps the row that `:342` drops today.
-  4. `if projected(decision_id): project_decision(room, view, row)` replaces `_draft_brief` at `:343-344`.
+  4. `if projected(decision_id): project_decision(room, view, row)` replaces `_draft_brief` at `:343-344`. For a food
+     decision `project_decision` reads the room again after the append (§3.5, its step 1).
   5. `return _answer(room, principal)`.
 
   The projection writes what the decision sets. A full draft at a decision would re-read the sent snapshot after a send
@@ -570,8 +614,8 @@ between the last two refuses after signing (409, `api/dataroom_api.py:452-453`).
 - **`_named`** (`:145-155`) also renames `needs_you[].values[].by`; its early return (`:153-154`) looks at those subjects
   too, so Start's person is named when no decision's maker is.
 - **Settle** is the new route (§6). It runs `view = room_view(room)`, then 404 unless some decision in the view has that
-  id and `projected` holds, then `settle(room, view, …)` as the principal (409 when the open item does not offer `take`
-  or has another `seen`), then `_answer`.
+  id and `projected` holds, then `settle(room, view, …)` as the principal (409 when the open item does not offer `take`,
+  has another `seen`, or the view no longer holds the latest row, §3.5), then `_answer`.
 
 ---
 
@@ -622,7 +666,7 @@ keeps its own rule for code.
 | **A food state a document states** (a study with no `food:<sid>`), a scenario with no studies that such a study's arm fits, or one whose food the room drafted from a study's statement, before P6 or before that statement left the reading (§3.3, pass 4 and another study's room draft) | **never a target: nothing** | kept | none | not refused by P6; its DRAFTED state still counts in `start_issues` (by design, plan revision 2.9) |
 | A scenario with no studies (§3.5's second and third targets) | the one pass 4 gives an arm of the study, its food first, and revision 8.5's duplicate (food DRAFTED by `code:data-room`, citing `()` or the decision's evidence): the rows above, with `studies` DRAFTED by code first when its food is written with the decision id. A scenario whose food a person, A1 or Start set is never a third target: nothing, no item | as those rows | as those rows | as those rows; not refused by P6 for a scenario it leaves |
 | An arm that takes the pick and that the match gives no scenario | an added scenario, when its route is empty or `oral`: `studies` DRAFTED by code, `food_state` EDITED v | the evidence | `food:<sid>` on the food record only | not refused |
-| The scenario of an arm a person named in `fed-arm:<sid>` (its own fed row, §3.3) | nothing, no item; when its food still carries this decision's earlier projection of fasted, a `two_values` item with [Use the room's] only, which writes fed, EDITED (§3.5) | kept, or `()` | kept, or none | not refused, or refused until the click |
+| The scenario of an arm a person named in `fed-arm:<sid>` (its own fed row, §3.3) | nothing, no item; when its food still carries this decision's earlier projection of fasted, a `two_values` item with [Use the room's] only, which writes fed, EDITED, its note and the version's reason naming `fed-arm:<sid>` (§3.5) | kept, or `()` | kept, or none | not refused, or refused until the click |
 | A `food_state` carrying another decision's id (a scenario whose studies changed, §3.3) | never a target, and never taken by the study's arms: nothing, no item | kept | kept | not refused by P6 |
 
 A food projection can outlive its decision. `food:<sid>` is raised only while no file of the study states its food
@@ -637,7 +681,7 @@ against a document. Whether it should is §9, point 4.
 | Click | Written | Citations | Decision id | Audit | The send then |
 |---|---|---|---|---|---|
 | [Apply] (`not_in_brief`, one per decision) | every row above for that decision, in order, as the clicker; the note and the version's reason name the decider and the time (§10.4, plan line 683) | as above | the decision's | `artifact.revise` (actor: the clicker); no decisions row | proceeds |
-| [Use the room's] (`two_values`) | EDITED, the room's value, as the clicker; the note names Start's value, who set it and when | the pick's (`()` for the applications and on a named fed arm's scenario) | the decision's (none on a named fed arm's scenario) | `artifact.revise`; no decisions row | proceeds |
+| [Use the room's] (`two_values`) | EDITED, the room's value, as the clicker; the note and the version's reason name the room's pick (on a named fed arm's scenario, `fed-arm:<sid>`'s choice, maker and time), then Start's value, who set it and when | the pick's (`()` for the applications and on a named fed arm's scenario) | the decision's (none on a named fed arm's scenario) | `artifact.revise`; no decisions row | proceeds |
 | [Keep Start's] (`two_values`; for food, only where §3.5 `settle` offers it, else 409) | A new choice by the clicker, with a generated reason (rule 2: nothing typed): `as-on-start:<codes>` for the applications, Start's fed or fasted for food (§3.5). Then its `write` placements, as the clicker: the study's other scenarios, and that field itself when Start's value is EXTRACTED, RETRIEVED or COMPUTED (CONFIRMED, its quote kept) | as above | the decision's, on what was written, save that field (none, §4) | `dataroom.decide` (its `after.chosen` carries the codes); `artifact.revise` when anything was written | proceeds; the checklist asks for the mapped room ids, and `no_checklist` names the rest |
 | A Start CONFIRMED of a projected field | as today, keeping the id | as today | kept: a later room choice overwrites it | as today | — |
 | A Start EDITED, NOT_APPLICABLE or MISSING of a projected field | as today; the id is dropped | as today | none: a later different room choice gives a two-value item | as today | — |
@@ -654,8 +698,9 @@ The round-9 point is settled by the bold row and §3.3.
 
 So "a food state cited to a document" is, for a scenario that holds studies (read as the match reads them), one whose
 study has no `food:<sid>` decision, which `pm/dataroom/assemble.py:1267-1270` makes exact. For a room draft that holds
-none (from before P6, or left with none, §3.3), the citations tell: a decided study's draft cites exactly its decision's
-evidence (`:1658-1664`; `pm/room_basis.py:301-309`), a stated study's its own statement (§3.3). In round 9's pair:
+none (from before P6, or left with none, §3.3), the citations tell: a decided study's draft, a named fed arm's included,
+cites exactly its decision's evidence (`:1658-1664`; `pm/room_basis.py:301-309`), a stated study's its own statement
+(§3.3). In round 9's pair:
 - picking fed for B writes B's own scenario only;
 - A's "after an overnight fast" stays DRAFTED with A's quote, also when a person changed that scenario's dose on Start.
 
@@ -676,7 +721,7 @@ The routes, in order:
 
 | Route | Order |
 |---|---|
-| decide | `room_view` (no lock) → R [append] → A [`dataroom.decide`] → B { `decisions()`, head, `edit_field`, `commit` → A, `refresh_data_plan` → A, A } → `room_of` and the overlay (no lock); the commit and refresh only when something was written |
+| decide | `room_view` (no lock) → R [append] → A [`dataroom.decide`] → `room_view` again for food (no lock) → B { `decisions()`, head, `edit_field`, `commit` → A, `refresh_data_plan` → A, A } → `room_of` and the overlay (no lock); the commit and refresh only when something was written |
 | request-edit | `room_view` → Q → A → `room_of` |
 | settle (`apply`, `room`) | `room_view` → B { `decisions()`, head, the `seen` check, `commit` → A, refresh → A, A } |
 | settle (`start`) | `room_view` → B { `decisions()`, head, the `seen` check, R [append] → A, `decisions()`, `commit` → A, refresh → A, A } |
@@ -686,6 +731,10 @@ The routes, in order:
   and its re-read. Settle then writes nothing more (§3.5), rather than save that person's choice in a version whose actor
   is the clicker; the decide route, once it takes B, finds its row the latest and projects it.
 
+- **A `fed-arm` decide during a food projection.** It appends outside B, so one landing after the view a projection
+  is placed on is not seen there: a fasted projection may then write the arm just named. Its `fed_arm` item then
+  offers [Use the room's] (§3.5).
+
 - **The `seen` check.** A Start edit and a removal take B (`api/brief_api.py:703, 728`), so neither lands between the
   check and the write. A decide landing after the check is projected by its own route once it takes B, in its maker's
   name.
@@ -694,12 +743,13 @@ The routes, in order:
   `draft_brief_from_room` or `confirm_card_in_brief` inside B: both take B themselves (`pm/brief_from_room.py:241, 265`),
   and the probe `probe_lock.py` showed a nested B blocking. There is no in-memory store, contrary to §5.1's "on the in-memory store `editing()` takes no lock": `FileProjectStore` is the only
   `ProjectStore` (`pm/store.py:93`). So a nested B hangs a test; it does not pass it.
-- **Cost.** A food decide goes from one audit append to four, each O(A) until P17. It goes from one assembly to two (the
-  fresh read, then the answer's rebuild); the applications decide already makes two. That departs from §6.1 rule 3's
-  "one assembly per click" (plan line 403): the answer must show the choice, which the read before it cannot; P5's
-  stored bytes are where it can be shared. §6.1's "70 to 83 ms warm" is older
-  than phase 3; the other session reports a rebuild of 26 ms (`docs/plans/2026-11-28-agent-architecture.md:417`), which is
-  their number, not one taken for P6.
+- **Cost.** A food decide goes from one audit append to four, each O(A) until P17. It goes from one assembly to three
+  (the fresh read, the read after the append, then the answer's rebuild); the applications decide already makes two.
+  That departs from §6.1 rule 3's "one assembly per click" (plan line 403): the answer must show the choice, which the
+  read before it cannot, and a food projection must read the arms under the new choice (§3.5 `project_decision`); P5's
+  stored bytes are where the last two can be shared. §6.1's "70 to 83 ms warm" is older than phase 3; the other session
+  reports a rebuild of 26 ms (`docs/plans/2026-11-28-agent-architecture.md:417`), which is their number, not one taken
+  for P6.
 
 **Crash points of the decide route.** Each repair is a person's click or the next write, never a write on a read or inside
 the send.
@@ -729,6 +779,14 @@ field agrees unless Start's value is EXTRACTED, RETRIEVED or COMPUTED; then it, 
   `start_issues`; a route or dose the room or Start drafted still waits there for a person's confirm, as today (plan
   revision 2.9), and so does the food Start drafted on a scenario no arm takes. Where the field is DRAFTED, today's
   send is already refused for it (J-02).
+- A choice made before P6 whose field holds an EXTRACTED, RETRIEVED or COMPUTED value equal to it shows `not_in_brief`
+  too, and the send waits for one [Apply]: P6 confirms such a value (§4), which is a write. Today it does not refuse
+  the send.
+- A named fed arm's scenario the room drafted before P6 holds the study's "fasted", citing the study's evidence (today's
+  `_arms` reads the study's row first, `pm/room_basis.py:301-302`). It is that arm's (§3.3, another study's room draft),
+  and P6 neither writes it nor raises an item there (§3.5). It shows that "fasted" draft on Start, in `start_issues`,
+  until the next draft writes "fed" there. A Confirm on Start before then makes it a person's "fasted", which the
+  drafter keeps and names in Start's kept notice (`pm/brief_from_room.py:163-166`).
 - A choice that differs from a person's Start value shows a `two_values` item; for food, only where pass 4 finds no
   other scenario that fits with the chosen food, an empty one or a draft (a person's fasted and fed scenarios at one
   route and dose give a study decided fed the fed one, and no item). Today that is only advice (`pm/steps.py:167-174`)
@@ -766,7 +824,8 @@ says so today.
   - **Answer.** `Envelope[DataRoomView]` (`ROOM`, `api/dataroom_api.py:82`). When no item of that decision is open on
     `path` (settled, or a double click), 200 and nothing is written.
   - **Errors.** 404 when no projected decision has that id; 409 when the open item does not offer `take` (a food
-    [Keep Start's] that §3.5 does not offer) or has another `seen` (it changed since it was shown); 422 for the body;
+    [Keep Start's] that §3.5 does not offer) or has another `seen`, or a decide landed between the route's read and
+    the lock (it changed since it was shown); 422 for the body;
     503 when the room is off.
   - **Why not under `/decisions`.** The route is not under `{BASE}/decisions/`: the `{decision_id:path}` converter
     (`:331`) would take it, and decision ids hold ":".
@@ -829,16 +888,18 @@ says so today.
    document's value is not a draft, and writing over it would drop its quote (§4).
 5. On a scenario whose route is set and not oral, a food decision writes only over a draft or its own projection and
    raises no two-value item: the send gives that arm no food (§3.5).
-6. A food [Keep Start's] is offered only for fed or fasted, and only when the study's other scenarios would agree; a
-   NOT_APPLICABLE on Start gets [Use the room's] only (§3.5, §4).
+6. A food [Keep Start's] is offered only for fed or fasted, only when the study's other scenarios would agree, and for
+   fasted only in a study with no `meal:<sid>` decision, where no arm can be named; a NOT_APPLICABLE on Start gets [Use
+   the room's] only (§3.5, §4).
 7. `_Drafter` skips a decision-id field only while the decision is in the basis; a projection whose decision went away
    is kept and named in Start's kept notice, with no two-value item (§3.3, §4; §9, point 4).
-8. The decide route assembles the room twice, not once (§6.1 rule 3): the answer must show the choice (§5).
+8. The decide route assembles the room twice, not once (§6.1 rule 3), and three times for a food decision: the answer
+   must show the choice, and a food projection reads the arms under the new choice (§3.5, §5).
 9. P6 edits `pm/dataroom/publish.py`, which §7 lists for P8 only, and `ag/proposal_intake.py`, which it does not list;
    both are marked Agree (§1).
-10. A food decision skips an arm a person named in `fed-arm:<sid>`, which `arms_of` now reads fed, as the send does; P6
-    writes there only through [Use the room's], when its own earlier projection contradicts the arm (§3.3 to §3.5; §9,
-    point 1).
+10. A food decision that is not fed skips an arm a person named in `fed-arm:<sid>` under it, which `arms_of` now reads
+    fed, as the send does; P6 writes there only through [Use the room's], when its own earlier projection contradicts
+    the arm, and records that click as `fed-arm:<sid>`'s (§3.3 to §3.5; §9, point 1).
 
 ---
 
@@ -875,12 +936,12 @@ Tests this note adds:
 
 | # | Test | File |
 |---|---|---|
-| 11 | `test_a_food_decision_never_writes_another_studys_stated_food` (round 9: A fasted by a file, B undecided, the same arm values; fed for B; also over one scenario drafted before P6 with no studies: A's arm takes it and B gets its own; and over two: a proposal draft a person changed to A's dose, which A takes, and A's own draft from before P6 with A's quote, which B's arm also fits but may not take: A's "fasted" stays, and B gets its own; and A's draft from before P6 whose dose a person changed on Start to B's dose, so only B's arm fits it: A's "fasted" and quote stay, and B gets its own; and A and C stated fasted with the same arm values, drafted into one scenario holding both, then C's statement removed and C decided fed, in either study order: A's draft keeps its food and quote and holds only A after the next draft, C gets its own scenario, and the decision reaches the brief or shows [Apply]; and both statements removed, A and C decided differently: each gets its own scenario, no P6 item stays open after [Apply], and the shared draft waits for a person on Start) | pm |
+| 11 | `test_a_food_decision_never_writes_another_studys_stated_food` (round 9: A fasted by a file, B undecided, the same arm values; fed for B; also over one scenario drafted before P6 with no studies: A's arm takes it and B gets its own; and over two: a proposal draft a person changed to A's dose, which A takes, and A's own draft from before P6 with A's quote, which B's arm also fits but may not take: A's "fasted" stays, and B gets its own; and A's draft from before P6 whose dose a person changed on Start to B's dose, so only B's arm fits it: A's "fasted" and quote stay, and B gets its own; and A and C stated fasted with the same arm values, drafted into one scenario holding both, then C's statement removed and C decided fed, in either study order: A's draft keeps its food and holds only A after the next draft, and its quote when A came first (§9, point 6), C gets its own scenario, and the decision reaches the brief or shows [Apply]; and both statements removed, A and C decided differently: each gets its own scenario, no P6 item stays open after [Apply], and the shared draft waits for a person on Start) | pm |
 | 12 | `test_the_post_send_draft_adds_no_scenario_after_a_food_decision_changed` (snapshot then decide, then `brief:from-dataroom`) | api |
 | 13 | `test_edit_field_citations_none_keeps_empty_clears_and_confirm_takes_them` | `packages/project-model/tests/test_brief.py` |
 | 14 | `test_a_brief_saved_before_p6_keeps_its_bytes` (sha256 unchanged on save) | `test_brief.py` |
 | 15 | `test_apply_twice_writes_one_version` | api |
-| 16 | `test_two_decides_at_once_leave_the_latest_in_the_brief` (two threads; and a decide landing between a [Keep Start's] and its re-read: the later row is in the brief, each version in its maker's name) | api |
+| 16 | `test_two_decides_at_once_leave_the_latest_in_the_brief` (two threads: the later row is in the brief; and a decide landing between a [Keep Start's] and its re-read: settle writes nothing after its decide, and the decide's own route places the later row in its maker's name as §4 says, so the clicked field keeps Start's value, with a two-value item when the later choice differs, and, for food, the study's other scenarios take it) | api |
 | 17 | `test_keep_starts_applications_records_as_on_start_and_the_checklist_follows` (Start's APP-03 against a card that reads the victim side only records `as-on-start:APP-03`, and the checklist asks both DDI sides; APP-10 gives geriatrics and ethnicity; APP-12 gives `food_effect`; APP-05 gives `no_checklist`) | `packages/project-model/tests/test_dataroom_requirements.py` |
 | 18 | `test_structure_reads_the_codes_recorded_as_on_start` (no `room-applications` warning) | `packages/project-model/tests/test_plan.py` |
 | 19 | `test_a_decide_on_a_file_store_finishes_within_a_timeout` (a thread joined with `timeout=30`, as `packages/project-model/tests/test_dataroom.py:377` joins one with 120) | api |
@@ -897,7 +958,7 @@ Tests this note adds:
 | 30 | `test_a_persons_own_scenario_is_never_taken_as_a_duplicate` (the room's draft first, so B's scenario holds `[B]`; B decided fasted; a person adds an oral scenario at B's dose, fed, for a food-effect prediction: no item, that scenario unchanged and without `studies`, and the send returns 200; the same for food A1 recorded) | api |
 | 31 | `test_a_decided_study_takes_the_scenario_of_its_food` (S0 fasted and S1 fed at one route, dose and product, typed on Start or recorded by A1, with no `studies`; B decided fed, by a choice and by taking a fed suggestion; in a brief from before P6, with the card confirmed and drafted before the choice, and after it: no item, S1 is B's, S0 unchanged and without `studies`, and the send returns 200; B then changed to fasted takes S0, again with no item, for both pairs; for A1's, S1 keeps fed and its quote) | api |
 | 32 | `test_a_click_on_an_item_changed_since_it_was_shown_is_refused` (between the display and the click: an earlier scenario removed through `brief/items:remove`, a Start edit of the field, and a newer applications choice by another person; each gives 409 and writes no brief version and no decisions row; a click with the new `seen` then settles it) | api |
-| 33 | `test_a_fed_arm_keeps_its_own_food` (a study with no food stated and a meal at or before the dose, A and B on one product, route and dose; `food:` chosen fasted and `fed-arm:` = B: A's scenario is projected fasted, B's keeps the room's fed draft and is no target and no item, and `plan_publication` sends B fed; then with A and B at two doses, B's scenario projected fasted before B was named: a two-value item with [Use the room's] only, which writes fed with no decision id, and the send is refused until then) | pm |
+| 33 | `test_a_fed_arm_keeps_its_own_food` (a study with no food stated and a meal at or before the dose; `food:` chosen fasted and `fed-arm:` = B. With A and B on one product, route and dose: A's scenario is projected fasted, B's keeps the room's fed draft and is no target and no item, and `plan_publication` sends B fed. With A and B at two doses and B's scenario holding the room's fed draft: the choice toggled fed, fasted, fed, each by `room.decide` and `project_decision` given the view read before the append, as the route gives it; after each, no P6 item is open (no [Apply]), A's scenario holds the choice, and B's never holds "fasted" in the decider's name. A person's fed on A's scenario against the fasted choice: [Keep Start's] is offered and leaves no item; a person's fasted there against the fed choice: not offered (409). B's scenario projected fasted before B was named: a two-value item with [Use the room's] only, which writes fed with no decision id, its note and the version's reason naming `fed-arm:EX-01` ("Treatment B was dosed fed", its maker and time), not `food:EX-01`; the send is refused until then. In a brief drafted before P6, B's scenario ("fasted", citing the meal chip, no `studies`) is B's arm's, not another study's: [Apply] writes A's only, and the next draft writes "fed" there and adds no scenario) | pm |
 
 Gates: `make test`, `make lint`, `npm --prefix apps/web run typecheck` and `build`, and the OpenAPI snapshot.
 
@@ -943,6 +1004,13 @@ Gates: `make test`, `make lint`, `npm --prefix apps/web run typecheck` and `buil
    person's fasted scenario beside their fed one: a two-value item that no click settles right. The note orders the
    candidates by food, in rounds over the decided studies' arms (the chosen food, then an empty food or a draft, then a
    person's or a document's other value), and puts `studies` on one whose food a person or a document set only when P6
-   writes it with the decision id, so a later choice can pair the study with the other (§3.3, exit test 31).
-   Recommended: as the note does. Keying on food instead, as today, adds a scenario beside a person's one of the other
-   food, which plan line 155 rules out.
+   writes it with the decision id, so a later choice can pair the study with the other (§3.3, exit test 31). Among
+   the study's own scenarios (pass 3), each round prefers a product that agrees, so a tie on food never moves a
+   scenario a person edited to an arm of another product. Recommended: as the note does. Keying on food instead, as
+   today, adds a scenario beside a person's one of the other food, which plan line 155 rules out.
+6. **A draft whose citations alone differ.** `put` returns on an unchanged room draft without replacing its citations
+   (`pm/brief_from_room.py:167-168`), and a twin keeps the first arm's (§3.3). So when two stated studies share a
+   draft and the first one's statement leaves the reading, the draft keeps that study's quote for the other (exit
+   test 11). Writing the draft again with the value kept would make it cite its own study, at the cost of one brief
+   version, by code, whenever a chip changes, for every room draft, not only P6's. Recommended: P6 keeps `put`'s rule, and that
+   rewrite is its own change; test 11 checks the quote only where it holds.
