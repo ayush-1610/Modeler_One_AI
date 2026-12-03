@@ -484,8 +484,8 @@ streams; every Data room turn and switch is recorded; each answer names the mode
 - `docs/plans/2026-11-28-one-journey.md`: the Data room is the project page (Start, the Data plan and later Inputs as
   its sections), one server-built waiting list, the brief owns the question and the send binds it, and the read-speed
   design (§6) with a target and a Big-O per operation. Steps P0 to P26 in §8; P0's merge is PR #207.
-- **Next:** the owner deploys `main`; then P21 (agent setup checks), P22 (provenance) and P23 (the audit mirror's
-  timeout), each its own PR. P6, P7, P8 and P13 each start with a design note checked against the code (§8).
+- **Next:** P23 (the audit mirror's timeout) in review; then P6's design note, checked against the code, in its own
+  docs-only PR. P7, P8 and P13 each start the same way (§8). P21 and P22 are merged and deployed.
 - **P21 built (in review):** a model id is checked with its provider on save and Test (409 if not served), per-provider
   pick lists, failures kept by kind (`key`, `model`, `request`, `quota`, `refusal` new or read first), a pause names its
   blocker and resumes only on a change that unblocks it, status views pass the project, and the one-time settings
@@ -494,6 +494,19 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   short, or extracted), and are by `agent:<run>` only when the version holds a field or question of the run's; A9 is an
   author only of a review it stored; stage notes count files with no answer, kept whole across a pause or a restart.
   Three review rounds (5, 6 and 2 distinct defects, all fixed). Owner choices in its CHANGELOG entry.
+- **P21 deployed (2026-11-29):** the owner deployed `main` and ran `settings_rewrite` on the server once (A1–A10's
+  Bedrock-form model ids rewritten to the form their provider serves, audited on dev; a second run finds nothing).
+  `postgres.sh verify`: 2 tenants OK. Every agent is served on Test.
+- **P23 built (for review):** the audit mirror's timeout (ST-04, OJ17 (a)). The append's transaction is bounded on
+  the server (`SET LOCAL`), the call is cancelled when its wait ends, the COMMIT runs in a shielded task so an answered
+  COMMIT is final, refusals stay refusals, and one head read under the company's lock decides a COMMIT that may have
+  landed; a database that does not answer fails with `Part11Unanswered`, every error but a refused connection names
+  `docs/runbooks/part11-audit-mirror.md` (that one's log line does), every failed append is logged with its action,
+  the server keeps a timed API log per start (`api.log` points to the newest) and the server commands' lines
+  in `commands.log`, with a time on each line, and `verify` reports a database event the file chain lacks, also of a
+  company whose file chain is missing, once it has taken the company's lock, so a write in flight has ended. Seven
+  review rounds, two verifiers per finding (the PR lists them). Left for later: the bare 500
+  (no exception handler), signatures without a head read, writers that store before their audit append.
 
 **2026-11-29: phase 3 (never redo) started; slices 1 and 2 done, slice 3 half (A1).** A6 and A10 cached; the room rebuild's arithmetic kept by
 input (`dataroom.memo`): a second run of an unchanged delivery makes 0 model calls, a rebuild 26 ms. Slice 2 done the

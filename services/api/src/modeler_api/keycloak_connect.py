@@ -21,7 +21,7 @@ from typing import Any
 from modeler_api import keycloak_admin as kc
 from modeler_api import platform_settings as ps
 from modeler_api.config import Settings, get_settings
-from modeler_api.part11 import audit_mirror
+from modeler_api.part11 import audit_mirror, log_command
 from modeler_project import FileProjectStore
 
 LABEL = "Keycloak service account (keycloak.sh connect)"
@@ -84,8 +84,10 @@ def main(argv: list[str] | None = None) -> int:
     if not secret:
         print("keycloak connect: no secret on standard input", file=sys.stderr)
         return 2
+    settings = get_settings()
+    log_command(settings)  # a failed audit write's lines, kept where QA reads them
     try:
-        print(connect(get_settings(), secret, by=args.by, reason=args.reason))
+        print(connect(settings, secret, by=args.by, reason=args.reason))
     except (ConnectError, kc.DirectoryError, ps.SettingsError) as exc:
         print(f"keycloak connect: {exc}", file=sys.stderr)
         return 1

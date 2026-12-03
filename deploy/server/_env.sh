@@ -77,6 +77,9 @@ export NVM_DIR="$HOME/.nvm"
 
 # True when something is listening on a port (bash's /dev/tcp needs no extra tooling).
 port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$1") >/dev/null 2>&1; }
+# True while an API process of this port is alive, answering or not: it ends the requests in progress before it exits
+# (stop_modeler.sh waits for that).
+api_running() { pgrep -f "uvicorn modeler_api.main:app --host 0.0.0.0 --port $API_PORT" >/dev/null; }
 
 # The stack is healthy only when both halves answer, and Keycloak and PostgreSQL too once they are part of it.
 keycloak_needed() { [ -n "${MODELER_OIDC_ISSUER:-}" ]; }
