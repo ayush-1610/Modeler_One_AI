@@ -13,6 +13,28 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Docs — P6's design note: a person's room decision counts as theirs in the brief (J-02), for review (2026-12-03)
+- **What:** `docs/plans/2026-11-30-p6-room-decision-confirmed.md`, the design note that plan 2026-11-28-one-journey §8
+  asks for before P6's code, written against the code at `7fc7d74e`; and `docs/plans/2026-12-03-p6-design-note-finish.md`,
+  the plan that finished it. No code changes in this entry. The note settles:
+  - the decision id on a brief field (`FieldRecord.decision`) and three-state citations in `edit_field`;
+  - the study ids on each drafted scenario (`scenarios[i].studies`, written only by code), and a match on study plus
+    route, dose and product, ordered by food, so a food decision never overwrites another study's stated food (round 9);
+  - "As on Start" as an option id of the applications decision, with Start's codes;
+  - two Needs you items and one click route ([Apply]; [Use the room's] or [Keep Start's]); a click is refused when its
+    item changed since it was shown; the send is refused while either item is open;
+  - the lock order, the crash points, the API contract change (marked) and 33 exit tests.
+- **Departures and open points:** 10 departures from the plan, each with the section that settles it (note §7), and 5
+  open points for the owner (§9): which decisions P6 projects; projecting before the card is confirmed; a decision
+  written before its audit row; a food projection whose decision went away; which scenario with no studies a decided
+  study takes. Each has a recommendation.
+- **How it was checked:** three adversarial rounds against the code and the plan (lenses on the code, Part 11 records
+  and plan completeness; two verifiers per finding, one reading and one running a probe against the code), a task
+  review with two fix rounds, and a final review of the branch. The last check round still confirmed 3 high findings (a
+  fed arm a person named, a study that becomes decided after it shares a scenario, a document's value P6 confirms); the
+  note fixes them, and the final review read the fixes.
+- **Impact:** none on the running platform. P6's code follows in its own PR once the owner settles §9. §4.1 unchanged.
+
 ### Decided — phase 3 (never redo) is closed; A2's reuse goes to phase 2, the card-change keys to phase 4 (2026-12-03)
 - **What:** the owner closed phase 3 of plan 2026-11-28-agent-architecture with what is built (slice 1 `38c3079`, slice 2
   `25e0aa7`, A1's replay `55eab8f`, and `--again` `53267b4`, `ea1da1d`). A2's per-input reuse moves to phase 2 (the project
