@@ -122,8 +122,9 @@ export async function openCard(page: Page, title: string) {
   // on a phone the panel covers the list: it is put away first, as a person would
   if (await panel.count()) await panel.getByTestId("side-panel-close").click();
   const row = page.getByRole("button", { name: `Open the card of ${title}`, exact: true });
-  if (await row.count()) await row.click();
-  else await page.locator(".card-toggle", { has: page.locator(".card-title", { hasText: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }) }).click();
+  const toggle = page.locator(".card-toggle", { has: page.locator(".card-title", { hasText: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }) });
+  // waits for whichever is drawn: a list that redraws after a click (a study renamed) shows its row a moment later
+  await row.or(toggle).first().click();
   await heading.waitFor();
 }
 

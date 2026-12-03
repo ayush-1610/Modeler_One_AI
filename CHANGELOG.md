@@ -13,6 +13,18 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Fixed — tests: the browser tests' `openCard` no longer hangs when a study's row is drawn a moment late (2026-12-03)
+- **What:** `apps/web/e2e/fixtures/inputs.ts` `openCard` now waits for whichever opener the page draws, a study's row
+  ("Open the card of …") or a product's card toggle, and clicks it. Before, it checked once, without waiting, for the
+  row and otherwise waited for a card toggle. A study never has a card toggle. New `e2e/open-card.spec.ts` checks it on a
+  hand-set page whose row appears after 500 ms. It failed before the fix (timed out at `inputs.ts:126`) and passes now.
+- **Why:** `client-confirm.spec.ts` "a study the client named at upload is linked…" calls `openCard` right after the
+  click that renames the study. On a slow runner the list had not redrawn yet, so the test waited its full 10 minutes
+  and failed: once on PR #213's CI (docs only); it passed on the re-run and 5 of 5 times locally. The race dates from
+  `8ca421c` (2026-11-24).
+- **Impact:** tests only; no app code changes. Every spec that calls `openCard` passes locally (client-confirm,
+  client-data, inputs-a11y, inputs-blinded-follow, inputs-frame and inputs-owner-job), and typecheck passes.
+
 ### Docs — P6's design note: a person's room decision counts as theirs in the brief (J-02), for review (2026-12-03)
 - **What:** `docs/plans/2026-11-30-p6-room-decision-confirmed.md`, the design note that plan 2026-11-28-one-journey §8
   asks for before P6's code, written against the code at `7fc7d74e`; and `docs/plans/2026-12-03-p6-design-note-finish.md`,
