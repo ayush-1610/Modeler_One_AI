@@ -97,6 +97,9 @@ class Placement(_B):
     fed_arm: RoomPick | None = None  # two_values on a named fed arm's scenario (§3.5): the `fed-arm:<sid>` pick, value
                                      # "fed"; it is the room's side, and [Use the room's] writes it with () and no
                                      # decision id, its note and the version's reason naming this pick, not `pick`
+    draft: dict[str, tuple[Any, tuple[Citation, ...]]] | None = None  # add: the arm's own items but its food and studies
+                                     # (route, dose, product, population), drafted by code as the drafter drafts them,
+                                     # so the next draft matches the scenario to its arm (departure 11 from §3.5)
 
 
 def projected(decision_id: str) -> bool:
@@ -262,7 +265,9 @@ def _place_food(brief: ProjectBrief, pick: RoomPick, view: DataRoomView) -> tupl
     out = [p for _i, p in sorted(placed, key=lambda x: x[0])]
     adds = [k for k in takers if taken[k] is None and wanted[k].get("route", (None, ()))[0] in ORAL]
     out += [Placement(pick=pick, path=f"scenarios[{n + j}].food_state", state="write", status=FieldStatus.EDITED,
-                      citations=pick.citations, add=True) for j, _k in enumerate(adds)]
+                      citations=pick.citations, add=True,
+                      draft={f: v for f, v in wanted[k].items() if f not in ("food_state", "studies")})
+            for j, k in enumerate(adds)]
     return tuple(out)
 
 
@@ -317,6 +322,10 @@ def _put(brief: ProjectBrief, p: Placement, by: str | None, *, start: NeedValue 
         brief = agent_set(brief, f"scenarios[{index}].studies", value=[p.pick.study], unit=None, citations=(),
                           status=FieldStatus.DRAFTED, confidence=None, by=CODE,
                           note=NOTE.format(where="its studies", why="the room studies whose arms it stands for"))
+    for field, (value, cites) in (p.draft or {}).items():     # an add's arm drafts, as the drafter's own
+        brief = agent_set(brief, f"scenarios[{index}].{field}", value=value, unit=None, citations=cites,
+                          status=FieldStatus.DRAFTED, confidence=None, by=CODE,
+                          note=NOTE.format(where="its studies", why="a study arm the room sends (route, dose, food state, product)"))
     note = _note(src, who) + (f"; Start had {start.value}, set by {start.by} at {start.at}" if start is not None else "")
     brief = edit_field(brief, path, value=src.value, status=p.status, by=who, citations=() if fed_arm else p.citations,
                        decision=p.pick.decision if p.stamp and not fed_arm else None, note=note)

@@ -53,6 +53,14 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     applications) as the clicker (`settle`). Each click is refused when its item changed since it was shown, or when a
     decide of any id landed since it was read. [Use the room's] on a scenario of an arm a person named fed writes fed as
     a person's value, with no citations and no decision id. No route calls them yet.
+  - **Science (departure 11 from the note's §3.5):** an added scenario also carries its arm's route, dose and product
+    drafts, by code. When a food decision's projection adds a scenario for an arm the brief has none for, the arm's
+    route, dose, product and population are drafted on it as the room's drafter drafts them (DRAFTED, by
+    `code:data-room`, with the arm's citations); its food stays the person's and its studies are drafted as before.
+    Why: with only its studies and its food, the next draft matched the added scenario to another arm of the study
+    (whose route, dose and product agree with empty fields), so the brief depended on whether the card was drafted
+    before or after the choice (exit test 31); now the next draft matches it to its own arm. `Placement` gains `draft`
+    (None by default, so every other placement is unchanged).
   - The room's answer lists a decision not in the brief yet, or a field where Start and the room differ, with both people
     named; nothing is written on a read.
   - Why: a person's Data room decision must count as confirmed in the brief, and a Start edit must drop the decision id.

@@ -456,6 +456,10 @@ def test_place_finds_a_food_decisions_targets(case, specs, room, expected):
     for p in placed:
         if p.set_studies or p.add:
             assert after.get(p.path.replace("food_state", "studies")).value == ["EX-01"]
+        if p.add:                                                 # departure 11: and its arm's drafts, by code
+            assert {"route", "dose", "product"} <= set(p.draft or {})
+            assert all((after.get(p.path.replace("food_state", k)).value, after.get(p.path.replace("food_state", k)).by)
+                       == (v, CODE) for k, (v, _c) in p.draft.items())
 
 
 def _synthetic(tmp_path) -> Workspace:
@@ -557,6 +561,37 @@ def test_a_decide_projects_only_the_latest_row_and_in_its_makers_name(tmp_path):
     assert plan is not None and plan.created_by == "u3" and plan.derived_from == (latest.ref,)   # the data plan follows
     assert project_decision(store, view, later) == []                 # already in the brief: no version, no data plan
     assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == latest.version
+
+
+def test_a_scenario_the_projection_adds_carries_its_arms_code_drafts(tmp_path, monkeypatch):
+    """Departure 11 from the note's §3.5: a scenario the projection adds for an arm also carries the arm's route, dose,
+    product and population as the drafter's own drafts, so the next draft matches it to that arm in pass 1, not to
+    another arm of the study (exit test 31 with the card drafted after the choice)."""
+    store = _food_room(tmp_path, monkeypatch)                       # EX-01: A (REF) and B (TEST), oral, 100 mg
+    typed = empty_brief("Exampleamide", by="u1")
+    for i, food in enumerate(("fasted", "fed")):                    # Start's S0 and S1, both A's product, no studies
+        for sub, value in (("route", "oral"), ("dose", 100), ("product", REF), ("food_state", food)):
+            typed = edit_field(typed, f"scenarios[{i}].{sub}", value=value, status=EDITED, by="u1")
+    save_brief(store.ws, typed, actor="u1", reason="Start")
+    view = room_view(store)                                         # the route's read, before the append
+    row = store.decide("food:EX-01", "fed", by="u2", reason="the protocol says fed")
+    assert project_decision(store, view, row) == ["scenarios[2].food_state"]     # A's S1 already fed; B's added
+    head, view = _head(store.ws), room_view(store)
+    assert head.groups["scenarios"][:2] == typed.groups["scenarios"]
+    basis = basis_from_view(view)
+    decided = decided_food(basis.arms, basis.decisions)
+    wanted = wanted_scenarios(basis.arms, decided=decided)
+    (b,) = [w for w in wanted if w["product"][0] == TEST]
+    drafts = {k: v for k, v in b.items() if k not in ("food_state", "studies")}
+    assert set(drafts) >= {"route", "dose", "product"}
+    for key, (value, cites) in drafts.items():                      # what the drafter would write there
+        record = head.get(f"scenarios[2].{key}")
+        assert (record.value, record.status, record.by, record.citations, record.decision) == (value, DRAFTED, CODE, cites, None)
+    assert _food(head, 2)[:5] + (_food(head, 2)[6],) == ("fed", EDITED, "u2", decided["EX-01"], "food:EX-01", ["EX-01"])
+    again, drafted, _kept = draft_from_room(head, basis)            # the card drafted after the choice
+    assert len(again.groups["scenarios"]) == 3 and not [p for p in drafted if p.startswith("scenarios[2].")]
+    assert match(again, wanted, decided=decided) == [1, 2]          # A on S1, B on the added one
+    assert pending(again, view) == ()
 
 
 def _project(path, brief: ProjectBrief) -> tuple[Workspace, DataRoomStore]:
