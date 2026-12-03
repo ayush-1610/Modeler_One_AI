@@ -484,7 +484,7 @@ streams; every Data room turn and switch is recorded; each answer names the mode
 - `docs/plans/2026-11-28-one-journey.md`: the Data room is the project page (Start, the Data plan and later Inputs as
   its sections), one server-built waiting list, the brief owns the question and the send binds it, and the read-speed
   design (§6) with a target and a Big-O per operation. Steps P0 to P26 in §8; P0's merge is PR #207.
-- **Next:** P6's design note in review (docs-only PR); P6's code waits for the owner's answers to its §9. P7, P8 and
+- **Next:** P6's code, from the merged note with the owner's §9 decisions (2026-12-03). P7, P8 and
   P13 each start the same way (§8). P21 and P22 are merged and deployed; P23 is merged (PR #212, 2026-12-03), its deploy
   and `postgres.sh verify` are the owner's.
 - **P21 built, merged and deployed (2026-11-29):** a model id is checked with its provider on save and Test (409 if not served), per-provider
@@ -512,9 +512,9 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   person's room decision reaches the brief as theirs (J-02): the decision id on a field, the study ids on each drafted
   scenario with a match ordered by food (round 9), "As on Start", two Needs you items and one click route, the send's
   refusal, lock order, crash points, the contract change and 33 exit tests. 10 departures from the plan (§7) and 6 open
-  points for the owner (§9). The check rounds did not converge (5, then 3 new high findings, all fixed). The final
-  re-review and `/code-review` left three Important defects in the note open for the owner, all about an arm a person
-  named fed (`fed-arm:<sid>`). The PR and the CHANGELOG list them. No code yet.
+  points for the owner (§9). The check rounds did not converge (5, then 3 new high findings, all fixed). Merged (PR #213). After it the owner decided §9 (all six as
+  recommended, plus a pass-3 rule), and the three `fed-arm` Importants were fixed in the note (`f2fa96ff`, `f70711dc`).
+  P6's code is next, from that note.
 
 **2026-12-03: phase 3 (never redo) closed (the owner).** The owner came back after 3 to 4 days and approved closing it with what is built.
 - Built: slice 1 (38c3079), A6 and A10 and the room rebuild redo nothing unchanged (a second run of an unchanged delivery

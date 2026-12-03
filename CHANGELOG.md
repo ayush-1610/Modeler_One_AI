@@ -58,6 +58,10 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   - **Open for the owner before merge:** the three Importants, with the suggested fixes, are listed in the PR. No
     further fix round was run, so the owner decides whether to fix them in this PR or in P6's code PR.
 - **Impact:** none on the running platform. P6's code follows in its own PR once the owner settles §9. §4.1 unchanged.
+- **Update (2026-12-03, after the merge):** the owner decided all six §9 points as recommended, and approved a pass-3
+  rule (a decided study's arm does not take a scenario another arm of the study fits, widened after its check to every
+  product). The three open Importants are fixed in the note (`f2fa96ff`, `f70711dc`), checked by one scoped re-check and
+  by simulations of the note's rules; P6's code PR pins them as exit test 33's cases.
 
 ### Decided — phase 3 (never redo) is closed; A2's reuse goes to phase 2, the card-change keys to phase 4 (2026-12-03)
 - **What:** the owner closed phase 3 of plan 2026-11-28-agent-architecture with what is built (slice 1 `38c3079`, slice 2
