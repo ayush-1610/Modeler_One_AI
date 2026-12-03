@@ -431,14 +431,18 @@ Exit, as above: one parse per file and reader version, and the calibration re-sc
    record, and the conductor in phase 4 is where it lands. Building the keys for A1, A2 and A5 with it avoids two
    incompatible designs. Each A7–A9 key already holds only the card fields its prompt uses (a reworded question asks
    triage and extraction again, not the check). Cost meanwhile: editing the question card re-runs A1, A2 and A5 in full.
-5. **The tool for the proof on real models (2026-12-03; the live check is pending):** `calibrate_dataroom.sh --again <run folder>` runs a finished calibration's
-   delivery again as a new project of the same company and reports each run's model calls (commits 53267b4, ea1da1d).
-   Proven only with a scripted model (0 calls on the second run, $0, no ledger row); not yet run on real models.
-   **The live check on the server is pending the owner:** `calibrate_dataroom.sh --preset free`, then `--again` on its folder (expected: "REUSE the second
-   run made 0 model calls"), then two projects for the same drug and a look at
-   `~/modeler-data/read-root/_platform/public_cache/*`. The result is recorded here when the owner sends it.
+5. **The tool for the proof on real models (2026-12-03; the live check is pending):** `calibrate_dataroom.sh --again
+   <run folder>` runs a finished calibration's delivery again as a new project of the same company and reports each
+   run's model calls (commits 53267b4, ea1da1d). Proven only with a scripted model (0 calls on the second run, $0, no
+   ledger row); not yet run on real models. **The live check on the server is pending the owner:**
+   `calibrate_dataroom.sh --preset free`, then `--again` on its folder (expected: "REUSE the second run made 0 model
+   calls"), then two projects for the same drug and a look at `~/modeler-data/read-root/_platform/public_cache/*`. The
+   result is recorded here when the owner sends it.
 
 Phase 2 now also carries A2's per-input reuse (item 3), and phase 4 the card-change keys for A1, A2 and A5 (item 4).
+Exit, as closed: the table's first half (an unchanged delivery re-run makes 0 model calls) is met with a scripted model,
+the live check pending; its second half (a card change re-runs only what reads the changed field) moves to phase 4 with
+item 4.
 
 Order: 0 first (nothing is improved that is not measured); 1 and 2 next (they carry the rest); 3 to 6 in any order the
 owner prefers. One-way-in steps 1 to 5 come first where they overlap (the Data room page and the upload).
