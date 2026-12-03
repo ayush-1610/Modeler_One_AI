@@ -41,7 +41,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   folder (point it at the first run's), and an empty `--again ""` stops with a plain message instead of starting a first
   run (commit `ea1da1d` added the `run/` and `again-*` refusals). A second run's id is `again-<stamp>` (the stamp once).
   The usage text says what `--again` takes from the first run: the preset (from its `report.json`; `--preset` is not
-  read), `--out` does not apply, and `--cap` still applies, as an answer not in the cache is a paid call.
+  read), `--out` does not apply, and `--cap` defaults to $0 (see the review fixes below).
   `deploy/server/calibrate_dataroom.sh` lists it (it is a run, so the lock applies).
 - **Review fixes (same entry, unmerged):** a first run writes `report.json` before it reads the usage rows (`deliveries()`), as it
   did before this change; only `--again` reads them first (it needs the calls), and each run reads them once. `--cap` has no
