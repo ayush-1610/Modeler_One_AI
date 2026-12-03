@@ -27,11 +27,22 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     force when every brief code it maps to is recorded), and names the codes no room checklist covers
     (`Requirements.no_checklist`, APP-01 excepted: the core items are always asked). The room basis reads such an id as
     exactly its codes.
+  - **Science:** each scenario the room drafts names its studies (`scenarios[i].studies`), and a decided study's arms
+    (a `food:<sid>` decision) are never merged with another study's. Before, a twin arm of a second study kept only the
+    first study.
+  - **Science:** the match keys on study, then route, dose and product, ordered by food in rounds (`match`, the note
+    §3.3, with the owner's pass-3 rule: a decided study's arm takes its study's scenario only when no other arm of the
+    study fits it); a stated study's arm takes a scenario with no studies first. So a food decision never takes another
+    study's stated food (round 9). Before, the match keyed on route, dose, food and product alone.
+  - **Science:** a field a room decision set (its `decision` names a decision in the basis) is left as it is: neither
+    drafted over nor named in Start's kept notice.
   - **Contract:** `NeedItem` gains the kinds `not_in_brief` and `two_values`, with `decision`, `path`, `values`, `takes`
     and `seen`; a new schema `NeedValue`; and `Requirements.no_checklist`. `docs/api/openapi.json` and `api-types.ts`
     regenerated; the web `NEED_KIND` labels the two kinds (the buttons come later).
   - Why: a person's Data room decision must count as confirmed in the brief, and a Start edit must drop the decision id.
   - Impact: a brief saved before P6 keeps its bytes and sha256; no existing caller of `edit_field` changes behaviour.
+    The next draft from the room of such a brief writes `studies` on the scenarios its arms take (one new version). While
+    no scenario holds studies and every study states its food, the match takes the scenarios it took before.
 
 ### Fixed — tests: the browser tests' `openCard` no longer hangs when a study's row is drawn a moment late (2026-12-03)
 - **What:** `apps/web/e2e/fixtures/inputs.ts` `openCard` now waits for whichever opener the page draws, a study's row
