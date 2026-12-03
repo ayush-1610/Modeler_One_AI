@@ -7,6 +7,8 @@ On the server, after the Claude key is added and made active in Admin → Keys:
 
     bash deploy/server/calibrate_dataroom.sh                     # the "Claude demo" preset, capped at $5.50
     bash deploy/server/calibrate_dataroom.sh --dry               # what it would run, and the estimate; no call
+    bash deploy/server/calibrate_dataroom.sh --again <run folder>   # the same delivery again, as a new project of that
+                                                                    # run's store: the answers are reused (no model call)
 
 Options: --preset claude-demo | claude-opus | in-house | free (the admin console's presets), --cap USD (the run's hard
 cap; default 5.5), --out DIR (the folder each run's own folder goes in; default the platform folder's calibration/),
@@ -71,8 +73,8 @@ def _models(preset_id: str, read_root: str, master_key: str) -> dict[str, tuple[
     return out
 
 
-def _room(root: Path, fill) -> object:
-    store = DataRoomStore(Workspace(FileProjectStore(root), "t1", "calibration"))
+def _room(root: Path, fill, project: str = "calibration") -> DataRoomStore:
+    store = DataRoomStore(Workspace(FileProjectStore(root), "t1", project))
     for name, data in delivery().items():
         store.add_upload(name, data, by="user:calibration")
     if fill is not None:
@@ -125,7 +127,16 @@ def main() -> None:
     parser.add_argument("--out", default="")
     parser.add_argument("--dry", action="store_true")
     parser.add_argument("--show", default="", help="a finished run's folder: print what its room holds, then stop")
+    parser.add_argument("--again", default="", help="a finished run's folder: run its delivery again as a new project of the "
+                                                    "same store and tenant, to show the answers are reused (no model call)")
     args = parser.parse_args()
+    first_dir = Path(args.again) if args.again else None
+    if first_dir is not None:
+        if args.dry or args.show:
+            sys.exit("--again runs alone: one at a time, not with --dry or --show")
+        if not (first_dir / "report.json").is_file():
+            sys.exit(f"no finished calibration run in {first_dir} (it holds no report.json)")
+        args.preset = json.loads((first_dir / "report.json").read_text())["preset"]
     if args.show:
         # the finished run's room assembled and scored by this code: a change to the room's code is measured on the
         # answers already recorded, with no model call
@@ -153,19 +164,22 @@ def main() -> None:
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     # a fresh folder for every run: a run never starts from another's answers
     parent = Path(args.out) if args.out else resolve_root(read_root) / platform_settings.FOLDER / "calibration"
-    out = parent / f"{stamp}-{args.preset}"
+    # --again: the same store root and tenant, so the answer cache the first run filled is hit, but a new project
+    project = f"again-{stamp}" if first_dir else "calibration"
+    out = first_dir / project if first_dir else parent / f"{stamp}-{args.preset}"
+    store_root = (first_dir if first_dir else out) / "run"
     out.mkdir(parents=True, exist_ok=True)
     rows: list[dict] = []
-    run_id = f"calibration-{stamp}"
+    run_id = f"{project}-{stamp}" if first_dir else f"calibration-{stamp}"
 
     def record(row: dict) -> None:
         rows.append(row)
-        ledger.record(row | {"run_id": run_id, "tenant_id": "_platform", "project_id": "calibration"})
+        ledger.record(row | {"run_id": run_id, "tenant_id": "_platform", "project_id": project})
 
     budget = SpendBudget(run_cap=args.cap, month_cap=caps["month_usd"], month_spent=ledger.month_usd, record=record)
     chats = {a: guard_paid(chat_model_from_env(env), budget, platform_settings.PAID_PROVIDERS, a)
              for a, (_label, env) in models.items()}
-    store = _room(out / "run", None)
+    store = _room(store_root, None, project)
     log: list[dict] = []
 
     def stage(names: list[str], label: str = "") -> dict:
@@ -218,6 +232,10 @@ def main() -> None:
               "baseline": BASELINE,
               "rows": [{"status": s, "what": w, "key": str(k), "got": str(g)} for s, w, k, g in scored],
               "by_agent": {k: dict(v) for k, v in by_agent.items()}, "stages": log, "calls": rows}
+    if first_dir:
+        # "calls" is the model calls of each project's run (the usage report), the paid rows move to "paid_calls"
+        made = {p: sum(r["total"]["calls"] for r in deliveries(store_root) if r["project"] == p) for p in ("calibration", project)}
+        report |= {"again_of": str(first_dir), "calls": {"first": made["calibration"], "again": made[project]}, "paid_calls": rows}
     (out / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False, default=str))
 
     print(f"\nCOST ${budget.run_spent:.2f} (estimate ${estimate:.2f}, cap ${args.cap:g}) over {len(rows)} paid calls, "
@@ -231,10 +249,12 @@ def main() -> None:
 
     # phase 0's baseline (plan 2026-11-28): the same run read back from its own records, as the server's report reads
     # every project's (`usage_report --deliveries`)
-    rows = deliveries(out / "run")
+    rows = [r for r in deliveries(store_root) if r["project"] == project]
     (out / "baseline.json").write_text(json.dumps(rows, indent=1, ensure_ascii=False, default=str))
     print("\n" + _deliveries_table(rows))
     print(f"baseline: {out / 'baseline.json'}")
+    if first_dir:
+        print(f"\nREUSE the second run made {report['calls']['again']} model calls (the first made {report['calls']['first']})")
 
 
 if __name__ == "__main__":

@@ -13,6 +13,19 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Added — `calibrate_dataroom.sh --again <run folder>`: the proof that an unchanged delivery makes no model call (2026-12-03)
+- **What:** `deploy/dev/calibrate_dataroom.py` takes `--again FOLDER`: it reads the preset from `FOLDER/report.json` and runs the
+  same delivery again as a new project (`again-<stamp>`) in the same store root and tenant as the first run, so the answer
+  cache the first run filled is hit. It writes `FOLDER/again-<stamp>/report.json` (the run's keys, plus `again_of` and
+  `calls: {first, again}`; the paid rows move to `paid_calls`) and `baseline.json`, and prints
+  `REUSE the second run made N model calls (the first made M)`. It runs alone (not with `--dry` or `--show`) and stops when the folder
+  holds no finished run. `deploy/server/calibrate_dataroom.sh` lists it (it is a run, so the lock applies).
+- **Why:** closes phase 3 ("never redo") of plan 2026-11-28-agent-architecture: the cache was proved on a scripted model; this
+  shows it on the real models.
+- **Impact:** a tool only; the first run's path and output are unchanged. The second run is expected to cost $0.
+- **Verified:** `test_calibrate_dataroom.py` runs a first run on a scripted paid model whose answers code accepts, then `--again`
+  twice: 0 model calls, $0, no new paid-ledger row, the first report unchanged. Not yet run on the real models.
+
 ### Fixed — the audit mirror's timeout: a commit that lands late no longer locks a company out, and a database that does not answer stops with a runbook (2026-11-29)
 - **What:** plan 2026-11-28-one-journey P23, for the audit's ST-04 (its mirror half), as the owner decided in OJ17 (a).
   In `modeler_storage.part11`, `modeler_api.part11` with the two server commands that write audit events, and the
