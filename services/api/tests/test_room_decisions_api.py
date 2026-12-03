@@ -471,7 +471,9 @@ def test_decide_and_request_edit_read_the_room_fresh(client, monkeypatch):
     assert c.get(f"/api/v1/projects/{pid}/dataroom", headers=H).json()["data"]["decisions"] == []   # still the cached view
     decided = _decide(c, pid, "applications", "pbbm_bridging_vbe")
     assert decided.status_code == 200, decided.text
-    request = room_view(room).requests[0].id
+    request = next(r.id for r in room_view(room).requests if r.id not in {q["id"] for q in cached["requests"]})
+    listed = c.get(f"/api/v1/projects/{pid}/dataroom", headers=H).json()["data"]["requests"]
+    assert request not in {q["id"] for q in listed}                         # a request only the fresh read finds
     edited = c.patch(f"/api/v1/projects/{pid}/dataroom/requests/{request}", headers=H, json={"status": "not_needed"})
     assert edited.status_code == 200, edited.text
 
