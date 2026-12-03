@@ -28,8 +28,8 @@ draft, if at all. A food decision writes nothing to the brief (`api/dataroom_api
 - adds the decision id to `FieldRecord`, the three-state citations to `edit_field`, and explicit citations to its CONFIRMED
   branch;
 - drafts each scenario with its study ids, and gives a scenario with none (Start's, A1's, a person's, or one drafted before
-  P6) to a decided study only when no study whose food a file states takes it. A food decision then never touches another
-  study's stated food (round 9);
+  P6) to a decided study only when it could not be the scenario of a study whose food a file states. A food decision then
+  never touches another study's stated food (round 9);
 - adds two Needs you items and one click route: "not in the brief yet" with [Apply], and the two-value item with [Use the
   room's] or [Keep Start's]. [Keep Start's] for the applications records "As on Start" with Start's codes;
 - refuses the send while either item is open;
@@ -131,7 +131,7 @@ P6 does not touch `pm/dataroom/store.py`, `layout.py` or `assemble.py`, where th
 - **Older code** loads such a brief: groups are validated as `dict[str, FieldRecord]`, not against the FieldDefs.
 - **Scenarios with none.** Every scenario Start (`pm/start_drafts.py:224-252`), A1 (`ag/proposal_intake.py:155-157`) or a
   person (`web/components/start/ScopeGates.tsx:115-126`) adds, and every one the room drafted before P6, has no studies.
-  The match's second pass gives one to a decided study (§3.3, §3.5).
+  The match's pass 4 gives one to a decided study (§3.3, §3.5).
 
 ### 2.3 "As on Start": an option id of the applications decision
 
@@ -200,7 +200,7 @@ class Placement(_B):
     status: FieldStatus | None = None            # write: EDITED or CONFIRMED
     citations: tuple[Citation, ...] | None = None  # write: what edit_field gets (None keeps)
     add: bool = False                # write: a scenario added for the study (studies, then food)
-    set_studies: bool = False        # a scenario with no studies the match gave the study: code sets them first
+    set_studies: bool = False        # a scenario with no studies that is the study's (§3.5): code sets them first
 ```
 
 ---
@@ -265,17 +265,23 @@ The data of §2.1 and §2.2 only. `coerce` (`:345`) is unchanged: it maps labels
             decided: frozenset[str]) -> list[int | None]      # the scenario each wanted item takes; None: add one
   ```
 
-  A wanted item W takes the first unused scenario i where, for each of `route`, `dose`, `product` and (unless W holds a
-  decided study) `food_state` in W, i's field is empty, `_same`, or carries a decision id. In two passes:
-  1. Every W takes an i whose `studies` (the raw value) meet W's; a W with no decided study may also take an i with no
-     studies, as today's match does (`:179-181`).
-  2. A W of a decided study that took none takes a remaining i with no studies: route, dose and product are its keys.
+  A wanted item W *fits* a scenario i when, for each of `route`, `dose`, `product` and (unless W holds a decided study)
+  `food_state` in W, i's field is empty, `_same`, or carries a decision id, as today's match tests (`:179-181`). The
+  passes run in order, each over the wanted items still without a scenario; each takes the first unused i that it allows:
+  1. an i whose `studies` (the raw value) meet W's, and that W fits;
+  2. for a W with no decided study: an i with no studies that W fits, as today;
+  3. for a W of a decided study: an i whose `studies` hold its study, whatever its route and dose (a person may have
+     changed them on Start, `web/components/start/ScopeGates.tsx:56, 94`), one whose product agrees first;
+  4. for a W of a decided study: an i with no studies that W fits on route, dose and product, and that no W of a study
+     whose food a file states fits, `food_state` included. Such an i serves no other study.
 
   Otherwise W is added. `studies` is put as the union of i's and W's, so a scenario Start, A1 or a person added, or the
-  room drafted before P6, becomes the decided study's own unless an arm of a study whose food a file states took it in
-  pass 1. `food_state` stays a key for those studies, so a food-effect crossover whose arms state fasted and fed keeps two
+  room drafted before P6, becomes the decided study's own only when it could not be a file-stated study's. In pass 3
+  `put` keeps the person's route or dose and names it in Start's kept notice (`:163-166`), as today. `food_state` stays
+  a key for the studies whose food a file states, so a food-effect crossover whose arms state fasted and fed keeps two
   scenarios. A field P6 wrote is skipped. A wanted item from the sent snapshot therefore finds the person's scenario and
-  adds none. The probes `probe_post_send.py` and `snapshot_probe.py` showed today's extra scenario.
+  adds none, after a Start edit of its route or dose too. The probes `probe_post_send.py` and `snapshot_probe.py` showed
+  today's extra scenario.
 - `writable()`, `put`'s other rules, `draft_from_room`'s other puts and `draft_brief_from_room` are unchanged.
 
 ### 3.4 `pm/room_basis.py` and `pm/dataroom/checklist.py`
@@ -341,18 +347,22 @@ def settle(room: DataRoomStore, view: DataRoomView, *, decision: str, take: Lite
 
 #### `place`
 
-The rows of §4. For the applications it gives one placement on `qoi.applications`. For food, the targets are every
-scenario whose `studies` hold the study and are all in `decided_studies(view.decisions)`. With none, `place` runs the
-drafter's `match` (§3.3) on `wanted_scenarios(arms_of(view), decided=…)`, so a brief from before P6 or one Start drafted
-is matched as the drafter would:
-- a study's wanted item that takes a scenario with no studies makes it a target, with `set_studies`;
-- one that takes none, and whose route is empty or `oral`, gets an `add` placement.
+The rows of §4. For the applications it gives one placement on `qoi.applications`. For food, `place` runs the drafter's
+`match` (§3.3) on `wanted_scenarios(arms_of(view), decided=…)`, so a brief from before P6, one Start drafted, and an arm
+that arrives after its study's others are matched as the drafter would. The targets are:
+- every scenario whose `studies` hold the study and are all in `decided_studies(view.decisions)`;
+- a scenario with no studies that a wanted item of the study takes (pass 4), with `set_studies`;
+- a scenario with no studies that no wanted item takes, whose `food_state` holds a value, and that the study's wanted
+  item may take by pass 4's rule, with `set_studies`: a duplicate drafted before P6 (revision 8.5) is the study's too,
+  and its DRAFTED food would otherwise wait in `start_issues` (`pm/steps.py:92-97`).
+
+A wanted item of the study that takes none, and whose route is empty or `oral`, gets an `add` placement.
 
 That is round 9's "study plus route, dose and product": the match keys on them when it gives a scenario its studies, and
 the targets follow those studies. The food state is not a key. One `food:<sid>` covers every arm of its study, since its
 row is the study's (`pm/dataroom/assemble.py:1658-1664`; the plan's `:1438-1444`), so a scenario whose `studies` hold
-the study stays a target after a person changes its route, dose or product on Start. So it may place into several
-scenarios; the plan's "the arm's scenario" is one case of this.
+the study stays a target after a person changes its route, dose or product on Start, and the drafter's pass 3 keeps it
+the study's. So it may place into several scenarios; the plan's "the arm's scenario" is one case of this.
 
 The send gives food only to oral arms, an unstated route counting as oral (`pm/dataroom/publish.py:715-718, 733-735`).
 So on a target whose route is set and not `oral`, `place` writes only over a draft or its own earlier projection, which
@@ -528,8 +538,8 @@ keeps its own rule for code.
 | A person's NOT_APPLICABLE | a `two_values` item offering only [Use the room's] (no fed or fasted to keep) | none | none | refused |
 | EXTRACTED and the like (A1, `ag/proposal_intake.py:156`), same or other value | CONFIRMED with citations kept, or a `two_values` item | kept | `food:<sid>`, or none | not refused, or refused |
 | On a target whose route is set and not `oral` (§3.5) | the two DRAFTED rows and its own projection as above; nothing for every other row | as those rows | as those rows | not refused by P6: the send gives that arm no food (`pm/dataroom/publish.py:733-735`) |
-| **A food state a document states** (a study with no `food:<sid>`), or a scenario with no studies that the match gives such a study | **never a target: nothing** | kept | none | not refused by P6; its DRAFTED state still counts in `start_issues` (by design, plan revision 2.9) |
-| No scenario holds the study | the match's second pass takes a scenario with no studies (`studies` DRAFTED by code, then the rows above); an arm it gives none, whose route is empty or `oral`, gets an added scenario: `studies` DRAFTED by code, `food_state` EDITED v | the evidence | `food:<sid>` on the food record only | not refused |
+| **A food state a document states** (a study with no `food:<sid>`), or a scenario with no studies that such a study's arm fits (§3.3, pass 4) | **never a target: nothing** | kept | none | not refused by P6; its DRAFTED state still counts in `start_issues` (by design, plan revision 2.9) |
+| An arm of the study with no scenario that holds the study | the match's pass 4 takes a scenario with no studies, and a duplicate it leaves (revision 8.5) is a target too (§3.5): `studies` DRAFTED by code, then the rows above; an arm left with none, whose route is empty or `oral`, gets an added scenario: `studies` DRAFTED by code, `food_state` EDITED v | the evidence | `food:<sid>` on the food record only | not refused |
 
 A food projection can outlive its decision. `food:<sid>` is raised only while no file of the study states its food
 (`pm/dataroom/assemble.py:1267-1270`). If a later file does, the decision goes and P6 places nothing for the field. The
@@ -552,8 +562,9 @@ The round-9 point is settled by the bold row and §3.3.
 - A scenario holds a decided study only if it holds no other study: the drafter never merges them, and no person or agent
   can set `studies`.
 - P6 targets only scenarios whose studies are all decided.
-- A scenario with no studies goes first to the arms of studies whose food a file states; a decided study's arm takes it
-  only when none of theirs does, and an arm left with none gets a scenario of its own.
+- A scenario with no studies goes first to the arms of studies whose food a file states. A decided study's arm takes it
+  only when none of those arms fits it, `food_state` included, so it cannot be theirs; an arm left with none gets a
+  scenario of its own.
 
 So "a food state cited to a document" is defined by its study having no `food:<sid>` decision, which
 `pm/dataroom/assemble.py:1267-1270` makes exact. It is not defined by citations: the suggestion's draft cites the meal chip
@@ -620,10 +631,11 @@ field agrees unless Start's value is EXTRACTED, RETRIEVED or COMPUTED; then it, 
 **Deploy.** No brief holds a decision id or `studies` yet.
 - A choice made before P6 whose field is DRAFTED or empty shows `not_in_brief`, and that project's send waits for one
   [Apply]. For food, `place` runs the match (§3.5): the study's arm takes the scenario the room or Start drafted (no
-  studies) on route, dose and product, so [Apply] writes it and sets its `studies`, and adds a scenario only for an arm
-  none matches. The food item then leaves `start_issues`; a route or dose the room drafted still waits there for a
-  person's confirm, as today (plan revision 2.9). Where the field is DRAFTED, today's send is already refused for it
-  (J-02).
+  studies) on route, dose and product, a duplicate drafted before P6 for the same arm (revision 8.5, today's match
+  keying on food, `pm/brief_from_room.py:179-181, 213`) is a target too, and [Apply] writes each and sets its
+  `studies`, adding a scenario only for an arm none matches. Every food item of the study then leaves `start_issues`; a
+  route or dose the room or Start drafted still waits there for a person's confirm, as today (plan revision 2.9). Where
+  the field is DRAFTED, today's send is already refused for it (J-02).
 - A choice that differs from a person's Start value shows a `two_values` item. Today that is only advice
   (`pm/steps.py:167-174`) and a MAP warning (`pm/plan.py:706-707`); for food, today it is nothing at all.
 
@@ -678,9 +690,9 @@ says so today.
 
 | Item (plan line) | How this note settles it |
 |---|---|
-| Round 9: "a food decision must not overwrite another study's stated food state … draft each scenario with its study ids, match on study plus route, dose and product, never overwrite a food state cited to a document, and add a scenario where the match also serves another study" (538) | §2.2 (`studies`), §3.3 (the dedupe never merges a decided study; the two-pass match), §3.5 (targets follow `studies`, which the match assigns on study plus route, dose and product), §4 (the bold row and the round-9 bullets). "Cited to a document" is read as "its study has no `food:<sid>`", since citations cannot tell (§4). The drafter never builds a scenario that serves a decided study and another, and no person or agent can set `studies`. A scenario with no studies (Start's, A1's, a person's, or one drafted before P6) goes first to the arms of studies whose food a file states; a decided study's arm takes one only when none of those does, and a scenario is added only for an arm none matches (§3.3, §3.5) |
+| Round 9: "a food decision must not overwrite another study's stated food state … draft each scenario with its study ids, match on study plus route, dose and product, never overwrite a food state cited to a document, and add a scenario where the match also serves another study" (538) | §2.2 (`studies`), §3.3 (the dedupe never merges a decided study; the match's four passes), §3.5 (targets follow `studies`, which the match assigns on study plus route, dose and product), §4 (the bold row and the round-9 bullets). "Cited to a document" is read as "its study has no `food:<sid>`", since citations cannot tell (§4). The drafter never builds a scenario that serves a decided study and another, and no person or agent can set `studies`. A scenario with no studies (Start's, A1's, a person's, or one drafted before P6) goes first to the arms of studies whose food a file states; a decided study's arm takes one only when none of those arms fits it, food state included, and a scenario is added only for an arm none matches (§3.3, §3.5) |
 | §10.4: `ROOM_TO_BRIEF` does not reverse; "As on Start" records the brief codes, and room ids by a stated rule; the checklist names codes that have no room checklist; `structure_from_brief` reads the recorded codes (681) | §2.3 (the id, the ⊆ rule), §3.4 (`brief_codes`, `_card_part`, `chosen_applications`, `no_checklist`; `structure_from_brief` reads `sent.codes`, `pm/plan.py:427`) |
-| §10.4: [Apply]'s signer, a decision with no matching scenario, the data plan after the save (683) | §3.5 and §4: [Apply] writes as the clicker, naming the decider in the note and the version's reason (the `artifact.revise` row carries the actor and the reason). A decision with no scenario of its study takes, by the match, a scenario with no studies on route, dose and product, and adds one only for an arm none matches whose route is empty or oral (§3.5). The match is on study plus route, dose and product, superseding round 8's "keys the decision does not set". `refresh_data_plan` runs after every save |
+| §10.4: [Apply]'s signer, a decision with no matching scenario, the data plan after the save (683) | §3.5 and §4: [Apply] writes as the clicker, naming the decider in the note and the version's reason (the `artifact.revise` row carries the actor and the reason). A decision with no scenario of its study takes, by the match, a scenario with no studies on route, dose and product that no file-stated arm fits, and adds one only for an arm none matches whose route is empty or oral (§3.3, §3.5). The match is on study plus route, dose and product, superseding round 8's "keys the decision does not set". `refresh_data_plan` runs after every save |
 | §10.4: P6's Needs you kinds and click route, marked contract and added to §6.7's list (684) | §6. P6's PR edits §6.7 and its row |
 | R3: overwrites only its own earlier projection; written at the decision from the live decision (730) | §3.5 (`picks` from the rows inside B; never `room_basis`), §4 |
 | 2.3: the repair comes on the next write, in memory on read for P6's decisions; crash tests in P6 (747) | §3.5 `pending` (pure), §3.7 (the overlay), §5 (the crash table); exit test 7 |
@@ -694,7 +706,7 @@ says so today.
 | Round 3: §7 and §8 name the request-edit route for P6 (807) | §1, §3.7 |
 | 5.3: P6 passes its own quotes; `edit_field` gets an explicit replace (812) | §3.1 |
 | 6.1: the explicit clear moved into P6; a test for the applications decision, which has no chips (816) | §3.1; exit test 10 |
-| 8.5: a food decision for the option not suggested added a second scenario and left the first one's draft blocking the send (833) | §3.5 (targets by study, not food), §3.3 (the drafter's match has no food key for a decided study and takes Start's scenario with no studies instead of adding one; it skips decision-id fields); exit tests 9 and 12 |
+| 8.5: a food decision for the option not suggested added a second scenario and left the first one's draft blocking the send (833) | §3.5 (targets by study, not food; a duplicate drafted before P6 is a target too), §3.3 (the drafter's match has no food key for a decided study, takes Start's scenario with no studies instead of adding one, keeps the study's scenario after a Start edit, and skips decision-id fields); exit tests 9, 12, 27 and 28 |
 | 8.6 and round 9: the note checked against the code before code (834, 836) | This note; the adversarial check follows it |
 | §10.1: crash tests (P6, P7) (615) | §5; exit tests 7 and 15 |
 | §10.1: set on Start and in the room differently (617) | §4; exit test 4. The MAP's code comparison is P8's: it reads `start_codes` and `recorded_codes` |
@@ -706,8 +718,9 @@ says so today.
 | The §3 and P6 rows' "the arm's scenario found on the keys the decision does not set (route, dose and product)" (155, 554) | Superseded by round 9. A study-level decision covers every scenario of its study (§3.5) |
 
 **Where this note departs from the plan**, with the section that settles each:
-1. A food decision covers every scenario whose `studies` hold its study, not "the arm's scenario", and a scenario stays a
-   target after a Start edit of its route, dose or product: the decision is the study's (§3.5).
+1. A food decision covers every scenario whose `studies` hold its study, and a duplicate with no studies that only its arm
+   fits, not "the arm's scenario"; a scenario stays the study's after a Start edit of its route, dose or product: the
+   decision is the study's (§3.3, §3.5).
 2. "A food state cited to a document" is read as "its study has no `food:<sid>`": citations cannot tell (§4).
 3. Round 8's "keys the decision does not set" gives way to round 9's study plus route, dose and product (§3.3, §3.5).
 4. Beyond "empty, a draft, or the same decision id", P6 confirms an EXTRACTED, RETRIEVED or COMPUTED value equal to the
@@ -758,7 +771,7 @@ Tests this note adds:
 
 | # | Test | File |
 |---|---|---|
-| 11 | `test_a_food_decision_never_writes_another_studys_stated_food` (round 9: A fasted by a file, B undecided, the same arm values; fed for B; also over one scenario drafted before P6 with no studies: A's arm takes it and B gets its own) | pm |
+| 11 | `test_a_food_decision_never_writes_another_studys_stated_food` (round 9: A fasted by a file, B undecided, the same arm values; fed for B; also over one scenario drafted before P6 with no studies: A's arm takes it and B gets its own; and over two: a proposal draft a person changed to A's dose, which A takes, and A's own draft from before P6 with A's quote, which B's arm also fits but may not take: A's "fasted" stays, and B gets its own) | pm |
 | 12 | `test_the_post_send_draft_adds_no_scenario_after_a_food_decision_changed` (snapshot then decide, then `brief:from-dataroom`) | api |
 | 13 | `test_edit_field_citations_none_keeps_empty_clears_and_confirm_takes_them` | `packages/project-model/tests/test_brief.py` |
 | 14 | `test_a_brief_saved_before_p6_keeps_its_bytes` (sha256 unchanged on save) | `test_brief.py` |
@@ -774,8 +787,8 @@ Tests this note adds:
 | 24 | `test_a_person_cannot_set_a_scenarios_studies` (422 through `PUT /brief`) | `services/api/tests/test_brief_api.py` |
 | 25 | `test_settle_is_typed_and_guarded` (in `test_every_dataroom_route_is_typed`) | `services/api/tests/test_dataroom_api.py` |
 | 26 | `test_a1_cannot_record_a_scenarios_studies_and_its_prompt_is_unchanged` (`propose_field` on `scenarios[0].studies` rejected; `SYSTEM_PROMPT` names no `studies`) | `services/agents/tests/test_proposal_intake.py` |
-| 27 | `test_a_choice_made_before_p6_shows_apply_and_one_click_sends` (a brief drafted before P6, its scenarios with no studies, the other option chosen: one [Apply] writes the room's scenario and adds none; with the route and dose confirmed the send returns 200) | api |
-| 28 | `test_a_start_edit_of_the_dose_keeps_the_scenario_a_target` (the room's draft first, then the dose edited on Start, then a decision and another: one scenario per arm follows both, and the send returns 200) | api |
+| 27 | `test_a_choice_made_before_p6_shows_apply_and_one_click_sends` (a brief drafted before P6, its scenarios with no studies, the other option chosen: one [Apply] writes the room's scenario and adds none; again over revision 8.5's duplicate, two scenarios for the one arm, fasted and fed: one [Apply] writes both and leaves no food item in `start_issues`; with the route and dose confirmed the send returns 200) | api |
+| 28 | `test_a_start_edit_of_the_dose_keeps_the_scenario_a_target` (the room's draft first, then the dose edited on Start, then a decision and another: one scenario per arm follows both, and the send returns 200; then the post-send draft and a `brief:from-dataroom` add no scenario, and the latter lists the person's dose in `kept`) | api |
 | 29 | `test_a_projection_whose_decision_went_away_is_kept_and_reported` (a food decision, then a file stating the other food: the drafter keeps the field and names it in `kept`; no item) | pm |
 
 Gates: `make test`, `make lint`, `npm --prefix apps/web run typecheck` and `build`, and the OpenAPI snapshot.
