@@ -19,6 +19,9 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     carries the room studies it stands for (`scenarios[i].studies`, kept by code: a person's or the drafter's write is
     refused with 422 "kept by code from the Data room"). `edit_field` now keeps, clears or replaces citations
     (None keeps, `()` clears, a tuple replaces; CONFIRMED takes them too) and sets or keeps the decision id.
+  - **Science:** an arm a person named fed (`fed-arm:<sid>`) is read fed for the brief and the send's basis, as the send
+    already reads it (`pm/dataroom/publish.py:734-735`): an arm's own Food state row is read before its study's. Before,
+    the brief read the study's fasted. The room also gains readers for a chip's citation and the decided studies.
   - Why: a person's Data room decision must count as confirmed in the brief, and a Start edit must drop the decision id.
   - Impact: a brief saved before P6 keeps its bytes and sha256; no existing caller of `edit_field` changes behaviour.
 

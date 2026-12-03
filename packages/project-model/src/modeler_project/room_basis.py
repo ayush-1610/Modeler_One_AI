@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Iterable
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -232,6 +233,17 @@ def _cite(chip: Chip) -> RoomCite | None:
     return RoomCite(file=chip.file, sha256=chip.sha256, part=chip.part, quote=chip.text) if chip.text.strip() else None
 
 
+def chip_citation(chip: Chip) -> Citation | None:
+    """A room chip as a brief citation; None when the chip has no quote or its file's sha256 is not known."""
+    cite = _cite(chip)
+    return cite.citation() if cite is not None else None
+
+
+def decided_studies(decisions: Iterable[DecisionLine | RoomDecision]) -> frozenset[str]:
+    """The studies a person has a food decision on: the `<sid>` of each `food:<sid>` decision."""
+    return frozenset(d.id.removeprefix("food:") for d in decisions if d.id.startswith("food:"))
+
+
 def _stated(v: Value | None) -> StatedLine | None:
     if v is None:
         return None
@@ -265,7 +277,7 @@ def basis_from_view(view: DataRoomView) -> RoomBasis | None:
     forms = tuple(s for v in view.products if v.key.startswith(("product.dosage_form", "product.release"))
                   and (s := _stated(v)) is not None)
     return basis.model_copy(update={
-        "products": products, "dosage_forms": forms, "arms": tuple(_arms(view)), "decisions": tuple(_decisions(view)),
+        "products": products, "dosage_forms": forms, "arms": tuple(arms_of(view)), "decisions": tuple(_decisions(view)),
         "open_requests": tuple(RequestLine(id=r.id, area=r.area, title=r.title, why=r.why,
                                            required=not r.why.startswith("Usually needed"))
                                for r in view.requests if r.status == "open"),
@@ -289,7 +301,7 @@ def _chosen_set(view: DataRoomView, study: RoomStudy) -> str:
     return (made.chosen or made.suggested) if made else "modeling"
 
 
-def _arms(view: DataRoomView) -> list[ArmLine]:
+def arms_of(view: DataRoomView) -> list[ArmLine]:
     out = []
     for study in view.studies:
         sid = study.study_id
@@ -298,8 +310,8 @@ def _arms(view: DataRoomView) -> list[ArmLine]:
         population = next((r for r in view.inputs if r.block == "individual" and r.owner == sid and r.name == "Population"), None)
         for arm in study.arms:
             owner = f"{sid} · {arm.treatment}"
-            food = next((r for r in view.inputs if r.block == "protocol" and r.name == "Food state" and r.owner in (owner, sid)
-                         and r.value in ("fed", "fasted")), None)
+            rows = [r for r in view.inputs if r.block == "protocol" and r.name == "Food state" and r.value in ("fed", "fasted")]
+            food = next((r for r in rows if r.owner == owner), None) or next((r for r in rows if r.owner == sid), None)
             row = next((p for p in view.plan if p.observed.startswith(f"{sid} ") and f" {arm.treatment} (N" in p.observed), None)
             out.append(ArmLine(
                 study=sid, treatment=arm.treatment, study_id=f"{sid}-{arm.treatment}", product=arm.product,
