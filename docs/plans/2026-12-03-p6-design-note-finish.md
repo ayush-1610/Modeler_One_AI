@@ -105,5 +105,7 @@ The estimates above were made before the work. What happened:
   - Base: `origin/main` moved to `1b3ff654` (calibration and phase-3 documents only). It was merged in, and no file
     the note cites changed.
   - Final review: 3 Important findings in round 2's `fed-arm` fix, followed by one fix wave and one re-review.
+  - The re-review left two Importants open: a study whose only arm is named, and [Apply] confirming "fasted" on a
+    named fed arm's leftover draft. There was no second fix wave; both are listed in the PR for the owner.
 - **Final counts:** 10 departures from the plan (not 13), 6 open points (not 3) and 33 exit tests. The note's base is
   `7fc7d74e` (not `55eab8f1`), rechecked at `1b3ff654`.
