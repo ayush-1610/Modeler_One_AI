@@ -487,7 +487,7 @@ streams; every Data room turn and switch is recorded; each answer names the mode
 - **Next:** P6's design note in review (docs-only PR); P6's code waits for the owner's answers to its §9. P7, P8 and
   P13 each start the same way (§8). P21 and P22 are merged and deployed; P23 is merged (PR #212, 2026-12-03), its deploy
   and `postgres.sh verify` are the owner's.
-- **P21 built (in review):** a model id is checked with its provider on save and Test (409 if not served), per-provider
+- **P21 built, merged and deployed (2026-11-29):** a model id is checked with its provider on save and Test (409 if not served), per-provider
   pick lists, failures kept by kind (`key`, `model`, `request`, `quota`, `refusal` new or read first), a pause names its
   blocker and resumes only on a change that unblocks it, status views pass the project, and the one-time settings
   rewrite (`python -m modeler_api.settings_rewrite`, the operator runs it once after the deploy).
@@ -512,8 +512,9 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   person's room decision reaches the brief as theirs (J-02): the decision id on a field, the study ids on each drafted
   scenario with a match ordered by food (round 9), "As on Start", two Needs you items and one click route, the send's
   refusal, lock order, crash points, the contract change and 33 exit tests. 10 departures from the plan (§7) and 6 open
-  points for the owner (§9). The check rounds did not converge (5, then 3 new high findings, all fixed); the PR lists
-  them. No code yet.
+  points for the owner (§9). The check rounds did not converge (5, then 3 new high findings, all fixed). The final
+  re-review and `/code-review` left three Important defects in the note open for the owner, all about an arm a person
+  named fed (`fed-arm:<sid>`). The PR and the CHANGELOG list them. No code yet.
 
 **2026-12-03: phase 3 (never redo) closed (the owner).** The owner came back after 3 to 4 days and approved closing it with what is built.
 - Built: slice 1 (38c3079), A6 and A10 and the room rebuild redo nothing unchanged (a second run of an unchanged delivery

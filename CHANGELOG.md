@@ -40,8 +40,11 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     the decide reading the arms before its own choice, a named arm's earlier draft read as another study's). The fix
     wave closed the first two; its re-review found the third still open for a study whose only arm is named, and one
     new Important (P6's [Apply] can confirm the study's "fasted" on a leftover draft of an arm a person named fed).
-  - **Open for the owner before merge:** those two Importants, with the re-review's suggested fixes, are listed in the
-    PR; no further fix round was run, so the owner decides whether to fix them in this PR or in P6's code PR.
+  - `/code-review` on the branch confirmed those two and found a third: a `fed-arm:<sid>` decide that lands between
+    the food decide's re-read of the room and its brief lock goes undetected. The note documents this race in §5, and
+    a `fed_arm` item then flags it.
+  - **Open for the owner before merge:** the three Importants, with the suggested fixes, are listed in the PR. No
+    further fix round was run, so the owner decides whether to fix them in this PR or in P6's code PR.
 - **Impact:** none on the running platform. P6's code follows in its own PR once the owner settles §9. §4.1 unchanged.
 
 ### Decided — phase 3 (never redo) is closed; A2's reuse goes to phase 2, the card-change keys to phase 4 (2026-12-03)

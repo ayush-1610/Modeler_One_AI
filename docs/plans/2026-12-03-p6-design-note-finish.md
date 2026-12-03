@@ -47,8 +47,8 @@
 **Interfaces:**
 - Produces: a list `confirmed2` of findings (each `{where, problem, evidence, fix, severity}`) confirmed by both verifiers, and `split2` (one vote each way).
 
-- [ ] **Step 1:** Extract from the journal every round-1 finding whose two verifiers did not both return (expected: about 25).
-- [ ] **Step 2:** Run two verifiers per finding: one reads the note, plan and code paths; one runs a scratch probe against the code. Default `real=false` when the claim does not hold.
+- [x] **Step 1:** Extract from the journal every round-1 finding whose two verifiers did not both return (expected: about 25).
+- [x] **Step 2:** Run two verifiers per finding: one reads the note, plan and code paths; one runs a scratch probe against the code. Default `real=false` when the claim does not hold.
   Verify: every finding has two votes; the result lists counts by severity.
 
 ### Task 2: Fix the note
@@ -59,9 +59,9 @@
 **Interfaces:**
 - Consumes: round 1's 9 confirmed findings (1 high, 5 medium, 3 low) and Task 1's `confirmed2`.
 
-- [ ] **Step 1:** Fix the high finding first: the two-pass match (a decided study's arm may take a remaining scenario with no `studies`, on route, dose and product; the drafter then sets `studies`; `place` and [Apply] do the same for briefs from before P6). Update §3.3, §3.5 `place`, §4's food row, §5 Deploy and §7's round-9 row together.
-- [ ] **Step 2:** Fix every other confirmed finding, each in the sections it names.
-- [ ] **Step 3:** Settle each split finding: read the code yourself and either fix or record why not, in the run's notes (not the note).
+- [x] **Step 1:** Fix the high finding first: the two-pass match (a decided study's arm may take a remaining scenario with no `studies`, on route, dose and product; the drafter then sets `studies`; `place` and [Apply] do the same for briefs from before P6). Update §3.3, §3.5 `place`, §4's food row, §5 Deploy and §7's round-9 row together.
+- [x] **Step 2:** Fix every other confirmed finding, each in the sections it names.
+- [x] **Step 3:** Settle each split finding: read the code yourself and either fix or record why not, in the run's notes (not the note).
   Verify: every confirmed finding has an outcome (fixed, with the section) in the fix report.
 
 ### Task 3: One high/medium-only check round
@@ -69,8 +69,8 @@
 **Files:**
 - Modify (only if a defect is confirmed): the note
 
-- [ ] **Step 1:** Run three lenses (code, Part 11 records, plan completeness) against the fixed note, reporting only high or medium defects; two verifiers per finding. Each lens is told to check the five Review Focus cases above by name (the code lens also diffs `55eab8f1..origin/main` for the files the note cites).
-- [ ] **Step 2:** If any is confirmed, fix it and run the round once more. If the second round still confirms one, stop and bring it to the owner with the finding.
+- [x] **Step 1:** Run three lenses (code, Part 11 records, plan completeness) against the fixed note, reporting only high or medium defects; two verifiers per finding. Each lens is told to check the five Review Focus cases above by name (the code lens also diffs `55eab8f1..origin/main` for the files the note cites).
+- [x] **Step 2:** If any is confirmed, fix it and run the round once more. If the second round still confirms one, stop and bring it to the owner with the finding.
   Verify: the last round confirms no high or medium defect.
 
 ### Task 4: Ship the note
@@ -80,9 +80,9 @@
 - Modify: `CHANGELOG.md` ([Unreleased]: "Docs — the P6 design note …", what it settles and its open points)
 - Modify: `docs/CONTINUATION_PACKAGE.md` (one line under the 2026-11-29 one-journey entry: P6's note in review)
 
-- [ ] **Step 1:** Precondition: PR #212 is merged. Restart the branch from `origin/main` (`git fetch origin main && git checkout -B claude/inspiring-einstein-191gn3 origin/main`), keeping the untracked note.
-- [ ] **Step 2:** Run `uv run ruff check .` (expect "All checks passed!") and `uv run pytest -q tests/architecture` (expect "188 passed" or the current count, 0 failed).
-- [ ] **Step 3:** Commit the three files; push; open the PR into `main` with the note's 13 departures from the plan and its 3 open points in the body; subscribe to its activity.
+- [x] **Step 1:** Precondition: PR #212 is merged. Restart the branch from `origin/main` (`git fetch origin main && git checkout -B claude/inspiring-einstein-191gn3 origin/main`), keeping the untracked note.
+- [x] **Step 2:** Run `uv run ruff check .` (expect "All checks passed!") and `uv run pytest -q tests/architecture` (expect "188 passed" or the current count, 0 failed).
+- [x] **Step 3:** Commit the three files; push; open the PR into `main` with the note's 13 departures from the plan and its 3 open points in the body; subscribe to its activity.
   Verify: CI green on the PR head (`gh api repos/ayush-1610/Modeler_One_AI/commits/<sha>/check-runs`).
 
 ### Task 5: Owner review
@@ -107,5 +107,12 @@ The estimates above were made before the work. What happened:
   - Final review: 3 Important findings in round 2's `fed-arm` fix, followed by one fix wave and one re-review.
   - The re-review left two Importants open: a study whose only arm is named, and [Apply] confirming "fasted" on a
     named fed arm's leftover draft. There was no second fix wave; both are listed in the PR for the owner.
+- **`/code-review`** confirmed the two open Importants and found a third: a `fed-arm` decide racing the food decide's
+  re-read, which §5 documents. All three are listed in the PR.
+- **Where this outcome differs from the plan above, the outcome holds.** The base `55eab8f1` in the Global
+  Constraints and Task 3 is `7fc7d74e` in practice, and Task 4's "13 departures and 3 open points" are 10 and 6. Task
+  5 is the owner's.
+- **Commit trailers:** the "no model identifier in commits" constraint gave way to the session's required commit
+  attribution lines, which name the model. The note, the PR body and the other files carry none.
 - **Final counts:** 10 departures from the plan (not 13), 6 open points (not 3) and 33 exit tests. The note's base is
   `7fc7d74e` (not `55eab8f1`), rechecked at `1b3ff654`.

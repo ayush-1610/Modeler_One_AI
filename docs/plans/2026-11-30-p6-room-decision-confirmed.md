@@ -244,7 +244,9 @@ def edit_field(brief: ProjectBrief, path: str, *, value: Any = None, unit: str |
   - EDITED writes `current.citations if citations is None else citations`.
   - So `None` keeps, `()` clears, and a tuple replaces.
   - Today's `citations or current.citations` (`:75`) is the same for every existing caller: none passes `citations`
-    (a multi-line grep over `packages`, `services` and the tests finds none), so all of them pass `None`.
+    (a multi-line grep over `packages`, `services` and the tests finds none), so each gets the default. That default is
+    `()` today (`:50`) and becomes `None` with the signature above. Both changes are needed: with the three-state rule
+    and a `()` default, every existing EDITED write would clear its citations.
 - **CONFIRMED** (`:62-66`). The record is `current.model_copy(update=…)` with `status`, `by`, `at` and `note` as today.
   - `citations` is added when not `None` (today the branch ignores them, which the probe `probe_edit.py` showed).
   - `decision` is added when not `None`; otherwise the current key is kept.
