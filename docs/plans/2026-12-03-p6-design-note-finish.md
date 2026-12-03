@@ -89,3 +89,21 @@
 
 - [ ] **Step 1:** Address review comments on the PR; answer each thread.
 - [ ] **Step 2:** The owner merges. Then mark task done in the continuation doc on the next PR (P6's code), not as a separate commit.
+
+---
+
+## Outcome (2026-12-03)
+
+The estimates above were made before the work. What happened:
+- **Task 1:** 26 findings re-verified (not "about 25"): 14 confirmed, 6 split, 6 rejected.
+- **Task 2:** fixed with two fix rounds after its review. The note grew from 723 lines to about 1,000.
+- **Task 3 did not converge.** Round 1 confirmed 5 high findings and round 2 confirmed 3 more, each new and each fixed.
+- **Deviation:** the plan said to stop after round 2 and bring its findings to the owner. The owner's later
+  instruction was "keep going until the P6 note PR is up". So the PR was opened, and its body is that report.
+  Nothing is merged without the owner.
+- **Task 4:**
+  - Base: `origin/main` moved to `1b3ff654` (calibration and phase-3 documents only). It was merged in, and no file
+    the note cites changed.
+  - Final review: 3 Important findings in round 2's `fed-arm` fix, followed by one fix wave and one re-review.
+- **Final counts:** 10 departures from the plan (not 13), 6 open points (not 3) and 33 exit tests. The note's base is
+  `7fc7d74e` (not `55eab8f1`), rechecked at `1b3ff654`.

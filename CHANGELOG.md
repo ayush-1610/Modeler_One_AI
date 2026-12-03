@@ -21,18 +21,24 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   - the study ids on each drafted scenario (`scenarios[i].studies`, written only by code), and a match on study plus
     route, dose and product, ordered by food, so a food decision never overwrites another study's stated food (round 9);
   - "As on Start" as an option id of the applications decision, with Start's codes;
+  - an arm's own Food state row read before its study's, as the send reads it, so a food decision skips an arm a person
+    named in `fed-arm:<sid>`;
   - two Needs you items and one click route ([Apply]; [Use the room's] or [Keep Start's]); a click is refused when its
     item changed since it was shown; the send is refused while either item is open;
   - the lock order, the crash points, the API contract change (marked) and 33 exit tests.
-- **Departures and open points:** 10 departures from the plan, each with the section that settles it (note §7), and 5
+- **Departures and open points:** 10 departures from the plan, each with the section that settles it (note §7), and 6
   open points for the owner (§9): which decisions P6 projects; projecting before the card is confirmed; a decision
   written before its audit row; a food projection whose decision went away; which scenario with no studies a decided
-  study takes. Each has a recommendation.
+  study takes; a room draft whose citations alone differ. Each has a recommendation.
 - **How it was checked:** three adversarial rounds against the code and the plan (lenses on the code, Part 11 records
   and plan completeness; two verifiers per finding, one reading and one running a probe against the code), a task
-  review with two fix rounds, and a final review of the branch. The last check round still confirmed 3 high findings (a
-  fed arm a person named, a study that becomes decided after it shares a scenario, a document's value P6 confirms); the
-  note fixes them, and the final review read the fixes.
+  review with two fix rounds, and a final review of the branch with one fix wave and a re-review.
+  - The rounds did not converge: the second and third each confirmed new high findings (5, then 3), all in the scenario
+    match and the clicks. The finish plan said to stop after the third and bring the findings to the owner; at the
+    owner's instruction to keep going until the PR is up, the PR is that report (its body lists every round).
+  - The final review found 3 Important gaps in the third round's `fed-arm` fix (a click credited to the food decision,
+    the decide reading the arms before its own choice, a named arm's earlier draft read as another study's); the fix
+    wave closed them.
 - **Impact:** none on the running platform. P6's code follows in its own PR once the owner settles §9. §4.1 unchanged.
 
 ### Decided — phase 3 (never redo) is closed; A2's reuse goes to phase 2, the card-change keys to phase 4 (2026-12-03)

@@ -511,8 +511,9 @@ streams; every Data room turn and switch is recorded; each answer names the mode
 - **P6 design note (in review, 2026-12-03):** `docs/plans/2026-11-30-p6-room-decision-confirmed.md` settles how a
   person's room decision reaches the brief as theirs (J-02): the decision id on a field, the study ids on each drafted
   scenario with a match ordered by food (round 9), "As on Start", two Needs you items and one click route, the send's
-  refusal, lock order, crash points, the contract change and 33 exit tests. 10 departures from the plan (§7) and 5 open
-  points for the owner (§9). No code yet.
+  refusal, lock order, crash points, the contract change and 33 exit tests. 10 departures from the plan (§7) and 6 open
+  points for the owner (§9). The check rounds did not converge (5, then 3 new high findings, all fixed); the PR lists
+  them. No code yet.
 
 **2026-12-03: phase 3 (never redo) closed (the owner).** The owner came back after 3 to 4 days and approved closing it with what is built.
 - Built: slice 1 (38c3079), A6 and A10 and the room rebuild redo nothing unchanged (a second run of an unchanged delivery
