@@ -134,9 +134,13 @@ def main() -> None:
     if first_dir is not None:
         if args.dry or args.show:
             sys.exit("--again runs alone: one at a time, not with --dry or --show")
-        if not (first_dir / "report.json").is_file():
-            sys.exit(f"no finished calibration run in {first_dir} (it holds no report.json)")
-        args.preset = json.loads((first_dir / "report.json").read_text())["preset"]
+        if not (first_dir / "report.json").is_file() or not (first_dir / "run").is_dir():
+            sys.exit(f"no finished calibration run in {first_dir} (it needs a report.json and a run/ folder)")
+        first_report = json.loads((first_dir / "report.json").read_text())
+        if "again_of" in first_report:
+            sys.exit(f"no finished calibration run in {first_dir}: it is a second run (again-*); point --again at the first "
+                     f"run's folder, {first_report['again_of']}")
+        args.preset = first_report["preset"]
     if args.show:
         # the finished run's room assembled and scored by this code: a change to the room's code is measured on the
         # answers already recorded, with no model call

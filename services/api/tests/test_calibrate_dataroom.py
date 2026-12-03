@@ -240,4 +240,24 @@ def test_again_needs_a_finished_run_and_runs_alone(server, monkeypatch, tmp_path
     for other in (["--dry"], ["--show", str(empty)]):
         with pytest.raises(SystemExit, match="one at a time"):
             _run(monkeypatch, "--again", str(empty), *other)
-    assert called == [] and not _agains(empty)
+    (empty / "report.json").write_text(json.dumps({"preset": "claude-demo"}))      # a report but no run/ store
+    with pytest.raises(SystemExit, match="no finished calibration run"):
+        _run(monkeypatch, "--again", str(empty))
+    assert called == [] and not _agains(empty) and not (empty / "run").exists()
+
+
+def test_again_refuses_a_second_runs_own_folder(server, monkeypatch, capsys):
+    _run(monkeypatch, "--cap", "0.05", "--out", str(server / "out"))
+    (folder,) = (server / "out").glob("*-claude-demo")
+    second = folder / "again-20990101T000000Z"
+    second.mkdir()
+    (second / "report.json").write_text(json.dumps({"preset": "claude-demo", "again_of": str(folder)}))
+    called = []
+    monkeypatch.setattr(llm, "chat_model_from_env", lambda env=None: called.append(env) or Scripted(env["MODELER_LLM_MODEL"]))
+    with pytest.raises(SystemExit, match="no finished calibration run"):      # no run/ folder
+        _run(monkeypatch, "--again", str(second))
+    (second / "run").mkdir()                                          # even with one, a second run is refused
+    with pytest.raises(SystemExit, match="first run's folder"):
+        _run(monkeypatch, "--again", str(second))
+    assert called == [] and [p.name for p in folder.glob("again-*")] == [second.name]
+    assert sorted(p.name for p in second.iterdir()) == ["report.json", "run"]
