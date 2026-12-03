@@ -13,6 +13,15 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Changed — P6: a person's Data room decision reaches the brief as theirs (J-02) (2026-12-03)
+- **What:**
+  - A brief field can carry the decision it mirrors (`FieldRecord.decision`, dumped only when set), and a scenario
+    carries the room studies it stands for (`scenarios[i].studies`, kept by code: a person's or the drafter's write is
+    refused with 422 "kept by code from the Data room"). `edit_field` now keeps, clears or replaces citations
+    (None keeps, `()` clears, a tuple replaces; CONFIRMED takes them too) and sets or keeps the decision id.
+  - Why: a person's Data room decision must count as confirmed in the brief, and a Start edit must drop the decision id.
+  - Impact: a brief saved before P6 keeps its bytes and sha256; no existing caller of `edit_field` changes behaviour.
+
 ### Fixed — tests: the browser tests' `openCard` no longer hangs when a study's row is drawn a moment late (2026-12-03)
 - **What:** `apps/web/e2e/fixtures/inputs.ts` `openCard` now waits for whichever opener the page draws, a study's row
   ("Open the card of …") or a product's card toggle, and clicks it. Before, it checked once, without waiting, for the

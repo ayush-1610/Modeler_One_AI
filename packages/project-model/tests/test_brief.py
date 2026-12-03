@@ -10,6 +10,7 @@ import pytest
 from modeler_project import ArtifactKind, FileProjectStore, Workspace
 from modeler_project.brief import (
     Citation,
+    FieldRecord,
     FieldStatus,
     ProjectBrief,
     add_question,
@@ -20,7 +21,7 @@ from modeler_project.brief import (
     set_record,
     validate_brief,
 )
-from modeler_project.brief_ops import EditError, agent_set, check_structure, edit_field, locked, resolve_identity
+from modeler_project.brief_ops import EditError, agent_set, check_structure, edit_field, locked, resolve_identity, save_brief
 from modeler_project.documents import DocumentLibrary
 from modeler_project.identity import IdentityError, fetch_pubchem, from_smiles
 
@@ -162,3 +163,47 @@ def test_library_stores_documents_once_and_searches_pages(tmp_path):
     assert set(first.content) == {"name", "kind", "media_type", "size_bytes", "sha256", "pages_sha256", "n_pages", "role",
                                   "warnings", "note"}
     assert document_record(first).to_content() == first.content and document_record(first).n_pages == 2
+
+
+P = "scenarios[0].food_state"
+QUOTE = Citation(doc_sha256="c" * 64, page=1, quote="after an overnight fast")
+MEAL = Citation(doc_sha256="d" * 64, page=1, quote="Standardised meals were served at 4 h and 10 h after dosing.")
+
+
+def _drafted() -> ProjectBrief:
+    return agent_set(empty_brief("Exampleamide", by="u1"), P, value="fasted", unit=None, citations=(QUOTE,),
+                     status=FieldStatus.DRAFTED, confidence=None, by="code:start-reading")
+
+
+def test_edit_field_citations_none_keeps_empty_clears_and_confirm_takes_them():
+    b = _drafted()
+    assert edit_field(b, P, value="fed", status=FieldStatus.EDITED, by="u1").get(P).citations == (QUOTE,)
+    assert edit_field(b, P, value="fed", status=FieldStatus.EDITED, by="u1", citations=()).get(P).citations == ()
+    assert edit_field(b, P, value="fed", status=FieldStatus.EDITED, by="u1", citations=(MEAL,)).get(P).citations == (MEAL,)
+    kept = edit_field(b, P, status=FieldStatus.CONFIRMED, by="u1").get(P)
+    assert (kept.value, kept.citations, kept.decision) == ("fasted", (QUOTE,), None)
+    took = edit_field(b, P, status=FieldStatus.CONFIRMED, by="u1", citations=(MEAL,), decision="food:EX-01").get(P)
+    assert (took.value, took.citations, took.decision) == ("fasted", (MEAL,), "food:EX-01")
+    assert edit_field(b, P, value="fed", status=FieldStatus.EDITED, by="u1", decision="food:EX-01").get(P).decision == "food:EX-01"
+
+
+def test_a_brief_saved_before_p6_keeps_its_bytes(tmp_path):
+    ws = Workspace(FileProjectStore(tmp_path), "t1", "p1")
+    before = edit_field(_drafted(), "qoi.text", value="Does the tablet perform like the reference?",
+                        status=FieldStatus.EDITED, by="u1")
+    v1 = save_brief(ws, before, actor="u1", reason="saved before P6")
+    assert '"decision"' not in json.dumps(v1.content)                       # a None decision dumps no key
+    again = save_brief(ws, ProjectBrief.from_content(v1.content), actor="u1", reason="saved again")
+    assert (again.version, again.sha256) == (v1.version, v1.sha256)         # commit's no-op still holds
+    assert FieldRecord.model_validate({"value": "fed", "status": "EDITED"}).decision is None
+
+
+def test_agent_set_keeps_studies_for_code():
+    b = empty_brief("Exampleamide", by="u1")
+    for writer in ("agent:A1", "code:start-reading", "u1"):
+        with pytest.raises(EditError, match=r"scenarios\[0\]\.studies: kept by code from the Data room"):
+            agent_set(b, "scenarios[0].studies", value=["EX-01"], unit=None, citations=(),
+                      status=FieldStatus.DRAFTED, confidence=None, by=writer)
+    kept = agent_set(b, "scenarios[0].studies", value=["EX-01"], unit=None, citations=(),
+                     status=FieldStatus.DRAFTED, confidence=None, by="code:data-room")
+    assert kept.get("scenarios[0].studies").value == ["EX-01"]

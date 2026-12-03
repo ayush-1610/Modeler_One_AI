@@ -22,6 +22,7 @@ from modeler_project.brief import (
     add_question,
     coerce,
     definition_of,
+    parse_path,
     set_record,
 )
 from modeler_project.identity import IdentityError, PubChemRecord, fetch_pubchem, from_smiles, mw_agrees
@@ -38,6 +39,16 @@ HUMAN_ONLY = frozenset({"acceptance.tier", "m15.influence_rating", "m15.conseque
 # model risks two different ratings admit fits (the owner, 2026-11-06: the stricter tier pre-selected, with the agent's
 # reason).
 AGENT_DRAFT_ONLY = frozenset({"m15.risk_justification"})
+# Sub-fields only one code writer sets, and that writer (`brief_from_room.CODE`, which this module cannot import:
+# `pm/brief_from_room.py` imports it).
+CODE_KEPT = {("scenarios", "studies"): "code:data-room"}
+
+
+def _refuse_code_kept(path: str, by: str) -> None:
+    group, _index, sub = parse_path(path)
+    writer = CODE_KEPT.get((group, sub)) if group else None
+    if writer is not None and by != writer:
+        raise EditError(f"{path}: kept by code from the Data room")
 
 
 def locked(brief: ProjectBrief, path: str) -> bool:
@@ -49,21 +60,29 @@ class EditError(ValueError):
 
 
 def edit_field(brief: ProjectBrief, path: str, *, value: Any = None, unit: str | None = None, status: FieldStatus,
-               note: str = "", by: str, citations: tuple[Citation, ...] = ()) -> ProjectBrief:
+               note: str = "", by: str, citations: tuple[Citation, ...] | None = None,
+               decision: str | None = None) -> ProjectBrief:
     """A person's change to one field: EDITED (new value), CONFIRMED (kept), NOT_APPLICABLE or MISSING (cleared).
     No reason is asked (D-27, `p1-why` dropped): the record keeps who changed it and when, and the audit trail the
     value before and after; a note, when given, is kept with the value. Open questions on the field are answered by
-    the change, except by clearing it."""
+    the change, except by clearing it. `citations`: None keeps the current ones, () clears them, a tuple replaces them
+    (CONFIRMED takes a tuple too). `decision` is the Data room decision id the value mirrors (P6): EDITED and
+    CONFIRMED set it, CONFIRMED otherwise keeps it, and an edit without one, N/A or MISSING drops it."""
     if status not in (FieldStatus.EDITED, FieldStatus.CONFIRMED, FieldStatus.NOT_APPLICABLE, FieldStatus.MISSING):
         raise EditError(f"{path}: a person sets EDITED, CONFIRMED, NOT_APPLICABLE or MISSING, not {status}")
     definition = definition_of(path)
+    _refuse_code_kept(path, by)
     current = brief.get(path)
     now = datetime.now(UTC)
     if status is FieldStatus.CONFIRMED:
         if current.status is FieldStatus.MISSING:
             raise EditError(f"{path}: nothing to confirm; enter a value instead")
-        record = current.model_copy(update={"status": FieldStatus.CONFIRMED, "by": by, "at": now,
-                                            "note": note or current.note})
+        update: dict[str, Any] = {"status": FieldStatus.CONFIRMED, "by": by, "at": now, "note": note or current.note}
+        if citations is not None:
+            update["citations"] = citations
+        if decision is not None:
+            update["decision"] = decision
+        record = current.model_copy(update=update)
     elif status is FieldStatus.EDITED:
         try:
             coerced = coerce(definition, value)
@@ -72,7 +91,8 @@ def edit_field(brief: ProjectBrief, path: str, *, value: Any = None, unit: str |
         if coerced in (None, "", []):
             raise EditError(f"{path}: an edit needs a value (use MISSING to clear it)")
         record = FieldRecord(value=coerced, unit=unit or definition.unit, status=FieldStatus.EDITED,
-                             citations=citations or current.citations, confidence=None, note=note, by=by, at=now)
+                             citations=current.citations if citations is None else citations, confidence=None,
+                             note=note, by=by, at=now, decision=decision)
     else:
         record = FieldRecord(status=status, note=note, by=by, at=now)
     brief = set_record(brief, path, record)
@@ -95,6 +115,7 @@ def agent_set(brief: ProjectBrief, path: str, *, value: Any, unit: str | None, c
     if locked(brief, path):
         raise EditError(f"{path} was set by a person ({brief.get(path).status}); agents do not overwrite it")
     definition = definition_of(path)
+    _refuse_code_kept(path, by)
     try:
         coerced = coerce(definition, value)
     except ValueError as exc:
