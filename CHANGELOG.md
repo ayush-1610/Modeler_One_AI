@@ -40,7 +40,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     written, already in the brief, or differing from Start. A food decision's fields are the scenarios its study's arms
     take by the drafter's own match, never another study's stated food or another decision's field, and never a
     scenario of an arm a person named fed. The room's two Needs you items ("Not in the brief yet", "Start and the room
-    differ") are built from the placements. Nothing calls it yet, so nothing is written.
+    differ") are built from the placements. It writes nothing itself: the projection and the clicks below write from it.
   - **Contract:** `NeedItem` gains the kinds `not_in_brief` and `two_values`, with `decision`, `path`, `values`, `takes`
     and `seen`; a new schema `NeedValue`; and `Requirements.no_checklist`. `docs/api/openapi.json` and `api-types.ts`
     regenerated; the web `NEED_KIND` labels the two kinds (the buttons come later).
@@ -52,7 +52,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     the brief lock), and a click applies it, takes the room's value, or keeps Start's ("As on Start" for the
     applications) as the clicker (`settle`). Each click is refused when its item changed since it was shown, or when a
     decide of any id landed since it was read. [Use the room's] on a scenario of an arm a person named fed writes fed as
-    a person's value, with no citations and no decision id. No route calls them yet.
+    a person's value, with no citations and no decision id. The decide route calls the projection (below); no route calls
+    `settle` yet.
   - **Science (departure 11 from the note's §3.5):** an added scenario also carries its arm's route, dose and product
     drafts, by code. When a food decision's projection adds a scenario for an arm the brief has none for, the arm's
     route, dose, product and population are drafted on it as the room's drafter drafts them (DRAFTED, by
@@ -61,10 +62,18 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     (whose route, dose and product agree with empty fields), so the brief depended on whether the card was drafted
     before or after the choice (exit test 31); now the next draft matches it to its own arm. `Placement` gains `draft`
     (None by default, so every other placement is unchanged).
+  - **Science:** the Data room's decide route projects a person's applications or food choice into the brief in their
+    name (`project_decision`, in place of the room's whole draft): the fields the decision answers are written as the
+    decider's, with the decision id, and nothing else of the brief changes. Before, choosing the applications drafted the
+    whole brief again, leaving the applications a draft (so Start's count did not fall), and a fed or fasted choice wrote
+    nothing. The card confirm and the send still draft. The decide and request-edit routes read the room fresh (not the
+    cached room), so a decision or a data request added since the room was last assembled is found.
   - The room's answer lists a decision not in the brief yet, or a field where Start and the room differ, with both people
     named; nothing is written on a read.
   - Why: a person's Data room decision must count as confirmed in the brief, and a Start edit must drop the decision id.
   - Impact: a brief saved before P6 keeps its bytes and sha256; no existing caller of `edit_field` changes behaviour.
+    A room decision of the applications or a study's food now writes the brief in the decider's name (one brief version
+    and its data plan); the other decisions write no brief, as before.
     The next draft from the room of such a brief writes `studies` on the scenarios its arms take (one new version). While
     no scenario holds studies and every study states its food, the match takes the scenarios it took before.
 

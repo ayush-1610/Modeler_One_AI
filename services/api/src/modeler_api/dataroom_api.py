@@ -60,7 +60,6 @@ from modeler_project import ProjectStore, Workspace
 from modeler_project.brief import ProjectBrief
 from modeler_project.brief_ops import BRIEF_ID
 from modeler_project.dataroom import DataRoomStore, DataRoomView, room_view
-from modeler_project.dataroom.checklist import DECISION as APPLICATIONS_DECISION
 from modeler_project.dataroom.model import FileView, Value
 from modeler_project.dataroom.publish import (
     Publication,
@@ -74,7 +73,7 @@ from modeler_project.dataroom.publish import (
 from modeler_project.dataroom.reading import import_existing
 from modeler_project.inputs import refresh_inputs
 from modeler_project.members import Memberships
-from modeler_project.room_decisions import need_items, pending
+from modeler_project.room_decisions import need_items, pending, project_decision, projected
 from modeler_project.workspace import ArtifactKind
 
 router = APIRouter(prefix="/api/v1", tags=["dataroom"])
@@ -353,17 +352,20 @@ class RoomChoice(BaseModel):
 @router.post(f"{BASE}/decisions/{{decision_id:path}}", **ROOM)
 def decide_in_dataroom(project_id: str, decision_id: str, principal: Writer, store: StoreDep, body: RoomChoice) -> dict[str, Any]:
     """Choose one of a decision's options, with the reason (a choice other than the suggestion needs one)."""
+    # the applications and a study's fed or fasted reach Start's brief as this person's word (P6, J-02): the fields
+    # they answer are written in the decider's name, with the decision's id; nothing else of the brief is drafted
     room = _room(project_id, principal, store)
-    decision = next((d for d in room_of(room).decisions if d.id == decision_id), None)
+    view = room_view(room)          # read fresh: a decision added since the cached room was assembled is found
+    decision = next((d for d in view.decisions if d.id == decision_id), None)
     if decision is None:
         raise HTTPException(status_code=404, detail="no such decision in the room")
     if body.chosen not in {o.id for o in decision.options}:
         raise HTTPException(status_code=400, detail=f"“{decision.title}” offers no such option")
     if body.chosen != decision.suggested and not body.reason.strip():
         raise HTTPException(status_code=422, detail="say why you chose another option than the one suggested")
-    room.decide(decision_id, body.chosen, by=principal.user_id, reason=body.reason.strip())
-    if decision_id == APPLICATIONS_DECISION:
-        _draft_brief(room, principal)
+    row = room.decide(decision_id, body.chosen, by=principal.user_id, reason=body.reason.strip())
+    if projected(decision_id):
+        project_decision(room, view, row)
     return _answer(room, principal)
 
 
@@ -402,7 +404,7 @@ def edit_dataroom_request(project_id: str, request_id: str, principal: Writer, s
                  body: RoomRequestEdit) -> dict[str, Any]:
     """A data request's wording to the client, or its status (open, not needed for this question, answered)."""
     room = _room(project_id, principal, store)
-    if not any(r.id == request_id for r in room_of(room).requests):
+    if not any(r.id == request_id for r in room_view(room).requests):     # read fresh, as the decide
         raise HTTPException(status_code=404, detail="no such data request in the room")
     if body.wording is None and body.status is None:
         raise HTTPException(status_code=422, detail="give the wording or the status")
