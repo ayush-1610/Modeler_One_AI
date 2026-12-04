@@ -383,21 +383,24 @@ class RoomSettle(BaseModel):
     path: str = Field(default="", max_length=120, description="the brief field of a two-value item; empty for "
                                                               "not in the brief yet")
     seen: str = Field(pattern=r"^[0-9a-f]{64}$", description="the item's `seen`: what the person was shown")
+    value: str = Field(max_length=2000, description="the value the click asks for, as its item showed it: the room's side "
+                                                    "for apply and room, Start's side for start")
 
 
 @router.post(f"{BASE}/settle", **ROOM)
 def settle_in_dataroom(project_id: str, principal: Writer, store: StoreDep, body: RoomSettle) -> dict[str, Any]:
     """A click on a Needs you item as it was shown (P6, J-02): [Apply] writes the room's decision into the brief, [Use the
     room's] writes the room's value over Start's, [Keep Start's] records Start's value as the room's choice. Written in
-    the clicker's name; an item no longer open writes nothing (a double click makes one version). 409 when the item changed
-    since it was shown or does not offer the click. Not under `decisions/`, whose path converter would take it."""
+    the clicker's name. An item no longer open writes nothing: 200 when it was settled to the value the click asks for (a
+    double click makes one version), else 409 (the owner, 2026-12-04). 409 when the item changed since it was shown or
+    does not offer the click. Not under `decisions/`, whose path converter would take it."""
     room = _room(project_id, principal, store)
     read = room.decisions()         # then the room: a decide landing after this read refuses the click (the note §3.5)
     view = room_view(room)
     if not projected(body.decision) or not any(d.id == body.decision for d in view.decisions):
         raise HTTPException(status_code=404, detail="no such decision in the room")
     try:
-        settle(room, view, read, decision=body.decision, take=body.take, path=body.path, seen=body.seen,
+        settle(room, view, read, decision=body.decision, take=body.take, path=body.path, seen=body.seen, value=body.value,
                by=principal.user_id)
     except SettleRefused as exc:    # only a refused click: any other error is not "changed since it was shown"
         raise HTTPException(status_code=409, detail=str(exc)) from exc

@@ -1629,8 +1629,9 @@ export interface paths {
          * Settle In Dataroom
          * @description A click on a Needs you item as it was shown (P6, J-02): [Apply] writes the room's decision into the brief, [Use the
          *     room's] writes the room's value over Start's, [Keep Start's] records Start's value as the room's choice. Written in
-         *     the clicker's name; an item no longer open writes nothing (a double click makes one version). 409 when the item changed
-         *     since it was shown or does not offer the click. Not under `decisions/`, whose path converter would take it.
+         *     the clicker's name. An item no longer open writes nothing: 200 when it was settled to the value the click asks for (a
+         *     double click makes one version), else 409 (the owner, 2026-12-04). 409 when the item changed since it was shown or
+         *     does not offer the click. Not under `decisions/`, whose path converter would take it.
          */
         post: operations["settle_in_dataroom_api_v1_projects__project_id__dataroom_settle_post"];
         delete?: never;
@@ -13963,6 +13964,11 @@ export interface components {
              * @enum {string}
              */
             take: "apply" | "room" | "start";
+            /**
+             * Value
+             * @description the value the click asks for, as its item showed it: the room's side for apply and room, Start's side for start
+             */
+            value: string;
         };
         /**
          * RoomStudy

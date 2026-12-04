@@ -39,13 +39,14 @@ BREAKFAST = "A high-fat breakfast was served before dosing."
 
 
 class FakeVerifier:
-    """u1, "Dev User"; a test changes the roles and the step-up."""
+    """u1, "Dev User"; a test changes the roles, the step-up and who is signed in (`sub`)."""
 
     roles: tuple[str, ...] = ("modeler-curator",)
     step_up = True
+    sub = "u1"
 
     def verify(self, token):
-        return {"sub": "u1", "name": "Dev User", "tenant_id": "t1", "realm_access": {"roles": list(self.roles)},
+        return {"sub": self.sub, "name": "Dev User", "tenant_id": "t1", "realm_access": {"roles": list(self.roles)},
                 "projects": ["*"], "acr": "loa2" if self.step_up else "loa1", "auth_time": int(time.time())}
 
 
@@ -644,10 +645,13 @@ CODES = {"food_effect": ["APP-12 food effect"],
 
 
 def _settle(c: TestClient, pid: str, item: dict, take: str, client: TestClient | None = None):
-    """A click on a Needs you item as it was shown (its decision, path and `seen`): [Apply] "apply", [Use the room's]
-    "room", [Keep Start's] "start"."""
+    """A click on a Needs you item as it was shown (its decision, path and `seen`), asking for the value it showed, as
+    `overview.tsx` sends it (Start's side for [Keep Start's], else the room's): [Apply] "apply", [Use the room's] "room",
+    [Keep Start's] "start"."""
+    value = next((v["value"] for v in item["values"] if v["side"] == ("start" if take == "start" else "room")), "")
     return (client or c).post(f"/api/v1/projects/{pid}/dataroom/settle", headers=H,
-                              json={"decision": item["decision"], "take": take, "path": item["path"], "seen": item["seen"]})
+                              json={"decision": item["decision"], "take": take, "path": item["path"], "seen": item["seen"],
+                                    "value": value})
 
 
 def _decided_by(room: DataRoomStore, decision: str, chosen: str, by: str, reason: str = "the protocol") -> dict:
@@ -1216,3 +1220,41 @@ def test_a_click_on_an_item_changed_since_it_was_shown_is_refused(client, monkey
     head = _head(store, pid)
     assert (head.get(F0).value, head.get(F0).by, head.get(F0).decision) == ("fasted", "u1", "food:EX-01")
     assert head.get(F1) == drafted.get(F1)                              # B's scenario is not written
+
+
+# --- the owner's decisions on P6's PR (2026-12-04), point 2: a click on a closed item answers by the value it asked for -
+
+TAKEN = [("room", "room"), ("start", "start"), ("room", "start"), ("start", "room")]
+
+
+@pytest.mark.req("T-47")
+@pytest.mark.parametrize("first, second", TAKEN, ids=[f"{a} then {b}" for a, b in TAKEN])
+def test_settle_answers_a_closed_item_by_the_value_it_asked_for(client, monkeypatch, first, second):
+    # two people shown the same food two-value item: u2 clicks first, then u1. u1's click answers 200 only when u2 settled
+    # it to the value u1 asked for; else 409 "changed since it was shown: look again", and u1 writes nothing
+    c, store = client
+    pid = _project(c)
+    room = _room(store, pid, monkeypatch, food=True)
+    _card(c, pid)                               # the room's draft: S0 (A) and S1 (B) of EX-01, fasted
+    assert _put(c, pid, {"path": F0, "status": "EDITED", "value": "fed"}).status_code == 200
+    _decided_by(room, "food:EX-01", "fasted", "u2")          # S1 confirmed in u2's name; S0 holds Start's fed
+    c.verifier.sub = "u2"
+    shown_to_u2 = _items(c, pid)[f"brief:food:EX-01:{F0}"]
+    c.verifier.sub = "u1"
+    item = _items(c, pid)[f"brief:food:EX-01:{F0}"]
+    for shown in (shown_to_u2, item):
+        assert (shown["seen"], shown["takes"]) == (item["seen"], ["room", "start"])
+        assert {v["side"]: v["value"] for v in shown["values"]} == {"start": "fed", "room": "fasted"}
+    version = _version(store, pid)
+    c.verifier.sub = "u2"
+    clicked = _settle(c, pid, shown_to_u2, first)
+    assert clicked.status_code == 200, clicked.text
+    after, rows = _version(store, pid), room.decisions()
+    assert after == version + 1 and _items(c, pid) == {}      # [Use the room's] writes S0; [Keep Start's] S1
+    c.verifier.sub = "u1"
+    answer = _settle(c, pid, item, second)
+    if first == second:
+        assert answer.status_code == 200, answer.text
+    else:
+        assert answer.status_code == 409 and answer.json()["detail"] == "changed since it was shown: look again", answer.text
+    assert _version(store, pid) == after and room.decisions() == rows     # nothing written by the second

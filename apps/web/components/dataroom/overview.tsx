@@ -194,7 +194,10 @@ function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
   const [problems, setProblems] = useState<Record<string, string>>({});
   const settle = async (n: NeedItem, take: "apply" | "room" | "start") => {
     if (!acts) return;
-    const got = await acts.settle(n.decision ?? "", take, n.path ?? "", n.seen ?? "");
+    // the click asks for the value its button stands for, as the item shows it: a click on an item someone else settled
+    // since is done only if they settled it to that value (the owner, 2026-12-04)
+    const value = (n.values ?? []).find((v) => v.side === (take === "start" ? "start" : "room"))?.value ?? "";
+    const got = await acts.settle(n.decision ?? "", take, n.path ?? "", n.seen ?? "", value);
     setProblems((was) => ({ ...was, [n.id]: got.problem ?? "" }));
   };
   const items = room.needs_you ?? [];

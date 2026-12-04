@@ -25,7 +25,7 @@ export type Acts = {
   busy: boolean;
   question: (card: Schema<"QuestionCard">, confirmed: boolean, reason?: string) => Promise<Outcome>;
   decide: (id: string, chosen: string, reason: string) => Promise<Outcome>;
-  settle: (decision: string, take: "apply" | "room" | "start", path: string, seen: string) => Promise<Outcome>;
+  settle: (decision: string, take: "apply" | "room" | "start", path: string, seen: string, value: string) => Promise<Outcome>;
   enter: (key: string, label: string, value: number | string, unit: string, reason: string) => Promise<Outcome>;
   request: (id: string, change: { wording?: string; status?: Schema<"DataRequest">["status"] }) => Promise<Outcome>;
 };
@@ -47,9 +47,10 @@ export function useActs(projectId: string): Acts {
     decide: (id, chosen, reason) =>
       run(() => send("post", "/api/v1/projects/{project_id}/dataroom/decisions/{decision_id}", { ...params, decision_id: id },
                      { chosen, reason }), afterDecision),
-    settle: async (decision, take, path, seen) => {
-      const got = await run(() => send("post", "/api/v1/projects/{project_id}/dataroom/settle", params, { decision, take, path, seen }), afterDecision);
-      // the item changed since it was shown (or is gone): read the room again, so the list shows what is true now
+    settle: async (decision, take, path, seen, value) => {
+      const got = await run(() => send("post", "/api/v1/projects/{project_id}/dataroom/settle", params, { decision, take, path, seen, value }), afterDecision);
+      // the item changed since it was shown (or was settled since to another value than this click asks for): read the
+      // room again, so the list shows what is true now
       if (got.problem) await client.invalidateQueries({ queryKey: [ROOM, params] });
       return { problem: got.problem };
     },

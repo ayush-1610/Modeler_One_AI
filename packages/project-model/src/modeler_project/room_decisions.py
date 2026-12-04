@@ -12,8 +12,9 @@ lists what is not in the brief yet, `write` applies the writes, code's part apar
 gives the room's two Needs you items ("Not in the brief yet", and "Start and the room differ"). The second half writes,
 each under the brief lock (§5): `project_decision` projects a decide in its maker's name (21 CFR Part 11: the version's
 actor is the decider), and `settle` takes a click on an item ([Apply], [Use the room's], [Keep Start's]) as the clicker,
-refused when the item changed since it was shown. Each brief version has one writer (the owner, 2026-12-04): what code
-writes on the way, a scenario's `studies` and an added scenario's arm drafts, is saved first as a version of its own by
+refused when the item changed since it was shown; on an item settled since, it is done only if settled to the value it
+asked for (the owner, 2026-12-04). Each brief version has one writer (the owner, 2026-12-04): what code writes on the
+way, a scenario's `studies` and an added scenario's arm drafts, is saved first as a version of its own by
 `code:data-room`, then the person's, inside the same lock; the data plan is derived once, from the person's. Neither
 calls the room's drafter, which takes the brief lock itself.
 """
@@ -485,12 +486,34 @@ def _save(room: DataRoomStore, written: Written, *, actor: str, reason: str) -> 
 
 def _removed(brief: ProjectBrief, path: str) -> bool:
     """Whether `path` names a group item the brief no longer holds (departure 12: an item whose scenario was removed is
-    refused, where nothing else moved onto its index). A path that is no brief field is not: it falls through to 200."""
+    refused, where nothing else moved onto its index). A path that is no brief field is not: `_settled_to` refuses it."""
     try:
         group, index, _sub = parse_path(path) if path else (None, 0, "")
     except BriefPathError:
         return False
     return group is not None and index >= len(brief.groups.get(group, ()))
+
+
+def _settled_to(brief: ProjectBrief, placed: list[Placement], in_force: tuple[RoomPick, ...], *, path: str,
+                value: str) -> bool:
+    """Whether an item no longer open was settled to `value`, what its click asked for in the words the item showed (the
+    owner, 2026-12-04). On `path`: a brief field, not removed (departure 12), where no placement of the decision is
+    open and whose shown words (Start's side, `_start_value`) are `value`. [Apply]'s item (no `path`): no placement of
+    the decision open, and a pick in force showing `value` (the room's side, `_room_value`)."""
+    if not path:
+        return not placed and any(_room_value(pick).value == value for pick in in_force)
+    if _removed(brief, path) or any(p.path == path for p in placed):
+        return False
+    try:
+        return _start_value(brief.get(path)).value == value
+    except BriefPathError:              # no brief field: nothing was shown there, nor settled
+        return False
+
+
+def _asked(item: NeedItem, take: str) -> str | None:
+    """The value an open item shows for `take`: Start's side for [Keep Start's], else the room's."""
+    side = "start" if take == "start" else "room"
+    return next((v.value for v in item.values if v.side == side), None)
 
 
 def _head(room: DataRoomStore) -> ProjectBrief | None:
@@ -525,29 +548,34 @@ def project_decision(room: DataRoomStore, view: DataRoomView, row: Mapping[str, 
 
 
 def settle(room: DataRoomStore, view: DataRoomView, read: Mapping[str, Mapping[str, str]], *, decision: str,
-           take: Literal["apply", "room", "start"], path: str, seen: str, by: str) -> list[str]:
+           take: Literal["apply", "room", "start"], path: str, seen: str, value: str, by: str) -> list[str]:
     """A click on a Needs you item (§3.5), as `by`, under the brief lock: [Apply] writes the decision's writes, [Use the
     room's] writes the room's value on `path`, [Keep Start's] records Start's value as the room's choice and writes what
-    that choice then places. `read` is the rows the route read just before `view`. A click on an item no longer open
-    writes nothing (a double click writes once); one whose item changed since it was shown (another `seen`, a
-    decide since `read`, or its scenario removed), or that the item does not offer, is refused (`SettleRefused`) and
-    writes nothing. Returns the paths written."""
+    that choice then places. `read` is the rows the route read just before `view`; `value` is what the click asks for,
+    in the words its item showed (Start's side for [Keep Start's], else the room's). A click whose item changed since it
+    was shown (another `seen`, a decide since `read`, or another value than the item's for that click), or that the item
+    does not offer, is refused (`SettleRefused`) and writes nothing. A click on an item no longer open writes nothing: it
+    is done (a double click, or another person's same click) only when the item was settled to `value` (`_settled_to`),
+    and refused otherwise, as with no brief (the owner, 2026-12-04). Returns the paths written."""
     with room.ws.editing(ArtifactKind.BRIEF, BRIEF_ID):
         rows = room.decisions()
         head = _head(room)
         if head is None:
-            return []
-        placed = [p for pick in picks(view, rows, only={decision}) for p in place(head, pick, view) if p.state != "in_brief"]
+            raise SettleRefused(CHANGED)
+        in_force = picks(view, rows, only={decision})
+        placed = [p for pick in in_force for p in place(head, pick, view) if p.state != "in_brief"]
         clicked = f"brief:{decision}:{path}" if path else f"brief:{decision}"
         item = next((i for i in need_items(placed, head, view) if i.id == clicked), None)
-        if item is None:
-            if _removed(head, path):        # its scenario went away since it was shown: not settled, nor a double click
+        if item is None:                    # settled since it was shown: done only if to the value the click asked for
+            if not _settled_to(head, placed, in_force, path=path, value=value):
                 raise SettleRefused(CHANGED)
             return []
         if item.seen != seen or rows != {k: dict(v) for k, v in read.items()}:
             raise SettleRefused(CHANGED)
         if take not in item.takes:
             raise SettleRefused(f"{TAKES[take]} is not offered for this item")
+        if value != _asked(item, take):     # not the value the item shows for this click
+            raise SettleRefused(CHANGED)
         if take == "apply":
             done = [p for p in placed if p.state == "write"]
             written = write(head, done, by=by)

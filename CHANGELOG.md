@@ -33,6 +33,33 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     `test_a_crash_between_codes_version_and_the_persons_shows_apply` (`services/api/tests/test_room_decisions_api.py`).
     The existing tests unpack `Written`; none counted brief versions after a write with code records, so no count
     changed.
+- **Point 2: a click on a closed item answers by the value it asked for.**
+  - **What:** a click on a Needs you item now carries the value it asks for, in the words its item showed
+    (`RoomSettle.value`, required: the room's side for [Apply] and [Use the room's], Start's side for [Keep Start's];
+    `room_decisions.settle(..., value=)`; the web sends its button's side from `NeedItem.values`). Inside the brief
+    lock, an open item is refused with 409 "changed since it was shown: look again" when its `seen` or the rows changed
+    (as before), then 409 when it does not offer the click (as before), then 409 when `value` is not its value for that
+    click. An item no longer open writes nothing and answers 200 only when it was settled to `value`: on a field, the
+    field is a brief field, not removed (departure 12, as before), no placement of the decision is open there, and its
+    shown words (`_start_value`) are `value`; for [Apply]'s item, no placement of the decision is open and the pick in
+    force shows `value` (`_room_value`). Otherwise 409, as with no brief (it was 200). Unchanged: a [Keep Start's] whose
+    own decide is followed by another decide before its re-read answers 200 and writes nothing more.
+  - **Why:** the owner, deciding PR #215's open point 2: "A click on an item someone else already settled gets 200 only
+    if it was settled to the same value the click asked for. If it was settled to a different value, answer 409
+    'changed since it was shown: look again'." A click that lost a race to another value must not read as done.
+  - **Impact:** contract: `RoomSettle.value` is required (`docs/api/openapi.json`, `apps/web/lib/api-types.ts`), so a
+    browser tab older than the deploy gets 422 on a click until it reloads. A path that is no brief field, a click with
+    no brief, and a click on a closed item settled to another value now answer 409 instead of 200; a double click, or
+    a second person's click for the value the first settled, still answers 200 and writes nothing.
+  - **Tests:** `test_a_click_on_an_item_someone_else_settled_answers_by_the_value` (each pair of [Use the room's] and
+    [Keep Start's] by two people) and `test_a_click_answers_by_the_value_it_asked_for` (an open item clicked for the
+    other side's value, a malformed path, a third person's Start edit to the room's value, [Apply] twice with nothing,
+    another choice or another Start value in between, and a document's equal value [Apply] would confirm) in
+    `packages/project-model/tests/test_room_decisions.py`; `test_settle_answers_a_closed_item_by_the_value_it_asked_for`
+    (`services/api/tests/test_room_decisions_api.py`, two people through the route on a food item);
+    `test_settle_is_typed_and_guarded` (the body carries `value`, 422 without it, its no-item click now 409). The
+    malformed-path loop of `test_a_click_on_a_removed_scenarios_item_is_refused` now expects 409; every other click in
+    the tests and `e2e/release-model.spec.ts` sends its item's value.
 
 ### Changed — P6: a person's Data room decision reaches the brief as theirs (J-02) (2026-12-03 → 04)
 - **What:**
