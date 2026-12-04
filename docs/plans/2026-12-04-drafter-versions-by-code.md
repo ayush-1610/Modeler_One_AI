@@ -31,7 +31,7 @@ the question card or sends the room) are unchanged: they pass `by`, the person.
   and `dataroom_api.py` are not locked. No ruleset, requirement template or `m15_draft.yaml` change.
 - Every behaviour commit adds to one CHANGELOG entry under `[Unreleased]`: "### Changed — the Data room's drafter saves
   its brief versions as code (the owner's point 1 on PR #216) (2026-12-04)".
-- Tests carry `@pytest.mark.req("T-50")` (the brief from the room).
+- Tests carry `@pytest.mark.req("T-41")` (the brief) or `T-47` (the Data room); T-50 is the model plan and MAP signature.
 
 ## Rulings (the controller's, before Task 1)
 

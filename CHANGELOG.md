@@ -53,6 +53,10 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   `services/api/tests/test_brief_from_room_api.py`: `test_confirming_the_card_saves_codes_versions_then_the_persons`.
   Each failed first on the old drafter (one version, by the asker, holding both writers' records). No other test read
   the drafter's version's writer, reason or count.
+- **Docs:** the P6 design note's departure 13 says its drafter gap is closed (rulings 1 to 3, A1's extraction still a
+  gap), and its §10 gains "The owner's decisions on PR #216" and §8 rows 38 and 39; `docs/CONTINUATION_PACKAGE.md` §4
+  says PR #216 was merged and records the three decisions (§4.1 unchanged); the plan's tag line now names T-41 or T-47
+  (T-50 is the model plan and MAP signature).
 
 ### Changed — P6 follow-up: the owner's decisions on PR #215 (2026-12-04)
 - **Point 1: each brief version has one writer (departure 11 split).**

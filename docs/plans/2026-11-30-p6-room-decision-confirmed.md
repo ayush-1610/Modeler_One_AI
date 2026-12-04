@@ -970,12 +970,19 @@ says so today.
     first where code wrote) and §5's routes table (code's `commit` → A, then the person's, inside B) give way to this. A
     crash between the two versions is a row of §5's crash table (exit test 35).
 
-    **Known gap** (the final review, 2026-12-04): the room's drafter is not one of P6's writes, and this departure does
-    not change it. `draft_brief_from_room` (`pm/brief_from_room.py:414-434`) saves its records, written by
-    `code:data-room`, in a version whose actor is the person who asked: "Fill from Data room" (`api/brief_api.py:661`),
-    and the room's redraft when a person confirms the question card or sends the room (`_draft_brief`,
-    `api/dataroom_api.py:336-343`). Open point for the owner: should the drafter's versions also be saved as
-    `code:data-room`?
+    **Known gap, closed** (the final review, 2026-12-04; the owner's decision on PR #216, 2026-12-04): the room's
+    drafter was not one of P6's writes, and this departure did not change it. `draft_brief_from_room` saved its records,
+    written by `code:data-room`, in a version whose actor was the person who asked: "Fill from Data room"
+    (`api/brief_api.py`) and the room's redraft when a person confirms the question card or sends the room
+    (`_draft_brief`, `api/dataroom_api.py`). The owner decided PR #216's point 1: the drafter's versions are saved as
+    code too, and a person's own edits stay in their name. Built per `docs/plans/2026-12-04-drafter-versions-by-code.md`
+    (CHANGELOG, "the Data room's drafter saves its brief versions as code"), with three rulings the owner approved:
+    - the ICH M15 ratings the rule drafts on the room's drafts get a version of their own by `code:m15-draft-rule`, so
+      each version has one writer; each version is saved only when its writer drafted something, inside the brief lock;
+    - the data plan is derived once, after both, in the asker's name, as today and as in P6's writes;
+    - A1's extraction (`api/brief_api.py:257-265`, one version by A1's run or "system" holding A1's, code's and the
+      rule's records) is out of scope and stays a known gap (open, for the owner).
+    The reason of each version names who asked. Exit tests 38 and 39.
 14. The owner, deciding P6's PR (§10, point 2, 2026-12-04): a click on an item no longer open answers by the value it
     asked for. **contract:** `RoomSettle.value` (required, at most 2000 characters, `api/dataroom_api.py:386-387`) is
     the value the click asks for, in the words its item showed: the room's side for `apply` and `room`, Start's side
@@ -1075,6 +1082,8 @@ Tests this note adds:
 | 35 | `test_a_crash_between_codes_version_and_the_persons_shows_apply` (departure 13: a food decide through the route that adds a scenario, `save_brief` patched to raise on its second call: 500; the head is code's version, whose added scenario holds its `studies` and arm drafts and no food; Needs you shows `brief:food:EX-01`, `not_in_brief`, [Apply] only, and the send's `blocked` names it; one [Apply] writes the food there, EDITED, as the clicker, with the decision id, adds no scenario, makes one version, the clicker's, and leaves no item; `test_a_crash_between_codes_version_and_the_persons_leaves_the_two_value_item`, over a `set_studies` two-value placement (Start's scenario typed with no `studies`, the room's other value chosen before P6), `save_brief` patched to raise on its second call, [Use the room's] clicked: the click raises; the head is code's version, with the scenario's `studies` set and the food still Start's; `pending` shows the two-value item on that path (`two_values`, not `not_in_brief`) with another `seen`; the old `seen` is refused; a click with the new `seen` and the room's value writes the food in one version, the clicker's, and leaves no item) | api, pm |
 | 36 | `test_a_click_on_an_item_someone_else_settled_answers_by_the_value` (departure 14: two people's clicks on the same shown applications two-value item, each pair on a fresh project. [Use the room's] twice, or [Keep Start's] twice: the second is done and writes nothing, no second brief version and no decisions row; different takes: the second is refused, "changed since it was shown: look again", and writes nothing) and `test_a_click_answers_by_the_value_it_asked_for` (an open item clicked for the other side's value, and a path that is no brief field: refused; [Use the room's] after a third person set the field on Start to the room's value: done, nothing written; [Apply] by two people on a choice with no projection: the second is done, and refused when a third person's other choice was projected or another Start value set in between; a second [Apply] while a two-value item of the same decision was open before the [Apply] was shown: refused (a known gap), no version and no row from the second; a closed two-value item whose field shows the value asked for while [Apply] would confirm A1's equal EXTRACTED value: refused; [Keep Start's] on a food item closed by a third person's Start edit that set its scenario intravenous, and on the applications item after the card stopped offering the room's choice: refused, nothing written; Start's "not applicable" kept by u2, then u1's [Keep Start's]: done, and, on a fresh project, u1's [Use the room's]: refused, nothing written; a click with no brief: refused, nothing written) | pm |
 | 37 | `test_settle_answers_a_closed_item_by_the_value_it_asked_for` (departure 14: two people shown the same food two-value item a third person's decide raised, through the route. The first click's version is the clicker's, and so is the row its [Keep Start's] records. The same take twice: 200 then 200, one brief version; different takes: 200 then 409 "changed since it was shown: look again", nothing written by the second) | api |
+| 38 | `test_the_drafters_versions_have_code_as_their_writer` (departure 13: a fill that drafts room records and ratings makes two versions, the room's by `code:data-room` and the rule's by `code:m15-draft-rule`, each with the asker named in its reason), `test_a_fill_that_drafts_only_ratings_makes_only_the_rules_version` (the room's drafts already stand: one version, the rule's) and `test_a_crash_between_the_drafters_versions_is_mended_by_the_next_fill` (the second save raises: the room's version is the head, no rating and no new data plan; the next fill drafts the ratings alone) | pm |
+| 39 | `test_confirming_the_card_saves_codes_versions_then_the_persons` (departure 13: the question card confirmed in the room: code's versions first, then the person's version confirming the question on Start) | api |
 
 Gates: `make test`, `make lint`, `npm --prefix apps/web run typecheck` and `build`, and the OpenAPI snapshot.
 
@@ -1139,8 +1148,8 @@ choices.
    lock.
    Decided (the owner, 2026-12-04): split it. Save a separate `code:data-room` brief version first, then the person's
    version, both inside the same lock. Each brief version should have one writer. Built as departure 13, for P6's
-   writes; the room's drafter still saves code's drafts in the asking person's version (departure 13's known gap, an
-   open point for the owner).
+   writes. The room's drafter, which still saved code's drafts in the asking person's version, was decided on PR #216
+   (below) and is built too (departure 13).
 2. **The settle race.** The note contradicted itself: §3.5 `settle` step 1 answered 200 for a click whose item is no
    longer open, while §5 refused (409) a click when a decide landed between its route's read and the lock. PR #215 was
    built as step 1: when another person's decide settled the item first, the click got 200 and wrote nothing.
@@ -1162,3 +1171,16 @@ choices.
 5. **A choice the room no longer offers.** The drafter still skips the field while the decision exists (§3.3). The
    decision waits in Needs you, and its next choice overwrites its own projection (§4). This is the note's literal rule.
    Decided (the owner, 2026-12-04): kept as built.
+
+---
+
+## The owner's decisions on PR #216 (2026-12-04)
+
+PR #216 (the follow-up to PR #215, merged 2026-12-04) put three open points to the owner, who decided them the same day.
+
+1. **The drafter's versions.** "Fill from Data room" and the room's redraft save code's records in a version by
+   `code:data-room`, with a reason naming who asked; a person's own edits stay in their name. Built (departure 13, plan
+   `docs/plans/2026-12-04-drafter-versions-by-code.md`). A1's extraction stays a known gap.
+2. **A second [Apply] beside an open two-value item.** Kept as built: it answers 409 (departure 14). No contract change.
+3. **"As on Start" with shared codes.** Kept as built until the scientific owner answers; the owner will ask them
+   (`docs/SME_SIGNOFF.md` §2).
