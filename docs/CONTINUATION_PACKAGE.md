@@ -527,7 +527,7 @@ streams; every Data room turn and switch is recorded; each answer names the mode
     the CHANGELOG entry is "P6 follow-up: the owner's decisions on PR #215". §4.1 is unchanged.
 
 **2026-12-04: the owner's decisions on PR #216.**
-- Point 1, built here (plan `docs/plans/2026-12-04-drafter-versions-by-code.md`, PR #217, open for the owner's review): "Fill from Data room" and
+- Point 1, built here (plan `docs/plans/2026-12-04-drafter-versions-by-code.md`, PR #217, merged 2026-12-04): "Fill from Data room" and
   the room's redraft save code's records in a version by `code:data-room` and the ICH M15 rule's ratings in a version of
   their own by `code:m15-draft-rule`, each with a reason naming who asked; the data plan is derived once, in the asker's
   name. A person's own edits stay in their name. The design note's departure 13 and §10 record it, with exit tests 38
