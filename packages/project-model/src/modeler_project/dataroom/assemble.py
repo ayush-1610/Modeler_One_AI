@@ -195,19 +195,28 @@ def _split_papers(got: Sequence[CheckedFact], paper_files: set[str], tolerance: 
     return kept, noted
 
 
-def _join_papers(groups: dict[tuple[str, str], list[CheckedFact]], paper_files: set[str]) -> None:
+# the fields whose subject is the condition of the measurement (the medium, the pH: `solubility_from_facts` reads the
+# medium from it), not the compound: a paper's value under another subject there is another measurement
+_CONDITION_FIELDS = frozenset({"substance.solubility", "substance.logd"})
+
+
+def _join_papers(groups: dict[tuple[str, str], list[CheckedFact]], paper_files: set[str], rules: Rules) -> None:
     """A paper that names the drug differently ("Drugx" in the client's file, no name in the paper's) is about the same
     drug: per field (and per pKa type), where exactly one group has a client fact about the drug (its subject not a
     metabolite or a labelled form, `_NOT_THE_DRUG`), every papers-only group whose subject is not one either joins it, so
-    the paper is a note or a verification on the client's value, not a value of its own (code review, 2026-12-04)."""
+    the paper is a note or a verification on the client's value, not a value of its own (code review, 2026-12-04). A
+    subject that is a lab's reference compound is not the drug, and a field whose subject is its medium or pH is left as
+    it is: a paper's FaSSIF solubility, or its metoprolol permeability, is not a note on the client's value."""
     def papers_only(key: tuple[str, str]) -> bool:
         return all(f.chip and f.chip.file in paper_files for f in groups[key])
 
     kinds: dict[tuple[str, str], list[tuple[str, str]]] = defaultdict(list)
     for key in groups:
-        kinds[(key[0], key[1].partition("|")[2])].append(key)
+        if key[0] not in _CONDITION_FIELDS:
+            kinds[(key[0], key[1].partition("|")[2])].append(key)
     for keys in kinds.values():
-        drug = [k for k in keys if not _NOT_THE_DRUG.search(k[1].partition("|")[0])]
+        drug = [k for k in keys if not _NOT_THE_DRUG.search(k[1].partition("|")[0])
+                and not rules.reference_compound(k[1].partition("|")[0])]
         client = [k for k in drug if not papers_only(k)]
         if len(client) == 1:
             for k in drug:
@@ -226,7 +235,7 @@ def _values(facts: Sequence[CheckedFact], prefix: str, labels: Mapping[str, str]
                 subject += f"|{pka_type(f'{f.fact.value} {f.fact.quote}') or f.number}"
             groups[(f.fact.field, subject)].append(f)
     if prefix in ("substance.", "adme."):
-        _join_papers(groups, paper_files)           # the drug's own values (a product, batch or study is named apart)
+        _join_papers(groups, paper_files, rules)    # the drug's own values (a product, batch or study is named apart)
     out = []
     tolerance = rules.conflicts.relative_tolerance_percent
     for (field, _subject), all_got in sorted(groups.items()):

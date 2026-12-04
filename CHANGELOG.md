@@ -45,6 +45,10 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     client's "Drugx molecular weight: 412.5" and a paper's 421.5 are one value, `substance.mw[Drugx]`, with the paper as
     its note, on the row too (it was a second, "literature" value). A metabolite's or labelled form's paper ("M1")
     never joins.
+  - Nor does a paper under a lab's reference compound (`permeability.reference_compounds`: a paper's metoprolol
+    permeability stays the assay's reference compound, not a note on the drug's), and a field whose subject is its
+    medium or pH (solubility, log D) is not joined at all (a paper's FaSSIF solubility stays its own value, not a note
+    on the client's water solubility). Found while fixing; not in the review's ruling.
   - A pKa type is a conflict only when its own facts disagree (the client's of that type, else its papers): papers'
     basic pKas 9.5 and 10.2 beside the client's "Drugx pKa 8.9" no longer make the client's row a conflict, a Needs-you
     conflict or a block on sending.

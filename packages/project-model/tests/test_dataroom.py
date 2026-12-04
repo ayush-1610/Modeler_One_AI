@@ -775,6 +775,22 @@ def test_a_metabolites_paper_never_joins_the_drugs_value(room):
     assert next(r for r in view.inputs if r.name == "phys.mw").value == 412.5
 
 
+def test_a_paper_under_another_medium_or_a_reference_compound_never_joins_the_clients_value(room):
+    # a solubility's subject is its medium, and a lab's reference compound is not the drug: the paper is its own value
+    view = _mw_room(room, [("p.txt", "0.05")], field="substance.solubility", unit="mg/mL", paper_subject="FaSSIF",
+                    paper_text="Solubility in FaSSIF: {value} mg/mL", client_subject="water",
+                    client=("sol1.txt", "Solubility in water: 0.20 mg/mL\n", "0.20", "mg/mL"))
+    values = {v.key: v for v in view.substance if v.key.startswith("substance.solubility")}
+    assert set(values) == {"substance.solubility[water]", "substance.solubility[FaSSIF]"}
+    assert "published source" not in values["substance.solubility[water]"].note
+    view = _mw_room(room, [("p.txt", "25")], field="substance.permeability", unit="10^-6 cm/s", paper_subject="metoprolol",
+                    paper_text="metoprolol Caco-2 Papp {value} x 10^-6 cm/s", client_subject="Drugx",
+                    client=("perm.txt", "Drugx Caco-2 Papp 28 x 10^-6 cm/s\n", "28", "10^-6 cm/s"))
+    values = {v.key: v for v in view.substance if "permeability" in v.key}
+    assert set(values) == {"substance.permeability[Drugx]", "substance.permeability.reference[metoprolol]"}
+    assert "published source" not in values["substance.permeability[Drugx]"].note
+
+
 def test_papers_whose_pka_names_no_drug_are_notes_on_the_clients_row_and_no_conflict(room):
     from modeler_project.dataroom.publish import plan_publication
 
