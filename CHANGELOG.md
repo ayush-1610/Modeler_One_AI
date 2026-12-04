@@ -49,9 +49,11 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     permeability stays the assay's reference compound, not a note on the drug's), and a field whose subject is its
     medium or pH (solubility, log D) is not joined at all (a paper's FaSSIF solubility stays its own value, not a note
     on the client's water solubility). Found while fixing; not in the review's ruling.
-  - A pKa type is a conflict only when its own facts disagree (the client's of that type, else its papers): papers'
-    basic pKas 9.5 and 10.2 beside the client's "Drugx pKa 8.9" no longer make the client's row a conflict, a Needs-you
-    conflict or a block on sending.
+  - A pKa row is a conflict only when the facts of its type and its class disagree (the drug's, or a metabolite's or
+    labelled form's; the client's of that type and class, else its papers): papers' basic pKas 9.5 and 10.2 beside the
+    client's "Drugx pKa 8.9" no longer make the client's row a conflict, a Needs-you conflict or a block on sending, and
+    neither does the client's own metabolite basic pKa ("M1 pKa 6.1"). Two client basic pKas of the drug that disagree
+    (8.9 and 9.5) are still a conflict.
   - Where the client's pKa of a type is not one number (a Missing row), every paper of that type is in that row's note
     ("not one number as written: '8.7-9.0'; a published source reports 9.1 (D/p.txt, body)"); it was shown nowhere.
   - The compound row takes the drug's value before a metabolite's or a labelled form's (`_NOT_THE_DRUG`), then client

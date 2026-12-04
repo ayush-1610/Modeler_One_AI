@@ -2115,7 +2115,9 @@ def _pka_rows(facts: Sequence[CheckedFact], paper_files: set[str], tolerance: fl
     a pKa whose type is not stated, or that is not one number, is Missing with the reason, never guessed. Where the client
     states a pKa of a type, a paper's pKa of that type never makes a row: if it disagrees it is a note on the client's row
     (the owner, 2026-12-04), and where the client's is not one number, every paper of its type is on its Missing row. A
-    type is a conflict when its own facts disagree: the client's of that type where there are any, else its papers."""
+    row is a conflict when the facts of its type and its class disagree (the drug's, or a metabolite's or labelled
+    form's, `_NOT_THE_DRUG`): the client's where there are any, else the papers' (a client's metabolite basic pKa made
+    the drug's basic row a conflict, which blocks sending)."""
     rows: list[InputRow] = []
     seen: dict[str, int] = defaultdict(int)
 
@@ -2124,6 +2126,9 @@ def _pka_rows(facts: Sequence[CheckedFact], paper_files: set[str], tolerance: fl
 
     def paper(f: CheckedFact) -> bool:
         return bool(f.chip and f.chip.file in paper_files)
+
+    def not_the_drug(f: CheckedFact) -> bool:
+        return bool(_NOT_THE_DRUG.search(f.fact.subject or f.fact.product))
 
     groups: dict[object, list[CheckedFact]] = defaultdict(list)
     for f in facts:
@@ -2134,7 +2139,11 @@ def _pka_rows(facts: Sequence[CheckedFact], paper_files: set[str], tolerance: fl
         if any(not paper(f) for f in got) and any(paper(f) for f in got):
             _kept, noted[key] = _split_papers(got, paper_files, tolerance)
             skipped |= {id(f) for f in got if paper(f)}
-    conflict = {key: not _agree([f for f in got if not paper(f)] or got, tolerance) for key, got in groups.items()}
+    conflict: dict[tuple[object, bool], bool] = {}
+    for key, got in groups.items():
+        for cls in {not_the_drug(f) for f in got}:
+            mine = [f for f in got if not_the_drug(f) == cls]
+            conflict[(key, cls)] = not _agree([f for f in mine if not paper(f)] or mine, tolerance)
     for f in facts:
         if id(f) in skipped:
             continue
@@ -2152,7 +2161,7 @@ def _pka_rows(facts: Sequence[CheckedFact], paper_files: set[str], tolerance: fl
         key = f"phys.pka.{kind}.{seen[kind]}"
         seen[kind] += 1
         rows.append(InputRow(block="compound", name=key, label=f"pKa ({'acidic' if kind == 'acid' else 'basic'})", value=value,
-                             status="conflict" if conflict[kind] else "sponsor", sources=chip,
+                             status="conflict" if conflict[(kind, not_the_drug(f))] else "sponsor", sources=chip,
                              note="; ".join(_paper_notes(noted.get(kind, ())))))
     return rows
 

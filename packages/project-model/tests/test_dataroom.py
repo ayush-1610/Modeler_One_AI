@@ -811,6 +811,32 @@ def test_a_pka_type_is_a_conflict_only_when_its_own_sources_disagree(room):
                                                         ("phys.pka.base.0", "sponsor")]
 
 
+def _client_pka_rows(room, *stated):
+    """The room with the client's pKa facts, each in its own file: (file name, text, subject, value)."""
+    view = _published_room(room, extra_facts=[(name, text, Fact(field="substance.pka", subject=subject, value=value,
+                                                                  quote=text.strip())) for name, text, subject, value in stated])
+    return view, [r for r in view.inputs if r.name.startswith("phys.pka")]
+
+
+def test_a_metabolites_pka_never_makes_the_drugs_pka_row_a_conflict(room):
+    from modeler_project.dataroom.publish import plan_publication
+
+    # a row's conflict is within its type and its class (the drug's, or a metabolite's or labelled form's)
+    view, rows = _client_pka_rows(room, ("pka1.txt", "Drugx pKa 8.9 (basic)\n", "Drugx", "8.9"),
+                                  ("m1.txt", "M1 pKa 6.1 (basic)\n", "M1", "6.1"))
+    assert rows and not [r for r in rows if r.status == "conflict"]
+    assert not any("pka" in b.lower() for b in plan_publication(view, by="u").blocked)
+
+
+def test_two_client_basic_pkas_of_the_drug_that_disagree_are_still_a_conflict(room):
+    from modeler_project.dataroom.publish import plan_publication
+
+    view, rows = _client_pka_rows(room, ("pka1.txt", "Drugx pKa 8.9 (basic)\n", "Drugx", "8.9"),
+                                  ("pka2.txt", "Drugx pKa 9.5 (basic)\n", "Drugx", "9.5"))
+    assert [(r.name, r.status) for r in rows] == [("phys.pka.base.0", "conflict"), ("phys.pka.base.1", "conflict")]
+    assert any(b.startswith("pKa (basic): the sources disagree") for b in plan_publication(view, by="u").blocked)
+
+
 def test_a_papers_pka_is_on_the_missing_row_when_the_clients_is_not_one_number(room):
     view = _mw_room(room, [("p.txt", "9.1")], paper_text="pKa {value} (basic)", field="substance.pka", unit="",
                     client=("pka1.txt", "pKa 8.7-9.0 (basic)\n", "8.7-9.0", ""))
