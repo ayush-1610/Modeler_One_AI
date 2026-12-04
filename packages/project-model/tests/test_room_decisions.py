@@ -1091,3 +1091,51 @@ def test_keep_starts_writes_nothing_after_a_decide_that_landed_in_between(tmp_pa
     head, latest = _head(ws), ws.latest(ArtifactKind.BRIEF, BRIEF_ID)
     assert head.get(F0) == mine.get(F0)                                         # the clicked field keeps Start's fed
     assert _food(head, 1)[:3] + _food(head, 1)[4:5] == ("fed", CONFIRMED, "u5", "food:EX-01") and latest.created_by == "u5"
+
+
+# --- code review of P6: [Keep Start's] on food places the choice as the decide of the same value does ---------------
+
+
+def _keep_or_decide(path, monkeypatch, bs: str, how: str) -> tuple[list[str], Workspace, DataRoomStore]:
+    """The assembled room with a meal at dosing, fasted chosen by u2 and B named fed by u3, and the brief's A scenario
+    holding a person's fed (`bs`, B's scenario: "draft" the room's fed draft, "projected" fasted projected before B was
+    named). Then fed by u1 from that state: [Keep Start's] on A's item as the route reads it (`how="start"`), or a decide
+    projected from the route's read (`how="decide"`). Returns the paths written."""
+    path.mkdir(parents=True, exist_ok=True)
+    store = _food_room(path, monkeypatch, meal_times="0 h and 4 h")
+    ws = store.ws
+    if bs == "draft":
+        _named(store)                                             # drafted after B was named: B's scenario fed
+        save_brief(ws, draft_from_room(EMPTY, basis_from_view(room_view(store)))[0], actor="u1", reason="drafted")
+    else:                                                         # drafted, then fasted projected on both, then B named
+        save_brief(ws, draft_from_room(EMPTY, basis_from_view(room_view(store)))[0], actor="u1", reason="drafted")
+        view = room_view(store)
+        assert project_decision(store, view, store.decide("food:EX-01", "fasted", by="u2", reason="the protocol")) == [F0, F1]
+        store.decide("fed-arm:EX-01", "B", by="u3", reason="the protocol says B was fed")
+    save_brief(ws, edit_field(_head(ws), F0, value="fed", status=EDITED, by="u1"), actor="u1", reason="Start")
+    read, view = store.decisions(), room_view(store)              # the route's read: it names B fed
+    head = _head(ws)
+    items = {i.id: i for i in need_items(pending(head, view), head, view)}
+    item = items[f"brief:food:EX-01:{F0}"]
+    assert item.takes == ("room", "start") and {a.treatment: a.food.value for a in arms_of(view)} == {"A": "fasted", "B": "fed"}
+    if how == "start":
+        return settle(store, view, read, decision="food:EX-01", take="start", path=F0, seen=item.seen, by="u1"), ws, store
+    return project_decision(store, view, store.decide("food:EX-01", "fed", by="u1", reason="the protocol")), ws, store
+
+
+@pytest.mark.req("T-41", "T-47")
+@pytest.mark.parametrize("bs", ["draft", "projected"])
+def test_keep_starts_on_food_leaves_the_brief_and_needs_you_as_the_decide_does(tmp_path, monkeypatch, bs):
+    def shape(ws: Workspace, store: DataRoomStore) -> tuple:
+        head, view = _head(ws), room_view(store)
+        scenarios = [{sub: (r.value, r.status, r.by, r.citations, r.decision) for sub, r in s.items()}
+                     for s in head.groups["scenarios"]]
+        open_ = [(i.id, i.kind, i.takes, [(v.side, v.value) for v in i.values])
+                 for i in need_items(pending(head, view), head, view)]
+        return scenarios, open_
+
+    kept, ws_k, store_k = _keep_or_decide(tmp_path / "start", monkeypatch, bs, "start")
+    decided, ws_d, store_d = _keep_or_decide(tmp_path / "decide", monkeypatch, bs, "decide")
+    assert kept == decided == [F1]                                # A's is Start's fed; B's is set fed
+    assert shape(ws_k, store_k) == shape(ws_d, store_d)
+    assert shape(ws_k, store_k)[1] == []
