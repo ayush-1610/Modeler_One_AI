@@ -79,6 +79,9 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     regenerated. The browser test `release-model.spec.ts`, whose Start fixture types APP-01 over the room's
     applications choice, settles that two-value item through the route before its send, as a person would (the send's
     refusal is P6's, and stays).
+  - Needs you offers [Apply], [Use the room's] and [Keep Start's] on P6's items; a decision or a click refreshes Start
+    and the steps. A refused click shows its reason on the item and reads the room again; on paper the buttons are not
+    drawn, and the two values are still shown.
   - The room's answer lists a decision not in the brief yet, or a field where Start and the room differ, with both people
     named; nothing is written on a read.
   - Why: a person's Data room decision must count as confirmed in the brief, and a Start edit must drop the decision id.

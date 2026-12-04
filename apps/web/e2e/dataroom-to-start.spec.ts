@@ -44,7 +44,9 @@ test("Start is filled from the Data room's confirmed card, and a person's own qu
   const room = (await (await request.get(api, { headers: AUTH })).json()).data;
   const confirmed = await request.put(`${api}/question`, { headers: AUTH, data: { card: room.question, confirmed: true, reason: "as read" } });
   expect(confirmed.ok(), await confirmed.text()).toBeTruthy();
+  let suggested = "";
   for (const d of (await confirmed.json()).data.decisions as { id: string; suggested: string }[]) {
+    if (d.id === "applications") suggested = d.suggested;
     const made = await request.post(`${api}/decisions/${encodeURIComponent(d.id)}`, { headers: AUTH, data: { chosen: d.suggested } });
     expect(made.ok(), await made.text()).toBeTruthy();
   }
@@ -71,4 +73,18 @@ test("Start is filled from the Data room's confirmed card, and a person's own qu
   await page.getByTestId("start-fill-from-room").click();
   await expect(page.getByTestId("start-notice")).toContainText("1 value you or a document set was kept");
   await expect(question).toContainText("Predict exposure of the 50 mg tablet");
+
+  // a two-value item is settled in Needs you with one click: the room's value is taken and Start shows it
+  const typed = await request.put(`/api/v1/projects/${projectId}/brief`, { headers: AUTH,
+    data: { changes: [{ path: "qoi.applications", status: "EDITED", value: ["APP-12"] }] } });
+  expect(typed.ok(), await typed.text()).toBeTruthy();
+  const again = await request.post(`${api}/decisions/applications`, { headers: AUTH, data: { chosen: suggested } });
+  expect(again.ok(), await again.text()).toBeTruthy();
+  await page.goto(`/projects/${projectId}/dataroom`);
+  const item = page.getByTestId("need-brief:applications:qoi.applications");
+  await expect(item).toContainText("Start and the room differ");
+  await page.getByTestId("need-take-room-brief:applications:qoi.applications").click();
+  await expect(item).toHaveCount(0);
+  await page.goto(`/projects/${projectId}/start`);
+  await expect(page.getByTestId("start-field-qoi.applications")).toContainText("virtual bioequivalence");
 });
