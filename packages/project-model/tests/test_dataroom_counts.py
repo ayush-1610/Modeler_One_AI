@@ -88,6 +88,22 @@ def test_a_count_where_the_subjects_are_named_is_kept_flagged_and_not_read_as_su
     assert "client lists it" not in study.excluded["4"]
 
 
+@pytest.mark.parametrize(("field", "value"), [("study.n_dosed", "about twenty"),
+                                               ("study.excluded_subjects", "4 subjects withdrawn")])
+def test_a_papers_count_is_not_flagged(field, value, room):  # noqa: F811
+    # no one is asked about a paper (the owner, 2026-12-04): the same fact in the client's synopsis is flagged (above)
+    from modeler_intake.room_specs import FileTriage
+
+    files, docs, question, extractions = room
+    sentence = f"In the published study: {value}."
+    paper, doc = _file("paper.md", (sentence + "\n").encode())
+    paper = paper.model_copy(update={"triage": FileTriage(path=paper.path, purpose="used", topics=["literature"], reason="a paper")})
+    view = assemble(Inputs(files=[*files, paper], docs={**docs, paper.sha256: doc}, question=question, extractions=[
+        *extractions, Extraction(file=paper.path, facts=[Fact(field=field, subject="EX-01", value=value, quote=sentence)])]))
+    assert not [p for p in view.problems if p.code == "FACT_REFUSED" and "paper.md" in p.message]
+    assert not [p for p in view.problems if p.code.startswith("COUNT_NOT")]
+
+
 @pytest.mark.parametrize("value", ["S03", "101, 102", "Subject 12 excluded", "12"])
 def test_a_subject_list_is_neither_converted_nor_flagged(value):
     assert not worded_as_count(value)

@@ -58,8 +58,9 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   ("at least 24", "24 (12 per sequence)", "twenty-four"), is kept as text and raised as the view problem
   `COUNT_NOT_ONE_NUMBER` ("enter the count"). `study.excluded_subjects` stays a list of subject IDs: a value worded as
   a count ("4 subjects withdrawn", "two healthy volunteers") is kept, flagged `COUNT_NOT_SUBJECTS` ("name them"), and
-  no longer read for subject IDs. Both flags are shown under "Design" in "Needs you". For the excluded subjects and
-  the vomiting flag only (`subjects_in(..., reason_in_brackets=True)`), a bare number followed by one bracket that names
+  no longer read for subject IDs. Both flags are shown under "Design" in "Needs you", and are raised for the client's
+  files only: a paper's fact (a file triaged as literature or label) raises neither, since no one is asked about a
+  paper. For the excluded subjects and the vomiting flag only (`subjects_in(..., reason_in_brackets=True)`), a bare number followed by one bracket that names
   no subject is that subject with its reason: "4 (adverse event in period 2)" is subject 4.
 - **Why:** the owner's decision of 2026-12-04: convert counts narrowly. The live run's "4 subjects withdrawn (adverse
   event in period 2)" is subject 4 read as four subjects; converting it would have scored OK for a different meaning.

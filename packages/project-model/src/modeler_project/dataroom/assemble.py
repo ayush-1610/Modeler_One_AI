@@ -1141,6 +1141,8 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
             problems.append(Problem(code="FACT_REFUSED", message=f"{_field_label(f.fact.field)} “{f.fact.value}” ({f.fact.file}): "
                                     f"{f.problem}"))
     for f in facts:
+        if f.chip and f.chip.file in literature_files:
+            continue                    # no one is asked about a paper (the owner, 2026-12-04)
         if f.ok and f.fact.field in COUNT_FIELDS and count_in(f.fact.value)[0] is None:
             problems.append(Problem(code="COUNT_NOT_ONE_NUMBER", where=f.chip, message=(
                 f"{_field_label(f.fact.field)} “{f.fact.value}” ({f.fact.file}): no single whole number in it: enter the count")))
