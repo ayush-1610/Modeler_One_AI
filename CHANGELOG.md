@@ -24,7 +24,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   paper stays visible without asking anyone to decide.
 - **Impact:** no ruleset changed (`dataroom_rules.yaml` keeps its 1 % tolerance, reused here). The `Value` model is
   unchanged (the note is its `note` field). The client-review compound card and the CPF's 2-fold flag are unchanged.
-  Note: the PK-Sim input rows (`InputRow`) do not carry a Value's note; the paper's value is shown on the Data room value.
+  The same note is carried onto the compound's PK-Sim input row (only the paper sentence, not the agent's note), so it
+  shows on the Inputs card too; pKa rows are built per stated fact, not from the Values, and do not carry it.
 
 ### Changed — calibration key: study.fasting also accepts "overnight fast"; --show reads a second run (2026-12-04)
 - **What:** `score_room` (`synthetic.py`) scores `study.fasting` right when the room's wording holds the key's

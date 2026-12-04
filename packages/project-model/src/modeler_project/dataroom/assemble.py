@@ -123,6 +123,7 @@ _CELL_ASSAY = re.compile(r"(?i)caco|mdck|pampa|\bpapp\b|apparent\s+permeab|lls?-
 _TOPIC_FIELDS = checklist.TOPIC_FIELDS
 _TOPIC_TABLES = checklist.TOPIC_TABLES
 _LITERATURE_TOPICS = {"literature", "label"}
+_PAPER_NOTE = "a published source reports"      # the start of a Value's note about a disagreeing paper
 
 
 def _norm(text: str) -> str:
@@ -207,7 +208,7 @@ def _values(facts: Sequence[CheckedFact], prefix: str, labels: Mapping[str, str]
                              unit=g.fact.unit, as_written=g.fact.value, status="sponsor", sources=(g.chip,) if g.chip else ())
                        for g in got[1:]) if status == "conflict" else ()
         notes = [first.fact.note] if first.fact.note else []
-        notes += [f"a published source reports {g.fact.value}{' ' + g.fact.unit if g.fact.unit else ''} "
+        notes += [f"{_PAPER_NOTE} {g.fact.value}{' ' + g.fact.unit if g.fact.unit else ''} "
                   f"({g.chip.file}, {g.chip.part})" for g in disagreeing if g.chip]
         out.append(Value(key=field + (f"[{first.fact.subject}]" if first.fact.subject else ""), label=labels.get(field, field),
                          value=first.number if first.number is not None else first.fact.value, unit=first.fact.unit,
@@ -1609,8 +1610,10 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                         (f". The lab's reference compounds are in the delivery ({calibration}): evidence for that "
                          "calibration, not applied" if calibration else
                          ". The lab's reference compounds are not in the delivery: a data request asks for them"))
+        # the paper that disagrees stays visible on the row (not the agent's own note, which the row never carries)
+        papers = [n for n in got.note.split("; ") if n.startswith(_PAPER_NOTE)]
         inputs_rows.append(InputRow(block="compound", name=key, label=label, value=value, unit=row_unit, status=status,
-                                    sources=got.sources, note=note, origin=origin))
+                                    sources=got.sources, note="; ".join(([note] if note else []) + papers), origin=origin))
     for product in sorted({d.product or d.batch for d in diss}):
         did = chosen.get(f"release:{product}")
         view = next((d for d in diss if d.id == did), None)

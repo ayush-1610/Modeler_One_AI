@@ -653,6 +653,7 @@ def test_a_paper_that_disagrees_with_the_client_is_a_note_and_does_not_block(roo
     assert mw.value == 412.5 and mw.status == "sponsor" and mw.others == ()
     assert "a published source reports 421.5 g/mol" in mw.note and "paper.txt" in mw.note
     assert [c.file for c in mw.sources] == ["D/mw1.txt"]
+    assert "a published source reports 421.5 g/mol" in next(r for r in view.inputs if r.name == "phys.mw").note
     assert not any(n.id.startswith("conflict:substance.mw") for n in view.needs_you)
     assert not any("sources disagree" in b for b in plan_publication(view, by="u").blocked)
 
@@ -660,6 +661,7 @@ def test_a_paper_that_disagrees_with_the_client_is_a_note_and_does_not_block(roo
 def test_a_paper_that_agrees_verifies_the_client_value(room):
     mw = next(v for v in _mw_room(room, [("paper.txt", "413.0")]).substance if v.key == "substance.mw")
     assert mw.status == "verified" and "published source" not in mw.note and len(mw.sources) == 2
+    assert "published source" not in next(r for r in _mw_room(room, [("paper.txt", "413.0")]).inputs if r.name == "phys.mw").note
 
 
 def test_one_agreeing_and_one_disagreeing_paper(room):
