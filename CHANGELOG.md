@@ -73,7 +73,9 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     ("apply"), [Use the room's] ("room") or [Keep Start's] ("start"), through `settle` as the clicker. It answers the
     room; 404 for no such projected decision, 409 when the item changed since it was shown or does not offer the click
     (only a refused click: any other error is not a 409), 422 for the body. An item no longer open writes nothing, so a
-    double click makes one version. `docs/api/openapi.json` (the new path and `RoomSettle` only) and `api-types.ts`
+    double click makes one version; but a click on a removed scenario's item is refused (409), also when nothing moved
+    onto its index (departure 12 from the note's §3.5 step 1, whose "not open: 200" covered it: a removal is neither
+    settled nor a double click). `docs/api/openapi.json` (the new path and `RoomSettle` only) and `api-types.ts`
     regenerated. The browser test `release-model.spec.ts`, whose Start fixture types APP-01 over the room's
     applications choice, settles that two-value item through the route before its send, as a person would (the send's
     refusal is P6's, and stays).

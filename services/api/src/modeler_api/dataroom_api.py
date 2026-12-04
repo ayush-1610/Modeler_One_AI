@@ -371,7 +371,7 @@ def decide_in_dataroom(project_id: str, decision_id: str, principal: Writer, sto
 
 
 class RoomSettle(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
     decision: str = Field(min_length=1, max_length=200, description="the room decision the item is about")
     take: Literal["apply", "room", "start"] = Field(description="apply: the room's decision into the brief; room: the "

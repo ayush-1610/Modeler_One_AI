@@ -6,7 +6,7 @@ import pytest
 
 from modeler_project import room_basis
 from modeler_project.artifacts import ArtifactKind
-from modeler_project.brief import Citation, FieldStatus, ProjectBrief, empty_brief, parse_path
+from modeler_project.brief import Citation, FieldStatus, ProjectBrief, empty_brief, parse_path, remove_item
 from modeler_project.brief_from_room import CODE, decided_food, draft_from_room, match, wanted_scenarios
 from modeler_project.brief_ops import BRIEF_ID, agent_set, edit_field, save_brief
 from modeler_project.dataroom import room_view, synthetic
@@ -1023,6 +1023,30 @@ def test_a_click_is_refused_after_a_decide_of_any_id_since_its_read(tmp_path, mo
         settle(store, view, read, decision="food:EX-01", take="apply", path="", seen=item.seen, by="u1")
     assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == 1
     assert _click(ws, store, spec, "brief:food:EX-01", "apply") == [F0]           # read again: B's "fasted" is not written
+
+
+def test_a_click_on_a_removed_scenarios_item_is_refused(tmp_path):
+    # departure 12 (ruling R-T10a): an item whose scenario was removed since it was shown is neither settled nor a double
+    # click, so the click is refused, also when nothing moved onto its index
+    spec = {"arms": ARMS}
+    brief = _scenarios((["EX-01"], REF, "room"), (["EX-01"], TEST, "room"))
+    for f in (F0, F1):
+        brief = edit_field(brief, f, value="fed", status=EDITED, by="u1")           # a person's fed on A's and on B's
+    ws, store = _project(tmp_path, brief)
+    store.decide("food:EX-01", "fasted", by="u2", reason="the protocol")
+    read, view, items = _shown(ws, store, spec)
+    assert set(items) == {f"brief:food:EX-01:{F0}", f"brief:food:EX-01:{F1}"}
+    item = items[f"brief:food:EX-01:{F1}"]                                          # B's
+    save_brief(ws, remove_item(_head(ws), "scenarios", 0), actor="u1", reason="not a study of this question")
+    version = ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version
+    with pytest.raises(SettleRefused, match="changed since it was shown: look again"):
+        settle(store, view, read, decision="food:EX-01", take="room", path=F1, seen=item.seen, by="u1")
+    assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == version and store.decisions() == read
+    for wrong in ("scenarios[0].nope", "scenarios[x].food_state", "no.such.field"):  # no brief field: no item, no error
+        assert settle(store, view, read, decision="food:EX-01", take="room", path=wrong, seen=item.seen, by="u1") == []
+    assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == version
+    assert f"brief:food:EX-01:{F1}" not in _shown(ws, store, spec)[2]
+    assert _click(ws, store, spec, f"brief:food:EX-01:{F0}", "room") == [F0]       # B's item at its new index settles
 
 
 def test_keep_starts_writes_nothing_after_a_decide_that_landed_in_between(tmp_path, monkeypatch):

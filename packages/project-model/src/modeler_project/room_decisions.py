@@ -25,7 +25,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict
 
 from modeler_project.artifacts import ArtifactKind
-from modeler_project.brief import Citation, FieldRecord, FieldStatus, ProjectBrief, parse_path
+from modeler_project.brief import BriefPathError, Citation, FieldRecord, FieldStatus, ProjectBrief, parse_path
 from modeler_project.brief_from_room import (
     CODE,
     NOTE,
@@ -450,6 +450,16 @@ def _save(room: DataRoomStore, brief: ProjectBrief, *, actor: str, reason: str) 
     refresh_data_plan(room.ws, actor=actor, reason="derived from the brief")
 
 
+def _removed(brief: ProjectBrief, path: str) -> bool:
+    """Whether `path` names a group item the brief no longer holds (departure 12: an item whose scenario was removed is
+    refused, where nothing else moved onto its index). A path that is no brief field is not: it falls through to 200."""
+    try:
+        group, index, _sub = parse_path(path) if path else (None, 0, "")
+    except BriefPathError:
+        return False
+    return group is not None and index >= len(brief.groups.get(group, ()))
+
+
 def _head(room: DataRoomStore) -> ProjectBrief | None:
     version = room.ws.latest(ArtifactKind.BRIEF, BRIEF_ID)
     return ProjectBrief.from_content(version.content) if version is not None else None
@@ -485,9 +495,9 @@ def settle(room: DataRoomStore, view: DataRoomView, read: Mapping[str, Mapping[s
     """A click on a Needs you item (§3.5), as `by`, under the brief lock: [Apply] writes the decision's writes, [Use the
     room's] writes the room's value on `path`, [Keep Start's] records Start's value as the room's choice and writes what
     that choice then places. `read` is the rows the route read just before `view`. A click on an item no longer open
-    writes nothing (a double click makes one version); one whose item changed since it was shown (another `seen`, or a
-    decide since `read`), or that the item does not offer, is refused (`SettleRefused`) and writes nothing. Returns the
-    paths written."""
+    writes nothing (a double click makes one version); one whose item changed since it was shown (another `seen`, a
+    decide since `read`, or its scenario removed), or that the item does not offer, is refused (`SettleRefused`) and
+    writes nothing. Returns the paths written."""
     with room.ws.editing(ArtifactKind.BRIEF, BRIEF_ID):
         rows = room.decisions()
         head = _head(room)
@@ -497,6 +507,8 @@ def settle(room: DataRoomStore, view: DataRoomView, read: Mapping[str, Mapping[s
         clicked = f"brief:{decision}:{path}" if path else f"brief:{decision}"
         item = next((i for i in need_items(placed, head, view) if i.id == clicked), None)
         if item is None:
+            if _removed(head, path):        # its scenario went away since it was shown: not settled, nor a double click
+                raise SettleRefused(CHANGED)
             return []
         if item.seen != seen or rows != {k: dict(v) for k, v in read.items()}:
             raise SettleRefused(CHANGED)

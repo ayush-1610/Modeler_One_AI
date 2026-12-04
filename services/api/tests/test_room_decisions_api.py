@@ -1047,6 +1047,20 @@ def test_a_click_on_an_item_changed_since_it_was_shown_is_refused(client, monkey
         assert answer.status_code == 409 and answer.json()["detail"] == "changed since it was shown: look again", answer.text
         assert _version(store, pid) == version and room.decisions() == rows      # no brief version, no decisions row
 
+    # an earlier scenario removed, nothing moved onto the clicked index (two scenarios): refused too, not a 200 no-op
+    pid = _project(c)
+    room = _room(store, pid, monkeypatch, food=True)
+    _card(c, pid)                               # the room's draft: A's (S0) and B's (S1)
+    assert _put(c, pid, {"path": F0, "status": "EDITED", "value": "fed"}, {"path": F1, "status": "EDITED", "value": "fed"}
+                ).status_code == 200
+    assert _decide(c, pid, "food:EX-01", "fasted").status_code == 200
+    item = _items(c, pid)[f"brief:food:EX-01:{F1}"]                    # B's
+    removed = c.post(f"/api/v1/projects/{pid}/brief/items:remove", headers=H,
+                     json={"group": "scenarios", "index": 0, "reason": "not a study of this question"})
+    assert removed.status_code == 200, removed.text
+    refused(pid, room, item, "room")
+    assert f"brief:food:EX-01:{F0}" in _items(c, pid)                   # B's item, at its new index
+
     # an earlier scenario removed: another scenario is now at the clicked index
     pid = _project(c)
     room = _room(store, pid, monkeypatch, food=True)
@@ -1094,7 +1108,7 @@ def test_a_click_on_an_item_changed_since_it_was_shown_is_refused(client, monkey
         def read_then(r):
             view = room_view(r)
             if not fired:
-                fired.append(room.decide(decision, chosen, by="u2", reason="the protocol"))
+                fired.append(r.decide(decision, chosen, by="u2", reason="the protocol"))
             return view
         monkeypatch.setattr(dataroom_api, "room_view", read_then)
 
