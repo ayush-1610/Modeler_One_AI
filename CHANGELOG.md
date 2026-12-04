@@ -16,8 +16,9 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 ### Changed — P6: a person's Data room decision reaches the brief as theirs (J-02) (2026-12-03 → 04)
 - **What:**
   - A brief field can carry the decision it mirrors (`FieldRecord.decision`, dumped only when set), and a scenario
-    carries the room studies it stands for (`scenarios[i].studies`, kept by code: a person's or the drafter's write is
-    refused with 422 "kept by code from the Data room"). `edit_field` now keeps, clears or replaces citations
+    carries the room studies it stands for (`scenarios[i].studies`, kept by code: only the room's drafter,
+    `code:data-room`, writes it; a person's write is refused with 422 "kept by code from the Data room" through
+    `PUT /brief`, and an agent's, A1's, is REJECTED). `edit_field` now keeps, clears or replaces citations
     (None keeps, `()` clears, a tuple replaces; CONFIRMED takes them too) and sets or keeps the decision id.
   - **Science:** an arm a person named fed (`fed-arm:<sid>`) is read fed for the brief and the send's basis, as the send
     already reads it (`pm/dataroom/publish.py:734-735`): an arm's own Food state row is read before its study's. Before,
@@ -113,7 +114,11 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   The next draft from the room of such a brief writes `studies` on the scenarios its arms take (one new version). While
   no scenario holds studies and every study states its food, the match takes the scenarios it took before.
   At deploy, a choice made before P6 shows [Apply], and that project's send waits for one click (the note §5, Deploy);
-  no brief is rewritten by code.
+  no brief is rewritten by code. A project whose Start value (a person's, or a document's) already differs from its
+  room choice shows a two-value item ("Start and the room differ"), and its send is refused until one click: for the
+  applications, and for a study's food where pass 4 finds no other scenario that fits with the chosen food, an empty
+  one or a draft. Before P6 that was only advice and a MAP warning, and for food nothing at all, so an in-flight
+  project whose send worked before the deploy is refused after it until a person clicks.
 - **Tests:** the note §8's 33 exit tests, by file: `services/api/tests/test_room_decisions_api.py` 19 (tests 1 to 7, 9,
   12, 15, 16, 19, 20, 23, 27, 28 and 30 to 32); `packages/project-model/tests/test_room_decisions.py` 7 (8, 10, 11, 21,
   22, 29 and 33); `packages/project-model/tests/test_brief.py` 2 (13 and 14); `test_dataroom_requirements.py` 1 (17);
@@ -149,10 +154,11 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   - two Needs you items and one click route ([Apply]; [Use the room's] or [Keep Start's]); a click is refused when its
     item changed since it was shown; the send is refused while either item is open;
   - the lock order, the crash points, the API contract change (marked) and 33 exit tests.
-- **Departures and open points:** 10 departures from the plan, each with the section that settles it (note §7), and 6
-  open points for the owner (§9): which decisions P6 projects; projecting before the card is confirmed; a decision
-  written before its audit row; a food projection whose decision went away; which scenario with no studies a decided
-  study takes; a room draft whose citations alone differ. Each has a recommendation.
+- **Departures and open points:** 10 departures (12 after the build, see P6's entry above) from the plan, each with
+  the section that settles it (note §7), and 6 open points for the owner (§9): which decisions P6 projects;
+  projecting before the card is confirmed; a decision written before its audit row; a food projection whose decision
+  went away; which scenario with no studies a decided study takes; a room draft whose citations alone differ. Each has
+  a recommendation.
 - **How it was checked:** three adversarial rounds against the code and the plan (lenses on the code, Part 11 records
   and plan completeness; two verifiers per finding, one reading and one running a probe against the code), a task
   review with two fix rounds, and a final review of the branch with one fix wave and a re-review.
