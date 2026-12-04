@@ -83,7 +83,9 @@ test("Start is filled from the Data room's confirmed card, and a person's own qu
   await page.goto(`/projects/${projectId}/dataroom`);
   const item = page.getByTestId("need-brief:applications:qoi.applications");
   await expect(item).toContainText("Start and the room differ");
-  await page.getByTestId("need-take-room-brief:applications:qoi.applications").click();
+  const take = page.getByTestId("need-take-room-brief:applications:qoi.applications");
+  await expect(take).toHaveAttribute("aria-label", /^Use the room's: .*Start and the room differ$/);
+  await take.click();
   await expect(item).toHaveCount(0);
   await page.goto(`/projects/${projectId}/start`);
   await expect(page.getByTestId("start-field-qoi.applications")).toContainText("virtual bioequivalence");

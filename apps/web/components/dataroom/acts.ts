@@ -34,10 +34,10 @@ export function useActs(projectId: string): Acts {
   const { run, busy } = useMutation();
   const client = useQueryClient();
   const params = { project_id: projectId };
+  const after: After<Room> = { write: (data, c) => put(c, [ROOM, params, {}], data), reads: [PUBLICATION] };
   // a decision or a click on a brief item changes Start's fields and the steps' status as well
-  const after: After<Room> = {
-    write: (data, c) => put(c, [ROOM, params, {}], data),
-    reads: [PUBLICATION, "/api/v1/projects/{project_id}/brief", "/api/v1/projects/{project_id}/steps"],
+  const afterDecision: After<Room> = {
+    ...after, reads: [PUBLICATION, "/api/v1/projects/{project_id}/brief", "/api/v1/projects/{project_id}/steps"],
   };
   return {
     projectId,
@@ -46,9 +46,9 @@ export function useActs(projectId: string): Acts {
       run(() => send("put", "/api/v1/projects/{project_id}/dataroom/question", params, { card, confirmed, reason }), after),
     decide: (id, chosen, reason) =>
       run(() => send("post", "/api/v1/projects/{project_id}/dataroom/decisions/{decision_id}", { ...params, decision_id: id },
-                     { chosen, reason }), after),
+                     { chosen, reason }), afterDecision),
     settle: async (decision, take, path, seen) => {
-      const got = await run(() => send("post", "/api/v1/projects/{project_id}/dataroom/settle", params, { decision, take, path, seen }), after);
+      const got = await run(() => send("post", "/api/v1/projects/{project_id}/dataroom/settle", params, { decision, take, path, seen }), afterDecision);
       // the item changed since it was shown (or is gone): read the room again, so the list shows what is true now
       if (got.problem) await client.invalidateQueries({ queryKey: [ROOM, params] });
       return { problem: got.problem };
