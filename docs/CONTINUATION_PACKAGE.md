@@ -516,16 +516,27 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   its §9 as recommended, plus a pass-3 rule), with two departures added to its §7 (11 and 12). The 33 exit tests, the
   twelve departures and one point for the owner are in its CHANGELOG entry. §4.1 is unchanged.
   - **Its follow-up, the owner's decisions on PR #215 (2026-12-04; plan `docs/plans/2026-12-04-p6-owner-decisions.md`,
-    PR #216, open for the owner's review):** each brief version P6 writes
-    has one writer (code's records, a scenario's `studies` and an added scenario's arm drafts, are saved first as a
-    `code:data-room` version, then the person's, inside the same brief lock; known gap, an open point for the owner:
-    the room's drafter still saves code's drafts in the asking person's version); a click on an item someone else settled
-    answers 200 only when it was settled to the value the click asked for, else 409 "changed since it was shown: look
-    again" (contract: `RoomSettle.value`, required; known gap, an open point for the owner: a second [Apply] beside an
-    open two-value item of the same decision answers 409, it was 200). Kept as built: "As on Start" with codes shared by
-    several room applications (now an open question in `docs/SME_SIGNOFF.md` §2), the drafter reading the sent snapshot
-    after a send, and a choice the room no longer offers. The note gains departures 13 and 14, exit tests 34 to 37 and its
-    §10; the CHANGELOG entry is "P6 follow-up: the owner's decisions on PR #215". §4.1 is unchanged.
+    PR #216, merged 2026-12-04):** each brief version P6 writes has one writer (code's records, a scenario's `studies`
+    and an added scenario's arm drafts, are saved first as a `code:data-room` version, then the person's, inside the
+    same brief lock; the room's drafter followed, below); a click on an item someone else settled answers 200 only when
+    it was settled to the value the click asked for, else 409 "changed since it was shown: look again" (contract:
+    `RoomSettle.value`, required; known gap, decided on PR #216: a second [Apply] beside an open two-value item of the
+    same decision answers 409, it was 200, kept as built). Kept as built: "As on Start" with codes shared by several
+    room applications (now an open question in `docs/SME_SIGNOFF.md` §2), the drafter reading the sent snapshot after a
+    send, and a choice the room no longer offers. The note gains departures 13 and 14, exit tests 34 to 37 and its §10;
+    the CHANGELOG entry is "P6 follow-up: the owner's decisions on PR #215". §4.1 is unchanged.
+
+**2026-12-04: the owner's decisions on PR #216.**
+- Point 1, built here (plan `docs/plans/2026-12-04-drafter-versions-by-code.md`, PR #217, open for the owner's review): "Fill from Data room" and
+  the room's redraft save code's records in a version by `code:data-room` and the ICH M15 rule's ratings in a version of
+  their own by `code:m15-draft-rule`, each with a reason naming who asked; the data plan is derived once, in the asker's
+  name. A person's own edits stay in their name. The design note's departure 13 and §10 record it, with exit tests 38
+  and 39.
+- Points 2 and 3 are kept as built: a second [Apply] beside an open two-value item still answers 409 (no contract
+  change), and "As on Start" with shared codes waits for the scientific owner, whom the owner will ask.
+- Still a known gap: A1's extraction (`api/brief_api.py:257-265`) saves A1's, code's and the rule's records in one
+  version by A1's run or "system".
+- §4.1 is unchanged: no S0–S7 stage changed status.
 
 **2026-12-04: the owner's three decisions on the open items (plan `docs/plans/2026-12-04-counts-fasting-literature.md`).**
 - **Count facts.** `study.n_planned`, `n_dosed` and `n_completed` become a number only when the phrase holds exactly one
