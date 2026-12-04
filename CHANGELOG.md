@@ -45,7 +45,9 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   ("after an overnight fast") or "overnight fast" (`ALSO_RIGHT`, one field only; the words-in-order rule is not
   loosened for any other fact). `deploy/dev/calibrate_dataroom.py --show` now also takes a second run's folder
   (`again-*`): it reads the first run's store at `<folder>/../run`, as the project named after the folder, with no model
-  call; if that store is not there it stops naming it. The recorded `again_of` path is not used, so a copied tree works.
+  call; if that store is not there, or holds no project of the folder's name (a renamed folder, which printed
+  "ACCURACY 0" before), it stops naming the folder and the store. The recorded `again_of` path is not used, so a
+  copied tree works.
 - **Why:** the owner's decision of 2026-12-04: "overnight fast" is a right wording of that fact; the earlier runs are to
   be re-scored so the baselines stay comparable.
 - **Impact:** scores recorded before this commit are comparable with later ones only after a re-score with `--show`

@@ -169,13 +169,18 @@ def main() -> None:
             shown = None
         shown_dir = Path(args.show)
         store_root, project = shown_dir / "run", "calibration"
-        if isinstance(shown, dict) and "again_of" in shown:
+        second = isinstance(shown, dict) and "again_of" in shown
+        if second:
             # a second run lives inside its first run's folder (--again) and answers from that folder's store, as its own
             # project; found beside it, not by the recorded path, so a copied tree still works
             store_root, project = shown_dir.resolve().parent / "run", shown_dir.resolve().name
             if not store_root.is_dir():
                 sys.exit(f"{args.show} is a second run's folder (again-*): its first run's store {store_root} is not there")
         store = DataRoomStore(Workspace(FileProjectStore(store_root), "t1", project))
+        if second and not store.files():
+            # a renamed again-* folder: the store is there, but holds no project of the folder's name
+            sys.exit(f"{args.show} is a second run's folder (again-*): its project {project} is not in the first run's "
+                     f"store {store_root}")
         with tempfile.TemporaryDirectory() as tmp:
             key = room_view(_room(Path(tmp) / "key", lambda s: seed(s, confirmed=True)))
         print("\n".join([*accuracy(score_room(room_view(store), key)), *holds(store)]))

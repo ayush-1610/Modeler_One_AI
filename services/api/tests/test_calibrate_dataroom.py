@@ -367,6 +367,19 @@ def test_show_on_a_second_run_whose_first_runs_store_is_gone_names_it(server, mo
         _run(monkeypatch, "--show", str(second))
 
 
+def test_show_on_a_second_run_whose_project_is_not_in_the_first_runs_store_names_both(server, monkeypatch, capsys):
+    # a renamed again-* folder: the store beside it is there, but holds no project of that name (it printed ACCURACY 0)
+    _run(monkeypatch, "--cap", "0.05", "--out", str(server / "out"))
+    (folder,) = (server / "out").glob("*-claude-demo")
+    renamed = folder / "again-20990101T000000Z"
+    renamed.mkdir()
+    (renamed / "report.json").write_text(json.dumps({"preset": "claude-demo", "again_of": str(folder)}))
+    capsys.readouterr()
+    with pytest.raises(SystemExit, match=re.escape(f"{renamed.name} is not in the first run's store {folder / 'run'}")):
+        _run(monkeypatch, "--show", str(renamed))
+    assert "ACCURACY" not in capsys.readouterr().out
+
+
 def test_again_asks_again_for_a_file_the_triage_guard_now_says_holds_inputs(answering, monkeypatch, capsys):
     # the live run of 2026-12-04: A7 sorted the synopsis as context and the guard of that day let it through, so it was
     # never extracted; --again under today's guard must not reuse that sort: the synopsis is asked again and extracted
