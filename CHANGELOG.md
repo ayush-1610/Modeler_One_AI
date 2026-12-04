@@ -86,7 +86,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     settled nor a double click). `docs/api/openapi.json` (the new path and `RoomSettle` only) and `api-types.ts`
     regenerated. The browser test `release-model.spec.ts`, whose Start fixture types APP-01 over the room's
     applications choice, settles that two-value item through the route before its send, as a person would (the send's
-    refusal is P6's, and stays).
+    refusal is P6's, and stays), with [Use the room's], so the send carries the room's applications as before P6, not
+    only APP-01's core checklist (ruling R-FR1).
   - Needs you offers [Apply], [Use the room's] and [Keep Start's] on P6's items; a decision or a click refreshes Start
     and the steps. A refused click shows its reason on the item and reads the room again; on paper the buttons are not
     drawn, and the two values are still shown. The card's aside says so: "Each opens where it is done; a brief item is
