@@ -110,9 +110,10 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     "2 subjects (03, 07)" is subjects 3 and 7 for both (vomiting read 7 alone), and a count with no list names nobody.
   - A bracket names a subject only through a bare number or a subject word (s, sub, subj, subject, pt, patient, id):
     "4 (Day 1-3)", "4 (wk 1-2)" and "4 (dose 2)" are subject 4 with its reason (they were subjects 1 to 3, 1 and 2, 2).
-  - Several subjects each with its own bracket are read one by one: "105 (withdrew), 112 (AE)" is 105 and 112,
-    "03 (AE) and 07 (lost to follow-up)" is 3 and 7 (they were "112 AE" and "07 lost to follow-up"; a test had pinned
-    those wrong readings).
+  - In the withdrawn subjects and the vomiting flag only, several subjects each with its own bracket are read one by
+    one: "105 (withdrew), 112 (AE)" is 105 and 112, "03 (AE) and 07 (lost to follow-up)" is 3 and 7 (they were
+    "112 AE" and "07 lost to follow-up"). The set fields keep base's reading, since there the numbers may be counts per
+    period: a completed set "24 (period 1), 22 (period 2)" is not subjects 24 and 22.
   - A count is also worded "1 subject", "one subject", "two healthy male volunteers", "4 pts" or "Two (2) subjects";
     "Two (2) subjects (03, 07)" lists subjects 3 and 7.
 - **Whole-branch code review (2026-12-04), counts:**

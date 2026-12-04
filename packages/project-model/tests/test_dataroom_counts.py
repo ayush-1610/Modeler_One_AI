@@ -259,12 +259,30 @@ def test_a_table_cell_is_read_as_before():
 @pytest.mark.parametrize(("text", "want"), [
     ("1 (Subject 03)", ["3"]), ("2 (subject 3 and subject 7)", ["3", "7"]),
     ("22 (Subjects 01-03, 05-24)", [str(i) for i in (*range(1, 4), *range(5, 25))]),
-    # several subjects each with its own bracket: each is read on its own (it was ['112 AE'] and ['07 lost to follow-up'])
-    ("105 (withdrew), 112 (AE)", ["105", "112"]), ("03 (AE) and 07 (lost to follow-up)", ["3", "7"]),
-    ("03 (AE); 07 (lost to follow-up).", ["3", "7"])])
+])
 @pytest.mark.parametrize("reason", [False, True])
 def test_a_bracket_is_a_reason_only_after_one_bare_number(text, want, reason):
     assert subjects_in(text, [str(i) for i in range(1, 25)], reason_in_brackets=reason) == want
+
+
+@pytest.mark.parametrize(("text", "excluded", "in_a_set"), [
+    # the excluded subjects and vomiting: several subjects each with its own bracket, each read on its own
+    ("105 (withdrew), 112 (AE)", ["105", "112"], ["112 AE"]),
+    ("03 (AE) and 07 (lost to follow-up)", ["3", "7"], ["07 lost to follow-up"]),
+    ("03 (AE); 07 (lost to follow-up).", ["3", "7"], ["07 lost to follow-up"]),
+    # in a set the numbers may be counts per period: these are base's own (wrong) readings, left unchanged there
+    ("24 (period 1), 22 (period 2)", ["24", "22"], ["period 1", "22 period 2"])])
+def test_several_bracketed_subjects_are_read_one_by_one_only_where_a_bracket_is_a_reason(text, excluded, in_a_set):
+    known = [str(i) for i in range(1, 25)]
+    assert subjects_in(text, known, reason_in_brackets=True) == excluded
+    assert subjects_in(text, known) == in_a_set
+
+
+def test_a_completed_set_of_counts_per_period_is_not_read_as_those_subjects(room):  # noqa: F811
+    view = assemble(_with(room, "study.completed_subjects", "24 (period 1), 22 (period 2)",
+                          "Completed: 24 (period 1), 22 (period 2)."))
+    (study,) = view.studies
+    assert not [p for p in study.problems if p.code == "COMPLETERS_DIFFER" and p.message.startswith(("subject 24:", "subject 22:"))]
 
 
 @pytest.mark.parametrize(("text", "want"), [("4 (Day 1-3)", ["4"]), ("4 (wk 1-2)", ["4"]), ("4 (dose 2)", ["4"]),

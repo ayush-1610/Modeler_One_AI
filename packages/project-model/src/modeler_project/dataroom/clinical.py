@@ -132,9 +132,10 @@ def subjects_in(text: str, known: Iterable[str] = (), *, reason_in_brackets: boo
     2026-11-24: it was read as subjects 1 to 7). A fact's value holds the subjects only; its reason is its note.
     `reason_in_brackets` (the excluded subjects and vomiting only): a bare number followed by one bracket that names no
     subject is that subject with its reason, "4 (adverse event in period 2)" -> 4; without it (the sets), such a bracket
-    is read as before ("5 (evaluable)" lists nobody). Several items each with its own bracket are read one by one, each a
-    subject with its reason: "105 (withdrew), 112 (AE)" -> 105, 112 (the greedy bracket once read it "112 AE")."""
-    items = _items(text)
+    is read as before ("5 (evaluable)" lists nobody). With `reason_in_brackets` only, several items each with its own
+    bracket are read one by one, each a subject with its reason: "105 (withdrew), 112 (AE)" -> 105, 112 (the greedy
+    bracket once read it "112 AE"); in a set they may be counts per period ("24 (period 1), 22 (period 2)"): as before."""
+    items = _items(text) if reason_in_brackets else []
     if len(items) > 1 and any(re.fullmatch(r"\d+\s*\([^()]*\)\s*\.?", t) for t in items):
         return list(dict.fromkeys(s for t in items for s in subjects_in(t, known, reason_in_brackets=True)))
     ids = set(known)
