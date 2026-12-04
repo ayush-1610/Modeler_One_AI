@@ -13,6 +13,47 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Changed — the Data room's drafter saves its brief versions as code (the owner's point 1 on PR #216) (2026-12-04)
+- **What:** `draft_brief_from_room` (`packages/project-model/src/modeler_project/brief_from_room.py`) saves what it
+  drafts in brief versions by code, not by the person who asked.
+  - The room's drafts go in a version by `code:data-room`, with the reason "drafted from the Data room, asked by
+    <person>: <paths>".
+  - The ICH M15 ratings the rule drafts on them (`risk_draft.draft_risk`, unchanged) go in a version of their own after
+    it, by `code:m15-draft-rule`, with the reason "the ICH M15 ratings drafted by the rule with the Data room's drafts,
+    asked by <person>: <paths>".
+  - Each is saved only when its writer drafted something, inside the same brief lock. Then the data plan is derived once,
+    in the name of who asked, as before.
+  - The new pure `drafts_from_room` returns `Drafts`: the brief with the room's drafts, that brief with the rule's ratings
+    on it, the room's paths, the rule's paths, and the paths kept. `draft_from_room` keeps its signature and result,
+    built on it.
+  - Before, both were saved in one version in the asker's name. The callers are unchanged: "Fill from Data room"
+    (`brief_api.py`) and the room's redraft when a person confirms the question card or sends the room
+    (`dataroom_api.py`).
+- **Why:** the owner, deciding PR #216's open point 1: "The drafter's versions: save them as code:data-room too. 'Fill
+  from Data room' and the room's redraft save code's records in a version by code:data-room, with a reason naming who
+  asked. A person's own edits stay in their name." With the owner's point 1 on PR #215 (each brief version has one
+  writer), the actor a version records (21 CFR Part 11) made every record it changed. So the rule's ratings, written by
+  `code:m15-draft-rule`, get a version of their own instead of joining `code:data-room`'s. This closes the drafter's
+  known gap recorded with PR #215's point 1.
+- **Known gap:** A1's extraction (`brief_api.py:257-265`) still saves A1's, code's and the rule's records in one version
+  by A1's run (or "system"). The owner's point names only the drafter; left for the owner.
+- **Impact:**
+  - A fill or a redraft that drafts makes one or two brief versions by code: the room's, then the rule's (only the
+    rule's when the room's drafts already stand). One that drafts nothing makes none, as before.
+  - The History shows `code:data-room` and `code:m15-draft-rule`, with who asked in the reason. Confirming the card in
+    the room gives code's versions, then the person's version confirming the question on Start (`confirm_card_in_brief`).
+  - A crash between the two leaves the room's version the head, with no rating and no new data plan. The next fill
+    drafts the ratings alone, in the rule's version.
+  - The data plan as before: derived once, in the asker's name. No contract change: the route's answer (`drafted`, the
+    room's paths then the rule's; `kept`; `advice`) is unchanged.
+- **Tests:** `packages/project-model/tests/test_brief_from_room.py`: `test_the_drafters_versions_have_code_as_their_writer`,
+  `test_a_fill_that_drafts_only_ratings_makes_only_the_rules_version`,
+  `test_a_crash_between_the_drafters_versions_is_mended_by_the_next_fill`, and
+  `test_the_brief_is_saved_once_and_the_data_plan_follows` changed to the two versions.
+  `services/api/tests/test_brief_from_room_api.py`: `test_confirming_the_card_saves_codes_versions_then_the_persons`.
+  Each failed first on the old drafter (one version, by the asker, holding both writers' records). No other test read
+  the drafter's version's writer, reason or count.
+
 ### Changed — P6 follow-up: the owner's decisions on PR #215 (2026-12-04)
 - **Point 1: each brief version has one writer (departure 11 split).**
   - **What:** the records P6 writes as code (a scenario's `studies`, and the route, dose, product and population of a

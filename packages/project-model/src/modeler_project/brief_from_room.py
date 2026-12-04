@@ -15,7 +15,8 @@ drafted into the brief through the agents' path (`brief_ops.agent_set`, DRAFTED,
 - the formulation types from the dosage forms the delivery states (else, for the products the room sends with a release
   profile, an immediate-release tablet: what the send makes of them);
 - the populations from the studies (healthy or patients as stated, the PK-Sim population the room chose, the sex);
-then the ICH M15 ratings by the rule, as Start drafts them (`risk_draft.draft_risk`).
+then the ICH M15 ratings by the rule, as Start drafts them (`risk_draft.draft_risk`). Each is saved as its writer's
+version (the owner, 2026-12-04): the room's drafts as `CODE`, the rule's ratings as `risk_draft.RULE`, each naming who asked.
 
 A draft is not a value until a person confirms or changes it. A field a person set (or marked not stated), and a value a
 document states (EXTRACTED, RETRIEVED, COMPUTED), are never overwritten: where they differ from the room, Start advises
@@ -27,14 +28,14 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Iterable, Mapping
-from typing import Any
+from typing import Any, NamedTuple
 
 from modeler_project.artifacts import ArtifactKind
 from modeler_project.brief import Citation, FieldStatus, ProjectBrief
 from modeler_project.brief_ops import BRIEF_ID, agent_set, locked, save_brief
 from modeler_project.dataroom.model import RoomDecision
 from modeler_project.plan import application_label
-from modeler_project.risk_draft import draft_risk
+from modeler_project.risk_draft import RULE, draft_risk
 from modeler_project.room_basis import ArmLine, DecisionLine, RoomBasis, RoomCite, StatedLine, decided_studies, room_basis
 from modeler_project.start_drafts import _MR, FORMS, ROUTES
 from modeler_project.workspace import Workspace
@@ -375,10 +376,19 @@ class _Drafter:
                          "the room studies whose arms it stands for", (), where)
 
 
-def draft_from_room(brief: ProjectBrief, basis: RoomBasis, *, proposal: list[str] | tuple[str, ...] = ()
-                    ) -> tuple[ProjectBrief, list[str], list[str]]:
-    """The brief with the room's drafts (pure); the paths drafted, and the paths kept because a person or a document set
-    another value. Refused unless a person confirmed the room's question card."""
+class Drafts(NamedTuple):
+    """What the drafter drafts, apart by writer so each is saved as its own version (the owner, 2026-12-04)."""
+
+    room: ProjectBrief                   # the brief with the room's drafts, by `CODE`
+    brief: ProjectBrief                  # `room` with the rule's ratings on it, by `RULE`
+    drafted: list[str]                   # the room's paths drafted, in order, no repeats
+    ruled: list[str]                     # the rule's paths drafted
+    kept: list[str]                      # a person's or a document's value that differs from the room's
+
+
+def drafts_from_room(brief: ProjectBrief, basis: RoomBasis, *, proposal: list[str] | tuple[str, ...] = ()) -> Drafts:
+    """The room's drafts on the brief, then the ICH M15 ratings by the rule on those (pure). Refused unless a person
+    confirmed the room's question card."""
     if not basis.confirmed:
         raise RoomError("the Data room's question card is not confirmed yet: confirm it there first")
     card, cites = basis.card, basis.card_cites
@@ -407,14 +417,26 @@ def draft_from_room(brief: ProjectBrief, basis: RoomBasis, *, proposal: list[str
             populations.append(p)
     d.group("populations", populations, ("kind", "ethnicity"), "a study's subjects (the PK-Sim population the room chose)",
             "its studies")
-    brief, risk = draft_risk(d.brief, proposal=proposal)
-    return brief, d.drafted + risk, list(dict.fromkeys(d.kept))
+    ruled_brief, ruled = draft_risk(d.brief, proposal=proposal)
+    return Drafts(room=d.brief, brief=ruled_brief, drafted=list(dict.fromkeys(d.drafted)), ruled=ruled,
+                  kept=list(dict.fromkeys(d.kept)))
+
+
+def draft_from_room(brief: ProjectBrief, basis: RoomBasis, *, proposal: list[str] | tuple[str, ...] = ()
+                    ) -> tuple[ProjectBrief, list[str], list[str]]:
+    """The brief with the room's drafts and the rule's ratings (pure); the paths drafted, and the paths kept because a
+    person or a document set another value. Refused unless a person confirmed the room's question card."""
+    drafts = drafts_from_room(brief, basis, proposal=proposal)
+    return drafts.brief, drafts.drafted + drafts.ruled, drafts.kept
 
 
 def draft_brief_from_room(ws: Workspace, *, by: str) -> dict[str, Any]:
-    """Draft the brief from the project's Data room and save it (a new version only when something was drafted); the
-    data plan follows. `by`: who asked (a person, or the room's own route once it is wired). Returns the paths drafted,
-    the paths kept (a person's or a document's value that differs from the room), and Start's advice."""
+    """Draft the brief from the project's Data room and save it, each version with one writer (the owner, 2026-12-04,
+    point 1 on PR #216): the room's drafts as `CODE`, then the rule's ratings as `RULE`, each only when it drafted
+    something and each naming who asked; then the data plan, once, in the asker's name. A crash between the two leaves
+    the room's version the head: the next fill drafts the ratings alone. `by`: who asked (a person, or the room's own
+    route once it is wired). Returns the paths drafted (the room's, then the rule's), the paths kept (a person's or a
+    document's value that differs from the room), and Start's advice."""
     from modeler_project.data_plan import refresh_data_plan
     from modeler_project.documents import DocumentLibrary
     from modeler_project.start_drafts import sentences
@@ -428,12 +450,17 @@ def draft_brief_from_room(ws: Workspace, *, by: str) -> dict[str, Any]:
         version = ws.latest(ArtifactKind.BRIEF, BRIEF_ID)
         if version is None:
             raise RoomError("this project has no brief yet")
-        brief, drafted, kept = draft_from_room(ProjectBrief.from_content(version.content), basis, proposal=proposal)
-        if drafted:
-            save_brief(ws, brief, actor=by, reason=f"drafted from the Data room: {', '.join(dict.fromkeys(drafted))}")
+        drafts = drafts_from_room(ProjectBrief.from_content(version.content), basis, proposal=proposal)
+        if drafts.drafted:
+            save_brief(ws, drafts.room, actor=CODE,
+                       reason=f"drafted from the Data room, asked by {by}: {', '.join(drafts.drafted)}")
+        if drafts.ruled:
+            save_brief(ws, drafts.brief, actor=RULE, reason=f"the ICH M15 ratings drafted by the rule with the Data room's "
+                                                            f"drafts, asked by {by}: {', '.join(drafts.ruled)}")
+        if drafts.drafted or drafts.ruled:
             refresh_data_plan(ws, actor=by, reason="derived from the brief")
-    return {"drafted": list(dict.fromkeys(drafted)), "kept": kept,
-            "advice": [a.message for a in room_advice(brief, basis)]}
+    return {"drafted": drafts.drafted + drafts.ruled, "kept": drafts.kept,
+            "advice": [a.message for a in room_advice(drafts.brief, basis)]}
 
 
 #: the brief's fields the room's question card answers, confirmed with the card (D3)
@@ -465,6 +492,6 @@ def confirm_card_in_brief(ws: Workspace, *, by: str) -> list[str]:
     return done
 
 
-__all__ = ["AGENCIES", "CARD_FIELDS", "CODE", "PRODUCT_ROLES", "RoomError", "Wanted", "agencies", "confirm_card_in_brief",
-           "decided_food", "draft_brief_from_room", "draft_from_room", "formulation_types", "match", "pass_four",
-           "route_of", "wanted_scenarios", "writable"]
+__all__ = ["AGENCIES", "CARD_FIELDS", "CODE", "PRODUCT_ROLES", "Drafts", "RoomError", "Wanted", "agencies",
+           "confirm_card_in_brief", "decided_food", "draft_brief_from_room", "draft_from_room", "drafts_from_room",
+           "formulation_types", "match", "pass_four", "route_of", "wanted_scenarios", "writable"]

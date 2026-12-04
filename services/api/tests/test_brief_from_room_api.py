@@ -5,6 +5,7 @@ the store as A6-A8 would submit them. No AI model is called."""
 from __future__ import annotations
 
 import time
+from itertools import pairwise
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,9 +14,14 @@ from modeler_api import project_api
 from modeler_api.auth import get_verifier
 from modeler_api.main import app
 from modeler_project import FileProjectStore, Workspace
+from modeler_project.artifacts import ArtifactKind
+from modeler_project.brief import FieldRecord, ProjectBrief
+from modeler_project.brief_from_room import CODE
+from modeler_project.brief_ops import BRIEF_ID
 from modeler_project.dataroom import DataRoomStore, room_view
 from modeler_project.dataroom.reading import read_uploads
 from modeler_project.dataroom.synthetic import QUESTION, delivery_zip, seed
+from modeler_project.risk_draft import RULE
 
 pytestmark = pytest.mark.req("T-41", "T-47")
 H = {"Authorization": "Bearer t"}
@@ -130,3 +136,37 @@ def test_confirming_the_card_and_choosing_the_applications_in_the_room_fill_star
     assert "APP-14 virtual bioequivalence" in fields["qoi.applications"]["value"]
     chosen = fields["qoi.applications"]
     assert (chosen["status"], chosen["by"], chosen.get("decision")) == ("CONFIRMED", "u1", "applications")
+
+
+def _versions(store: FileProjectStore, pid: str) -> list[tuple[str, str, set[str]]]:
+    """Each brief version after the first: its writer, its reason, and the `by` of every record it made or changed (as
+    `_writers` in packages/project-model/tests/test_room_decisions.py)."""
+    def records(content: dict) -> dict[str, FieldRecord]:
+        brief = ProjectBrief.from_content(content)
+        return {**brief.fields, **{f"{group}[{i}].{sub}": r for group, items in brief.groups.items()
+                                   for i, item in enumerate(items) for sub, r in item.items()}}
+
+    out = []
+    for prev, v in pairwise(Workspace(store, "t1", pid).versions(ArtifactKind.BRIEF, BRIEF_ID)):
+        before = records(prev.content)
+        out.append((v.created_by, v.reason, {r.by for path, r in records(v.content).items() if before.get(path) != r}))
+    return out
+
+
+def test_confirming_the_card_saves_codes_versions_then_the_persons(client):
+    """The owner's point 1 on PR #216 (2026-12-04): the room's redraft when a person confirms its question card saves
+    code's records as code, the room's drafts by code:data-room and then the rule's ICH M15 ratings by
+    code:m15-draft-rule, each naming who asked; then the person's own version confirming the card on Start (D3), in
+    their name. Each version has one writer (the owner on PR #215)."""
+    c, store = client
+    pid = _project(c)                                       # version 1: the empty brief, by u1
+    _room(store, pid, confirmed=False)
+    confirmed = c.put(f"/api/v1/projects/{pid}/dataroom/question", headers=H,
+                      json={"card": QUESTION.model_dump(), "confirmed": True, "reason": "as read"})
+    assert confirmed.status_code == 200, confirmed.text
+    versions = _versions(store, pid)
+    assert [(by, writers) for by, _reason, writers in versions] == [(CODE, {CODE}), (RULE, {RULE}), ("u1", {"u1"})]
+    (_, room, _), (_, rule, _), (_, mine, _) = versions
+    assert room.startswith("drafted from the Data room, asked by u1: qoi.text, qoi.context_of_use, ")
+    assert rule.startswith("the ICH M15 ratings drafted by the rule with the Data room's drafts, asked by u1: m15.")
+    assert mine == "confirmed with the Data room's question card: qoi.text, qoi.context_of_use"

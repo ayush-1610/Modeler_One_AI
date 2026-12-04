@@ -13,6 +13,7 @@ from __future__ import annotations
 import pytest
 
 from modeler_intake.room_specs import Fact, ProductRef, QuestionCard
+from modeler_project import brief_from_room
 from modeler_project.artifacts import ArtifactKind
 from modeler_project.brief import APPLICATIONS, FieldStatus, ProjectBrief, empty_brief
 from modeler_project.brief_from_room import (
@@ -45,6 +46,7 @@ from modeler_project.plan import (
 )
 from modeler_project.review import applications as review_applications
 from modeler_project.review import vbe_suggestion
+from modeler_project.risk_draft import RULE
 from modeler_project.room_basis import (
     ROOM_TO_BRIEF,
     ArmLine,
@@ -60,6 +62,8 @@ from modeler_project.steps import room_advice, start_problems
 from modeler_project.store import FileProjectStore
 from modeler_project.workspace import Workspace
 from pbpk_domain.campaign.split import StudyClass
+
+from .test_room_decisions import _changes, _writers
 
 pytestmark = pytest.mark.req("T-41", "T-47")
 
@@ -238,14 +242,89 @@ def test_an_earlier_draft_gives_way_to_the_room_and_a_scenario_is_completed_not_
 
 
 def test_the_brief_is_saved_once_and_the_data_plan_follows(ws):
+    # the owner's point 1 on PR #216 (2026-12-04): the room's drafts in a version by code:data-room, then the rule's
+    # ratings in one by code:m15-draft-rule, each naming who asked; no longer one version in the asker's name
     save_brief(ws, empty_brief("Exampleamide", by="u1"), actor="u1", reason="project started")
     first = draft_brief_from_room(ws, by="u1")
     assert "qoi.text" in first["drafted"] and first["kept"] == [] and first["advice"] == []
-    version = ws.latest(ArtifactKind.BRIEF, BRIEF_ID)
-    assert version.version == 2 and version.created_by == "u1" and version.reason.startswith("drafted from the Data room: ")
+    room, rule = ws.versions(ArtifactKind.BRIEF, BRIEF_ID)[1:]
+    assert (room.version, room.created_by, rule.version, rule.created_by) == (2, CODE, 3, RULE)
+    assert room.reason.startswith("drafted from the Data room, asked by u1: ")
     assert ws.latest(ArtifactKind.REQUIREMENTS, "main") is not None
     second = draft_brief_from_room(ws, by="u1")
-    assert second["drafted"] == [] and ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == 2
+    assert second["drafted"] == [] and ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == 3
+
+
+ROOM_DRAFTED = "drafted from the Data room, asked by {}: "
+RULE_DRAFTED = "the ICH M15 ratings drafted by the rule with the Data room's drafts, asked by {}: "
+
+
+def test_the_drafters_versions_have_code_as_their_writer(ws):
+    # the owner's point 1 on PR #216 (2026-12-04): "Fill from Data room" saves code's records in a version by
+    # code:data-room, with a reason naming who asked; the rule's ICH M15 ratings in a version of their own by
+    # code:m15-draft-rule (each version has one writer, the owner on PR #215); the data plan follows once, in the asker's name
+    save_brief(ws, empty_brief("Exampleamide", by="u1"), actor="u1", reason="project started")
+    first = draft_brief_from_room(ws, by="u1")
+    assert _writers(ws, 1) == [(CODE, {CODE}), (RULE, {RULE})]
+    (room, drafted), (rule, ruled) = _changes(ws, 1)
+    assert room.reason.startswith(ROOM_DRAFTED.format("u1")) and rule.reason.startswith(RULE_DRAFTED.format("u1"))
+    named = room.reason.removeprefix(ROOM_DRAFTED.format("u1")).split(", ")
+    rated = rule.reason.removeprefix(RULE_DRAFTED.format("u1")).split(", ")
+    assert set(named) == set(drafted) and "qoi.text" in named and not any(p.startswith("m15.") for p in named)
+    assert set(rated) == set(ruled) and {"m15.influence_suggested", "m15.consequence_suggested"} <= set(rated)
+    assert first["drafted"] == named + rated                    # both, as before: the room's paths, then the rule's
+    plans = ws.versions(ArtifactKind.REQUIREMENTS, "main")
+    assert [(p.created_by, p.derived_from) for p in plans] == [("u1", (rule.ref,))]     # derived once, from the rule's
+    # drafting again: nothing drafted, no version
+    assert draft_brief_from_room(ws, by="u1")["drafted"] == []
+    assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == 3 and len(ws.versions(ArtifactKind.REQUIREMENTS, "main")) == 1
+
+
+def test_a_fill_that_drafts_only_ratings_makes_only_the_rules_version(ws, monkeypatch):
+    # each writer's version only when that writer drafted something: here the rule alone, naming who asked
+    save_brief(ws, empty_brief("Exampleamide", by="u1"), actor="u1", reason="project started")
+    with monkeypatch.context() as m:                            # the room's drafts in the brief, the ratings left empty
+        m.setattr(brief_from_room, "draft_risk", lambda brief, **_kw: (brief, []))
+        draft_brief_from_room(ws, by="u1")
+    head = ws.latest(ArtifactKind.BRIEF, BRIEF_ID)
+    version = head.version
+    assert ProjectBrief.from_content(head.content).get("m15.influence_suggested").status is FieldStatus.MISSING
+    filled = draft_brief_from_room(ws, by="u2")
+    assert _writers(ws, version) == [(RULE, {RULE})]
+    ((rule, ruled),) = _changes(ws, version)
+    assert rule.reason == RULE_DRAFTED.format("u2") + ", ".join(filled["drafted"])
+    assert filled["drafted"] and all(p.startswith("m15.") for p in filled["drafted"]) and set(ruled) == set(filled["drafted"])
+
+
+def test_a_crash_between_the_drafters_versions_is_mended_by_the_next_fill(ws, monkeypatch):
+    # the room's version saved, the rule's not: the head holds the room's drafts and no rating, and no data plan follows
+    save_brief(ws, empty_brief("Exampleamide", by="u1"), actor="u1", reason="project started")
+    calls = []
+
+    def second_fails(*args, **kwargs):
+        calls.append(kwargs["actor"])
+        if len(calls) == 2:                                     # the rule's version: after the room's, before the plan
+            raise OSError("the disk went away")
+        return save_brief(*args, **kwargs)
+
+    with monkeypatch.context() as m:
+        m.setattr(brief_from_room, "save_brief", second_fails)
+        with pytest.raises(OSError, match="the disk went away"):
+            draft_brief_from_room(ws, by="u1")
+    assert calls == [CODE, RULE] and ws.latest(ArtifactKind.REQUIREMENTS, "main") is None
+    head = ws.latest(ArtifactKind.BRIEF, BRIEF_ID)
+    assert (head.version, head.created_by) == (2, CODE) and head.reason.startswith(ROOM_DRAFTED.format("u1"))
+    brief = ProjectBrief.from_content(head.content)
+    assert brief.get("qoi.text").by == CODE
+    assert all(brief.get(p).status is FieldStatus.MISSING for p in ("m15.influence_suggested", "m15.consequence_suggested",
+                                                                     "m15.influence", "m15.consequence"))
+    # the next fill drafts the ratings alone, in the rule's version, and no room path again
+    mended = draft_brief_from_room(ws, by="u1")
+    assert mended["drafted"] and all(p.startswith("m15.") for p in mended["drafted"])
+    assert _writers(ws, 2) == [(RULE, {RULE})]
+    rule = ws.latest(ArtifactKind.BRIEF, BRIEF_ID)
+    assert rule.reason == RULE_DRAFTED.format("u1") + ", ".join(mended["drafted"])
+    assert [(p.created_by, p.derived_from) for p in ws.versions(ArtifactKind.REQUIREMENTS, "main")] == [("u1", (rule.ref,))]
 
 
 def test_no_confirmed_card_no_draft(tmp_path):
