@@ -152,7 +152,8 @@ def test_a_papers_count_is_not_flagged(field, value, room):  # noqa: F811
     assert not [p for p in view.problems if p.code.startswith("COUNT_NOT")]
 
 
-@pytest.mark.parametrize("value", ["S03", "101, 102", "Subject 12 excluded", "12", "Subject 4 withdrawn", "4 (AE)", "03, 07"])
+@pytest.mark.parametrize("value", ["S03", "101, 102", "Subject 12 excluded", "12", "Subject 4 withdrawn", "4 (AE)", "03, 07",
+                                   "3 and subject 7", "5 - subject withdrew consent", "3 or subject 7"])
 def test_a_subject_list_is_neither_converted_nor_flagged(value):
     assert not worded_as_count(value)
 
@@ -290,3 +291,22 @@ def test_a_completed_set_of_counts_per_period_is_not_read_as_those_subjects(room
 def test_a_bracket_of_days_or_weeks_is_a_reason_not_subjects(text, want):
     # only the subject words name a subject in a bracket (s, sub, subj, subject, pt, patient, id): "Day 1-3" was 1, 2, 3
     assert subjects_in(text, [str(i) for i in range(1, 9)], reason_in_brackets=True) == want
+
+
+@pytest.mark.parametrize(("text", "known", "want"), [
+    ("2 (P03, P07)", [f"P{i:02d}" for i in range(1, 13)], ["P03", "P07"]),
+    ("2 (P3 and P7)", ["P3", "P7", "P1"], ["P3", "P7"]), ("2 (R03, R07)", ["R01", "R03", "R07"], ["R03", "R07"]),
+    ("2 (V3, V7)", ["V1", "V3", "V7"], ["V3", "V7"]),
+    ("2 (P03, P07)", [str(i) for i in range(1, 9)], ["P03", "P07"]),          # letters then digits: an id, not a reason
+    ("4 (Day 1-3)", [str(i) for i in range(1, 9)], ["4"])])
+def test_a_bracket_of_the_studys_own_ids_or_letter_prefixed_ids_names_subjects(text, known, want):
+    assert subjects_in(text, known, reason_in_brackets=True) == want
+
+
+def test_a_bracket_of_ids_not_in_the_data_is_read_as_ids_and_shown(room):  # noqa: F811
+    # "2 (P03, P05)" in a study of subjects 1 to 6: not subject 2 (it stays completed); P03 and P05 are not in the data
+    view = assemble(_with(room, "study.excluded_subjects", "2 (P03, P05)", "Subjects withdrawn: 2 (P03, P05)."))
+    (study,) = view.studies
+    assert {s.name: s.subjects for s in study.sets}["completed"] == ("1", "2", "3", "5", "6")
+    assert [p.message for p in study.problems if p.code == "SUBJECTS_NOT_IN_DATA"] == [
+        "the client lists subjects P03, P05, not in the concentration data"]

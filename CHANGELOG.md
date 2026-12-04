@@ -112,12 +112,16 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     "2 subjects (03, 07)" is subjects 3 and 7 for both (vomiting read 7 alone), and a count with no list names nobody.
   - A bracket names a subject only through a bare number or a subject word (s, sub, subj, subject, pt, patient, id):
     "4 (Day 1-3)", "4 (wk 1-2)" and "4 (dose 2)" are subject 4 with its reason (they were subjects 1 to 3, 1 and 2, 2).
+    A bracket also names subjects through one of the study's own subject IDs, or letters directly followed by digits
+    ("2 (P03, P07)" is P03 and P07; after the first fix it was subject 2, and in a study of subjects 1 to 6 subject 2
+    left the completed set silently: now P03 and P05 are shown as not in the data).
   - In the withdrawn subjects and the vomiting flag only, several subjects each with its own bracket are read one by
     one: "105 (withdrew), 112 (AE)" is 105 and 112, "03 (AE) and 07 (lost to follow-up)" is 3 and 7 (they were
     "112 AE" and "07 lost to follow-up"). The set fields keep base's reading, since there the numbers may be counts per
     period: a completed set "24 (period 1), 22 (period 2)" is not subjects 24 and 22.
   - A count is also worded "1 subject", "one subject", "two healthy male volunteers", "4 pts" or "Two (2) subjects";
-    "Two (2) subjects (03, 07)" lists subjects 3 and 7.
+    "Two (2) subjects (03, 07)" lists subjects 3 and 7. The words between the number and the noun are not "and", "or"
+    or "-": "3 and subject 7" and "5 - subject withdrew consent" are subjects, not counts.
 - **Whole-branch code review (2026-12-04), counts:**
   - A count's number written as a bound or an estimate is not the count: "24 or more", "no more than 24",
     "approximately 24", "about 24", "~24", "24 (max)", "24+" and "Subjects: up to 24" (a bound after other words) keep

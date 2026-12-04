@@ -64,10 +64,14 @@ _SUBJECT_TOKEN = (rf"(?i)(?:subj(?:ects?)?\.?|patients?|pts?\.?|no\.?|#)?\s*{_SU
                   rf"(?:\s*(?:-|–|—|to|/)\s*{_SUBJECT_WORD}\d+)*(?:\s+{_SUBJECT_WORD}\d+)*")
 
 
-def _names_a_subject(text: str) -> bool:
-    """One of the text's comma-separated tokens is a subject id ("03", "Subject 1", "S06-S09"); "adverse event in
-    period 2" and "evaluable" name none."""
-    return any(re.fullmatch(_SUBJECT_TOKEN, t.strip()) for t in re.split(r"[,;&]|\band\b", text) if t.strip())
+def _names_a_subject(text: str, known: Iterable[str] = ()) -> bool:
+    """One of the text's comma-separated tokens is a subject id: a number or a subject word and a number ("03",
+    "Subject 1", "S06-S09"), one of the study's own subjects (`known`), or letters directly followed by digits ("P03",
+    "R101": a bracket of them was read as a reason, and its count as the subject). "adverse event in period 2",
+    "Day 1-3", "wk 1-2", "dose 2" and "evaluable" name none."""
+    ids = set(known)
+    tokens = [t.strip() for t in re.split(r"[,;&]|\band\b", text) if t.strip()]
+    return any(re.fullmatch(_SUBJECT_TOKEN, t) or subject_id(t) in ids or re.fullmatch(r"(?i)[a-z]+\d+", t) for t in tokens)
 
 
 # one subject id as `subject_id` reads it (digits, or an s/sub/subj/subject/pt/patient/id prefix), a range of two, or a
@@ -143,7 +147,8 @@ def subjects_in(text: str, known: Iterable[str] = (), *, reason_in_brackets: boo
     # "14 (01, 02, 06 …)": a count, then the subjects in brackets (the count is not a subject); with `reason_in_brackets`,
     # "4 (adverse event in period 2)": the subject, then its reason (a bracket that names no subject is not read)
     counted = re.fullmatch(r"\s*(\d+)\s*\((.+)\)\s*\.?\s*", text, re.DOTALL)
-    if counted and reason_in_brackets and not re.search(r"[()]", counted.group(2)) and not _names_a_subject(counted.group(2)):
+    if counted and reason_in_brackets and not re.search(r"[()]", counted.group(2)) \
+            and not _names_a_subject(counted.group(2), ids):
         text = counted.group(1)
     elif counted:
         text = counted.group(2)

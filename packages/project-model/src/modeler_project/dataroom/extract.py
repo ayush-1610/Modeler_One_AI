@@ -450,8 +450,9 @@ def count_in(value: str) -> tuple[int | None, str]:
 
 
 _SPELLED = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty"
-# a number of subjects: "4 subjects", "1 subject", "two healthy male volunteers", "4 pts", "Two (2) subjects"
-_WORDED_COUNT = re.compile(rf"(?i)\s*(\d+|{_SPELLED})(?:\s*\(\s*\d+\s*\))?\s+(?:[a-z-]+\s+){{0,2}}"
+# a number of subjects: "4 subjects", "1 subject", "two healthy male volunteers", "4 pts", "Two (2) subjects"; the words
+# between are not "and", "or" or "-" ("3 and subject 7" is two subjects)
+_WORDED_COUNT = re.compile(rf"(?i)\s*(\d+|{_SPELLED})(?:\s*\(\s*\d+\s*\))?\s+(?:(?!(?:and|or)\b)[a-z][a-z-]*\s+){{0,2}}"
                            r"(?:subjects?|volunteers?|patients?|participants?|pts?)\b")
 
 
