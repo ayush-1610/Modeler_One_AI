@@ -187,6 +187,7 @@ def test_a_table_cell_is_read_as_before():
 @pytest.mark.parametrize(("text", "want"), [
     ("1 (Subject 03)", ["3"]), ("2 (subject 3 and subject 7)", ["3", "7"]),
     ("22 (Subjects 01-03, 05-24)", [str(i) for i in (*range(1, 4), *range(5, 25))]),
+    # several subjects each with a bracket: these are base's own (wrong) readings, left unchanged here, not right answers
     ("105 (withdrew), 112 (AE)", ["112 AE"]), ("03 (AE) and 07 (lost to follow-up)", ["07 lost to follow-up"])])
 @pytest.mark.parametrize("reason", [False, True])
 def test_a_bracket_is_a_reason_only_after_one_bare_number(text, want, reason):
