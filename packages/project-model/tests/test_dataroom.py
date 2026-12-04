@@ -626,22 +626,21 @@ def test_sources_that_disagree_block_sending_until_a_person_chooses(room):
     assert any("sources disagree" in b for b in plan_publication(view, by="u").blocked)
 
 
-def _mw_room(room, paper_mw):
+def _mw_room(room, paper_mw, field="substance.mw", client=("mw1.txt", "Molecular weight: 412.5 g/mol\n", "412.5", "g/mol"),
+             paper_text="MW {value} g/mol (free base)", unit="g/mol"):
     """The client's mw1.txt (412.5 g/mol) beside papers triaged as literature: [(name, value)]."""
     from modeler_intake.room_specs import FileTriage
 
     _published_room(room, extra_facts=[
-        ("mw1.txt", "Molecular weight: 412.5 g/mol\n", Fact(field="substance.mw", value="412.5", unit="g/mol",
-                                                             quote="Molecular weight: 412.5 g/mol"))])
+        (client[0], client[1], Fact(field=field, value=client[2], unit=client[3], quote=client[1].strip()))])
     base, docs, extractions = _published_room.last  # type: ignore[attr-defined]
     base, docs = list(base), dict(docs)
     for name, value in paper_mw:
-        text = f"MW {value} g/mol (free base)\n"
+        text = paper_text.format(value=value) + "\n"
         v, d = _file(name, text.encode())
         base.append(v.model_copy(update={"triage": FileTriage(path=v.path, purpose="used", topics=["literature"], reason="a paper")}))
         docs[v.sha256] = d
-        extractions = list(extractions) + [Extraction(file=v.path, facts=[Fact(field="substance.mw", value=value, unit="g/mol",
-                                                                               quote=text.strip())])]
+        extractions = list(extractions) + [Extraction(file=v.path, facts=[Fact(field=field, value=value, unit=unit, quote=text.strip())])]
     return assemble(Inputs(files=base, docs=docs, question=room[2], question_confirmed=True, extractions=extractions))
 
 
@@ -685,6 +684,34 @@ def test_papers_alone_that_disagree_are_still_a_conflict(room):
         extractions.append(Extraction(file=v.path, facts=[Fact(field="substance.mw", value=value, unit="g/mol", quote=text.strip())]))
     view = assemble(Inputs(files=base, docs=docs, question=room[2], question_confirmed=True, extractions=extractions))
     assert next(r for r in view.inputs if r.name == "phys.mw").status == "conflict"
+
+
+_PKA = dict(field="substance.pka", unit="", client=("pka1.txt", "pKa 8.9 (basic)\n", "8.9", ""))
+
+
+def _pka_rows_of(room, papers, paper_text="pKa {value} (basic)"):
+    view = _mw_room(room, papers, paper_text=paper_text, **_PKA)
+    return view, [r for r in view.inputs if r.name.startswith("phys.pka")]
+
+
+def test_a_paper_pka_that_disagrees_is_a_note_on_the_clients_row_not_a_row_of_its_own(room):
+    from modeler_project.dataroom.publish import plan_publication
+
+    view, rows = _pka_rows_of(room, [("paper.txt", "9.2")])
+    assert [(r.name, r.value) for r in rows] == [("phys.pka.base.0", 8.9)]
+    assert "a published source reports 9.2" in rows[0].note and rows[0].status == "sponsor"
+    assert not any("pka" in b.lower() for b in plan_publication(view, by="u").blocked)
+
+
+def test_a_paper_pka_that_agrees_adds_no_row_and_no_note(room):
+    _view, rows = _pka_rows_of(room, [("paper.txt", "8.9")])
+    assert [(r.name, r.value) for r in rows] == [("phys.pka.base.0", 8.9)] and "published source" not in rows[0].note
+
+
+def test_a_papers_acidic_pka_beside_the_clients_basic_one_is_its_own_row(room):
+    _view, rows = _pka_rows_of(room, [("paper.txt", "4.1")], paper_text="pKa {value} (acidic)")
+    assert sorted((r.name, r.value) for r in rows) == [("phys.pka.acid.0", 4.1), ("phys.pka.base.0", 8.9)]
+    assert all("published source" not in r.note for r in rows)
 
 
 # --- found replaying a real model's answers on the synthetic delivery (Nemotron Ultra, 2026-11-22) ---------------------

@@ -25,7 +25,9 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Impact:** no ruleset changed (`dataroom_rules.yaml` keeps its 1 % tolerance, reused here). The `Value` model is
   unchanged (the note is its `note` field). The client-review compound card and the CPF's 2-fold flag are unchanged.
   The same note is carried onto the compound's PK-Sim input row (only the paper sentence, not the agent's note), so it
-  shows on the Inputs card too; pKa rows are built per stated fact, not from the Values, and do not carry it.
+  shows on the Inputs card too. pKa rows follow the same rule per type (acid or base): where the client states a pKa of
+  a type, its rows come from the client's facts only, a disagreeing paper's pKa is a note on that row, and an agreeing
+  one adds nothing; without this the paper's pKa would have become a second sendable row once it was no longer a conflict.
 
 ### Changed — calibration key: study.fasting also accepts "overnight fast"; --show reads a second run (2026-12-04)
 - **What:** `score_room` (`synthetic.py`) scores `study.fasting` right when the room's wording holds the key's

@@ -1546,7 +1546,8 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
 
     # --- PK-Sim inputs ---------------------------------------------------------------------------------------------------
     inputs_rows: list[InputRow] = []
-    pka_rows = _pka_rows([f for f in facts if f.ok and f.fact.field == "substance.pka"], substance)
+    pka_rows = _pka_rows([f for f in facts if f.ok and f.fact.field == "substance.pka"], substance, literature_files,
+                         rules.conflicts.relative_tolerance_percent)
     for key, name, field, unit in COMPOUND:
         if key in entered:
             v = entered[key]
@@ -2048,14 +2049,35 @@ def _field_label(field: str) -> str:
     return FIELDS.get(field) or field.rsplit(".", 1)[-1].replace("_", " ")
 
 
-def _pka_rows(facts: Sequence[CheckedFact], substance: Sequence[Value]) -> list[InputRow]:
+def _pka_rows(facts: Sequence[CheckedFact], substance: Sequence[Value], literature_files: set[str],
+              tolerance: float) -> list[InputRow]:
     """One row per stated pKa: acid or base by the words beside it (phys.pka.acid.N / phys.pka.base.N, as plan §7.1);
-    a pKa whose type is not stated, or that is not one number, is Missing with the reason, never guessed."""
+    a pKa whose type is not stated, or that is not one number, is Missing with the reason, never guessed. Where the client
+    states a pKa of a type, a paper's pKa of that type never makes a row: if it disagrees it is a note on the client's row
+    (the owner, 2026-12-04)."""
     rows: list[InputRow] = []
     seen: dict[str, int] = defaultdict(int)
     conflict = any(v.key.startswith("substance.pka") and v.status == "conflict" for v in substance)
+
+    def type_of(f: CheckedFact) -> str | None:
+        return pka_type(f"{f.fact.value} {f.fact.quote}")      # the file's words, never the agent's note
+
+    def paper(f: CheckedFact) -> bool:
+        return bool(f.chip and f.chip.file in literature_files)
+
+    groups: dict[object, list[CheckedFact]] = defaultdict(list)
     for f in facts:
-        kind = pka_type(f"{f.fact.value} {f.fact.quote}")      # the file's words, never the agent's note
+        groups[type_of(f) or f.number].append(f)
+    skipped: set[int] = set()                   # papers that make no row of their own
+    noted: dict[object, list[CheckedFact]] = {}
+    for key, got in groups.items():
+        if any(not paper(f) for f in got) and any(paper(f) for f in got):
+            _kept, noted[key] = _split_papers(got, literature_files, tolerance)
+            skipped |= {id(f) for f in got if paper(f)}
+    for f in facts:
+        if id(f) in skipped:
+            continue
+        kind = type_of(f)
         value = number_of(f.fact.value, f.fact.unit)
         chip = (f.chip,) if f.chip else ()
         if value is None or kind is None:
@@ -2065,8 +2087,10 @@ def _pka_rows(facts: Sequence[CheckedFact], substance: Sequence[Value]) -> list[
             continue
         key = f"phys.pka.{kind}.{seen[kind]}"
         seen[kind] += 1
+        note = "; ".join(f"{_PAPER_NOTE} {g.fact.value}{' ' + g.fact.unit if g.fact.unit else ''} ({g.chip.file}, {g.chip.part})"
+                         for g in noted.get(kind, ()) if g.chip)
         rows.append(InputRow(block="compound", name=key, label=f"pKa ({'acidic' if kind == 'acid' else 'basic'})", value=value,
-                             status="conflict" if conflict else "sponsor", sources=chip))
+                             status="conflict" if conflict else "sponsor", sources=chip, note=note))
     return rows
 
 
