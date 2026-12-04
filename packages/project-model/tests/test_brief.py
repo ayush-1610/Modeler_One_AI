@@ -208,3 +208,14 @@ def test_agent_set_keeps_studies_for_code():
     kept = agent_set(b, "scenarios[0].studies", value=["EX-01"], unit=None, citations=(),
                      status=FieldStatus.DRAFTED, confidence=None, by="code:data-room")
     assert kept.get("scenarios[0].studies").value == ["EX-01"]
+
+
+def test_edit_field_refuses_studies_whoever_writes():
+    """The note §3.1: a person's change never writes a code-kept sub-field, even under the room's own writer id (only
+    `agent_set` by that writer does)."""
+    b = agent_set(empty_brief("Exampleamide", by="u1"), "scenarios[0].studies", value=["EX-01"], unit=None, citations=(),
+                  status=FieldStatus.DRAFTED, confidence=None, by="code:data-room")
+    for by in ("u1", "code:data-room"):
+        for status, value in ((FieldStatus.EDITED, ["EX-02"]), (FieldStatus.CONFIRMED, None), (FieldStatus.MISSING, None)):
+            with pytest.raises(EditError, match=r"scenarios\[0\]\.studies: kept by code from the Data room"):
+                edit_field(b, "scenarios[0].studies", value=value, status=status, by=by)

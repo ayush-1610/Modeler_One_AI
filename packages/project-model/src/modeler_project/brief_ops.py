@@ -44,10 +44,11 @@ AGENT_DRAFT_ONLY = frozenset({"m15.risk_justification"})
 CODE_KEPT = {("scenarios", "studies"): "code:data-room"}
 
 
-def _refuse_code_kept(path: str, by: str) -> None:
+def _refuse_code_kept(path: str, *, but: str | None = None) -> None:
+    """A `CODE_KEPT` sub-field is refused, unless `but` is its code writer (`agent_set` passes its `by`)."""
     group, _index, sub = parse_path(path)
     writer = CODE_KEPT.get((group, sub)) if group else None
-    if writer is not None and by != writer:
+    if writer is not None and but != writer:
         raise EditError(f"{path}: kept by code from the Data room")
 
 
@@ -67,11 +68,12 @@ def edit_field(brief: ProjectBrief, path: str, *, value: Any = None, unit: str |
     value before and after; a note, when given, is kept with the value. Open questions on the field are answered by
     the change, except by clearing it. `citations`: None keeps the current ones, () clears them, a tuple replaces them
     (CONFIRMED takes a tuple too). `decision` is the Data room decision id the value mirrors (P6): EDITED and
-    CONFIRMED set it, CONFIRMED otherwise keeps it, and an edit without one, N/A or MISSING drops it."""
+    CONFIRMED set it, CONFIRMED otherwise keeps it, and an edit without one, N/A or MISSING drops it. A `CODE_KEPT`
+    sub-field is refused whoever `by` is (the note §3.1): only `agent_set` by its code writer sets it."""
     if status not in (FieldStatus.EDITED, FieldStatus.CONFIRMED, FieldStatus.NOT_APPLICABLE, FieldStatus.MISSING):
         raise EditError(f"{path}: a person sets EDITED, CONFIRMED, NOT_APPLICABLE or MISSING, not {status}")
     definition = definition_of(path)
-    _refuse_code_kept(path, by)
+    _refuse_code_kept(path)
     current = brief.get(path)
     now = datetime.now(UTC)
     if status is FieldStatus.CONFIRMED:
@@ -115,7 +117,7 @@ def agent_set(brief: ProjectBrief, path: str, *, value: Any, unit: str | None, c
     if locked(brief, path):
         raise EditError(f"{path} was set by a person ({brief.get(path).status}); agents do not overwrite it")
     definition = definition_of(path)
-    _refuse_code_kept(path, by)
+    _refuse_code_kept(path, but=by)
     try:
         coerced = coerce(definition, value)
     except ValueError as exc:

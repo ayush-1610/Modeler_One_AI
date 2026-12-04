@@ -243,6 +243,17 @@ def _other_room_draft(brief: ProjectBrief, item: Wanted, i: int, decided: Mappin
             and record.citations not in ((), tuple(decided.get(_study(item) or "", ()))))
 
 
+def pass_four(brief: ProjectBrief, wanted: list[Wanted], k: int, i: int, *, stated: list[int],
+              decided: Mapping[str, tuple[Citation, ...]]) -> bool:
+    """Pass 4's rule (the note §3.3): item k, of a decided study, may take scenario i when i has no studies, k fits it on
+    route, dose and product, no item of a stated study (`stated`, indexes into `wanted`) fits it, food included, and its
+    food is neither another study's room draft nor another decision's. `match` and the projection's targets
+    (`room_decisions`) both read it here, so they agree."""
+    return (not _scenario_studies(brief, i, decided) and _fits(brief, wanted[k], i, decided)
+            and not any(_fits(brief, wanted[s], i, decided) for s in stated)
+            and not _other_room_draft(brief, wanted[k], i, decided) and not _other_id(brief, wanted[k], i))
+
+
 def match(brief: ProjectBrief, wanted: list[Wanted], *, decided: Mapping[str, tuple[Citation, ...]]) -> list[int | None]:
     """The scenario of `brief` each wanted item takes (None: the item is added), by four passes, each over the items
     still without one and taking the first unused scenario it allows (the note 2026-11-30 §3.3; the owner's §9, point 5):
@@ -302,8 +313,7 @@ def match(brief: ProjectBrief, wanted: list[Wanted], *, decided: Mapping[str, tu
                 and not any(fits(o, i) for o in dec if o != k and _study(wanted[o]) == _study(wanted[k])))
 
     def fourth(k: int, i: int) -> bool:                    # pass 4
-        return (not studies[i] and fits(k, i) and not any(fits(s, i) for s in stated)
-                and not _other_room_draft(brief, wanted[k], i, decided) and not other_id(k, i))
+        return pass_four(brief, wanted, k, i, stated=stated, decided=decided)
 
     sweep(stated, first)
     sweep(dec, first_decided, rounds=True)
@@ -456,5 +466,5 @@ def confirm_card_in_brief(ws: Workspace, *, by: str) -> list[str]:
 
 
 __all__ = ["AGENCIES", "CARD_FIELDS", "CODE", "PRODUCT_ROLES", "RoomError", "Wanted", "agencies", "confirm_card_in_brief",
-           "decided_food", "draft_brief_from_room", "draft_from_room", "formulation_types", "match", "route_of",
-           "wanted_scenarios", "writable"]
+           "decided_food", "draft_brief_from_room", "draft_from_room", "formulation_types", "match", "pass_four",
+           "route_of", "wanted_scenarios", "writable"]

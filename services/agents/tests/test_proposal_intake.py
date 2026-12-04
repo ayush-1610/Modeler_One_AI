@@ -5,7 +5,14 @@ from __future__ import annotations
 import pytest
 
 from modeler_agents.llm import ChatResult, ToolCall
-from modeler_agents.proposal_intake import SYSTEM_PROMPT, IntakeContext, _catalog_text, propose_field, run_proposal_intake
+from modeler_agents.proposal_intake import (
+    SYSTEM_PROMPT,
+    IntakeContext,
+    _catalog_text,
+    build_tools,
+    propose_field,
+    run_proposal_intake,
+)
 from modeler_agents.run_store import FileRunStore
 from modeler_project import FileProjectStore, Workspace
 from modeler_project.brief import FieldStatus, empty_brief
@@ -387,3 +394,20 @@ def test_a1_cannot_record_a_scenarios_studies_and_its_prompt_is_unchanged(librar
     assert said == "REJECTED INVALID_VALUE: scenarios[0].studies: kept by code from the Data room"
     assert ctx.brief.get("scenarios[0].studies").value is None
     assert "studies" not in SYSTEM_PROMPT and "studies" not in _catalog_text()
+
+
+def test_a1_cannot_ask_for_a_scenarios_studies_and_the_tool_is_unchanged(library):
+    """`mark_missing` rejects a code-kept sub-field as `propose_field` does, and records no question; its tool schema, part
+    of A1's answer-cache key, keeps its bytes."""
+    ctx = IntakeContext(library=library, brief=empty_brief("Dapagliflozin", by="u1"), actor="agent:ar_9")
+    tool = next(t for t in build_tools(ctx) if t.name == "mark_missing")
+    said = tool.handler(path="scenarios[0].studies", question="Which room studies does this scenario stand for?")
+    assert said == "REJECTED INVALID_VALUE: scenarios[0].studies: kept by code from the Data room"
+    assert ctx.brief.questions == () and ctx.rejected == [{"code": "INVALID_VALUE", "path": "scenarios[0].studies",
+                                                           "message": "scenarios[0].studies: kept by code from the Data room"}]
+    assert tool.handler(path="scenarios[0].dose", question="Which dose?") == "QUESTION RECORDED for scenarios[0].dose"
+    assert tool.schema() == {"type": "function", "function": {
+        "name": "mark_missing", "description": "Record that a field is not stated in any document, with a question for the "
+                                               "reviewer.",
+        "parameters": {"type": "object", "properties": {"path": {"type": "string"}, "question": {"type": "string"}},
+                       "required": ["path", "question"]}}}

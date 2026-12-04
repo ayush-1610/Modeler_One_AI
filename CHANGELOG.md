@@ -92,6 +92,13 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     drawn, and the two values are still shown.
   - The room's answer lists a decision not in the brief yet, or a field where Start and the room differ, with both people
     named; nothing is written on a read.
+  - From P6's final review: `edit_field` refuses a code-kept sub-field (`scenarios[i].studies`) whoever writes, the
+    room's own writer id included (the note §3.1; this reverses the build's ruling R-T1a, which let `code:data-room`
+    through, though no caller used it); `agent_set` keeps its rule, so only the room's drafter sets it. A1's
+    `mark_missing` rejects a code-kept sub-field as `propose_field` does ("REJECTED INVALID_VALUE: …: kept by code from
+    the Data room") and records no question; its tool schema, A1's prompt and its cache key keep their bytes. Pass 4's
+    rule is one function, `brief_from_room.pass_four`, which the drafter's `match` and the projection's targets both
+    call (no behaviour change: the match and target tests and exit tests 27, 31 and 33 pass before and after).
 - **Why:** J-02 (`docs/plans/2026-11-28-one-journey.md:50`; P6's row, `:554`): a person's Data room decision must count
   as confirmed in the brief, and a Start edit must drop the decision id.
 - **Departures:** twelve from the plan, each with the section that settles it in the note §7 (11 and 12 were made during
@@ -125,8 +132,9 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   `test_plan.py` 1 (18); `services/api/tests/test_brief_api.py` 1 (24); `test_dataroom_api.py` 1 (25);
   `services/agents/tests/test_proposal_intake.py` 1 (26); none in `apps/web/e2e`. Beside them: 15 more in
   `test_room_decisions.py` (departure 11's and 12's among them), one in `test_room_decisions_api.py` (a crash inside
-  [Keep Start's]), three in `test_brief_from_room.py` (the drafter's studies and match) and one in `test_brief.py`; in
-  the browser, `dataroom-to-start.spec.ts` settles a two-value item with [Use the room's].
+  [Keep Start's]), three in `test_brief_from_room.py` (the drafter's studies and match), two in `test_brief.py` and one
+  in `test_proposal_intake.py` (`mark_missing`); in the browser, `dataroom-to-start.spec.ts` settles a two-value item
+  with [Use the room's].
 - **Gates:** see Task 14 (filled at the PR).
 
 ### Fixed — tests: the browser tests' `openCard` no longer hangs when a study's row is drawn a moment late (2026-12-03)

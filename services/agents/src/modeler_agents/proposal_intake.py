@@ -269,9 +269,11 @@ def build_tools(ctx: IntakeContext) -> list[Tool]:
 
     def mark_missing(path: str, question: str) -> str:
         try:
-            parse_path(path)
+            group, _index, sub = parse_path(path)
         except BriefPathError as exc:
             return f"REJECTED UNKNOWN_FIELD: {exc}"
+        if (group, sub) in CODE_KEPT:       # set by code only, never asked for (as `propose_field` rejects it)
+            return _reject(ctx, "INVALID_VALUE", path, f"{path}: kept by code from the Data room")
         if ctx.brief.value(path) is not None:
             return "IGNORED: that field already has a value"
         ctx.brief = add_question(ctx.brief, path, question, raised_by=ctx.actor)

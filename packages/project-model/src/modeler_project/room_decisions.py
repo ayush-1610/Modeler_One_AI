@@ -31,8 +31,6 @@ from modeler_project.brief_from_room import (
     CODE,
     NOTE,
     _fits,
-    _other_id,
-    _other_room_draft,
     _same,
     _scenario,
     _scenario_studies,
@@ -40,6 +38,7 @@ from modeler_project.brief_from_room import (
     _values,
     decided_food,
     match,
+    pass_four,
     wanted_scenarios,
 )
 from modeler_project.brief_ops import BRIEF_ID, agent_set, edit_field, save_brief
@@ -220,10 +219,6 @@ def _place_food(brief: ProjectBrief, pick: RoomPick, view: DataRoomView) -> tupl
     def fits(k: int, i: int) -> bool:
         return _fits(brief, wanted[k], i, decided)
 
-    def fourth(k: int, i: int) -> bool:                       # pass 4's rule (§3.3)
-        return (fits(k, i) and not any(fits(s, i) for s in stated)
-                and not _other_room_draft(brief, wanted[k], i, decided) and not _other_id(brief, wanted[k], i))
-
     def duplicate(i: int) -> bool:                             # the room's own draft, citing nothing or this evidence
         record = brief.get(f"scenarios[{i}].food_state")
         return record.status is FieldStatus.DRAFTED and record.by == CODE and record.citations in ((), pick.citations)
@@ -246,7 +241,8 @@ def _place_food(brief: ProjectBrief, pick: RoomPick, view: DataRoomView) -> tupl
                 targets[i] = False
             elif fed_fits:
                 flagged.append(i)
-        elif not studies[i] and duplicate(i) and any(fourth(t, i) for t in takers):
+        elif not studies[i] and duplicate(i) and any(pass_four(brief, wanted, t, i, stated=stated, decided=decided)
+                                                      for t in takers):
             targets[i] = True
 
     placed: list[tuple[int, Placement]] = []
