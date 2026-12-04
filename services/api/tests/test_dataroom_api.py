@@ -293,12 +293,17 @@ def test_settle_is_typed_and_guarded(setup, monkeypatch):
     room.add_upload("delivery.zip", delivery_zip(), by="u1")
     read_uploads(room, use_ocr=False, workers=1)
     seed(room, confirmed=True)
-    body = {"decision": "applications", "take": "apply", "path": "", "seen": "0" * 64}
+    body = {"decision": "applications", "take": "apply", "path": "", "seen": "0" * 64, "value": "APP-12 food effect"}
     assert c.post(f"{API}/settle", headers=H, json={**body, "decision": "meal:EX-01"}).status_code == 404   # not projected
     assert c.post(f"{API}/settle", headers=H, json={**body, "decision": "food:EX-99"}).status_code == 404   # not in the room
-    for wrong in ({"seen": "x"}, {"take": "both"}, {"decision": ""}, {"extra": 1}):
+    for wrong in ({"seen": "x"}, {"take": "both"}, {"decision": ""}, {"extra": 1}, {"value": "x" * 2001}):
         assert c.post(f"{API}/settle", headers=H, json={**body, **wrong}).status_code == 422, wrong
-    assert c.post(f"{API}/settle", headers=H, json=body).status_code == 200      # no item open: nothing written
+    asked = {k: v for k, v in body.items() if k != "value"}
+    assert c.post(f"{API}/settle", headers=H, json=asked).status_code == 422     # the value the click asks for is required
+    # no brief (`seed` writes none), so nothing was shown or settled to the value asked for (the owner, 2026-12-04):
+    # changed since it was shown. The 200 of an item settled to that value is test_room_decisions_api.py's
+    refused = c.post(f"{API}/settle", headers=H, json=body)
+    assert refused.status_code == 409 and refused.json()["detail"] == "changed since it was shown: look again", refused.text
 
     def elsewhere(*args, **kwargs):
         raise ValueError("not a decision id or option id")

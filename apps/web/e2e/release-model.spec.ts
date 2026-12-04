@@ -58,10 +58,11 @@ test("a formulation held for particle dissolution on Inputs gets its particle in
   // you (P6, J-02). Settled with Use the room's where it is offered (else Keep Start's), so the send carries the room's
   // applications as before P6, not only APP-01's core checklist (ruling R-FR1)
   const needs = (await (await request.get(room, { headers: AUTH })).json()).data.needs_you as
-    { kind: string; decision: string; path: string; seen: string; takes: string[] }[];
+    { kind: string; decision: string; path: string; seen: string; takes: string[]; values: { side: string; value: string }[] }[];
   for (const item of needs.filter((n) => n.kind === "two_values")) {
+    const take = item.takes.includes("room") ? "room" : "start";      // the click asks for the value of its side, as shown
     const settled = await request.post(`${room}/settle`, { headers: AUTH, data: {
-      decision: item.decision, path: item.path, seen: item.seen, take: item.takes.includes("room") ? "room" : "start" } });
+      decision: item.decision, path: item.path, seen: item.seen, take, value: item.values.find((v) => v.side === take)?.value ?? "" } });
     expect(settled.ok(), await settled.text()).toBeTruthy();
   }
   const sent = await request.post(`${room}/publish`, { headers: AUTH, data: { reason: "sent for the release model" } });

@@ -13,6 +13,96 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Changed — P6 follow-up: the owner's decisions on PR #215 (2026-12-04)
+- **Point 1: each brief version has one writer (departure 11 split).**
+  - **What:** the records P6 writes as code (a scenario's `studies`, and the route, dose, product and population of a
+    scenario a food decision adds for an arm the brief has none for) are saved in a brief version of their own, by
+    `code:data-room`, before the person's version, inside the same brief lock. `room_decisions.write` returns `Written`
+    (code's brief, the person's brief on top of it, and the paths each wrote): code's part of every placement first, in
+    order, then each person's on the paths code's part resolved. `_save` commits code's version first, with the reason
+    "drafted by code for the Data room, ahead of <person>'s version: <paths>", then the person's, then derives the data
+    plan once, from the person's version, in their name. Before, both were saved in one version in the person's name.
+  - **Why:** the owner, deciding PR #215's open point 1: each brief version has one writer, so the actor a version
+    records (21 CFR Part 11) made every record it changed. Built for P6's writes: the decide's projection and the three
+    clicks.
+  - **Known gap:** the room's drafter is unchanged. `draft_brief_from_room` (`brief_from_room.py:414-434`) still saves
+    its records, written by `code:data-room`, in a version whose actor is the person who asked: "Fill from Data room"
+    (`brief_api.py:661`), and the room's redraft when a person confirms the question card or sends the room
+    (`dataroom_api.py:336-343`). Open point for the owner: should the drafter's versions also be saved as
+    `code:data-room`? Recorded in the design note's departure 13 and §10, point 1.
+  - **Impact:** a decide or a click that adds a scenario or sets a scenario's `studies` now makes two brief versions
+    (code's, then the person's); one with no code records (the applications; a scenario that already has its studies)
+    still makes one. A crash between the two leaves code's version the head: the added scenario holds its studies and
+    arm drafts and no food, Needs you shows [Apply], the send is refused, and one [Apply] writes the food there in one
+    version, adding no scenario; after a crash on [Use the room's] that gave a scenario its `studies`, the two-value item
+    stays, shown anew, and the click with its new `seen` writes the food in one version. The data plan is derived once,
+    from the person's version. No contract change.
+  - **Tests:** `test_each_brief_version_has_one_writer` (`packages/project-model/tests/test_room_decisions.py`: an add,
+    two adds, a `set_studies` [Apply] and [Use the room's], the applications) and
+    `test_a_crash_between_codes_version_and_the_persons_shows_apply` (`services/api/tests/test_room_decisions_api.py`);
+    `test_a_crash_between_codes_version_and_the_persons_leaves_the_two_value_item`
+    (`packages/project-model/tests/test_room_decisions.py`: a crash on [Use the room's] over a `set_studies` two-value
+    item leaves the two-value item, shown anew, not [Apply]).
+    The existing tests unpack `Written`; none counted brief versions after a write with code records, so no count
+    changed.
+- **Point 2: a click on a closed item answers by the value it asked for.**
+  - **What:** a click on a Needs you item now carries the value it asks for, in the words its item showed
+    (`RoomSettle.value`, required: the room's side for [Apply] and [Use the room's], Start's side for [Keep Start's];
+    `room_decisions.settle(..., value=)`; the web sends its button's side from `NeedItem.values`). Inside the brief
+    lock, an open item is refused with 409 "changed since it was shown: look again" when its `seen` or the rows changed
+    (as before), then 409 when it does not offer the click (as before), then 409 when `value` is not its value for that
+    click. An item no longer open writes nothing and answers 200 only when it was settled to `value`: on a field, the
+    field is a brief field, not removed (departure 12, as before), no placement of the decision is open there, and its
+    shown words (`_start_value`) are `value`; for [Keep Start's], also a choice of the room's in force agrees with
+    Start's value there (it places `in_brief` on the field). For [Apply]'s item, no placement of the decision is open
+    and the pick in force shows `value` (`_room_value`). Otherwise 409, as with no brief (it was 200). Unchanged: a
+    [Keep Start's] whose own decide is followed by another decide before its re-read answers 200 and writes nothing
+    more.
+  - **Why:** the owner, deciding PR #215's open point 2: "A click on an item someone else already settled gets 200 only
+    if it was settled to the same value the click asked for. If it was settled to a different value, answer 409
+    'changed since it was shown: look again'." A click that lost a race to another value must not read as done.
+  - **Impact:** contract: `RoomSettle.value` is required (`docs/api/openapi.json`, `apps/web/lib/api-types.ts`). Reload
+    open Data room pages after the deploy: a tab loaded before it gets 422 "value: Field required" on every click until
+    it reloads. A path that is no brief field, a click with no brief, a click on a closed item settled to another value,
+    and a [Keep Start's] on an item that closed with Start's value still in the field but no choice of the room's
+    agreeing with it (its scenario set intravenous on Start, or the room's choice no longer offered) now answer 409
+    instead of 200. A double click, or a second person's click for the value the first settled, still answers 200 and
+    writes nothing, also on a named fed arm's scenario, where [Use the room's] leaves no placement; except a second
+    [Apply] on a decision that also has a two-value item open, which answers 409 (it was 200).
+  - **Known gap:** a second [Apply] on a decision that also has a two-value item open answers 409 (it was 200). The
+    click names no fields, so that item cannot be told from a field changed after the [Apply] was shown (a Start edit
+    that dissolved the [Apply] into a two-value item), and answering 200 there would be false. Reloading shows the list
+    without the [Apply]. Open point for the owner.
+  - **Tests:** `test_a_click_on_an_item_someone_else_settled_answers_by_the_value` (each pair of [Use the room's] and
+    [Keep Start's] by two people) and `test_a_click_answers_by_the_value_it_asked_for` (an open item clicked for the
+    other side's value, a malformed path, a third person's Start edit to the room's value, [Apply] twice with nothing,
+    another choice or another Start value in between, a document's equal value [Apply] would confirm, [Keep Start's]
+    after a third person set the scenario intravenous on Start or the card stopped offering the room's choice, Start's
+    "not applicable" kept twice or then overruled, a second [Apply] beside an open two-value item (409), and a click
+    with no brief) in
+    `packages/project-model/tests/test_room_decisions.py`, where `test_a_fed_arm_keeps_its_own_food` also double-clicks
+    a named fed arm's [Use the room's]; `test_settle_answers_a_closed_item_by_the_value_it_asked_for`
+    (`services/api/tests/test_room_decisions_api.py`, two people through the route on a food item decided by a third:
+    the first click's version, and the row its [Keep Start's] records, are the clicker's);
+    `test_settle_is_typed_and_guarded` (the body carries `value`, 422 without it, its click with no brief now 409). The
+    malformed-path loop of `test_a_click_on_a_removed_scenarios_item_is_refused` now expects 409; every other click in
+    the tests and `e2e/release-model.spec.ts` sends its item's value.
+- **Points 3 to 5, and the docs.**
+  - **What:** points 3 to 5 are kept as built. "As on Start" with a Start code several room applications share puts
+    each of them in force (APP-03: `ddi_victim` and `ddi_perpetrator`; APP-10: `special_populations.geriatrics` and
+    `special_populations.ethnicity`), so the checklist asks for more data, never less; it is now an open question for
+    the SME (`docs/SME_SIGNOFF.md` §2, "Room applications from Start's codes"). The drafter reads the sent snapshot
+    after a send. A choice the room no longer offers: the decision waits in Needs you, and its next choice overwrites
+    its own projection (the design note's §10, point 5). The
+    design note `docs/plans/2026-11-30-p6-room-decision-confirmed.md` records points 1 and 2 as departures 13 and 14
+    (§7, with departures 11 and 12 amended to point to them), the crash between code's version and the person's (§5),
+    exit tests 34 to 37 (§8) and the five decisions (§10). The one-journey plan's P6 row names `RoomSettle.value` in
+    its contract; the continuation doc's §4 records PR #215 merged and this follow-up.
+  - **Why:** the owner, deciding PR #215's open points 3 to 5: kept as built, with no ruleset or requirement mapping
+    change, and point 3 added to the scientific owner's open questions.
+  - **Impact:** docs only. No ruleset, requirement template or `ROOM_TO_BRIEF` change; §4.1's coverage table is
+    unchanged (no S0–S7 stage changes status).
+
 ### Changed — the triage guard knows the owner's list of subject wordings; the server re-run did not exercise the fix (2026-12-04)
 - **What:**
   - The guard's subjects pattern (`_SUBJECTS` in `services/agents/src/modeler_agents/dataroom/stages.py`) now takes

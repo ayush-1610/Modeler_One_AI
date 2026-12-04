@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from itertools import pairwise
+
 import pytest
 
 from modeler_project import room_basis
-from modeler_project.artifacts import ArtifactKind
-from modeler_project.brief import Citation, FieldStatus, ProjectBrief, empty_brief, parse_path, remove_item
+from modeler_project.artifacts import ArtifactKind, ArtifactVersion
+from modeler_project.brief import Citation, FieldRecord, FieldStatus, ProjectBrief, empty_brief, parse_path, remove_item
 from modeler_project.brief_from_room import CODE, decided_food, draft_from_room, match, wanted_scenarios
 from modeler_project.brief_ops import BRIEF_ID, agent_set, edit_field, save_brief
 from modeler_project.dataroom import room_view, synthetic
@@ -268,7 +270,8 @@ def test_place_follows_section_4s_applications_rows(before, chosen, expected):
         assert (p.state, p.status, p.citations) == (state, None, None)
         return
     assert (p.state, p.status, p.citations, p.stamp) == (state, FieldStatus(want), citations, stamp)
-    after, paths = write(brief, (p,))
+    written = write(brief, (p,))
+    after, paths = written.brief, written.paths
     record = after.get(APP)
     assert record.value == [application_label(c) for c in pick.codes] and paths == [APP]     # never NOT_APPLICABLE
     assert (record.status, record.by, record.decision) == (FieldStatus(want), "u3", "applications" if stamp else None)
@@ -287,7 +290,7 @@ def test_a_food_decision_cites_its_evidence_not_the_drafts_quote(tmp_path, monke
         evidence = tuple(c for chip in next(d for d in view.decisions if d.id == "food:EX-01").evidence
                          if (c := chip_citation(chip)))
         assert pick.citations == evidence and evidence[0].quote == "Standardised meals were served at 4 h and 10 h after dosing."
-        brief, _paths = write(start, place(start, pick, view))
+        brief = write(start, place(start, pick, view)).brief
         record = brief.get("scenarios[0].food_state")
         assert (record.value, record.status, record.citations, record.decision) == (chosen, status, evidence, "food:EX-01")
         assert record.by == "u2" and brief.get("scenarios[0].studies").value == ["EX-01"]
@@ -300,7 +303,7 @@ def test_an_applications_decision_over_a_draft_leaves_no_citations():
     for chosen, status in (("pbbm_bridging_vbe", FieldStatus.CONFIRMED), ("none", FieldStatus.EDITED)):
         view = _view([], rows={"applications": {"id": "applications", "chosen": chosen, "by": "u2", "at": "t", "reason": "r"}})
         (pick,) = picks(view)
-        brief, _paths = write(drafted, place(drafted, pick, view))
+        brief = write(drafted, place(drafted, pick, view)).brief
         record = brief.get("qoi.applications")
         assert (record.status, record.citations, record.decision) == (status, (), "applications")
 
@@ -312,7 +315,7 @@ def test_a_food_decision_on_an_intravenous_scenario_settles_its_draft_and_adds_n
         "iv_infusion", FieldStatus.DRAFTED)
     view = _view(arms, route=routes,
                  rows={"food:EX-02": {"id": "food:EX-02", "chosen": "fed", "by": "u2", "at": "t", "reason": "r"}})
-    brief, _p = write(drafted, place(drafted, picks(view)[0], view))
+    brief = write(drafted, place(drafted, picks(view)[0], view)).brief
     assert (brief.value("scenarios[0].food_state"), brief.get("scenarios[0].food_state").status) == ("fed", FieldStatus.EDITED)
     assert len(brief.groups["scenarios"]) == 1 and not [i for i in start_issues(brief) if i.path == "scenarios[0].food_state"]
     mine = edit_field(drafted, "scenarios[0].food_state", value="fasted", status=FieldStatus.EDITED, by="u1")
@@ -324,7 +327,7 @@ def test_a_projection_whose_decision_went_away_is_kept_and_reported(tmp_path, mo
     drafted, _d, _k = draft_from_room(empty_brief("Exampleamide", by="u1"), basis_from_view(room_view(store)))
     store.decide("food:EX-01", "fed", by="u2", reason="the protocol says fed")
     view = room_view(store)
-    brief, _p = write(drafted, place(drafted, picks(view)[0], view))
+    brief = write(drafted, place(drafted, picks(view)[0], view)).brief
     _restore_fasting(store)                                         # the synopsis states "after an overnight fast" again
     stated = room_view(store)
     assert not [d for d in stated.decisions if d.id == "food:EX-01"]
@@ -385,7 +388,8 @@ def test_a_food_items_takes_and_detail_say_what_keep_starts_would_do():
 def test_a_named_fed_arms_scenario_projected_fasted_offers_only_the_rooms_fed():
     drafted, _d, _k = draft_from_room(empty_brief("Exampleamide", by="u1"), basis_from_view(_view(ARMS)))
     before = _view(ARMS, meal_at_dose={"EX-01"}, rows=_row("food:EX-01", "fasted"))
-    projected_brief, paths = write(drafted, pending(drafted, before))          # both fasted, before B was named
+    written = write(drafted, pending(drafted, before))                         # both fasted, before B was named
+    projected_brief, paths = written.brief, written.paths
     assert paths == [F0, F1] and projected_brief.get(F1).decision == "food:EX-01"
     named = _view(ARMS, meal_at_dose={"EX-01"}, rows={**_row("food:EX-01", "fasted"),
                                                       **_row("fed-arm:EX-01", "B", by="u3", at="t3", reason="B was fed")})
@@ -461,7 +465,7 @@ def test_place_finds_a_food_decisions_targets(case, specs, room, expected):
     (pick,) = picks(view)
     placed = place(brief, pick, view)
     assert [(p.path, p.state, p.set_studies, p.add) for p in placed] == expected
-    after, _paths = write(brief, placed)
+    after = write(brief, placed).brief
     for p in placed:
         if (p.set_studies and p.stamp) or p.add:              # studies first, when the food takes the decision id
             assert after.get(p.path.replace("food_state", "studies")).value == ["EX-01"]
@@ -508,7 +512,7 @@ def test_the_send_is_refused_while_a_brief_item_is_open(tmp_path):
     save_brief(ws, drafted, actor="code:data-room", reason="drafted")
     view = room_view(store)
     assert "Applications of the question: not in the brief yet (Apply it in Needs you)" in differ(view, ws=ws)
-    applied, _p = write(drafted, pending(drafted, view), by="u1")
+    applied = write(drafted, pending(drafted, view), by="u1").brief
     save_brief(ws, applied, actor="u1", reason="applied")
     assert differ(view, ws=ws) == "" and differ(view) == ""          # settled; and without `ws` nothing is read
 
@@ -521,6 +525,12 @@ F3 = "scenarios[3].food_state"
 
 def _head(ws: Workspace) -> ProjectBrief:
     return ProjectBrief.from_content(ws.latest(ArtifactKind.BRIEF, BRIEF_ID).content)
+
+
+def _asks(item: NeedItem, take: str) -> str:
+    """What a click on `item` asks for, as the item showed it (`overview.tsx`): Start's side for [Keep Start's], else the
+    room's."""
+    return next((v.value for v in item.values if v.side == ("start" if take == "start" else "room")), "")
 
 
 def _with_two_values(tmp_path) -> tuple[Workspace, DataRoomStore]:
@@ -543,19 +553,23 @@ def test_settle_refuses_what_changed_and_writes_nothing_twice(tmp_path):
         (item,) = need_items(pending(head, view), head, view)
         return read, view, item
     read, view, item = shown()
-    version = ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version
+    version, room = ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version, _asks(item, "room")
     with pytest.raises(SettleRefused, match="changed since it was shown"):
-        settle(store, view, read, decision="applications", take="room", path=item.path, seen="0" * 64, by="u1")
+        settle(store, view, read, decision="applications", take="room", path=item.path, seen="0" * 64, value=room, by="u1")
     with pytest.raises(SettleRefused, match="not offered"):
-        settle(store, view, read, decision="applications", take="apply", path=item.path, seen=item.seen, by="u1")
+        settle(store, view, read, decision="applications", take="apply", path=item.path, seen=item.seen, value=room,
+               by="u1")
     store.decide("applications", "pbbm_bridging_vbe", by="u3", reason="the question is the bridging")
     with pytest.raises(SettleRefused, match="changed since it was shown"):
-        settle(store, view, read, decision="applications", take="room", path=item.path, seen=item.seen, by="u1")
+        settle(store, view, read, decision="applications", take="room", path=item.path, seen=item.seen, value=room,
+               by="u1")
     assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == version
     read, view, item = shown()
-    assert settle(store, view, read, decision="applications", take="room", path=item.path, seen=item.seen,
+    room = _asks(item, "room")
+    assert settle(store, view, read, decision="applications", take="room", path=item.path, seen=item.seen, value=room,
                   by="u1") == ["qoi.applications"]
-    assert settle(store, view, read, decision="applications", take="room", path=item.path, seen=item.seen, by="u1") == []
+    assert settle(store, view, read, decision="applications", take="room", path=item.path, seen=item.seen, value=room,
+                  by="u1") == []
     assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == version + 1
 
 
@@ -580,16 +594,23 @@ def test_a_decide_projects_only_the_latest_row_and_in_its_makers_name(tmp_path):
     assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == latest.version
 
 
+def _as_only(store: DataRoomStore) -> ProjectBrief:
+    """Start's S0 fasted and S1 fed, both A's product (oral, 100 mg), typed by u1 with no studies, saved as the brief's
+    version 1: B has no scenario, so a fed decide adds B's."""
+    typed = empty_brief("Exampleamide", by="u1")
+    for i, food in enumerate(("fasted", "fed")):
+        for sub, value in (("route", "oral"), ("dose", 100), ("product", REF), ("food_state", food)):
+            typed = edit_field(typed, f"scenarios[{i}].{sub}", value=value, status=EDITED, by="u1")
+    save_brief(store.ws, typed, actor="u1", reason="Start")
+    return typed
+
+
 def test_a_scenario_the_projection_adds_carries_its_arms_code_drafts(tmp_path, monkeypatch):
     """Departure 11 from the note's §3.5: a scenario the projection adds for an arm also carries the arm's route, dose,
     product and population as the drafter's own drafts, so the next draft matches it to that arm in pass 1, not to
     another arm of the study (exit test 31 with the card drafted after the choice)."""
     store = _food_room(tmp_path, monkeypatch)                       # EX-01: A (REF) and B (TEST), oral, 100 mg
-    typed = empty_brief("Exampleamide", by="u1")
-    for i, food in enumerate(("fasted", "fed")):                    # Start's S0 and S1, both A's product, no studies
-        for sub, value in (("route", "oral"), ("dose", 100), ("product", REF), ("food_state", food)):
-            typed = edit_field(typed, f"scenarios[{i}].{sub}", value=value, status=EDITED, by="u1")
-    save_brief(store.ws, typed, actor="u1", reason="Start")
+    typed = _as_only(store)                                         # Start's S0 and S1, both A's product, no studies
     view = room_view(store)                                         # the route's read, before the append
     row = store.decide("food:EX-01", "fed", by="u2", reason="the protocol says fed")
     assert project_decision(store, view, row) == ["scenarios[2].food_state"]     # A's S1 already fed; B's added
@@ -636,10 +657,11 @@ def _shown(ws: Workspace, store: DataRoomStore, spec: dict) -> tuple[dict, DataR
 
 
 def _click(ws: Workspace, store: DataRoomStore, spec: dict, item_id: str, take: str, *, by: str = "u1") -> list[str]:
-    """A click on an item as it is shown."""
+    """A click on an item as it is shown, asking for the value it shows."""
     read, view, items = _shown(ws, store, spec)
     item = items[item_id]
-    return settle(store, view, read, decision=item.decision, take=take, path=item.path, seen=item.seen, by=by)
+    return settle(store, view, read, decision=item.decision, take=take, path=item.path, seen=item.seen,
+                  value=_asks(item, take), by=by)
 
 
 def _drafted(brief: ProjectBrief, i: int, *, product: str, dose: float = 100.0, food: str = "fasted",
@@ -737,7 +759,8 @@ def _r9_one_scenario_of_two_studies(first: str):
                 store.decide("food:C", "fed", by="u2", reason="the protocol")
                 _read, view, items = _shown(ws, store, spec)
                 assert [(i.id, i.kind) for i in items.values()] == [("brief:food:C", "not_in_brief")]
-                head, paths = write(drafted, pending(drafted, view))
+                written = write(drafted, pending(drafted, view))
+                head, paths = written.brief, written.paths
                 assert paths == [F1]
             assert head.get(F0) == drafted.get(F0) and (_food(head, 1)[0], _food(head, 1)[6]) == ("fed", ["C"])
             added[how] = _food(head, 1)
@@ -830,7 +853,7 @@ def _fa_one_product(tmp_path, monkeypatch):
     assert [p.path for p in placed] == [F0]                       # B's scenario: no placement
     (item,) = need_items(placed, drafted, view)
     assert (item.kind, item.detail) == ("not_in_brief", "It sets Scenario 1: food state")     # and no item for B
-    after, _paths = write(drafted, placed)
+    after = write(drafted, placed).brief
     assert _food(after, 0)[:2] + _food(after, 0)[4:5] == ("fasted", CONFIRMED, "food:EX-01")
     assert after.get(F1) == drafted.get(F1) and pending(after, view) == ()
 
@@ -883,7 +906,8 @@ def _fa_keep_starts_fed(tmp_path, monkeypatch):
     read, view, items = _shown(ws, store, spec)
     assert list(items) == [f"brief:food:EX-01:{F0}"] and items[f"brief:food:EX-01:{F0}"].takes == ("room", "start")
     item = items[f"brief:food:EX-01:{F0}"]
-    assert settle(store, view, read, decision="food:EX-01", take="start", path=F0, seen=item.seen, by="u1") == [F1]
+    assert settle(store, view, read, decision="food:EX-01", take="start", path=F0, seen=item.seen, value=_asks(item, "start"),
+                  by="u1") == [F1]
     made = store.decisions()["food:EX-01"]
     assert (made["chosen"], made["by"]) == ("fed", "u1")
     assert made["reason"].startswith("kept Start's value: fed, set by u1 at ")
@@ -905,7 +929,8 @@ def _fa_keep_starts_fasted_refused(tmp_path, monkeypatch):
     assert item.takes == ("room",)
     version = ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version
     with pytest.raises(SettleRefused, match="not offered"):
-        settle(store, view, read, decision="food:EX-01", take="start", path=F0, seen=item.seen, by="u1")
+        settle(store, view, read, decision="food:EX-01", take="start", path=F0, seen=item.seen, value=_asks(item, "start"),
+               by="u1")
     assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == version and store.decisions() == read
 
 
@@ -925,12 +950,19 @@ def _fa_named_after_the_projection(second: bool):
         # `write` of such a placement records the named arm's fed, with no citations and no decision id
         (p,) = [p for p in pending(_head(ws), view) if p.path == F1]
         assert p.fed_arm is not None and p.citations is None and p.stamp
-        written, _paths = write(_head(ws), (p.model_copy(update={"state": "write", "status": EDITED}),), by="u1")
+        written = write(_head(ws), (p.model_copy(update={"state": "write", "status": EDITED}),), by="u1").brief
         assert _food(written, 1)[:5] == ("fed", EDITED, "u1", (), None)
         for path in bs:
             assert _brief_apart(ws, view)                         # the send is refused until the click
-            assert _click(ws, store, spec, f"brief:food:EX-01:{path}", "room") == [path]
+            read, shown, items = _shown(ws, store, spec)
+            item = items[f"brief:food:EX-01:{path}"]
+            clicked = {"decision": item.decision, "take": "room", "path": path, "seen": item.seen,
+                       "value": _asks(item, "room")}
+            assert settle(store, shown, read, **clicked, by="u1") == [path]
             head, version = _head(ws), ws.latest(ArtifactKind.BRIEF, BRIEF_ID)
+            # a double click: done, though no placement is left there (departure 14), and nothing more is written
+            assert settle(store, shown, read, **clicked, by="u1") == []
+            assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == version.version
             fed, status, by, cites, decision, note, studies = _food(head, parse_path(path)[1])
             assert (fed, status, by, cites, decision, studies) == ("fed", EDITED, "u1", (), None, ["EX-01"])
             assert note.startswith("the Data room's decision “A meal at dosing in EX-01”: Treatment B was dosed fed; "
@@ -1037,7 +1069,8 @@ def test_a_click_is_refused_after_a_decide_of_any_id_since_its_read(tmp_path, mo
     assert item.detail == "It sets Scenario 1: food state, Scenario 2: food state"   # no arm named yet: both
     store.decide("fed-arm:EX-01", "B", by="u3", reason="the protocol says B was fed")  # lands before the click's lock
     with pytest.raises(SettleRefused, match="changed since it was shown"):            # the item it shows is unchanged
-        settle(store, view, read, decision="food:EX-01", take="apply", path="", seen=item.seen, by="u1")
+        settle(store, view, read, decision="food:EX-01", take="apply", path="", seen=item.seen, value=_asks(item, "apply"),
+               by="u1")
     assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == 1
     assert _click(ws, store, spec, "brief:food:EX-01", "apply") == [F0]           # read again: B's "fasted" is not written
 
@@ -1057,11 +1090,15 @@ def test_a_click_on_a_removed_scenarios_item_is_refused(tmp_path):
     save_brief(ws, remove_item(_head(ws), "scenarios", 0), actor="u1", reason="not a study of this question")
     version = ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version
     with pytest.raises(SettleRefused, match="changed since it was shown: look again"):
-        settle(store, view, read, decision="food:EX-01", take="room", path=F1, seen=item.seen, by="u1")
+        settle(store, view, read, decision="food:EX-01", take="room", path=F1, seen=item.seen, value=_asks(item, "room"),
+               by="u1")
     assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == version and store.decisions() == read
-    for wrong in ("scenarios[0].nope", "scenarios[x].food_state", "no.such.field"):  # no brief field: no item, no error
-        assert settle(store, view, read, decision="food:EX-01", take="room", path=wrong, seen=item.seen, by="u1") == []
-    assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == version
+    # a path that is no brief field: nothing there was settled to the click's value (the owner's point 2; it was 200)
+    for wrong in ("scenarios[0].nope", "scenarios[x].food_state", "no.such.field"):
+        with pytest.raises(SettleRefused, match="changed since it was shown: look again"):
+            settle(store, view, read, decision="food:EX-01", take="room", path=wrong, seen=item.seen,
+                   value=_asks(item, "room"), by="u1")
+    assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == version and store.decisions() == read
     assert f"brief:food:EX-01:{F1}" not in _shown(ws, store, spec)[2]
     assert _click(ws, store, spec, f"brief:food:EX-01:{F0}", "room") == [F0]       # B's item at its new index settles
 
@@ -1083,7 +1120,8 @@ def test_keep_starts_writes_nothing_after_a_decide_that_landed_in_between(tmp_pa
         return row
     monkeypatch.setattr(DataRoomStore, "decide", and_another)
     version = ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version
-    assert settle(store, view, read, decision="food:EX-01", take="start", path=F0, seen=item.seen, by="u1") == []
+    assert settle(store, view, read, decision="food:EX-01", take="start", path=F0, seen=item.seen, value=_asks(item, "start"),
+                  by="u1") == []
     assert store.decisions()["food:EX-01"] == landed[0]
     assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == version           # nothing saved in u1's name after it
     before = _live(monkeypatch, store, **spec)
@@ -1119,7 +1157,9 @@ def _keep_or_decide(path, monkeypatch, bs: str, how: str) -> tuple[list[str], Wo
     item = items[f"brief:food:EX-01:{F0}"]
     assert item.takes == ("room", "start") and {a.treatment: a.food.value for a in arms_of(view)} == {"A": "fasted", "B": "fed"}
     if how == "start":
-        return settle(store, view, read, decision="food:EX-01", take="start", path=F0, seen=item.seen, by="u1"), ws, store
+        kept = settle(store, view, read, decision="food:EX-01", take="start", path=F0, seen=item.seen,
+                      value=_asks(item, "start"), by="u1")
+        return kept, ws, store
     return project_decision(store, view, store.decide("food:EX-01", "fed", by="u1", reason="the protocol")), ws, store
 
 
@@ -1139,3 +1179,350 @@ def test_keep_starts_on_food_leaves_the_brief_and_needs_you_as_the_decide_does(t
     assert kept == decided == [F1]                                # A's is Start's fed; B's is set fed
     assert shape(ws_k, store_k) == shape(ws_d, store_d)
     assert shape(ws_k, store_k)[1] == []
+
+
+# --- the owner's decisions on P6's PR (2026-12-04), point 1: each brief version has one writer -----------------------
+
+
+def _changes(ws: Workspace, after: int) -> list[tuple[ArtifactVersion, dict[str, FieldRecord]]]:
+    """Each brief version after version `after`, with the records it changed: every field and every group item's
+    sub-record that is new or differs from the version before's, by path."""
+    def records(version: ArtifactVersion) -> dict[str, FieldRecord]:
+        brief = ProjectBrief.from_content(version.content)
+        return {**brief.fields, **{f"{group}[{i}].{sub}": r for group, items in brief.groups.items()
+                                   for i, item in enumerate(items) for sub, r in item.items()}}
+
+    out: list[tuple[ArtifactVersion, dict[str, FieldRecord]]] = []
+    for prev, v in pairwise(ws.versions(ArtifactKind.BRIEF, BRIEF_ID)):
+        if v.version > after:
+            before = records(prev)
+            out.append((v, {path: r for path, r in records(v).items() if before.get(path) != r}))
+    return out
+
+
+def _writers(ws: Workspace, after: int) -> list[tuple[str, set[str]]]:
+    """Each brief version after version `after`: its `created_by`, and the `by` of every record it changed."""
+    return [(v.created_by, {r.by for r in changed.values()}) for v, changed in _changes(ws, after)]
+
+
+AHEAD = "drafted by code for the Data room, ahead of {}'s version: "
+
+
+@pytest.mark.req("T-41")
+def test_each_brief_version_has_one_writer(tmp_path, monkeypatch):
+    # the owner's point 1: code's records (a scenario's studies, an added scenario's arm drafts) are saved as a version of
+    # their own, `code:data-room`'s, ahead of the person's, inside the same brief lock; the data plan follows the person's
+    # (a) B's scenario added by u2's fed decide (test_a_scenario_the_projection_adds_carries_its_arms_code_drafts' setup)
+    (tmp_path / "a").mkdir()
+    store = _food_room(tmp_path / "a", monkeypatch)
+    ws = store.ws
+    _as_only(store)                                                 # version 1, by u1: B has no scenario
+    view = room_view(store)
+    assert project_decision(store, view, store.decide("food:EX-01", "fed", by="u2", reason="the protocol says fed")) == [F2]
+    assert _writers(ws, 1) == [(CODE, {CODE}), ("u2", {"u2"})]
+    (code, drafted), (mine, written) = _changes(ws, 1)
+    assert {p.removeprefix("scenarios[2].") for p in drafted} >= {"studies", "route", "dose", "product"}
+    assert all(p.startswith("scenarios[2].") and p != F2 for p in drafted) and list(written) == [F2]
+    named = code.reason.removeprefix(AHEAD.format("u2")).split(", ")
+    assert code.reason.startswith(AHEAD.format("u2")) and "scenarios[2].studies" in named and set(named) == set(drafted)
+    assert mine.reason.startswith("the Data room's decision food:EX-01: Fed, chosen by u2 at ")
+    plans = ws.versions(ArtifactKind.REQUIREMENTS, "main")
+    assert [(p.created_by, p.derived_from) for p in plans] == [("u2", (mine.ref,))]    # derived once, from u2's version
+
+    # (b) two adds in one write: a brief with no scenario for either arm (its S0 intravenous, 5 mg: no arm's)
+    spec = {"arms": ARMS}
+    typed = EMPTY
+    for sub, value in (("route", "iv_infusion"), ("dose", 5)):
+        typed = edit_field(typed, f"scenarios[0].{sub}", value=value, status=EDITED, by="u1")
+    ws, store = _project(tmp_path / "b", typed)
+    assert _decide(monkeypatch, store, spec, "food:EX-01", "fasted") == [F1, F2]
+    assert _writers(ws, 1) == [(CODE, {CODE}), ("u2", {"u2"})]
+    (code, drafted), (mine, written) = _changes(ws, 1)
+    view = _view(**spec, rows=store.decisions())
+    adds = [p for p in place(typed, picks(view)[0], view) if p.add]
+    assert len(adds) == 2 and list(written) == [F1, F2]               # each food at the index its add got
+    code_brief, mine_brief = ProjectBrief.from_content(code.content), ProjectBrief.from_content(mine.content)
+    for i, p in enumerate(adds, start=1):
+        assert code_brief.get(f"scenarios[{i}].studies").value == ["EX-01"] and f"scenarios[{i}].studies" in drafted
+        assert all(code_brief.get(f"scenarios[{i}].{k}").value == v for k, (v, _c) in p.draft.items())
+        assert code_brief.get(f"scenarios[{i}].food_state").status is FieldStatus.MISSING
+        assert _food(mine_brief, i)[:3] + _food(mine_brief, i)[4:5] == ("fasted", EDITED, "u2", "food:EX-01")
+    assert [code_brief.get(f"scenarios[{i}].product").value for i in (1, 2)] == [REF, TEST]      # A's, then B's
+    assert set(code.reason.removeprefix(AHEAD.format("u2")).split(", ")) == set(drafted)
+
+    # (c) [Apply] on a choice made before P6, over a scenario with no studies that pass 4 gives the arm (`set_studies`)
+    spec = {"arms": [("EX-01", "A", REF, 100.0)]}
+    ws, store = _project(tmp_path / "c", _drafted(EMPTY, 0, product=REF))
+    store.decide("food:EX-01", "fasted", by="u2", reason="the protocol")              # alone: not projected
+    _read, view, _items = _shown(ws, store, spec)
+    (p,) = pending(_head(ws), view)
+    assert (p.path, p.state, p.set_studies, p.add, p.stamp) == (F0, "write", True, False, True)
+    assert _click(ws, store, spec, "brief:food:EX-01", "apply") == [F0]
+    assert _writers(ws, 1) == [(CODE, {CODE}), ("u1", {"u1"})]
+    (code, drafted), (mine, written) = _changes(ws, 1)
+    assert (list(drafted), list(written)) == (["scenarios[0].studies"], [F0])
+    assert code.reason == AHEAD.format("u1") + "scenarios[0].studies"
+    assert mine.reason.startswith("applied in Needs you: the Data room's decision food:EX-01: Fasted, chosen by u2 at ")
+
+    # (d) the applications decide: no code part, one version by the decider
+    ws, store = _project(tmp_path / "d", EMPTY)
+    assert _decide(monkeypatch, store, {"arms": [], "question": BOTH}, "applications", "food_effect") == [APP]
+    assert _writers(ws, 1) == [("u2", {"u2"})] and list(_changes(ws, 1)[0][1]) == [APP]
+
+    # (e) [Use the room's] on a two-value `set_studies` placement: Start's scenario typed by u1 with no studies and fed, the
+    # room's fasted chosen before P6, and the match gives the scenario to the arm
+    spec = {"arms": [("EX-01", "A", REF, 100.0)]}
+    typed = EMPTY
+    for sub, value in (("route", "oral"), ("dose", 100), ("product", REF), ("food_state", "fed")):
+        typed = edit_field(typed, f"scenarios[0].{sub}", value=value, status=EDITED, by="u1")
+    ws, store = _project(tmp_path / "e", typed)
+    store.decide("food:EX-01", "fasted", by="u2", reason="the protocol")              # alone: not projected
+    _read, view, _items = _shown(ws, store, spec)
+    (p,) = pending(_head(ws), view)
+    assert (p.path, p.state, p.set_studies, p.stamp) == (F0, "two_values", True, True)
+    assert _click(ws, store, spec, f"brief:food:EX-01:{F0}", "room") == [F0]
+    assert _writers(ws, 1) == [(CODE, {CODE}), ("u1", {"u1"})]
+    (code, drafted), (mine, written) = _changes(ws, 1)
+    assert (list(drafted), list(written)) == (["scenarios[0].studies"], [F0])
+    assert code.reason == AHEAD.format("u1") + "scenarios[0].studies"
+    assert mine.reason.startswith("the room's value over Start's, in Needs you: the Data room's decision food:EX-01: Fasted")
+
+
+# --- the owner's decisions on P6's PR (2026-12-04), point 2: a click on a closed item answers by the value it asked for -
+
+TAKEN = [("room", "room"), ("start", "start"), ("room", "start"), ("start", "room")]
+
+
+def _shown_once(ws: Workspace, store: DataRoomStore) -> tuple[dict, DataRoomView, NeedItem]:
+    """The one item Needs you shows, as the route reads it: the rows, then the room, then the item."""
+    read, view = store.decisions(), room_view(store)
+    head = _head(ws)
+    (item,) = need_items(pending(head, view), head, view)
+    return read, view, item
+
+
+@pytest.mark.req("T-47")
+@pytest.mark.parametrize("first, second", TAKEN, ids=[f"{a} then {b}" for a, b in TAKEN])
+def test_a_click_on_an_item_someone_else_settled_answers_by_the_value(tmp_path, first, second):
+    # the owner's point 2: a click on an item someone else already settled answers 200 only if it was settled to the value
+    # the click asked for; settled to another value, 409 "changed since it was shown: look again", and nothing is written
+    ws, store = _with_two_values(tmp_path)          # Start's APP-05 by u1; the room's food_effect by u2, not projected
+    read, view, item = _shown_once(ws, store)       # shown to u2 and to u1 alike
+    assert [(v.side, v.value) for v in item.values] == [("start", "APP-05 pharmacogenomics"), ("room", "APP-12 food effect")]
+    version = ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version
+
+    def click(take: str, by: str) -> list[str]:
+        return settle(store, view, read, decision="applications", take=take, path=APP, seen=item.seen,
+                      value=_asks(item, take), by=by)
+
+    assert click(first, "u2") == ([APP] if first == "room" else [])     # Keep Start's records the row, writes no field
+    after, rows = ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version, store.decisions()
+    assert after == version + (first == "room") and rows["applications"]["chosen"] == (
+        "as-on-start:APP-05" if first == "start" else "food_effect")
+    if first == second:
+        assert click(second, "u1") == []
+    else:
+        with pytest.raises(SettleRefused, match="changed since it was shown: look again"):
+            click(second, "u1")
+    assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == after     # no brief version from u1
+    assert store.decisions() == rows                                    # and no decisions row
+
+
+@pytest.mark.req("T-47")
+def test_a_click_answers_by_the_value_it_asked_for(tmp_path, monkeypatch):
+    # the owner's point 2: an open item is clicked for its own side's value; an item no longer open answers 200 only where
+    # what it asked for is what the brief now shows and nothing of its decision is open there
+    def nothing_written(ws: Workspace, store: DataRoomStore, version: int, rows: dict) -> None:
+        assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == version and store.decisions() == rows
+
+    # an open item clicked with a value other than its side's; a path that is no brief field (it was 200)
+    ws, store = _with_two_values(tmp_path / "open")
+    read, view, item = _shown_once(ws, store)
+    version = ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version
+    for take, path, asked in (("room", APP, _asks(item, "start")), ("start", APP, _asks(item, "room")),
+                              ("room", "scenarios[x].food_state", _asks(item, "room"))):
+        with pytest.raises(SettleRefused, match="changed since it was shown: look again"):
+            settle(store, view, read, decision="applications", take=take, path=path, seen=item.seen, value=asked, by="u1")
+        nothing_written(ws, store, version, read)
+
+    # [Use the room's] after a third person set the field on Start to the room's value: settled to it, so 200
+    save_brief(ws, edit_field(_head(ws), APP, value=["APP-12 food effect"], status=EDITED, by="u3"), actor="u3",
+               reason="Start")
+    version = ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version
+    assert pending(_head(ws), view) == ()
+    assert settle(store, view, read, decision="applications", take="room", path=APP, seen=item.seen,
+                  value=_asks(item, "room"), by="u1") == []
+    nothing_written(ws, store, version, read)
+
+    # [Apply] by two people on a choice with no projection: the second is 200; 409 when in between a third person's decide
+    # of another choice is projected, or a third person sets another value on Start (the item is then two values)
+    for between in ("nothing", "another choice", "another Start value"):
+        ws = _synthetic(tmp_path / f"apply-{between}")
+        store = DataRoomStore(ws)
+        save_brief(ws, empty_brief("Exampleamide", by="u1"), actor="u1", reason="Start")
+        store.decide("applications", "food_effect", by="u2", reason="the food effect")      # alone: not projected
+        read, view, item = _shown_once(ws, store)
+        assert (item.id, _asks(item, "apply")) == ("brief:applications", "APP-12 food effect")
+        clicked = {"decision": "applications", "take": "apply", "path": "", "seen": item.seen, "value": _asks(item, "apply")}
+        assert settle(store, view, read, **clicked, by="u2") == [APP]
+        if between == "another choice":
+            later = room_view(store)
+            assert project_decision(store, later, store.decide("applications", "pbbm_bridging_vbe", by="u3",
+                                                               reason="the bridging")) == [APP]
+        elif between == "another Start value":
+            save_brief(ws, edit_field(_head(ws), APP, value=["APP-05"], status=EDITED, by="u3"), actor="u3", reason="Start")
+            assert [p.state for p in pending(_head(ws), view)] == ["two_values"]
+        version, rows = ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version, store.decisions()
+        if between == "nothing":
+            assert settle(store, view, read, **clicked, by="u1") == []
+        else:
+            with pytest.raises(SettleRefused, match="changed since it was shown: look again"):
+                settle(store, view, read, **clicked, by="u1")
+        nothing_written(ws, store, version, rows)
+
+    # [Apply] twice while another two-value item of the decision stays open (a known gap: the click names no fields,
+    # so that item cannot be told from a field changed after the [Apply] was shown; this was 200 before the follow-up)
+    spec = {"arms": ARMS}
+    brief = edit_field(_scenarios((["EX-01"], REF, "room"), (["EX-01"], TEST, "room")), F1, value="fed", status=EDITED,
+                       by="u1")                                             # the room's draft on A's; Start's fed on B's
+    ws, store = _project(tmp_path / "apply-beside-two-values", brief)
+    store.decide("food:EX-01", "fasted", by="u2", reason="the protocol")       # alone: not projected
+    read, view, items = _shown(ws, store, spec)
+    assert sorted((p.path, p.state) for p in pending(_head(ws), view)) == [(F0, "write"), (F1, "two_values")]
+    item = items["brief:food:EX-01"]                                           # [Apply]'s, and the two-value item beside it
+    assert f"brief:food:EX-01:{F1}" in items and (item.takes, _asks(item, "apply")) == (("apply",), "fasted")
+    clicked = {"decision": "food:EX-01", "take": "apply", "path": "", "seen": item.seen, "value": _asks(item, "apply")}
+    assert settle(store, view, read, **clicked, by="u2") == [F0]               # u2's [Apply] writes A's food only
+    version, rows = ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version, store.decisions()
+    assert [(p.path, p.state) for p in pending(_head(ws), view)] == [(F1, "two_values")]
+    with pytest.raises(SettleRefused, match="changed since it was shown: look again"):
+        settle(store, view, read, **clicked, by="u1")
+    nothing_written(ws, store, version, rows)                                  # no version, no row from u1
+
+    # a closed two-value item whose field shows the value asked for while the decision's write there is open: A1's
+    # EXTRACTED APP-12, which [Apply] would confirm, is not the room's choice settled
+    ws, store = _with_two_values(tmp_path / "extracted")
+    read, view, item = _shown_once(ws, store)
+    cleared = edit_field(_head(ws), APP, status=FieldStatus.MISSING, by="u1")
+    save_brief(ws, agent_set(cleared, APP, value=["APP-12 food effect"], unit=None, citations=(_SAID,),
+                             status=FieldStatus.EXTRACTED, confidence=None, by="agent:A1"),
+               actor="agent:A1", reason="recorded from the proposal")
+    head = _head(ws)
+    (left,) = need_items(pending(head, view), head, view)              # [Apply] would confirm it; the two values are gone
+    assert (left.id, head.get(APP).value, head.get(APP).status) == ("brief:applications", ["APP-12 food effect"],
+                                                                   FieldStatus.EXTRACTED)
+    version = ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version
+    with pytest.raises(SettleRefused, match="changed since it was shown: look again"):
+        settle(store, view, read, decision="applications", take="room", path=APP, seen=item.seen,
+               value=_asks(item, "room"), by="u1")
+    nothing_written(ws, store, version, read)
+
+    # [Keep Start's] on an item that closed while the field still shows Start's value, but no choice of the room's in force
+    # agrees with it there: nothing was settled to it. A third person set A's scenario intravenous on Start (the food
+    # decision no longer places it), or the card stopped offering the room's applications choice
+    spec = {"arms": ARMS}
+    brief = edit_field(_scenarios((["EX-01"], REF, "room"), (["EX-01"], TEST, "room")), F0, value="fed", status=EDITED,
+                       by="u1")                                             # Start's fed on A's scenario
+    ws, store = _project(tmp_path / "start-intravenous", brief)
+    assert _decide(monkeypatch, store, spec, "food:EX-01", "fasted") == [F1]   # u2's fasted: A's holds two values
+    read, view, items = _shown(ws, store, spec)
+    item = items[f"brief:food:EX-01:{F0}"]
+    assert (item.takes, _asks(item, "start")) == (("room", "start"), "fed")
+    save_brief(ws, edit_field(_head(ws), "scenarios[0].route", value="iv_infusion", status=EDITED, by="u3"), actor="u3",
+               reason="Start")
+    version = ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version
+    assert pending(_head(ws), view) == () and _head(ws).get(F0).value == "fed"
+    with pytest.raises(SettleRefused, match="changed since it was shown: look again"):
+        settle(store, view, read, decision="food:EX-01", take="start", path=F0, seen=item.seen,
+               value=_asks(item, "start"), by="u1")
+    nothing_written(ws, store, version, read)                         # the room's choice stays u2's fasted
+
+    ws, store = _with_two_values(tmp_path / "start-out-of-force")
+    read, _view_then, item = _shown_once(ws, store)
+    store.set_question(QUESTION, by="u3", confirmed=True, reason="the card no longer names the food effect")
+    later = room_view(store)                                          # the route's read at the click
+    assert picks(later, store.decisions(), only={"applications"}) == () and pending(_head(ws), later) == ()
+    version = ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version
+    with pytest.raises(SettleRefused, match="changed since it was shown: look again"):
+        settle(store, later, store.decisions(), decision="applications", take="start", path=APP, seen=item.seen,
+               value=_asks(item, "start"), by="u1")
+    nothing_written(ws, store, version, read)
+
+    # Start's "not applicable" as the value asked for: u2's [Keep Start's], then u1's [Keep Start's] is done and u1's [Use
+    # the room's] refused (each on a fresh project), neither writing anything
+    for second in ("start", "room"):
+        ws = _synthetic(tmp_path / f"not-applicable-{second}")
+        store = DataRoomStore(ws)
+        save_brief(ws, edit_field(empty_brief("Exampleamide", by="u1"), APP, status=FieldStatus.NOT_APPLICABLE, by="u1"),
+                   actor="u1", reason="Start")
+        store.decide("applications", "food_effect", by="u2", reason="the food effect")      # alone: not projected
+        read, view, item = _shown_once(ws, store)
+        assert [(v.side, v.value) for v in item.values] == [("start", "not applicable"), ("room", "APP-12 food effect")]
+        clicked = {"decision": "applications", "path": APP, "seen": item.seen}
+        assert settle(store, view, read, **clicked, take="start", value=_asks(item, "start"), by="u2") == []
+        version, rows = ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version, store.decisions()
+        assert rows["applications"]["chosen"] == "as-on-start:APP-01"
+        if second == "start":
+            assert settle(store, view, read, **clicked, take="start", value=_asks(item, "start"), by="u1") == []
+        else:
+            with pytest.raises(SettleRefused, match="changed since it was shown: look again"):
+                settle(store, view, read, **clicked, take="room", value=_asks(item, "room"), by="u1")
+        nothing_written(ws, store, version, rows)
+
+    # no brief (`seed` writes none): nothing can have been shown, so nothing was settled to the value asked for
+    ws = _synthetic(tmp_path / "no-brief")
+    store = DataRoomStore(ws)
+    read, view = store.decisions(), room_view(store)
+    (pick,) = picks(view, read, only={"applications"})
+    assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID) is None
+    with pytest.raises(SettleRefused, match="changed since it was shown: look again"):
+        settle(store, view, read, decision="applications", take="apply", path="", seen="0" * 64, value=", ".join(pick.value),
+               by="u1")
+    assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID) is None and store.decisions() == read
+
+
+@pytest.mark.req("T-41")
+def test_a_crash_between_codes_version_and_the_persons_leaves_the_two_value_item(tmp_path, monkeypatch):
+    # [Use the room's] on a `set_studies` two-value placement (test_each_brief_version_has_one_writer's case (e)); a
+    # crash after code's version leaves it the head: the item is still the two values, shown anew, not [Apply]
+    spec = {"arms": [("EX-01", "A", REF, 100.0)]}
+    typed = EMPTY
+    for sub, value in (("route", "oral"), ("dose", 100), ("product", REF), ("food_state", "fed")):
+        typed = edit_field(typed, f"scenarios[0].{sub}", value=value, status=EDITED, by="u1")
+    ws, store = _project(tmp_path, typed)
+    store.decide("food:EX-01", "fasted", by="u2", reason="the protocol")              # alone: not projected
+    read, view, items = _shown(ws, store, spec)
+    item_id = f"brief:food:EX-01:{F0}"
+    before = items[item_id]
+    assert before.kind == "two_values" and before.takes == ("room", "start")
+    saves, real = [], save_brief
+
+    def crash_on_the_second(*args, **kwargs):
+        saves.append(kwargs["actor"])
+        if len(saves) == 2:
+            raise RuntimeError("the process died")
+        return real(*args, **kwargs)
+    monkeypatch.setattr("modeler_project.room_decisions.save_brief", crash_on_the_second)
+    version = ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version
+    with pytest.raises(RuntimeError, match="the process died"):
+        settle(store, view, read, decision="food:EX-01", take="room", path=F0, seen=before.seen,
+               value=_asks(before, "room"), by="u1")
+    monkeypatch.setattr("modeler_project.room_decisions.save_brief", real)
+    assert saves == [CODE, "u1"]
+    latest = ws.latest(ArtifactKind.BRIEF, BRIEF_ID)
+    assert (latest.version, latest.created_by) == (version + 1, CODE)                 # the head is code's version
+    head = _head(ws)
+    assert head.get("scenarios[0].studies").value == ["EX-01"] and head.get(F0) == typed.get(F0)    # studies set; Start's fed
+    read, view, items = _shown(ws, store, spec)
+    after = items[item_id]
+    assert [(p.path, p.state) for p in pending(head, view)] == [(F0, "two_values")]
+    assert (after.kind, after.id) == ("two_values", item_id) and "brief:food:EX-01" not in items
+    assert after.seen != before.seen                                                  # shown anew
+    with pytest.raises(SettleRefused, match="changed since it was shown: look again"):
+        settle(store, view, read, decision="food:EX-01", take="room", path=F0, seen=before.seen,
+               value=_asks(before, "room"), by="u1")
+    assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == version + 1
+    assert settle(store, view, read, decision="food:EX-01", take="room", path=F0, seen=after.seen,
+                  value=_asks(after, "room"), by="u1") == [F0]
+    assert _writers(ws, version + 1) == [("u1", {"u1"})]                              # the food in one version, the clicker's
+    assert _head(ws).get(F0).value == "fasted" and _shown(ws, store, spec)[2] == {}
