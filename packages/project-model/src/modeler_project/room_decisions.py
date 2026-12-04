@@ -476,7 +476,9 @@ def _chosen_by(src: RoomPick) -> str:
 def _save(room: DataRoomStore, written: Written, *, actor: str, reason: str) -> None:
     """The brief's next versions, each with one writer (the owner, 2026-12-04): code's records first, as `CODE`, when code
     wrote any; then the person's, whose word it is, as `actor`; then the data plan, once, derived from the person's in
-    their name. A crash between the two leaves code's version the head, which `pending` shows as [Apply]."""
+    their name. A crash between the two leaves code's version the head. For a decide's projection or [Apply] (an add, or a
+    scenario given its `studies`), `pending` shows [Apply]; for [Use the room's] that gave a scenario its `studies`, the
+    two-value item stays, shown anew."""
     if written.code_paths:
         save_brief(room.ws, written.code, actor=CODE,
                    reason=f"drafted by code for the Data room, ahead of {actor}'s version: {', '.join(written.code_paths)}")
@@ -504,7 +506,8 @@ def _settled_to(brief: ProjectBrief, placements: list[Placement], in_force: tupl
     (its scenario set intravenous, say) was not settled to it. [Use the room's] needs no such pick: it writes the room's
     value on the field, and a named fed arm's leaves no placement there, so its double click still answers 200.
     [Apply]'s item (no `path`): no placement of the decision open, and a pick in force showing `value` (the room's side,
-    `_room_value`)."""
+    `_room_value`). It is refused while any placement of the decision is open, a two-value item open before the [Apply]
+    was shown included, since the click names no fields (a known gap, CR-1)."""
     placed = [p for p in placements if p.state != "in_brief"]
     if not path:
         return not placed and any(_room_value(pick).value == value for pick in in_force)

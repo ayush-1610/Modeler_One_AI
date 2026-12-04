@@ -34,10 +34,14 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     (code's, then the person's); one with no code records (the applications; a scenario that already has its studies)
     still makes one. A crash between the two leaves code's version the head: the added scenario holds its studies and
     arm drafts and no food, Needs you shows [Apply], the send is refused, and one [Apply] writes the food there in one
-    version, adding no scenario. The data plan is derived once, from the person's version. No contract change.
+    version, adding no scenario; after a crash on [Use the room's] that gave a scenario its `studies`, the two-value item
+    stays, shown anew, and the click with its new `seen` writes the food in one version. The data plan is derived once,
+    from the person's version. No contract change.
   - **Tests:** `test_each_brief_version_has_one_writer` (`packages/project-model/tests/test_room_decisions.py`: an add,
     two adds, a `set_studies` [Apply] and [Use the room's], the applications) and
-    `test_a_crash_between_codes_version_and_the_persons_shows_apply` (`services/api/tests/test_room_decisions_api.py`).
+    `test_a_crash_between_codes_version_and_the_persons_shows_apply` (`services/api/tests/test_room_decisions_api.py`);
+    `test_a_crash_between_codes_version_and_the_persons_leaves_the_two_value_item` (`packages/project-model/tests/test_room_decisions.py`: a crash
+    on [Use the room's] over a `set_studies` two-value item leaves the two-value item, shown anew, not [Apply]).
     The existing tests unpack `Written`; none counted brief versions after a write with code records, so no count
     changed.
 - **Point 2: a click on a closed item answers by the value it asked for.**
@@ -62,13 +66,19 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     and a [Keep Start's] on an item that closed with Start's value still in the field but no choice of the room's
     agreeing with it (its scenario set intravenous on Start, or the room's choice no longer offered) now answer 409
     instead of 200. A double click, or a second person's click for the value the first settled, still answers 200 and
-    writes nothing, also on a named fed arm's scenario, where [Use the room's] leaves no placement.
+    writes nothing, also on a named fed arm's scenario, where [Use the room's] leaves no placement; except a second
+    [Apply] on a decision that also has a two-value item open, which answers 409 (it was 200).
+  - **Known gap:** a second [Apply] on a decision that also has a two-value item open answers 409 (it was 200). The
+    click names no fields, so that item cannot be told from a field changed after the [Apply] was shown (a Start edit
+    that dissolved the [Apply] into a two-value item), and answering 200 there would be false. Reloading shows the list
+    without the [Apply]. Open point for the owner.
   - **Tests:** `test_a_click_on_an_item_someone_else_settled_answers_by_the_value` (each pair of [Use the room's] and
     [Keep Start's] by two people) and `test_a_click_answers_by_the_value_it_asked_for` (an open item clicked for the
     other side's value, a malformed path, a third person's Start edit to the room's value, [Apply] twice with nothing,
     another choice or another Start value in between, a document's equal value [Apply] would confirm, [Keep Start's]
     after a third person set the scenario intravenous on Start or the card stopped offering the room's choice, Start's
-    "not applicable" kept twice or then overruled, and a click with no brief) in
+    "not applicable" kept twice or then overruled, a second [Apply] beside an open two-value item (409), and a click
+    with no brief) in
     `packages/project-model/tests/test_room_decisions.py`, where `test_a_fed_arm_keeps_its_own_food` also double-clicks
     a named fed arm's [Use the room's]; `test_settle_answers_a_closed_item_by_the_value_it_asked_for`
     (`services/api/tests/test_room_decisions_api.py`, two people through the route on a food item decided by a third:

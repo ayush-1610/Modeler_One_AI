@@ -521,7 +521,8 @@ streams; every Data room turn and switch is recorded; each answer names the mode
     `code:data-room` version, then the person's, inside the same brief lock; known gap, an open point for the owner:
     the room's drafter still saves code's drafts in the asking person's version); a click on an item someone else settled
     answers 200 only when it was settled to the value the click asked for, else 409 "changed since it was shown: look
-    again" (contract: `RoomSettle.value`, required). Kept as built: "As on Start" with codes shared by several room
+    again" (contract: `RoomSettle.value`, required; known gap, an open point for the owner: a second [Apply] beside an
+    open two-value item of the same decision answers 409, it was 200). Kept as built: "As on Start" with codes shared by several room
     applications (now an open question in `docs/SME_SIGNOFF.md` §2), the drafter reading the sent snapshot after a
     send, and a choice the room no longer offers. The note gains departures 13 and 14, exit tests 34 to 37 and its
     §10; the CHANGELOG entry is "P6 follow-up: the owner's decisions on PR #215". §4.1 is unchanged.
