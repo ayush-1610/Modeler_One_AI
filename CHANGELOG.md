@@ -89,7 +89,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     refusal is P6's, and stays).
   - Needs you offers [Apply], [Use the room's] and [Keep Start's] on P6's items; a decision or a click refreshes Start
     and the steps. A refused click shows its reason on the item and reads the room again; on paper the buttons are not
-    drawn, and the two values are still shown.
+    drawn, and the two values are still shown. The card's aside says so: "Each opens where it is done; a brief item is
+    settled here" (ruling R-FR2; it said "Each opens where it is done").
   - The room's answer lists a decision not in the brief yet, or a field where Start and the room differ, with both people
     named; nothing is written on a read.
   - From P6's final review: `edit_field` refuses a code-kept sub-field (`scenarios[i].studies`) whoever writes, the

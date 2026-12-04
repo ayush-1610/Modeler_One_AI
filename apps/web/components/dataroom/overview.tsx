@@ -186,7 +186,8 @@ const TAKE: Record<"apply" | "room" | "start", string> = { apply: "Apply", room:
 
 /** What needs a person first (plan 2026-11-26 §9, slice 5d), as code lists it (`room.needs_you`): the question, what
  *  holds an error, what disagrees, the checks to settle, then the decisions waiting. Each opens the one section where it
- *  is done. The population, sex and meal template are Inputs' (D1): said, not listed. */
+ *  is done; a brief item (P6) is settled here, with its own buttons. The population, sex and meal template are Inputs'
+ *  (D1): said, not listed. */
 function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
   const paper = usePaper();
   const acts = useRoomActs();
@@ -201,7 +202,7 @@ function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
   const titles = new Map((room.layout ?? []).flatMap((g) => g.sections.map((s) => [s.id, s.title] as const)));
   const shown = paper ? items : items.slice(0, 10);
   return (
-    <Card title="Needs you" testId="needs-you" aside={<span className="muted dr-small">Each opens where it is done</span>}>
+    <Card title="Needs you" testId="needs-you" aside={<span className="muted dr-small">Each opens where it is done; a brief item is settled here</span>}>
       {items.length ? (
         <ul className="dr-list">
           {shown.map((n) => (
