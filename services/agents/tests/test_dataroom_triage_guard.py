@@ -20,7 +20,7 @@ def _delivery() -> dict[str, str]:
 
 def test_the_calibration_synopsis_is_extracted_whatever_triage_sorted_it_as():
     why = _delivery()["EX-01 synopsis.pdf"]
-    assert "two-period crossover" in why or "crossover" in why
+    assert "crossover" in why
     assert "Subjects withdrawn" in why and "100 mg" in why
 
 
@@ -29,7 +29,8 @@ def test_no_other_file_of_the_delivery_is_forced_to_be_extracted():
 
 
 @pytest.mark.parametrize("line", ["Subjects withdrawn: 4", "subjects excluded from the PK set: 2",
-                                  "24 healthy subjects", "Two subjects were withdrawn"])
+                                  "24 healthy subjects", "Two subjects were withdrawn",
+                                  "all subjects\nwithdrawn: 4", "subjects  were   excluded"])
 def test_a_line_about_the_subjects_counts_with_or_without_were(line):
     from modeler_agents.dataroom.stages import _SUBJECTS
     assert _SUBJECTS.search(line)

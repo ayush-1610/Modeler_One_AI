@@ -17,7 +17,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **What:** the triage guard (`_holds_inputs` in `services/agents/src/modeler_agents/dataroom/stages.py`) forces a file that
   states a study's design, its subjects and a dose to "used", so it is extracted. Its subjects pattern (`_SUBJECTS`) now takes
   "subjects withdrawn / excluded / randomised / enrolled / dosed" with or without "were" or "was". Before, it needed
-  "N subjects" or "subjects were withdrawn". Test: `services/agents/tests/test_dataroom_triage_guard.py`.
+  "N subjects" or "subjects were withdrawn". Any space between those words counts, including a line break, since a
+  PDF's wrapped lines are joined with one. Test: `services/agents/tests/test_dataroom_triage_guard.py`.
 - **Why:** the owner's live calibration of 2026-12-04 (free preset, real models) scored 44 of 60, against the free
   baseline of 59. A7 sorted `Clinical/EX-01 synopsis.pdf` as not used, so extraction ran on 8 of the 10 files. All 15
   missing values are the synopsis's: 11 study facts, the pKa, and the batch-to-product line the three f2 pairs need.
@@ -35,7 +36,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     the same score: the reuse holds on real models.
   - The public-source cache held 17 entries that the real services wrote on 2026-11-30 (PubChem 2, openFDA 1, ChEMBL 1,
     Europe PMC 13). A hit from a second project is not shown, since a hit writes nothing.
-- **Verified:** the guard's tests failed first (3 of 7), then all passed. The agent, room, calibration and architecture
+- **Verified:** the guard's tests failed first (3 of 7, then the two spacing cases), then all 9 passed. The agent, room, calibration and architecture
   tests pass (1,860), and ruff is clean.
 
 ### Decided — phase 3 (never redo) is closed; A2's reuse goes to phase 2, the card-change keys to phase 4 (2026-12-03)
