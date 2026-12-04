@@ -13,7 +13,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
-### Changed — P6: a person's Data room decision reaches the brief as theirs (J-02) (2026-12-03)
+### Changed — P6: a person's Data room decision reaches the brief as theirs (J-02) (2026-12-03 → 04)
 - **What:**
   - A brief field can carry the decision it mirrors (`FieldRecord.decision`, dumped only when set), and a scenario
     carries the room studies it stands for (`scenarios[i].studies`, kept by code: a person's or the drafter's write is
@@ -33,7 +33,10 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   - **Science:** the match keys on study, then route, dose and product, ordered by food in rounds (`match`, the note
     §3.3, with the owner's pass-3 rule: a decided study's arm takes its study's scenario only when no other arm of the
     study fits it); a stated study's arm takes a scenario with no studies first. So a food decision never takes another
-    study's stated food (round 9). Before, the match keyed on route, dose, food and product alone.
+    study's stated food (round 9). Before, the match keyed on route, dose, food and product alone. As the owner decided
+    (the note §9): the food orders the candidates, in rounds over a decided study's arms (point 5, with pass 3's rule);
+    an arm a person named fed keeps its own food and `fed-arm:<sid>` itself is not projected (point 1); and an unchanged
+    room draft keeps its citations, so a shared draft can keep the quote of a study whose statement left (point 6).
   - **Science:** A1's catalog does not offer `scenarios[i].studies`, which only code sets; its prompt and its cache key
     are unchanged.
   - **Science:** a field a room decision set (its `decision` names a decision in the basis) is left as it is: neither
@@ -45,7 +48,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     differ") are built from the placements. It writes nothing itself: the projection and the clicks below write from it.
   - **Contract:** `NeedItem` gains the kinds `not_in_brief` and `two_values`, with `decision`, `path`, `values`, `takes`
     and `seen`; a new schema `NeedValue`; and `Requirements.no_checklist`. `docs/api/openapi.json` and `api-types.ts`
-    regenerated; the web `NEED_KIND` labels the two kinds (the buttons come later).
+    regenerated; the web `NEED_KIND` labels the two kinds, and Needs you draws their buttons (below).
   - The Data room's send is refused while a brief item is open (a room decision not in the brief yet, or a field where
     Start and the room differ): `plan_publication` blocks with "the brief and the room's decisions differ: ...", naming
     each item and where to settle it. It reads the brief and writes nothing.
@@ -66,10 +69,12 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     (None by default, so every other placement is unchanged).
   - **Science:** the Data room's decide route projects a person's applications or food choice into the brief in their
     name (`project_decision`, in place of the room's whole draft): the fields the decision answers are written as the
-    decider's, with the decision id, and nothing else of the brief changes. Before, choosing the applications drafted the
-    whole brief again, leaving the applications a draft (so Start's count did not fall), and a fed or fasted choice wrote
-    nothing. The card confirm and the send still draft. The decide and request-edit routes read the room fresh (not the
-    cached room), so a decision or a data request added since the room was last assembled is found.
+    decider's, with the decision id, and nothing else of the brief changes, save a scenario a food decision adds for an
+    arm the brief has none for, which also carries that arm's drafts by code (departure 11, above). Before, choosing the
+    applications drafted the whole brief again, leaving the applications a draft (so Start's count did not fall), and a
+    fed or fasted choice wrote nothing. The card confirm and the send still draft. The decide and request-edit routes
+    read the room fresh (not the cached room), so a decision or a data request added since the room was last assembled
+    is found.
   - **Contract:** `POST /api/v1/projects/{project_id}/dataroom/settle` (`RoomSettle`: `decision`, `take`, `path`,
     `seen`), a Writer's click on a Needs you item, with no step-up (an audited click, not a signature): [Apply]
     ("apply"), [Use the room's] ("room") or [Keep Start's] ("start"), through `settle` as the clicker. It answers the
@@ -86,12 +91,38 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     drawn, and the two values are still shown.
   - The room's answer lists a decision not in the brief yet, or a field where Start and the room differ, with both people
     named; nothing is written on a read.
-  - Why: a person's Data room decision must count as confirmed in the brief, and a Start edit must drop the decision id.
-  - Impact: a brief saved before P6 keeps its bytes and sha256; no existing caller of `edit_field` changes behaviour.
-    A room decision of the applications or a study's food now writes the brief in the decider's name (one brief version
-    and its data plan); the other decisions write no brief, as before.
-    The next draft from the room of such a brief writes `studies` on the scenarios its arms take (one new version). While
-    no scenario holds studies and every study states its food, the match takes the scenarios it took before.
+- **Why:** J-02 (`docs/plans/2026-11-28-one-journey.md:50`; P6's row, `:554`): a person's Data room decision must count
+  as confirmed in the brief, and a Start edit must drop the decision id.
+- **Departures:** twelve from the plan, each with the section that settles it in the note §7 (11 and 12 were made during
+  the build and added there): (1) a food decision covers every scenario whose `studies` are its study, not "the arm's
+  scenario"; (2) "a food state cited to a document" read as "its study has no `food:<sid>`"; (3) round 9's study, route,
+  dose and product replace round 8's keys, the food ordering the candidates; (4) a document's value equal to the choice
+  is confirmed, and one that differs raises the two-value item; (5) on a scenario whose route is set and not oral, food
+  writes only over a draft and raises no item; (6) a food [Keep Start's] only where the study's other scenarios agree;
+  (7) `_Drafter` skips a decision-id field only while its decision is in the basis; (8) the decide route assembles the
+  room twice, three times for food; (9) P6 edits `publish.py` and `ag/proposal_intake.py`; (10) a food decision that is
+  not fed skips an arm a person named fed; (11) a scenario the projection adds carries its arm's drafts by code; (12) a
+  click on a removed scenario's item is refused (409).
+- **For the owner:** one point, built as the note's §3.5 `settle` step 1 says: when a decide lands after a click's read
+  and settles the clicked item, the click answers 200 and writes nothing (the item is not open), whereas §5 says a click
+  is refused (409) when a decide of any id landed between its route's read and the lock. The note is unchanged; which
+  rule holds is the owner's to decide.
+- **Impact:** a brief saved before P6 keeps its bytes and sha256; no existing caller of `edit_field` changes behaviour.
+  A room decision of the applications or a study's food now writes the brief in the decider's name (one brief version
+  and its data plan); the other decisions write no brief, as before.
+  The next draft from the room of such a brief writes `studies` on the scenarios its arms take (one new version). While
+  no scenario holds studies and every study states its food, the match takes the scenarios it took before.
+  At deploy, a choice made before P6 shows [Apply], and that project's send waits for one click (the note §5, Deploy);
+  no brief is rewritten by code.
+- **Tests:** the note §8's 33 exit tests, by file: `services/api/tests/test_room_decisions_api.py` 19 (tests 1 to 7, 9,
+  12, 15, 16, 19, 20, 23, 27, 28 and 30 to 32); `packages/project-model/tests/test_room_decisions.py` 7 (8, 10, 11, 21,
+  22, 29 and 33); `packages/project-model/tests/test_brief.py` 2 (13 and 14); `test_dataroom_requirements.py` 1 (17);
+  `test_plan.py` 1 (18); `services/api/tests/test_brief_api.py` 1 (24); `test_dataroom_api.py` 1 (25);
+  `services/agents/tests/test_proposal_intake.py` 1 (26); none in `apps/web/e2e`. Beside them: 15 more in
+  `test_room_decisions.py` (departure 11's and 12's among them), one in `test_room_decisions_api.py` (a crash inside
+  [Keep Start's]), three in `test_brief_from_room.py` (the drafter's studies and match) and one in `test_brief.py`; in
+  the browser, `dataroom-to-start.spec.ts` settles a two-value item with [Use the room's].
+- **Gates:** see Task 14 (filled at the PR).
 
 ### Fixed — tests: the browser tests' `openCard` no longer hangs when a study's row is drawn a moment late (2026-12-03)
 - **What:** `apps/web/e2e/fixtures/inputs.ts` `openCard` now waits for whichever opener the page draws, a study's row
@@ -13725,3 +13756,4 @@ record it here so a reader knows which context produced which work.
 | 2026-11-27 (cloud session, branch `claude/optimistic-feynman-zy100a`) | per commit trailer | People added and managed from the admin console only: `keycloak.sh connect`, a company's people on its page, a temporary first password shown once |
 | 2026-11-28 → 29 (cloud session, branch `claude/optimistic-feynman-zy100a`) | per commit trailer | Agent architecture plan (approved): phase 0 (one usage log, the calibration baseline: Claude demo 58/60, $0.67; free 59/60; in-house 48/60), the cost estimates recalibrated, phase 1 (a read document worked out once; a quality grade per page; a PDF's text layer checked against OCR; the FTS5 index folded into phase 2), phase 3 slices 1–3 (A6/A10 and the rebuild redo nothing unchanged; the public-source cache; A1's reading replayed); the Data room's study and medium from a file's name |
 | 2026-12-03 (same cloud session, after 3–4 days) | per commit trailer | Status of phase 3 for the owner (a progress page); the owner's decision to close it; `calibrate_dataroom.sh --again`; the docs closing phase 3 |
+| 2026-12-03 → 04 (cloud session, branch `claude/inspiring-einstein-191gn3`, continued after context resets and container restarts) | per commit trailer | P6's code: the plan `2026-12-03-p6-code.md`, built task by task with a review per task and two departures from the note (11, 12) |

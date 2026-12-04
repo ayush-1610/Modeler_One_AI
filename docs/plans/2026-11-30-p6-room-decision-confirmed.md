@@ -942,6 +942,16 @@ says so today.
     room the write is placed on, which a decide reads inside the brief lock and a click's route reads before the
     lock's refusal check (§5). P6 writes there only through [Use the room's], when its own earlier projection
     contradicts the arm, and records that click as `fed-arm:<sid>`'s (§3.3 to §3.5; §9, point 1).
+11. Made during the build: a scenario the projection adds for an arm the brief has none for also carries that arm's
+    route, dose, product and population, DRAFTED by `code:data-room` with the arm's citations (`Placement.draft`), as
+    the room's drafter drafts them; its food stays the person's and its studies are code's. With only its studies and
+    its food, the next draft matched the added scenario to another arm of the study, whose route, dose and product
+    agree with empty fields, so the brief depended on whether the card was drafted before or after the choice (exit
+    test 31). §3.5's "the added scenario holds only `studies` and the decided `food_state`" gives way to this (§3.5).
+12. Made during the build: a click on an item whose `path` names a group item that no longer exists in the brief (its
+    scenario removed, and nothing moved onto its index) is refused with 409, "changed since it was shown: look again",
+    and nothing is written. §6's 200 stays for "settled, or a double click", which a removal is neither; a malformed
+    path still answers 200 (§3.5 `settle`, step 1; §6, Answer).
 
 ---
 
