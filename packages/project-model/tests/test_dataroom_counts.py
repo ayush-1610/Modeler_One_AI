@@ -70,11 +70,13 @@ def test_a_count_field_without_one_number_keeps_its_text_and_is_flagged(value, r
     view = assemble(_with(room, "study.n_dosed", value, f"Subjects dosed: {value}."))
     ours = [p for p in view.problems if p.code == "COUNT_NOT_ONE_NUMBER"]
     assert len(ours) == 1 and value in ours[0].message and "dosed" in ours[0].message
+    assert ours[0].message.endswith(": no single whole number in it: check it, or ask the client")
     assert not [p for p in view.problems if p.code == "FACT_REFUSED" and "dosed" in p.message]
     dosed = [v for st in view.studies for v in st.facts if v.key.startswith("study.n_dosed")]
     assert dosed and all(v.value == value for v in dosed)                   # the text is kept, not a number
     items = needs_you(view, build_layout(view))
-    assert any(n.id == "check:COUNT_NOT_ONE_NUMBER:" and n.section == "design" for n in items)
+    assert any(n.id == "check:COUNT_NOT_ONE_NUMBER:" and n.section == "design"
+               and n.title == "A count that is not one number: check it, or ask the client" for n in items)
 
 
 @pytest.mark.parametrize("value", ["4 subjects withdrawn (adverse event in period 2)", "two subjects were withdrawn"])
@@ -82,6 +84,11 @@ def test_a_count_where_the_subjects_are_named_is_kept_flagged_and_not_read_as_su
     view = assemble(_with(room, "study.excluded_subjects", value, f"Subjects withdrawn: {value}."))
     codes = [p.code for p in view.problems]
     assert codes.count("COUNT_NOT_SUBJECTS") == 1 and "SUBJECTS_NOT_IN_DATA" not in codes
+    (flag,) = [p for p in view.problems if p.code == "COUNT_NOT_SUBJECTS"]
+    assert flag.message.endswith(": a count where the subjects are named: ask the client to name them")
+    assert any(n.id == "check:COUNT_NOT_SUBJECTS:" and n.section == "design"
+               and n.title == "Withdrawn or excluded subjects given as a count: ask the client to name them"
+               for n in needs_you(view, build_layout(view)))
     assert not [p for p in view.problems if p.code == "FACT_REFUSED" and "withdrawn" in p.message]
     (study,) = view.studies
     assert {s.name: s.subjects for s in study.sets}["completed"] == ("1", "2", "3", "5", "6")   # 4 out: sampling stopped early
@@ -97,7 +104,8 @@ def test_a_papers_count_is_not_flagged(field, value, room):  # noqa: F811
     files, docs, question, extractions = room
     sentence = f"In the published study: {value}."
     paper, doc = _file("paper.md", (sentence + "\n").encode())
-    paper = paper.model_copy(update={"triage": FileTriage(path=paper.path, purpose="used", topics=["literature"], reason="a paper")})
+    paper = paper.model_copy(update={"triage": FileTriage(path=paper.path, purpose="used", topics=["literature"],
+                                                          reason="a paper")})
     view = assemble(Inputs(files=[*files, paper], docs={**docs, paper.sha256: doc}, question=question, extractions=[
         *extractions, Extraction(file=paper.path, facts=[Fact(field=field, subject="EX-01", value=value, quote=sentence)])]))
     assert not [p for p in view.problems if p.code == "FACT_REFUSED" and "paper.md" in p.message]

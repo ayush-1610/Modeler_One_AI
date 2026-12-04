@@ -56,12 +56,14 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   (`check_fact`: `number` is the count; the rest of the phrase becomes the fact's note, merged with the model's note
   without repeating it; the quote stays the source). A phrase without exactly one whole number, or written as a bound
   ("at least 24", "24 (12 per sequence)", "twenty-four"), is kept as text and raised as the view problem
-  `COUNT_NOT_ONE_NUMBER` ("enter the count"). `study.excluded_subjects` stays a list of subject IDs: a value worded as
-  a count ("4 subjects withdrawn", "two healthy volunteers") is kept, flagged `COUNT_NOT_SUBJECTS` ("name them"), and
-  no longer read for subject IDs. Both flags are shown under "Design" in "Needs you", and are raised for the client's
+  `COUNT_NOT_ONE_NUMBER` ("check it, or ask the client"). `study.excluded_subjects` stays a list of subject IDs: a
+  value worded as a count ("4 subjects withdrawn", "two healthy volunteers") is kept, flagged `COUNT_NOT_SUBJECTS` ("ask
+  the client to name them"), and no longer read for subject IDs. Both flags are shown under "Design" in "Needs you"
+  (the room cannot enter or rename a study fact, so they ask for a check or the client), and are raised for the client's
   files only: a paper's fact (a file triaged as literature or label) raises neither, since no one is asked about a
-  paper. For the excluded subjects and the vomiting flag only (`subjects_in(..., reason_in_brackets=True)`), a bare number followed by one bracket that names
-  no subject is that subject with its reason: "4 (adverse event in period 2)" is subject 4.
+  paper. For the excluded subjects and the vomiting flag only (`subjects_in(..., reason_in_brackets=True)`), a bare
+  number followed by one bracket that names no subject is that subject with its reason: "4 (adverse event in period 2)"
+  is subject 4.
 - **Why:** the owner's decision of 2026-12-04: convert counts narrowly. The live run's "4 subjects withdrawn (adverse
   event in period 2)" is subject 4 read as four subjects; converting it would have scored OK for a different meaning.
 - **Count fields without one number carry no number** (`number=None`: "24.5", "2 x 12 subjects" and "24 ± 2" are not
