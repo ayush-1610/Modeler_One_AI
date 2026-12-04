@@ -57,11 +57,14 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   - Where the client's pKa of a type is not one number (a Missing row), every paper of that type is in that row's note
     ("not one number as written: '8.7-9.0'; a published source reports 9.1 (D/p.txt, body)"); it was shown nowhere.
   - The compound row takes the drug's value before a metabolite's or a labelled form's (`_NOT_THE_DRUG`), then client
-    before papers: the client's "Metabolite M1" molecular weight was taken over the drug's paper.
+    before papers: the client's "Metabolite M1" molecular weight was taken over the drug's paper. Of the drug's, a value
+    whose sources are all literature or label files comes last (`literature_files`, as before this entry, not only
+    papers): a file triaged [drug_substance, literature] had become the row ("literature" 421.5) over the client's 412.5.
   - The requirement checklist leaves out a paper's pKa of a type the client states: the highest basic pKa was a
     disagreeing paper's 9.5 over the client's 8.9.
   - The row reads each paper sentence whole: "a published source reports 2.1; 2.4 (D/paper.txt, body)" was cut at
-    its "; ".
+    its "; ". A sentence starts only at the note's start or after "; ": an agent's note "lower than what a published
+    source reports elsewhere" had put "a published source reports elsewhere" on the row.
 
 ### Changed — calibration key: study.fasting also accepts "overnight fast"; --show reads a second run (2026-12-04)
 - **What:** `score_room` (`synthetic.py`) scores `study.fasting` right when the room's wording holds the key's

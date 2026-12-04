@@ -627,13 +627,14 @@ def test_sources_that_disagree_block_sending_until_a_person_chooses(room):
 
 
 def _mw_room(room, paper_mw, field="substance.mw", client=("mw1.txt", "Molecular weight: 412.5 g/mol\n", "412.5", "g/mol"),
-             paper_text="MW {value} g/mol (free base)", unit="g/mol", client_subject="", paper_subject="", topics=("literature",)):
+             paper_text="MW {value} g/mol (free base)", unit="g/mol", client_subject="", paper_subject="", topics=("literature",),
+             client_note=""):
     """The client's mw1.txt (412.5 g/mol) beside papers triaged as literature (or `topics`): [(name, value)]."""
     from modeler_intake.room_specs import FileTriage
 
     _published_room(room, extra_facts=[
         (client[0], client[1], Fact(field=field, subject=client_subject, value=client[2], unit=client[3],
-                                       quote=client[1].strip()))])
+                                       quote=client[1].strip(), note=client_note))])
     base, docs, extractions = _published_room.last  # type: ignore[attr-defined]
     base, docs = list(base), dict(docs)
     for name, value in paper_mw:
@@ -870,6 +871,24 @@ def test_a_papers_value_with_a_semicolon_is_on_the_row_whole(room):
                     client=("logp.txt", "logP 2.9\n", "2.9", ""))
     row = next(r for r in view.inputs if r.name == "phys.logp")
     assert (row.value, row.note) == (2.9, "a published source reports 2.1; 2.4 (D/paper.txt, body)")
+
+
+def test_a_value_from_a_file_with_a_literature_topic_never_becomes_the_row_over_the_clients(room):
+    # a file triaged [drug_substance, literature] is no paper (its disagreement is a conflict), but its value under
+    # another subject is "literature": it sorts after the client's, as before 2026-12-04 (re-review I-C)
+    view = _mw_room(room, [("ds.txt", "421.5")], topics=("drug_substance", "literature"), paper_text="MW {value} g/mol",
+                    **_DRUGX)
+    row = next(r for r in view.inputs if r.name == "phys.mw")
+    assert (row.value, row.status) == (412.5, "sponsor")
+
+
+def test_the_agents_note_never_reaches_the_row_even_when_it_uses_the_papers_words(room):
+    note = "lower than what a published source reports elsewhere"
+    logp = dict(field="substance.logp", unit="", paper_text="logP {value}", client=("logp.txt", "logP 2.9\n", "2.9", ""),
+                client_note=note)
+    view = _mw_room(room, [("paper.txt", "2.1")], **logp)
+    assert next(r for r in view.inputs if r.name == "phys.logp").note == "a published source reports 2.1 (D/paper.txt, body)"
+    assert next(r for r in _mw_room(room, [], **logp).inputs if r.name == "phys.logp").note == ""
 
 
 # --- found replaying a real model's answers on the synthetic delivery (Nemotron Ultra, 2026-11-22) ---------------------

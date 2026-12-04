@@ -1631,11 +1631,12 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                                             note="not in the delivery: literature or a data request"))
             continue
         # the drug's Values before a metabolite's or a labelled form's (`_NOT_THE_DRUG`: a client's "M1" was taken over the
-        # drug's paper); within each, a Value with a client source before one whose sources are all papers (papers that
-        # disagree among themselves are a "conflict", not "literature")
+        # drug's paper); within each, a Value with a client source before one whose sources are all literature or label
+        # files (`literature_files`, not only papers: a file triaged [drug_substance, literature] became the row over the
+        # client's value; papers that disagree among themselves are a "conflict", not "literature")
         stated = sorted((v for v in substance + adme if v.key.split("[")[0] == field),
                         key=lambda v: (bool(_NOT_THE_DRUG.search(v.key.partition("[")[2].rstrip("]"))),
-                                       bool(v.sources) and all(c.file in paper_files for c in v.sources)))
+                                       bool(v.sources) and all(c.file in literature_files for c in v.sources)))
         got = (own_permeability[0] if own_permeability else None) if key == "perm.intestinal" else next(iter(stated), None)
         if got is None:
             inputs_rows.append(InputRow(block="compound", name=key, label=name, unit=unit, status="missing",
@@ -1672,8 +1673,10 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                          "calibration, not applied" if calibration else
                          ". The lab's reference compounds are not in the delivery: a data request asks for them"))
         # the paper that disagrees stays visible on the row (not the agent's own note, which the row never carries): each
-        # sentence whole, to the next one ("a published source reports 2.1; 2.4 (…)" was cut at its "; ")
-        papers = re.findall(rf"{re.escape(_PAPER_NOTE)} .*?(?=; {re.escape(_PAPER_NOTE)} |\Z)", got.note, re.DOTALL)
+        # sentence whole, from the note's start or a "; " to the next one ("a published source reports 2.1; 2.4 (…)" was
+        # cut at its "; "; the words inside an agent's note are not one)
+        papers = re.findall(rf"(?:^|(?<=; )){re.escape(_PAPER_NOTE)} .*?(?=; {re.escape(_PAPER_NOTE)} |\Z)", got.note,
+                            re.DOTALL)
         inputs_rows.append(InputRow(block="compound", name=key, label=label, value=value, unit=row_unit, status=status,
                                     sources=got.sources, note="; ".join(([note] if note else []) + papers), origin=origin))
     for product in sorted({d.product or d.batch for d in diss}):
