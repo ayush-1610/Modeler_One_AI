@@ -20,9 +20,24 @@ pytestmark = pytest.mark.req("T-47")
     ("24", 24, ""), ("24 healthy subjects", 24, "healthy subjects"), ("26 subjects enrolled.", 26, "subjects enrolled"),
     ("24 (twelve per sequence)", 24, "twelve per sequence"),
     ("24 (12 per sequence)", None, ""), ("at least 24 subjects", None, ""), ("twenty-four", None, ""),
-    ("24.5", None, ""), ("", None, "")])
+    ("24.5", None, ""), ("", None, ""), ("24 subjects", 24, "subjects"),
+    # the figures in brackets after the words leave no emptied "( )" in the note
+    ("Twenty-four (24)", 24, "Twenty-four"), ("Twenty-four (24) healthy subjects", 24, "Twenty-four healthy subjects")])
 def test_a_count_is_its_one_whole_number_and_the_rest_of_the_phrase(value, count, rest):
     assert count_in(value) == (count, rest)
+
+
+@pytest.mark.parametrize("value", ["24 or more", "no more than 24", "approximately 24", "about 24", "~24", "24 (max)", "24+",
+                                   "Subjects: up to 24", "a maximum of 24 subjects", "approx. 24 subjects", "24 or fewer"])
+def test_a_bound_or_an_estimate_around_the_number_is_not_a_count(value):
+    assert count_in(value) == (None, "")
+
+
+def test_a_bound_after_the_number_leaves_every_other_value_read_as_before():
+    from modeler_project.dataroom.extract import is_bound, number_of
+
+    # the count's own check: `_BOUND` and `number_of` (doses, strengths, every other value) are unchanged
+    assert not is_bound("approximately 24") and number_of("about 24 mg") == 24.0 and number_of("24+") == 24.0
 
 
 def _checked(field, value, quote, note=""):
@@ -65,7 +80,8 @@ def _with(delivery, field, value, sentence, note=""):
                   extractions=[*extractions[:3], Extraction(file=ex.file, facts=kept)])
 
 
-@pytest.mark.parametrize("value", ["24 (12 per sequence)", "about twenty", "at least 24 subjects"])
+@pytest.mark.parametrize("value", ["24 (12 per sequence)", "about twenty", "at least 24 subjects", "approximately 24 subjects",
+                                   "24 or more"])
 def test_a_count_field_without_one_number_keeps_its_text_and_is_flagged(value, room):  # noqa: F811
     view = assemble(_with(room, "study.n_dosed", value, f"Subjects dosed: {value}."))
     ours = [p for p in view.problems if p.code == "COUNT_NOT_ONE_NUMBER"]

@@ -111,6 +111,13 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     those wrong readings).
   - A count is also worded "1 subject", "one subject", "two healthy male volunteers", "4 pts" or "Two (2) subjects";
     "Two (2) subjects (03, 07)" lists subjects 3 and 7.
+- **Whole-branch code review (2026-12-04), counts:**
+  - A count's number written as a bound or an estimate is not the count: "24 or more", "no more than 24",
+    "approximately 24", "about 24", "~24", "24 (max)", "24+" and "Subjects: up to 24" (a bound after other words) keep
+    their text and raise `COUNT_NOT_ONE_NUMBER` (they were read as 24). The check is the count's own: `_BOUND` and
+    every other value's `number_of` are unchanged.
+  - The number's emptied brackets are not left in the note: "Twenty-four (24) healthy subjects" is 24 with the note
+    "Twenty-four healthy subjects" (it was "Twenty-four ( ) healthy subjects").
 - **Impact:** `check_fact` refuses nothing new (`ok` is as before), so cached agent answers stay valid and re-runs
   make no model call. The calibration fact for the live phrase stays a miss, now with a flag that says why. No ruleset,
   locked file or API contract changes.

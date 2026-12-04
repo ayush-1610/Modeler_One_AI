@@ -417,10 +417,21 @@ def number_of(value: str, unit: str = "") -> float | None:
 _COUNT_NUMBER = re.compile(r"(?<![\w.])[-−]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![\w.])[-−]?\d+(?:\.\d+)?")
 
 
+# a count's number written as a bound or an estimate, the words before it ("no more than 24", "approximately 24",
+# "~24", "a maximum of 24") or after it ("24 or more", "24 (max)", "24+"). The count's own check: `_BOUND`, which every
+# other value's `number_of` reads, is left as it is
+_ROUGH_BEFORE = re.compile(r"(?i)(?:[~≈]|\b(?:approx(?:imately|\.)?|about|around|roughly|nearly|almost|circa|ca\.|some|"
+                           r"up\s+to|no\s+(?:more|fewer|less)\s+than|(?:more|fewer|less|greater)\s+than|at\s+(?:least|most)|"
+                           r"max(?:imum)?|min(?:imum)?|over|under|above|below)(?:\s+of)?)\s*[:=]?\s*$")
+_ROUGH_AFTER = re.compile(r"(?i)\s*(?:\+|or\s+(?:more|fewer|less|so|greater|above|below|over|under)\b|"
+                          r"\(?\s*(?:max(?:imum)?|min(?:imum)?|approx(?:imately|\.)?|at\s+(?:most|least))(?:\b|\.))")
+
+
 def count_in(value: str) -> tuple[int | None, str]:
     """A count and the rest of its phrase, when the value holds exactly one number, that number is whole and it is not
     a bound: "24 healthy subjects" -> (24, "healthy subjects"); "24 (twelve per sequence)" -> (24, "twelve per
-    sequence"). "24 (12 per sequence)", "at least 24", "twenty-four" and "24.5" -> (None, ""): a person reads them."""
+    sequence"); "Twenty-four (24)" -> (24, "Twenty-four"). "24 (12 per sequence)", "at least 24", "approximately 24",
+    "24 or more", "24 (max)", "twenty-four" and "24.5" -> (None, ""): a person reads them."""
     text = unicodedata.normalize("NFKC", value)
     if is_bound(text) or len(numbers_in(text)) != 1:
         return None, ""
@@ -428,7 +439,11 @@ def count_in(value: str) -> tuple[int | None, str]:
     number = float(hit.group(0).replace("−", "-").replace(",", ""))                       # type: ignore[union-attr]
     if number != int(number) or number < 0:
         return None, ""
-    rest = " ".join(f"{text[:hit.start()]} {text[hit.end():]}".split()).strip(" .,;:=-–—")  # type: ignore[union-attr]
+    if _ROUGH_BEFORE.search(text[:hit.start()]) or _ROUGH_AFTER.match(text[hit.end():]):   # type: ignore[union-attr]
+        return None, ""
+    # the number's own brackets, emptied, are not left in the note ("Twenty-four (24)" -> "Twenty-four")
+    rest = re.sub(r"\(\s*\)|\[\s*\]", " ", f"{text[:hit.start()]} {text[hit.end():]}")    # type: ignore[union-attr]
+    rest = " ".join(rest.split()).strip(" .,;:=-–—")
     if len(rest) > 1 and rest[0] in "([" and rest[-1] == {"(": ")", "[": "]"}[rest[0]] and not re.search(r"[()\[\]]", rest[1:-1]):
         rest = rest[1:-1].strip(" .,;:=-–—")
     return int(number), rest
