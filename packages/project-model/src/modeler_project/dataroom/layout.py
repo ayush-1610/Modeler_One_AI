@@ -110,7 +110,8 @@ NEEDS_YOU: dict[str, str] = {
 # a client's number that the data do not give: said as a conflict to settle, not a check
 _DIFFERS = frozenset({"NCA_DIFFERS", "MEAN_ROW_DIFFERS", "RSD_ROW_DIFFERS", "COMPLETERS_DIFFER", "DOSED_DIFFERS", "BE_CSR_DIFFERS"})
 # a study's own check, by the section of what it concerns (else Observed PK)
-_STUDY_CHECK_SECTION = {"COMPLETERS_DIFFER": "model_input/design", "DOSED_DIFFERS": "model_input/design"}
+_STUDY_CHECK_SECTION = {"COMPLETERS_DIFFER": "model_input/design", "DOSED_DIFFERS": "model_input/design",
+                        "COUNT_NOT_SUBJECTS": "model_input/design"}
 _SEVERITY_RANK = {"error": 2, "warning": 1, "info": 0}
 
 

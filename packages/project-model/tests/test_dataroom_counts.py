@@ -7,7 +7,7 @@ import pytest
 
 from modeler_intake.room_specs import Extraction, Fact
 from modeler_project.dataroom.assemble import Inputs, assemble
-from modeler_project.dataroom.clinical import listed_after_count, subjects_in
+from modeler_project.dataroom.clinical import listed_after_count, listed_subjects, subjects_in
 from modeler_project.dataroom.extract import check_fact, count_in, parse_number, worded_as_count
 from modeler_project.dataroom.layout import build_layout, needs_you
 
@@ -310,3 +310,85 @@ def test_a_bracket_of_ids_not_in_the_data_is_read_as_ids_and_shown(room):  # noq
     assert {s.name: s.subjects for s in study.sets}["completed"] == ("1", "2", "3", "5", "6")
     assert [p.message for p in study.problems if p.code == "SUBJECTS_NOT_IN_DATA"] == [
         "the client lists subjects P03, P05, not in the concentration data"]
+
+
+# --- the re-review (2026-12-04): several "N (reason)" items, and vomiting per item ------------------------------------
+
+def _renamed(delivery, names):
+    """The room with its concentration data's subjects 1 to 6 renamed to `names`."""
+    from modeler_intake.room import document_parts
+
+    from .test_dataroom import ROWS, TIMES, _conc_description
+
+    files, docs, question, extractions = delivery
+    rows = [(names[int(sub) - 1], seq, trt, per, values) for sub, seq, trt, per, values in ROWS]
+    conc = "SUB\tSEQ\tTRT\tPER\t" + "\t".join(f"{t:g}" for t in TIMES) + "\n" + "".join(
+        "\t".join((sub, seq, trt, per, *values)) + "\n" for sub, seq, trt, per, values in rows)
+    view, doc = _file("conc.tsv", conc.encode())
+    table = Extraction(file="D/conc.tsv", tables=[_conc_description(document_parts(doc)[0].name)])
+    return [view, *files[1:]], {**docs, view.sha256: doc}, question, [table, *extractions[1:]]
+
+
+_WITH_105_112 = ("101", "102", "103", "104", "105", "112")
+
+
+def _withdrawn_by_client(study):
+    return {s for s, why in study.excluded.items() if why.startswith("the client lists it")}
+
+
+@pytest.mark.parametrize(("value", "quote"), [
+    ("2 (AE), 1 (vomiting)", "Two (2) subjects withdrew due to AE and one (1) due to vomiting: 2 (AE), 1 (vomiting)."),
+    ("3 (AE); 2 (consent)", "Discontinued: 3 subjects (AE); 2 subjects (consent): 3 (AE); 2 (consent).")])
+def test_several_numbers_the_quote_counts_are_not_read_as_subjects(value, quote, room):  # noqa: F811
+    assert listed_subjects(value, quote) == ""
+    view = assemble(_with(room, "study.excluded_subjects", value, quote))
+    (study,) = view.studies
+    assert not _withdrawn_by_client(study)
+    assert [p.code for p in (*view.problems, *study.problems)].count("COUNT_NOT_SUBJECTS") == 1
+    assert not [p for p in (*view.problems, *study.problems) if p.code == "FLAG_VOMITING"]
+    assert {s.name: s.subjects for s in study.sets}["completed"] == ("1", "2", "3", "5", "6")
+
+
+def test_several_numbers_that_are_not_the_studys_subjects_are_not_read_and_are_flagged(room):  # noqa: F811
+    value = "3 (AE); 2 (consent)"
+    known = list(_WITH_105_112)
+    assert listed_subjects(value, f"Discontinued: {value}.", known) == "" and listed_subjects(value, f"Discontinued: {value}.")
+    view = assemble(_with(_renamed(room, _WITH_105_112), "study.excluded_subjects", value, f"Discontinued: {value}."))
+    (study,) = view.studies
+    assert not _withdrawn_by_client(study)
+    assert "COUNT_NOT_SUBJECTS" not in [p.code for p in view.problems]
+    (flag,) = [p for p in study.problems if p.code == "COUNT_NOT_SUBJECTS"]
+    assert flag.message.endswith(": ask the client to name them") and value in flag.message
+    assert any(n.id == "check:COUNT_NOT_SUBJECTS:EX-01" and n.section == "design" for n in needs_you(view, build_layout(view)))
+    assert {s.name: s.subjects for s in study.sets}["completed"] == ("101", "102", "103", "105", "112")
+
+
+def test_several_numbers_that_are_the_studys_subjects_are_read(room):  # noqa: F811
+    value = "105 (withdrew), 112 (AE)"
+    view = assemble(_with(_renamed(room, _WITH_105_112), "study.excluded_subjects", value, f"Subjects withdrawn: {value}."))
+    (study,) = view.studies
+    assert _withdrawn_by_client(study) == {"105", "112"}
+    assert "COUNT_NOT_SUBJECTS" not in [p.code for p in (*view.problems, *study.problems)]
+
+
+def _vomit_times(value, quote):
+    from modeler_project.dataroom.flags import vomiting_events
+    from modeler_project.dataroom.model import CheckedFact
+
+    fact = Fact(field="study.excluded_subjects", subject="EX-01", value=value, quote=quote)
+    return [(s, t) for s, _f, t in vomiting_events([CheckedFact(fact=fact, ok=True)], [str(i) for i in range(1, 9)])]
+
+
+def test_with_several_items_only_the_items_that_vomited_are_flagged_each_at_its_own_time(room):  # noqa: F811
+    assert _vomit_times("03 (AE) and 05 (vomiting)", "Subjects withdrawn: 03 (AE) and 05 (vomiting).") == [("5", None)]
+    assert _vomit_times("2 (vomited at 1 h), 5 (vomited at 3 h)", "Subjects withdrawn: 2 (vomited at 1 h), 5 (vomited at 3 h).") \
+        == [("2", 1.0), ("5", 3.0)]
+    assert _vomit_times("2 (AE), 5 (vomiting)", "Withdrawn: 2 (AE), 5 (vomiting); vomiting 2 h after the dose") == [("5", 2.0)]
+    for value in ("03 (AE) and 05 (vomiting)", "2 (vomited at 1 h), 5 (vomited at 3 h)"):
+        view = assemble(_with(room, "study.excluded_subjects", value, f"Subjects withdrawn: {value}."))
+        (study,) = view.studies
+        flags = [p.message for p in (*view.problems, *study.problems) if p.code == "FLAG_VOMITING"]
+        assert flags and not [m for m in flags if m.startswith("subject 3")]
+        if "3 h" in value:
+            assert all("vomited 3 h" in m for m in flags if m.startswith("subject 5"))
+            assert all("vomited 1 h" in m for m in flags if m.startswith("subject 2"))

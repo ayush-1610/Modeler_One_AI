@@ -119,6 +119,13 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     one: "105 (withdrew), 112 (AE)" is 105 and 112, "03 (AE) and 07 (lost to follow-up)" is 3 and 7 (they were
     "112 AE" and "07 lost to follow-up"). The set fields keep base's reading, since there the numbers may be counts per
     period: a completed set "24 (period 1), 22 (period 2)" is not subjects 24 and 22.
+  - Such items are read only when the quote words none of their numbers as a count and every number is one of the
+    study's subjects; otherwise nothing is read and `COUNT_NOT_SUBJECTS` is raised: "2 (AE), 1 (vomiting)" quoted from
+    "Two (2) subjects withdrew due to AE and one (1) due to vomiting", and "3 (AE); 2 (consent)" in a study of
+    subjects 101 to 124 (flagged on the study, under Design), had excluded subjects 1 and 2, and 2 and 3, silently.
+  - Of such items, the vomiting flag takes only those whose own bracket states vomiting, each at the time its bracket
+    writes, else the quote's: "03 (AE) and 05 (vomiting)" flags subject 5 only, and "2 (vomited at 1 h), 5 (vomited at
+    3 h)" flags 5 at 3 h (both had flagged every subject at the first time).
   - A count is also worded "1 subject", "one subject", "two healthy male volunteers", "4 pts" or "Two (2) subjects";
     "Two (2) subjects (03, 07)" lists subjects 3 and 7. The words between the number and the noun are not "and", "or"
     or "-": "3 and subject 7" and "5 - subject withdrew consent" are subjects, not counts.

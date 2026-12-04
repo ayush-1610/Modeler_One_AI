@@ -98,18 +98,36 @@ def listed_after_count(text: str) -> str:
     return listed if len(subjects_in(listed)) == count else ""
 
 
-def listed_subjects(value: str, quote: str) -> str:
+def listed_subjects(value: str, quote: str, known: Iterable[str] | None = None) -> str:
     """The text a withdrawn or excluded subjects fact (or a vomiting one) names its subjects in, for `subjects_in`: the
     value, or the list after its count wording ("2 subjects (03, 07)" -> "03, 07"); "" when it names nobody
     (COUNT_NOT_SUBJECTS): a count with no list of its subjects ("4 subjects withdrawn"), or a number its quote words as a
-    count ("2 (vomiting)" quoted from "Two (2) subjects withdrew due to vomiting: 2 (vomiting)"). One rule for the
-    completed set, the flag and the vomiting events."""
+    count ("2 (vomiting)" quoted from "Two (2) subjects withdrew due to vomiting: 2 (vomiting)"; each item of several,
+    "2 (AE), 1 (vomiting)"). Several items each with its own bracket are read only when every one's number is one of the
+    study's subjects (`known`, when given): "3 (AE); 2 (consent)" in a study of subjects 101 to 124 names nobody. One
+    rule for the completed set, the flags and the vomiting events."""
     if worded_as_count(value):
         return listed_after_count(value)
-    one = re.fullmatch(r"\s*(\d+)\s*(?:\(([^()]*)\))?\s*\.?\s*", value)
-    if one and (one.group(2) is None or not _names_a_subject(one.group(2))) and counts_subjects(quote, int(one.group(1))):
+    ids = set(known or ())
+    items = reason_items(value) or [value]
+    # the items read as a subject with its reason: a number, alone or with a bracket that names no subject
+    numbers = [m.group(1) for t in items if (m := re.fullmatch(r"\s*(\d+)\s*(?:\(([^()]*)\))?\s*\.?\s*", t))
+               and (m.group(2) is None or not _names_a_subject(m.group(2), ids))]
+    if any(counts_subjects(quote, int(n)) for n in numbers):
+        return ""
+    if len(items) > 1 and known is not None and any(subject_id(n) not in ids for n in numbers):
         return ""
     return value
+
+
+_REASON_ITEM = r"\d+\s*\([^()]*\)\s*\.?"
+
+
+def reason_items(text: str) -> list[str]:
+    """The items of a list of several subjects each with its own bracket, read one by one where a bracket is a reason
+    ("105 (withdrew), 112 (AE)" -> "105 (withdrew)", "112 (AE)"); [] for any other text."""
+    items = _items(text)
+    return items if len(items) > 1 and any(re.fullmatch(_REASON_ITEM, t) for t in items) else []
 
 
 def _items(text: str) -> list[str]:
@@ -139,8 +157,7 @@ def subjects_in(text: str, known: Iterable[str] = (), *, reason_in_brackets: boo
     is read as before ("5 (evaluable)" lists nobody). With `reason_in_brackets` only, several items each with its own
     bracket are read one by one, each a subject with its reason: "105 (withdrew), 112 (AE)" -> 105, 112 (the greedy
     bracket once read it "112 AE"); in a set they may be counts per period ("24 (period 1), 22 (period 2)"): as before."""
-    items = _items(text) if reason_in_brackets else []
-    if len(items) > 1 and any(re.fullmatch(r"\d+\s*\([^()]*\)\s*\.?", t) for t in items):
+    if reason_in_brackets and (items := reason_items(text)):
         return list(dict.fromkeys(s for t in items for s in subjects_in(t, known, reason_in_brackets=True)))
     ids = set(known)
     out: list[str] = []
@@ -722,9 +739,16 @@ def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables:
     sampled = [s for s in all_occasions if all(n_missing(s, o) <= 2 for o in expected(s))]
     listed = _facts(facts, "study.completed_subjects")
     # a count names nobody, unless it also lists its subjects ("2 subjects (03, 07)"): those are read (`listed_subjects`)
-    excluded_facts = [f for f in _facts(facts, "study.excluded_subjects") if listed_subjects(f.fact.value, f.fact.quote)]
+    excluded_facts = [f for f in _facts(facts, "study.excluded_subjects")
+                      if listed_subjects(f.fact.value, f.fact.quote, subjects)]
     out = {s: f.fact.note or f.fact.value for f in excluded_facts
-           for s in subjects_in(listed_subjects(f.fact.value, f.fact.quote), subjects, reason_in_brackets=True)}
+           for s in subjects_in(listed_subjects(f.fact.value, f.fact.quote, subjects), subjects, reason_in_brackets=True)}
+    for f in _facts(facts, "study.excluded_subjects"):
+        if listed_subjects(f.fact.value, f.fact.quote) and not listed_subjects(f.fact.value, f.fact.quote, subjects):
+            # several "N (reason)" whose numbers are not all this study's subjects: counts, maybe (the room flags the rest)
+            problems.append(Problem(code="COUNT_NOT_SUBJECTS", where=f.chip, message=(
+                f"withdrawn or excluded subjects “{f.fact.value}” ({f.fact.file}): its numbers are not all subjects in the "
+                "data, so they may be counts: ask the client to name them")))
     unknown = [s for s in out if s not in subjects]
     for f in listed:
         unknown += [s for s in subjects_in(f.fact.value, subjects) if s not in subjects]
