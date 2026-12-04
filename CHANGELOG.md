@@ -23,7 +23,13 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     "drafted by code for the Data room, ahead of <person>'s version: <paths>", then the person's, then derives the data
     plan once, from the person's version, in their name. Before, both were saved in one version in the person's name.
   - **Why:** the owner, deciding PR #215's open point 1: each brief version has one writer, so the actor a version
-    records (21 CFR Part 11) made every record it changed.
+    records (21 CFR Part 11) made every record it changed. Built for P6's writes: the decide's projection and the three
+    clicks.
+  - **Known gap:** the room's drafter is unchanged. `draft_brief_from_room` (`brief_from_room.py:414-434`) still saves
+    its records, written by `code:data-room`, in a version whose actor is the person who asked: "Fill from Data room"
+    (`brief_api.py:661`), and the room's redraft when a person confirms the question card or sends the room
+    (`dataroom_api.py:336-343`). Open point for the owner: should the drafter's versions also be saved as
+    `code:data-room`? Recorded in the design note's departure 13 and §10, point 1.
   - **Impact:** a decide or a click that adds a scenario or sets a scenario's `studies` now makes two brief versions
     (code's, then the person's); one with no code records (the applications; a scenario that already has its studies)
     still makes one. A crash between the two leaves code's version the head: the added scenario holds its studies and
@@ -75,7 +81,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     each of them in force (APP-03: `ddi_victim` and `ddi_perpetrator`; APP-10: `special_populations.geriatrics` and
     `special_populations.ethnicity`), so the checklist asks for more data, never less; it is now an open question for
     the SME (`docs/SME_SIGNOFF.md` §2, "Room applications from Start's codes"). The drafter reads the sent snapshot
-    after a send, and a choice the room no longer offers keeps its projection until the decision's next choice. The
+    after a send. A choice the room no longer offers: the decision waits in Needs you, and its next choice overwrites
+    its own projection (the design note's §10, point 5). The
     design note `docs/plans/2026-11-30-p6-room-decision-confirmed.md` records points 1 and 2 as departures 13 and 14
     (§7, with departures 11 and 12 amended to point to them), the crash between code's version and the person's (§5),
     exit tests 34 to 37 (§8) and the five decisions (§10). The one-journey plan's P6 row names `RoomSettle.value` in

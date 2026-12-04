@@ -13,10 +13,10 @@ gives the room's two Needs you items ("Not in the brief yet", and "Start and the
 each under the brief lock (§5): `project_decision` projects a decide in its maker's name (21 CFR Part 11: the version's
 actor is the decider), and `settle` takes a click on an item ([Apply], [Use the room's], [Keep Start's]) as the clicker,
 refused when the item changed since it was shown; on an item settled since, it is done only if settled to the value it
-asked for (the owner, 2026-12-04). Each brief version has one writer (the owner, 2026-12-04): what code writes on the
-way, a scenario's `studies` and an added scenario's arm drafts, is saved first as a version of its own by
+asked for (the owner, 2026-12-04). Each brief version these two write has one writer (the owner, 2026-12-04): what code
+writes on the way, a scenario's `studies` and an added scenario's arm drafts, is saved first as a version of its own by
 `code:data-room`, then the person's, inside the same lock; the data plan is derived once, from the person's. Neither
-calls the room's drafter, which takes the brief lock itself.
+calls the room's drafter, which takes the brief lock itself and saves code's drafts in the asking person's version.
 """
 
 from __future__ import annotations
@@ -296,7 +296,7 @@ def _note(src: RoomPick, by: str) -> str:
 
 class Written(NamedTuple):
     """What `write` gives: code's records and the person's, saved as two versions (`_save`), so that each brief version
-    has one writer (the owner, 2026-12-04)."""
+    P6 writes has one writer (the owner, 2026-12-04)."""
 
     code: ProjectBrief       # the brief with code's records only: saved first, as CODE, when code_paths is not empty
     brief: ProjectBrief      # `code` with every person's write on it: saved second, in the person's name
