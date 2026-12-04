@@ -202,11 +202,16 @@ def _values(facts: Sequence[CheckedFact], prefix: str, labels: Mapping[str, str]
     tolerance = rules.conflicts.relative_tolerance_percent
     for (field, _subject), all_got in sorted(groups.items()):
         got, disagreeing = _split_papers(all_got, literature_files, tolerance)
-        status, _ = _value_status(got, literature_files, tolerance)
-        first = got[0]
+        # the status comes from the client's facts alone (papers on opposite sides of it, each within the tolerance, are no
+        # conflict); an agreeing paper only makes a "sponsor" value "verified"
+        client = [f for f in got if not (f.chip and f.chip.file in literature_files)] or got
+        status, _ = _value_status(client, literature_files, tolerance)
+        if status == "sponsor" and len(client) < len(got):
+            status = "verified"
+        first = client[0]
         others = tuple(Value(key=field, label=labels.get(field, field), value=g.number if g.number is not None else g.fact.value,
                              unit=g.fact.unit, as_written=g.fact.value, status="sponsor", sources=(g.chip,) if g.chip else ())
-                       for g in got[1:]) if status == "conflict" else ()
+                       for g in client[1:]) if status == "conflict" else ()
         notes = [first.fact.note] if first.fact.note else []
         notes += [f"{_PAPER_NOTE} {g.fact.value}{' ' + g.fact.unit if g.fact.unit else ''} "
                   f"({g.chip.file}, {g.chip.part})" for g in disagreeing if g.chip]
@@ -1575,8 +1580,9 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                 inputs_rows.append(InputRow(block="compound", name=key, label=name, unit=unit, status="missing",
                                             note="not in the delivery: literature or a data request"))
             continue
-        got = (own_permeability[0] if own_permeability else None) if key == "perm.intestinal" else next(
-            (v for v in substance + adme if v.key.split("[")[0] == field), None)
+        # a Value from a client's file before one from papers alone (a paper may name the drug differently)
+        stated = sorted((v for v in substance + adme if v.key.split("[")[0] == field), key=lambda v: v.status == "literature")
+        got = (own_permeability[0] if own_permeability else None) if key == "perm.intestinal" else next(iter(stated), None)
         if got is None:
             inputs_rows.append(InputRow(block="compound", name=key, label=name, unit=unit, status="missing",
                                         note="not in the delivery: literature or a data request"))

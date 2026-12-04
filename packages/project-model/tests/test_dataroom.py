@@ -627,12 +627,13 @@ def test_sources_that_disagree_block_sending_until_a_person_chooses(room):
 
 
 def _mw_room(room, paper_mw, field="substance.mw", client=("mw1.txt", "Molecular weight: 412.5 g/mol\n", "412.5", "g/mol"),
-             paper_text="MW {value} g/mol (free base)", unit="g/mol"):
+             paper_text="MW {value} g/mol (free base)", unit="g/mol", client_subject=""):
     """The client's mw1.txt (412.5 g/mol) beside papers triaged as literature: [(name, value)]."""
     from modeler_intake.room_specs import FileTriage
 
     _published_room(room, extra_facts=[
-        (client[0], client[1], Fact(field=field, value=client[2], unit=client[3], quote=client[1].strip()))])
+        (client[0], client[1], Fact(field=field, subject=client_subject, value=client[2], unit=client[3],
+                                       quote=client[1].strip()))])
     base, docs, extractions = _published_room.last  # type: ignore[attr-defined]
     base, docs = list(base), dict(docs)
     for name, value in paper_mw:
@@ -712,6 +713,27 @@ def test_a_papers_acidic_pka_beside_the_clients_basic_one_is_its_own_row(room):
     _view, rows = _pka_rows_of(room, [("paper.txt", "4.1")], paper_text="pKa {value} (acidic)")
     assert sorted((r.name, r.value) for r in rows) == [("phys.pka.acid.0", 4.1), ("phys.pka.base.0", 8.9)]
     assert all("published source" not in r.note for r in rows)
+
+
+def test_papers_on_opposite_sides_of_the_client_value_verify_it_and_are_no_conflict(room):
+    from modeler_project.dataroom.publish import plan_publication
+
+    view = _mw_room(room, [("p1.txt", "412.0"), ("p2.txt", "413.0")])      # 412.5 +- 0.12 %: both within 1 %
+    mw = next(v for v in view.substance if v.key == "substance.mw")
+    assert mw.status == "verified" and mw.value == 412.5 and mw.others == () and mw.note == ""
+    assert not any(n.id.startswith("conflict:") for n in view.needs_you)
+    assert not any("sources disagree" in b for b in plan_publication(view, by="u").blocked)
+    view, rows = _pka_rows_of(room, [("p1.txt", "8.85"), ("p2.txt", "8.95")])
+    pka = next(v for v in view.substance if v.key == "substance.pka")
+    assert pka.status == "verified" and pka.others == () and [(r.name, r.value) for r in rows] == [("phys.pka.base.0", 8.9)]
+    assert rows[0].status != "conflict"
+
+
+def test_a_paper_under_another_subject_name_never_becomes_the_compound_row(room):
+    view = _mw_room(room, [("paper.txt", "421.5")], client=("mw1.txt", "Drugx molecular weight: 412.5 g/mol\n", "412.5", "g/mol"),
+                    client_subject="Drugx")
+    row = next(r for r in view.inputs if r.name == "phys.mw")
+    assert row.value == 412.5 and row.status != "literature"
 
 
 # --- found replaying a real model's answers on the synthetic delivery (Nemotron Ultra, 2026-11-22) ---------------------
