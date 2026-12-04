@@ -795,6 +795,7 @@ the send.
 | A torn append | `_rows` skips the cut line (`pm/dataroom/store.py:136-140`). The next append joins it into a line that ends with "}" and fails `json.loads`, so every `decisions()` read raises, P6's inside B included, until the file is repaired. Pre-existing; P6's tests assume whole lines | not P6's |
 | After the append, before `dataroom.decide` (or the mirror raises inside it) | the choice in force with no audit row; a 500; no projection. Pre-existing order (`:342-343`) | [Apply] repairs the brief; the missing audit row is §9, point 3 |
 | After the audit, before B or inside B before `store.put` | the choice in force; the brief without it | `pending` shows `not_in_brief`; the send is refused; [Apply] |
+| Inside B, after code's version, before the person's (departure 13) | the choice in force; the brief head is code's version, holding code's records only: an added scenario's `studies` and arm drafts, or a scenario's `studies`, with no food written; the data plan STALE | `pending` shows `not_in_brief`; the send is refused; [Apply] writes the food on the scenario code's version made or gave its studies, adding none, in one version (exit test 35) |
 | After `store.put`, before `artifact.revise` | a brief version with no audit row. Pre-existing for every commit (`pm/workspace.py:142-147`, locked) | not P6's |
 | After the brief commit, before or between the requirements and feasibility commits | the data plan STALE | the next brief write that refreshes it: `PUT /brief` (`api/brief_api.py:715`), the room's draft (`pm/brief_from_room.py:248`), any P6 write |
 | After B, before the answer | the work is done; a 500 | a reload shows it |
@@ -948,10 +949,53 @@ says so today.
     its food, the next draft matched the added scenario to another arm of the study, whose route, dose and product
     agree with empty fields, so the brief depended on whether the card was drafted before or after the choice (exit
     test 31). §3.5's "the added scenario holds only `studies` and the decided `food_state`" gives way to this (§3.5).
+    Since the owner's decisions on P6's PR (§10, point 1), these records by code are saved in a version of code's own,
+    ahead of the person's (departure 13).
 12. Made during the build: a click on an item whose `path` names a group item that no longer exists in the brief (its
     scenario removed, and nothing moved onto its index) is refused with 409, "changed since it was shown: look again",
-    and nothing is written. §6's 200 stays for "settled, or a double click", which a removal is neither; a malformed
-    path still answers 200 (§3.5 `settle`, step 1; §6, Answer).
+    and nothing is written. §6's 200 stays for "settled, or a double click", which a removal is neither (§3.5
+    `settle`, step 1; §6, Answer); a path that is no brief field is refused too (departure 14).
+13. The owner, deciding P6's PR (§10, point 1, 2026-12-04): each brief version has one writer. Code's records (a
+    scenario's `studies`, and an added scenario's arm drafts, departure 11) are saved first, as a version of their own
+    by `code:data-room` with the reason "drafted by code for the Data room, ahead of <person>'s version: <paths>", then
+    the person's version, inside the same brief lock; the data plan is derived once, after the person's, in their name.
+    `write` returns `Written` (`pm/room_decisions.py:297-325`): code's brief, the person's brief on top of it, and the
+    paths each wrote. Code's part of every placement runs first, in order (an add at the group's length at that moment,
+    its `studies` and drafts there; a `set_studies` placement's `studies` when it is written with the decision id), then
+    each person's part on the paths code's part resolved. `_save` (`:476-484`) commits code's version when code wrote
+    anything, then the person's, then `refresh_data_plan`. A write with no records by code (the applications; a scenario
+    that already holds its studies) still makes one version. §3.5 (`write`, its return and its add and `set_studies`
+    steps; `project_decision` step 6; `settle` step 3), §4's audit rows (an `artifact.revise` by `code:data-room` comes
+    first where code wrote) and §5's routes table (code's `commit` → A, then the person's, inside B) give way to this. A
+    crash between the two versions is a row of §5's crash table (exit test 35).
+14. The owner, deciding P6's PR (§10, point 2, 2026-12-04): a click on an item no longer open answers by the value it
+    asked for. **contract:** `RoomSettle.value` (required, at most 2000 characters, `api/dataroom_api.py:386-387`) is
+    the value the click asks for, in the words its item showed: the room's side for `apply` and `room`, Start's side
+    for `start`. `settle` takes it as `value`, and the web's `acts.settle(decision, take, path, seen, value)` sends its
+    button's side from `NeedItem.values`. Inside the brief lock (`pm/room_decisions.py:550-603`):
+    - an open item is refused with 409, "changed since it was shown: look again", when its `seen` or the rows differ
+      (as before); then with "<take> is not offered for this item" when it does not offer the click (as before); then
+      with "changed since it was shown: look again" when `value` is not its value for that click;
+    - with no brief, 409 (it was 200): nothing can have been shown, so nothing was settled to the click's value;
+    - an item no longer open writes nothing, and answers 200 only when it was settled to `value` (`_settled_to`,
+      `:497-510`). On a field: the path is a brief field, not removed (departure 12), no placement of the decision is
+      open there, and the field's shown words (`_start_value`) are `value`. [Apply]'s item (empty `path`): no placement
+      of the decision is open, and a pick in force shows `value` (`_room_value`). Otherwise 409, "changed since it was
+      shown: look again", also for a path that is no brief field (it was 200).
+
+    The comparison is exact on the words Needs you shows: the applications' labels joined by ", ", "fed" or "fasted",
+    and "not applicable". A value written in another form answers 409, and the person looks again. A double click, or a
+    second person's click for the value the first settled, still answers 200 and writes nothing more. Unchanged: a
+    [Keep Start's] whose own decide is followed by another decide before its re-read answers 200 and writes nothing
+    more (its row is recorded; §3.5 `settle`, step 2). §3.5 `settle` step 1's "Not open: 200", §3.7's settle bullet and
+    §6 (`RoomSettle`, its Answer and Errors, and `acts.settle`'s arguments) give way to this. So does §5's "A click is
+    refused (409) when a decide of any id landed between its route's read and the lock", once that decide has closed
+    the clicked item: the value then decides. That settles the contradiction PR #215 put to the owner (its point 2:
+    §3.5 `settle` step 1 against §5). Exit tests 36 and 37 test the rule. Exit test 25 now sends `value`, and answers
+    422 without it and 409 for its click with no brief; departure 12's test
+    (`test_a_click_on_a_removed_scenarios_item_is_refused`) refuses a malformed path with 409.
+
+Lines cited in departures 13 and 14, and in §10, are at `b3cf7024` (the follow-up's code), not at the base.
 
 ---
 
@@ -1011,6 +1055,10 @@ Tests this note adds:
 | 31 | `test_a_decided_study_takes_the_scenario_of_its_food` (S0 fasted and S1 fed at one route, dose and product, typed on Start or recorded by A1, with no `studies`; B decided fed, by a choice and by taking a fed suggestion; in a brief from before P6, with the card confirmed and drafted before the choice, and after it: no item, S1 is B's, S0 unchanged and without `studies`, and the send returns 200; B then changed to fasted takes S0, again with no item, for both pairs; for A1's, S1 keeps fed and its quote) | api |
 | 32 | `test_a_click_on_an_item_changed_since_it_was_shown_is_refused` (between the display and the click: an earlier scenario removed through `brief/items:remove`, a Start edit of the field, and a newer applications choice by another person; each gives 409 and writes no brief version and no decisions row; a click with the new `seen` then settles it; and, with `seen` unchanged, a decide landing between the route's read and the lock (`room_view` patched to decide after reading: the clicked decision by another person, and `fed-arm:EX-01` = B under a food [Apply]): 409, nothing written, and the next click reads it) | api |
 | 33 | `test_a_fed_arm_keeps_its_own_food` (a study with no food stated and a meal at or before the dose; `food:` chosen fasted and `fed-arm:` = B. With A and B on one product, route and dose: A's scenario is projected fasted, B's keeps the room's fed draft and is no target and no item, and `plan_publication` sends B fed. With A and B at two doses and B's scenario holding the room's fed draft: the choice toggled fed, fasted, fed, each by `room.decide` and `project_decision` given the view read before the append, as the route gives it; after each, no P6 item is open (no [Apply]), A's scenario holds the choice, and B's never holds "fasted" in the decider's name. A person's fed on A's scenario against the fasted choice: [Keep Start's] is offered and leaves no item; a person's fasted there against the fed choice: not offered (409). B's scenario projected fasted before B was named, alone and with a second scenario at B's values so projected: a two-value item on each, [Use the room's] only, which writes fed with no decision id, its note and the version's reason naming `fed-arm:EX-01` ("Treatment B was dosed fed", its maker and time), not `food:EX-01`; the send is refused until then. In a brief drafted before P6, B's scenario ("fasted", citing the meal chip, no `studies`) is B's arm's, not another study's: [Apply] writes A's only, and the next draft writes "fed" there and adds no scenario. Over the four drafts the room made before P6 while the choice went fed, then fasted with B named (A fed, B fed, A fasted, B fasted, each citing the meal chip, no `studies`), with A and B on two products and again on one product at two doses: [Apply] writes A's two only and never B's "fasted"; the next draft gives B its fed draft, not A's other scenario; no P6 item stays open, and B's "fasted" draft waits in `start_issues`. In a study whose only arm is named, with its "fasted" draft from before P6: no P6 item, the drafter and `place` both read that draft as another study's, the next draft adds the arm's fed scenario, and the "fasted" draft stays in `start_issues`) | pm |
+| 34 | `test_each_brief_version_has_one_writer` (departure 13: each brief version after the write is by the one writer of every record it changed. B's scenario added by a food decide: code's version, its reason naming `scenarios[2].studies` and the arm drafts, then the decider's, and the data plan derived once, from the decider's version; two adds in one write: code's version holds both added scenarios with their studies and drafts, and the person's writes each food at the index its add got; [Apply] on a choice made before P6, over a scenario with no studies that pass 4 gives the arm: code's version writes only its `studies`, then the clicker's its food; the applications decide: one version, by the decider) | pm |
+| 35 | `test_a_crash_between_codes_version_and_the_persons_shows_apply` (departure 13: a food decide through the route that adds a scenario, `save_brief` patched to raise on its second call: 500; the head is code's version, whose added scenario holds its `studies` and arm drafts and no food; Needs you shows `brief:food:EX-01`, `not_in_brief`, [Apply] only, and the send's `blocked` names it; one [Apply] writes the food there, EDITED, as the clicker, with the decision id, adds no scenario, makes one version, the clicker's, and leaves no item) | api |
+| 36 | `test_a_click_on_an_item_someone_else_settled_answers_by_the_value` (departure 14: two people's clicks on the same shown applications two-value item, each pair on a fresh project. [Use the room's] twice, or [Keep Start's] twice: the second is done and writes nothing, no second brief version and no decisions row; different takes: the second is refused, "changed since it was shown: look again", and writes nothing) and `test_a_click_answers_by_the_value_it_asked_for` (an open item clicked for the other side's value, and a path that is no brief field: refused; [Use the room's] after a third person set the field on Start to the room's value: done, nothing written; [Apply] by two people on a choice with no projection: the second is done, and refused when a third person's other choice was projected or another Start value set in between; a closed two-value item whose field shows the value asked for while [Apply] would confirm A1's equal EXTRACTED value: refused) | pm |
+| 37 | `test_settle_answers_a_closed_item_by_the_value_it_asked_for` (departure 14: two people shown the same food two-value item, through the route. The same take twice: 200 then 200, one brief version; different takes: 200 then 409 "changed since it was shown: look again", nothing written by the second) | api |
 
 Gates: `make test`, `make lint`, `npm --prefix apps/web run typecheck` and `build`, and the OpenAPI snapshot.
 
@@ -1060,3 +1108,38 @@ pass 3's rule. The sections above follow these choices.
    version by code at every chip change for every room draft, is its own change, and test 11 checks the quote only
    where it holds.
    Decided (the owner, 2026-12-03): as recommended.
+
+---
+
+## 10. The owner's decisions on P6's PR (decided 2026-12-04)
+
+PR #215 (P6's code, merged on 2026-12-04 as `9462ca60`) put five points to the owner, who decided them the same day.
+The follow-up plan `docs/plans/2026-12-04-p6-owner-decisions.md` builds points 1 and 2; the sections above follow these
+choices.
+
+1. **Departure 11's version with two writers.** PR #215 saved code's records (an added scenario's arm drafts, and a
+   scenario's `studies`) in the person's version, so that version held records by `code:data-room` under the person's
+   name. The alternative it offered was a separate `code:data-room` version just before the person's, inside the same
+   lock.
+   Decided (the owner, 2026-12-04): split it. Save a separate `code:data-room` brief version first, then the person's
+   version, both inside the same lock. Each brief version should have one writer. Built as departure 13.
+2. **The settle race.** The note contradicted itself: §3.5 `settle` step 1 answered 200 for a click whose item is no
+   longer open, while §5 refused (409) a click when a decide landed between its route's read and the lock. PR #215 was
+   built as step 1: when another person's decide settled the item first, the click got 200 and wrote nothing.
+   Decided (the owner, 2026-12-04): a click on an item someone else already settled gets 200 only if it was settled to
+   the same value the click asked for. If it was settled to a different value, 409 "changed since it was shown: look
+   again". Built as departure 14, with `RoomSettle.value` (contract).
+3. **"As on Start" with shared codes (science).** By §2.3's stated rule, a room application is in force when every
+   brief code it maps to is recorded (`chosen_applications`, `pm/dataroom/checklist.py:221-232`). So Start's APP-03 puts
+   both `ddi_victim` and `ddi_perpetrator` in force, and APP-10 both `special_populations.geriatrics` and
+   `special_populations.ethnicity` (`ROOM_TO_BRIEF`, `pm/room_basis.py:49-50, 57-58`): the checklist asks for more data,
+   never less. The alternative was to have a shared code ask which application.
+   Decided (the owner, 2026-12-04): kept as built; no ruleset or requirement mapping changes; added to the open
+   questions for the scientific owner (`docs/SME_SIGNOFF.md` §2, "Room applications from Start's codes").
+4. **The drafter reading the sent snapshot after a send.** After a send the room's drafter reads the sent snapshot
+   (`pm/room_basis.py:212-213`), and it skips a decision-id field only while the decision is in that basis (departure
+   7). So a food choice made after a send shows in Start's kept notice if Fill from Data room runs before the next send.
+   Decided (the owner, 2026-12-04): kept as built.
+5. **A choice the room no longer offers.** The drafter still skips the field while the decision exists (§3.3). The
+   decision waits in Needs you, and its next choice overwrites its own projection (§4). This is the note's literal rule.
+   Decided (the owner, 2026-12-04): kept as built.

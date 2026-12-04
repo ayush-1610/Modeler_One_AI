@@ -218,7 +218,7 @@ T-25 (parallel from week 2) · T-29 (P3) · T-30 (human, parallel) · T-19 (P3) 
 Critical path to the first unattended S0→S2 campaign (P1 milestone): T-01 → T-02 → T-03 → T-04/T-10 → T-13, with
 T-05 → T-07 → T-08 → T-18 and T-09 in parallel.
 
-## 4. Where things stand (2026-12-03)
+## 4. Where things stand (2026-12-04)
 
 ### 4.0i 2026-11-28: the validation set (five client deliveries with expected results) and what it found
 The owner asked for five realistic client projects to validate the tool end to end, each with expected results. They
@@ -484,7 +484,8 @@ streams; every Data room turn and switch is recorded; each answer names the mode
 - `docs/plans/2026-11-28-one-journey.md`: the Data room is the project page (Start, the Data plan and later Inputs as
   its sections), one server-built waiting list, the brief owns the question and the send binds it, and the read-speed
   design (§6) with a target and a Big-O per operation. Steps P0 to P26 in §8; P0's merge is PR #207.
-- **Next:** P6's PR, in review (the owner's), then P7's design note; P8 and P13 also open with a design note (§8).
+- **Next:** P6's follow-up (the owner's decisions on PR #215), in review (the owner's), then P7's design note; P8 and
+  P13 also open with a design note (§8).
   P21 and P22 are merged and deployed; P23 is merged (PR #212, 2026-12-03), its deploy
   and `postgres.sh verify` are the owner's.
 - **P21 built, merged and deployed (2026-11-29):** a model id is checked with its provider on save and Test (409 if not served), per-provider
@@ -508,12 +509,21 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   company whose file chain is missing, once it has taken the company's lock, so a write in flight has ended. Seven
   review rounds, two verifiers per finding (the PR lists them). Left for later: the bare 500
   (no exception handler), signatures without a head read, writers that store before their audit append.
-- **P6 built (2026-12-04, branch `claude/inspiring-einstein-191gn3`, PR to follow):** a person's applications or food
+- **P6 built and merged (2026-12-04, PR #215, merge commit `9462ca60`):** a person's applications or food
   choice in the Data room reaches the brief as theirs; Needs you offers [Apply], [Use the room's] and [Keep Start's];
   the send is refused while either item is open; the drafter matches scenarios on study, then route, dose and product.
   Built from the design note `docs/plans/2026-11-30-p6-room-decision-confirmed.md` (merged, PR #213; the owner decided
   its §9 as recommended, plus a pass-3 rule), with two departures added to its §7 (11 and 12). The 33 exit tests, the
   twelve departures and one point for the owner are in its CHANGELOG entry. §4.1 is unchanged.
+  - **Its follow-up, the owner's decisions on PR #215 (2026-12-04; plan `docs/plans/2026-12-04-p6-owner-decisions.md`,
+    built on `p6-followup` for branch `claude/inspiring-einstein-191gn3`, PR to follow):** each brief version has one
+    writer (code's records, a scenario's `studies` and an added scenario's arm drafts, are saved first as a
+    `code:data-room` version, then the person's, inside the same brief lock); a click on an item someone else settled
+    answers 200 only when it was settled to the value the click asked for, else 409 "changed since it was shown: look
+    again" (contract: `RoomSettle.value`, required). Kept as built: "As on Start" with codes shared by several room
+    applications (now an open question in `docs/SME_SIGNOFF.md` §2), the drafter reading the sent snapshot after a
+    send, and a choice the room no longer offers. The note gains departures 13 and 14, exit tests 34 to 37 and its
+    §10; the CHANGELOG entry is "P6 follow-up: the owner's decisions on PR #215". §4.1 is unchanged.
 
 **2026-12-03: phase 3 (never redo) closed (the owner).** The owner came back after 3 to 4 days and approved closing it with what is built.
 - Built: slice 1 (38c3079), A6 and A10 and the room rebuild redo nothing unchanged (a second run of an unchanged delivery

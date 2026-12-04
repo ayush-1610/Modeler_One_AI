@@ -60,6 +60,20 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     `test_settle_is_typed_and_guarded` (the body carries `value`, 422 without it, its no-item click now 409). The
     malformed-path loop of `test_a_click_on_a_removed_scenarios_item_is_refused` now expects 409; every other click in
     the tests and `e2e/release-model.spec.ts` sends its item's value.
+- **Points 3 to 5, and the docs.**
+  - **What:** points 3 to 5 are kept as built. "As on Start" with a Start code several room applications share puts
+    each of them in force (APP-03: `ddi_victim` and `ddi_perpetrator`; APP-10: `special_populations.geriatrics` and
+    `special_populations.ethnicity`), so the checklist asks for more data, never less; it is now an open question for
+    the SME (`docs/SME_SIGNOFF.md` §2, "Room applications from Start's codes"). The drafter reads the sent snapshot
+    after a send, and a choice the room no longer offers keeps its projection until the decision's next choice. The
+    design note `docs/plans/2026-11-30-p6-room-decision-confirmed.md` records points 1 and 2 as departures 13 and 14
+    (§7, with departures 11 and 12 amended to point to them), the crash between code's version and the person's (§5),
+    exit tests 34 to 37 (§8) and the five decisions (§10). The one-journey plan's P6 row names `RoomSettle.value` in
+    its contract; the continuation doc's §4 records PR #215 merged and this follow-up.
+  - **Why:** the owner, deciding PR #215's open points 3 to 5: kept as built, with no ruleset or requirement mapping
+    change, and point 3 added to the scientific owner's open questions.
+  - **Impact:** docs only. No ruleset, requirement template or `ROOM_TO_BRIEF` change; §4.1's coverage table is
+    unchanged (no S0–S7 stage changes status).
 
 ### Changed — P6: a person's Data room decision reaches the brief as theirs (J-02) (2026-12-03 → 04)
 - **What:**
