@@ -21787,6 +21787,11 @@
             "title": "Count",
             "type": "integer"
           },
+          "decision": {
+            "default": "",
+            "title": "Decision",
+            "type": "string"
+          },
           "detail": {
             "default": "",
             "title": "Detail",
@@ -21801,13 +21806,25 @@
               "question",
               "decision",
               "conflict",
-              "check"
+              "check",
+              "not_in_brief",
+              "two_values"
             ],
             "title": "Kind",
             "type": "string"
           },
+          "path": {
+            "default": "",
+            "title": "Path",
+            "type": "string"
+          },
           "section": {
             "title": "Section",
+            "type": "string"
+          },
+          "seen": {
+            "default": "",
+            "title": "Seen",
             "type": "string"
           },
           "severity": {
@@ -21828,9 +21845,30 @@
             "title": "Sources",
             "type": "array"
           },
+          "takes": {
+            "default": [],
+            "items": {
+              "enum": [
+                "apply",
+                "room",
+                "start"
+              ],
+              "type": "string"
+            },
+            "title": "Takes",
+            "type": "array"
+          },
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "values": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NeedValue"
+            },
+            "title": "Values",
+            "type": "array"
           }
         },
         "required": [
@@ -21841,9 +21879,50 @@
           "section",
           "severity",
           "count",
-          "sources"
+          "sources",
+          "decision",
+          "path",
+          "values",
+          "takes",
+          "seen"
         ],
         "title": "NeedItem",
+        "type": "object"
+      },
+      "NeedValue": {
+        "additionalProperties": false,
+        "description": "One side of a \"two values\" need: what Start holds or what the room holds, and who set it and when.",
+        "properties": {
+          "at": {
+            "default": "",
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "default": "",
+            "title": "By",
+            "type": "string"
+          },
+          "side": {
+            "enum": [
+              "start",
+              "room"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "side",
+          "value",
+          "by",
+          "at"
+        ],
+        "title": "NeedValue",
         "type": "object"
       },
       "ObservedDataset": {
@@ -26407,6 +26486,14 @@
             "title": "Label",
             "type": "string"
           },
+          "no_checklist": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "No Checklist",
+            "type": "array"
+          },
           "properties": {
             "default": [],
             "items": {
@@ -26435,7 +26522,8 @@
           "chosen",
           "read",
           "properties",
-          "items"
+          "items",
+          "no_checklist"
         ],
         "title": "Requirements",
         "type": "object"
@@ -28576,6 +28664,48 @@
           }
         },
         "title": "RoomRunStart",
+        "type": "object"
+      },
+      "RoomSettle": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "description": "the room decision the item is about",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Decision",
+            "type": "string"
+          },
+          "path": {
+            "default": "",
+            "description": "the brief field of a two-value item; empty for not in the brief yet",
+            "maxLength": 120,
+            "title": "Path",
+            "type": "string"
+          },
+          "seen": {
+            "description": "the item's `seen`: what the person was shown",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Seen",
+            "type": "string"
+          },
+          "take": {
+            "description": "apply: the room's decision into the brief; room: the room's value over Start's; start: Start's value as the room's choice",
+            "enum": [
+              "apply",
+              "room",
+              "start"
+            ],
+            "title": "Take",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "take",
+          "seen"
+        ],
+        "title": "RoomSettle",
         "type": "object"
       },
       "RoomStudy": {
@@ -40070,6 +40200,75 @@
           }
         },
         "summary": "Resume Dataroom Run",
+        "tags": [
+          "dataroom"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/dataroom/settle": {
+      "post": {
+        "description": "A click on a Needs you item as it was shown (P6, J-02): [Apply] writes the room's decision into the brief, [Use the\nroom's] writes the room's value over Start's, [Keep Start's] records Start's value as the room's choice. Written in\nthe clicker's name; an item no longer open writes nothing (a double click makes one version). 409 when the item changed\nsince it was shown or does not offer the click. Not under `decisions/`, whose path converter would take it.",
+        "operationId": "settle_in_dataroom_api_v1_projects__project_id__dataroom_settle_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomSettle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DataRoomView_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Settle In Dataroom",
         "tags": [
           "dataroom"
         ]

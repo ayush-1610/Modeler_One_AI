@@ -540,6 +540,7 @@ class Requirements(_B):
     read: tuple[ReadPhrase, ...] = ()
     properties: tuple[PropertyRead, ...] = ()
     items: tuple[RequirementItem, ...] = ()
+    no_checklist: tuple[str, ...] = ()  # Start's application codes (labels) that no room checklist covers
 
 
 class Section(_B):
@@ -584,18 +585,34 @@ class LayoutSection(_B):
     answers: tuple[str, ...] = ()    # the old addresses (?section=clinical) that open this section
 
 
+class NeedValue(_B):
+    """One side of a "two values" need: what Start holds or what the room holds, and who set it and when."""
+
+    side: Literal["start", "room"]
+    value: str
+    by: str = ""
+    at: str = ""
+
+
 class NeedItem(_B):
     """One line of the Overview's "Needs you" (plan 2026-11-26 §9, slice 5d): what a person must write, decide, settle or
     check, with the one section where it is done."""
 
-    id: str                          # question, decision:<id>, conflict:<key>, check:<code>:<owner>
-    kind: Literal["question", "decision", "conflict", "check"]
+    id: str                          # question, decision:<id>, conflict:<key>, check:<code>:<owner>, brief:<decision>
+                                     # (not_in_brief) or brief:<decision>:<path> (two_values)
+    kind: Literal["question", "decision", "conflict", "check", "not_in_brief", "two_values"]
     title: str
     detail: str = ""
     section: str                     # the layout section that opens it
     severity: Severity = "warning"
     count: int = 1                   # the checks of one kind on one item, said once
     sources: tuple[Chip, ...] = ()
+    decision: str = ""               # not_in_brief, two_values: the room decision it concerns
+    path: str = ""                   # the brief field it concerns
+    values: tuple[NeedValue, ...] = ()   # two_values: Start's and the room's
+    takes: tuple[Literal["apply", "room", "start"], ...] = ()   # what a person may do with it
+    seen: str = ""                   # the sha256 of what the item showed (its values, path, the paths it lists and the
+                                     # records of each scenario among them), to refuse a stale take
 
 
 class LayoutGroup(_B):

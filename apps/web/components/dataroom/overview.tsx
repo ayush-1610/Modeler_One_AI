@@ -179,19 +179,30 @@ export function Headline({ room }: { room: Room }) {
 
 const NEED_KIND: Record<NeedItem["kind"], [string, string]> = {
   question: ["info", "Question"], decision: ["warn", "Decide"], conflict: ["bad", "Settle"], check: ["warn", "Check"],
+  not_in_brief: ["warn", "Apply"], two_values: ["bad", "Settle"],
 };
+
+const TAKE: Record<"apply" | "room" | "start", string> = { apply: "Apply", room: "Use the room's", start: "Keep Start's" };
 
 /** What needs a person first (plan 2026-11-26 §9, slice 5d), as code lists it (`room.needs_you`): the question, what
  *  holds an error, what disagrees, the checks to settle, then the decisions waiting. Each opens the one section where it
- *  is done. The population, sex and meal template are Inputs' (D1): said, not listed. */
+ *  is done; a brief item (P6) is settled here, with its own buttons. The population, sex and meal template are Inputs'
+ *  (D1): said, not listed. */
 function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
   const paper = usePaper();
+  const acts = useRoomActs();
+  const [problems, setProblems] = useState<Record<string, string>>({});
+  const settle = async (n: NeedItem, take: "apply" | "room" | "start") => {
+    if (!acts) return;
+    const got = await acts.settle(n.decision ?? "", take, n.path ?? "", n.seen ?? "");
+    setProblems((was) => ({ ...was, [n.id]: got.problem ?? "" }));
+  };
   const items = room.needs_you ?? [];
   const onInputs = room.decisions.some((d) => d.on_inputs);
   const titles = new Map((room.layout ?? []).flatMap((g) => g.sections.map((s) => [s.id, s.title] as const)));
   const shown = paper ? items : items.slice(0, 10);
   return (
-    <Card title="Needs you" testId="needs-you" aside={<span className="muted dr-small">Each opens where it is done</span>}>
+    <Card title="Needs you" testId="needs-you" aside={<span className="muted dr-small">Each opens where it is done; a brief item is settled here</span>}>
       {items.length ? (
         <ul className="dr-list">
           {shown.map((n) => (
@@ -200,9 +211,23 @@ function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
               <span className="dr-need-body">
                 <span><strong>{n.title}</strong>{(n.count ?? 1) > 1 ? <span className="muted"> ({n.count})</span> : null}</span>
                 {n.detail && <span className="muted dr-small">{n.detail}</span>}
+                {(n.values ?? []).map((v) => (
+                  <span key={v.side} className="dr-small" data-testid={`need-value-${v.side}-${n.id}`}>
+                    {v.side === "start" ? "Start" : "The room"}: {v.value}{v.by ? ` (${v.by})` : ""}
+                  </span>
+                ))}
                 {(n.sources ?? []).length > 0 && <Sources chips={n.sources ?? []} max={2} />}
+                {problems[n.id] && <span className="dr-small" role="alert" data-testid={`need-problem-${n.id}`}>{problems[n.id]}</span>}
               </span>
-              {!paper && (
+              {!paper && (n.takes ?? []).length > 0 && (
+                <span className="dr-need-open">
+                  {(n.takes ?? []).map((take) => (
+                    <button key={take} type="button" className="btn small" disabled={!acts || acts.busy}
+                            aria-label={`${TAKE[take]}: ${n.title}`} onClick={() => settle(n, take)} data-testid={`need-take-${take}-${n.id}`}>{TAKE[take]}</button>
+                  ))}
+                </span>
+              )}
+              {!paper && !(n.takes ?? []).length && (
                 <span className="dr-need-open">
                   <span className="muted dr-small">{titles.get(n.section) ?? ""}</span>
                   <button type="button" className="btn small" onClick={() => go(n.section)} data-testid={`need-open-${n.id}`}

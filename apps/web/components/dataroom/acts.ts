@@ -4,6 +4,7 @@
 // as it now is, which is written into the page's cache (`After.write`), so nothing is read again for it; the "Send to
 // the model" plan is read again, since any change may unblock it.
 
+import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
 
 import { send, type Schema } from "@/lib/api";
@@ -24,14 +25,20 @@ export type Acts = {
   busy: boolean;
   question: (card: Schema<"QuestionCard">, confirmed: boolean, reason?: string) => Promise<Outcome>;
   decide: (id: string, chosen: string, reason: string) => Promise<Outcome>;
+  settle: (decision: string, take: "apply" | "room" | "start", path: string, seen: string) => Promise<Outcome>;
   enter: (key: string, label: string, value: number | string, unit: string, reason: string) => Promise<Outcome>;
   request: (id: string, change: { wording?: string; status?: Schema<"DataRequest">["status"] }) => Promise<Outcome>;
 };
 
 export function useActs(projectId: string): Acts {
   const { run, busy } = useMutation();
+  const client = useQueryClient();
   const params = { project_id: projectId };
-  const after: After<Room> = { write: (data, client) => put(client, [ROOM, params, {}], data), reads: [PUBLICATION] };
+  const after: After<Room> = { write: (data, c) => put(c, [ROOM, params, {}], data), reads: [PUBLICATION] };
+  // a decision or a click on a brief item changes Start's fields and the steps' status as well
+  const afterDecision: After<Room> = {
+    ...after, reads: [PUBLICATION, "/api/v1/projects/{project_id}/brief", "/api/v1/projects/{project_id}/steps"],
+  };
   return {
     projectId,
     busy,
@@ -39,7 +46,13 @@ export function useActs(projectId: string): Acts {
       run(() => send("put", "/api/v1/projects/{project_id}/dataroom/question", params, { card, confirmed, reason }), after),
     decide: (id, chosen, reason) =>
       run(() => send("post", "/api/v1/projects/{project_id}/dataroom/decisions/{decision_id}", { ...params, decision_id: id },
-                     { chosen, reason }), after),
+                     { chosen, reason }), afterDecision),
+    settle: async (decision, take, path, seen) => {
+      const got = await run(() => send("post", "/api/v1/projects/{project_id}/dataroom/settle", params, { decision, take, path, seen }), afterDecision);
+      // the item changed since it was shown (or is gone): read the room again, so the list shows what is true now
+      if (got.problem) await client.invalidateQueries({ queryKey: [ROOM, params] });
+      return { problem: got.problem };
+    },
     enter: (key, label, value, unit, reason) =>
       run(() => send("post", "/api/v1/projects/{project_id}/dataroom/entered", params, { key, label, value, unit, reason }), after),
     request: (id, change) =>

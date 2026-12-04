@@ -955,3 +955,15 @@ def test_without_client_files_dataroom_changes_nothing(client):
     c, _ = client
     data = _start_with_room(c, client_files=[])
     assert data["dataroom"] is None and data["client_files"] == []
+
+
+def test_a_person_cannot_set_a_scenarios_studies(client):
+    c, _store = client
+    pid = _initiate(c)
+    url, head = f"/api/v1/projects/{pid}/brief", f"/api/v1/projects/{pid}/artifacts/brief/main"
+    routed = c.put(url, headers=H, json={"changes": [{"path": "scenarios[0].route", "status": "EDITED", "value": "oral"}]})
+    assert routed.status_code == 200
+    version = c.get(head, headers=H).json()["data"]["version"]
+    refused = c.put(url, headers=H, json={"changes": [{"path": "scenarios[0].studies", "status": "EDITED", "value": ["EX-01"]}]})
+    assert refused.status_code == 422 and "kept by code from the Data room" in refused.json()["detail"]
+    assert c.get(head, headers=H).json()["data"]["version"] == version

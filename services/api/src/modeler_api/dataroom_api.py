@@ -11,7 +11,8 @@
 - `""`: the whole room (`modeler_project.dataroom.room_view`), as the page and the report show it. It is assembled
   from the store's files, so it is kept per project and assembled again only when one of them changed.
 - the modeler's word: the question card, a decision, a value entered with its reason, a data request's wording or
-  status. Each is audited by the store, as the signed-in person; each answers the room as it now is.
+  status, a click on a brief item a decision leaves open (`settle`). Each is audited by the store, as the signed-in
+  person; each answers the room as it now is.
 - "Send to the model": what would be sent now and what blocks it (`publication`, nothing written), and the sending
   itself (`publish`), signed with the token's recent step-up (never a password), 409 with every reason while anything
   blocks it (`modeler_project.dataroom.publish`).
@@ -56,9 +57,10 @@ from modeler_api.views.dataroom import (
 )
 from modeler_intake.room import Part, document_parts, page_png, reading_pdf
 from modeler_intake.room_specs import QuestionCard
-from modeler_project import ProjectStore
+from modeler_project import ProjectStore, Workspace
+from modeler_project.brief import ProjectBrief
+from modeler_project.brief_ops import BRIEF_ID
 from modeler_project.dataroom import DataRoomStore, DataRoomView, room_view
-from modeler_project.dataroom.checklist import DECISION as APPLICATIONS_DECISION
 from modeler_project.dataroom.model import FileView, Value
 from modeler_project.dataroom.publish import (
     Publication,
@@ -72,6 +74,8 @@ from modeler_project.dataroom.publish import (
 from modeler_project.dataroom.reading import import_existing
 from modeler_project.inputs import refresh_inputs
 from modeler_project.members import Memberships
+from modeler_project.room_decisions import SettleRefused, need_items, pending, project_decision, projected, settle
+from modeler_project.workspace import ArtifactKind
 
 router = APIRouter(prefix="/api/v1", tags=["dataroom"])
 
@@ -150,13 +154,31 @@ def _named(view: DataRoomView, principal: Any, store: ProjectStore) -> DataRoomV
                                                          store.audit(principal.tenant_id)).people()}
     except (AttributeError, OSError, ValueError):   # a store with no file root keeps no people list
         pass
-    if not any(d.by in names for d in view.decisions):
+    if not any(d.by in names for d in view.decisions) and not any(v.by in names for n in view.needs_you for v in n.values):
         return view
-    return view.model_copy(update={"decisions": tuple(d.model_copy(update={"by": names.get(d.by, d.by)}) for d in view.decisions)})
+    needs = tuple(n.model_copy(update={"values": tuple(v.model_copy(update={"by": names.get(v.by, v.by)}) for v in n.values)})
+                  if n.values else n for n in view.needs_you)
+    return view.model_copy(update={"decisions": tuple(d.model_copy(update={"by": names.get(d.by, d.by)}) for d in view.decisions),
+                                   "needs_you": needs})
+
+
+def _with_brief_items(view: DataRoomView, ws: Workspace) -> DataRoomView:
+    """The room with the brief items its decisions leave open (a decision not in the brief yet, a field where Start and the
+    room differ) right after the question's item. A read: nothing is written, and the cached room stays without them."""
+    version = ws.latest(ArtifactKind.BRIEF, BRIEF_ID)
+    if version is None:
+        return view
+    brief = ProjectBrief.from_content(version.content)
+    items = need_items(pending(brief, view), brief, view)
+    if not items:
+        return view
+    needs = list(view.needs_you)
+    at = next((i + 1 for i, n in enumerate(needs) if n.id == "question"), 0)
+    return view.model_copy(update={"needs_you": tuple(needs[:at] + list(items) + needs[at:])})
 
 
 def _answer(room: DataRoomStore, principal: Any) -> dict[str, Any]:
-    return envelope(_named(room_of(room), principal, room.ws.store))
+    return envelope(_named(_with_brief_items(room_of(room), room.ws), principal, room.ws.store))
 
 
 @router.get(BASE, **ROOM)
@@ -331,17 +353,52 @@ class RoomChoice(BaseModel):
 @router.post(f"{BASE}/decisions/{{decision_id:path}}", **ROOM)
 def decide_in_dataroom(project_id: str, decision_id: str, principal: Writer, store: StoreDep, body: RoomChoice) -> dict[str, Any]:
     """Choose one of a decision's options, with the reason (a choice other than the suggestion needs one)."""
+    # the applications and a study's fed or fasted reach Start's brief as this person's word (P6, J-02): the fields
+    # they answer are written in the decider's name, with the decision's id. Nothing else of the brief is drafted, save
+    # by code: the studies of a scenario a food decision writes with its id, and a scenario it adds for an arm the brief
+    # has none for, with the arm's route, dose, product and population (departure 11)
     room = _room(project_id, principal, store)
-    decision = next((d for d in room_of(room).decisions if d.id == decision_id), None)
+    view = room_view(room)          # read fresh: a decision added since the cached room was assembled is found
+    decision = next((d for d in view.decisions if d.id == decision_id), None)
     if decision is None:
         raise HTTPException(status_code=404, detail="no such decision in the room")
     if body.chosen not in {o.id for o in decision.options}:
         raise HTTPException(status_code=400, detail=f"“{decision.title}” offers no such option")
     if body.chosen != decision.suggested and not body.reason.strip():
         raise HTTPException(status_code=422, detail="say why you chose another option than the one suggested")
-    room.decide(decision_id, body.chosen, by=principal.user_id, reason=body.reason.strip())
-    if decision_id == APPLICATIONS_DECISION:
-        _draft_brief(room, principal)
+    row = room.decide(decision_id, body.chosen, by=principal.user_id, reason=body.reason.strip())
+    if projected(decision_id):
+        project_decision(room, view, row)
+    return _answer(room, principal)
+
+
+class RoomSettle(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    decision: str = Field(min_length=1, max_length=200, description="the room decision the item is about")
+    take: Literal["apply", "room", "start"] = Field(description="apply: the room's decision into the brief; room: the "
+                                                    "room's value over Start's; start: Start's value as the room's choice")
+    path: str = Field(default="", max_length=120, description="the brief field of a two-value item; empty for "
+                                                              "not in the brief yet")
+    seen: str = Field(pattern=r"^[0-9a-f]{64}$", description="the item's `seen`: what the person was shown")
+
+
+@router.post(f"{BASE}/settle", **ROOM)
+def settle_in_dataroom(project_id: str, principal: Writer, store: StoreDep, body: RoomSettle) -> dict[str, Any]:
+    """A click on a Needs you item as it was shown (P6, J-02): [Apply] writes the room's decision into the brief, [Use the
+    room's] writes the room's value over Start's, [Keep Start's] records Start's value as the room's choice. Written in
+    the clicker's name; an item no longer open writes nothing (a double click makes one version). 409 when the item changed
+    since it was shown or does not offer the click. Not under `decisions/`, whose path converter would take it."""
+    room = _room(project_id, principal, store)
+    read = room.decisions()         # then the room: a decide landing after this read refuses the click (the note §3.5)
+    view = room_view(room)
+    if not projected(body.decision) or not any(d.id == body.decision for d in view.decisions):
+        raise HTTPException(status_code=404, detail="no such decision in the room")
+    try:
+        settle(room, view, read, decision=body.decision, take=body.take, path=body.path, seen=body.seen,
+               by=principal.user_id)
+    except SettleRefused as exc:    # only a refused click: any other error is not "changed since it was shown"
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return _answer(room, principal)
 
 
@@ -380,7 +437,7 @@ def edit_dataroom_request(project_id: str, request_id: str, principal: Writer, s
                  body: RoomRequestEdit) -> dict[str, Any]:
     """A data request's wording to the client, or its status (open, not needed for this question, answered)."""
     room = _room(project_id, principal, store)
-    if not any(r.id == request_id for r in room_of(room).requests):
+    if not any(r.id == request_id for r in room_view(room).requests):     # read fresh, as the decide
         raise HTTPException(status_code=404, detail="no such data request in the room")
     if body.wording is None and body.status is None:
         raise HTTPException(status_code=422, detail="give the wording or the status")

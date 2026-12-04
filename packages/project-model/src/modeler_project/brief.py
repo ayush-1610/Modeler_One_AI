@@ -61,6 +61,9 @@ class FieldRecord(BaseModel):
     note: str = ""
     by: str | None = None
     at: datetime | None = None
+    # the Data room decision this record mirrors, written by P6: "applications" or "food:<study>" (`RoomDecision.id`);
+    # a None dumps no key, so a brief saved before P6 keeps its bytes
+    decision: str | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 Kind = Literal["text", "number", "enum", "list", "bool", "multi"]
@@ -232,6 +235,8 @@ GROUPS: tuple[GroupDef, ...] = (
         FieldDef("co_medication", "E", "Co-medication"),
         FieldDef("outputs", "E", "Outputs of interest"),
         FieldDef("trial_design", "E", "Virtual trial design"),
+        FieldDef("studies", "E", "Data room studies", "list",
+                 help="the Data room studies this scenario stands for (kept by code, never typed)"),
     ), required=True),
     GroupDef("populations", "F", "Populations", (
         FieldDef("kind", "F", "Kind", "enum", True,

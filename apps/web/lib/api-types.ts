@@ -1616,6 +1616,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/dataroom/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Settle In Dataroom
+         * @description A click on a Needs you item as it was shown (P6, J-02): [Apply] writes the room's decision into the brief, [Use the
+         *     room's] writes the room's value over Start's, [Keep Start's] records Start's value as the room's choice. Written in
+         *     the clicker's name; an item no longer open writes nothing (a double click makes one version). 409 when the item changed
+         *     since it was shown or does not offer the click. Not under `decisions/`, whose path converter would take it.
+         */
+        post: operations["settle_in_dataroom_api_v1_projects__project_id__dataroom_settle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/dataroom/uploads": {
         parameters: {
             query?: never;
@@ -11265,6 +11288,11 @@ export interface components {
              */
             count: number;
             /**
+             * Decision
+             * @default
+             */
+            decision: string;
+            /**
              * Detail
              * @default
              */
@@ -11275,9 +11303,19 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "question" | "decision" | "conflict" | "check";
+            kind: "question" | "decision" | "conflict" | "check" | "not_in_brief" | "two_values";
+            /**
+             * Path
+             * @default
+             */
+            path: string;
             /** Section */
             section: string;
+            /**
+             * Seen
+             * @default
+             */
+            seen: string;
             /**
              * Severity
              * @default warning
@@ -11289,8 +11327,41 @@ export interface components {
              * @default []
              */
             sources: components["schemas"]["Chip"][];
+            /**
+             * Takes
+             * @default []
+             */
+            takes: ("apply" | "room" | "start")[];
             /** Title */
             title: string;
+            /**
+             * Values
+             * @default []
+             */
+            values: components["schemas"]["NeedValue"][];
+        };
+        /**
+         * NeedValue
+         * @description One side of a "two values" need: what Start holds or what the room holds, and who set it and when.
+         */
+        NeedValue: {
+            /**
+             * At
+             * @default
+             */
+            at: string;
+            /**
+             * By
+             * @default
+             */
+            by: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "start" | "room";
+            /** Value */
+            value: string;
         };
         /** ObservedDataset */
         ObservedDataset: {
@@ -13098,6 +13169,11 @@ export interface components {
             /** Label */
             label: string;
             /**
+             * No Checklist
+             * @default []
+             */
+            no_checklist: string[];
+            /**
              * Properties
              * @default []
              */
@@ -13862,6 +13938,31 @@ export interface components {
              * @description the stages to run (none named: every stage)
              */
             stages?: string[] | null;
+        };
+        /** RoomSettle */
+        RoomSettle: {
+            /**
+             * Decision
+             * @description the room decision the item is about
+             */
+            decision: string;
+            /**
+             * Path
+             * @description the brief field of a two-value item; empty for not in the brief yet
+             * @default
+             */
+            path?: string;
+            /**
+             * Seen
+             * @description the item's `seen`: what the person was shown
+             */
+            seen: string;
+            /**
+             * Take
+             * @description apply: the room's decision into the brief; room: the room's value over Start's; start: Start's value as the room's choice
+             * @enum {string}
+             */
+            take: "apply" | "room" | "start";
         };
         /**
          * RoomStudy
@@ -19124,6 +19225,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_RoomRun_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    settle_in_dataroom_api_v1_projects__project_id__dataroom_settle_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomSettle"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_DataRoomView_"];
                 };
             };
             /** @description Validation Error */

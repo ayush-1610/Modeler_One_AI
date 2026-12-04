@@ -54,6 +54,16 @@ test("a formulation held for particle dissolution on Inputs gets its particle in
   const confirmedStart = await request.put(`/api/v1/projects/${projectId}/brief`, { headers: AUTH, data: { changes: drafted } });
   expect(confirmedStart.ok(), await confirmedStart.text()).toBeTruthy();
   await finishStart(request, projectId);
+  // Start's applications, typed there, differ from the room's choice: the send waits until a person settles it in Needs
+  // you (P6, J-02). Settled with Use the room's where it is offered (else Keep Start's), so the send carries the room's
+  // applications as before P6, not only APP-01's core checklist (ruling R-FR1)
+  const needs = (await (await request.get(room, { headers: AUTH })).json()).data.needs_you as
+    { kind: string; decision: string; path: string; seen: string; takes: string[] }[];
+  for (const item of needs.filter((n) => n.kind === "two_values")) {
+    const settled = await request.post(`${room}/settle`, { headers: AUTH, data: {
+      decision: item.decision, path: item.path, seen: item.seen, take: item.takes.includes("room") ? "room" : "start" } });
+    expect(settled.ok(), await settled.text()).toBeTruthy();
+  }
   const sent = await request.post(`${room}/publish`, { headers: AUTH, data: { reason: "sent for the release model" } });
   expect(sent.ok(), await sent.text()).toBeTruthy();
 
