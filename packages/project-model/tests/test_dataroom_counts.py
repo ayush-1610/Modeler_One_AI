@@ -82,15 +82,15 @@ def test_a_count_field_without_one_number_keeps_its_text_and_is_flagged(value, r
 @pytest.mark.parametrize("value", ["4 subjects withdrawn (adverse event in period 2)", "two subjects were withdrawn"])
 def test_a_count_where_the_subjects_are_named_is_kept_flagged_and_not_read_as_subjects(value, room):  # noqa: F811
     view = assemble(_with(room, "study.excluded_subjects", value, f"Subjects withdrawn: {value}."))
-    codes = [p.code for p in view.problems]
-    assert codes.count("COUNT_NOT_SUBJECTS") == 1 and "SUBJECTS_NOT_IN_DATA" not in codes
+    (study,) = view.studies
+    assert [p.code for p in view.problems].count("COUNT_NOT_SUBJECTS") == 1
+    assert "SUBJECTS_NOT_IN_DATA" not in [p.code for p in study.problems]     # raised on the study, not the room
     (flag,) = [p for p in view.problems if p.code == "COUNT_NOT_SUBJECTS"]
     assert flag.message.endswith(": a count where the subjects are named: ask the client to name them")
     assert any(n.id == "check:COUNT_NOT_SUBJECTS:" and n.section == "design"
                and n.title == "Withdrawn or excluded subjects given as a count: ask the client to name them"
                for n in needs_you(view, build_layout(view)))
     assert not [p for p in view.problems if p.code == "FACT_REFUSED" and "withdrawn" in p.message]
-    (study,) = view.studies
     assert {s.name: s.subjects for s in study.sets}["completed"] == ("1", "2", "3", "5", "6")   # 4 out: sampling stopped early
     assert "client lists it" not in study.excluded["4"]
 
