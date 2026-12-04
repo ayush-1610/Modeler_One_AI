@@ -67,6 +67,17 @@ def _names_a_subject(text: str) -> bool:
     return any(re.fullmatch(_SUBJECT_TOKEN, t.strip()) for t in re.split(r"[,;&]|\band\b", text) if t.strip())
 
 
+def listed_after_count(text: str) -> str:
+    """The subjects a value worded as a count (`worded_as_count`) also lists after its count wording, in brackets or after
+    a colon: "2 subjects (03, 07)" -> "03, 07"; "4 subjects: 3, 5, 7, 9" -> "3, 5, 7, 9". "" when it names no subject
+    there ("4 subjects withdrawn (adverse event in period 2)", "two subjects were withdrawn") or is no count."""
+    if not worded_as_count(text):
+        return ""
+    m = re.fullmatch(r"[^():]*?(?:\(([^()]+)\)|:([^()]+?))\s*\.?\s*", text, re.DOTALL)
+    listed = (m.group(1) or m.group(2) or "") if m else ""
+    return listed if _names_a_subject(listed) else ""
+
+
 def subjects_in(text: str, known: Iterable[str] = (), *, reason_in_brackets: bool = False) -> list[str]:
     """The subjects a fact lists, as `subject_id` writes them: "03-05, 07, 11 to 13 and 20" -> 3, 4, 5, 7, 11, 12, 13,
     20; "S06, S09"; "101-001, 101-005" and "01-007" (site-subject ids, not ranges: the subject part is written longer
@@ -654,9 +665,11 @@ def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables:
     # missing), and not one the client lists as withdrawn or excluded; the client's own list is compared with it
     sampled = [s for s in all_occasions if all(n_missing(s, o) <= 2 for o in expected(s))]
     listed = _facts(facts, "study.completed_subjects")
-    excluded_facts = [f for f in _facts(facts, "study.excluded_subjects") if not worded_as_count(f.fact.value)]   # a count names nobody
+    # a count names nobody, unless it also lists its subjects ("2 subjects (03, 07)"): those are read
+    excluded_facts = [f for f in _facts(facts, "study.excluded_subjects")
+                      if not worded_as_count(f.fact.value) or listed_after_count(f.fact.value)]
     out = {s: f.fact.note or f.fact.value for f in excluded_facts
-           for s in subjects_in(f.fact.value, subjects, reason_in_brackets=True)}
+           for s in subjects_in(listed_after_count(f.fact.value) or f.fact.value, subjects, reason_in_brackets=True)}
     unknown = [s for s in out if s not in subjects]
     for f in listed:
         unknown += [s for s in subjects_in(f.fact.value, subjects) if s not in subjects]

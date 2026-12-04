@@ -38,6 +38,7 @@ from modeler_project.dataroom.clinical import (
     dose_arms,
     dose_durations,
     for_analyte,
+    listed_after_count,
     samples_from,
     study_view,
     subject_id,
@@ -1147,7 +1148,8 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
             problems.append(Problem(code="COUNT_NOT_ONE_NUMBER", where=f.chip, message=(
                 f"{_field_label(f.fact.field)} “{f.fact.value}” ({f.fact.file}): no single whole number in it: check it, or "
                 "ask the client")))
-        elif f.ok and f.fact.field == "study.excluded_subjects" and worded_as_count(f.fact.value):
+        elif f.ok and f.fact.field == "study.excluded_subjects" and worded_as_count(f.fact.value) \
+                and not listed_after_count(f.fact.value):         # "2 subjects (03, 07)" names them
             problems.append(Problem(code="COUNT_NOT_SUBJECTS", where=f.chip, message=(
                 f"{_field_label(f.fact.field)} “{f.fact.value}” ({f.fact.file}): a count where the subjects are named: ask "
                 "the client to name them")))

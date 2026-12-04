@@ -95,6 +95,17 @@ def test_a_count_where_the_subjects_are_named_is_kept_flagged_and_not_read_as_su
     assert "client lists it" not in study.excluded["4"]
 
 
+@pytest.mark.parametrize(("value", "listed", "not_in_data"), [("2 subjects (03, 07)", {"3"}, "subject 7,"),
+                                                             ("4 subjects: 3, 5, 7, 9", {"3", "5"}, "subjects 7, 9,")])
+def test_a_count_that_also_lists_its_subjects_is_read_for_them_and_not_flagged(value, listed, not_in_data, room):  # noqa: F811
+    view = assemble(_with(room, "study.excluded_subjects", value, f"Subjects withdrawn: {value}."))
+    assert "COUNT_NOT_SUBJECTS" not in [p.code for p in view.problems]
+    (study,) = view.studies
+    assert {s for s, why in study.excluded.items() if why.startswith("the client lists it")} == listed
+    assert [p.message for p in study.problems if p.code == "SUBJECTS_NOT_IN_DATA"] == [
+        f"the client lists {not_in_data} not in the concentration data"]           # the room has subjects 1 to 6
+
+
 @pytest.mark.parametrize(("field", "value"), [("study.n_dosed", "about twenty"),
                                                ("study.excluded_subjects", "4 subjects withdrawn")])
 def test_a_papers_count_is_not_flagged(field, value, room):  # noqa: F811
