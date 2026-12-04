@@ -49,6 +49,10 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     permeability stays the assay's reference compound, not a note on the drug's), and a field whose subject is its
     medium or pH (solubility, log D) is not joined at all (a paper's FaSSIF solubility stays its own value, not a note
     on the client's water solubility). Found while fixing; not in the review's ruling.
+  - A paper that names no subject joins only if none of its quotes names a reference compound or a metabolite or
+    labelled form: "metoprolol Caco-2 Papp 25 x 10^-6 cm/s" with no subject had become a note on the drug's
+    permeability (and, at 28.1, made it "verified"), and the request for the lab's reference compounds opened again;
+    "Metabolite M1 MW 428.5" with no subject had become a note on the drug's molecular weight.
   - A pKa row is a conflict only when the facts of its type and its class disagree (the drug's, or a metabolite's or
     labelled form's; the client's of that type and class, else its papers): papers' basic pKas 9.5 and 10.2 beside the
     client's "Drugx pKa 8.9" no longer make the client's row a conflict, a Needs-you conflict or a block on sending, and
@@ -60,8 +64,9 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     before papers: the client's "Metabolite M1" molecular weight was taken over the drug's paper. Of the drug's, a value
     whose sources are all literature or label files comes last (`literature_files`, as before this entry, not only
     papers): a file triaged [drug_substance, literature] had become the row ("literature" 421.5) over the client's 412.5.
-  - The requirement checklist leaves out a paper's pKa of a type the client states: the highest basic pKa was a
-    disagreeing paper's 9.5 over the client's 8.9.
+  - The requirement checklist leaves out a paper's pKa of a type and class the client states (the drug's, or a
+    metabolite's or labelled form's): the highest basic pKa was a disagreeing paper's 9.5 over the client's 8.9. The
+    client's metabolite "M1 pKa 6.1 (basic)" does not hide the drug's paper 9.5 (the highest basic pKa was 6.1).
   - The row reads each paper sentence whole: "a published source reports 2.1; 2.4 (D/paper.txt, body)" was cut at
     its "; ". A sentence starts only at the note's start or after "; ": an agent's note "lower than what a published
     source reports elsewhere" had put "a published source reports elsewhere" on the row.

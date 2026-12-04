@@ -891,6 +891,39 @@ def test_the_agents_note_never_reaches_the_row_even_when_it_uses_the_papers_word
     assert next(r for r in _mw_room(room, [], **logp).inputs if r.name == "phys.logp").note == ""
 
 
+_PERM = dict(field="substance.permeability", unit="10^-6 cm/s", paper_text="metoprolol Caco-2 Papp {value} x 10^-6 cm/s",
+             client_subject="Drugx", client=("perm.txt", "Drugx Caco-2 Papp 28 x 10^-6 cm/s\n", "28", "10^-6 cm/s"))
+
+
+def test_a_paper_that_names_no_subject_but_quotes_a_reference_compound_never_joins_the_drugs_value(room):
+    # re-review I-D: the paper's quote names metoprolol, a lab's reference compound: it stays the assay's calibration set
+    named = _mw_room(room, [("p.txt", "25")], paper_subject="metoprolol", **_PERM)
+    for value in ("25", "28.1"):      # disagreeing, and agreeing (it had made the drug's value "verified")
+        view = _mw_room(room, [("p.txt", value)], **_PERM)
+        values = {v.key: v for v in view.substance if "permeability" in v.key}
+        assert set(values) == {"substance.permeability[Drugx]", "substance.permeability.reference[metoprolol]"}
+        drug = values["substance.permeability[Drugx]"]
+        assert (drug.status, [c.file for c in drug.sources]) == ("sponsor", ["D/perm.txt"])
+        assert "published source" not in drug.note
+        assert [r.title for r in view.requests] == [r.title for r in named.requests]
+        assert "The lab's reference compounds for the permeability assay" not in [r.title for r in view.requests]
+
+
+def test_a_paper_that_names_no_subject_but_quotes_a_metabolite_never_joins_the_drugs_value(room):
+    view = _mw_room(room, [("paper.txt", "428.5")], paper_text="Metabolite M1 MW {value} g/mol", **_DRUGX)
+    values = {v.key: v for v in view.substance if v.key.startswith("substance.mw")}
+    assert set(values) == {"substance.mw[Drugx]", "substance.mw"}
+    assert "published source" not in values["substance.mw[Drugx]"].note and values["substance.mw[Drugx]"].sources[1:] == ()
+    assert next(r for r in view.inputs if r.name == "phys.mw").value == 412.5
+
+
+def test_a_papers_pka_is_read_when_the_client_states_that_type_only_for_a_metabolite(room):
+    # re-review M-1: a paper's pKa is left out only where the client states one of its type and its class
+    view = _mw_room(room, [("p.txt", "9.5")], paper_text="pKa {value} (basic)", field="substance.pka", unit="",
+                    client=("m1.txt", "M1 pKa 6.1 (basic)\n", "6.1", ""), client_subject="M1")
+    assert {p.name: p.value for p in view.requirements.properties}["highest_basic_pka"] == "9.5"
+
+
 # --- found replaying a real model's answers on the synthetic delivery (Nemotron Ultra, 2026-11-22) ---------------------
 
 

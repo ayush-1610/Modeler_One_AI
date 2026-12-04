@@ -206,9 +206,15 @@ def _join_papers(groups: dict[tuple[str, str], list[CheckedFact]], paper_files: 
     metabolite or a labelled form, `_NOT_THE_DRUG`), every papers-only group whose subject is not one either joins it, so
     the paper is a note or a verification on the client's value, not a value of its own (code review, 2026-12-04). A
     subject that is a lab's reference compound is not the drug, and a field whose subject is its medium or pH is left as
-    it is: a paper's FaSSIF solubility, or its metoprolol permeability, is not a note on the client's value."""
+    it is: a paper's FaSSIF solubility, or its metoprolol permeability, is not a note on the client's value. A paper that
+    names no subject joins only if none of its quotes names a reference compound or a metabolite or labelled form
+    ("metoprolol Caco-2 Papp 25", "Metabolite M1 MW 428.5": re-review I-D)."""
     def papers_only(key: tuple[str, str]) -> bool:
         return all(f.chip and f.chip.file in paper_files for f in groups[key])
+
+    def quotes_another(key: tuple[str, str]) -> bool:
+        return not key[1].partition("|")[0] and any(
+            rules.reference_compound(f.fact.quote) or _NOT_THE_DRUG.search(f.fact.quote) for f in groups[key])
 
     kinds: dict[tuple[str, str], list[tuple[str, str]]] = defaultdict(list)
     for key in groups:
@@ -220,7 +226,7 @@ def _join_papers(groups: dict[tuple[str, str], list[CheckedFact]], paper_files: 
         client = [k for k in drug if not papers_only(k)]
         if len(client) == 1:
             for k in drug:
-                if k != client[0] and papers_only(k):
+                if k != client[0] and papers_only(k) and not quotes_another(k):
                     groups[client[0]] += groups.pop(k)
 
 
@@ -1490,12 +1496,15 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
         decisions.insert(0, applications)
     cell_assay = [v for v in own_permeability
                   if _CELL_ASSAY.search(" ".join([v.as_written, v.unit] + [c.text for c in v.sources]))]
-    # a paper's pKa of a type the client states is not read (the highest basic pKa was a disagreeing paper's, 2026-12-04)
-    pkas = checklist.pka_values(facts, pka_type)
-    client_types = {k for k, _n, c in pkas if k and not (c and c.file in paper_files)}
+    # a paper's pKa of a type and class the client states is not read (the highest basic pKa was a disagreeing paper's,
+    # 2026-12-04; the class is the drug's, or a metabolite's or labelled form's: the client's "M1 pKa 6.1" hid the drug's
+    # paper, re-review M-1)
+    pkas = [(k, n, c, bool(_NOT_THE_DRUG.search(f.fact.subject or f.fact.product)))
+            for f in facts for k, n, c in checklist.pka_values([f], pka_type)]
+    client_types = {(k, other) for k, _n, c, other in pkas if k and not (c and c.file in paper_files)}
     evidence = checklist.Evidence(
         facts=facts, tables=tables, files=inputs.files, solubility=solubility,
-        pkas=[(k, n, c) for k, n, c in pkas if not (c and c.file in paper_files and k in client_types)],
+        pkas=[(k, n, c) for k, n, c, other in pkas if not (c and c.file in paper_files and (k, other) in client_types)],
         cell_permeability=cell_assay, entered={field: entered[key] for key, _l, field, _u in COMPOUND if key in entered},
         arm_food=[(food, a.source) for s in studies for a in s.arms if (food := food_of(a.meaning))])
     needs = checklist.requirements(question, applications, evidence)
