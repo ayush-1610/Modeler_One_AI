@@ -20,11 +20,12 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   "a published source reports 421.5 g/mol (D/paper.txt, body)", after the model's own note. No Needs-you "conflict" item
   and no "the sources disagree" block on sending come from it. The status comes from the client facts alone: papers on
   opposite sides of the client value, each within the tolerance, verify it and make no conflict, and `others` holds only
-  client facts. Where the compound row is picked by field, a Value with a client source comes before one whose sources
-  are all papers, so where the client states the field, papers under another subject name (the client's "Drugx", the
-  paper's no name) never become the row, whether they agree among themselves or are a conflict of papers alone; among
-  Values of one kind the first by subject name is taken, as before. Client facts that disagree among themselves, and
-  papers alone that disagree, are still a conflict.
+  client facts. Where the client facts disagree among themselves (still a conflict for a person to resolve), every paper
+  is a note, even one equal to a client value. Where the compound row is picked by field, a Value with a client source
+  comes before one whose sources are all papers, so where the client states the field, papers under another subject
+  name (the client's "Drugx", the paper's no name) never become the row, whether they agree among themselves or are a
+  conflict of papers alone; among Values of one kind the first by subject name is taken, as before. Client facts that
+  disagree among themselves, and papers alone that disagree, are still a conflict.
 - **Why:** the owner's decision of 2026-12-04: client data stays the value, a disagreeing paper never replaces it, and the
   paper stays visible without asking anyone to decide.
 - **Impact:** no ruleset changed (`dataroom_rules.yaml` keeps its 1 % tolerance, reused here). The `Value` model is
@@ -33,6 +34,11 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   shows on the Inputs card too. pKa rows follow the same rule per type (acid or base): where the client states a pKa of
   a type, its rows come from the client's facts only, a disagreeing paper's pKa is a note on that row, and an agreeing
   one adds nothing; without this the paper's pKa would have become a second sendable row once it was no longer a conflict.
+- **Known gap:** "paper" means a file whose triage topics include "literature" or "label" (`literature_files`), and the
+  triage is a model's output. A client document triaged so (an investigator's brochure, the client's draft label) is
+  taken as a paper: where it disagrees with another client file, it becomes a note on that file's value instead of a
+  conflict that blocks sending. The note names the file, so the disagreement stays visible; whether the paper role needs
+  more than the triage topic is for the owner to decide.
 
 ### Changed — calibration key: study.fasting also accepts "overnight fast"; --show reads a second run (2026-12-04)
 - **What:** `score_room` (`synthetic.py`) scores `study.fasting` right when the room's wording holds the key's
