@@ -431,13 +431,15 @@ Exit, as above: one parse per file and reader version, and the calibration re-sc
    record, and the conductor in phase 4 is where it lands. Building the keys for A1, A2 and A5 with it avoids two
    incompatible designs. Each A7–A9 key already holds only the card fields its prompt uses (a reworded question asks
    triage and extraction again, not the check). Cost meanwhile: editing the question card re-runs A1, A2 and A5 in full.
-5. **The tool for the proof on real models (2026-12-03; the live check is pending):** `calibrate_dataroom.sh --again
-   <run folder>` runs a finished calibration's delivery again as a new project of the same company and reports each
-   run's model calls (commits 53267b4, ea1da1d). Proven only with a scripted model (0 calls on the second run, $0, no
-   ledger row); not yet run on real models. **The live check on the server is pending the owner:**
-   `calibrate_dataroom.sh --preset free`, then `--again` on its folder (expected: "REUSE the second run made 0 model
-   calls"), then two projects for the same drug and a look at `~/modeler-data/read-root/_platform/public_cache/*`. The
-   result is recorded here when the owner sends it.
+5. **The proof on real models (tool 2026-12-03; live check 2026-12-04, the owner, free preset):**
+   `calibrate_dataroom.sh --again <run folder>` runs a finished calibration's delivery again as a new project of the same
+   company and reports each run's model calls (commits 53267b4, ea1da1d, 3a47cb1, 22fafd3). On the server the first run
+   made 77 model calls in 18.5 min; `--again` made **0 model calls** in 0.0 min, $0, with the same score (44 of 60): the
+   reuse holds on real models. The public cache held 17 entries written by the real services on 2026-11-30 (PubChem 2,
+   openFDA 1, ChEMBL 1, Europe PMC 13), so it has met them; a hit from a second project is not shown by the listing (a
+   hit writes nothing). The score of 44 (the free baseline is 59) is not phase 3's: A7 sorted the synopsis as context
+   and the triage guard did not know its wording, so the 15 values it holds were never extracted (fixed 2026-12-04,
+   CHANGELOG; not yet re-run live).
 
 Phase 2 now also carries A2's per-input reuse (item 3), and phase 4 the card-change keys for A1, A2 and A5 (item 4).
 Exit, as closed: the table's first half (an unchanged delivery re-run makes 0 model calls) is met with a scripted model,

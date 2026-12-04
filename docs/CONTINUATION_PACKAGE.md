@@ -218,7 +218,7 @@ T-25 (parallel from week 2) · T-29 (P3) · T-30 (human, parallel) · T-19 (P3) 
 Critical path to the first unattended S0→S2 campaign (P1 milestone): T-01 → T-02 → T-03 → T-04/T-10 → T-13, with
 T-05 → T-07 → T-08 → T-18 and T-09 in parallel.
 
-## 4. Where things stand (2026-12-03)
+## 4. Where things stand (2026-12-04)
 
 ### 4.0i 2026-11-28: the validation set (five client deliveries with expected results) and what it found
 The owner asked for five realistic client projects to validate the tool end to end, each with expected results. They
@@ -507,6 +507,19 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   company whose file chain is missing, once it has taken the company's lock, so a write in flight has ended. Seven
   review rounds, two verifiers per finding (the PR lists them). Left for later: the bare 500
   (no exception handler), signatures without a head read, writers that store before their audit append.
+
+**2026-12-04: phase 3's live check (the owner, free preset) and a triage guard fixed.**
+- Reuse on real models: the first calibration run made 77 model calls (18.5 min, $0); `--again` on its folder made 0
+  (0.0 min, $0) with the same score. The public cache held 17 entries the real services wrote on 2026-11-30 (PubChem,
+  openFDA, ChEMBL, Europe PMC); a hit from a second project is not shown (a hit writes nothing).
+- The score was 44 of 60 (the free baseline 59): A7 sorted `EX-01 synopsis.pdf` as context, so it was never extracted,
+  and all 15 missing values are the synopsis's (11 study facts, the pKa, and the batch-to-product line the three f2 pairs
+  need). The triage guard (`_holds_inputs`, 2026-11-24) should have forced it to "used" but never knew "Subjects
+  withdrawn: 4" as a statement about subjects; earlier free runs scored because A7 happened to sort it right. Fixed: the
+  guard takes "subjects withdrawn/excluded/…" with or without "were" (CHANGELOG, 2026-12-04). Not yet re-run live:
+  `--again` on the 2026-12-04 folder should ask the models only for the synopsis (its triage, extraction and check)
+  and what depends on it.
+- §4.1 is unchanged: no S0–S7 stage changed status.
 
 **2026-12-03: phase 3 (never redo) closed (the owner).** The owner came back after 3 to 4 days and approved closing it with what is built.
 - Built: slice 1 (38c3079), A6 and A10 and the room rebuild redo nothing unchanged (a second run of an unchanged delivery

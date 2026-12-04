@@ -13,6 +13,31 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Fixed — a synopsis that says "Subjects withdrawn: 4" is extracted whatever A7 sorts it as; phase 3's live check (2026-12-04)
+- **What:** the triage guard (`_holds_inputs` in `services/agents/src/modeler_agents/dataroom/stages.py`) forces a file that
+  states a study's design, its subjects and a dose to "used", so it is extracted. Its subjects pattern (`_SUBJECTS`) now takes
+  "subjects withdrawn / excluded / randomised / enrolled / dosed" with or without "were" or "was". Before, it needed
+  "N subjects" or "subjects were withdrawn". Test: `services/agents/tests/test_dataroom_triage_guard.py`.
+- **Why:** the owner's live calibration of 2026-12-04 (free preset, real models) scored 44 of 60, against the free
+  baseline of 59. A7 sorted `Clinical/EX-01 synopsis.pdf` as not used, so extraction ran on 8 of the 10 files. All 15
+  missing values are the synopsis's: 11 study facts, the pKa, and the batch-to-product line the three f2 pairs need.
+  The guard was written on 2026-11-24 for exactly this, but it never matched this synopsis. Earlier free runs scored
+  58 and 59 because A7 happened to sort the synopsis right. The reading-quality grade (phase 1) is not the cause: the
+  synopsis grades good. The answer cache (phase 3) is not the cause either: the first run asked the models.
+- **Impact:**
+  - Of the made-up delivery's 10 files, only the synopsis is newly forced to "used" (tested on every file). A cover
+    letter's "Subject:" line does not count.
+  - A cached answer that sorted such a file otherwise fails the same check and is asked again. So `--again` on the
+    2026-12-04 folder asks the models for the synopsis (triage, extraction and check) and for what depends on it.
+  - Not yet re-run live.
+- **Live check of phase 3 (the owner, 2026-12-04, free preset):**
+  - The first run made 77 model calls in 18.5 min, $0. `--again` on its folder made 0 model calls in 0.0 min, $0, with
+    the same score: the reuse holds on real models.
+  - The public-source cache held 17 entries that the real services wrote on 2026-11-30 (PubChem 2, openFDA 1, ChEMBL 1,
+    Europe PMC 13). A hit from a second project is not shown, since a hit writes nothing.
+- **Verified:** the guard's tests failed first (3 of 7), then all passed. The agent, room, calibration and architecture
+  tests pass (1,860), and ruff is clean.
+
 ### Decided — phase 3 (never redo) is closed; A2's reuse goes to phase 2, the card-change keys to phase 4 (2026-12-03)
 - **What:** the owner closed phase 3 of plan 2026-11-28-agent-architecture with what is built (slice 1 `38c3079`, slice 2
   `25e0aa7`, A1's replay `55eab8f`, and `--again` `53267b4`, `ea1da1d`). A2's per-input reuse moves to phase 2 (the project
@@ -27,9 +52,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   - A second project on the same drug pays A2's model turns again (its paper and search fetches are served by the public cache).
   - Editing the question card re-runs A1, A2 and A5 in full.
   - A7–A9 keys already hold only the card fields their prompts use.
-- **Pending:** the live check on the server (`calibrate_dataroom.sh --preset free`, then `--again` on its folder; two
-  projects for the same drug and the public cache folder) is the owner's. Plan §9 and `docs/CONTINUATION_PACKAGE.md` §4
-  are updated; §4.1 is unchanged.
+- **Live check:** done by the owner on 2026-12-04 (see the entry of that date): `--again` made 0 model calls on real
+  models. Plan §9 and `docs/CONTINUATION_PACKAGE.md` §4 are updated; §4.1 is unchanged.
 
 ### Added — `calibrate_dataroom.sh --again <run folder>`: the proof that an unchanged delivery makes no model call (2026-12-03)
 - **What:** `deploy/dev/calibrate_dataroom.py` takes `--again FOLDER`: it reads the preset from `FOLDER/report.json` and runs the
