@@ -538,9 +538,12 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   guard takes "subjects withdrawn/excluded/…" with or without "were" (CHANGELOG, 2026-12-04). Not yet re-run live:
   `--again` on the 2026-12-04 folder should ask the models only for the synopsis (its triage, extraction and check)
   and what depends on it.
-- Later the same day: the owner's re-run of `--again` after a deploy made 0 model calls and the synopsis stayed
-  unextracted. A local test of the same scenario asks again and extracts it, so the server most likely ran code without the
-  fix (`~/Modeler_One_AI/.deployed.json` to be checked). The guard now also takes the owner's list of subject wordings
+- Later the same day: the 08:02 re-run of `--again` made 0 model calls because the server was on `9462ca6`, before
+  the fix reached `main`. After a deploy of `main` with the fix (08:56), `--again` made 9 model calls, only for the
+  synopsis and what depends on it, and the score rose from 44 to **56 of 60**. The 4 left are the question card's
+  products and roles (as in the 2026-11-24 free baseline), probably f2 LOT-X with it, `excluded_subjects` kept as a
+  phrase rather than a number, and `fasting` read as "overnight fast" where the scorer wants "after an overnight fast"
+  (open; CHANGELOG). The guard now also takes the owner's list of subject wordings
   (discontinued, completed, dropped out, "who were/was" …). The owner decided a literature file the guard catches is
   extracted; their rule that client data comes first and literature only when asked differs from the room's "conflict"
   for a disagreeing paper (open; CHANGELOG).

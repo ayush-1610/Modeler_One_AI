@@ -438,8 +438,9 @@ Exit, as above: one parse per file and reader version, and the calibration re-sc
    reuse holds on real models. The public cache held 17 entries written by the real services on 2026-11-30 (PubChem 2,
    openFDA 1, ChEMBL 1, Europe PMC 13), so it has met them; a hit from a second project is not shown by the listing (a
    hit writes nothing). The score of 44 (the free baseline is 59) is not phase 3's: A7 sorted the synopsis as context
-   and the triage guard did not know its wording, so the 15 values it holds were never extracted (fixed 2026-12-04,
-   CHANGELOG; not yet re-run live).
+   and the triage guard did not know its wording, so the 15 values it holds were never extracted. Fixed 2026-12-04;
+   re-run live the same day after a deploy of `main`: `--again` made 9 model calls, only for the synopsis and what
+   depends on it, and the score rose to 56 of 60 (CHANGELOG).
 
 Phase 2 now also carries A2's per-input reuse (item 3), and phase 4 the card-change keys for A1, A2 and A5 (item 4).
 Exit, as closed: the table's first half (an unchanged delivery re-run makes 0 model calls) is met with a scripted model,

@@ -118,13 +118,21 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     or labels are its only source. Literature that agrees with client data marks it "verified".
   - Literature that differs from client data raises a "conflict" for a person to decide; the owner's rule would leave it
     out. Open for the owner; no change here.
-- **Server re-run (the owner, 2026-12-04 08:02):** `--again` on the 05:47 folder after a deploy made 0 model calls, and
-  the synopsis stayed unextracted (44 of 60).
+- **Server re-runs (the owner, 2026-12-04):**
+  - 08:02: `--again` on the 05:47 folder made 0 model calls and the synopsis stayed unextracted (44 of 60). The deploy of
+    08:01 was commit `9462ca6` (`.deployed.json`), before the fix reached `main`, and the guard check on the server
+    printed False.
+  - 08:56, after a deploy of `main` with the fix: **9 model calls**, only for what the fix touched (A7 3, A8 4, A10 2;
+    none for the other 9 files). The synopsis was extracted (41 facts) and the score rose from 44 to **56 of 60**.
+    Phase 3's reuse and the guard both held live.
+  - The 4 left: the question card's products and roles (the same miss as the 2026-11-24 free baseline) and, likely from
+    it, f2 LOT-X vs LOT-R. `excluded_subjects` was extracted as the phrase "4 subjects withdrawn (…)", not 4: nothing
+    turns a count fact into a number. `fasting` was read as "overnight fast", and the scorer wants "after an overnight
+    fast". None is the guard's or phase 3's. Open for the owner.
   - The same scenario run locally asks the models again and extracts the synopsis: a first run where A7 sorts it as
     context and the guard lets it through, then `--again` under today's guard. Test:
     `test_again_asks_again_for_a_file_the_triage_guard_now_says_holds_inputs`.
-  - So the server most likely ran code without the guard fix. Its deployed commit is in `~/Modeler_One_AI/.deployed.json`
-    (to be checked).
+  - So the server ran code without the guard fix, as `.deployed.json` then showed.
 - **Verified:** the new wordings failed first (11 tests), then all 29 guard tests passed.
 
 ### Fixed — a synopsis that says "Subjects withdrawn: 4" is extracted whatever A7 sorts it as; phase 3's live check (2026-12-04)
