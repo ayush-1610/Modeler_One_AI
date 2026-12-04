@@ -507,7 +507,7 @@ def _settled_to(brief: ProjectBrief, placements: list[Placement], in_force: tupl
     value on the field, and a named fed arm's leaves no placement there, so its double click still answers 200.
     [Apply]'s item (no `path`): no placement of the decision open, and a pick in force showing `value` (the room's side,
     `_room_value`). It is refused while any placement of the decision is open, a two-value item open before the [Apply]
-    was shown included, since the click names no fields (a known gap, CR-1)."""
+    was shown included, since the click names no fields (a known gap; see the CHANGELOG)."""
     placed = [p for p in placements if p.state != "in_brief"]
     if not path:
         return not placed and any(_room_value(pick).value == value for pick in in_force)

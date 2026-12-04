@@ -1380,7 +1380,7 @@ def test_a_click_answers_by_the_value_it_asked_for(tmp_path, monkeypatch):
                 settle(store, view, read, **clicked, by="u1")
         nothing_written(ws, store, version, rows)
 
-    # [Apply] twice while another two-value item of the decision stays open (CR-1, a known gap: the click names no fields,
+    # [Apply] twice while another two-value item of the decision stays open (a known gap: the click names no fields,
     # so that item cannot be told from a field changed after the [Apply] was shown; this was 200 before the follow-up)
     spec = {"arms": ARMS}
     brief = edit_field(_scenarios((["EX-01"], REF, "room"), (["EX-01"], TEST, "room")), F1, value="fed", status=EDITED,

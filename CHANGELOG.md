@@ -40,8 +40,9 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   - **Tests:** `test_each_brief_version_has_one_writer` (`packages/project-model/tests/test_room_decisions.py`: an add,
     two adds, a `set_studies` [Apply] and [Use the room's], the applications) and
     `test_a_crash_between_codes_version_and_the_persons_shows_apply` (`services/api/tests/test_room_decisions_api.py`);
-    `test_a_crash_between_codes_version_and_the_persons_leaves_the_two_value_item` (`packages/project-model/tests/test_room_decisions.py`: a crash
-    on [Use the room's] over a `set_studies` two-value item leaves the two-value item, shown anew, not [Apply]).
+    `test_a_crash_between_codes_version_and_the_persons_leaves_the_two_value_item`
+    (`packages/project-model/tests/test_room_decisions.py`: a crash on [Use the room's] over a `set_studies` two-value
+    item leaves the two-value item, shown anew, not [Apply]).
     The existing tests unpack `Written`; none counted brief versions after a write with code records, so no count
     changed.
 - **Point 2: a click on a closed item answers by the value it asked for.**
