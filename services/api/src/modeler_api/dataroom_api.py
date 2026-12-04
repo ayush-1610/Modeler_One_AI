@@ -356,7 +356,9 @@ def decide_in_dataroom(project_id: str, decision_id: str, principal: Writer, sto
     # the applications and a study's fed or fasted reach Start's brief as this person's word (P6, J-02): the fields
     # they answer are written in the decider's name, with the decision's id. Nothing else of the brief is drafted, save
     # by code: the studies of a scenario a food decision writes with its id, and a scenario it adds for an arm the brief
-    # has none for, with the arm's route, dose, product and population (departure 11)
+    # has none for, with the arm's route, dose, product and population (departure 11). Code's records are saved first, in
+    # a version of their own by `code:data-room`, then the decider's: each brief version has one writer (the owner,
+    # 2026-12-04)
     room = _room(project_id, principal, store)
     view = room_view(room)          # read fresh: a decision added since the cached room was assembled is found
     decision = next((d for d in view.decisions if d.id == decision_id), None)

@@ -13,6 +13,27 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Changed — P6 follow-up: the owner's decisions on PR #215 (2026-12-04)
+- **Point 1: each brief version has one writer (departure 11 split).**
+  - **What:** the records P6 writes as code (a scenario's `studies`, and the route, dose, product and population of a
+    scenario a food decision adds for an arm the brief has none for) are saved in a brief version of their own, by
+    `code:data-room`, before the person's version, inside the same brief lock. `room_decisions.write` returns `Written`
+    (code's brief, the person's brief on top of it, and the paths each wrote): code's part of every placement first, in
+    order, then each person's on the paths code's part resolved. `_save` commits code's version first, with the reason
+    "drafted by code for the Data room, ahead of <person>'s version: <paths>", then the person's, then derives the data
+    plan once, from the person's version, in their name. Before, both were saved in one version in the person's name.
+  - **Why:** the owner, deciding PR #215's open point 1: each brief version has one writer, so the actor a version
+    records (21 CFR Part 11) made every record it changed.
+  - **Impact:** a decide or a click that adds a scenario or sets a scenario's `studies` now makes two brief versions
+    (code's, then the person's); one with no code records (the applications; a scenario that already has its studies)
+    still makes one. A crash between the two leaves code's version the head: the added scenario holds its studies and
+    arm drafts and no food, Needs you shows [Apply], the send is refused, and one [Apply] writes the food there in one
+    version, adding no scenario. The data plan is derived once, from the person's version. No contract change.
+  - **Tests:** `test_each_brief_version_has_one_writer` (`packages/project-model/tests/test_room_decisions.py`) and
+    `test_a_crash_between_codes_version_and_the_persons_shows_apply` (`services/api/tests/test_room_decisions_api.py`).
+    The existing tests unpack `Written`; none counted brief versions after a write with code records, so no count
+    changed.
+
 ### Changed — P6: a person's Data room decision reaches the brief as theirs (J-02) (2026-12-03 → 04)
 - **What:**
   - A brief field can carry the decision it mirrors (`FieldRecord.decision`, dumped only when set), and a scenario

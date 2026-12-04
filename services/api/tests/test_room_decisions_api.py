@@ -673,13 +673,14 @@ def _a1_applications(store: FileProjectStore, pid: str) -> None:
           actor="agent:A1", reason="recorded from the proposal")
 
 
-def _crash_once(monkeypatch) -> None:
-    """`save_brief` raises once inside the brief lock, as a crash between the room's row and the brief's version would."""
-    raised: list[bool] = []
+def _crash_once(monkeypatch, *, on: int = 1) -> None:
+    """`save_brief` raises once inside the brief lock, on its `on`-th call: the first, as a crash between the room's row
+    and the brief's version would; the second, between code's version and the person's (the owner's point 1)."""
+    calls: list[bool] = []
 
     def once(*args, **kwargs):
-        if not raised:
-            raised.append(True)
+        calls.append(True)
+        if len(calls) == on:
             raise OSError("the disk is full")
         return save_brief(*args, **kwargs)
     monkeypatch.setattr("modeler_project.room_decisions.save_brief", once)
@@ -907,6 +908,43 @@ def test_a_crash_inside_keep_starts_leaves_apply(client, monkeypatch):
     assert _items(c, pid) == {}
     sent = _send(c, pid)
     assert sent.status_code == 200, sent.text
+
+
+@pytest.mark.req("T-47")
+def test_a_crash_between_codes_version_and_the_persons_shows_apply(client, monkeypatch):
+    # the owner's point 1 (2026-12-04): code's records are saved as a version of their own, ahead of the person's; a crash
+    # between the two leaves code's version the head, which [Apply] completes on the scenario code added, adding none
+    c, store = client
+    crashing = TestClient(app, raise_server_exceptions=False)
+    pid = _project(c)
+    room = _room(store, pid, monkeypatch, food=True)
+    _two_scenarios(c, store, pid, "start")      # S0 fasted and S1 fed, both A's product, typed on Start: B has none
+    version = _version(store, pid)
+    _crash_once(monkeypatch, on=2)              # the person's version, after code's
+    decided = crashing.post(f"/api/v1/projects/{pid}/dataroom/decisions/{quote('food:EX-01')}", headers=H,
+                            json={"chosen": "fed", "reason": "the protocol says fed"})
+    assert decided.status_code == 500
+    assert room.decisions()["food:EX-01"]["chosen"] == "fed"
+    latest, head = Workspace(store, "t1", pid).latest(ArtifactKind.BRIEF, BRIEF_ID), _head(store, pid)
+    assert latest is not None and latest.version == version + 1 and latest.created_by == CODE
+    assert len(head.groups["scenarios"]) == 3 and head.get("scenarios[2].product").value == TEST     # B's, added
+    for sub in ("studies", "route", "dose", "product"):
+        assert (head.get(f"scenarios[2].{sub}").status, head.get(f"scenarios[2].{sub}").by) == (FieldStatus.DRAFTED, CODE)
+    assert head.get("scenarios[2].studies").value == ["EX-01"] and head.get(F2).status is FieldStatus.MISSING
+    items = _items(c, pid)
+    item = items["brief:food:EX-01"]
+    assert list(items) == [item["id"]] and (item["kind"], item["takes"]) == ("not_in_brief", ["apply"])
+    blocked = c.get(f"/api/v1/projects/{pid}/dataroom/publication", headers=H).json()["data"]["blocked"]
+    assert any("Fed or fasted: EX-01: not in the brief yet (Apply it in Needs you)" in b for b in blocked), blocked
+    version = _version(store, pid)
+    clicked = _settle(c, pid, item, "apply")
+    assert clicked.status_code == 200, clicked.text
+    head, latest = _head(store, pid), Workspace(store, "t1", pid).latest(ArtifactKind.BRIEF, BRIEF_ID)
+    record = head.get(F2)
+    assert (record.value, record.status, record.by, record.decision) == ("fed", EDITED, "u1", "food:EX-01")
+    assert len(head.groups["scenarios"]) == 3                                  # no scenario added
+    assert latest is not None and latest.version == version + 1 and latest.created_by == "u1"   # one version, the clicker's
+    assert _items(c, pid) == {}
 
 
 def test_apply_twice_writes_one_version(client, monkeypatch):
