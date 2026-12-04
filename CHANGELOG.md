@@ -14,8 +14,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
 ### Changed — a paper that disagrees with client data is a note on the client's value, not a conflict (2026-12-04)
-- **What:** in the Data room (`_values`, `assemble.py`), when a value has client facts and papers (files triaged as
-  literature or label), the client's value stays the one the room uses. A paper within the 1 % tolerance of the client
+- **What:** in the Data room (`_values`, `assemble.py`), when a value has client facts and papers (files whose triage
+  topics are all literature or label), the client's value stays the one the room uses. A paper within the 1 % tolerance of the client
   facts verifies it (its chip joins the sources); a paper outside it is no longer a "conflict" but a note on the value,
   "a published source reports 421.5 g/mol (D/paper.txt, body)", after the model's own note. No Needs-you "conflict" item
   and no "the sources disagree" block on sending come from it. The status comes from the client facts alone: papers on
@@ -34,11 +34,28 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   shows on the Inputs card too. pKa rows follow the same rule per type (acid or base): where the client states a pKa of
   a type, its rows come from the client's facts only, a disagreeing paper's pKa is a note on that row, and an agreeing
   one adds nothing; without this the paper's pKa would have become a second sendable row once it was no longer a conflict.
-- **Known gap:** "paper" means a file whose triage topics include "literature" or "label" (`literature_files`), and the
-  triage is a model's output. A client document triaged so (an investigator's brochure, the client's draft label) is
-  taken as a paper: where it disagrees with another client file, it becomes a note on that file's value instead of a
-  conflict that blocks sending. The note names the file, so the disagreement stays visible; whether the paper role needs
-  more than the triage topic is for the owner to decide.
+- **Whole-branch code review (2026-12-04), papers:**
+  - A paper is a file whose triage topics are all literature or label (`paper_files`), wherever a paper becomes a note,
+    a verification, no row of its own, or is spared the count flags. A client file triaged [drug_substance, label] is
+    the client's again: where it disagrees with another client file it is a conflict to resolve, as before this change.
+    `literature_files` and the "literature" status are unchanged. This fixes the known gap this entry recorded (a
+    client file with a label topic was taken as a paper).
+  - A paper that names the drug differently, or names nothing, joins the client's value of the drug (`_join_papers`:
+    per field and per pKa type, where exactly one client group is about the drug; substance and ADME values only): the
+    client's "Drugx molecular weight: 412.5" and a paper's 421.5 are one value, `substance.mw[Drugx]`, with the paper as
+    its note, on the row too (it was a second, "literature" value). A metabolite's or labelled form's paper ("M1")
+    never joins.
+  - A pKa type is a conflict only when its own facts disagree (the client's of that type, else its papers): papers'
+    basic pKas 9.5 and 10.2 beside the client's "Drugx pKa 8.9" no longer make the client's row a conflict, a Needs-you
+    conflict or a block on sending.
+  - Where the client's pKa of a type is not one number (a Missing row), every paper of that type is in that row's note
+    ("not one number as written: '8.7-9.0'; a published source reports 9.1 (D/p.txt, body)"); it was shown nowhere.
+  - The compound row takes the drug's value before a metabolite's or a labelled form's (`_NOT_THE_DRUG`), then client
+    before papers: the client's "Metabolite M1" molecular weight was taken over the drug's paper.
+  - The requirement checklist leaves out a paper's pKa of a type the client states: the highest basic pKa was a
+    disagreeing paper's 9.5 over the client's 8.9.
+  - The row reads each paper sentence whole: "a published source reports 2.1; 2.4 (D/paper.txt, body)" was cut at
+    its "; ".
 
 ### Changed — calibration key: study.fasting also accepts "overnight fast"; --show reads a second run (2026-12-04)
 - **What:** `score_room` (`synthetic.py`) scores `study.fasting` right when the room's wording holds the key's
@@ -67,7 +84,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   or a time range ("4 subjects withdrawn: 2 and 2", "3 subjects withdrawn (Days 2-4)") and another number of subjects
   ("3 subjects (03, 07)") are flagged and not read. Both flags are shown under "Design" in "Needs you" (the room
   cannot enter or rename a study fact, so they ask for a check or the client), and are raised for the client's files
-  only: a paper's fact (a file triaged as literature or label) raises neither, since no one is asked about a paper. For
+  only: a paper's fact (a file whose triage topics are all literature or label) raises neither, since no one is asked
+  about a paper. For
   the excluded subjects and the vomiting flag only (`subjects_in(..., reason_in_brackets=True)`), a bare number
   followed by one bracket that names no subject is that subject with its reason: "4 (adverse event in period 2)" is
   subject 4.
