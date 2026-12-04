@@ -541,8 +541,12 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   its PK-Sim input row ("a published source reports X (file, part)"); if it agrees it verifies the value. pKa follows
   the same rule per type. The compound card and the CPF 2-fold flag are unchanged. A conflict among papers alone still
   asks a person.
-- Reviewed per task, by a whole-branch review and by `/code-review`; all findings fixed except the scorer keeping a
-  sentence-final period ("Overnight fast." scores WRONG): left for the owner, who ruled out loosening word matching.
+- Reviewed per task, by a whole-branch review, by `/code-review` and by two scoped re-reviews; every Critical and
+  Important finding is fixed (the CHANGELOG entries list them). Left for the owner: the scorer keeps a sentence-final
+  period ("Overnight fast." scores WRONG; the owner ruled out loosening word matching), and a few rare readings:
+  "2 (P2)" or "(Day1)" in brackets read as subject IDs (flagged as not in the data), "two or three subjects withdrew" no
+  longer flagged (nothing read), "03, 05 (vomiting)" flagging subject 5 only, and one silent case, "2 (case 3, case 7)"
+  read as subject 2 (an ID prefix written with a space).
 - Open for the owner: should the paper note reach the CPF evidence note; a paper's study facts still reach the study
   view (pre-existing); a papers-only conflict still raises Needs you.
 - §4.1 is unchanged: no S0–S7 stage changed status.
