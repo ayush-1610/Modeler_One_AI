@@ -5,6 +5,7 @@
 // delivery does not hold (lipophilicity, an elimination pathway), entered as a modeller would; Review & sign offers the
 // room's VBE design (the reformulated tablet against the reference, and the observed BE from the room's own NCA), the
 // person completes and saves it, and signs the MAP. A second send of the same delivery changes nothing the MAP rests on.
+// Then the person runs the campaign from Review & sign, and it runs to an end on its page.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -28,7 +29,7 @@ test.use({ viewport: { width: 1600, height: 1200 } });
 
 test("a made-up delivery goes from the Data room through Start and Inputs to a signed MAP, and a second send changes nothing",
      async ({ page, request }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(12 * 60_000);
   const started = await request.post("/api/v1/projects:initiate", { headers: AUTH, multipart: {
     drug_name: "Exampleamide", extract: "false",
     files: { name: "proposal.md", mimeType: "text/markdown", buffer: Buffer.from("# Proposal\nOral tablet, 100 mg.") } } });
@@ -212,4 +213,18 @@ test("a made-up delivery goes from the Data room through Start and Inputs to a s
     { step: string; state: string; reasons: string[] }[];
   expect(steps.find((s) => s.step === "review")?.state).toBe("done");
   expect(steps.find((s) => s.step === "run")?.reasons).toEqual(["The MAP is signed: start the campaign from Review & sign"]);
+
+  // --- the campaign, started where a person starts it (Review & sign), runs to an end and shows on its page: the user's
+  // whole path from the delivery to results (the owner's end-to-end goal, 2026-12-04). On the stub engine the curves are
+  // synthetic and flagged; the same steps on the server's PK-Sim are the evidence run.
+  await page.reload();
+  await page.getByTestId("run-campaign").click();
+  await page.waitForURL(/\/campaigns\/[^/]+$/);
+  await expect(page.getByTestId("api-problem")).toHaveCount(0);
+  await expect(page.getByTestId("campaign-status")).toHaveText(/completed|escalated|awaiting_signature|aborted|failed/,
+    { timeout: 8 * 60_000 });
+  await page.screenshot({ path: test.info().outputPath("campaign.png"), fullPage: true });
+  await expect(page.getByTestId("campaign-status")).not.toHaveText(/aborted|failed/);
+  await expect(page.getByTestId("campaign-stage-S0")).toContainText("passed");
+  if (!process.env.E2E_ENGINE_COMMAND) await expect(page.getByTestId("engine-warning")).toContainText("Not a PBPK result");
 });
