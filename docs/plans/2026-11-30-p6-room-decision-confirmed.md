@@ -1156,7 +1156,7 @@ choices.
    Decided (the owner, 2026-12-04): a click on an item someone else already settled gets 200 only if it was settled to
    the same value the click asked for. If it was settled to a different value, 409 "changed since it was shown: look
    again". Built as departure 14, with `RoomSettle.value` (contract). Its limit: a second [Apply] beside an open
-   two-value item answers 409 (departure 14; an open point for the owner).
+   two-value item answers 409 (departure 14). Kept as built on PR #216 (the subsection below).
 3. **"As on Start" with shared codes (science).** By §2.3's stated rule, a room application is in force when every
    brief code it maps to is recorded (`chosen_applications`, `pm/dataroom/checklist.py:221-232`). So Start's APP-03 puts
    both `ddi_victim` and `ddi_perpetrator` in force, and APP-10 both `special_populations.geriatrics` and
@@ -1174,7 +1174,7 @@ choices.
 
 ---
 
-## The owner's decisions on PR #216 (2026-12-04)
+### The owner's decisions on PR #216 (2026-12-04)
 
 PR #216 (the follow-up to PR #215, merged 2026-12-04) put three open points to the owner, who decided them the same day.
 

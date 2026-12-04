@@ -516,15 +516,15 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   its §9 as recommended, plus a pass-3 rule), with two departures added to its §7 (11 and 12). The 33 exit tests, the
   twelve departures and one point for the owner are in its CHANGELOG entry. §4.1 is unchanged.
   - **Its follow-up, the owner's decisions on PR #215 (2026-12-04; plan `docs/plans/2026-12-04-p6-owner-decisions.md`,
-    PR #216, merged 2026-12-04):** each brief version P6 writes
-    has one writer (code's records, a scenario's `studies` and an added scenario's arm drafts, are saved first as a
-    `code:data-room` version, then the person's, inside the same brief lock; the room's drafter followed, below); a click on an item
-    someone else settled answers 200 only when it was settled to the value the click asked for, else 409 "changed since it was shown: look
-    again" (contract: `RoomSettle.value`, required; known gap, decided on PR #216: a second [Apply] beside an
-    open two-value item of the same decision answers 409, it was 200, kept as built). Kept as built: "As on Start" with codes shared by
-    several room applications (now an open question in `docs/SME_SIGNOFF.md` §2), the drafter reading the sent snapshot
-    after a send, and a choice the room no longer offers. The note gains departures 13 and 14, exit tests 34 to 37 and its
-    §10; the CHANGELOG entry is "P6 follow-up: the owner's decisions on PR #215". §4.1 is unchanged.
+    PR #216, merged 2026-12-04):** each brief version P6 writes has one writer (code's records, a scenario's `studies`
+    and an added scenario's arm drafts, are saved first as a `code:data-room` version, then the person's, inside the
+    same brief lock; the room's drafter followed, below); a click on an item someone else settled answers 200 only when
+    it was settled to the value the click asked for, else 409 "changed since it was shown: look again" (contract:
+    `RoomSettle.value`, required; known gap, decided on PR #216: a second [Apply] beside an open two-value item of the
+    same decision answers 409, it was 200, kept as built). Kept as built: "As on Start" with codes shared by several
+    room applications (now an open question in `docs/SME_SIGNOFF.md` §2), the drafter reading the sent snapshot after a
+    send, and a choice the room no longer offers. The note gains departures 13 and 14, exit tests 34 to 37 and its §10;
+    the CHANGELOG entry is "P6 follow-up: the owner's decisions on PR #215". §4.1 is unchanged.
 
 **2026-12-04: the owner's decisions on PR #216.**
 - Point 1, built here (plan `docs/plans/2026-12-04-drafter-versions-by-code.md`, PR to follow): "Fill from Data room" and

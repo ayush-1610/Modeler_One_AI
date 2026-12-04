@@ -44,12 +44,15 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     the room gives code's versions, then the person's version confirming the question on Start (`confirm_card_in_brief`).
   - A crash between the two leaves the room's version the head, with no rating and no new data plan. The next fill
     drafts the ratings alone, in the rule's version.
+    On the room's own routes (`_draft_brief` in `dataroom_api.py`, which suppresses only `RoomError`), a failed second
+    save fails the route with 500 as a failed single save did before; the brief head then holds the room's drafts
+    without ratings, and the next fill or redraft drafts them.
   - The data plan as before: derived once, in the asker's name. No contract change: the route's answer (`drafted`, the
     room's paths then the rule's; `kept`; `advice`) is unchanged.
 - **Tests:** `packages/project-model/tests/test_brief_from_room.py`: `test_the_drafters_versions_have_code_as_their_writer`,
   `test_a_fill_that_drafts_only_ratings_makes_only_the_rules_version`,
   `test_a_crash_between_the_drafters_versions_is_mended_by_the_next_fill`, and
-  `test_the_brief_is_saved_once_and_the_data_plan_follows` changed to the two versions.
+  `test_the_brief_is_saved_by_its_writers_and_the_data_plan_follows` changed to the two versions.
   `services/api/tests/test_brief_from_room_api.py`: `test_confirming_the_card_saves_codes_versions_then_the_persons`.
   Each failed first on the old drafter (one version, by the asker, holding both writers' records). No other test read
   the drafter's version's writer, reason or count.

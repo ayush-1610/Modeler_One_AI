@@ -241,7 +241,7 @@ def test_an_earlier_draft_gives_way_to_the_room_and_a_scenario_is_completed_not_
     assert [p for p in more if not p.startswith("m15.")] == [] and again.groups["scenarios"] == items
 
 
-def test_the_brief_is_saved_once_and_the_data_plan_follows(ws):
+def test_the_brief_is_saved_by_its_writers_and_the_data_plan_follows(ws):
     # the owner's point 1 on PR #216 (2026-12-04): the room's drafts in a version by code:data-room, then the rule's
     # ratings in one by code:m15-draft-rule, each naming who asked; no longer one version in the asker's name
     save_brief(ws, empty_brief("Exampleamide", by="u1"), actor="u1", reason="project started")

@@ -98,7 +98,8 @@ the question card or sends the room) are unchanged: they pass `by`, the person.
   - `test_a_crash_between_the_drafters_versions_is_mended_by_the_next_fill`: `save_brief` as `brief_from_room` imports it
     patched to raise on its second call: the head is the room's version, by `CODE`, with no rating; the next fill writes
     one version, by `RULE`, holding the ratings, and drafts no room path again.
-  - `test_the_brief_is_saved_once_and_the_data_plan_follows` changes to the new versions (a comment names the owner's point).
+  - `test_the_brief_is_saved_by_its_writers_and_the_data_plan_follows` changes to the new versions (a comment names the
+    owner's point).
 - [ ] **Step 2: Run them to see them fail** — `uv run pytest packages/project-model/tests/test_brief_from_room.py -q`.
   Expected: the new tests fail on `created_by` (today "u1", one version).
 - [ ] **Step 3: Implement `Drafts`, `drafts_from_room` and the saves as in Interfaces.**
