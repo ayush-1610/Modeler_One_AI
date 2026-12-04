@@ -330,3 +330,39 @@ def test_show_on_a_second_runs_folder_says_to_use_the_first_runs(server, monkeyp
     (second / "report.json").write_text(json.dumps({"preset": "claude-demo", "again_of": str(server / "out")}))
     with pytest.raises(SystemExit, match="second run's folder.*first run's folder"):
         _run(monkeypatch, "--show", str(second))
+
+
+def test_again_asks_again_for_a_file_the_triage_guard_now_says_holds_inputs(answering, monkeypatch, capsys):
+    # the live run of 2026-12-04: A7 sorted the synopsis as context and the guard of that day let it through, so it was
+    # never extracted; --again under today's guard must not reuse that sort: the synopsis is asked again and extracted
+    import dataclasses
+
+    from modeler_agents.dataroom import stages
+
+    answer = answering.complete
+
+    def context_for_the_synopsis(self, messages, tools):
+        out = answer(self, messages, tools)
+        calls = tuple(dataclasses.replace(c, arguments={**c.arguments, "purpose": "context"})
+                      if c.name == "submit_triage" and str(c.arguments.get("path", "")).endswith("synopsis.pdf") else c
+                      for c in out.tool_calls)
+        return dataclasses.replace(out, tool_calls=calls)
+
+    server_out = Path(os.environ["MODELER_READ_ROOT"]) / "out"
+    with monkeypatch.context() as day:
+        day.setattr(answering, "complete", context_for_the_synopsis)
+        day.setattr(stages, "_holds_inputs", lambda doc: "")
+        _run(monkeypatch, "--preset", "claude-opus", "--cap", "50", "--out", str(server_out))
+    (folder,) = server_out.glob("*-claude-opus")
+    first = json.loads((folder / "report.json").read_text())
+    assert any(r["what"].startswith("EX-01 study.design") and r["status"] == "MISSING" for r in first["rows"])
+    capsys.readouterr()
+    answering.calls = 0
+
+    _run(monkeypatch, "--again", str(folder), "--cap", "50")
+    out = capsys.readouterr().out
+    (again,) = _agains(folder)
+    report = json.loads((again / "report.json").read_text())
+    assert answering.calls > 0 and report["calls"]["again"] > 0, out[-600:]
+    assert any(r["what"].startswith("EX-01 study.design") and r["status"] == "OK" for r in report["rows"])
+    assert report["score"]["OK"] > first["score"]["OK"]

@@ -92,6 +92,56 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   - **Impact:** docs only. No ruleset, requirement template or `ROOM_TO_BRIEF` change; §4.1's coverage table is
     unchanged (no S0–S7 stage changes status).
 
+### Changed — the triage guard knows the owner's list of subject wordings; the server re-run did not exercise the fix (2026-12-04)
+- **What:**
+  - The guard's subjects pattern (`_SUBJECTS` in `services/agents/src/modeler_agents/dataroom/stages.py`) now takes
+    "subjects" followed by withdrawn, excluded, randomised or randomized, enrolled, dosed, discontinued, completed or
+    dropped out. An optional "who" and an optional "were" or "was" may come between them. This is the owner's list of
+    2026-12-04.
+  - Each wording has a test, with and without "who were/was". Other uses of the word ("Subject:", "subject to
+    change", "subjects of the agreement") do not count.
+  - The made-up delivery is unchanged: only the synopsis is forced to "used" (tested on all 10 files).
+- **Decided (the owner, 2026-12-04):** a literature file the guard catches is extracted, not exempted. The owner adds
+  that client data comes first and literature is taken only when asked.
+  - Today the room never lets a literature value replace client data silently. A value is "literature" only when papers
+    or labels are its only source. Literature that agrees with client data marks it "verified".
+  - Literature that differs from client data raises a "conflict" for a person to decide; the owner's rule would leave it
+    out. Open for the owner; no change here.
+- **Server re-run (the owner, 2026-12-04 08:02):** `--again` on the 05:47 folder after a deploy made 0 model calls, and
+  the synopsis stayed unextracted (44 of 60).
+  - The same scenario run locally asks the models again and extracts the synopsis: a first run where A7 sorts it as
+    context and the guard lets it through, then `--again` under today's guard. Test:
+    `test_again_asks_again_for_a_file_the_triage_guard_now_says_holds_inputs`.
+  - So the server most likely ran code without the guard fix. Its deployed commit is in `~/Modeler_One_AI/.deployed.json`
+    (to be checked).
+- **Verified:** the new wordings failed first (11 tests), then all 29 guard tests passed.
+
+### Fixed — a synopsis that says "Subjects withdrawn: 4" is extracted whatever A7 sorts it as; phase 3's live check (2026-12-04)
+- **What:** the triage guard (`_holds_inputs` in `services/agents/src/modeler_agents/dataroom/stages.py`) forces a file that
+  states a study's design, its subjects and a dose to "used", so it is extracted. Its subjects pattern (`_SUBJECTS`) now takes
+  "subjects withdrawn / excluded / randomised / enrolled / dosed" with or without "were" or "was". Before, it needed
+  "N subjects" or "subjects were withdrawn". Any space between those words counts, including a line break, since a
+  PDF's wrapped lines are joined with one. Test: `services/agents/tests/test_dataroom_triage_guard.py`.
+- **Why:** the owner's live calibration of 2026-12-04 (free preset, real models) scored 44 of 60, against the free
+  baseline of 59. A7 sorted `Clinical/EX-01 synopsis.pdf` as not used, so extraction ran on 8 of the 10 files. All 15
+  missing values are the synopsis's: 11 study facts, the pKa, and the batch-to-product line the three f2 pairs need.
+  The guard was written on 2026-11-24 for exactly this, but it never matched this synopsis. Earlier free runs scored
+  58 and 59 because A7 happened to sort the synopsis right. The reading-quality grade (phase 1) is not the cause: the
+  synopsis grades good. The answer cache (phase 3) is not the cause either: the first run asked the models.
+- **Impact:**
+  - Of the made-up delivery's 10 files, only the synopsis is newly forced to "used" (tested on every file). A cover
+    letter's "Subject:" line does not count.
+  - A cached answer that sorted such a file otherwise fails the same check and is asked again. So `--again` on the
+    2026-12-04 folder asks the models for the synopsis (triage, extraction and check) and for what depends on it.
+  - Not yet re-run live.
+- **Live check of phase 3 (the owner, 2026-12-04, free preset):**
+  - The first run made 77 model calls in 18.5 min, $0. `--again` on its folder made 0 model calls in 0.0 min, $0, with
+    the same score: the reuse holds on real models.
+  - The public-source cache held 17 entries that the real services wrote on 2026-11-30 (PubChem 2, openFDA 1, ChEMBL 1,
+    Europe PMC 13). A hit from a second project is not shown, since a hit writes nothing.
+- **Verified:** the guard's tests failed first (3 of 7, then the two spacing cases), then all 9 passed. The agent, room, calibration and architecture
+  tests pass (1,860), and ruff is clean.
+
 ### Changed — P6: a person's Data room decision reaches the brief as theirs (J-02) (2026-12-03 → 04)
 - **What:**
   - A brief field can carry the decision it mirrors (`FieldRecord.decision`, dumped only when set), and a scenario
@@ -296,9 +346,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   - A second project on the same drug pays A2's model turns again (its paper and search fetches are served by the public cache).
   - Editing the question card re-runs A1, A2 and A5 in full.
   - A7–A9 keys already hold only the card fields their prompts use.
-- **Pending:** the live check on the server (`calibrate_dataroom.sh --preset free`, then `--again` on its folder; two
-  projects for the same drug and the public cache folder) is the owner's. Plan §9 and `docs/CONTINUATION_PACKAGE.md` §4
-  are updated; §4.1 is unchanged.
+- **Live check:** done by the owner on 2026-12-04 (see the entry of that date): `--again` made 0 model calls on real
+  models. Plan §9 and `docs/CONTINUATION_PACKAGE.md` §4 are updated; §4.1 is unchanged.
 
 ### Added — `calibrate_dataroom.sh --again <run folder>`: the proof that an unchanged delivery makes no model call (2026-12-03)
 - **What:** `deploy/dev/calibrate_dataroom.py` takes `--again FOLDER`: it reads the preset from `FOLDER/report.json` and runs the

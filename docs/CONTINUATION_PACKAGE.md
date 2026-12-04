@@ -526,6 +526,25 @@ streams; every Data room turn and switch is recorded; each answer names the mode
     send, and a choice the room no longer offers. The note gains departures 13 and 14, exit tests 34 to 37 and its
     §10; the CHANGELOG entry is "P6 follow-up: the owner's decisions on PR #215". §4.1 is unchanged.
 
+**2026-12-04: phase 3's live check (the owner, free preset) and a triage guard fixed.**
+- Reuse on real models: the first calibration run made 77 model calls (18.5 min, $0); `--again` on its folder made 0
+  (0.0 min, $0) with the same score. The public cache held 17 entries the real services wrote on 2026-11-30 (PubChem,
+  openFDA, ChEMBL, Europe PMC); a hit from a second project is not shown (a hit writes nothing).
+- The score was 44 of 60 (the free baseline 59): A7 sorted `EX-01 synopsis.pdf` as context, so it was never extracted,
+  and all 15 missing values are the synopsis's (11 study facts, the pKa, and the batch-to-product line the three f2 pairs
+  need). The triage guard (`_holds_inputs`, 2026-11-24) should have forced it to "used" but never knew "Subjects
+  withdrawn: 4" as a statement about subjects; earlier free runs scored because A7 happened to sort it right. Fixed: the
+  guard takes "subjects withdrawn/excluded/…" with or without "were" (CHANGELOG, 2026-12-04). Not yet re-run live:
+  `--again` on the 2026-12-04 folder should ask the models only for the synopsis (its triage, extraction and check)
+  and what depends on it.
+- Later the same day: the owner's re-run of `--again` after a deploy made 0 model calls and the synopsis stayed
+  unextracted. A local test of the same scenario asks again and extracts it, so the server most likely ran code without the
+  fix (`~/Modeler_One_AI/.deployed.json` to be checked). The guard now also takes the owner's list of subject wordings
+  (discontinued, completed, dropped out, "who were/was" …). The owner decided a literature file the guard catches is
+  extracted; their rule that client data comes first and literature only when asked differs from the room's "conflict"
+  for a disagreeing paper (open; CHANGELOG).
+- §4.1 is unchanged: no S0–S7 stage changed status.
+
 **2026-12-03: phase 3 (never redo) closed (the owner).** The owner came back after 3 to 4 days and approved closing it with what is built.
 - Built: slice 1 (38c3079), A6 and A10 and the room rebuild redo nothing unchanged (a second run of an unchanged delivery
   makes 0 model calls, was 6); slice 2 (25e0aa7), one platform-wide cache of the public sources' answers (tested with a
