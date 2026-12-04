@@ -13,6 +13,30 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Changed — the triage guard knows the owner's list of subject wordings; the server re-run did not exercise the fix (2026-12-04)
+- **What:**
+  - The guard's subjects pattern (`_SUBJECTS` in `services/agents/src/modeler_agents/dataroom/stages.py`) now takes
+    "subjects" followed by withdrawn, excluded, randomised or randomized, enrolled, dosed, discontinued, completed or
+    dropped out. An optional "who" and an optional "were" or "was" may come between them. This is the owner's list of
+    2026-12-04.
+  - Each wording has a test, with and without "who were/was". Other uses of the word ("Subject:", "subject to
+    change", "subjects of the agreement") do not count.
+  - The made-up delivery is unchanged: only the synopsis is forced to "used" (tested on all 10 files).
+- **Decided (the owner, 2026-12-04):** a literature file the guard catches is extracted, not exempted. The owner adds
+  that client data comes first and literature is taken only when asked.
+  - Today the room never lets a literature value replace client data silently. A value is "literature" only when papers
+    or labels are its only source. Literature that agrees with client data marks it "verified".
+  - Literature that differs from client data raises a "conflict" for a person to decide; the owner's rule would leave it
+    out. Open for the owner; no change here.
+- **Server re-run (the owner, 2026-12-04 08:02):** `--again` on the 05:47 folder after a deploy made 0 model calls, and
+  the synopsis stayed unextracted (44 of 60).
+  - The same scenario run locally asks the models again and extracts the synopsis: a first run where A7 sorts it as
+    context and the guard lets it through, then `--again` under today's guard. Test:
+    `test_again_asks_again_for_a_file_the_triage_guard_now_says_holds_inputs`.
+  - So the server most likely ran code without the guard fix. Its deployed commit is in `~/Modeler_One_AI/.deployed.json`
+    (to be checked).
+- **Verified:** the new wordings failed first (11 tests), then all 29 guard tests passed.
+
 ### Fixed — a synopsis that says "Subjects withdrawn: 4" is extracted whatever A7 sorts it as; phase 3's live check (2026-12-04)
 - **What:** the triage guard (`_holds_inputs` in `services/agents/src/modeler_agents/dataroom/stages.py`) forces a file that
   states a study's design, its subjects and a dose to "used", so it is extracted. Its subjects pattern (`_SUBJECTS`) now takes

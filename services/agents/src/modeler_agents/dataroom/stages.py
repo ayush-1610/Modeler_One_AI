@@ -560,10 +560,12 @@ study (its number) and the products the file is about, as written."""
 
 _DESIGN = re.compile(r"(?i)\b(?:cross-?over|parallel[- ]group|randomi[sz]ed|open[- ]label|single[- ]dose|multiple[- ]dose|"
                      r"once daily|food[- ]effect|bioequivalence|relative bioavailability|steady[- ]state)\b")
-# "were" is optional: a synopsis's "Subjects withdrawn: 4" states the subjects too (calibration 2026-12-04: missed, and the
-# synopsis A7 sorted as context was never extracted); any space between the words, as a wrapped PDF line joins with "\n"
+# "who" and "were" are optional: a synopsis's "Subjects withdrawn: 4" states the subjects too (calibration 2026-12-04:
+# missed, and the synopsis A7 sorted as context was never extracted); the verbs are the owner's list (2026-12-04); any
+# space between the words, as a wrapped PDF line joins with "\n"
 _SUBJECTS = re.compile(r"(?i)\b\d+\s+(?:healthy\s+)?(?:subjects|volunteers|patients|participants)\b|\bsubjects?\s+"
-                       r"(?:(?:were|was)\s+)?(?:excluded|withdrawn|randomi[sz]ed|enrolled|dosed)")
+                       r"(?:who\s+)?(?:(?:were|was)\s+)?(?:excluded|withdrawn|randomi[sz]ed|enrolled|dosed|discontinued|"
+                       r"completed|dropped\s+out)\b")
 _DOSE = re.compile(r"(?i)\b\d+(?:[.,]\d+)?\s*mg\b")
 
 

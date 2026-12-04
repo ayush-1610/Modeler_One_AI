@@ -526,6 +526,12 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   guard takes "subjects withdrawn/excluded/…" with or without "were" (CHANGELOG, 2026-12-04). Not yet re-run live:
   `--again` on the 2026-12-04 folder should ask the models only for the synopsis (its triage, extraction and check)
   and what depends on it.
+- Later the same day: the owner's re-run of `--again` after a deploy made 0 model calls and the synopsis stayed
+  unextracted. A local test of the same scenario asks again and extracts it, so the server most likely ran code without the
+  fix (`~/Modeler_One_AI/.deployed.json` to be checked). The guard now also takes the owner's list of subject wordings
+  (discontinued, completed, dropped out, "who were/was" …). The owner decided a literature file the guard catches is
+  extracted; their rule that client data comes first and literature only when asked differs from the room's "conflict"
+  for a disagreeing paper (open; CHANGELOG).
 - §4.1 is unchanged: no S0–S7 stage changed status.
 
 **2026-12-03: phase 3 (never redo) closed (the owner).** The owner came back after 3 to 4 days and approved closing it with what is built.
