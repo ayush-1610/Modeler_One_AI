@@ -20,9 +20,11 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   "a published source reports 421.5 g/mol (D/paper.txt, body)", after the model's own note. No Needs-you "conflict" item
   and no "the sources disagree" block on sending come from it. The status comes from the client facts alone: papers on
   opposite sides of the client value, each within the tolerance, verify it and make no conflict, and `others` holds only
-  client facts. Where the compound row is picked by field, a Value that is not "literature" is preferred, so a paper under
-  another subject name never becomes the row. Client facts that disagree among themselves, and papers alone that
-  disagree, are still a conflict.
+  client facts. Where the compound row is picked by field, a Value with a client source comes before one whose sources
+  are all papers, so where the client states the field, papers under another subject name (the client's "Drugx", the
+  paper's no name) never become the row, whether they agree among themselves or are a conflict of papers alone; among
+  Values of one kind the first by subject name is taken, as before. Client facts that disagree among themselves, and
+  papers alone that disagree, are still a conflict.
 - **Why:** the owner's decision of 2026-12-04: client data stays the value, a disagreeing paper never replaces it, and the
   paper stays visible without asking anyone to decide.
 - **Impact:** no ruleset changed (`dataroom_rules.yaml` keeps its 1 % tolerance, reused here). The `Value` model is

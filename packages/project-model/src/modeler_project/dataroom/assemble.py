@@ -1580,8 +1580,10 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                 inputs_rows.append(InputRow(block="compound", name=key, label=name, unit=unit, status="missing",
                                             note="not in the delivery: literature or a data request"))
             continue
-        # a Value from a client's file before one from papers alone (a paper may name the drug differently)
-        stated = sorted((v for v in substance + adme if v.key.split("[")[0] == field), key=lambda v: v.status == "literature")
+        # a Value with a client source before one whose sources are all papers (a paper may name the drug differently;
+        # papers that disagree among themselves are a "conflict", not "literature")
+        stated = sorted((v for v in substance + adme if v.key.split("[")[0] == field),
+                        key=lambda v: bool(v.sources) and all(c.file in literature_files for c in v.sources))
         got = (own_permeability[0] if own_permeability else None) if key == "perm.intestinal" else next(iter(stated), None)
         if got is None:
             inputs_rows.append(InputRow(block="compound", name=key, label=name, unit=unit, status="missing",

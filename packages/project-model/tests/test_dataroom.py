@@ -736,6 +736,17 @@ def test_a_paper_under_another_subject_name_never_becomes_the_compound_row(room)
     assert row.value == 412.5 and row.status != "literature"
 
 
+def test_papers_that_disagree_among_themselves_never_become_the_compound_row_over_the_client(room):
+    from modeler_project.dataroom.publish import plan_publication
+
+    # the papers name no drug, the client names it: two groups, the papers' a "conflict" of papers alone
+    view = _mw_room(room, [("p1.txt", "430"), ("p2.txt", "450")],
+                    client=("mw1.txt", "Drugx molecular weight: 412.5 g/mol\n", "412.5", "g/mol"), client_subject="Drugx")
+    row = next(r for r in view.inputs if r.name == "phys.mw")
+    assert (row.value, row.status, [c.file for c in row.sources]) == (412.5, "sponsor", ["D/mw1.txt"])
+    assert not any("sources disagree" in b for b in plan_publication(view, by="u").blocked)
+
+
 # --- found replaying a real model's answers on the synthetic delivery (Nemotron Ultra, 2026-11-22) ---------------------
 
 
