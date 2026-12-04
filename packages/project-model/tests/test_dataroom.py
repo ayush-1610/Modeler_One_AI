@@ -626,6 +626,65 @@ def test_sources_that_disagree_block_sending_until_a_person_chooses(room):
     assert any("sources disagree" in b for b in plan_publication(view, by="u").blocked)
 
 
+def _mw_room(room, paper_mw):
+    """The client's mw1.txt (412.5 g/mol) beside papers triaged as literature: [(name, value)]."""
+    from modeler_intake.room_specs import FileTriage
+
+    _published_room(room, extra_facts=[
+        ("mw1.txt", "Molecular weight: 412.5 g/mol\n", Fact(field="substance.mw", value="412.5", unit="g/mol",
+                                                             quote="Molecular weight: 412.5 g/mol"))])
+    base, docs, extractions = _published_room.last  # type: ignore[attr-defined]
+    base, docs = list(base), dict(docs)
+    for name, value in paper_mw:
+        text = f"MW {value} g/mol (free base)\n"
+        v, d = _file(name, text.encode())
+        base.append(v.model_copy(update={"triage": FileTriage(path=v.path, purpose="used", topics=["literature"], reason="a paper")}))
+        docs[v.sha256] = d
+        extractions = list(extractions) + [Extraction(file=v.path, facts=[Fact(field="substance.mw", value=value, unit="g/mol",
+                                                                               quote=text.strip())])]
+    return assemble(Inputs(files=base, docs=docs, question=room[2], question_confirmed=True, extractions=extractions))
+
+
+def test_a_paper_that_disagrees_with_the_client_is_a_note_and_does_not_block(room):
+    from modeler_project.dataroom.publish import plan_publication
+
+    view = _mw_room(room, [("paper.txt", "421.5")])
+    mw = next(v for v in view.substance if v.key == "substance.mw")
+    assert mw.value == 412.5 and mw.status == "sponsor" and mw.others == ()
+    assert "a published source reports 421.5 g/mol" in mw.note and "paper.txt" in mw.note
+    assert [c.file for c in mw.sources] == ["D/mw1.txt"]
+    assert not any(n.id.startswith("conflict:substance.mw") for n in view.needs_you)
+    assert not any("sources disagree" in b for b in plan_publication(view, by="u").blocked)
+
+
+def test_a_paper_that_agrees_verifies_the_client_value(room):
+    mw = next(v for v in _mw_room(room, [("paper.txt", "413.0")]).substance if v.key == "substance.mw")
+    assert mw.status == "verified" and "published source" not in mw.note and len(mw.sources) == 2
+
+
+def test_one_agreeing_and_one_disagreeing_paper(room):
+    view = _mw_room(room, [("paper.txt", "413.0"), ("other.txt", "421.5")])
+    mw = next(v for v in view.substance if v.key == "substance.mw")
+    assert mw.status == "verified" and mw.value == 412.5
+    assert "other.txt" in mw.note and "paper.txt" not in mw.note and "421.5" in mw.note
+
+
+def test_papers_alone_that_disagree_are_still_a_conflict(room):
+    from modeler_intake.room_specs import FileTriage
+
+    _published_room(room)
+    base, docs, extractions = _published_room.last  # type: ignore[attr-defined]
+    base, docs, extractions = list(base), dict(docs), list(extractions)
+    for name, value in (("p1.txt", "412.5"), ("p2.txt", "421.5")):
+        text = f"MW {value} g/mol\n"
+        v, d = _file(name, text.encode())
+        base.append(v.model_copy(update={"triage": FileTriage(path=v.path, purpose="used", topics=["literature"], reason="a paper")}))
+        docs[v.sha256] = d
+        extractions.append(Extraction(file=v.path, facts=[Fact(field="substance.mw", value=value, unit="g/mol", quote=text.strip())]))
+    view = assemble(Inputs(files=base, docs=docs, question=room[2], question_confirmed=True, extractions=extractions))
+    assert next(r for r in view.inputs if r.name == "phys.mw").status == "conflict"
+
+
 # --- found replaying a real model's answers on the synthetic delivery (Nemotron Ultra, 2026-11-22) ---------------------
 
 

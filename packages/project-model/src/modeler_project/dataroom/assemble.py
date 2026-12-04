@@ -155,20 +155,36 @@ class Inputs:
         self.writing = dict(writing or {})
 
 
+def _agree(facts: Sequence[CheckedFact], tolerance: float) -> bool:
+    numbers = [f.number for f in facts if f.number is not None]
+    if len(numbers) == len(facts) and numbers:
+        return max(numbers) - min(numbers) <= tolerance / 100 * max(abs(x) for x in numbers)
+    return len({_norm(f.fact.value) for f in facts}) == 1
+
+
 def _value_status(facts: Sequence[CheckedFact], literature_files: set[str], tolerance: float) -> tuple[str, list[CheckedFact]]:
     """sponsor (one source), verified (sources in two files agree), conflict (they differ), literature (only papers,
     labels, databases)."""
     files = {f.chip.file for f in facts if f.chip}
-    numbers = [f.number for f in facts if f.number is not None]
-    if len(numbers) == len(facts) and numbers:
-        agree = max(numbers) - min(numbers) <= tolerance / 100 * max(abs(x) for x in numbers)
-    else:
-        agree = len({_norm(f.fact.value) for f in facts}) == 1
-    if not agree:
+    if not _agree(facts, tolerance):
         return "conflict", list(facts)
     if all(f.chip and f.chip.file in literature_files for f in facts):
         return "literature", list(facts)
     return ("verified" if len(files) > 1 else "sponsor"), list(facts)
+
+
+def _split_papers(got: Sequence[CheckedFact], literature_files: set[str], tolerance: float
+                  ) -> tuple[list[CheckedFact], list[CheckedFact]]:
+    """The facts a value is judged on, and the papers that disagree with the client (owner, 2026-12-04: client data stays
+    the value; a disagreeing paper is a note, not a conflict). Papers alone, or the client alone, are judged as they are."""
+    client = [f for f in got if not (f.chip and f.chip.file in literature_files)]
+    papers = [f for f in got if f.chip and f.chip.file in literature_files]
+    if not client or not papers:
+        return list(got), []
+    kept, noted = list(client), []
+    for paper in papers:
+        (kept if _agree([*client, paper], tolerance) else noted).append(paper)
+    return kept, noted
 
 
 def _values(facts: Sequence[CheckedFact], prefix: str, labels: Mapping[str, str], literature_files: set[str],
@@ -182,16 +198,21 @@ def _values(facts: Sequence[CheckedFact], prefix: str, labels: Mapping[str, str]
                 subject += f"|{pka_type(f'{f.fact.value} {f.fact.quote}') or f.number}"
             groups[(f.fact.field, subject)].append(f)
     out = []
-    for (field, _subject), got in sorted(groups.items()):
-        status, _ = _value_status(got, literature_files, rules.conflicts.relative_tolerance_percent)
+    tolerance = rules.conflicts.relative_tolerance_percent
+    for (field, _subject), all_got in sorted(groups.items()):
+        got, disagreeing = _split_papers(all_got, literature_files, tolerance)
+        status, _ = _value_status(got, literature_files, tolerance)
         first = got[0]
         others = tuple(Value(key=field, label=labels.get(field, field), value=g.number if g.number is not None else g.fact.value,
                              unit=g.fact.unit, as_written=g.fact.value, status="sponsor", sources=(g.chip,) if g.chip else ())
                        for g in got[1:]) if status == "conflict" else ()
+        notes = [first.fact.note] if first.fact.note else []
+        notes += [f"a published source reports {g.fact.value}{' ' + g.fact.unit if g.fact.unit else ''} "
+                  f"({g.chip.file}, {g.chip.part})" for g in disagreeing if g.chip]
         out.append(Value(key=field + (f"[{first.fact.subject}]" if first.fact.subject else ""), label=labels.get(field, field),
                          value=first.number if first.number is not None else first.fact.value, unit=first.fact.unit,
                          as_written=first.fact.value, status=status,  # type: ignore[arg-type]
-                         sources=tuple(g.chip for g in got if g.chip), note=first.fact.note, others=others))
+                         sources=tuple(g.chip for g in got if g.chip), note="; ".join(notes), others=others))
     return out
 
 

@@ -13,6 +13,19 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Changed — a paper that disagrees with client data is a note on the client's value, not a conflict (2026-12-04)
+- **What:** in the Data room (`_values`, `assemble.py`), when a value has client facts and papers (files triaged as
+  literature or label), the client's value stays the one the room uses. A paper within the 1 % tolerance of the client
+  facts verifies it (its chip joins the sources); a paper outside it is no longer a "conflict" but a note on the value,
+  "a published source reports 421.5 g/mol (D/paper.txt, body)", after the model's own note. No Needs-you "conflict" item
+  and no "the sources disagree" block on sending come from it. Client facts that disagree among themselves, and papers
+  alone that disagree, are still a conflict.
+- **Why:** the owner's decision of 2026-12-04: client data stays the value, a disagreeing paper never replaces it, and the
+  paper stays visible without asking anyone to decide.
+- **Impact:** no ruleset changed (`dataroom_rules.yaml` keeps its 1 % tolerance, reused here). The `Value` model is
+  unchanged (the note is its `note` field). The client-review compound card and the CPF's 2-fold flag are unchanged.
+  Note: the PK-Sim input rows (`InputRow`) do not carry a Value's note; the paper's value is shown on the Data room value.
+
 ### Changed — calibration key: study.fasting also accepts "overnight fast"; --show reads a second run (2026-12-04)
 - **What:** `score_room` (`synthetic.py`) scores `study.fasting` right when the room's wording holds the key's
   ("after an overnight fast") or "overnight fast" (`ALSO_RIGHT`, one field only; the words-in-order rule is not
