@@ -435,19 +435,32 @@ def count_in(value: str) -> tuple[int | None, str]:
 
 
 _SPELLED = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty"
-_WORDED_COUNT = re.compile(rf"(?i)\s*(\d+|{_SPELLED})\s+(?:[a-z-]+\s+)?(?:subjects|volunteers|patients|participants)\b")
+# a number of subjects: "4 subjects", "1 subject", "two healthy male volunteers", "4 pts", "Two (2) subjects"
+_WORDED_COUNT = re.compile(rf"(?i)\s*(\d+|{_SPELLED})(?:\s*\(\s*\d+\s*\))?\s+(?:[a-z-]+\s+){{0,2}}"
+                           r"(?:subjects?|volunteers?|patients?|participants?|pts?)\b")
 
 
 def worded_as_count(value: str) -> bool:
-    """The value states a number of subjects instead of naming them: "4 subjects withdrawn", "two healthy volunteers"."""
+    """The value states a number of subjects instead of naming them: "4 subjects withdrawn", "1 subject withdrawn",
+    "two healthy male volunteers", "4 pts withdrawn", "Two (2) subjects"; "Subject 4 withdrawn" and "4 (AE)" name one."""
     return bool(_WORDED_COUNT.match(unicodedata.normalize("NFKC", value)))
 
 
 def worded_count(value: str) -> int | None:
     """The number of subjects a value worded as a count states: "4 subjects withdrawn" -> 4, "two healthy volunteers"
-    -> 2; None when it is not worded as a count (`worded_as_count`)."""
+    -> 2, "Two (2) subjects" -> 2; None when it is not worded as a count (`worded_as_count`)."""
     m = _WORDED_COUNT.match(unicodedata.normalize("NFKC", value))
     if not m:
         return None
     word = m.group(1).lower()
     return int(word) if word.isdigit() else _SPELLED.split("|").index(word) + 1
+
+
+def counts_subjects(text: str, n: int) -> bool:
+    """The text words the number `n` as a number of subjects somewhere ("Two (2) subjects withdrew", "vomiting in 2
+    subjects"), not only as a subject ("Subject 2 withdrew", "Subjects withdrawn: 2 (vomiting)")."""
+    words = _SPELLED.split("|")
+    spelled = rf"|\b{words[n - 1]}\b" if 1 <= n <= len(words) else ""
+    text = unicodedata.normalize("NFKC", text)
+    return any(worded_count(text[hit.start():]) == n
+               for hit in re.finditer(rf"(?i)(?<![\w.])0*{n}(?!\w|\.\d){spelled}", text))

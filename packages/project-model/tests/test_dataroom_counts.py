@@ -7,7 +7,7 @@ import pytest
 
 from modeler_intake.room_specs import Extraction, Fact
 from modeler_project.dataroom.assemble import Inputs, assemble
-from modeler_project.dataroom.clinical import subjects_in
+from modeler_project.dataroom.clinical import listed_after_count, subjects_in
 from modeler_project.dataroom.extract import check_fact, count_in, parse_number, worded_as_count
 from modeler_project.dataroom.layout import build_layout, needs_you
 
@@ -136,14 +136,21 @@ def test_a_papers_count_is_not_flagged(field, value, room):  # noqa: F811
     assert not [p for p in view.problems if p.code.startswith("COUNT_NOT")]
 
 
-@pytest.mark.parametrize("value", ["S03", "101, 102", "Subject 12 excluded", "12"])
+@pytest.mark.parametrize("value", ["S03", "101, 102", "Subject 12 excluded", "12", "Subject 4 withdrawn", "4 (AE)", "03, 07"])
 def test_a_subject_list_is_neither_converted_nor_flagged(value):
     assert not worded_as_count(value)
 
 
-@pytest.mark.parametrize("value", ["4 subjects withdrawn", "two healthy volunteers", "12 patients"])
+@pytest.mark.parametrize("value", ["4 subjects withdrawn", "two healthy volunteers", "12 patients", "1 subject withdrawn",
+                                   "one subject was excluded", "two healthy male volunteers", "4 pts withdrawn",
+                                   "Two (2) subjects withdrew"])
 def test_a_number_of_subjects_is_worded_as_a_count(value):
     assert worded_as_count(value)
+
+
+def test_a_count_written_in_words_and_figures_still_lists_its_subjects():
+    assert listed_after_count("Two (2) subjects (03, 07)") == "03, 07"
+    assert listed_after_count("1 subject withdrawn (03)") == "03"
 
 
 def test_a_subject_with_its_reason_in_brackets_is_that_subject():
@@ -152,7 +159,7 @@ def test_a_subject_with_its_reason_in_brackets_is_that_subject():
 
 
 @pytest.mark.parametrize(("value", "listed"), [
-    ("4 (adverse event in period 2)", {"4"}),
+    ("4 (adverse event in period 2)", {"4"}), ("4 (Day 1-3)", {"4"}), ("03 (AE) and 05 (lost to follow-up)", {"3", "5"}),
     # a bracket that names a subject is read as before, even with a reason in it ("Subject 6: AE" is base's own reading)
     ("2 (1 and 6, both AE)", {"1", "6"}), ("1 (subject 2, adverse event)", {"2"}), ("2 (Subject 1, Subject 6: AE)", {"1"})])
 def test_the_excluded_subjects_are_the_bracket_unless_it_names_no_subject(value, listed, room):  # noqa: F811
@@ -184,6 +191,42 @@ def test_vomiting_reads_a_subject_and_its_reason_and_a_bracket_of_subjects():
     assert who("4 (vomited at 1 h)") == ["4"] and who("2 (1 and 6, both vomited)") == ["1", "6"]
 
 
+def _vomited(value, quote):
+    from modeler_project.dataroom.flags import vomiting_events
+    from modeler_project.dataroom.model import CheckedFact
+
+    fact = Fact(field="study.excluded_subjects", subject="EX-01", value=value, quote=quote)
+    return [s for s, _f, _t in vomiting_events([CheckedFact(fact=fact, ok=True)], [str(i) for i in range(1, 9)])]
+
+
+def test_vomiting_reads_a_counts_subjects_as_the_completed_set_does():
+    # one rule for both: the list after the count wording, and a count with no list of its subjects names nobody
+    assert _vomited("2 subjects (03, 07)", "Withdrawn for vomiting: 2 subjects (03, 07)") == ["3", "7"]
+    assert _vomited("2 subjects withdrawn (vomiting)", "Withdrawn: 2 subjects withdrawn (vomiting)") == []
+
+
+QUOTED_COUNTS = ["Two (2) subjects withdrew due to vomiting: 2 (vomiting)", "Vomiting in 2 subjects: 2 (vomiting)",
+                 "2 subjects withdrew: 2 (vomiting)"]
+
+
+@pytest.mark.parametrize("quote", QUOTED_COUNTS)
+def test_a_number_its_quote_words_as_a_count_is_not_read_as_that_subject(quote, room):  # noqa: F811
+    assert _vomited("2 (vomiting)", quote) == []
+    view = assemble(_with(room, "study.excluded_subjects", "2 (vomiting)", quote))
+    (study,) = view.studies
+    assert [p.code for p in view.problems].count("COUNT_NOT_SUBJECTS") == 1
+    assert not [s for s, why in study.excluded.items() if why.startswith("the client lists it")]
+    assert not [p for p in (*view.problems, *study.problems) if p.code == "FLAG_VOMITING" and "subject 2" in p.message]
+    assert {s.name: s.subjects for s in study.sets}["completed"] == ("1", "2", "3", "5", "6")
+
+
+def test_a_subject_whose_quote_counts_nobody_is_still_that_subject(room):  # noqa: F811
+    view = assemble(_with(room, "study.excluded_subjects", "4 (adverse event in period 2)",
+                          "Subjects withdrawn: 4 (adverse event in period 2)."))
+    assert "COUNT_NOT_SUBJECTS" not in [p.code for p in view.problems]
+    assert view.studies[0].excluded["4"].startswith("the client lists it")
+
+
 def test_a_count_field_without_one_number_gets_no_number():
     for value, quote in (("24.5", "24.5 were dosed"), ("2 x 12 subjects", "2 x 12 subjects were dosed"),
                          ("24 ± 2 subjects", "24 ± 2 subjects were dosed")):
@@ -200,8 +243,16 @@ def test_a_table_cell_is_read_as_before():
 @pytest.mark.parametrize(("text", "want"), [
     ("1 (Subject 03)", ["3"]), ("2 (subject 3 and subject 7)", ["3", "7"]),
     ("22 (Subjects 01-03, 05-24)", [str(i) for i in (*range(1, 4), *range(5, 25))]),
-    # several subjects each with a bracket: these are base's own (wrong) readings, left unchanged here, not right answers
-    ("105 (withdrew), 112 (AE)", ["112 AE"]), ("03 (AE) and 07 (lost to follow-up)", ["07 lost to follow-up"])])
+    # several subjects each with its own bracket: each is read on its own (it was ['112 AE'] and ['07 lost to follow-up'])
+    ("105 (withdrew), 112 (AE)", ["105", "112"]), ("03 (AE) and 07 (lost to follow-up)", ["3", "7"]),
+    ("03 (AE); 07 (lost to follow-up).", ["3", "7"])])
 @pytest.mark.parametrize("reason", [False, True])
 def test_a_bracket_is_a_reason_only_after_one_bare_number(text, want, reason):
     assert subjects_in(text, [str(i) for i in range(1, 25)], reason_in_brackets=reason) == want
+
+
+@pytest.mark.parametrize(("text", "want"), [("4 (Day 1-3)", ["4"]), ("4 (wk 1-2)", ["4"]), ("4 (dose 2)", ["4"]),
+                                            ("4 (subject 4)", ["4"]), ("2 (S03, S07)", ["3", "7"]), ("2 (pt 3 and pt 7)", ["3", "7"])])
+def test_a_bracket_of_days_or_weeks_is_a_reason_not_subjects(text, want):
+    # only the subject words name a subject in a bracket (s, sub, subj, subject, pt, patient, id): "Day 1-3" was 1, 2, 3
+    assert subjects_in(text, [str(i) for i in range(1, 9)], reason_in_brackets=True) == want

@@ -79,6 +79,20 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   ("2 (1 and 6, both AE)" is 1 and 6, "1 (subject 2, adverse event)" is 2, "14 (01, 02, 06)" is 1, 2, 6), and every
   other text is read as before. In the set fields (completed subjects, statistical set) "N (…)" is read as before:
   "5 (evaluable)" lists nobody.
+- **Whole-branch code review (2026-12-04), subjects:**
+  - A number the fact's own quote words as a count of subjects ("2 (vomiting)" quoted from "Two (2) subjects withdrew
+    due to vomiting: 2 (vomiting)", or from "vomiting in 2 subjects") is not read as that subject: it is flagged
+    `COUNT_NOT_SUBJECTS` and raises no vomiting flag. "Subjects withdrawn: 4 (adverse event in period 2)" is still
+    subject 4.
+  - The vomiting flag reads a withdrawn-subjects value with the completed set's rule (`listed_subjects`, one helper):
+    "2 subjects (03, 07)" is subjects 3 and 7 for both (vomiting read 7 alone), and a count with no list names nobody.
+  - A bracket names a subject only through a bare number or a subject word (s, sub, subj, subject, pt, patient, id):
+    "4 (Day 1-3)", "4 (wk 1-2)" and "4 (dose 2)" are subject 4 with its reason (they were subjects 1 to 3, 1 and 2, 2).
+  - Several subjects each with its own bracket are read one by one: "105 (withdrew), 112 (AE)" is 105 and 112,
+    "03 (AE) and 07 (lost to follow-up)" is 3 and 7 (they were "112 AE" and "07 lost to follow-up"; a test had pinned
+    those wrong readings).
+  - A count is also worded "1 subject", "one subject", "two healthy male volunteers", "4 pts" or "Two (2) subjects";
+    "Two (2) subjects (03, 07)" lists subjects 3 and 7.
 - **Impact:** `check_fact` refuses nothing new (`ok` is as before), so cached agent answers stay valid and re-runs
   make no model call. The calibration fact for the live phrase stays a miss, now with a flag that says why. No ruleset,
   locked file or API contract changes.

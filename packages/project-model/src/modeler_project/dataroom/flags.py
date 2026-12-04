@@ -36,8 +36,9 @@ def _hours(number: str, unit: str) -> float:
 
 def vomiting_events(facts: Sequence[CheckedFact], subjects: Sequence[str]) -> list[tuple[str, CheckedFact, float | None]]:
     """Each subject a checked fact states vomited, with the time after the dose its quote writes (None: no time). The
-    subject and time come from the quote, the file's words; the fact's value names the subjects of a subject list."""
-    from modeler_project.dataroom.clinical import subject_id, subjects_in
+    subject and time come from the quote, the file's words; the fact's value names the subjects of a subject list, read
+    as the completed set reads it (`listed_subjects`: a count names nobody unless it lists its subjects)."""
+    from modeler_project.dataroom.clinical import listed_subjects, subject_id, subjects_in
 
     known = set(subjects)
     out: list[tuple[str, CheckedFact, float | None]] = []
@@ -48,7 +49,7 @@ def vomiting_events(facts: Sequence[CheckedFact], subjects: Sequence[str]) -> li
         named = [subject_id(x) for m in _SUBJECT_WORDS.finditer(quote) for x in re.split(r"\s*(?:,|and|&)\s*", m.group(1))]
         who = [s for s in named if s in known]
         if not who and f.fact.field in ("study.excluded_subjects", "study.vomiting"):
-            who = [s for s in subjects_in(f.fact.value, subjects, reason_in_brackets=True) if s in known]
+            who = [s for s in subjects_in(listed_subjects(f.fact.value, quote), subjects, reason_in_brackets=True) if s in known]
         if not who and subject_id(f.fact.subject) in known:
             who = [subject_id(f.fact.subject)]
         after = quote[_VOMIT.search(quote).start():]  # type: ignore[union-attr]
