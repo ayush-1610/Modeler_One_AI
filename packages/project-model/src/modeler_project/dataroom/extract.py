@@ -435,9 +435,19 @@ def count_in(value: str) -> tuple[int | None, str]:
 
 
 _SPELLED = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty"
-_WORDED_COUNT = re.compile(rf"(?i)\s*(?:\d+|{_SPELLED})\s+(?:[a-z-]+\s+)?(?:subjects|volunteers|patients|participants)\b")
+_WORDED_COUNT = re.compile(rf"(?i)\s*(\d+|{_SPELLED})\s+(?:[a-z-]+\s+)?(?:subjects|volunteers|patients|participants)\b")
 
 
 def worded_as_count(value: str) -> bool:
     """The value states a number of subjects instead of naming them: "4 subjects withdrawn", "two healthy volunteers"."""
     return bool(_WORDED_COUNT.match(unicodedata.normalize("NFKC", value)))
+
+
+def worded_count(value: str) -> int | None:
+    """The number of subjects a value worded as a count states: "4 subjects withdrawn" -> 4, "two healthy volunteers"
+    -> 2; None when it is not worded as a count (`worded_as_count`)."""
+    m = _WORDED_COUNT.match(unicodedata.normalize("NFKC", value))
+    if not m:
+        return None
+    word = m.group(1).lower()
+    return int(word) if word.isdigit() else _SPELLED.split("|").index(word) + 1

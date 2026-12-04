@@ -60,13 +60,17 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   ("at least 24", "24 (12 per sequence)", "twenty-four"), is kept as text and raised as the view problem
   `COUNT_NOT_ONE_NUMBER` ("check it, or ask the client"). `study.excluded_subjects` stays a list of subject IDs: a
   value worded as a count ("4 subjects withdrawn", "two healthy volunteers") is kept, flagged `COUNT_NOT_SUBJECTS` ("ask
-  the client to name them"), and no longer read for subject IDs, unless it also lists the subjects after the count
-  wording, in brackets or after a colon at the end ("2 subjects (03, 07)", "4 subjects: 3, 5, 7, 9"): those IDs are
-  read as the list and no flag is raised. Both flags are shown under "Design" in "Needs you" (the room cannot enter or
-  rename a study fact, so they ask for a check or the client), and are raised for the client's files only: a paper's
-  fact (a file triaged as literature or label) raises neither, since no one is asked about a paper. For the excluded
-  subjects and the vomiting flag only (`subjects_in(..., reason_in_brackets=True)`), a bare number followed by one
-  bracket that names no subject is that subject with its reason: "4 (adverse event in period 2)" is subject 4.
+  the client to name them"), and no longer read for subject IDs, unless it also lists its subjects after the count
+  wording, in brackets or after a colon at the end, with every token there a subject ID as `subject_id` reads one
+  (digits, or an s/sub/subj/subject/pt/patient/id prefix; ranges included) and as many subjects as the count states
+  ("2 subjects (03, 07)", "4 subjects: 3, 5, 7, 9"): those IDs are read as the list and no flag is raised. A breakdown
+  or a time range ("4 subjects withdrawn: 2 and 2", "3 subjects withdrawn (Days 2-4)") and another number of subjects
+  ("3 subjects (03, 07)") are flagged and not read. Both flags are shown under "Design" in "Needs you" (the room
+  cannot enter or rename a study fact, so they ask for a check or the client), and are raised for the client's files
+  only: a paper's fact (a file triaged as literature or label) raises neither, since no one is asked about a paper. For
+  the excluded subjects and the vomiting flag only (`subjects_in(..., reason_in_brackets=True)`), a bare number
+  followed by one bracket that names no subject is that subject with its reason: "4 (adverse event in period 2)" is
+  subject 4.
 - **Why:** the owner's decision of 2026-12-04: convert counts narrowly. The live run's "4 subjects withdrawn (adverse
   event in period 2)" is subject 4 read as four subjects; converting it would have scored OK for a different meaning.
 - **Count fields without one number carry no number** (`number=None`: "24.5", "2 x 12 subjects" and "24 ± 2" are not

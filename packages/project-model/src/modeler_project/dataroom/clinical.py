@@ -13,7 +13,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
 
 from modeler_intake.room_specs import TableDescription
-from modeler_project.dataroom.extract import parse_number, token_sets, unreadable, worded_as_count
+from modeler_project.dataroom.extract import parse_number, token_sets, unreadable, worded_as_count, worded_count
 from modeler_project.dataroom.flags import exclusion_flags
 from modeler_project.dataroom.model import (
     Arm,
@@ -67,15 +67,27 @@ def _names_a_subject(text: str) -> bool:
     return any(re.fullmatch(_SUBJECT_TOKEN, t.strip()) for t in re.split(r"[,;&]|\band\b", text) if t.strip())
 
 
+# one subject id as `subject_id` reads it (digits, or an s/sub/subj/subject/pt/patient/id prefix), a range of two, or a
+# site-subject id ("101/001")
+_ID = r"(?:s|sub|subj|subject|pt|patient|id)?[\s._#-]*\d+"
+_LISTED_ID = re.compile(rf"(?i){_ID}(?:\s*(?:-|–|—|to)\s*{_ID})?|\d+\s*/\s*\d+")
+
+
 def listed_after_count(text: str) -> str:
-    """The subjects a value worded as a count (`worded_as_count`) also lists after its count wording, in brackets or after
-    a colon: "2 subjects (03, 07)" -> "03, 07"; "4 subjects: 3, 5, 7, 9" -> "3, 5, 7, 9". "" when it names no subject
-    there ("4 subjects withdrawn (adverse event in period 2)", "two subjects were withdrawn") or is no count."""
-    if not worded_as_count(text):
+    """The subjects a value worded as a count (`worded_count`) also lists after its count wording, in brackets or after
+    a colon: "2 subjects (03, 07)" -> "03, 07"; "4 subjects: 3, 5, 7, 9" -> "3, 5, 7, 9". Only when every token there is
+    a subject id and they are as many subjects as the count states; otherwise "" (the value is flagged, not read):
+    "4 subjects withdrawn (adverse event in period 2)", "3 subjects withdrawn (Days 2-4)" (not subject ids), "4 subjects
+    withdrawn: 2 and 2" and "3 subjects (03, 07)" (another number of subjects)."""
+    count = worded_count(text)
+    if count is None:
         return ""
     m = re.fullmatch(r"[^():]*?(?:\(([^()]+)\)|:([^()]+?))\s*\.?\s*", text, re.DOTALL)
     listed = (m.group(1) or m.group(2) or "") if m else ""
-    return listed if _names_a_subject(listed) else ""
+    tokens = [t.strip() for t in re.split(r"[,;&]|\band\b", listed) if t.strip()]
+    if not tokens or not all(_LISTED_ID.fullmatch(t) for t in tokens):
+        return ""
+    return listed if len(subjects_in(listed)) == count else ""
 
 
 def subjects_in(text: str, known: Iterable[str] = (), *, reason_in_brackets: bool = False) -> list[str]:
