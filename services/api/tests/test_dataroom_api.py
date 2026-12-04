@@ -17,8 +17,10 @@ from fastapi.testclient import TestClient
 from modeler_api import dataroom_api, project_api
 from modeler_api.auth import get_verifier
 from modeler_api.main import app
+from modeler_api.responses import Envelope
 from modeler_project import FileProjectStore, Workspace
-from modeler_project.dataroom import DataRoomStore
+from modeler_project.dataroom import DataRoomStore, DataRoomView
+from modeler_project.dataroom.reading import read_uploads
 from modeler_project.dataroom.synthetic import FOLDER, delivery, delivery_zip, seed
 from modeler_storage.jobs import FileJobRegistry
 
@@ -278,3 +280,29 @@ def test_every_dataroom_route_is_typed():
         assert isinstance(route, APIRoute)
         model = route.response_model
         assert route.path.endswith(".png") or (model is not None and hasattr(model, "model_fields")), route.path
+
+
+@pytest.mark.req("T-41", "T-47", "T-50")
+def test_settle_is_typed_and_guarded(setup, monkeypatch):
+    # P6 (the note 2026-11-30 §6): a click on a Needs you item; a Writer's, no step-up (an audited click, not a signature)
+    c, store, verifier = setup
+    (route,) = [r for r in dataroom_api.router.routes if isinstance(r, APIRoute) and r.path.endswith("/settle")]
+    assert route.path == "/api/v1/projects/{project_id}/dataroom/settle" and route.methods == {"POST"}
+    assert route.response_model is Envelope[DataRoomView]
+    room = DataRoomStore(Workspace(store, "t1", "p1"))
+    room.add_upload("delivery.zip", delivery_zip(), by="u1")
+    read_uploads(room, use_ocr=False, workers=1)
+    seed(room, confirmed=True)
+    body = {"decision": "applications", "take": "apply", "path": "", "seen": "0" * 64}
+    assert c.post(f"{API}/settle", headers=H, json={**body, "decision": "meal:EX-01"}).status_code == 404   # not projected
+    assert c.post(f"{API}/settle", headers=H, json={**body, "decision": "food:EX-99"}).status_code == 404   # not in the room
+    for wrong in ({"seen": "x"}, {"take": "both"}, {"decision": ""}, {"extra": 1}):
+        assert c.post(f"{API}/settle", headers=H, json={**body, **wrong}).status_code == 422, wrong
+    assert c.post(f"{API}/settle", headers=H, json=body).status_code == 200      # no item open: nothing written
+
+    def elsewhere(*args, **kwargs):
+        raise ValueError("not a decision id or option id")
+    monkeypatch.setattr(dataroom_api, "settle", elsewhere)     # only a refused click is a 409
+    assert TestClient(app, raise_server_exceptions=False).post(f"{API}/settle", headers=H, json=body).status_code == 500
+    verifier.roles = ("modeler-viewer",)
+    assert c.post(f"{API}/settle", headers=H, json=body).status_code == 403

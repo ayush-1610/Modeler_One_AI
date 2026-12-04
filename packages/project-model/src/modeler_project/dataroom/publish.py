@@ -598,6 +598,31 @@ def _start_waiting(ws: Workspace) -> list[str]:
     return start_problems(ProjectBrief.from_content(version.content)) if version is not None else []
 
 
+def _brief_apart(ws: Workspace, view: DataRoomView) -> list[str]:
+    """The P6 brief items still open (J-02): a room decision not in the brief yet, or a field where Start and the room
+    differ. Read only. A project with no brief has none."""
+    from modeler_project.artifacts import ArtifactKind
+    from modeler_project.brief import ProjectBrief
+    from modeler_project.brief_ops import BRIEF_ID
+    from modeler_project.room_decisions import need_items, pending
+    from modeler_project.steps import _named
+
+    version = ws.latest(ArtifactKind.BRIEF, BRIEF_ID)
+    if version is None:
+        return []
+    brief = ProjectBrief.from_content(version.content)
+    titles = {d.id: d.title for d in view.decisions}
+    apart: list[str] = []
+    for item in need_items(pending(brief, view), brief, view):
+        if item.kind == "not_in_brief":
+            apart.append(f"{titles.get(item.decision, item.decision)}: not in the brief yet (Apply it in Needs you)")
+        elif item.kind == "two_values":
+            said = {v.side: v.value for v in item.values}
+            apart.append(f"{_named(item.path)}: Start says {said.get('start', '')}, the room {said.get('room', '')} "
+                         "(settle it in Needs you)")
+    return apart
+
+
 def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None) -> Publication:
     """What would be sent and what blocks it; nothing is written. With the project's workspace (`ws`), a study already
     in the project through Delivery or Inputs blocks too."""
@@ -611,6 +636,8 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
         blocked.append("the question card is not confirmed")
     if ws is not None and (start := _start_waiting(ws)):
         blocked.append("Start is not finished: " + "; ".join(start))
+    if ws is not None and (apart := _brief_apart(ws, view)):
+        blocked.append("the brief and the room's decisions differ: " + "; ".join(apart))
     rows = list(view.inputs)
     literature = literature_files(view)
     decisions = {d.id: d for d in view.decisions}

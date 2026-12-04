@@ -484,9 +484,10 @@ streams; every Data room turn and switch is recorded; each answer names the mode
 - `docs/plans/2026-11-28-one-journey.md`: the Data room is the project page (Start, the Data plan and later Inputs as
   its sections), one server-built waiting list, the brief owns the question and the send binds it, and the read-speed
   design (§6) with a target and a Big-O per operation. Steps P0 to P26 in §8; P0's merge is PR #207.
-- **Next:** P23 (the audit mirror's timeout) in review; then P6's design note, checked against the code, in its own
-  docs-only PR. P7, P8 and P13 each start the same way (§8). P21 and P22 are merged and deployed.
-- **P21 built (in review):** a model id is checked with its provider on save and Test (409 if not served), per-provider
+- **Next:** P6's PR, in review (the owner's), then P7's design note; P8 and P13 also open with a design note (§8).
+  P21 and P22 are merged and deployed; P23 is merged (PR #212, 2026-12-03), its deploy
+  and `postgres.sh verify` are the owner's.
+- **P21 built, merged and deployed (2026-11-29):** a model id is checked with its provider on save and Test (409 if not served), per-provider
   pick lists, failures kept by kind (`key`, `model`, `request`, `quota`, `refusal` new or read first), a pause names its
   blocker and resumes only on a change that unblocks it, status views pass the project, and the one-time settings
   rewrite (`python -m modeler_api.settings_rewrite`, the operator runs it once after the deploy).
@@ -497,7 +498,7 @@ streams; every Data room turn and switch is recorded; each answer names the mode
 - **P21 deployed (2026-11-29):** the owner deployed `main` and ran `settings_rewrite` on the server once (A1–A10's
   Bedrock-form model ids rewritten to the form their provider serves, audited on dev; a second run finds nothing).
   `postgres.sh verify`: 2 tenants OK. Every agent is served on Test.
-- **P23 built (for review):** the audit mirror's timeout (ST-04, OJ17 (a)). The append's transaction is bounded on
+- **P23 built, merged 2026-12-03 (PR #212):** the audit mirror's timeout (ST-04, OJ17 (a)). The append's transaction is bounded on
   the server (`SET LOCAL`), the call is cancelled when its wait ends, the COMMIT runs in a shielded task so an answered
   COMMIT is final, refusals stay refusals, and one head read under the company's lock decides a COMMIT that may have
   landed; a database that does not answer fails with `Part11Unanswered`, every error but a refused connection names
@@ -507,6 +508,12 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   company whose file chain is missing, once it has taken the company's lock, so a write in flight has ended. Seven
   review rounds, two verifiers per finding (the PR lists them). Left for later: the bare 500
   (no exception handler), signatures without a head read, writers that store before their audit append.
+- **P6 built (2026-12-04, branch `claude/inspiring-einstein-191gn3`, PR to follow):** a person's applications or food
+  choice in the Data room reaches the brief as theirs; Needs you offers [Apply], [Use the room's] and [Keep Start's];
+  the send is refused while either item is open; the drafter matches scenarios on study, then route, dose and product.
+  Built from the design note `docs/plans/2026-11-30-p6-room-decision-confirmed.md` (merged, PR #213; the owner decided
+  its §9 as recommended, plus a pass-3 rule), with two departures added to its §7 (11 and 12). The 33 exit tests, the
+  twelve departures and one point for the owner are in its CHANGELOG entry. §4.1 is unchanged.
 
 **2026-12-04: phase 3's live check (the owner, free preset) and a triage guard fixed.**
 - Reuse on real models: the first calibration run made 77 model calls (18.5 min, $0); `--again` on its folder made 0

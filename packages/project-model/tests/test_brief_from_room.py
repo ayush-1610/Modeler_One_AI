@@ -15,7 +15,16 @@ import pytest
 from modeler_intake.room_specs import Fact, ProductRef, QuestionCard
 from modeler_project.artifacts import ArtifactKind
 from modeler_project.brief import APPLICATIONS, FieldStatus, ProjectBrief, empty_brief
-from modeler_project.brief_from_room import CODE, RoomError, agencies, draft_brief_from_room, draft_from_room, route_of
+from modeler_project.brief_from_room import (
+    CODE,
+    RoomError,
+    agencies,
+    draft_brief_from_room,
+    draft_from_room,
+    match,
+    route_of,
+    wanted_scenarios,
+)
 from modeler_project.brief_ops import BRIEF_ID, agent_set, edit_field, save_brief
 from modeler_project.dataroom import DataRoomStore, room_view
 from modeler_project.dataroom.checklist import APPLICATIONS as ROOM_APPLICATIONS
@@ -38,10 +47,12 @@ from modeler_project.review import applications as review_applications
 from modeler_project.review import vbe_suggestion
 from modeler_project.room_basis import (
     ROOM_TO_BRIEF,
+    ArmLine,
     DecisionLine,
     RequestLine,
     RoomBasis,
     RoomCite,
+    StatedLine,
     basis_from_view,
     room_basis,
 )
@@ -245,6 +256,115 @@ def test_no_confirmed_card_no_draft(tmp_path):
     bare = Workspace(FileProjectStore(tmp_path / "other"), "t1", "p2")
     with pytest.raises(RoomError, match="no question card"):
         draft_brief_from_room(bare, by="u1")
+
+
+# --- P6: each scenario's studies, and the match on study, route, dose and product (round 9) -----------------------------
+
+DRAFTED, EDITED, EXTRACTED = FieldStatus.DRAFTED, FieldStatus.EDITED, FieldStatus.EXTRACTED
+
+
+def _room_cite(quote: str) -> RoomCite:
+    return RoomCite(file="Delivery/Clinical/synopsis.pdf", sha256="a" * 64, part="p1", quote=quote)
+
+
+def _arm(study: str, treatment: str, food: str | None, *, cite: str = "", product: str = "P", dose: float = 100.0,
+         route: str = "oral") -> ArmLine:
+    """An arm as `room_basis.arms_of` reads it: its food row "fed", "fasted" or none, quoting `cite` when given."""
+    return ArmLine(study=study, treatment=treatment, study_id=f"{study}-{treatment}", product=product,
+                   route=StatedLine(text=route), dose=StatedLine(text=f"{dose:g} mg", value=dose, unit="mg"),
+                   food=StatedLine(text=food, value=food, cites=(_room_cite(cite),) if cite else ()) if food else None)
+
+
+def _food_decided(*sids: str) -> tuple[DecisionLine, ...]:
+    """A person's `food:<sid>` decision on each study (the drafter reads the ids only; each arm's food row holds the pick)."""
+    return tuple(DecisionLine(id=f"food:{sid}", title=f"Fed or fasted: {sid}", chosen="Fasted", suggested=True,
+                              waiting=False, by="u1") for sid in sids)
+
+
+def _basis(arms, decisions=()) -> RoomBasis:
+    return RoomBasis(card=QUESTION, confirmed=True, arms=tuple(arms), decisions=tuple(decisions))
+
+
+def _brief_with(scenarios: list[dict]) -> ProjectBrief:
+    """Scenario i holds the fields of `scenarios[i]`: a bare value (DRAFTED by code:start-reading), or a tuple
+    `(value, status, by[, decision[, quotes]])`, through `agent_set` for DRAFTED and EXTRACTED and `edit_field` otherwise;
+    `studies` through `agent_set` as `CODE`, its one writer."""
+    brief = empty_brief("X", by="u1")
+    for i, fields in enumerate(scenarios):
+        for sub, given in fields.items():
+            spec = given if isinstance(given, tuple) else (given, DRAFTED, CODE if sub == "studies" else "code:start-reading")
+            value, status, by, decision, quotes = spec + (None, ())[len(spec) - 3:]
+            path, cites = f"scenarios[{i}].{sub}", tuple(_room_cite(q).citation() for q in quotes)
+            if status in (DRAFTED, EXTRACTED):
+                brief = agent_set(brief, path, value=value, unit=None, citations=cites, status=status, confidence=None, by=by)
+            else:
+                brief = edit_field(brief, path, value=value, status=status, by=by, citations=cites, decision=decision)
+    return brief
+
+
+def test_each_drafted_scenario_carries_its_study_ids_and_a_decided_study_is_never_merged():
+    a, c = _arm("A", "T", "fasted", cite="A fasted"), _arm("C", "T", "fasted", cite="C fasted")
+    brief, _d, _k = draft_from_room(empty_brief("X", by="u1"), _basis([a, c]))
+    assert brief.get("scenarios[0].studies").value == ["A", "C"] and len(brief.groups["scenarios"]) == 1
+    assert brief.get("scenarios[0].food_state").citations[0].quote == "A fasted"       # the first arm's, as today
+    b = _arm("B", "T", "fasted", cite="meal")
+    brief, _d, _k = draft_from_room(empty_brief("X", by="u1"), _basis([a, b], _food_decided("B")))
+    assert [brief.get(f"scenarios[{i}].studies").value for i in range(2)] == [["A"], ["B"]]
+    assert brief.get("scenarios[1].studies").by == CODE and brief.get("scenarios[1].studies").status is FieldStatus.DRAFTED
+
+
+# Each row: (case, the brief's scenarios as `_brief_with` takes them, the arms, `decided`, the scenario each wanted item
+# takes). Every scenario is oral/100/P unless the row says otherwise; an arm cites nothing unless its row names a quote,
+# so `decided` maps each decided study to `()`.
+OP = {"route": "oral", "dose": 100.0, "product": "P"}
+_FOOD_EDITED = [{**OP, "food_state": ("fasted", EDITED, "u1")}, {**OP, "food_state": ("fed", EDITED, "u1")}]
+MATCH_CASES = [
+    ("pass 2", [{**OP}], [_arm("A", "T", "fasted")], {}, [0]),
+    # A takes S0 in pass 2, and A also fits S1
+    ("pass 4 yields to a stated arm that fits", [{**OP}, {**OP}], [_arm("A", "T", "fasted"), _arm("B", "T", "fed")],
+     {"B": ()}, [0, None]),
+    ("pass 4, chosen food first", _FOOD_EDITED, [_arm("B", "T", "fed")], {"B": ()}, [1]),
+    ("the same, fasted", _FOOD_EDITED, [_arm("B", "T", "fasted")], {"B": ()}, [0]),
+    ("pass 4, empty before another value", [{**OP, "food_state": ("fed", EDITED, "u1")}, {**OP}], [_arm("B", "T", "fasted")],
+     {"B": ()}, [1]),
+    ("pass 1", [{**OP, "studies": ["B"], "food_state": ("fed", DRAFTED, CODE)}], [_arm("B", "T", "fasted")], {"B": ()}, [0]),
+    ("pass 3, a person's dose", [{**OP, "studies": ["B"], "dose": (50.0, EDITED, "u1")}], [_arm("B", "T", "fasted")],
+     {"B": ()}, [0]),
+    # T2 takes S0 in pass 1; T2 also fits S1, so T1 is added
+    ("pass 3 skips what another arm of the study fits", [{**OP, "studies": ["B"], "dose": (50.0, EDITED, "u1")}] * 2,
+     [_arm("B", "T1", "fasted"), _arm("B", "T2", "fasted", dose=50.0)], {"B": ()}, [None, 0]),
+    ("pass 3, product that agrees first",
+     [{**OP, "studies": ["B"], "product": "Q", "dose": 50.0}, {**OP, "studies": ["B"], "product": "P", "dose": 50.0}],
+     [_arm("B", "T", None, product="P", dose=100.0)], {"B": ()}, [1]),
+    ("another study's room draft", [{**OP, "food_state": ("fasted", DRAFTED, CODE, None, ("A fasted",))}],
+     [_arm("B", "T", "fasted")], {"B": ()}, [None]),
+    ("another decision's id", [{**OP, "food_state": ("fed", EDITED, "u1", "food:C")}], [_arm("B", "T", "fed")],
+     {"B": (), "C": ()}, [None]),
+    ("studies read less the decided", [{**OP, "studies": ["A", "C"], "food_state": ("fasted", DRAFTED, CODE)}],
+     [_arm("A", "T", "fasted"), _arm("C", "T", "fed")], {"C": ()}, [0, None]),
+    ("all became decided: no studies",
+     [{**OP, "studies": ["A", "C"], "food_state": ("fasted", DRAFTED, CODE, None, ("A fasted",))}],
+     [_arm("A", "T", "fasted"), _arm("C", "T", "fed")], {"A": (), "C": ()}, [None, None]),
+]
+
+
+@pytest.mark.parametrize("case, scenarios, arms, decided, expected", MATCH_CASES)
+def test_match_takes_a_scenario_by_study_then_route_dose_and_product_ordered_by_food(case, scenarios, arms, decided, expected):
+    brief = _brief_with(scenarios)
+    assert match(brief, wanted_scenarios(arms, decided=decided), decided=decided) == expected, case
+
+
+def test_the_drafter_skips_a_field_its_decision_set_and_drops_a_study_that_became_decided():
+    a, c = _arm("A", "T", "fasted", cite="A fasted"), _arm("C", "T", "fed", cite="meal")
+    brief = _brief_with([{"studies": (["A", "C"], DRAFTED, CODE), "food_state": ("fasted", DRAFTED, CODE)}])
+    drafted, paths, kept = draft_from_room(brief, _basis([a, c], _food_decided("C")))
+    assert drafted.get("scenarios[0].studies").value == ["A"] and drafted.get("scenarios[1].studies").value == ["C"]
+    assert drafted.get("scenarios[1].food_state").value == "fed"
+    mine = edit_field(drafted, "scenarios[1].food_state", value="fasted", status=FieldStatus.EDITED, by="u2",
+                      citations=(), decision="food:C")
+    again, paths, kept = draft_from_room(mine, _basis([a, c], _food_decided("C")))
+    assert again.get("scenarios[1].food_state") == mine.get("scenarios[1].food_state")
+    assert "scenarios[1].food_state" not in paths and "scenarios[1].food_state" not in kept
 
 
 # --- R2 and B7: the model plan ---------------------------------------------------------------------------------------

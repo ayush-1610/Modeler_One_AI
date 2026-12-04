@@ -50,6 +50,7 @@ from modeler_project.dataroom.model import (
 
 DECISION = "applications"
 NONE = "none"
+AS_ON_START = "as-on-start"     # the applications option that records Start's codes (kept by a person)
 #: the words every data request from a draft carries
 DRAFT_WORDS = "(draft requirement, UNVERIFIED)"
 
@@ -164,6 +165,26 @@ def read_applications(card: QuestionCard | None) -> dict[str, tuple[str, ...]]:
     return {a.id: tuple(dict.fromkeys(found[a.id])) for a in APPLICATIONS if a.id in found}
 
 
+def as_on_start(codes: Iterable[str]) -> str:
+    """The option id that records Start's application codes: "as-on-start:" and the sorted codes joined by "+"."""
+    return f"{AS_ON_START}:" + "+".join(sorted(set(codes)))
+
+
+def recorded_codes(option_id: str) -> tuple[str, ...]:
+    """The brief codes an as-on-start id records (those that are brief codes); () for any other id."""
+    from modeler_project.brief import APPLICATIONS as BRIEF
+
+    head, _, rest = option_id.partition(":")
+    known = {b.split(" ", 1)[0] for b in BRIEF}
+    return tuple(c for c in rest.split("+") if c in known) if head == AS_ON_START else ()
+
+
+def _brief_label(code: str) -> str:
+    from modeler_project.brief import APPLICATIONS as BRIEF
+
+    return next((b for b in BRIEF if b.split(" ", 1)[0] == code), code)
+
+
 def applications_decision(card: QuestionCard | None, made: Mapping[str, Mapping[str, str]]) -> RoomDecision | None:
     """The decision "which applications": what the card reads as together (suggested), each alone, and none."""
     if card is None:
@@ -184,6 +205,12 @@ def applications_decision(card: QuestionCard | None, made: Mapping[str, Mapping[
         question=("Which applications is the model for? The checklist of what the delivery must hold follows the choice "
                   f"({LABEL})."), options=tuple(options), suggested=options[0].id, why=why)
     chosen = made.get(DECISION)
+    kept = recorded_codes(str(chosen.get("chosen", ""))) if chosen else ()
+    if kept:
+        # Start's applications kept by a person: offered only once recorded, never suggested
+        options.append(Option(id=str(chosen["chosen"]), label="As on Start: " + ", ".join(_brief_label(k) for k in kept),
+                              detail="Start's applications, kept by a person"))
+        decision = decision.model_copy(update={"options": tuple(options)})
     if chosen and chosen.get("chosen") in {o.id for o in options}:
         # a choice stands while the card still offers it (a changed card can offer other options)
         decision = decision.model_copy(update={"chosen": chosen["chosen"], "reason": chosen.get("reason", ""),
@@ -196,6 +223,12 @@ def chosen_applications(decision: RoomDecision | None) -> tuple[Application, ...
     if decision is None:
         return ()
     pick = decision.chosen or decision.suggested
+    codes = recorded_codes(pick)
+    if codes:
+        # the room applications whose every brief code Start records
+        from modeler_project.room_basis import ROOM_TO_BRIEF
+
+        return tuple(a for a in APPLICATIONS if set(ROOM_TO_BRIEF[a.id]) <= set(codes))
     return tuple(_BY_ID[x] for x in pick.split("+") if x in _BY_ID)
 
 
@@ -793,8 +826,14 @@ def requirements(card: QuestionCard | None, decision: RoomDecision | None, ev: E
                                   value=_shown(p.value) if p and p.known else "not known", known=bool(p and p.known),
                                   basis=basis, sources=p.chips if p else ()))
     read = read_applications(card)
+    from modeler_project.room_basis import ROOM_TO_BRIEF
+
+    covered = {code for a in apps for code in ROOM_TO_BRIEF[a.id]}
+    recorded = recorded_codes((decision.chosen or decision.suggested) if decision else "")
+    no_checklist = tuple(_brief_label(k) for k in recorded if k != "APP-01" and k not in covered)
     return Requirements(label=LABEL, version=drafts.version(), applications=tuple(a.label for a in apps),
                         chosen=bool(decision and decision.chosen), properties=tuple(shown), items=tuple(items),
+                        no_checklist=no_checklist,
                         read=tuple(ReadPhrase(application=a, label=_BY_ID[a].label, words=w) for a, w in read.items()))
 
 
@@ -818,7 +857,7 @@ def finding(req: Requirements | None) -> tuple[str, bool, bool]:
     return line, ok, False
 
 
-__all__ = ["APPLICATIONS", "DECISION", "DRAFT_WORDS", "PHRASES", "SAME_ASK", "TOPIC_FIELDS", "TOPIC_TABLES", "Application",
-           "Ask", "Evidence", "Prop", "already_asked", "applications_decision", "area_of", "asks", "chosen_applications",
-           "context_checklist", "context_topics", "evaluate", "finding", "ledger", "properties", "read_applications",
-           "requirements"]
+__all__ = ["APPLICATIONS", "AS_ON_START", "DECISION", "DRAFT_WORDS", "PHRASES", "SAME_ASK", "TOPIC_FIELDS", "TOPIC_TABLES",
+           "Application", "Ask", "Evidence", "Prop", "already_asked", "applications_decision", "area_of", "as_on_start", "asks",
+           "chosen_applications", "context_checklist", "context_topics", "evaluate", "finding", "ledger", "properties",
+           "read_applications", "recorded_codes", "requirements"]
