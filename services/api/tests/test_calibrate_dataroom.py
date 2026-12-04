@@ -324,11 +324,46 @@ def test_again_in_the_same_second_stops_before_any_model_is_built(server, monkey
     assert list((folder / "again-20990102T030405Z").iterdir()) == []
 
 
-def test_show_on_a_second_runs_folder_says_to_use_the_first_runs(server, monkeypatch):
+def test_show_scores_a_second_runs_room_and_asks_no_model(answering, monkeypatch, capsys):
+    server_out = Path(os.environ["MODELER_READ_ROOT"]) / "out"
+    _run(monkeypatch, "--preset", "claude-opus", "--cap", "50", "--out", str(server_out))
+    (folder,) = server_out.glob("*-claude-opus")
+    first = json.loads((folder / "report.json").read_text())
+    _run(monkeypatch, "--again", str(folder))
+    (again,) = _agains(folder)
+    capsys.readouterr()
+    answering.calls = 0
+    _run(monkeypatch, "--show", str(again))
+    shown = capsys.readouterr().out
+    assert shown.startswith(f"ACCURACY {first['score']['OK']} of 60 right") and "ROOM HOLDS" in shown
+    assert answering.calls == 0
+    _run(monkeypatch, "--show", str(folder))                          # a first run's folder is read as before
+    assert capsys.readouterr().out == shown
+
+
+def test_show_on_a_second_run_reads_the_first_runs_store_beside_it_not_the_recorded_path(answering, monkeypatch, capsys,
+                                                                                          tmp_path):
+    import shutil
+
+    server_out = Path(os.environ["MODELER_READ_ROOT"]) / "out"
+    _run(monkeypatch, "--cap", "50", "--out", str(server_out))
+    (folder,) = server_out.glob("*-claude-demo")
+    _run(monkeypatch, "--again", str(folder))
+    (again,) = _agains(folder)
+    capsys.readouterr()
+    _run(monkeypatch, "--show", str(again))
+    shown = capsys.readouterr().out
+    moved = tmp_path / "copy"
+    shutil.copytree(folder, moved)                                   # again_of still names the old place
+    _run(monkeypatch, "--show", str(moved / again.name))
+    assert capsys.readouterr().out == shown
+
+
+def test_show_on_a_second_run_whose_first_runs_store_is_gone_names_it(server, monkeypatch):
     second = server / "out" / "again-20990101T000000Z"
     second.mkdir(parents=True)
     (second / "report.json").write_text(json.dumps({"preset": "claude-demo", "again_of": str(server / "out")}))
-    with pytest.raises(SystemExit, match="second run's folder.*first run's folder"):
+    with pytest.raises(SystemExit, match=re.escape(str(second.parent / "run"))):
         _run(monkeypatch, "--show", str(second))
 
 

@@ -86,3 +86,22 @@ def test_a_dissolution_table_takes_a_ph_its_file_name_writes_unless_it_names_a_m
     ], [], {})
     assert [t.description.constants.get("medium") for t in tables] == ["pH 6.8", "pH6,8", None, "0.1 N HCl", None]
     assert len(said) == 2
+
+
+def test_overnight_fast_is_right_for_the_fasting_fact_only(tmp_path):
+    # the owner's decision of 2026-12-04: "overnight fast" is another right wording of the fasting fact, and of nothing else
+    key = room_view(_room(tmp_path / "key", careful=False))
+    study = key.studies[0]
+
+    def worded(**by_field: str):
+        facts = tuple(f.model_copy(update={"value": by_field[f.key.split("[", 1)[0]]}) if f.key.split("[", 1)[0] in by_field
+                      else f for f in study.facts)
+        return key.model_copy(update={"studies": (study.model_copy(update={"facts": facts}),)})
+
+    def status(got, field: str) -> str:
+        return next(s for s, what, *_ in score_room(got, key) if what == f"EX-01 {field}[EX-01]")
+
+    assert status(worded(**{"study.fasting": "overnight fast"}), "study.fasting") == "OK"
+    assert status(worded(**{"study.fasting": "fasted overnight"}), "study.fasting") == "WRONG"     # words in order, still
+    assert status(worded(**{"study.design": "crossover"}), "study.design") == "WRONG"
+    assert status(worded(**{"study.design": "overnight fast"}), "study.design") == "WRONG"

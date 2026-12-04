@@ -13,6 +13,17 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Changed — calibration key: study.fasting also accepts "overnight fast"; --show reads a second run (2026-12-04)
+- **What:** `score_room` (`synthetic.py`) scores `study.fasting` right when the room's wording holds the key's
+  ("after an overnight fast") or "overnight fast" (`ALSO_RIGHT`, one field only; the words-in-order rule is not
+  loosened for any other fact). `deploy/dev/calibrate_dataroom.py --show` now also takes a second run's folder
+  (`again-*`): it reads the first run's store at `<folder>/../run`, as the project named after the folder, with no model
+  call; if that store is not there it stops naming it. The recorded `again_of` path is not used, so a copied tree works.
+- **Why:** the owner's decision of 2026-12-04: "overnight fast" is a right wording of that fact; the earlier runs are to
+  be re-scored so the baselines stay comparable.
+- **Impact:** scores recorded before this commit are comparable with later ones only after a re-score with `--show`
+  (a room that said "overnight fast" scored that row WRONG before). No SME-governed ruleset or acceptance file changed.
+
 ### Changed — a count field holds its one number; a count where subjects are named is flagged (2026-12-04)
 - **What:** in the Data room, `study.n_planned`, `study.n_dosed` and `study.n_completed` take their one whole number
   (`check_fact`: `number` is the count; the rest of the phrase becomes the fact's note, merged with the model's note

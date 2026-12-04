@@ -167,10 +167,15 @@ def main() -> None:
             shown = json.loads((Path(args.show) / "report.json").read_text())
         except (OSError, ValueError):
             shown = None
+        shown_dir = Path(args.show)
+        store_root, project = shown_dir / "run", "calibration"
         if isinstance(shown, dict) and "again_of" in shown:
-            sys.exit(f"{args.show} is a second run's folder (again-*): --show reads a first run's folder, whose room is in "
-                     f"its own run/ ({shown['again_of']})")
-        store = DataRoomStore(Workspace(FileProjectStore(Path(args.show) / "run"), "t1", "calibration"))
+            # a second run lives inside its first run's folder (--again) and answers from that folder's store, as its own
+            # project; found beside it, not by the recorded path, so a copied tree still works
+            store_root, project = shown_dir.resolve().parent / "run", shown_dir.resolve().name
+            if not store_root.is_dir():
+                sys.exit(f"{args.show} is a second run's folder (again-*): its first run's store {store_root} is not there")
+        store = DataRoomStore(Workspace(FileProjectStore(store_root), "t1", project))
         with tempfile.TemporaryDirectory() as tmp:
             key = room_view(_room(Path(tmp) / "key", lambda s: seed(s, confirmed=True)))
         print("\n".join([*accuracy(score_room(room_view(store), key)), *holds(store)]))
