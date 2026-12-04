@@ -516,7 +516,7 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   its §9 as recommended, plus a pass-3 rule), with two departures added to its §7 (11 and 12). The 33 exit tests, the
   twelve departures and one point for the owner are in its CHANGELOG entry. §4.1 is unchanged.
   - **Its follow-up, the owner's decisions on PR #215 (2026-12-04; plan `docs/plans/2026-12-04-p6-owner-decisions.md`,
-    built on `p6-followup` for branch `claude/inspiring-einstein-191gn3`, PR to follow):** each brief version P6 writes
+    PR #216, open for the owner's review):** each brief version P6 writes
     has one writer (code's records, a scenario's `studies` and an added scenario's arm drafts, are saved first as a
     `code:data-room` version, then the person's, inside the same brief lock; known gap, an open point for the owner:
     the room's drafter still saves code's drafts in the asking person's version); a click on an item someone else settled
