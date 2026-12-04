@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+
 import pytest
 
 from modeler_agents.llm import ChatResult, ToolCall
@@ -394,6 +396,8 @@ def test_a1_cannot_record_a_scenarios_studies_and_its_prompt_is_unchanged(librar
     assert said == "REJECTED INVALID_VALUE: scenarios[0].studies: kept by code from the Data room"
     assert ctx.brief.get("scenarios[0].studies").value is None
     assert "studies" not in SYSTEM_PROMPT and "studies" not in _catalog_text()
+    # the prompt's bytes as before P6 (so A1's answer-cache key, which hashes it, is unchanged)
+    assert hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest() == "b8559cc1bcff22068e05ff59bc2a4a731be33c6711c68e6f1ff96749c58ccffc"
 
 
 def test_a1_cannot_ask_for_a_scenarios_studies_and_the_tool_is_unchanged(library):

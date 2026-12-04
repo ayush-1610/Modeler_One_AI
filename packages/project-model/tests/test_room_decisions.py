@@ -402,12 +402,14 @@ def test_a_named_fed_arms_scenario_projected_fasted_offers_only_the_rooms_fed():
 
 # the hand-built room's meal chip as a citation (`_view`): a decided study's evidence
 MEALS = chip_citation(Chip(file="EX-01 synopsis.pdf", sha256="d" * 64, part="p1", line=2, text="meals of EX-01"))
+# A1's quote of a scenario's food, from the proposal (`_scenarios`' "extracted")
+PROPOSAL = Citation(doc_sha256="f" * 64, page=1, quote="the 100 mg test tablet after an overnight fast")
 
 
 def _scenarios(*specs) -> ProjectBrief:
     """Scenarios at oral 100 mg, each (studies or None, product, food): "room" the room's fasted draft citing the meal
     chip; "said" a room draft citing another study's statement; "projected" this decision's fasted, by u2; "other-id"
-    fasted carrying another study's decision."""
+    fasted carrying another study's decision; "extracted" a document's fasted, A1's, quoting the proposal (`PROPOSAL`)."""
     brief = empty_brief("Exampleamide", by="u1")
     for i, (studies, product, how) in enumerate(specs):
         cites = (Citation(doc_sha256="e" * 64, page=1, quote="EX-07 fasted"),) if how == "said" else (MEALS,)
@@ -421,6 +423,9 @@ def _scenarios(*specs) -> ProjectBrief:
         if how in ("projected", "other-id"):
             brief = edit_field(brief, f"scenarios[{i}].food_state", value="fasted", status=FieldStatus.EDITED, by="u2",
                                citations=(MEALS,), decision="food:EX-01" if how == "projected" else "food:EX-09")
+        if how == "extracted":
+            brief = agent_set(brief, f"scenarios[{i}].food_state", value="fasted", unit=None, citations=(PROPOSAL,),
+                              status=FieldStatus.EXTRACTED, confidence="A", by="agent:A1")
     return brief
 
 
@@ -441,6 +446,9 @@ TARGET_CASES = [  # (case, the brief's scenarios, the room, expected (path, stat
     ("another decision's id", [(["EX-01"], REF, "room"), (["EX-01"], TEST, "other-id")],
      "fasted", [(F0, "write", False, False), (F2, "write", False, True)]),
     ("an intravenous arm gets no scenario added", [], "intravenous", []),
+    # §4's food row "EXTRACTED and the like, same value": CONFIRMED with citations kept, no decision id and no `studies`
+    ("a document's value equal to the choice on a pass-4 scenario", [(["EX-01"], REF, "room"), (None, TEST, "extracted")],
+     "fasted", [(F0, "write", False, False), (F1, "write", True, False)]),
 ]
 
 
@@ -455,8 +463,13 @@ def test_place_finds_a_food_decisions_targets(case, specs, room, expected):
     assert [(p.path, p.state, p.set_studies, p.add) for p in placed] == expected
     after, _paths = write(brief, placed)
     for p in placed:
-        if p.set_studies or p.add:
+        if (p.set_studies and p.stamp) or p.add:              # studies first, when the food takes the decision id
             assert after.get(p.path.replace("food_state", "studies")).value == ["EX-01"]
+        if brief.get(p.path).status is FieldStatus.EXTRACTED:  # §4: confirmed with its quote, no decision id, no studies
+            record = after.get(p.path)
+            assert (record.value, record.status, record.by, record.citations, record.decision) == (
+                "fasted", FieldStatus.CONFIRMED, "u2", (PROPOSAL,), None)
+            assert after.get(p.path.replace("food_state", "studies")).value is None
         if p.add:                                                 # departure 11: and its arm's drafts, by code
             assert {"route", "dose", "product"} <= set(p.draft or {})
             assert all((after.get(p.path.replace("food_state", k)).value, after.get(p.path.replace("food_state", k)).by)

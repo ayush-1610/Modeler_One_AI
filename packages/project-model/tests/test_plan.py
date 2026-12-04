@@ -447,3 +447,24 @@ def test_structure_reads_the_codes_recorded_as_on_start():
     assert structure.room_applications == structure.application_codes == ("APP-05", "APP-12")
     cpf = _cpf()
     assert not [v for v in validate(build_default(cpf, ROWS, structure), cpf, ROWS) if v.rule == "room-applications"]
+
+
+@pytest.mark.req("T-50")
+def test_the_basis_of_an_as_on_start_choice_holds_exactly_its_codes():
+    """The note §3.4: the room's chosen `as-on-start:<codes>` is read from an assembled room (`basis_from_view`, so
+    `_card_part`'s as-on-start branch runs) as exactly Start's codes, labelled with their brief labels, not as the room
+    applications the codes cover (APP-12 alone would give `food_effect`, and APP-05 has no room application)."""
+    from modeler_intake.room_specs import QuestionCard
+    from modeler_project.dataroom.checklist import applications_decision
+    from modeler_project.dataroom.model import DataRoomView
+    from modeler_project.room_basis import basis_from_view
+
+    card = QuestionCard(question="Effect of food on the drug")
+    kept = {"applications": {"id": "applications", "chosen": "as-on-start:APP-05+APP-12", "reason": "kept Start's value",
+                             "by": "u1", "at": "t1"}}
+    view = DataRoomView(rules="", question=card, question_confirmed=True, decisions=(applications_decision(card, kept),))
+    basis = basis_from_view(view)
+    assert basis is not None and basis.applications_chosen
+    assert basis.applications == ("as-on-start:APP-05+APP-12",)
+    assert basis.codes == ("APP-05", "APP-12")
+    assert basis.application_labels == ("APP-05 pharmacogenomics", "APP-12 food effect")

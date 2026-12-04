@@ -85,8 +85,25 @@ test("Start is filled from the Data room's confirmed card, and a person's own qu
   await expect(item).toContainText("Start and the room differ");
   const take = page.getByTestId("need-take-room-brief:applications:qoi.applications");
   await expect(take).toHaveAttribute("aria-label", /^Use the room's: .*Start and the room differ$/);
+  // Start changed behind the page: the click on what was shown is refused, says why, and the room is read again
+  const behind = await request.put(`/api/v1/projects/${projectId}/brief`, { headers: AUTH,
+    data: { changes: [{ path: "qoi.applications", status: "EDITED", value: ["APP-05"] }] } });
+  expect(behind.ok(), await behind.text()).toBeTruthy();
+  await take.click();
+  await expect(page.getByTestId("need-problem-brief:applications:qoi.applications")).toContainText("changed since it was shown");
+  await expect(page.getByTestId("need-value-start-brief:applications:qoi.applications")).toContainText("APP-05");
   await take.click();
   await expect(item).toHaveCount(0);
   await page.goto(`/projects/${projectId}/start`);
   await expect(page.getByTestId("start-field-qoi.applications")).toContainText("virtual bioequivalence");
+
+  // Start's applications cleared: the room's choice is not in the brief yet, shown with its value, and [Apply] writes it
+  const cleared = await request.put(`/api/v1/projects/${projectId}/brief`, { headers: AUTH,
+    data: { changes: [{ path: "qoi.applications", status: "MISSING" }] } });
+  expect(cleared.ok(), await cleared.text()).toBeTruthy();
+  await page.goto(`/projects/${projectId}/dataroom`);
+  await expect(page.getByTestId("need-brief:applications")).toContainText("Not in the brief yet");
+  await expect(page.getByTestId("need-value-room-brief:applications")).toContainText(/^The room: .*virtual bioequivalence/);
+  await page.getByTestId("need-take-apply-brief:applications").click();
+  await expect(page.getByTestId("need-brief:applications")).toHaveCount(0);
 });

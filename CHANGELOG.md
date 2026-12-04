@@ -131,10 +131,12 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   22, 29 and 33); `packages/project-model/tests/test_brief.py` 2 (13 and 14); `test_dataroom_requirements.py` 1 (17);
   `test_plan.py` 1 (18); `services/api/tests/test_brief_api.py` 1 (24); `test_dataroom_api.py` 1 (25);
   `services/agents/tests/test_proposal_intake.py` 1 (26); none in `apps/web/e2e`. Beside them: 15 more in
-  `test_room_decisions.py` (departure 11's and 12's among them), one in `test_room_decisions_api.py` (a crash inside
-  [Keep Start's]), three in `test_brief_from_room.py` (the drafter's studies and match), two in `test_brief.py` and one
-  in `test_proposal_intake.py` (`mark_missing`); in the browser, `dataroom-to-start.spec.ts` settles a two-value item
-  with [Use the room's].
+  `test_room_decisions.py` (departure 11's and 12's among them), two in `test_room_decisions_api.py` (a crash inside
+  [Keep Start's]; reads of the room and its send plan write nothing), three in `test_brief_from_room.py` (the drafter's
+  studies and match), two in `test_brief.py`, one in `test_proposal_intake.py` (`mark_missing`) and one in
+  `test_plan.py` (an as-on-start choice read from an assembled room); in the browser, `dataroom-to-start.spec.ts`
+  settles a two-value item with [Use the room's] after a click on what changed behind the page is refused with its
+  reason, and applies a choice not in the brief yet.
 - **Gates:** see Task 14 (filled at the PR).
 
 ### Fixed — tests: the browser tests' `openCard` no longer hangs when a study's row is drawn a moment late (2026-12-03)

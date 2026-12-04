@@ -16,13 +16,13 @@ from modeler_api.auth import get_verifier
 from modeler_api.main import app
 from modeler_project import FileProjectStore, Workspace
 from modeler_project.brief import Citation, FieldStatus, ProjectBrief
-from modeler_project.brief_from_room import CODE
+from modeler_project.brief_from_room import CODE, decided_food, match, wanted_scenarios
 from modeler_project.brief_ops import BRIEF_ID, agent_set, edit_field, save_brief
 from modeler_project.dataroom import DataRoomStore, room_view, synthetic
 from modeler_project.dataroom.reading import read_uploads
 from modeler_project.dataroom.synthetic import QUESTION, REF, TEST, delivery_zip, seed
 from modeler_project.members import Memberships
-from modeler_project.room_basis import chip_citation
+from modeler_project.room_basis import arms_of, chip_citation
 from modeler_project.room_decisions import picks, place, project_decision
 from modeler_project.steps import start_problems
 from modeler_project.workspace import ArtifactKind
@@ -157,6 +157,36 @@ def test_the_two_value_item_names_both_people(client, monkeypatch):
     assert (sides["start"]["by"], sides["room"]["by"]) == ("Dev User", "u9")
     ids = [n["id"] for n in c.get(f"/api/v1/projects/{pid}/dataroom", headers=H).json()["data"]["needs_you"]]
     assert ids.index("brief:applications:qoi.applications") == (ids.index("question") + 1 if "question" in ids else 0)
+
+
+@pytest.mark.parametrize("brief", ["an item open", "no brief"])
+def test_reading_the_room_and_what_it_would_send_writes_nothing(client, monkeypatch, brief):
+    """The note §3.6, §3.7: GET the room and GET its publication read P6's items and write nothing, no brief version and
+    no decisions row, while a two-value item is open; and in a project with no brief, which gets none."""
+    c, store = client
+    pid = _project(c) if brief == "an item open" else "p-no-brief"
+    room = _room(store, pid, monkeypatch, card=BOTH)
+    if brief == "an item open":
+        _card(c, pid)
+        assert _put(c, pid, {"path": APP, "status": "EDITED", "value": ["APP-05"]}).status_code == 200
+    room.decide("applications", "food_effect", by="u2", reason="the food effect")     # Start keeps APP-05: two values
+    ws = Workspace(store, "t1", pid)
+    head, rows = ws.latest(ArtifactKind.BRIEF, BRIEF_ID), room.decisions()
+    assert (head is None) == (brief == "no brief")
+    version = head.version if head is not None else None
+    for _ in range(2):
+        shown = c.get(f"/api/v1/projects/{pid}/dataroom", headers=H)
+        plan = c.get(f"/api/v1/projects/{pid}/dataroom/publication", headers=H)
+        assert shown.status_code == plan.status_code == 200, (shown.text, plan.text)
+        ids = [n["id"] for n in shown.json()["data"]["needs_you"] if n["kind"] in ("not_in_brief", "two_values")]
+        blocked = " · ".join(plan.json()["data"]["blocked"])
+        if head is None:
+            assert ids == [] and "the brief and the room's decisions differ" not in blocked
+        else:
+            assert ids == [f"brief:applications:{APP}"] and "the brief and the room's decisions differ" in blocked
+    after = ws.latest(ArtifactKind.BRIEF, BRIEF_ID)
+    assert (after.version if after is not None else None) == version         # no brief version (and no brief made)
+    assert room.decisions() == rows                                            # no decisions row
 
 
 # --- the decide route projects the person's choice (the note §3.7, exit tests 1-3, 5, 6, 9, 12, 19, 20, 28, 30, 31) ------
@@ -409,14 +439,19 @@ def test_none_of_these_sends_with_app_01_and_so_does_not_applicable_on_start(cli
 def test_the_other_option_over_the_suggestions_draft_leaves_one_scenario_per_arm_and_sends(client, monkeypatch, draft):
     c, store = client
     pid = _project(c)
-    _room(store, pid, monkeypatch, food=True)
+    room = _room(store, pid, monkeypatch, food=True)
     if draft == "room":
         _card(c, pid)                           # the room's draft: S0 and S1 of EX-01, fasted as suggested
     else:
         _start_draft(store, pid)                # the card confirmed in the store, not drafted; the proposal names fasted
     assert _decide(c, pid, "food:EX-01", "fed", "the protocol says fed").status_code == 200
     head = _head(store, pid)
-    assert len(head.groups["scenarios"]) == 2                               # one scenario per arm
+    assert len(head.groups["scenarios"]) == 2                               # one scenario per arm:
+    view = room_view(room)
+    arms = arms_of(view)
+    decided = decided_food(arms, view.decisions)
+    wanted = wanted_scenarios(arms, decided=decided)
+    assert len(wanted) == 2 and set(match(head, wanted, decided=decided)) == {0, 1}     # each arm takes its own
     for i in (0, 1):
         record = head.get(f"scenarios[{i}].food_state")
         assert (record.value, record.status, record.by, record.decision) == ("fed", EDITED, "u1", "food:EX-01")
@@ -583,8 +618,8 @@ def test_a_decided_study_takes_the_scenario_of_its_food(client, monkeypatch, by,
     assert head.groups["scenarios"][0] == s0 and head.get("scenarios[0].studies").value in (None, [])
     assert head.get("scenarios[1].studies").value in (None, [])
     (b,) = [i for i in range(len(head.groups["scenarios"])) if head.get(f"scenarios[{i}].product").value == "Exampleamide 100 mg"]
-    assert b >= 2 and head.get(f"scenarios[{b}].studies").value == ["EX-01"]
-    assert head.get(f"scenarios[{b}].food_state").value == "fed"
+    assert b == 2 and len(head.groups["scenarios"]) == 3                   # S0, S1 and B's own: exactly three
+    assert head.get(f"scenarios[{b}].studies").value == ["EX-01"] and head.get(f"scenarios[{b}].food_state").value == "fed"
     _finish_start(c, pid)
     sent = _send(c, pid)
     assert sent.status_code == 200, sent.text
