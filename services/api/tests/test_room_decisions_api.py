@@ -17,13 +17,13 @@ from modeler_api.main import app
 from modeler_project import FileProjectStore, Workspace
 from modeler_project.brief import Citation, FieldStatus, ProjectBrief
 from modeler_project.brief_from_room import CODE
-from modeler_project.brief_ops import BRIEF_ID, agent_set, save_brief
+from modeler_project.brief_ops import BRIEF_ID, agent_set, edit_field, save_brief
 from modeler_project.dataroom import DataRoomStore, room_view, synthetic
 from modeler_project.dataroom.reading import read_uploads
-from modeler_project.dataroom.synthetic import QUESTION, delivery_zip, seed
+from modeler_project.dataroom.synthetic import QUESTION, REF, TEST, delivery_zip, seed
 from modeler_project.members import Memberships
 from modeler_project.room_basis import chip_citation
-from modeler_project.room_decisions import picks, place
+from modeler_project.room_decisions import picks, place, project_decision
 from modeler_project.steps import start_problems
 from modeler_project.workspace import ArtifactKind
 
@@ -596,3 +596,534 @@ def test_a_decided_study_takes_the_scenario_of_its_food(client, monkeypatch, by,
     assert head.get(F1).value == "fed" and (by != "a1" or head.get(F1).citations == (said,))
     assert head.get(F0).value == "fasted" and head.get(f"scenarios[{b}].food_state").value == "fasted"
     assert head.get("scenarios[0].studies").value in (None, []) and len(head.groups["scenarios"]) == b + 1
+
+
+# --- the settle route: a click on a Needs you item (the note §3.5 `settle`, §5, §6; exit tests 4, 7, 15, 16, 27, 32) ------
+
+F2 = "scenarios[2].food_state"
+SAID = Citation(doc_sha256="d" * 64, page=1, quote="a pharmacogenomic question for the 100 mg tablet")
+CODES = {"food_effect": ["APP-12 food effect"],
+         "pbbm_bridging_vbe": ["APP-11 absorption and formulation", "APP-14 virtual bioequivalence"]}
+
+
+def _settle(c: TestClient, pid: str, item: dict, take: str, client: TestClient | None = None):
+    """A click on a Needs you item as it was shown (its decision, path and `seen`): [Apply] "apply", [Use the room's]
+    "room", [Keep Start's] "start"."""
+    return (client or c).post(f"/api/v1/projects/{pid}/dataroom/settle", headers=H,
+                              json={"decision": item["decision"], "take": take, "path": item["path"], "seen": item["seen"]})
+
+
+def _decided_by(room: DataRoomStore, decision: str, chosen: str, by: str, reason: str = "the protocol") -> dict:
+    """The decide route as another person than the verifier's u1: the room read, `by`'s row appended, then projected."""
+    view = room_view(room)
+    row = room.decide(decision, chosen, by=by, reason=reason)
+    project_decision(room, view, row)
+    return row
+
+
+def _refused(c: TestClient, pid: str, *named: str) -> None:
+    """The send refused while a brief item is open, its `blocked` naming each."""
+    sent = _send(c, pid)
+    assert sent.status_code == 409, sent.text
+    blocked = " · ".join(sent.json()["detail"]["blocked"])
+    assert "the brief and the room's decisions differ: " in blocked and all(n in blocked for n in named), blocked
+
+
+def _a1_applications(store: FileProjectStore, pid: str) -> None:
+    """A1's APP-05 recorded from the proposal: EXTRACTED, quoted (`SAID`)."""
+    _save(store, pid, agent_set(_head(store, pid), APP, value=["APP-05"], unit=None, citations=(SAID,),
+                                status=FieldStatus.EXTRACTED, confidence=None, by="agent:A1"),
+          actor="agent:A1", reason="recorded from the proposal")
+
+
+def _crash_once(monkeypatch) -> None:
+    """`save_brief` raises once inside the brief lock, as a crash between the room's row and the brief's version would."""
+    raised: list[bool] = []
+
+    def once(*args, **kwargs):
+        if not raised:
+            raised.append(True)
+            raise OSError("the disk is full")
+        return save_brief(*args, **kwargs)
+    monkeypatch.setattr("modeler_project.room_decisions.save_brief", once)
+
+
+def _t4_applications(take: str):
+    def case(c, store, pid, monkeypatch):
+        room = _room(store, pid, monkeypatch, card=BOTH)       # the synthetic card does not offer the food effect; BOTH does
+        _card(c, pid)
+        assert _put(c, pid, {"path": APP, "status": "EDITED", "value": ["APP-05"]}).status_code == 200
+        _decided_by(room, "applications", "food_effect", "u2", "the food effect")     # two values: nothing written
+        items = _items(c, pid)
+        item = items[f"brief:applications:{APP}"]
+        assert list(items) == [item["id"]] and item["takes"] == ["room", "start"]
+        assert {v["side"]: v["value"] for v in item["values"]} == {"start": "APP-05 pharmacogenomics",
+                                                                   "room": "APP-12 food effect"}
+        _confirm_stated_food(c, pid)
+        _finish_start(c, pid)
+        _refused(c, pid, "Applications: Start says APP-05 pharmacogenomics, the room APP-12 food effect")
+        before = _head(store, pid).get(APP)
+        clicked = _settle(c, pid, _items(c, pid)[item["id"]], take)
+        assert clicked.status_code == 200, clicked.text
+        record = _head(store, pid).get(APP)
+        if take == "room":
+            assert (record.value, record.status, record.by, record.decision, record.citations) == (
+                ["APP-12 food effect"], EDITED, "u1", "applications", ())
+            return
+        assert record == before                                  # Start's value kept as it is
+        row = room.decisions()["applications"]
+        assert (row["chosen"], row["by"]) == ("as-on-start:APP-05", "u1")
+        assert row["reason"].startswith("kept Start's value: APP-05 pharmacogenomics, set by u1 at ")
+        audited = [r.event for r in store.audit("t1").records() if r.event.action == "dataroom.decide"][-1]
+        assert (audited.actor, audited.resource_id, audited.after) == ("u1", f"{pid}/applications",
+                                                                       {"chosen": "as-on-start:APP-05"})
+    return case
+
+
+def _t4_food(take: str):
+    def case(c, store, pid, monkeypatch):
+        room = _room(store, pid, monkeypatch, food=True)
+        _card(c, pid)                           # the room's draft: S0 (A) and S1 (B) of EX-01, fasted
+        assert _put(c, pid, {"path": F0, "status": "EDITED", "value": "fed"}).status_code == 200
+        _decided_by(room, "food:EX-01", "fasted", "u2")          # S1 confirmed in u2's name; S0 holds Start's fed
+        items = _items(c, pid)
+        item = items[f"brief:food:EX-01:{F0}"]
+        assert list(items) == [item["id"]] and item["takes"] == ["room", "start"]
+        _finish_start(c, pid)
+        _refused(c, pid, "Scenario 1: food state: Start says fed, the room fasted")
+        before = _head(store, pid)
+        clicked = _settle(c, pid, _items(c, pid)[item["id"]], take)
+        assert clicked.status_code == 200, clicked.text
+        head = _head(store, pid)
+        if take == "room":
+            record = head.get(F0)
+            assert (record.value, record.status, record.by, record.decision, record.citations) == (
+                "fasted", EDITED, "u1", "food:EX-01", _meal_cites(room))
+            assert head.get(F1) == before.get(F1)
+            return
+        row = room.decisions()["food:EX-01"]
+        assert (row["chosen"], row["by"]) == ("fed", "u1") and row["reason"].startswith("kept Start's value: fed, set by u1 at ")
+        record = head.get(F1)
+        assert (record.value, record.status, record.by, record.decision) == ("fed", EDITED, "u1", "food:EX-01")
+        assert head.get(F0) == before.get(F0)
+    return case
+
+
+def _t4_added_on_start(c, store, pid, monkeypatch):
+    _room(store, pid, monkeypatch, food=True)                   # the card confirmed in the store, not drafted
+    assert _put(c, pid, *[{"path": f"scenarios[0].{sub}", "status": "EDITED", "value": v}
+                          for sub, v in (("route", "oral"), ("dose", 100), ("food_state", "fed"))]).status_code == 200
+    assert _decide(c, pid, "food:EX-01", "fasted").status_code == 200      # the match takes S0 and adds the other arm's
+    head = _head(store, pid)
+    assert len(head.groups["scenarios"]) == 2 and head.get(F1).value == "fasted"
+    assert head.get("scenarios[1].product").value == TEST                     # B's, with its arm's code drafts
+    assert head.get("scenarios[0].studies").value in (None, []) and head.get("scenarios[1].studies").value == ["EX-01"]
+    items = _items(c, pid)
+    item = items[f"brief:food:EX-01:{F0}"]
+    assert list(items) == [item["id"]]
+    _finish_start(c, pid)
+    _refused(c, pid, "Scenario 1: food state: Start says fed, the room fasted")
+    clicked = _settle(c, pid, _items(c, pid)[item["id"]], "room")
+    assert clicked.status_code == 200, clicked.text
+    head = _head(store, pid)
+    record = head.get(F0)
+    assert (record.value, record.status, record.by, record.decision) == ("fasted", EDITED, "u1", "food:EX-01")
+    assert head.get("scenarios[0].studies").value == ["EX-01"] and len(head.groups["scenarios"]) == 2
+
+
+def _t4_not_offered(start: str):
+    """A food [Keep Start's] not offered (409): Start's value is "not applicable", or S1 holds another person's fasted."""
+    def case(c, store, pid, monkeypatch):
+        room = _room(store, pid, monkeypatch, food=True)
+        _card(c, pid)
+        if start == "not applicable":
+            assert _put(c, pid, {"path": F0, "status": "NOT_APPLICABLE"}).status_code == 200
+        else:
+            assert _put(c, pid, {"path": F0, "status": "EDITED", "value": "fed"}).status_code == 200
+            _save(store, pid, edit_field(_head(store, pid), F1, value="fasted", status=EDITED, by="u3"), actor="u3",
+                  reason="Start")                               # u3's fasted on S1: fed there would be a second value
+        _decided_by(room, "food:EX-01", "fasted", "u2")
+        items = _items(c, pid)
+        item = items[f"brief:food:EX-01:{F0}"]
+        assert list(items) == [item["id"]] and item["takes"] == ["room"]
+        _finish_start(c, pid)
+        _refused(c, pid, f"Scenario 1: food state: Start says {start}, the room fasted")
+        item = _items(c, pid)[item["id"]]
+        version, rows = _version(store, pid), room.decisions()
+        kept = _settle(c, pid, item, "start")
+        assert kept.status_code == 409 and kept.json()["detail"] == "Keep Start's is not offered for this item", kept.text
+        assert _version(store, pid) == version and room.decisions() == rows
+        clicked = _settle(c, pid, item, "room")
+        assert clicked.status_code == 200, clicked.text
+        record = _head(store, pid).get(F0)
+        assert (record.value, record.status, record.by, record.decision) == ("fasted", EDITED, "u1", "food:EX-01")
+    return case
+
+
+def _t4_applications_extracted(c, store, pid, monkeypatch):
+    _room(store, pid, monkeypatch, card=BOTH)
+    _card(c, pid)
+    _a1_applications(store, pid)
+    assert _decide(c, pid, "applications", "food_effect", "the food effect").status_code == 200
+    item = _items(c, pid)[f"brief:applications:{APP}"]
+    assert item["takes"] == ["room", "start"]
+    _confirm_stated_food(c, pid)
+    _finish_start(c, pid)
+    _refused(c, pid, "Applications: Start says APP-05 pharmacogenomics, the room APP-12 food effect")
+    clicked = _settle(c, pid, _items(c, pid)[item["id"]], "start")
+    assert clicked.status_code == 200, clicked.text
+    record = _head(store, pid).get(APP)                     # A1's value confirmed by the clicker: its quote kept, no id
+    assert (record.value, record.status, record.by, record.citations, record.decision) == (
+        ["APP-05 pharmacogenomics"], CONFIRMED, "u1", (SAID,), None)
+    return lambda: _later_choice_raises_it_again(c, store, pid)
+
+
+def _later_choice_raises_it_again(c, store, pid):
+    assert _decide(c, pid, "applications", "pbbm_bridging_vbe", "the bridging only").status_code == 200
+    assert _items(c, pid)[f"brief:applications:{APP}"]["kind"] == "two_values"
+    record = _head(store, pid).get(APP)
+    assert (record.value, record.status, record.citations, record.decision) == (
+        ["APP-05 pharmacogenomics"], CONFIRMED, (SAID,), None)
+
+
+T4 = {"applications-room": _t4_applications("room"), "applications-start": _t4_applications("start"),
+      "food-room": _t4_food("room"), "food-start": _t4_food("start"), "added-on-start": _t4_added_on_start,
+      "food-not-applicable": _t4_not_offered("not applicable"), "food-another-persons-value": _t4_not_offered("fed"),
+      "applications-extracted": _t4_applications_extracted}
+CASES = ["applications-room", "applications-start", "food-room", "food-start",
+         "added-on-start", "food-not-applicable", "food-another-persons-value", "applications-extracted"]
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_a_start_value_is_kept_and_the_two_value_item_refuses_the_send_until_one_click(client, monkeypatch, case):
+    c, store = client
+    pid = _project(c)
+    then = T4[case](c, store, pid, monkeypatch)                 # the item shown, the send refused, then one click
+    assert _items(c, pid) == {}
+    _finish_start(c, pid)
+    sent = _send(c, pid)
+    assert sent.status_code == 200, sent.text
+    if then:
+        then()
+
+
+def test_a_crash_after_the_append_shows_apply_and_refuses_the_send_until_clicked(client, monkeypatch):
+    c, store = client
+    crashing = TestClient(app, raise_server_exceptions=False)
+    for maker in ("u1", "u2"):
+        pid = _project(c)
+        room = _room(store, pid, monkeypatch, card=BOTH)
+        _card(c, pid)                           # the card drafted the applications
+        if maker == "u1":
+            _crash_once(monkeypatch)
+            decided = crashing.post(f"/api/v1/projects/{pid}/dataroom/decisions/applications", headers=H,
+                                    json={"chosen": "food_effect", "reason": "the food effect"})
+            assert decided.status_code == 500
+        else:                                   # what a crash in u2's request leaves: the row, and no projection
+            room.decide("applications", "food_effect", by="u2", reason="the food effect")
+        assert room.decisions()["applications"]["chosen"] == "food_effect"
+        item = _items(c, pid)["brief:applications"]
+        assert (item["kind"], item["takes"]) == ("not_in_brief", ["apply"])
+        blocked = c.get(f"/api/v1/projects/{pid}/dataroom/publication", headers=H).json()["data"]["blocked"]
+        assert any("Applications of the question: not in the brief yet (Apply it in Needs you)" in b for b in blocked), blocked
+        version = _version(store, pid)
+        clicked = _settle(c, pid, item, "apply")
+        assert clicked.status_code == 200, clicked.text
+        record, latest = _head(store, pid).get(APP), Workspace(store, "t1", pid).latest(ArtifactKind.BRIEF, BRIEF_ID)
+        assert (record.value, record.status, record.by, record.decision) == (["APP-12 food effect"], EDITED, "u1", "applications")
+        assert latest is not None and latest.version == version + 1 and latest.created_by == "u1"
+        assert f"chosen by {maker} at" in latest.reason
+        if maker == "u2":
+            assert "chosen by u2 at" in record.note and "applied by u1" in record.note
+        assert _items(c, pid) == {}
+        _confirm_stated_food(c, pid)
+        _finish_start(c, pid)
+        sent = _send(c, pid)
+        assert sent.status_code == 200, sent.text
+
+
+def test_a_crash_inside_keep_starts_leaves_apply(client, monkeypatch):
+    # §5's settle-`start` crash: the room's choice recorded, A1's value not yet confirmed (CONFIRMED is a write)
+    c, store = client
+    crashing = TestClient(app, raise_server_exceptions=False)
+    pid = _project(c)
+    room = _room(store, pid, monkeypatch, card=BOTH)
+    _card(c, pid)
+    _a1_applications(store, pid)
+    assert _decide(c, pid, "applications", "food_effect", "the food effect").status_code == 200
+    item = _items(c, pid)[f"brief:applications:{APP}"]
+    _crash_once(monkeypatch)
+    assert _settle(c, pid, item, "start", client=crashing).status_code == 500
+    assert room.decisions()["applications"]["chosen"] == "as-on-start:APP-05"
+    assert _head(store, pid).get(APP).status is FieldStatus.EXTRACTED
+    items = _items(c, pid)
+    item = items["brief:applications"]
+    assert list(items) == [item["id"]] and (item["kind"], item["takes"]) == ("not_in_brief", ["apply"])
+    _confirm_stated_food(c, pid)
+    _finish_start(c, pid)
+    _refused(c, pid, "Applications of the question: not in the brief yet (Apply it in Needs you)")
+    clicked = _settle(c, pid, _items(c, pid)["brief:applications"], "apply")
+    assert clicked.status_code == 200, clicked.text
+    record = _head(store, pid).get(APP)
+    assert (record.value, record.status, record.by, record.citations, record.decision) == (
+        ["APP-05 pharmacogenomics"], CONFIRMED, "u1", (SAID,), None)
+    assert _items(c, pid) == {}
+    sent = _send(c, pid)
+    assert sent.status_code == 200, sent.text
+
+
+def test_apply_twice_writes_one_version(client, monkeypatch):
+    c, store = client
+    pid = _project(c)
+    room = _room(store, pid, monkeypatch)
+    _card(c, pid)
+    room.decide("applications", "pbbm_bridging_vbe", by="u1", reason="")       # the row alone: not in the brief yet
+    item = _items(c, pid)["brief:applications"]
+    version = _version(store, pid)
+    assert [_settle(c, pid, item, "apply").status_code for _ in range(2)] == [200, 200]      # a double click, one `seen`
+    assert _version(store, pid) == version + 1 and _items(c, pid) == {}
+
+
+def _lands_after_the_next_append(monkeypatch, decision: str, chosen: str) -> list[dict]:
+    """`DataRoomStore.decide` patched: the next append (the click's own) is followed once by u2's choice, as u2's decide
+    route, which appends outside the brief lock, would land it. Returns u2's row once it has landed."""
+    decide, landed = DataRoomStore.decide, []
+
+    def and_u2s(self, decision_id, chosen_id, *, by, reason=""):
+        row = decide(self, decision_id, chosen_id, by=by, reason=reason)
+        if not landed:
+            landed.append(decide(self, decision, chosen, by="u2", reason="u2's own choice"))
+        return row
+    monkeypatch.setattr(DataRoomStore, "decide", and_u2s)
+    return landed
+
+
+def test_two_decides_at_once_leave_the_latest_in_the_brief(client, monkeypatch):
+    c, store = client
+    # (a) two people's applications decides at once: the latest row is the brief's
+    pid = _project(c)
+    room = _room(store, pid, monkeypatch, card=BOTH)
+    _card(c, pid)
+    answers: list = []
+    both = [threading.Thread(target=lambda chosen=chosen: answers.append(_decide(c, pid, "applications", chosen, "at once")),
+                             daemon=True) for chosen in ("food_effect", "pbbm_bridging_vbe")]
+    for t in both:
+        t.start()
+    for t in both:
+        t.join(timeout=60)
+    assert not any(t.is_alive() for t in both) and sorted(a.status_code for a in answers) == [200, 200]
+    record = _head(store, pid).get(APP)
+    assert (record.value, record.decision) == (CODES[room.decisions()["applications"]["chosen"]], "applications")
+    assert _items(c, pid) == {}
+
+    # (b) u2's decide landing between a [Keep Start's] and its re-read: the click writes nothing after its own decide, and
+    # u2's route places u2's row in u2's name; the clicked field keeps Start's value
+    pid = _project(c)
+    room = _room(store, pid, monkeypatch, card=BOTH)
+    _card(c, pid)
+    assert _put(c, pid, {"path": APP, "status": "EDITED", "value": ["APP-05"]}).status_code == 200
+    assert _decide(c, pid, "applications", "food_effect", "the food effect").status_code == 200
+    item = _items(c, pid)[f"brief:applications:{APP}"]
+    view, before, version = room_view(room), _head(store, pid).get(APP), _version(store, pid)   # u2's route reads the room
+    landed = _lands_after_the_next_append(monkeypatch, "applications", "pbbm_bridging_vbe")
+    assert _settle(c, pid, item, "start").status_code == 200
+    assert landed and room.decisions()["applications"] == landed[0] and _version(store, pid) == version
+    assert project_decision(room, view, landed[0]) == []       # u2's differs from Start's APP-05: two values, nothing written
+    assert _head(store, pid).get(APP) == before
+    item = _items(c, pid)[f"brief:applications:{APP}"]
+    assert {v["side"]: (v["value"], v["by"]) for v in item["values"]} == {
+        "start": ("APP-05 pharmacogenomics", "Dev User"), "room": (", ".join(CODES["pbbm_bridging_vbe"]), "u2")}
+
+    # for food: the study's other scenario takes u2's choice, in u2's name
+    pid = _project(c)
+    room = _room(store, pid, monkeypatch, food=True)
+    _card(c, pid)
+    assert _put(c, pid, {"path": F0, "status": "EDITED", "value": "fed"}).status_code == 200
+    _decided_by(room, "food:EX-01", "fasted", "u2")
+    item = _items(c, pid)[f"brief:food:EX-01:{F0}"]
+    view, before, version = room_view(room), _head(store, pid), _version(store, pid)
+    landed = _lands_after_the_next_append(monkeypatch, "food:EX-01", "fed")
+    assert _settle(c, pid, item, "start").status_code == 200
+    assert landed and room.decisions()["food:EX-01"] == landed[0] and _version(store, pid) == version
+    assert project_decision(room, view, landed[0]) == [F1]
+    head, latest = _head(store, pid), Workspace(store, "t1", pid).latest(ArtifactKind.BRIEF, BRIEF_ID)
+    assert head.get(F0) == before.get(F0)
+    record = head.get(F1)
+    assert (record.value, record.status, record.by, record.decision) == ("fed", EDITED, "u2", "food:EX-01")
+    assert latest is not None and latest.created_by == "u2" and _items(c, pid) == {}
+
+    # (c) `fed-arm:EX-01` = B decided as a fasted food decide runs (a meal at 0 h, so an arm may be named fed)
+    _b_named_during_a_fasted_decide(c, store, monkeypatch, "before the read")
+    _b_named_during_a_fasted_decide(c, store, monkeypatch, "after the read")
+
+
+def _b_named_during_a_fasted_decide(c: TestClient, store: FileProjectStore, monkeypatch, when: str) -> None:
+    """u2 names B fed while u1's fasted decide runs: before the projection's read of the room inside the brief lock
+    (`Workspace.editing` patched to decide it first), B's scenario is not written; after it (the read patched to decide it
+    after reading), B's scenario is written fasted and shows the named arm's item, [Use the room's] only."""
+    pid = _project(c)
+    room = _room(store, pid, monkeypatch, food=True, meal_times="0 h and 4 h")
+    _card(c, pid)
+    drafted = _head(store, pid)
+    assert [drafted.get(f"scenarios[{i}].product").value for i in (0, 1)] == [REF, TEST]      # S1 is B's
+    fired: list[dict] = []
+
+    def name_b() -> None:
+        if not fired:
+            fired.append(room.decide("fed-arm:EX-01", "B", by="u2", reason="the protocol says B was fed"))
+    editing = Workspace.editing
+    if when == "before the read":           # between the decide's append and its brief lock
+
+        def first(self, kind, artifact_id):
+            name_b()
+            return editing(self, kind, artifact_id)
+        monkeypatch.setattr(Workspace, "editing", first)
+    else:                                   # after the room is read inside the lock
+
+        def read_then(r):
+            view = room_view(r)
+            name_b()
+            return view
+        monkeypatch.setattr("modeler_project.room_decisions.room_view", read_then)
+    assert _decide(c, pid, "food:EX-01", "fasted").status_code == 200
+    monkeypatch.setattr(Workspace, "editing", editing)
+    monkeypatch.setattr("modeler_project.room_decisions.room_view", room_view)
+    assert fired
+    head = _head(store, pid)
+    assert (head.get(F0).value, head.get(F0).by, head.get(F0).decision) == ("fasted", "u1", "food:EX-01")
+    if when == "before the read":
+        assert head.get(F1) == drafted.get(F1)                  # B's scenario is not written
+        assert f"brief:food:EX-01:{F1}" not in _items(c, pid)
+    else:
+        assert (head.get(F1).value, head.get(F1).by, head.get(F1).decision) == ("fasted", "u1", "food:EX-01")
+        item = _items(c, pid)[f"brief:food:EX-01:{F1}"]
+        assert (item["kind"], item["takes"]) == ("two_values", ["room"])
+
+
+def _drafted(brief: ProjectBrief, i: int, product: str, food: str, cites: tuple[Citation, ...]) -> ProjectBrief:
+    """Scenario i as the room's drafter left it before P6: oral, 100 mg, `product` and `food`, each DRAFTED by `CODE`, the
+    food citing `cites`; no studies."""
+    for sub, value, cited in (("route", "oral", ()), ("dose", 100, ()), ("product", product, ()), ("food_state", food, cites)):
+        brief = agent_set(brief, f"scenarios[{i}].{sub}", value=value, unit=None, citations=cited, status=FieldStatus.DRAFTED,
+                          confidence=None, by=CODE)
+    return brief
+
+
+@pytest.mark.parametrize("before", ["one per arm", "revision 8.5's duplicates"])
+def test_a_choice_made_before_p6_shows_apply_and_one_click_sends(client, monkeypatch, before):
+    c, store = client
+    pid = _project(c)
+    room = _room(store, pid, monkeypatch, food=True)
+    cites = _meal_cites(room)
+    specs = [(REF, "fasted"), (TEST, "fasted")] + ([(REF, "fed"), (TEST, "fed")] if before != "one per arm" else [])
+    brief = _head(store, pid)
+    for i, (product, food) in enumerate(specs):
+        brief = _drafted(brief, i, product, food, cites)
+    _save(store, pid, brief, actor=CODE, reason="drafted from the Data room")
+    room.decide("food:EX-01", "fed", by="u1", reason="the protocol says fed")          # chosen before P6: not projected
+    items = _items(c, pid)
+    assert list(items) == ["brief:food:EX-01"] and items["brief:food:EX-01"]["takes"] == ["apply"]
+    clicked = _settle(c, pid, items["brief:food:EX-01"], "apply")
+    assert clicked.status_code == 200, clicked.text
+    head = _head(store, pid)
+    assert len(head.groups["scenarios"]) == len(specs)                                  # none added
+    for i in range(len(specs)):
+        record = head.get(f"scenarios[{i}].food_state")
+        assert (record.value, record.by, record.decision) == ("fed", "u1", "food:EX-01")
+        assert record.status is (CONFIRMED if specs[i][1] == "fed" else EDITED)
+        assert head.get(f"scenarios[{i}].studies").value == ["EX-01"]
+    assert not any("food state" in p for p in start_problems(head)) and _items(c, pid) == {}
+    _finish_start(c, pid)
+    sent = _send(c, pid)
+    assert sent.status_code == 200, sent.text
+
+
+def test_a_click_on_an_item_changed_since_it_was_shown_is_refused(client, monkeypatch):
+    c, store = client
+
+    def refused(pid: str, room: DataRoomStore, item: dict, take: str) -> None:
+        version, rows = _version(store, pid), room.decisions()
+        answer = _settle(c, pid, item, take)
+        assert answer.status_code == 409 and answer.json()["detail"] == "changed since it was shown: look again", answer.text
+        assert _version(store, pid) == version and room.decisions() == rows      # no brief version, no decisions row
+
+    # an earlier scenario removed: another scenario is now at the clicked index
+    pid = _project(c)
+    room = _room(store, pid, monkeypatch, food=True)
+    assert _put(c, pid, {"path": "scenarios[0].route", "status": "EDITED", "value": "iv_infusion"},
+                {"path": "scenarios[0].dose", "status": "EDITED", "value": 5}).status_code == 200   # no arm's
+    _card(c, pid)                               # the room's draft adds A's (S1) and B's (S2)
+    assert [_head(store, pid).get(f"scenarios[{i}].product").value for i in (1, 2)] == [REF, TEST]
+    assert _put(c, pid, {"path": F1, "status": "EDITED", "value": "fed"}, {"path": F2, "status": "EDITED", "value": "fed"}
+                ).status_code == 200
+    assert _decide(c, pid, "food:EX-01", "fasted").status_code == 200
+    item = _items(c, pid)[f"brief:food:EX-01:{F1}"]                    # A's
+    removed = c.post(f"/api/v1/projects/{pid}/brief/items:remove", headers=H,
+                     json={"group": "scenarios", "index": 0, "reason": "not a study of this question"})
+    assert removed.status_code == 200, removed.text
+    refused(pid, room, item, "room")                                    # S1 is now B's
+    again = _items(c, pid)[f"brief:food:EX-01:{F1}"]
+    assert again["seen"] != item["seen"]
+    assert _settle(c, pid, again, "room").status_code == 200
+    head = _head(store, pid)
+    assert (head.get(F1).value, head.get(F1).by, head.get("scenarios[1].product").value) == ("fasted", "u1", TEST)
+    assert head.get(F0).value == "fed"                                  # A's, not clicked
+
+    # a Start edit of the field, then a newer applications choice by u2
+    pid = _project(c)
+    room = _room(store, pid, monkeypatch)
+    _card(c, pid)
+    assert _put(c, pid, {"path": APP, "status": "EDITED", "value": ["APP-05"]}).status_code == 200
+    assert _decide(c, pid, "applications", "pbbm_bridging_vbe").status_code == 200
+    item = _items(c, pid)[f"brief:applications:{APP}"]
+    assert _put(c, pid, {"path": APP, "status": "EDITED", "value": ["APP-10"]}).status_code == 200
+    refused(pid, room, item, "room")
+    assert _settle(c, pid, _items(c, pid)[item["id"]], "room").status_code == 200
+    assert _head(store, pid).get(APP).value == CODES["pbbm_bridging_vbe"]
+    assert _put(c, pid, {"path": APP, "status": "EDITED", "value": ["APP-05"]}).status_code == 200
+    item = _items(c, pid)[f"brief:applications:{APP}"]
+    room.decide("applications", "none", by="u2", reason="the core items only")
+    refused(pid, room, item, "start")
+    assert _settle(c, pid, _items(c, pid)[item["id"]], "start").status_code == 200
+    assert (room.decisions()["applications"]["chosen"], room.decisions()["applications"]["by"]) == ("as-on-start:APP-05", "u1")
+
+    # with `seen` unchanged, a decide landing between the route's read and the lock
+    def decided_after_the_read(decision: str, chosen: str) -> None:
+        fired: list[dict] = []
+
+        def read_then(r):
+            view = room_view(r)
+            if not fired:
+                fired.append(room.decide(decision, chosen, by="u2", reason="the protocol"))
+            return view
+        monkeypatch.setattr(dataroom_api, "room_view", read_then)
+
+    room.decide("applications", "pbbm_bridging_vbe", by="u2", reason="the bridging only")
+    item = _items(c, pid)[f"brief:applications:{APP}"]
+    decided_after_the_read("applications", "none")                     # the clicked decision, by u2
+    version = _version(store, pid)
+    answer = _settle(c, pid, item, "room")
+    assert answer.status_code == 409 and answer.json()["detail"] == "changed since it was shown: look again"
+    assert _version(store, pid) == version and room.decisions()["applications"]["chosen"] == "none"
+    again = _items(c, pid)[f"brief:applications:{APP}"]                 # the next click reads it
+    assert _settle(c, pid, again, "room").status_code == 200
+    assert _head(store, pid).get(APP).value == ["APP-01 model build and verification"]
+
+    pid = _project(c)                                                   # `fed-arm:EX-01` = B under a food [Apply]
+    room = _room(store, pid, monkeypatch, food=True, meal_times="0 h and 4 h")
+    _card(c, pid)
+    drafted = _head(store, pid)
+    room.decide("food:EX-01", "fasted", by="u2", reason="the protocol")
+    item = _items(c, pid)["brief:food:EX-01"]
+    assert item["detail"] == "It sets Scenario 1: food state, Scenario 2: food state"
+    decided_after_the_read("fed-arm:EX-01", "B")
+    version = _version(store, pid)
+    answer = _settle(c, pid, item, "apply")
+    assert answer.status_code == 409 and answer.json()["detail"] == "changed since it was shown: look again"
+    assert _version(store, pid) == version and room.decisions()["fed-arm:EX-01"]["chosen"] == "B"
+    again = _items(c, pid)["brief:food:EX-01"]                          # the next click reads B named fed
+    assert again["detail"] == "It sets Scenario 1: food state"
+    assert _settle(c, pid, again, "apply").status_code == 200
+    head = _head(store, pid)
+    assert (head.get(F0).value, head.get(F0).by, head.get(F0).decision) == ("fasted", "u1", "food:EX-01")
+    assert head.get(F1) == drafted.get(F1)                              # B's scenario is not written

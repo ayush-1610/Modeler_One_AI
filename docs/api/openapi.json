@@ -28666,6 +28666,48 @@
         "title": "RoomRunStart",
         "type": "object"
       },
+      "RoomSettle": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "description": "the room decision the item is about",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Decision",
+            "type": "string"
+          },
+          "path": {
+            "default": "",
+            "description": "the brief field of a two-value item; empty for not in the brief yet",
+            "maxLength": 120,
+            "title": "Path",
+            "type": "string"
+          },
+          "seen": {
+            "description": "the item's `seen`: what the person was shown",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Seen",
+            "type": "string"
+          },
+          "take": {
+            "description": "apply: the room's decision into the brief; room: the room's value over Start's; start: Start's value as the room's choice",
+            "enum": [
+              "apply",
+              "room",
+              "start"
+            ],
+            "title": "Take",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "take",
+          "seen"
+        ],
+        "title": "RoomSettle",
+        "type": "object"
+      },
       "RoomStudy": {
         "additionalProperties": false,
         "description": "One clinical study as the room shows it (named apart from the API's other study views).",
@@ -40158,6 +40200,75 @@
           }
         },
         "summary": "Resume Dataroom Run",
+        "tags": [
+          "dataroom"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/dataroom/settle": {
+      "post": {
+        "description": "A click on a Needs you item as it was shown (P6, J-02): [Apply] writes the room's decision into the brief, [Use the\nroom's] writes the room's value over Start's, [Keep Start's] records Start's value as the room's choice. Written in\nthe clicker's name; an item no longer open writes nothing (a double click makes one version). 409 when the item changed\nsince it was shown or does not offer the click. Not under `decisions/`, whose path converter would take it.",
+        "operationId": "settle_in_dataroom_api_v1_projects__project_id__dataroom_settle_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomSettle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DataRoomView_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Settle In Dataroom",
         "tags": [
           "dataroom"
         ]

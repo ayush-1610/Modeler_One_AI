@@ -11,7 +11,8 @@
 - `""`: the whole room (`modeler_project.dataroom.room_view`), as the page and the report show it. It is assembled
   from the store's files, so it is kept per project and assembled again only when one of them changed.
 - the modeler's word: the question card, a decision, a value entered with its reason, a data request's wording or
-  status. Each is audited by the store, as the signed-in person; each answers the room as it now is.
+  status, a click on a brief item a decision leaves open (`settle`). Each is audited by the store, as the signed-in
+  person; each answers the room as it now is.
 - "Send to the model": what would be sent now and what blocks it (`publication`, nothing written), and the sending
   itself (`publish`), signed with the token's recent step-up (never a password), 409 with every reason while anything
   blocks it (`modeler_project.dataroom.publish`).
@@ -73,7 +74,7 @@ from modeler_project.dataroom.publish import (
 from modeler_project.dataroom.reading import import_existing
 from modeler_project.inputs import refresh_inputs
 from modeler_project.members import Memberships
-from modeler_project.room_decisions import need_items, pending, project_decision, projected
+from modeler_project.room_decisions import SettleRefused, need_items, pending, project_decision, projected, settle
 from modeler_project.workspace import ArtifactKind
 
 router = APIRouter(prefix="/api/v1", tags=["dataroom"])
@@ -366,6 +367,36 @@ def decide_in_dataroom(project_id: str, decision_id: str, principal: Writer, sto
     row = room.decide(decision_id, body.chosen, by=principal.user_id, reason=body.reason.strip())
     if projected(decision_id):
         project_decision(room, view, row)
+    return _answer(room, principal)
+
+
+class RoomSettle(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    decision: str = Field(min_length=1, max_length=200, description="the room decision the item is about")
+    take: Literal["apply", "room", "start"] = Field(description="apply: the room's decision into the brief; room: the "
+                                                    "room's value over Start's; start: Start's value as the room's choice")
+    path: str = Field(default="", max_length=120, description="the brief field of a two-value item; empty for "
+                                                              "not in the brief yet")
+    seen: str = Field(pattern=r"^[0-9a-f]{64}$", description="the item's `seen`: what the person was shown")
+
+
+@router.post(f"{BASE}/settle", **ROOM)
+def settle_in_dataroom(project_id: str, principal: Writer, store: StoreDep, body: RoomSettle) -> dict[str, Any]:
+    """A click on a Needs you item as it was shown (P6, J-02): [Apply] writes the room's decision into the brief, [Use the
+    room's] writes the room's value over Start's, [Keep Start's] records Start's value as the room's choice. Written in
+    the clicker's name; an item no longer open writes nothing (a double click makes one version). 409 when the item changed
+    since it was shown or does not offer the click. Not under `decisions/`, whose path converter would take it."""
+    room = _room(project_id, principal, store)
+    read = room.decisions()         # then the room: a decide landing after this read refuses the click (the note §3.5)
+    view = room_view(room)
+    if not projected(body.decision) or not any(d.id == body.decision for d in view.decisions):
+        raise HTTPException(status_code=404, detail="no such decision in the room")
+    try:
+        settle(room, view, read, decision=body.decision, take=body.take, path=body.path, seen=body.seen,
+               by=principal.user_id)
+    except SettleRefused as exc:    # only a refused click: any other error is not "changed since it was shown"
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return _answer(room, principal)
 
 

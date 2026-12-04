@@ -52,8 +52,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     the brief lock), and a click applies it, takes the room's value, or keeps Start's ("As on Start" for the
     applications) as the clicker (`settle`). Each click is refused when its item changed since it was shown, or when a
     decide of any id landed since it was read. [Use the room's] on a scenario of an arm a person named fed writes fed as
-    a person's value, with no citations and no decision id. The decide route calls the projection (below); no route calls
-    `settle` yet.
+    a person's value, with no citations and no decision id. The decide route calls the projection, and the settle route
+    the clicks (both below).
   - **Science (departure 11 from the note's §3.5):** an added scenario also carries its arm's route, dose and product
     drafts, by code. When a food decision's projection adds a scenario for an arm the brief has none for, the arm's
     route, dose, product and population are drafted on it as the room's drafter drafts them (DRAFTED, by
@@ -68,6 +68,15 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     whole brief again, leaving the applications a draft (so Start's count did not fall), and a fed or fasted choice wrote
     nothing. The card confirm and the send still draft. The decide and request-edit routes read the room fresh (not the
     cached room), so a decision or a data request added since the room was last assembled is found.
+  - **Contract:** `POST /api/v1/projects/{project_id}/dataroom/settle` (`RoomSettle`: `decision`, `take`, `path`,
+    `seen`), a Writer's click on a Needs you item, with no step-up (an audited click, not a signature): [Apply]
+    ("apply"), [Use the room's] ("room") or [Keep Start's] ("start"), through `settle` as the clicker. It answers the
+    room; 404 for no such projected decision, 409 when the item changed since it was shown or does not offer the click
+    (only a refused click: any other error is not a 409), 422 for the body. An item no longer open writes nothing, so a
+    double click makes one version. `docs/api/openapi.json` (the new path and `RoomSettle` only) and `api-types.ts`
+    regenerated. The browser test `release-model.spec.ts`, whose Start fixture types APP-01 over the room's
+    applications choice, settles that two-value item through the route before its send, as a person would (the send's
+    refusal is P6's, and stays).
   - The room's answer lists a decision not in the brief yet, or a field where Start and the room differ, with both people
     named; nothing is written on a read.
   - Why: a person's Data room decision must count as confirmed in the brief, and a Start edit must drop the decision id.

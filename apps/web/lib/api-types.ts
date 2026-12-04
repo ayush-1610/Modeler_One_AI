@@ -1616,6 +1616,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/dataroom/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Settle In Dataroom
+         * @description A click on a Needs you item as it was shown (P6, J-02): [Apply] writes the room's decision into the brief, [Use the
+         *     room's] writes the room's value over Start's, [Keep Start's] records Start's value as the room's choice. Written in
+         *     the clicker's name; an item no longer open writes nothing (a double click makes one version). 409 when the item changed
+         *     since it was shown or does not offer the click. Not under `decisions/`, whose path converter would take it.
+         */
+        post: operations["settle_in_dataroom_api_v1_projects__project_id__dataroom_settle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/dataroom/uploads": {
         parameters: {
             query?: never;
@@ -13916,6 +13939,31 @@ export interface components {
              */
             stages?: string[] | null;
         };
+        /** RoomSettle */
+        RoomSettle: {
+            /**
+             * Decision
+             * @description the room decision the item is about
+             */
+            decision: string;
+            /**
+             * Path
+             * @description the brief field of a two-value item; empty for not in the brief yet
+             * @default
+             */
+            path?: string;
+            /**
+             * Seen
+             * @description the item's `seen`: what the person was shown
+             */
+            seen: string;
+            /**
+             * Take
+             * @description apply: the room's decision into the brief; room: the room's value over Start's; start: Start's value as the room's choice
+             * @enum {string}
+             */
+            take: "apply" | "room" | "start";
+        };
         /**
          * RoomStudy
          * @description One clinical study as the room shows it (named apart from the API's other study views).
@@ -19177,6 +19225,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_RoomRun_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    settle_in_dataroom_api_v1_projects__project_id__dataroom_settle_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomSettle"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_DataRoomView_"];
                 };
             };
             /** @description Validation Error */
