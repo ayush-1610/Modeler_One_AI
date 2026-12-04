@@ -538,6 +538,30 @@ streams; every Data room turn and switch is recorded; each answer names the mode
   version by A1's run or "system".
 - §4.1 is unchanged: no S0–S7 stage changed status.
 
+**2026-12-04: the owner's three decisions on the open items (plan `docs/plans/2026-12-04-counts-fasting-literature.md`).**
+- **Count facts.** `study.n_planned`, `n_dosed` and `n_completed` become a number only when the phrase holds exactly one
+  whole number (no range, bound or approximation); the rest of the phrase is the note and the quote stays the source.
+  Otherwise the text is kept and a person is asked (Needs you: "A count that is not one number"). `excluded_subjects`
+  stays a subject list: count wording ("4 subjects withdrawn") is flagged ("ask the client to name them") and never read
+  as subject IDs, unless the IDs follow it and their number matches the count ("2 subjects (03, 06)").
+- **Fasting key.** The scorer accepts "overnight fast" for `study.fasting` only (`ALSO_RIGHT`); word matching is not
+  loosened elsewhere. `--show` now re-scores an `again-*` folder too. Re-scoring the earlier runs with `--show` (after a
+  deploy of `main`) reflects all three decisions, not only the key. The re-scored baselines are not recorded yet.
+- **Literature vs client data (data room only).** A paper (a file whose triage topics are only literature or label)
+  never replaces the client's value and never makes a blocking conflict: if it disagrees it is a note on the value and on
+  its PK-Sim input row ("a published source reports X (file, part)"); if it agrees it verifies the value. pKa follows
+  the same rule per type. The compound card and the CPF 2-fold flag are unchanged. A conflict among papers alone still
+  asks a person.
+- Reviewed per task, by a whole-branch review, by `/code-review` and by two scoped re-reviews; every Critical and
+  Important finding is fixed (the CHANGELOG entries list them). Left for the owner: the scorer keeps a sentence-final
+  period ("Overnight fast." scores WRONG; the owner ruled out loosening word matching), and a few rare readings:
+  "2 (P2)" or "(Day1)" in brackets read as subject IDs (flagged as not in the data), "two or three subjects withdrew" no
+  longer flagged (nothing read), "03, 05 (vomiting)" flagging subject 5 only, and one silent case, "2 (case 3, case 7)"
+  read as subject 2 (an ID prefix written with a space).
+- Open for the owner: should the paper note reach the CPF evidence note; a paper's study facts still reach the study
+  view (pre-existing); a papers-only conflict still raises Needs you.
+- §4.1 is unchanged: no S0–S7 stage changed status.
+
 **2026-12-04: phase 3's live check (the owner, free preset) and a triage guard fixed.**
 - Reuse on real models: the first calibration run made 77 model calls (18.5 min, $0); `--again` on its folder made 0
   (0.0 min, $0) with the same score. The public cache held 17 entries the real services wrote on 2026-11-30 (PubChem,

@@ -38,6 +38,7 @@ from modeler_project.dataroom.clinical import (
     dose_arms,
     dose_durations,
     for_analyte,
+    listed_subjects,
     samples_from,
     study_view,
     subject_id,
@@ -45,7 +46,14 @@ from modeler_project.dataroom.clinical import (
 )
 from modeler_project.dataroom.detectors import detect
 from modeler_project.dataroom.dosecard import dose_card
-from modeler_project.dataroom.extract import check_fact, number_of, parse_number, read_table
+from modeler_project.dataroom.extract import (
+    COUNT_FIELDS,
+    check_fact,
+    count_in,
+    number_of,
+    parse_number,
+    read_table,
+)
 from modeler_project.dataroom.invitro import (
     batch_products,
     composition_rows,
@@ -115,6 +123,13 @@ _CELL_ASSAY = re.compile(r"(?i)caco|mdck|pampa|\bpapp\b|apparent\s+permeab|lls?-
 _TOPIC_FIELDS = checklist.TOPIC_FIELDS
 _TOPIC_TABLES = checklist.TOPIC_TABLES
 _LITERATURE_TOPICS = {"literature", "label"}
+_PAPER_NOTE = "a published source reports"      # the start of a Value's note about a disagreeing paper
+
+
+def _paper_notes(papers: Iterable[CheckedFact]) -> list[str]:
+    """Each paper's note: "a published source reports 421.5 g/mol (D/paper.txt, body)"."""
+    return [f"{_PAPER_NOTE} {g.fact.value}{' ' + g.fact.unit if g.fact.unit else ''} ({g.chip.file}, {g.chip.part})"
+            for g in papers if g.chip]
 
 
 def _norm(text: str) -> str:
@@ -147,24 +162,76 @@ class Inputs:
         self.writing = dict(writing or {})
 
 
+def _agree(facts: Sequence[CheckedFact], tolerance: float) -> bool:
+    numbers = [f.number for f in facts if f.number is not None]
+    if len(numbers) == len(facts) and numbers:
+        return max(numbers) - min(numbers) <= tolerance / 100 * max(abs(x) for x in numbers)
+    return len({_norm(f.fact.value) for f in facts}) == 1
+
+
 def _value_status(facts: Sequence[CheckedFact], literature_files: set[str], tolerance: float) -> tuple[str, list[CheckedFact]]:
     """sponsor (one source), verified (sources in two files agree), conflict (they differ), literature (only papers,
     labels, databases)."""
     files = {f.chip.file for f in facts if f.chip}
-    numbers = [f.number for f in facts if f.number is not None]
-    if len(numbers) == len(facts) and numbers:
-        agree = max(numbers) - min(numbers) <= tolerance / 100 * max(abs(x) for x in numbers)
-    else:
-        agree = len({_norm(f.fact.value) for f in facts}) == 1
-    if not agree:
+    if not _agree(facts, tolerance):
         return "conflict", list(facts)
     if all(f.chip and f.chip.file in literature_files for f in facts):
         return "literature", list(facts)
     return ("verified" if len(files) > 1 else "sponsor"), list(facts)
 
 
+def _split_papers(got: Sequence[CheckedFact], paper_files: set[str], tolerance: float
+                  ) -> tuple[list[CheckedFact], list[CheckedFact]]:
+    """The facts a value is judged on, and the papers that disagree with the client (owner, 2026-12-04: client data stays
+    the value; a disagreeing paper is a note, not a conflict). Papers alone, or the client alone, are judged as they are.
+    A paper is a file whose triage topics are all literature or label (`paper_files`)."""
+    client = [f for f in got if not (f.chip and f.chip.file in paper_files)]
+    papers = [f for f in got if f.chip and f.chip.file in paper_files]
+    if not client or not papers:
+        return list(got), []
+    kept, noted = list(client), []
+    for paper in papers:
+        (kept if _agree([*client, paper], tolerance) else noted).append(paper)
+    return kept, noted
+
+
+# the fields whose subject is the condition of the measurement (the medium, the pH: `solubility_from_facts` reads the
+# medium from it), not the compound: a paper's value under another subject there is another measurement
+_CONDITION_FIELDS = frozenset({"substance.solubility", "substance.logd"})
+
+
+def _join_papers(groups: dict[tuple[str, str], list[CheckedFact]], paper_files: set[str], rules: Rules) -> None:
+    """A paper that names the drug differently ("Drugx" in the client's file, no name in the paper's) is about the same
+    drug: per field (and per pKa type), where exactly one group has a client fact about the drug (its subject not a
+    metabolite or a labelled form, `_NOT_THE_DRUG`), every papers-only group whose subject is not one either joins it, so
+    the paper is a note or a verification on the client's value, not a value of its own (code review, 2026-12-04). A
+    subject that is a lab's reference compound is not the drug, and a field whose subject is its medium or pH is left as
+    it is: a paper's FaSSIF solubility, or its metoprolol permeability, is not a note on the client's value. A paper that
+    names no subject joins only if none of its quotes names a reference compound or a metabolite or labelled form
+    ("metoprolol Caco-2 Papp 25", "Metabolite M1 MW 428.5": re-review I-D)."""
+    def papers_only(key: tuple[str, str]) -> bool:
+        return all(f.chip and f.chip.file in paper_files for f in groups[key])
+
+    def quotes_another(key: tuple[str, str]) -> bool:
+        return not key[1].partition("|")[0] and any(
+            rules.reference_compound(f.fact.quote) or _NOT_THE_DRUG.search(f.fact.quote) for f in groups[key])
+
+    kinds: dict[tuple[str, str], list[tuple[str, str]]] = defaultdict(list)
+    for key in groups:
+        if key[0] not in _CONDITION_FIELDS:
+            kinds[(key[0], key[1].partition("|")[2])].append(key)
+    for keys in kinds.values():
+        drug = [k for k in keys if not _NOT_THE_DRUG.search(k[1].partition("|")[0])
+                and not rules.reference_compound(k[1].partition("|")[0])]
+        client = [k for k in drug if not papers_only(k)]
+        if len(client) == 1:
+            for k in drug:
+                if k != client[0] and papers_only(k) and not quotes_another(k):
+                    groups[client[0]] += groups.pop(k)
+
+
 def _values(facts: Sequence[CheckedFact], prefix: str, labels: Mapping[str, str], literature_files: set[str],
-            rules: Rules) -> list[Value]:
+            rules: Rules, paper_files: set[str]) -> list[Value]:
     groups: dict[tuple[str, str], list[CheckedFact]] = defaultdict(list)
     for f in facts:
         if f.ok and f.fact.field.startswith(prefix):
@@ -173,17 +240,28 @@ def _values(facts: Sequence[CheckedFact], prefix: str, labels: Mapping[str, str]
                 # an ampholyte states an acidic and a basic pKa: two values, not a conflict (a new delivery, 2026-11-24)
                 subject += f"|{pka_type(f'{f.fact.value} {f.fact.quote}') or f.number}"
             groups[(f.fact.field, subject)].append(f)
+    if prefix in ("substance.", "adme."):
+        _join_papers(groups, paper_files, rules)    # the drug's own values (a product, batch or study is named apart)
     out = []
-    for (field, _subject), got in sorted(groups.items()):
-        status, _ = _value_status(got, literature_files, rules.conflicts.relative_tolerance_percent)
-        first = got[0]
+    tolerance = rules.conflicts.relative_tolerance_percent
+    for (field, _subject), all_got in sorted(groups.items()):
+        got, disagreeing = _split_papers(all_got, paper_files, tolerance)
+        # the status comes from the client's facts alone (papers on opposite sides of it, each within the tolerance, are no
+        # conflict); an agreeing paper only makes a "sponsor" value "verified"
+        client = [f for f in got if not (f.chip and f.chip.file in paper_files)] or got
+        status, _ = _value_status(client, literature_files, tolerance)
+        if status == "sponsor" and len(client) < len(got):
+            status = "verified"
+        first = client[0]
         others = tuple(Value(key=field, label=labels.get(field, field), value=g.number if g.number is not None else g.fact.value,
                              unit=g.fact.unit, as_written=g.fact.value, status="sponsor", sources=(g.chip,) if g.chip else ())
-                       for g in got[1:]) if status == "conflict" else ()
+                       for g in client[1:]) if status == "conflict" else ()
+        notes = [first.fact.note] if first.fact.note else []
+        notes += _paper_notes(disagreeing)
         out.append(Value(key=field + (f"[{first.fact.subject}]" if first.fact.subject else ""), label=labels.get(field, field),
                          value=first.number if first.number is not None else first.fact.value, unit=first.fact.unit,
                          as_written=first.fact.value, status=status,  # type: ignore[arg-type]
-                         sources=tuple(g.chip for g in got if g.chip), note=first.fact.note, others=others))
+                         sources=tuple(g.chip for g in got if g.chip), note="; ".join(notes), others=others))
     return out
 
 
@@ -1097,6 +1175,9 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
     rules = rules or load_rules()
     triage = {f.path: f.triage for f in inputs.files if f.triage}
     literature_files = {p for p, t in triage.items() if t and set(t.topics) & _LITERATURE_TOPICS}
+    # a paper: every topic of the file is literature or label (a client file that also covers the label stays the
+    # client's: it was taken as a paper, and its disagreement with another client file became a note, 2026-12-04 review)
+    paper_files = {p for p, t in triage.items() if t and t.topics and set(t.topics) <= _LITERATURE_TOPICS}
     tables, facts, problems = read_extractions(inputs)
     tables, found = _named_by_file_name(tables, facts, triage)
     problems += found
@@ -1105,6 +1186,19 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
         if not f.ok:
             problems.append(Problem(code="FACT_REFUSED", message=f"{_field_label(f.fact.field)} “{f.fact.value}” ({f.fact.file}): "
                                     f"{f.problem}"))
+    for f in facts:
+        if f.chip and f.chip.file in paper_files:
+            continue                    # no one is asked about a paper (the owner, 2026-12-04)
+        if f.ok and f.fact.field in COUNT_FIELDS and count_in(f.fact.value)[0] is None:
+            problems.append(Problem(code="COUNT_NOT_ONE_NUMBER", where=f.chip, message=(
+                f"{_field_label(f.fact.field)} “{f.fact.value}” ({f.fact.file}): no single whole number in it: check it, or "
+                "ask the client")))
+        elif f.ok and f.fact.field == "study.excluded_subjects" and not listed_subjects(f.fact.value, f.fact.quote):
+            # "4 subjects withdrawn", or "2 (vomiting)" quoted from "Two (2) subjects withdrew": a count, not who
+            # ("2 subjects (03, 07)" names them)
+            problems.append(Problem(code="COUNT_NOT_SUBJECTS", where=f.chip, message=(
+                f"{_field_label(f.fact.field)} “{f.fact.value}” ({f.fact.file}): a count where the subjects are named: ask "
+                "the client to name them")))
     for path, issues in inputs.reviews.items():
         for issue in issues:
             problems.append(Problem(code="CHECKER_ISSUE", message=f"{path}, table {issue.get('table', '?')}: {issue.get('issue', '')}"))
@@ -1116,13 +1210,14 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
 
     # --- values: drug substance, ADME, products -------------------------------------------------------------------
     from modeler_intake.room_specs import FIELDS
-    substance = _values(facts, "substance.", FIELDS, literature_files, rules)
+    substance = _values(facts, "substance.", FIELDS, literature_files, rules, paper_files)
     # permeability: the lab's reference compounds apart from the drug's own value, a fitted value labelled so (plan
     # 2026-11-24 §8 feature 6)
     substance, own_permeability, reference_compounds = _permeability(
         substance, rules, [p.name for p in (inputs.question.products if inputs.question else ())])
-    adme = _values(facts, "adme.", FIELDS, literature_files, rules)
-    products = _values(facts, "product.", FIELDS, literature_files, rules) + _values(facts, "batch.", FIELDS, literature_files, rules)
+    adme = _values(facts, "adme.", FIELDS, literature_files, rules, paper_files)
+    products = (_values(facts, "product.", FIELDS, literature_files, rules, paper_files)
+                + _values(facts, "batch.", FIELDS, literature_files, rules, paper_files))
     entered = {v.key: v for v in inputs.entered}
 
     # the dose in both bases (R14): PK-Sim's compound is the free base, so a salt dose is given as the base's
@@ -1158,7 +1253,7 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                                                                               or _same_study(f.fact.subject, sid))]
         arms = _arms([f for f in sfacts if f.ok and f.fact.field == "study.treatment_code"], question, batch_products(facts))
         study_values = _values([f for f in sfacts if f.fact.field != "study.treatment_code"], "study.", FIELDS,
-                               literature_files, rules)
+                               literature_files, rules, paper_files)
         # a study that measured several analytes (the drug and its metabolites, line by line in a CRO's PC dataset) is
         # viewed once per analyte: the modeler chooses the one the model simulates; the others are Supporting Evidence
         conc, pk = mine("concentrations"), mine("pk_parameters")
@@ -1401,9 +1496,15 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
         decisions.insert(0, applications)
     cell_assay = [v for v in own_permeability
                   if _CELL_ASSAY.search(" ".join([v.as_written, v.unit] + [c.text for c in v.sources]))]
+    # a paper's pKa of a type and class the client states is not read (the highest basic pKa was a disagreeing paper's,
+    # 2026-12-04; the class is the drug's, or a metabolite's or labelled form's: the client's "M1 pKa 6.1" hid the drug's
+    # paper, re-review M-1)
+    pkas = [(k, n, c, bool(_NOT_THE_DRUG.search(f.fact.subject or f.fact.product)))
+            for f in facts for k, n, c in checklist.pka_values([f], pka_type)]
+    client_types = {(k, other) for k, _n, c, other in pkas if k and not (c and c.file in paper_files)}
     evidence = checklist.Evidence(
         facts=facts, tables=tables, files=inputs.files, solubility=solubility,
-        pkas=checklist.pka_values(facts, pka_type),
+        pkas=[(k, n, c) for k, n, c, other in pkas if not (c and c.file in paper_files and (k, other) in client_types)],
         cell_permeability=cell_assay, entered={field: entered[key] for key, _l, field, _u in COMPOUND if key in entered},
         arm_food=[(food, a.source) for s in studies for a in s.arms if (food := food_of(a.meaning))])
     needs = checklist.requirements(question, applications, evidence)
@@ -1509,7 +1610,8 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
 
     # --- PK-Sim inputs ---------------------------------------------------------------------------------------------------
     inputs_rows: list[InputRow] = []
-    pka_rows = _pka_rows([f for f in facts if f.ok and f.fact.field == "substance.pka"], substance)
+    pka_rows = _pka_rows([f for f in facts if f.ok and f.fact.field == "substance.pka"], paper_files,
+                         rules.conflicts.relative_tolerance_percent)
     for key, name, field, unit in COMPOUND:
         if key in entered:
             v = entered[key]
@@ -1537,8 +1639,17 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                 inputs_rows.append(InputRow(block="compound", name=key, label=name, unit=unit, status="missing",
                                             note="not in the delivery: literature or a data request"))
             continue
-        got = (own_permeability[0] if own_permeability else None) if key == "perm.intestinal" else next(
-            (v for v in substance + adme if v.key.split("[")[0] == field), None)
+        # the drug's Values before a metabolite's or a labelled form's (`_NOT_THE_DRUG`: a client's "M1" was taken over the
+        # drug's paper); within each, a Value with a client source before one whose sources are all literature or label
+        # files (`literature_files`, not only papers: a file triaged [drug_substance, literature] became the row over the
+        # client's value; papers that disagree among themselves are a "conflict", not "literature"), and of those, one with a
+        # source that is no paper (`paper_files`: the client's file triaged [drug_substance, literature]) before one of
+        # papers alone (a paper kept apart had become the row over it, re-review I-E)
+        stated = sorted((v for v in substance + adme if v.key.split("[")[0] == field),
+                        key=lambda v: (bool(_NOT_THE_DRUG.search(v.key.partition("[")[2].rstrip("]"))),
+                                       bool(v.sources) and all(c.file in literature_files for c in v.sources),
+                                       bool(v.sources) and all(c.file in paper_files for c in v.sources)))
+        got = (own_permeability[0] if own_permeability else None) if key == "perm.intestinal" else next(iter(stated), None)
         if got is None:
             inputs_rows.append(InputRow(block="compound", name=key, label=name, unit=unit, status="missing",
                                         note="not in the delivery: literature or a data request"))
@@ -1573,8 +1684,13 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                         (f". The lab's reference compounds are in the delivery ({calibration}): evidence for that "
                          "calibration, not applied" if calibration else
                          ". The lab's reference compounds are not in the delivery: a data request asks for them"))
+        # the paper that disagrees stays visible on the row (not the agent's own note, which the row never carries): each
+        # sentence whole, from the note's start or a "; " to the next one ("a published source reports 2.1; 2.4 (…)" was
+        # cut at its "; "; the words inside an agent's note are not one)
+        papers = re.findall(rf"(?:^|(?<=; )){re.escape(_PAPER_NOTE)} .*?(?=; {re.escape(_PAPER_NOTE)} |\Z)", got.note,
+                            re.DOTALL)
         inputs_rows.append(InputRow(block="compound", name=key, label=label, value=value, unit=row_unit, status=status,
-                                    sources=got.sources, note=note, origin=origin))
+                                    sources=got.sources, note="; ".join(([note] if note else []) + papers), origin=origin))
     for product in sorted({d.product or d.batch for d in diss}):
         did = chosen.get(f"release:{product}")
         view = next((d for d in diss if d.id == did), None)
@@ -2009,25 +2125,59 @@ def _field_label(field: str) -> str:
     return FIELDS.get(field) or field.rsplit(".", 1)[-1].replace("_", " ")
 
 
-def _pka_rows(facts: Sequence[CheckedFact], substance: Sequence[Value]) -> list[InputRow]:
+def _pka_rows(facts: Sequence[CheckedFact], paper_files: set[str], tolerance: float) -> list[InputRow]:
     """One row per stated pKa: acid or base by the words beside it (phys.pka.acid.N / phys.pka.base.N, as plan §7.1);
-    a pKa whose type is not stated, or that is not one number, is Missing with the reason, never guessed."""
+    a pKa whose type is not stated, or that is not one number, is Missing with the reason, never guessed. Where the client
+    states a pKa of a type, a paper's pKa of that type never makes a row: if it disagrees it is a note on the client's row
+    (the owner, 2026-12-04), and where the client's is not one number, every paper of its type is on its Missing row. A
+    row is a conflict when the facts of its type and its class disagree (the drug's, or a metabolite's or labelled
+    form's, `_NOT_THE_DRUG`): the client's where there are any, else the papers' (a client's metabolite basic pKa made
+    the drug's basic row a conflict, which blocks sending)."""
     rows: list[InputRow] = []
     seen: dict[str, int] = defaultdict(int)
-    conflict = any(v.key.startswith("substance.pka") and v.status == "conflict" for v in substance)
+
+    def type_of(f: CheckedFact) -> str | None:
+        return pka_type(f"{f.fact.value} {f.fact.quote}")      # the file's words, never the agent's note
+
+    def paper(f: CheckedFact) -> bool:
+        return bool(f.chip and f.chip.file in paper_files)
+
+    def not_the_drug(f: CheckedFact) -> bool:
+        return bool(_NOT_THE_DRUG.search(f.fact.subject or f.fact.product))
+
+    groups: dict[object, list[CheckedFact]] = defaultdict(list)
     for f in facts:
-        kind = pka_type(f"{f.fact.value} {f.fact.quote}")      # the file's words, never the agent's note
+        groups[type_of(f) or f.number].append(f)
+    skipped: set[int] = set()                   # papers that make no row of their own
+    noted: dict[object, list[CheckedFact]] = {}
+    for key, got in groups.items():
+        if any(not paper(f) for f in got) and any(paper(f) for f in got):
+            _kept, noted[key] = _split_papers(got, paper_files, tolerance)
+            skipped |= {id(f) for f in got if paper(f)}
+    conflict: dict[tuple[object, bool], bool] = {}
+    for key, got in groups.items():
+        for cls in {not_the_drug(f) for f in got}:
+            mine = [f for f in got if not_the_drug(f) == cls]
+            conflict[(key, cls)] = not _agree([f for f in mine if not paper(f)] or mine, tolerance)
+    for f in facts:
+        if id(f) in skipped:
+            continue
+        kind = type_of(f)
         value = number_of(f.fact.value, f.fact.unit)
         chip = (f.chip,) if f.chip else ()
         if value is None or kind is None:
+            why = ("not one number as written" if value is None else "its type (acid or base) is not stated") + \
+                f": {f.fact.value!r}"
+            # the client's pKa of a type is not one number: the papers of that type stay visible (they made no row)
+            papers = _paper_notes(g for g in groups[kind] if paper(g)) if kind is not None and not paper(f) else []
             rows.append(InputRow(block="compound", name="phys.pka", label="pKa", status="missing", sources=chip,
-                                 note=("not one number as written" if value is None else "its type (acid or base) is not "
-                                       "stated") + f": {f.fact.value!r}"))
+                                 note="; ".join([why, *papers])))
             continue
         key = f"phys.pka.{kind}.{seen[kind]}"
         seen[kind] += 1
         rows.append(InputRow(block="compound", name=key, label=f"pKa ({'acidic' if kind == 'acid' else 'basic'})", value=value,
-                             status="conflict" if conflict else "sponsor", sources=chip))
+                             status="conflict" if conflict[(kind, not_the_drug(f))] else "sponsor", sources=chip,
+                             note="; ".join(_paper_notes(noted.get(kind, ())))))
     return rows
 
 

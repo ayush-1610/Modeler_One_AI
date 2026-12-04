@@ -299,6 +299,7 @@ def _value_in_quote(value: str, quote: str) -> bool:
 
 
 _SUBJECT_LISTS = ("study.completed_subjects", "study.statistical_set", "study.excluded_subjects")
+COUNT_FIELDS: tuple[str, ...] = ("study.n_planned", "study.n_dosed", "study.n_completed")
 _ROLE_WORDS = ("reference", "test", "reformulat", "original", "innovator", "generic", "brand", "rld", "listed drug")
 
 
@@ -365,6 +366,16 @@ def _check_fact(fact: Fact, doc: SourceDocument, *, file: str, sha256: str) -> C
     if (quality := part_quality(doc).get(part)) is not None and quality.grade == "unreadable":
         return CheckedFact(fact=fact, ok=False, problem=(
             f"the quote is on {part} of {file}, which could not be read reliably ({quality.why}): read it on the page"))
+    if fact.field in COUNT_FIELDS and (count := count_in(fact.value))[0] is None:
+        # no one whole number: the text is kept and flagged (assemble), and no number is guessed from it
+        return CheckedFact(fact=fact, ok=True, number=None,
+                           chip=Chip(file=file, sha256=sha256, part=part, line=line, text=fact.quote.strip()))
+    if fact.field in COUNT_FIELDS and count[0] is not None:
+        # a count is its one whole number; the rest of the phrase is its note (the quote is the source, unchanged)
+        rest, given = count[1], fact.note.strip()
+        note = given if not rest or rest.lower() in given.lower() else f"{rest}; {given}" if given else rest
+        return CheckedFact(fact=fact.model_copy(update={"note": note}), ok=True, number=float(count[0]),
+                           chip=Chip(file=file, sha256=sha256, part=part, line=line, text=fact.quote.strip()))
     return CheckedFact(fact=fact, ok=True, number=number_of(fact.value, fact.unit),
                        chip=Chip(file=file, sha256=sha256, part=part, line=line, text=fact.quote.strip()))
 
@@ -401,3 +412,71 @@ def number_of(value: str, unit: str = "") -> float | None:
             return float(hits[0])
     return None
 
+
+
+_COUNT_NUMBER = re.compile(r"(?<![\w.])[-−]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![\w.])[-−]?\d+(?:\.\d+)?")
+
+
+# a count's number written as a bound or an estimate, the words before it ("no more than 24", "approximately 24",
+# "~24", "a maximum of 24") or after it ("24 or more", "24 (max)", "24+"). The count's own check: `_BOUND`, which every
+# other value's `number_of` reads, is left as it is
+_ROUGH_BEFORE = re.compile(r"(?i)(?:[~≈]|\b(?:approx(?:imately|\.)?|about|around|roughly|nearly|almost|circa|ca\.|some|"
+                           r"up\s+to|no\s+(?:more|fewer|less)\s+than|(?:more|fewer|less|greater)\s+than|at\s+(?:least|most)|"
+                           r"max(?:imum)?|min(?:imum)?|over|under|above|below)(?:\s+of)?)\s*[:=]?\s*$")
+_ROUGH_AFTER = re.compile(r"(?i)\s*(?:\+|or\s+(?:more|fewer|less|so|greater|above|below|over|under)\b|"
+                          r"\(?\s*(?:max(?:imum)?|min(?:imum)?|approx(?:imately|\.)?|at\s+(?:most|least))(?:\b|\.))")
+
+
+def count_in(value: str) -> tuple[int | None, str]:
+    """A count and the rest of its phrase, when the value holds exactly one number, that number is whole and it is not
+    a bound: "24 healthy subjects" -> (24, "healthy subjects"); "24 (twelve per sequence)" -> (24, "twelve per
+    sequence"); "Twenty-four (24)" -> (24, "Twenty-four"). "24 (12 per sequence)", "at least 24", "approximately 24",
+    "24 or more", "24 (max)", "twenty-four" and "24.5" -> (None, ""): a person reads them."""
+    text = unicodedata.normalize("NFKC", value)
+    if is_bound(text) or len(numbers_in(text)) != 1:
+        return None, ""
+    hit = _COUNT_NUMBER.search(text)
+    number = float(hit.group(0).replace("−", "-").replace(",", ""))                       # type: ignore[union-attr]
+    if number != int(number) or number < 0:
+        return None, ""
+    if _ROUGH_BEFORE.search(text[:hit.start()]) or _ROUGH_AFTER.match(text[hit.end():]):   # type: ignore[union-attr]
+        return None, ""
+    # the number's own brackets, emptied, are not left in the note ("Twenty-four (24)" -> "Twenty-four")
+    rest = re.sub(r"\(\s*\)|\[\s*\]", " ", f"{text[:hit.start()]} {text[hit.end():]}")    # type: ignore[union-attr]
+    rest = " ".join(rest.split()).strip(" .,;:=-–—")
+    if len(rest) > 1 and rest[0] in "([" and rest[-1] == {"(": ")", "[": "]"}[rest[0]] and not re.search(r"[()\[\]]", rest[1:-1]):
+        rest = rest[1:-1].strip(" .,;:=-–—")
+    return int(number), rest
+
+
+_SPELLED = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty"
+# a number of subjects: "4 subjects", "1 subject", "two healthy male volunteers", "4 pts", "Two (2) subjects"; the words
+# between are not "and", "or" or "-" ("3 and subject 7" is two subjects)
+_WORDED_COUNT = re.compile(rf"(?i)\s*(\d+|{_SPELLED})(?:\s*\(\s*\d+\s*\))?\s+(?:(?!(?:and|or)\b)[a-z][a-z-]*\s+){{0,2}}"
+                           r"(?:subjects?|volunteers?|patients?|participants?|pts?)\b")
+
+
+def worded_as_count(value: str) -> bool:
+    """The value states a number of subjects instead of naming them: "4 subjects withdrawn", "1 subject withdrawn",
+    "two healthy male volunteers", "4 pts withdrawn", "Two (2) subjects"; "Subject 4 withdrawn" and "4 (AE)" name one."""
+    return bool(_WORDED_COUNT.match(unicodedata.normalize("NFKC", value)))
+
+
+def worded_count(value: str) -> int | None:
+    """The number of subjects a value worded as a count states: "4 subjects withdrawn" -> 4, "two healthy volunteers"
+    -> 2, "Two (2) subjects" -> 2; None when it is not worded as a count (`worded_as_count`)."""
+    m = _WORDED_COUNT.match(unicodedata.normalize("NFKC", value))
+    if not m:
+        return None
+    word = m.group(1).lower()
+    return int(word) if word.isdigit() else _SPELLED.split("|").index(word) + 1
+
+
+def counts_subjects(text: str, n: int) -> bool:
+    """The text words the number `n` as a number of subjects somewhere ("Two (2) subjects withdrew", "vomiting in 2
+    subjects"), not only as a subject ("Subject 2 withdrew", "Subjects withdrawn: 2 (vomiting)")."""
+    words = _SPELLED.split("|")
+    spelled = rf"|\b{words[n - 1]}\b" if 1 <= n <= len(words) else ""
+    text = unicodedata.normalize("NFKC", text)
+    return any(worded_count(text[hit.start():]) == n
+               for hit in re.finditer(rf"(?i)(?<![\w.])0*{n}(?!\w|\.\d){spelled}", text))

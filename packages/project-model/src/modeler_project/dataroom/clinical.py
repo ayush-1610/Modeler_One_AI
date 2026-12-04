@@ -13,7 +13,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
 
 from modeler_intake.room_specs import TableDescription
-from modeler_project.dataroom.extract import parse_number, token_sets, unreadable
+from modeler_project.dataroom.extract import counts_subjects, parse_number, token_sets, unreadable, worded_as_count, worded_count
 from modeler_project.dataroom.flags import exclusion_flags
 from modeler_project.dataroom.model import (
     Arm,
@@ -57,17 +57,119 @@ def subject_id(text: str) -> str:
     return raw
 
 
-def subjects_in(text: str, known: Iterable[str] = ()) -> list[str]:
+# the words a subject id may start with, as `subject_id` reads them ("S03", "Subj-7", "pt 3"): never "Day", "wk" or "dose"
+# ("4 (Day 1-3)" was read as subjects 1 to 3)
+_SUBJECT_WORD = r"(?:s|sub|subj|subject|pt|patient|id)?"
+_SUBJECT_TOKEN = (rf"(?i)(?:subj(?:ects?)?\.?|patients?|pts?\.?|no\.?|#)?\s*{_SUBJECT_WORD}[\s._#-]*\d+"
+                  rf"(?:\s*(?:-|–|—|to|/)\s*{_SUBJECT_WORD}\d+)*(?:\s+{_SUBJECT_WORD}\d+)*")
+
+
+def _names_a_subject(text: str, known: Iterable[str] = ()) -> bool:
+    """One of the text's comma-separated tokens is a subject id: a number or a subject word and a number ("03",
+    "Subject 1", "S06-S09"), one of the study's own subjects (`known`), or letters directly followed by digits ("P03",
+    "R101": a bracket of them was read as a reason, and its count as the subject). "adverse event in period 2",
+    "Day 1-3", "wk 1-2", "dose 2" and "evaluable" name none."""
+    ids = set(known)
+    tokens = [t.strip() for t in re.split(r"[,;&]|\band\b", text) if t.strip()]
+    return any(re.fullmatch(_SUBJECT_TOKEN, t) or subject_id(t) in ids or re.fullmatch(r"(?i)[a-z]+\d+", t) for t in tokens)
+
+
+# one subject id as `subject_id` reads it (digits, or an s/sub/subj/subject/pt/patient/id prefix), a range of two, or a
+# site-subject id ("101/001")
+_ID = rf"{_SUBJECT_WORD}[\s._#-]*\d+"
+_LISTED_ID = re.compile(rf"(?i){_ID}(?:\s*(?:-|–|—|to)\s*{_ID})?|\d+\s*/\s*\d+")
+
+
+def listed_after_count(text: str) -> str:
+    """The subjects a value worded as a count (`worded_count`) also lists after its count wording, in brackets or after
+    a colon: "2 subjects (03, 07)" -> "03, 07"; "4 subjects: 3, 5, 7, 9" -> "3, 5, 7, 9". Only when every token there is
+    a subject id and they are as many subjects as the count states; otherwise "" (the value is flagged, not read):
+    "4 subjects withdrawn (adverse event in period 2)", "3 subjects withdrawn (Days 2-4)" (not subject ids), "4 subjects
+    withdrawn: 2 and 2" and "3 subjects (03, 07)" (another number of subjects)."""
+    count = worded_count(text)
+    if count is None:
+        return ""
+    text = re.sub(r"^(\s*\w+)\s*\(\s*\d+\s*\)", r"\1", text)      # "Two (2) subjects (03, 07)": "(2)" is the count
+    m = re.fullmatch(r"[^():]*?(?:\(([^()]+)\)|:([^()]+?))\s*\.?\s*", text, re.DOTALL)
+    listed = (m.group(1) or m.group(2) or "") if m else ""
+    tokens = [t.strip() for t in re.split(r"[,;&]|\band\b", listed) if t.strip()]
+    if not tokens or not all(_LISTED_ID.fullmatch(t) for t in tokens):
+        return ""
+    return listed if len(subjects_in(listed)) == count else ""
+
+
+def listed_subjects(value: str, quote: str, known: Iterable[str] | None = None) -> str:
+    """The text a withdrawn or excluded subjects fact (or a vomiting one) names its subjects in, for `subjects_in`: the
+    value, or the list after its count wording ("2 subjects (03, 07)" -> "03, 07"); "" when it names nobody
+    (COUNT_NOT_SUBJECTS): a count with no list of its subjects ("4 subjects withdrawn"), or a number its quote words as a
+    count ("2 (vomiting)" quoted from "Two (2) subjects withdrew due to vomiting: 2 (vomiting)"; each item of several,
+    "2 (AE), 1 (vomiting)"). Several items each with its own bracket are read only when every one's number is one of the
+    study's subjects (`known`, when given): "3 (AE); 2 (consent)" in a study of subjects 101 to 124 names nobody. One
+    rule for the completed set, the flags and the vomiting events."""
+    if worded_as_count(value):
+        return listed_after_count(value)
+    ids = set(known or ())
+    items = reason_items(value) or [value]
+    # the items read as a subject with its reason: a number, alone or with a bracket that names no subject
+    numbers = [m.group(1) for t in items if (m := re.fullmatch(r"\s*(\d+)\s*(?:\(([^()]*)\))?\s*\.?\s*", t))
+               and (m.group(2) is None or not _names_a_subject(m.group(2), ids))]
+    if any(counts_subjects(quote, int(n)) for n in numbers):
+        return ""
+    if len(items) > 1 and known is not None and any(subject_id(n) not in ids for n in numbers):
+        return ""
+    return value
+
+
+_REASON_ITEM = r"\d+\s*\([^()]*\)\s*\.?"
+
+
+def reason_items(text: str) -> list[str]:
+    """The items of a list of several subjects each with its own bracket, read one by one where a bracket is a reason
+    ("105 (withdrew), 112 (AE)" -> "105 (withdrew)", "112 (AE)"); [] for any other text."""
+    items = _items(text)
+    return items if len(items) > 1 and any(re.fullmatch(_REASON_ITEM, t) for t in items) else []
+
+
+def _items(text: str) -> list[str]:
+    """A list's items, split at "," ";" "&" and "and" outside brackets: "105 (withdrew), 112 (AE)" is two items, "2 (1 and
+    6, both AE)" one."""
+    out, depth, start = [], 0, 0
+    for m in re.finditer(r"[()]|[,;&]|\band\b", text):
+        if m.group(0) == "(":
+            depth += 1
+        elif m.group(0) == ")":
+            depth = max(depth - 1, 0)
+        elif depth == 0:
+            out.append(text[start:m.start()])
+            start = m.end()
+    out.append(text[start:])
+    return [t.strip() for t in out if t.strip()]
+
+
+def subjects_in(text: str, known: Iterable[str] = (), *, reason_in_brackets: bool = False) -> list[str]:
     """The subjects a fact lists, as `subject_id` writes them: "03-05, 07, 11 to 13 and 20" -> 3, 4, 5, 7, 11, 12, 13,
     20; "S06, S09"; "101-001, 101-005" and "01-007" (site-subject ids, not ranges: the subject part is written longer
     than the site, with its zeros); "34, 35 38" (a missing comma). With the study's own subjects (`known`), a token that
     names one of them is that subject, never a range: "01-007" is subject 01-007 when the data has it (a new delivery,
-    2026-11-24: it was read as subjects 1 to 7). A fact's value holds the subjects only; its reason is its note."""
+    2026-11-24: it was read as subjects 1 to 7). A fact's value holds the subjects only; its reason is its note.
+    `reason_in_brackets` (the excluded subjects and vomiting only): a bare number followed by one bracket that names no
+    subject is that subject with its reason, "4 (adverse event in period 2)" -> 4; without it (the sets), such a bracket
+    is read as before ("5 (evaluable)" lists nobody). With `reason_in_brackets` only, several items each with its own
+    bracket are read one by one, each a subject with its reason: "105 (withdrew), 112 (AE)" -> 105, 112 (the greedy
+    bracket once read it "112 AE"); in a set they may be counts per period ("24 (period 1), 22 (period 2)"): as before."""
+    if reason_in_brackets and (items := reason_items(text)):
+        return list(dict.fromkeys(s for t in items for s in subjects_in(t, known, reason_in_brackets=True)))
     ids = set(known)
     out: list[str] = []
-    # "14 (01, 02, 06 …)": a count, then the subjects in brackets (the count is not a subject)
-    counted = re.fullmatch(r"\s*\d+\s*\((.+)\)\s*\.?\s*", text, re.DOTALL)
-    text = (counted.group(1) if counted else text).replace("(", " ").replace(")", " ")
+    # "14 (01, 02, 06 …)": a count, then the subjects in brackets (the count is not a subject); with `reason_in_brackets`,
+    # "4 (adverse event in period 2)": the subject, then its reason (a bracket that names no subject is not read)
+    counted = re.fullmatch(r"\s*(\d+)\s*\((.+)\)\s*\.?\s*", text, re.DOTALL)
+    if counted and reason_in_brackets and not re.search(r"[()]", counted.group(2)) \
+            and not _names_a_subject(counted.group(2), ids):
+        text = counted.group(1)
+    elif counted:
+        text = counted.group(2)
+    text = text.replace("(", " ").replace(")", " ")
     for token in re.split(r"[,;&]|\band\b", text):
         token = token.strip()
         if not token:
@@ -636,8 +738,17 @@ def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables:
     # missing), and not one the client lists as withdrawn or excluded; the client's own list is compared with it
     sampled = [s for s in all_occasions if all(n_missing(s, o) <= 2 for o in expected(s))]
     listed = _facts(facts, "study.completed_subjects")
-    excluded_facts = _facts(facts, "study.excluded_subjects")
-    out = {s: f.fact.note or f.fact.value for f in excluded_facts for s in subjects_in(f.fact.value, subjects)}
+    # a count names nobody, unless it also lists its subjects ("2 subjects (03, 07)"): those are read (`listed_subjects`)
+    excluded_facts = [f for f in _facts(facts, "study.excluded_subjects")
+                      if listed_subjects(f.fact.value, f.fact.quote, subjects)]
+    out = {s: f.fact.note or f.fact.value for f in excluded_facts
+           for s in subjects_in(listed_subjects(f.fact.value, f.fact.quote, subjects), subjects, reason_in_brackets=True)}
+    for f in _facts(facts, "study.excluded_subjects"):
+        if listed_subjects(f.fact.value, f.fact.quote) and not listed_subjects(f.fact.value, f.fact.quote, subjects):
+            # several "N (reason)" whose numbers are not all this study's subjects: counts, maybe (the room flags the rest)
+            problems.append(Problem(code="COUNT_NOT_SUBJECTS", where=f.chip, message=(
+                f"withdrawn or excluded subjects “{f.fact.value}” ({f.fact.file}): its numbers are not all subjects in the "
+                "data, so they may be counts: ask the client to name them")))
     unknown = [s for s in out if s not in subjects]
     for f in listed:
         unknown += [s for s in subjects_in(f.fact.value, subjects) if s not in subjects]

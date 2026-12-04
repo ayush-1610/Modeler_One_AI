@@ -36,8 +36,11 @@ def _hours(number: str, unit: str) -> float:
 
 def vomiting_events(facts: Sequence[CheckedFact], subjects: Sequence[str]) -> list[tuple[str, CheckedFact, float | None]]:
     """Each subject a checked fact states vomited, with the time after the dose its quote writes (None: no time). The
-    subject and time come from the quote, the file's words; the fact's value names the subjects of a subject list."""
-    from modeler_project.dataroom.clinical import subject_id, subjects_in
+    subject and time come from the quote, the file's words; the fact's value names the subjects of a subject list, read
+    as the completed set reads it (`listed_subjects`: a count names nobody unless it lists its subjects). Of several
+    subjects each with its own bracket ("03 (AE) and 05 (vomiting)"), only those whose bracket states vomiting, each at
+    the time its bracket writes, else the quote's."""
+    from modeler_project.dataroom.clinical import listed_subjects, reason_items, subject_id, subjects_in
 
     known = set(subjects)
     out: list[tuple[str, CheckedFact, float | None]] = []
@@ -45,16 +48,25 @@ def vomiting_events(facts: Sequence[CheckedFact], subjects: Sequence[str]) -> li
         if not f.ok or not _VOMIT.search(f.fact.quote):
             continue
         quote = f.fact.quote
-        named = [subject_id(x) for m in _SUBJECT_WORDS.finditer(quote) for x in re.split(r"\s*(?:,|and|&)\s*", m.group(1))]
-        who = [s for s in named if s in known]
-        if not who and f.fact.field in ("study.excluded_subjects", "study.vomiting"):
-            who = [s for s in subjects_in(f.fact.value, subjects) if s in known]
-        if not who and subject_id(f.fact.subject) in known:
-            who = [subject_id(f.fact.subject)]
         after = quote[_VOMIT.search(quote).start():]  # type: ignore[union-attr]
         hit = _TIME.search(after)
-        for s in dict.fromkeys(who):
-            out.append((s, f, _hours(hit.group(1), hit.group(2)) if hit else None))
+        hours = _hours(hit.group(1), hit.group(2)) if hit else None
+        named = [subject_id(x) for m in _SUBJECT_WORDS.finditer(quote) for x in re.split(r"\s*(?:,|and|&)\s*", m.group(1))]
+        who = {s: hours for s in named if s in known}
+        if not who and f.fact.field in ("study.excluded_subjects", "study.vomiting"):
+            listed = listed_subjects(f.fact.value, quote, subjects)
+            if items := reason_items(listed):
+                for item in items:
+                    reason = re.search(r"\(([^()]*)\)", item)
+                    if reason and _VOMIT.search(reason.group(1)):
+                        own = _TIME.search(reason.group(1))
+                        who.update({s: _hours(own.group(1), own.group(2)) if own else hours
+                                    for s in subjects_in(item, subjects, reason_in_brackets=True) if s in known})
+            else:
+                who = {s: hours for s in subjects_in(listed, subjects, reason_in_brackets=True) if s in known}
+        if not who and subject_id(f.fact.subject) in known:
+            who = {subject_id(f.fact.subject): hours}
+        out += [(s, f, t) for s, t in who.items()]
     return out
 
 

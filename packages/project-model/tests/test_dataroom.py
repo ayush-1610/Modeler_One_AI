@@ -626,6 +626,325 @@ def test_sources_that_disagree_block_sending_until_a_person_chooses(room):
     assert any("sources disagree" in b for b in plan_publication(view, by="u").blocked)
 
 
+def _mw_room(room, paper_mw, field="substance.mw", client=("mw1.txt", "Molecular weight: 412.5 g/mol\n", "412.5", "g/mol"),
+             paper_text="MW {value} g/mol (free base)", unit="g/mol", client_subject="", paper_subject="", topics=("literature",),
+             client_note=""):
+    """The client's mw1.txt (412.5 g/mol) beside papers triaged as literature (or `topics`): [(name, value)]."""
+    from modeler_intake.room_specs import FileTriage
+
+    _published_room(room, extra_facts=[
+        (client[0], client[1], Fact(field=field, subject=client_subject, value=client[2], unit=client[3],
+                                       quote=client[1].strip(), note=client_note))])
+    base, docs, extractions = _published_room.last  # type: ignore[attr-defined]
+    base, docs = list(base), dict(docs)
+    for name, value in paper_mw:
+        text = paper_text.format(value=value) + "\n"
+        v, d = _file(name, text.encode())
+        base.append(v.model_copy(update={"triage": FileTriage(path=v.path, purpose="used", topics=list(topics), reason="a paper")}))
+        docs[v.sha256] = d
+        extractions = list(extractions) + [Extraction(file=v.path, facts=[
+            Fact(field=field, subject=paper_subject, value=value, unit=unit, quote=text.strip())])]
+    return assemble(Inputs(files=base, docs=docs, question=room[2], question_confirmed=True, extractions=extractions))
+
+
+def test_a_paper_that_disagrees_with_the_client_is_a_note_and_does_not_block(room):
+    from modeler_project.dataroom.publish import plan_publication
+
+    view = _mw_room(room, [("paper.txt", "421.5")])
+    mw = next(v for v in view.substance if v.key == "substance.mw")
+    assert mw.value == 412.5 and mw.status == "sponsor" and mw.others == ()
+    assert "a published source reports 421.5 g/mol" in mw.note and "paper.txt" in mw.note
+    assert [c.file for c in mw.sources] == ["D/mw1.txt"]
+    assert "a published source reports 421.5 g/mol" in next(r for r in view.inputs if r.name == "phys.mw").note
+    assert not any(n.id.startswith("conflict:substance.mw") for n in view.needs_you)
+    assert not any("sources disagree" in b for b in plan_publication(view, by="u").blocked)
+
+
+def test_a_paper_that_agrees_verifies_the_client_value(room):
+    mw = next(v for v in _mw_room(room, [("paper.txt", "413.0")]).substance if v.key == "substance.mw")
+    assert mw.status == "verified" and "published source" not in mw.note and len(mw.sources) == 2
+    assert "published source" not in next(r for r in _mw_room(room, [("paper.txt", "413.0")]).inputs if r.name == "phys.mw").note
+
+
+def test_one_agreeing_and_one_disagreeing_paper(room):
+    view = _mw_room(room, [("paper.txt", "413.0"), ("other.txt", "421.5")])
+    mw = next(v for v in view.substance if v.key == "substance.mw")
+    assert mw.status == "verified" and mw.value == 412.5
+    assert "other.txt" in mw.note and "paper.txt" not in mw.note and "421.5" in mw.note
+
+
+def test_papers_alone_that_disagree_are_still_a_conflict(room):
+    from modeler_intake.room_specs import FileTriage
+
+    _published_room(room)
+    base, docs, extractions = _published_room.last  # type: ignore[attr-defined]
+    base, docs, extractions = list(base), dict(docs), list(extractions)
+    for name, value in (("p1.txt", "412.5"), ("p2.txt", "421.5")):
+        text = f"MW {value} g/mol\n"
+        v, d = _file(name, text.encode())
+        base.append(v.model_copy(update={"triage": FileTriage(path=v.path, purpose="used", topics=["literature"], reason="a paper")}))
+        docs[v.sha256] = d
+        extractions.append(Extraction(file=v.path, facts=[Fact(field="substance.mw", value=value, unit="g/mol", quote=text.strip())]))
+    view = assemble(Inputs(files=base, docs=docs, question=room[2], question_confirmed=True, extractions=extractions))
+    assert next(r for r in view.inputs if r.name == "phys.mw").status == "conflict"
+
+
+_PKA = dict(field="substance.pka", unit="", client=("pka1.txt", "pKa 8.9 (basic)\n", "8.9", ""))
+
+
+def _pka_rows_of(room, papers, paper_text="pKa {value} (basic)"):
+    view = _mw_room(room, papers, paper_text=paper_text, **_PKA)
+    return view, [r for r in view.inputs if r.name.startswith("phys.pka")]
+
+
+def test_a_paper_pka_that_disagrees_is_a_note_on_the_clients_row_not_a_row_of_its_own(room):
+    from modeler_project.dataroom.publish import plan_publication
+
+    view, rows = _pka_rows_of(room, [("paper.txt", "9.2")])
+    assert [(r.name, r.value) for r in rows] == [("phys.pka.base.0", 8.9)]
+    assert "a published source reports 9.2" in rows[0].note and rows[0].status == "sponsor"
+    assert not any("pka" in b.lower() for b in plan_publication(view, by="u").blocked)
+
+
+def test_a_paper_pka_that_agrees_adds_no_row_and_no_note(room):
+    _view, rows = _pka_rows_of(room, [("paper.txt", "8.9")])
+    assert [(r.name, r.value) for r in rows] == [("phys.pka.base.0", 8.9)] and "published source" not in rows[0].note
+
+
+def test_a_papers_acidic_pka_beside_the_clients_basic_one_is_its_own_row(room):
+    _view, rows = _pka_rows_of(room, [("paper.txt", "4.1")], paper_text="pKa {value} (acidic)")
+    assert sorted((r.name, r.value) for r in rows) == [("phys.pka.acid.0", 4.1), ("phys.pka.base.0", 8.9)]
+    assert all("published source" not in r.note for r in rows)
+
+
+def test_papers_on_opposite_sides_of_the_client_value_verify_it_and_are_no_conflict(room):
+    from modeler_project.dataroom.publish import plan_publication
+
+    view = _mw_room(room, [("p1.txt", "412.0"), ("p2.txt", "413.0")])      # 412.5 +- 0.12 %: both within 1 %
+    mw = next(v for v in view.substance if v.key == "substance.mw")
+    assert mw.status == "verified" and mw.value == 412.5 and mw.others == () and mw.note == ""
+    assert not any(n.id.startswith("conflict:") for n in view.needs_you)
+    assert not any("sources disagree" in b for b in plan_publication(view, by="u").blocked)
+    view, rows = _pka_rows_of(room, [("p1.txt", "8.85"), ("p2.txt", "8.95")])
+    pka = next(v for v in view.substance if v.key == "substance.pka")
+    assert pka.status == "verified" and pka.others == () and [(r.name, r.value) for r in rows] == [("phys.pka.base.0", 8.9)]
+    assert rows[0].status != "conflict"
+
+
+def test_a_paper_under_another_subject_name_never_becomes_the_compound_row(room):
+    view = _mw_room(room, [("paper.txt", "421.5")], client=("mw1.txt", "Drugx molecular weight: 412.5 g/mol\n", "412.5", "g/mol"),
+                    client_subject="Drugx")
+    row = next(r for r in view.inputs if r.name == "phys.mw")
+    assert row.value == 412.5 and row.status != "literature"
+
+
+def test_papers_that_disagree_among_themselves_never_become_the_compound_row_over_the_client(room):
+    from modeler_project.dataroom.publish import plan_publication
+
+    # the papers name no drug, the client names it: two groups, the papers' a "conflict" of papers alone
+    view = _mw_room(room, [("p1.txt", "430"), ("p2.txt", "450")],
+                    client=("mw1.txt", "Drugx molecular weight: 412.5 g/mol\n", "412.5", "g/mol"), client_subject="Drugx")
+    row = next(r for r in view.inputs if r.name == "phys.mw")
+    assert (row.value, row.status, [c.file for c in row.sources]) == (412.5, "sponsor", ["D/mw1.txt"])
+    assert not any("sources disagree" in b for b in plan_publication(view, by="u").blocked)
+
+
+def test_a_metabolites_client_value_never_becomes_the_compound_row_over_the_drugs_paper(room):
+    # a Value whose subject is a metabolite comes after every other: client before papers holds within each kind
+    view = _mw_room(room, [("paper.txt", "300.4")],
+                    client=("mw1.txt", "Metabolite M1 molecular weight: 428.5 g/mol\n", "428.5", "g/mol"), client_subject="M1")
+    row = next(r for r in view.inputs if r.name == "phys.mw")
+    assert (row.value, row.status) == (300.4, "literature")
+
+
+_DRUGX = dict(client=("mw1.txt", "Drugx molecular weight: 412.5 g/mol\n", "412.5", "g/mol"), client_subject="Drugx")
+
+
+def test_a_paper_that_names_the_drug_differently_is_a_note_on_the_clients_value(room):
+    view = _mw_room(room, [("paper.txt", "421.5")], **_DRUGX)
+    (mw,) = [v for v in view.substance if v.key.startswith("substance.mw")]
+    assert (mw.key, mw.value, mw.status) == ("substance.mw[Drugx]", 412.5, "sponsor")
+    assert "a published source reports 421.5 g/mol (D/paper.txt, body)" in mw.note
+    assert "a published source reports 421.5 g/mol (D/paper.txt, body)" in next(r for r in view.inputs if r.name == "phys.mw").note
+
+
+def test_a_metabolites_paper_never_joins_the_drugs_value(room):
+    view = _mw_room(room, [("paper.txt", "428.5")], paper_subject="M1", **_DRUGX)
+    values = {v.key: v for v in view.substance if v.key.startswith("substance.mw")}
+    assert set(values) == {"substance.mw[Drugx]", "substance.mw[M1]"}
+    assert "published source" not in values["substance.mw[Drugx]"].note and values["substance.mw[M1]"].status == "literature"
+    assert next(r for r in view.inputs if r.name == "phys.mw").value == 412.5
+
+
+def test_a_paper_under_another_medium_or_a_reference_compound_never_joins_the_clients_value(room):
+    # a solubility's subject is its medium, and a lab's reference compound is not the drug: the paper is its own value
+    view = _mw_room(room, [("p.txt", "0.05")], field="substance.solubility", unit="mg/mL", paper_subject="FaSSIF",
+                    paper_text="Solubility in FaSSIF: {value} mg/mL", client_subject="water",
+                    client=("sol1.txt", "Solubility in water: 0.20 mg/mL\n", "0.20", "mg/mL"))
+    values = {v.key: v for v in view.substance if v.key.startswith("substance.solubility")}
+    assert set(values) == {"substance.solubility[water]", "substance.solubility[FaSSIF]"}
+    assert "published source" not in values["substance.solubility[water]"].note
+    view = _mw_room(room, [("p.txt", "25")], field="substance.permeability", unit="10^-6 cm/s", paper_subject="metoprolol",
+                    paper_text="metoprolol Caco-2 Papp {value} x 10^-6 cm/s", client_subject="Drugx",
+                    client=("perm.txt", "Drugx Caco-2 Papp 28 x 10^-6 cm/s\n", "28", "10^-6 cm/s"))
+    values = {v.key: v for v in view.substance if "permeability" in v.key}
+    assert set(values) == {"substance.permeability[Drugx]", "substance.permeability.reference[metoprolol]"}
+    assert "published source" not in values["substance.permeability[Drugx]"].note
+
+
+def test_papers_whose_pka_names_no_drug_are_notes_on_the_clients_row_and_no_conflict(room):
+    from modeler_project.dataroom.publish import plan_publication
+
+    view = _mw_room(room, [("p1.txt", "9.5"), ("p2.txt", "10.2")], paper_text="pKa {value} (basic)", field="substance.pka",
+                    unit="", client=("pka1.txt", "Drugx pKa 8.9 (basic)\n", "8.9", ""), client_subject="Drugx")
+    rows = [r for r in view.inputs if r.name.startswith("phys.pka")]
+    assert [(r.name, r.value, r.status) for r in rows] == [("phys.pka.base.0", 8.9, "sponsor")]
+    assert "a published source reports 9.5 (D/p1.txt, body)" in rows[0].note
+    assert "a published source reports 10.2 (D/p2.txt, body)" in rows[0].note
+    assert not any(n.id.startswith("conflict:substance.pka") for n in view.needs_you)
+    assert not any("pka" in b.lower() for b in plan_publication(view, by="u").blocked)
+
+
+def test_a_pka_type_is_a_conflict_only_when_its_own_sources_disagree(room):
+    # the papers' acidic pKas disagree among themselves: their rows are a conflict, the client's basic row is not
+    _view, rows = _pka_rows_of(room, [("p1.txt", "4.1"), ("p2.txt", "4.9")], paper_text="pKa {value} (acidic)")
+    assert sorted((r.name, r.status) for r in rows) == [("phys.pka.acid.0", "conflict"), ("phys.pka.acid.1", "conflict"),
+                                                        ("phys.pka.base.0", "sponsor")]
+
+
+def _client_pka_rows(room, *stated):
+    """The room with the client's pKa facts, each in its own file: (file name, text, subject, value)."""
+    view = _published_room(room, extra_facts=[(name, text, Fact(field="substance.pka", subject=subject, value=value,
+                                                                  quote=text.strip())) for name, text, subject, value in stated])
+    return view, [r for r in view.inputs if r.name.startswith("phys.pka")]
+
+
+def test_a_metabolites_pka_never_makes_the_drugs_pka_row_a_conflict(room):
+    from modeler_project.dataroom.publish import plan_publication
+
+    # a row's conflict is within its type and its class (the drug's, or a metabolite's or labelled form's)
+    view, rows = _client_pka_rows(room, ("pka1.txt", "Drugx pKa 8.9 (basic)\n", "Drugx", "8.9"),
+                                  ("m1.txt", "M1 pKa 6.1 (basic)\n", "M1", "6.1"))
+    assert rows and not [r for r in rows if r.status == "conflict"]
+    assert not any("pka" in b.lower() for b in plan_publication(view, by="u").blocked)
+
+
+def test_two_client_basic_pkas_of_the_drug_that_disagree_are_still_a_conflict(room):
+    from modeler_project.dataroom.publish import plan_publication
+
+    view, rows = _client_pka_rows(room, ("pka1.txt", "Drugx pKa 8.9 (basic)\n", "Drugx", "8.9"),
+                                  ("pka2.txt", "Drugx pKa 9.5 (basic)\n", "Drugx", "9.5"))
+    assert [(r.name, r.status) for r in rows] == [("phys.pka.base.0", "conflict"), ("phys.pka.base.1", "conflict")]
+    assert any(b.startswith("pKa (basic): the sources disagree") for b in plan_publication(view, by="u").blocked)
+
+
+def test_a_papers_pka_is_on_the_missing_row_when_the_clients_is_not_one_number(room):
+    view = _mw_room(room, [("p.txt", "9.1")], paper_text="pKa {value} (basic)", field="substance.pka", unit="",
+                    client=("pka1.txt", "pKa 8.7-9.0 (basic)\n", "8.7-9.0", ""))
+    rows = [r for r in view.inputs if r.name.startswith("phys.pka")]
+    assert [(r.name, r.status) for r in rows] == [("phys.pka", "missing")]
+    assert rows[0].note == "not one number as written: '8.7-9.0'; a published source reports 9.1 (D/p.txt, body)"
+
+
+def test_a_client_file_with_a_label_topic_among_others_is_not_a_paper(room):
+    # a paper is a file whose topics are all literature or label: the client's drug substance file that also covers the
+    # label disagrees as a client file does (a conflict to resolve), as before 2026-12-04
+    view = _mw_room(room, [("ds.txt", "421.5")], topics=("drug_substance", "label"))
+    mw = next(v for v in view.substance if v.key == "substance.mw")
+    assert mw.status == "conflict" and "published source" not in mw.note
+    assert any(n.id.startswith("conflict:substance.mw") for n in view.needs_you)
+    assert next(r for r in view.inputs if r.name == "phys.mw").status == "conflict"
+    for topics in (("literature",), ("label",), ("literature", "label")):
+        mw = next(v for v in _mw_room(room, [("p.txt", "421.5")], topics=topics).substance if v.key == "substance.mw")
+        assert mw.status == "sponsor" and "a published source reports 421.5 g/mol" in mw.note
+
+
+def test_the_highest_basic_pka_is_the_clients_not_a_disagreeing_papers(room):
+    view, _rows = _pka_rows_of(room, [("paper.txt", "9.5")])
+    assert {p.name: p.value for p in view.requirements.properties}["highest_basic_pka"] == "8.9"
+    view, _rows = _pka_rows_of(room, [("paper.txt", "9.5")], paper_text="pKa {value} (acidic)")
+    assert {p.name: p.value for p in view.requirements.properties}["highest_basic_pka"] == "8.9"   # another type: kept
+
+
+def test_a_papers_value_with_a_semicolon_is_on_the_row_whole(room):
+    view = _mw_room(room, [("paper.txt", "2.1; 2.4")], field="substance.logp", unit="", paper_text="logP {value}",
+                    client=("logp.txt", "logP 2.9\n", "2.9", ""))
+    row = next(r for r in view.inputs if r.name == "phys.logp")
+    assert (row.value, row.note) == (2.9, "a published source reports 2.1; 2.4 (D/paper.txt, body)")
+
+
+def test_a_value_from_a_file_with_a_literature_topic_never_becomes_the_row_over_the_clients(room):
+    # a file triaged [drug_substance, literature] is no paper (its disagreement is a conflict), but its value under
+    # another subject is "literature": it sorts after the client's, as before 2026-12-04 (re-review I-C)
+    view = _mw_room(room, [("ds.txt", "421.5")], topics=("drug_substance", "literature"), paper_text="MW {value} g/mol",
+                    **_DRUGX)
+    row = next(r for r in view.inputs if r.name == "phys.mw")
+    assert (row.value, row.status) == (412.5, "sponsor")
+
+
+def test_a_value_from_a_literature_tagged_client_file_is_the_row_over_a_paper_kept_apart(room):
+    from modeler_intake.room_specs import FileTriage
+
+    # re-review I-E: the client's file triaged [drug_substance, literature] and a paper kept apart (its quote names a
+    # metabolite) are both all-literature values: the one with a source that is no paper comes first
+    _published_room(room)
+    base, docs, extractions = _published_room.last  # type: ignore[attr-defined]
+    base, docs, extractions = list(base), dict(docs), list(extractions)
+    for name, text, topics, subject, value in (("ib.txt", "Drugx logP 2.9", ("drug_substance", "literature"), "Drugx", "2.9"),
+                                               ("paper.txt", "logP 2.1 (the metabolite M1 is more polar)", ("literature",), "",
+                                                "2.1")):
+        v, d = _file(name, (text + "\n").encode())
+        base.append(v.model_copy(update={"triage": FileTriage(path=v.path, purpose="used", topics=list(topics), reason="x")}))
+        docs[v.sha256] = d
+        extractions.append(Extraction(file=v.path, facts=[Fact(field="substance.logp", subject=subject, value=value,
+                                                                 quote=text)]))
+    view = assemble(Inputs(files=base, docs=docs, question=room[2], question_confirmed=True, extractions=extractions))
+    row = next(r for r in view.inputs if r.name == "phys.logp")
+    assert ([c.file for c in row.sources], row.value) == (["D/ib.txt"], 2.9)
+
+
+def test_the_agents_note_never_reaches_the_row_even_when_it_uses_the_papers_words(room):
+    note = "lower than what a published source reports elsewhere"
+    logp = dict(field="substance.logp", unit="", paper_text="logP {value}", client=("logp.txt", "logP 2.9\n", "2.9", ""),
+                client_note=note)
+    view = _mw_room(room, [("paper.txt", "2.1")], **logp)
+    assert next(r for r in view.inputs if r.name == "phys.logp").note == "a published source reports 2.1 (D/paper.txt, body)"
+    assert next(r for r in _mw_room(room, [], **logp).inputs if r.name == "phys.logp").note == ""
+
+
+_PERM = dict(field="substance.permeability", unit="10^-6 cm/s", paper_text="metoprolol Caco-2 Papp {value} x 10^-6 cm/s",
+             client_subject="Drugx", client=("perm.txt", "Drugx Caco-2 Papp 28 x 10^-6 cm/s\n", "28", "10^-6 cm/s"))
+
+
+def test_a_paper_that_names_no_subject_but_quotes_a_reference_compound_never_joins_the_drugs_value(room):
+    # re-review I-D: the paper's quote names metoprolol, a lab's reference compound: it stays the assay's calibration set
+    named = _mw_room(room, [("p.txt", "25")], paper_subject="metoprolol", **_PERM)
+    for value in ("25", "28.1"):      # disagreeing, and agreeing (it had made the drug's value "verified")
+        view = _mw_room(room, [("p.txt", value)], **_PERM)
+        values = {v.key: v for v in view.substance if "permeability" in v.key}
+        assert set(values) == {"substance.permeability[Drugx]", "substance.permeability.reference[metoprolol]"}
+        drug = values["substance.permeability[Drugx]"]
+        assert (drug.status, [c.file for c in drug.sources]) == ("sponsor", ["D/perm.txt"])
+        assert "published source" not in drug.note
+        assert [r.title for r in view.requests] == [r.title for r in named.requests]
+        assert "The lab's reference compounds for the permeability assay" not in [r.title for r in view.requests]
+
+
+def test_a_paper_that_names_no_subject_but_quotes_a_metabolite_never_joins_the_drugs_value(room):
+    view = _mw_room(room, [("paper.txt", "428.5")], paper_text="Metabolite M1 MW {value} g/mol", **_DRUGX)
+    values = {v.key: v for v in view.substance if v.key.startswith("substance.mw")}
+    assert set(values) == {"substance.mw[Drugx]", "substance.mw"}
+    assert "published source" not in values["substance.mw[Drugx]"].note and values["substance.mw[Drugx]"].sources[1:] == ()
+    assert next(r for r in view.inputs if r.name == "phys.mw").value == 412.5
+
+
+def test_a_papers_pka_is_read_when_the_client_states_that_type_only_for_a_metabolite(room):
+    # re-review M-1: a paper's pKa is left out only where the client states one of its type and its class
+    view = _mw_room(room, [("p.txt", "9.5")], paper_text="pKa {value} (basic)", field="substance.pka", unit="",
+                    client=("m1.txt", "M1 pKa 6.1 (basic)\n", "6.1", ""), client_subject="M1")
+    assert {p.name: p.value for p in view.requirements.properties}["highest_basic_pka"] == "9.5"
+
+
 # --- found replaying a real model's answers on the synthetic delivery (Nemotron Ultra, 2026-11-22) ---------------------
 
 

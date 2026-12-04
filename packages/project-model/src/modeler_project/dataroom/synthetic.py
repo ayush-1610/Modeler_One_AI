@@ -342,6 +342,11 @@ def seed(store: DataRoomStore, *, by: str = "e2e-fixture", confirmed: bool = Fal
 # --- scoring a room against these answers -----------------------------------------------------------------------------
 
 
+# Another wording the owner accepts as right (2026-12-04), for one field only: a study fact's key `study.fasting[EX-01]`
+# is looked up by the part before "[". The words-in-order rule below is not loosened for any other fact.
+ALSO_RIGHT: dict[str, tuple[str, ...]] = {"study.fasting": ("overnight fast",)}
+
+
 def score_room(got: Any, key: Any) -> list[tuple[str, str, object, object]]:
     """A room (`room_view`, from a model's run on this delivery) value by value against the room from the hand-written
     answers above (`seed`, confirmed): rows of (OK | WRONG | MISSING, what, the key's value, the room's). Exposures, means
@@ -352,11 +357,11 @@ def score_room(got: Any, key: Any) -> list[tuple[str, str, object, object]]:
     def words(text: str) -> str:
         return " ".join(re.findall(r"[a-z0-9.]+", text.lower()))
 
-    def add(what: str, value: object, expected: object, tol: float = 0.005) -> None:
+    def add(what: str, value: object, expected: object, tol: float = 0.005, also: tuple[str, ...] = ()) -> None:
         if isinstance(value, str) and isinstance(expected, str) and words(expected):
             # a fact as the delivery words it: the key's words, in order, inside what the room read ("open two-period
-            # crossover" holds "two-period crossover"; "healthy adults" holds "healthy")
-            ok = f" {words(expected)} " in f" {words(value)} "
+            # crossover" holds "two-period crossover"; "healthy adults" holds "healthy"); `also`: other right wordings
+            ok = any(f" {words(w)} " in f" {words(value)} " for w in (expected, *also) if words(w))
         elif isinstance(value, float) and isinstance(expected, float):
             ok = abs(value - expected) <= tol * max(abs(expected), 1e-9)
         elif isinstance(value, tuple) and isinstance(expected, tuple) and len(value) == len(expected) and all(
@@ -365,6 +370,9 @@ def score_room(got: Any, key: Any) -> list[tuple[str, str, object, object]]:
         else:
             ok = value == expected
         rows.append(("OK" if ok else "MISSING" if value in (None, "", (), []) else "WRONG", what, expected, value))
+
+    def base(name: str) -> str:            # "substance.mw[Exampleamide]" and "substance.mw" name the same value here
+        return name.split("[", 1)[0]
 
     def products(view: Any) -> tuple[tuple[str, str], ...] | None:
         return tuple(sorted((p.name, p.role) for p in view.question.products)) if view.question else None
@@ -388,7 +396,8 @@ def score_room(got: Any, key: Any) -> list[tuple[str, str, object, object]]:
             tuple(sorted((a.treatment, a.role, a.product or "") for a in s.arms)) if s else None,
             tuple(sorted((a.treatment, a.role, a.product or "") for a in ks.arms)))
         for kv in ks.facts:
-            add(f"{ks.study_id} {kv.key}", next((v.value for v in s.facts if v.key == kv.key), None) if s else None, kv.value)
+            add(f"{ks.study_id} {kv.key}", next((v.value for v in s.facts if v.key == kv.key), None) if s else None, kv.value,
+                also=ALSO_RIGHT.get(base(kv.key), ()))
     for kd in key.dissolution:
         d = next((x for x in got.dissolution if x.batch == kd.batch and x.ph == kd.ph), None)
         add(f"dissolution {kd.batch} pH {kd.ph:g} means", d.mean if d else None, kd.mean)
@@ -406,9 +415,6 @@ def score_room(got: Any, key: Any) -> list[tuple[str, str, object, object]]:
     for ks in key.solubility:
         add(f"solubility pH {ks.ph:g}", next((x.solubility_mg_ml for x in got.solubility if x.ph == ks.ph), None),
             ks.solubility_mg_ml)
-    def base(name: str) -> str:            # "substance.mw[Exampleamide]" and "substance.mw" name the same value here
-        return name.split("[", 1)[0]
-
     for kv in key.substance:
         add(f"substance {base(kv.key)}", next((v.value for v in got.substance if base(v.key) == base(kv.key)), None),
             kv.value)

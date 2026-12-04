@@ -61,6 +61,144 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   says PR #216 was merged and records the three decisions (§4.1 unchanged); the plan's tag line now names T-41 or T-47
   (T-50 is the model plan and MAP signature).
 
+### Changed — a paper that disagrees with client data is a note on the client's value, not a conflict (2026-12-04)
+- **What:** in the Data room (`_values`, `assemble.py`), when a value has client facts and papers (files whose triage
+  topics are all literature or label), the client's value stays the one the room uses. A paper within the 1 % tolerance of the client
+  facts verifies it (its chip joins the sources); a paper outside it is no longer a "conflict" but a note on the value,
+  "a published source reports 421.5 g/mol (D/paper.txt, body)", after the model's own note. No Needs-you "conflict" item
+  and no "the sources disagree" block on sending come from it. The status comes from the client facts alone: papers on
+  opposite sides of the client value, each within the tolerance, verify it and make no conflict, and `others` holds only
+  client facts. Where the client facts disagree among themselves (still a conflict for a person to resolve), every paper
+  is a note, even one equal to a client value. Where the compound row is picked by field, a Value with a client source
+  comes before one whose sources are all papers, so where the client states the field, papers under another subject
+  name (the client's "Drugx", the paper's no name) never become the row, whether they agree among themselves or are a
+  conflict of papers alone; among Values of one kind the first by subject name is taken, as before. Client facts that
+  disagree among themselves, and papers alone that disagree, are still a conflict.
+- **Why:** the owner's decision of 2026-12-04: client data stays the value, a disagreeing paper never replaces it, and the
+  paper stays visible without asking anyone to decide.
+- **Impact:** no ruleset changed (`dataroom_rules.yaml` keeps its 1 % tolerance, reused here). The `Value` model is
+  unchanged (the note is its `note` field). The client-review compound card and the CPF's 2-fold flag are unchanged.
+  The same note is carried onto the compound's PK-Sim input row (only the paper sentence, not the agent's note), so it
+  shows on the Inputs card too. pKa rows follow the same rule per type (acid or base): where the client states a pKa of
+  a type, its rows come from the client's facts only, a disagreeing paper's pKa is a note on that row, and an agreeing
+  one adds nothing; without this the paper's pKa would have become a second sendable row once it was no longer a conflict.
+- **Whole-branch code review (2026-12-04), papers:**
+  - A paper is a file whose triage topics are all literature or label (`paper_files`), wherever a paper becomes a note,
+    a verification, no row of its own, or is spared the count flags. A client file triaged [drug_substance, label] is
+    the client's again: where it disagrees with another client file it is a conflict to resolve, as before this change.
+    `literature_files` and the "literature" status are unchanged. This fixes the known gap this entry recorded (a
+    client file with a label topic was taken as a paper).
+  - A paper that names the drug differently, or names nothing, joins the client's value of the drug (`_join_papers`:
+    per field and per pKa type, where exactly one client group is about the drug; substance and ADME values only): the
+    client's "Drugx molecular weight: 412.5" and a paper's 421.5 are one value, `substance.mw[Drugx]`, with the paper as
+    its note, on the row too (it was a second, "literature" value). A metabolite's or labelled form's paper ("M1")
+    never joins.
+  - Nor does a paper under a lab's reference compound (`permeability.reference_compounds`: a paper's metoprolol
+    permeability stays the assay's reference compound, not a note on the drug's), and a field whose subject is its
+    medium or pH (solubility, log D) is not joined at all (a paper's FaSSIF solubility stays its own value, not a note
+    on the client's water solubility). Found while fixing; not in the review's ruling.
+  - A paper that names no subject joins only if none of its quotes names a reference compound or a metabolite or
+    labelled form: "metoprolol Caco-2 Papp 25 x 10^-6 cm/s" with no subject had become a note on the drug's
+    permeability (and, at 28.1, made it "verified"), and the request for the lab's reference compounds opened again;
+    "Metabolite M1 MW 428.5" with no subject had become a note on the drug's molecular weight.
+  - A pKa row is a conflict only when the facts of its type and its class disagree (the drug's, or a metabolite's or
+    labelled form's; the client's of that type and class, else its papers): papers' basic pKas 9.5 and 10.2 beside the
+    client's "Drugx pKa 8.9" no longer make the client's row a conflict, a Needs-you conflict or a block on sending, and
+    neither does the client's own metabolite basic pKa ("M1 pKa 6.1"). Two client basic pKas of the drug that disagree
+    (8.9 and 9.5) are still a conflict.
+  - Where the client's pKa of a type is not one number (a Missing row), every paper of that type is in that row's note
+    ("not one number as written: '8.7-9.0'; a published source reports 9.1 (D/p.txt, body)"); it was shown nowhere.
+  - The compound row takes the drug's value before a metabolite's or a labelled form's (`_NOT_THE_DRUG`), then client
+    before papers: the client's "Metabolite M1" molecular weight was taken over the drug's paper. Of the drug's, a value
+    whose sources are all literature or label files comes last (`literature_files`, as before this entry, not only
+    papers): a file triaged [drug_substance, literature] had become the row ("literature" 421.5) over the client's 412.5.
+    Of those, a value with a source that is no paper (`paper_files`) comes before one of papers alone: with the client's
+    "Drugx logP 2.9" in a file triaged [drug_substance, literature], a paper kept apart ("logP 2.1 (the metabolite M1 is
+    more polar)", no subject) had become the row, 2.1, with no conflict and no note.
+  - The requirement checklist leaves out a paper's pKa of a type and class the client states (the drug's, or a
+    metabolite's or labelled form's): the highest basic pKa was a disagreeing paper's 9.5 over the client's 8.9. The
+    client's metabolite "M1 pKa 6.1 (basic)" does not hide the drug's paper 9.5 (the highest basic pKa was 6.1).
+  - The row reads each paper sentence whole: "a published source reports 2.1; 2.4 (D/paper.txt, body)" was cut at
+    its "; ". A sentence starts only at the note's start or after "; ": an agent's note "lower than what a published
+    source reports elsewhere" had put "a published source reports elsewhere" on the row.
+
+### Changed — calibration key: study.fasting also accepts "overnight fast"; --show reads a second run (2026-12-04)
+- **What:** `score_room` (`synthetic.py`) scores `study.fasting` right when the room's wording holds the key's
+  ("after an overnight fast") or "overnight fast" (`ALSO_RIGHT`, one field only; the words-in-order rule is not
+  loosened for any other fact). `deploy/dev/calibrate_dataroom.py --show` now also takes a second run's folder
+  (`again-*`): it reads the first run's store at `<folder>/../run`, as the project named after the folder, with no model
+  call; if that store is not there, or holds no project of the folder's name (a renamed folder, which printed
+  "ACCURACY 0" before), it stops naming the folder and the store. The recorded `again_of` path is not used, so a
+  copied tree works.
+- **Why:** the owner's decision of 2026-12-04: "overnight fast" is a right wording of that fact; the earlier runs are to
+  be re-scored so the baselines stay comparable.
+- **Impact:** scores recorded before this commit are comparable with later ones only after a re-score with `--show`
+  (a room that said "overnight fast" scored that row WRONG before). No SME-governed ruleset or acceptance file changed.
+
+### Changed — a count field holds its one number; a count where subjects are named is flagged (2026-12-04)
+- **What:** in the Data room, `study.n_planned`, `study.n_dosed` and `study.n_completed` take their one whole number
+  (`check_fact`: `number` is the count; the rest of the phrase becomes the fact's note, merged with the model's note
+  without repeating it; the quote stays the source). A phrase without exactly one whole number, or written as a bound
+  ("at least 24", "24 (12 per sequence)", "twenty-four"), is kept as text and raised as the view problem
+  `COUNT_NOT_ONE_NUMBER` ("check it, or ask the client"). `study.excluded_subjects` stays a list of subject IDs: a
+  value worded as a count ("4 subjects withdrawn", "two healthy volunteers") is kept, flagged `COUNT_NOT_SUBJECTS` ("ask
+  the client to name them"), and no longer read for subject IDs, unless it also lists its subjects after the count
+  wording, in brackets or after a colon at the end, with every token there a subject ID as `subject_id` reads one
+  (digits, or an s/sub/subj/subject/pt/patient/id prefix; ranges included) and as many subjects as the count states
+  ("2 subjects (03, 07)", "4 subjects: 3, 5, 7, 9"): those IDs are read as the list and no flag is raised. A breakdown
+  or a time range ("4 subjects withdrawn: 2 and 2", "3 subjects withdrawn (Days 2-4)") and another number of subjects
+  ("3 subjects (03, 07)") are flagged and not read. Both flags are shown under "Design" in "Needs you" (the room
+  cannot enter or rename a study fact, so they ask for a check or the client), and are raised for the client's files
+  only: a paper's fact (a file whose triage topics are all literature or label) raises neither, since no one is asked
+  about a paper. For
+  the excluded subjects and the vomiting flag only (`subjects_in(..., reason_in_brackets=True)`), a bare number
+  followed by one bracket that names no subject is that subject with its reason: "4 (adverse event in period 2)" is
+  subject 4.
+- **Why:** the owner's decision of 2026-12-04: convert counts narrowly. The live run's "4 subjects withdrawn (adverse
+  event in period 2)" is subject 4 read as four subjects; converting it would have scored OK for a different meaning.
+- **Count fields without one number carry no number** (`number=None`: "24.5", "2 x 12 subjects" and "24 ± 2" are not
+  guessed at, so the Value shows the text and `DOSED_DIFFERS` does not compare it). The reason reading needs a bracket
+  in which no token is a subject ID: a bracket that names any subject is the list, as before, even with a reason in it
+  ("2 (1 and 6, both AE)" is 1 and 6, "1 (subject 2, adverse event)" is 2, "14 (01, 02, 06)" is 1, 2, 6), and every
+  other text is read as before. In the set fields (completed subjects, statistical set) "N (…)" is read as before:
+  "5 (evaluable)" lists nobody.
+- **Whole-branch code review (2026-12-04), subjects:**
+  - A number the fact's own quote words as a count of subjects ("2 (vomiting)" quoted from "Two (2) subjects withdrew
+    due to vomiting: 2 (vomiting)", or from "vomiting in 2 subjects") is not read as that subject: it is flagged
+    `COUNT_NOT_SUBJECTS` and raises no vomiting flag. "Subjects withdrawn: 4 (adverse event in period 2)" is still
+    subject 4.
+  - The vomiting flag reads a withdrawn-subjects value with the completed set's rule (`listed_subjects`, one helper):
+    "2 subjects (03, 07)" is subjects 3 and 7 for both (vomiting read 7 alone), and a count with no list names nobody.
+  - A bracket names a subject only through a bare number or a subject word (s, sub, subj, subject, pt, patient, id):
+    "4 (Day 1-3)", "4 (wk 1-2)" and "4 (dose 2)" are subject 4 with its reason (they were subjects 1 to 3, 1 and 2, 2).
+    A bracket also names subjects through one of the study's own subject IDs, or letters directly followed by digits
+    ("2 (P03, P07)" is P03 and P07; after the first fix it was subject 2, and in a study of subjects 1 to 6 subject 2
+    left the completed set silently: now P03 and P05 are shown as not in the data).
+  - In the withdrawn subjects and the vomiting flag only, several subjects each with its own bracket are read one by
+    one: "105 (withdrew), 112 (AE)" is 105 and 112, "03 (AE) and 07 (lost to follow-up)" is 3 and 7 (they were
+    "112 AE" and "07 lost to follow-up"). The set fields keep base's reading, since there the numbers may be counts per
+    period: a completed set "24 (period 1), 22 (period 2)" is not subjects 24 and 22.
+  - Such items are read only when the quote words none of their numbers as a count and every number is one of the
+    study's subjects; otherwise nothing is read and `COUNT_NOT_SUBJECTS` is raised: "2 (AE), 1 (vomiting)" quoted from
+    "Two (2) subjects withdrew due to AE and one (1) due to vomiting", and "3 (AE); 2 (consent)" in a study of
+    subjects 101 to 124 (flagged on the study, under Design), had excluded subjects 1 and 2, and 2 and 3, silently.
+  - Of such items, the vomiting flag takes only those whose own bracket states vomiting, each at the time its bracket
+    writes, else the quote's: "03 (AE) and 05 (vomiting)" flags subject 5 only, and "2 (vomited at 1 h), 5 (vomited at
+    3 h)" flags 5 at 3 h (both had flagged every subject at the first time).
+  - A count is also worded "1 subject", "one subject", "two healthy male volunteers", "4 pts" or "Two (2) subjects";
+    "Two (2) subjects (03, 07)" lists subjects 3 and 7. The words between the number and the noun are not "and", "or"
+    or "-": "3 and subject 7" and "5 - subject withdrew consent" are subjects, not counts.
+- **Whole-branch code review (2026-12-04), counts:**
+  - A count's number written as a bound or an estimate is not the count: "24 or more", "no more than 24",
+    "approximately 24", "about 24", "~24", "24 (max)", "24+" and "Subjects: up to 24" (a bound after other words) keep
+    their text and raise `COUNT_NOT_ONE_NUMBER` (they were read as 24). The check is the count's own: `_BOUND` and
+    every other value's `number_of` are unchanged.
+  - The number's emptied brackets are not left in the note: "Twenty-four (24) healthy subjects" is 24 with the note
+    "Twenty-four healthy subjects" (it was "Twenty-four ( ) healthy subjects").
+- **Impact:** `check_fact` refuses nothing new (`ok` is as before), so cached agent answers stay valid and re-runs
+  make no model call. The calibration fact for the live phrase stays a miss, now with a flag that says why. No ruleset,
+  locked file or API contract changes.
+
 ### Changed — P6 follow-up: the owner's decisions on PR #215 (2026-12-04)
 - **Point 1: each brief version has one writer (departure 11 split).**
   - **What:** the records P6 writes as code (a scenario's `studies`, and the route, dose, product and population of a
