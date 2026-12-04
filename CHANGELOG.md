@@ -139,7 +139,18 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   `test_plan.py` (an as-on-start choice read from an assembled room); in the browser, `dataroom-to-start.spec.ts`
   settles a two-value item with [Use the room's] after a click on what changed behind the page is refused with its
   reason, and applies a choice not in the brief yet.
-- **Gates:** see Task 14 (filled at the PR).
+- **Gates** (at `ce1eb528`, the final review's fixes; `0993c477` after it changes one comment):
+  - `make test`: 4072 passed, 55 skipped, 15 failed. The 15 fail in this container only, in packages P6 does not touch:
+    14 in `services/orchestrator` (the Temporal test server cannot be downloaded here) and one vault test in
+    `packages/data-intake` (the container runs as root, so a read-only file is still writable).
+  - `make lint`: clean. `tests/architecture` (the OpenAPI snapshot and the locked files among them): 188 passed, no
+    snapshot diff.
+  - `npm --prefix apps/web run typecheck` and `build`: pass.
+  - The browser specs that touch the room (`dataroom`, `dataroom-to-start`, `dataroom-to-map`, `release-model`,
+    `dataroom-pause-words`, `data-plan`, `start-project`, `acceptance`): 14 passed, on the stub engine. That is the
+    software path only, not PBPK evidence.
+  - Reviews: one per task (fix rounds on Tasks 9, 10 and 11), a final review of the whole branch (with fixes) and a
+    check of those fixes.
 
 ### Fixed — tests: the browser tests' `openCard` no longer hangs when a study's row is drawn a moment late (2026-12-03)
 - **What:** `apps/web/e2e/fixtures/inputs.ts` `openCard` now waits for whichever opener the page draws, a study's row
