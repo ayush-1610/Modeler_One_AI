@@ -329,7 +329,8 @@ def test_a_food_decision_reaches_the_scenario_as_that_persons_value(client, monk
     room = _room(store, pid, monkeypatch, food=True)
     _card(c, pid)
     head = _head(store, pid)
-    assert [(head.get(f).value, head.get(f).status, head.get(f).by) for f in (F0, F1)] == [("fasted", FieldStatus.DRAFTED, CODE)] * 2
+    assert [(head.get(f).value, head.get(f).status, head.get(f).by) for f in (F0, F1)] == [
+        ("fasted", FieldStatus.DRAFTED, CODE)] * 2
     assert all(head.get(f"scenarios[{i}].studies").value == ["EX-01"] for i in (0, 1))
     cites = _meal_cites(room)
     assert cites and cites[0].quote == "Standardised meals were served at 4 h and 10 h after dosing."
@@ -582,7 +583,8 @@ def test_a_decided_study_takes_the_scenario_of_its_food(client, monkeypatch, by,
     assert head.groups["scenarios"][0] == s0 and head.get("scenarios[0].studies").value in (None, [])
     assert head.get("scenarios[1].studies").value in (None, [])
     (b,) = [i for i in range(len(head.groups["scenarios"])) if head.get(f"scenarios[{i}].product").value == "Exampleamide 100 mg"]
-    assert b >= 2 and head.get(f"scenarios[{b}].studies").value == ["EX-01"] and head.get(f"scenarios[{b}].food_state").value == "fed"
+    assert b >= 2 and head.get(f"scenarios[{b}].studies").value == ["EX-01"]
+    assert head.get(f"scenarios[{b}].food_state").value == "fed"
     _finish_start(c, pid)
     sent = _send(c, pid)
     assert sent.status_code == 200, sent.text

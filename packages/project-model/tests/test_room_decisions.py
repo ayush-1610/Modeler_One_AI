@@ -101,7 +101,8 @@ def test_arms_of_reads_a_named_arms_own_food_row_first(tmp_path, monkeypatch):
     view = room_view(store)
     arms = {a.treatment: a for a in arms_of(view)}
     assert (arms["A"].food.value, arms["B"].food.value) == ("fasted", "fed")      # today B reads fasted
-    assert arms["B"].food.cites == () and arms["A"].food.cites[0].quote == "Standardised meals were served at 0 h and 4 h after dosing."
+    assert arms["B"].food.cites == ()
+    assert arms["A"].food.cites[0].quote == "Standardised meals were served at 0 h and 4 h after dosing."
     assert decided_studies(view.decisions) == frozenset({"EX-01"})
     meal = next(d for d in view.decisions if d.id == "food:EX-01").evidence[0]
     assert chip_citation(meal).quote == meal.text and chip_citation(meal.model_copy(update={"sha256": ""})) is None
@@ -483,13 +484,14 @@ def test_the_send_is_refused_while_a_brief_item_is_open(tmp_path):
     def differ(view, **kw) -> str:
         return next((b for b in plan_publication(view, by="u1", **kw).blocked if b.startswith(DIFFER)), "")
 
-    mine = edit_field(empty_brief("Exampleamide", by="u1"), "qoi.applications", value=["APP-05"], status=FieldStatus.EDITED, by="u1")
+    mine = edit_field(empty_brief("Exampleamide", by="u1"), "qoi.applications", value=["APP-05"], status=FieldStatus.EDITED,
+                      by="u1")
     save_brief(ws, mine, actor="u1", reason="Start")
     store.decide("applications", "food_effect", by="u2", reason="the question is the food effect")
     assert ("Applications: Start says APP-05 pharmacogenomics, the room APP-12 food effect (settle it in Needs you)"
             in differ(room_view(store), ws=ws))
-    drafted = agent_set(empty_brief("Exampleamide", by="u1"), "qoi.applications", value=["APP-11", "APP-14"], unit=None, citations=(),
-                        status=FieldStatus.DRAFTED, confidence=None, by="code:data-room")
+    drafted = agent_set(empty_brief("Exampleamide", by="u1"), "qoi.applications", value=["APP-11", "APP-14"], unit=None,
+                        citations=(), status=FieldStatus.DRAFTED, confidence=None, by="code:data-room")
     save_brief(ws, drafted, actor="code:data-room", reason="drafted")
     view = room_view(store)
     assert "Applications of the question: not in the brief yet (Apply it in Needs you)" in differ(view, ws=ws)
@@ -538,7 +540,8 @@ def test_settle_refuses_what_changed_and_writes_nothing_twice(tmp_path):
         settle(store, view, read, decision="applications", take="room", path=item.path, seen=item.seen, by="u1")
     assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == version
     read, view, item = shown()
-    assert settle(store, view, read, decision="applications", take="room", path=item.path, seen=item.seen, by="u1") == ["qoi.applications"]
+    assert settle(store, view, read, decision="applications", take="room", path=item.path, seen=item.seen,
+                  by="u1") == ["qoi.applications"]
     assert settle(store, view, read, decision="applications", take="room", path=item.path, seen=item.seen, by="u1") == []
     assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == version + 1
 
@@ -554,7 +557,8 @@ def test_a_decide_projects_only_the_latest_row_and_in_its_makers_name(tmp_path):
     assert ws.latest(ArtifactKind.BRIEF, BRIEF_ID).version == version
     assert project_decision(store, view, later) == [APP]
     head, latest = _head(ws), ws.latest(ArtifactKind.BRIEF, BRIEF_ID)
-    assert (head.get(APP).status, head.get(APP).by, head.get(APP).decision, latest.created_by) == (EDITED, "u3", "applications", "u3")
+    assert (head.get(APP).status, head.get(APP).by, head.get(APP).decision, latest.created_by) == (
+        EDITED, "u3", "applications", "u3")
     (pick,) = picks(view, store.decisions(), only={"applications"})
     assert latest.reason == f"the Data room's decision applications: {pick.label}, chosen by u3 at {later['at']}"
     plan = ws.latest(ArtifactKind.REQUIREMENTS, "main")

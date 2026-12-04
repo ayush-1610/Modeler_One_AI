@@ -27,6 +27,7 @@ from pydantic import BaseModel, ConfigDict
 from modeler_project.artifacts import ArtifactKind
 from modeler_project.brief import BriefPathError, Citation, FieldRecord, FieldStatus, ProjectBrief, parse_path
 from modeler_project.brief_from_room import (
+    ARM_WHY,
     CODE,
     NOTE,
     _fits,
@@ -325,7 +326,7 @@ def _put(brief: ProjectBrief, p: Placement, by: str | None, *, start: NeedValue 
     for field, (value, cites) in (p.draft or {}).items():     # an add's arm drafts, as the drafter's own
         brief = agent_set(brief, f"scenarios[{index}].{field}", value=value, unit=None, citations=cites,
                           status=FieldStatus.DRAFTED, confidence=None, by=CODE,
-                          note=NOTE.format(where="its studies", why="a study arm the room sends (route, dose, food state, product)"))
+                          note=NOTE.format(where="its studies", why=ARM_WHY))
     note = _note(src, who) + (f"; Start had {start.value}, set by {start.by} at {start.at}" if start is not None else "")
     brief = edit_field(brief, path, value=src.value, status=p.status, by=who, citations=() if fed_arm else p.citations,
                        decision=p.pick.decision if p.stamp and not fed_arm else None, note=note)

@@ -184,7 +184,8 @@ def test_edit_field_citations_none_keeps_empty_clears_and_confirm_takes_them():
     assert (kept.value, kept.citations, kept.decision) == ("fasted", (QUOTE,), None)
     took = edit_field(b, P, status=FieldStatus.CONFIRMED, by="u1", citations=(MEAL,), decision="food:EX-01").get(P)
     assert (took.value, took.citations, took.decision) == ("fasted", (MEAL,), "food:EX-01")
-    assert edit_field(b, P, value="fed", status=FieldStatus.EDITED, by="u1", decision="food:EX-01").get(P).decision == "food:EX-01"
+    edited = edit_field(b, P, value="fed", status=FieldStatus.EDITED, by="u1", decision="food:EX-01")
+    assert edited.get(P).decision == "food:EX-01"
 
 
 def test_a_brief_saved_before_p6_keeps_its_bytes(tmp_path):

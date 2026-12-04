@@ -354,7 +354,9 @@ class RoomChoice(BaseModel):
 def decide_in_dataroom(project_id: str, decision_id: str, principal: Writer, store: StoreDep, body: RoomChoice) -> dict[str, Any]:
     """Choose one of a decision's options, with the reason (a choice other than the suggestion needs one)."""
     # the applications and a study's fed or fasted reach Start's brief as this person's word (P6, J-02): the fields
-    # they answer are written in the decider's name, with the decision's id; nothing else of the brief is drafted
+    # they answer are written in the decider's name, with the decision's id. Nothing else of the brief is drafted, save a
+    # scenario a food decision adds for an arm the brief has none for: code drafts its studies and the arm's route, dose,
+    # product and population there (departure 11)
     room = _room(project_id, principal, store)
     view = room_view(room)          # read fresh: a decision added since the cached room was assembled is found
     decision = next((d for d in view.decisions if d.id == decision_id), None)

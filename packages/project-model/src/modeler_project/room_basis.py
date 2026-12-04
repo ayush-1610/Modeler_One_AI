@@ -68,8 +68,6 @@ REFERENCE_ROLES = ("reference", "original")
 
 def brief_codes(applications: tuple[str, ...] | list[str]) -> tuple[str, ...]:
     """The brief's application codes for the room's applications (`ROOM_TO_BRIEF`), in code order."""
-    from modeler_project.dataroom.checklist import recorded_codes
-
     return tuple(sorted({code for a in applications for code in (recorded_codes(a) or ROOM_TO_BRIEF.get(a, ()))}))
 
 
@@ -271,7 +269,8 @@ def _card_part(card: QuestionCard, confirmed: bool, decision: RoomDecision | Non
                                                              quote=fact.quote))
     return RoomBasis(card=card, confirmed=confirmed,
                      applications=(picked,) if start else tuple(a.id for a in apps) or ((NONE,) if picked == NONE else ()),
-                     application_labels=tuple(_brief_label(k) for k in start) if start else tuple(a.label for a in apps), applications_chosen=bool(decision and decision.chosen),
+                     application_labels=tuple(_brief_label(k) for k in start) if start else tuple(a.label for a in apps),
+                     applications_chosen=bool(decision and decision.chosen),
                      applications_reason=(decision.reason or decision.why) if decision else "",
                      card_cites={k: tuple(v) for k, v in cites.items()})
 

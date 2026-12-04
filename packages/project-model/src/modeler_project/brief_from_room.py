@@ -41,6 +41,8 @@ from modeler_project.workspace import Workspace
 
 CODE = "code:data-room"
 NOTE = "from the Data room ({where}): {why}"
+#: why a scenario's route, dose, food state and product are drafted (the drafter's, and an added scenario's, departure 11)
+ARM_WHY = "a study arm the room sends (route, dose, food state, product)"
 #: a group item the room wants: each sub-field's value and the citations it rests on
 Wanted = dict[str, tuple[Any, tuple[Citation, ...]]]
 
@@ -349,7 +351,7 @@ class _Drafter:
         """Each wanted scenario onto the one `match` gives it, or a new one, then its studies: the union of the
         scenario's (read less its decided ones) and the item's. A scenario with no studies that an item of a decided
         study takes, whose food a person or a document set, gets none: it is matched afresh at each draft."""
-        why, where = "a study arm the room sends (route, dose, food state, product)", "its studies"
+        why, where = ARM_WHY, "its studies"
         for item, i in zip(wanted, match(self.brief, wanted, decided=decided), strict=True):
             index = len(self.brief.groups.get("scenarios", ())) if i is None else i
             had = frozenset() if i is None else _scenario_studies(self.brief, i, decided)
