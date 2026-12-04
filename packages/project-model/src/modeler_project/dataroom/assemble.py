@@ -1642,10 +1642,13 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
         # the drug's Values before a metabolite's or a labelled form's (`_NOT_THE_DRUG`: a client's "M1" was taken over the
         # drug's paper); within each, a Value with a client source before one whose sources are all literature or label
         # files (`literature_files`, not only papers: a file triaged [drug_substance, literature] became the row over the
-        # client's value; papers that disagree among themselves are a "conflict", not "literature")
+        # client's value; papers that disagree among themselves are a "conflict", not "literature"), and of those, one with a
+        # source that is no paper (`paper_files`: the client's file triaged [drug_substance, literature]) before one of
+        # papers alone (a paper kept apart had become the row over it, re-review I-E)
         stated = sorted((v for v in substance + adme if v.key.split("[")[0] == field),
                         key=lambda v: (bool(_NOT_THE_DRUG.search(v.key.partition("[")[2].rstrip("]"))),
-                                       bool(v.sources) and all(c.file in literature_files for c in v.sources)))
+                                       bool(v.sources) and all(c.file in literature_files for c in v.sources),
+                                       bool(v.sources) and all(c.file in paper_files for c in v.sources)))
         got = (own_permeability[0] if own_permeability else None) if key == "perm.intestinal" else next(iter(stated), None)
         if got is None:
             inputs_rows.append(InputRow(block="compound", name=key, label=name, unit=unit, status="missing",

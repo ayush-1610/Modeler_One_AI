@@ -64,6 +64,9 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     before papers: the client's "Metabolite M1" molecular weight was taken over the drug's paper. Of the drug's, a value
     whose sources are all literature or label files comes last (`literature_files`, as before this entry, not only
     papers): a file triaged [drug_substance, literature] had become the row ("literature" 421.5) over the client's 412.5.
+    Of those, a value with a source that is no paper (`paper_files`) comes before one of papers alone: with the client's
+    "Drugx logP 2.9" in a file triaged [drug_substance, literature], a paper kept apart ("logP 2.1 (the metabolite M1 is
+    more polar)", no subject) had become the row, 2.1, with no conflict and no note.
   - The requirement checklist leaves out a paper's pKa of a type and class the client states (the drug's, or a
     metabolite's or labelled form's): the highest basic pKa was a disagreeing paper's 9.5 over the client's 8.9. The
     client's metabolite "M1 pKa 6.1 (basic)" does not hide the drug's paper 9.5 (the highest basic pKa was 6.1).

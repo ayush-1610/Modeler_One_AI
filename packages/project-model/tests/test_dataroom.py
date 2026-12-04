@@ -882,6 +882,27 @@ def test_a_value_from_a_file_with_a_literature_topic_never_becomes_the_row_over_
     assert (row.value, row.status) == (412.5, "sponsor")
 
 
+def test_a_value_from_a_literature_tagged_client_file_is_the_row_over_a_paper_kept_apart(room):
+    from modeler_intake.room_specs import FileTriage
+
+    # re-review I-E: the client's file triaged [drug_substance, literature] and a paper kept apart (its quote names a
+    # metabolite) are both all-literature values: the one with a source that is no paper comes first
+    _published_room(room)
+    base, docs, extractions = _published_room.last  # type: ignore[attr-defined]
+    base, docs, extractions = list(base), dict(docs), list(extractions)
+    for name, text, topics, subject, value in (("ib.txt", "Drugx logP 2.9", ("drug_substance", "literature"), "Drugx", "2.9"),
+                                               ("paper.txt", "logP 2.1 (the metabolite M1 is more polar)", ("literature",), "",
+                                                "2.1")):
+        v, d = _file(name, (text + "\n").encode())
+        base.append(v.model_copy(update={"triage": FileTriage(path=v.path, purpose="used", topics=list(topics), reason="x")}))
+        docs[v.sha256] = d
+        extractions.append(Extraction(file=v.path, facts=[Fact(field="substance.logp", subject=subject, value=value,
+                                                                 quote=text)]))
+    view = assemble(Inputs(files=base, docs=docs, question=room[2], question_confirmed=True, extractions=extractions))
+    row = next(r for r in view.inputs if r.name == "phys.logp")
+    assert ([c.file for c in row.sources], row.value) == (["D/ib.txt"], 2.9)
+
+
 def test_the_agents_note_never_reaches_the_row_even_when_it_uses_the_papers_words(room):
     note = "lower than what a published source reports elsewhere"
     logp = dict(field="substance.logp", unit="", paper_text="logP {value}", client=("logp.txt", "logP 2.9\n", "2.9", ""),
