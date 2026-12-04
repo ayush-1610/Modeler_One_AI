@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from modeler_agents.llm import ChatResult, ToolCall
-from modeler_agents.proposal_intake import IntakeContext, run_proposal_intake
+from modeler_agents.proposal_intake import SYSTEM_PROMPT, IntakeContext, _catalog_text, propose_field, run_proposal_intake
 from modeler_agents.run_store import FileRunStore
 from modeler_project import FileProjectStore, Workspace
 from modeler_project.brief import FieldStatus, empty_brief
@@ -377,3 +377,13 @@ def test_a_reading_that_is_not_taken_as_it_was_is_not_used_and_the_model_reads_a
                               cache=cache2)
     assert again.calls > 0 and out.brief.value("scenarios[0].dose") is None          # the replay refused: read again
     assert out.brief.value("qoi.text") == "predict the food effect of the 10 mg IR tablet"
+
+
+def test_a1_cannot_record_a_scenarios_studies_and_its_prompt_is_unchanged(library):
+    sha = library.documents()[0].content["sha256"]
+    ctx = IntakeContext(library=library, brief=empty_brief("Dapagliflozin", by="u1"), actor="agent:ar_9")
+    said = propose_field(ctx, path="scenarios[0].studies", value=["EX-01"], doc_sha256=sha, page=1,
+                         quote="predict the food effect of the 10 mg immediate-release tablet")
+    assert said == "REJECTED INVALID_VALUE: scenarios[0].studies: kept by code from the Data room"
+    assert ctx.brief.get("scenarios[0].studies").value is None
+    assert "studies" not in SYSTEM_PROMPT and "studies" not in _catalog_text()

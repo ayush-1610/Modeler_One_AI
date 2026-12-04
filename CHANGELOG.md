@@ -34,6 +34,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     §3.3, with the owner's pass-3 rule: a decided study's arm takes its study's scenario only when no other arm of the
     study fits it); a stated study's arm takes a scenario with no studies first. So a food decision never takes another
     study's stated food (round 9). Before, the match keyed on route, dose, food and product alone.
+  - **Science:** A1's catalog does not offer `scenarios[i].studies`, which only code sets; its prompt and its cache key
+    are unchanged.
   - **Science:** a field a room decision set (its `decision` names a decision in the basis) is left as it is: neither
     drafted over nor named in Start's kept notice.
   - **Science:** a room decision's pick is placed on the brief by the note's §4 rules (`pm/room_decisions.py`, pure):

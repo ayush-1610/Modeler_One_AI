@@ -37,7 +37,7 @@ from modeler_project.brief import (
     definition_of,
     parse_path,
 )
-from modeler_project.brief_ops import HUMAN_ONLY, EditError, agent_set, locked, summary
+from modeler_project.brief_ops import CODE_KEPT, HUMAN_ONLY, EditError, agent_set, locked, summary
 from modeler_project.documents import document_record
 from pbpk_domain.m15 import Rating, allowed_model_risk
 
@@ -84,6 +84,8 @@ def _catalog_text() -> str:
         for g in groups:
             lines.append(f"- {g.id}[i] — {g.label}, one entry per item, i = 0, 1, 2 …")
             for f in g.fields:
+                if (g.id, f.id) in CODE_KEPT:  # set by code only; keeps the prompt (and A1's cache key) as before
+                    continue
                 opts = f" one of: {', '.join(f.options)}" if f.options else ""
                 unit = f" [{f.unit}]" if f.unit else ""
                 lines.append(f"  - {g.id}[i].{f.id} ({f.kind}{unit}): {f.label}.{opts}")
