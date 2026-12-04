@@ -1237,7 +1237,7 @@ def test_settle_answers_a_closed_item_by_the_value_it_asked_for(client, monkeypa
     room = _room(store, pid, monkeypatch, food=True)
     _card(c, pid)                               # the room's draft: S0 (A) and S1 (B) of EX-01, fasted
     assert _put(c, pid, {"path": F0, "status": "EDITED", "value": "fed"}).status_code == 200
-    _decided_by(room, "food:EX-01", "fasted", "u2")          # S1 confirmed in u2's name; S0 holds Start's fed
+    _decided_by(room, "food:EX-01", "fasted", "u3")          # S1 confirmed in u3's name; S0 holds Start's fed
     c.verifier.sub = "u2"
     shown_to_u2 = _items(c, pid)[f"brief:food:EX-01:{F0}"]
     c.verifier.sub = "u1"
@@ -1251,6 +1251,9 @@ def test_settle_answers_a_closed_item_by_the_value_it_asked_for(client, monkeypa
     assert clicked.status_code == 200, clicked.text
     after, rows = _version(store, pid), room.decisions()
     assert after == version + 1 and _items(c, pid) == {}      # [Use the room's] writes S0; [Keep Start's] S1
+    assert Workspace(store, "t1", pid).latest(ArtifactKind.BRIEF, BRIEF_ID).created_by == "u2"    # the clicker's version
+    if first == "start":                                      # and the row [Keep Start's] records is the clicker's
+        assert (rows["food:EX-01"]["chosen"], rows["food:EX-01"]["by"]) == ("fed", "u2")
     c.verifier.sub = "u1"
     answer = _settle(c, pid, item, second)
     if first == second:

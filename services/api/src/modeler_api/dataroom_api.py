@@ -392,7 +392,7 @@ def settle_in_dataroom(project_id: str, principal: Writer, store: StoreDep, body
     """A click on a Needs you item as it was shown (P6, J-02): [Apply] writes the room's decision into the brief, [Use the
     room's] writes the room's value over Start's, [Keep Start's] records Start's value as the room's choice. Written in
     the clicker's name. An item no longer open writes nothing: 200 when it was settled to the value the click asks for (a
-    double click makes one version), else 409 (the owner, 2026-12-04). 409 when the item changed since it was shown or
+    double click writes nothing more), else 409 (the owner, 2026-12-04). 409 when the item changed since it was shown or
     does not offer the click. Not under `decisions/`, whose path converter would take it."""
     room = _room(project_id, principal, store)
     read = room.decisions()         # then the room: a decide landing after this read refuses the click (the note §3.5)

@@ -300,8 +300,8 @@ def test_settle_is_typed_and_guarded(setup, monkeypatch):
         assert c.post(f"{API}/settle", headers=H, json={**body, **wrong}).status_code == 422, wrong
     asked = {k: v for k, v in body.items() if k != "value"}
     assert c.post(f"{API}/settle", headers=H, json=asked).status_code == 422     # the value the click asks for is required
-    # no item open, and nothing settled to the value asked for (the owner, 2026-12-04): changed since it was shown. The
-    # 200 of an item settled to that value is test_room_decisions_api.py's
+    # no brief (`seed` writes none), so nothing was shown or settled to the value asked for (the owner, 2026-12-04):
+    # changed since it was shown. The 200 of an item settled to that value is test_room_decisions_api.py's
     refused = c.post(f"{API}/settle", headers=H, json=body)
     assert refused.status_code == 409 and refused.json()["detail"] == "changed since it was shown: look again", refused.text
 

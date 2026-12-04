@@ -29,7 +29,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     still makes one. A crash between the two leaves code's version the head: the added scenario holds its studies and
     arm drafts and no food, Needs you shows [Apply], the send is refused, and one [Apply] writes the food there in one
     version, adding no scenario. The data plan is derived once, from the person's version. No contract change.
-  - **Tests:** `test_each_brief_version_has_one_writer` (`packages/project-model/tests/test_room_decisions.py`) and
+  - **Tests:** `test_each_brief_version_has_one_writer` (`packages/project-model/tests/test_room_decisions.py`: an add,
+    two adds, a `set_studies` [Apply] and [Use the room's], the applications) and
     `test_a_crash_between_codes_version_and_the_persons_shows_apply` (`services/api/tests/test_room_decisions_api.py`).
     The existing tests unpack `Written`; none counted brief versions after a write with code records, so no count
     changed.
@@ -41,23 +42,32 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     (as before), then 409 when it does not offer the click (as before), then 409 when `value` is not its value for that
     click. An item no longer open writes nothing and answers 200 only when it was settled to `value`: on a field, the
     field is a brief field, not removed (departure 12, as before), no placement of the decision is open there, and its
-    shown words (`_start_value`) are `value`; for [Apply]'s item, no placement of the decision is open and the pick in
-    force shows `value` (`_room_value`). Otherwise 409, as with no brief (it was 200). Unchanged: a [Keep Start's] whose
-    own decide is followed by another decide before its re-read answers 200 and writes nothing more.
+    shown words (`_start_value`) are `value`; for [Keep Start's], also a choice of the room's in force agrees with
+    Start's value there (it places `in_brief` on the field). For [Apply]'s item, no placement of the decision is open
+    and the pick in force shows `value` (`_room_value`). Otherwise 409, as with no brief (it was 200). Unchanged: a
+    [Keep Start's] whose own decide is followed by another decide before its re-read answers 200 and writes nothing
+    more.
   - **Why:** the owner, deciding PR #215's open point 2: "A click on an item someone else already settled gets 200 only
     if it was settled to the same value the click asked for. If it was settled to a different value, answer 409
     'changed since it was shown: look again'." A click that lost a race to another value must not read as done.
-  - **Impact:** contract: `RoomSettle.value` is required (`docs/api/openapi.json`, `apps/web/lib/api-types.ts`), so a
-    browser tab older than the deploy gets 422 on a click until it reloads. A path that is no brief field, a click with
-    no brief, and a click on a closed item settled to another value now answer 409 instead of 200; a double click, or
-    a second person's click for the value the first settled, still answers 200 and writes nothing.
+  - **Impact:** contract: `RoomSettle.value` is required (`docs/api/openapi.json`, `apps/web/lib/api-types.ts`). Reload
+    open Data room pages after the deploy: a tab loaded before it gets 422 "value: Field required" on every click until
+    it reloads. A path that is no brief field, a click with no brief, a click on a closed item settled to another value,
+    and a [Keep Start's] on an item that closed with Start's value still in the field but no choice of the room's
+    agreeing with it (its scenario set intravenous on Start, or the room's choice no longer offered) now answer 409
+    instead of 200. A double click, or a second person's click for the value the first settled, still answers 200 and
+    writes nothing, also on a named fed arm's scenario, where [Use the room's] leaves no placement.
   - **Tests:** `test_a_click_on_an_item_someone_else_settled_answers_by_the_value` (each pair of [Use the room's] and
     [Keep Start's] by two people) and `test_a_click_answers_by_the_value_it_asked_for` (an open item clicked for the
     other side's value, a malformed path, a third person's Start edit to the room's value, [Apply] twice with nothing,
-    another choice or another Start value in between, and a document's equal value [Apply] would confirm) in
-    `packages/project-model/tests/test_room_decisions.py`; `test_settle_answers_a_closed_item_by_the_value_it_asked_for`
-    (`services/api/tests/test_room_decisions_api.py`, two people through the route on a food item);
-    `test_settle_is_typed_and_guarded` (the body carries `value`, 422 without it, its no-item click now 409). The
+    another choice or another Start value in between, a document's equal value [Apply] would confirm, [Keep Start's]
+    after a third person set the scenario intravenous on Start or the card stopped offering the room's choice, Start's
+    "not applicable" kept twice or then overruled, and a click with no brief) in
+    `packages/project-model/tests/test_room_decisions.py`, where `test_a_fed_arm_keeps_its_own_food` also double-clicks
+    a named fed arm's [Use the room's]; `test_settle_answers_a_closed_item_by_the_value_it_asked_for`
+    (`services/api/tests/test_room_decisions_api.py`, two people through the route on a food item decided by a third:
+    the first click's version, and the row its [Keep Start's] records, are the clicker's);
+    `test_settle_is_typed_and_guarded` (the body carries `value`, 422 without it, its click with no brief now 409). The
     malformed-path loop of `test_a_click_on_a_removed_scenarios_item_is_refused` now expects 409; every other click in
     the tests and `e2e/release-model.spec.ts` sends its item's value.
 - **Points 3 to 5, and the docs.**

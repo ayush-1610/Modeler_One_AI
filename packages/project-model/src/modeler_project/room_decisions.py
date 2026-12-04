@@ -313,13 +313,13 @@ def write(brief: ProjectBrief, placements: Iterable[Placement], *, by: str | Non
     room's]). A placement for a named fed arm writes that pick's fed and names it, with no citations, no decision id and
     no studies."""
     done = [p for p in placements if p.state == "write" and p.status is not None]
-    code, code_paths, at = brief, [], []
+    code, code_paths, indices = brief, [], []
     for p in done:
         code, index, drafted = _by_code(code, p)
-        at.append(index)
+        indices.append(index)
         code_paths += drafted
     mine, paths = code, []
-    for p, index in zip(done, at, strict=True):
+    for p, index in zip(done, indices, strict=True):
         mine, path = _put(mine, p, index, by, start=start)
         paths.append(path)
     return Written(code=code, brief=mine, paths=paths, code_paths=code_paths)
@@ -494,15 +494,23 @@ def _removed(brief: ProjectBrief, path: str) -> bool:
     return group is not None and index >= len(brief.groups.get(group, ()))
 
 
-def _settled_to(brief: ProjectBrief, placed: list[Placement], in_force: tuple[RoomPick, ...], *, path: str,
-                value: str) -> bool:
+def _settled_to(brief: ProjectBrief, placements: list[Placement], in_force: tuple[RoomPick, ...], *, take: str,
+                path: str, value: str) -> bool:
     """Whether an item no longer open was settled to `value`, what its click asked for in the words the item showed (the
-    owner, 2026-12-04). On `path`: a brief field, not removed (departure 12), where no placement of the decision is
-    open and whose shown words (Start's side, `_start_value`) are `value`. [Apply]'s item (no `path`): no placement of
-    the decision open, and a pick in force showing `value` (the room's side, `_room_value`)."""
+    owner, 2026-12-04); `placements` are the picks in force's, `in_brief` included. On `path`: a brief field, not removed
+    (departure 12), where no placement of the decision is open and whose shown words (Start's side, `_start_value`) are
+    `value`. For [Keep Start's], also where a pick in force places `in_brief`: the room's choice agrees with Start's
+    value there. A field that still shows Start's value because the choice dropped out of force or no longer places it
+    (its scenario set intravenous, say) was not settled to it. [Use the room's] needs no such pick: it writes the room's
+    value on the field, and a named fed arm's leaves no placement there, so its double click still answers 200.
+    [Apply]'s item (no `path`): no placement of the decision open, and a pick in force showing `value` (the room's side,
+    `_room_value`)."""
+    placed = [p for p in placements if p.state != "in_brief"]
     if not path:
         return not placed and any(_room_value(pick).value == value for pick in in_force)
     if _removed(brief, path) or any(p.path == path for p in placed):
+        return False
+    if take == "start" and not any(p.path == path and p.state == "in_brief" for p in placements):
         return False
     try:
         return _start_value(brief.get(path)).value == value
@@ -563,11 +571,12 @@ def settle(room: DataRoomStore, view: DataRoomView, read: Mapping[str, Mapping[s
         if head is None:
             raise SettleRefused(CHANGED)
         in_force = picks(view, rows, only={decision})
-        placed = [p for pick in in_force for p in place(head, pick, view) if p.state != "in_brief"]
+        placements = [p for pick in in_force for p in place(head, pick, view)]
+        placed = [p for p in placements if p.state != "in_brief"]
         clicked = f"brief:{decision}:{path}" if path else f"brief:{decision}"
         item = next((i for i in need_items(placed, head, view) if i.id == clicked), None)
         if item is None:                    # settled since it was shown: done only if to the value the click asked for
-            if not _settled_to(head, placed, in_force, path=path, value=value):
+            if not _settled_to(head, placements, in_force, take=take, path=path, value=value):
                 raise SettleRefused(CHANGED)
             return []
         if item.seen != seen or rows != {k: dict(v) for k, v in read.items()}:
