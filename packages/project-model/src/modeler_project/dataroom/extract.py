@@ -366,7 +366,11 @@ def _check_fact(fact: Fact, doc: SourceDocument, *, file: str, sha256: str) -> C
     if (quality := part_quality(doc).get(part)) is not None and quality.grade == "unreadable":
         return CheckedFact(fact=fact, ok=False, problem=(
             f"the quote is on {part} of {file}, which could not be read reliably ({quality.why}): read it on the page"))
-    if fact.field in COUNT_FIELDS and (count := count_in(fact.value))[0] is not None:
+    if fact.field in COUNT_FIELDS and (count := count_in(fact.value))[0] is None:
+        # no one whole number: the text is kept and flagged (assemble), and no number is guessed from it
+        return CheckedFact(fact=fact, ok=True, number=None,
+                           chip=Chip(file=file, sha256=sha256, part=part, line=line, text=fact.quote.strip()))
+    if fact.field in COUNT_FIELDS and count[0] is not None:
         # a count is its one whole number; the rest of the phrase is its note (the quote is the source, unchanged)
         rest, given = count[1], fact.note.strip()
         note = given if not rest or rest.lower() in given.lower() else f"{rest}; {given}" if given else rest
@@ -410,7 +414,7 @@ def number_of(value: str, unit: str = "") -> float | None:
 
 
 
-_NUMBER = re.compile(r"(?<![\w.])[-−]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![\w.])[-−]?\d+(?:\.\d+)?")
+_COUNT_NUMBER = re.compile(r"(?<![\w.])[-−]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![\w.])[-−]?\d+(?:\.\d+)?")
 
 
 def count_in(value: str) -> tuple[int | None, str]:
@@ -420,7 +424,7 @@ def count_in(value: str) -> tuple[int | None, str]:
     text = unicodedata.normalize("NFKC", value)
     if is_bound(text) or len(numbers_in(text)) != 1:
         return None, ""
-    hit = _NUMBER.search(text)
+    hit = _COUNT_NUMBER.search(text)
     number = float(hit.group(0).replace("−", "-").replace(",", ""))                       # type: ignore[union-attr]
     if number != int(number) or number < 0:
         return None, ""

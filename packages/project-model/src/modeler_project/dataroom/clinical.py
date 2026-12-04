@@ -57,6 +57,10 @@ def subject_id(text: str) -> str:
     return raw
 
 
+_SUBJECT_TOKEN = (r"(?i)(?:subj(?:ects?)?\.?|patients?|pts?\.?|no\.?|#)?\s*[a-z]{0,4}[\s._#-]*\d+(?:\s*(?:-|–|—|to|/)\s*[a-z]*\d+)*"
+                  r"(?:\s+[a-z]{0,4}\d+)*")
+
+
 def subjects_in(text: str, known: Iterable[str] = ()) -> list[str]:
     """The subjects a fact lists, as `subject_id` writes them: "03-05, 07, 11 to 13 and 20" -> 3, 4, 5, 7, 11, 12, 13,
     20; "S06, S09"; "101-001, 101-005" and "01-007" (site-subject ids, not ranges: the subject part is written longer
@@ -66,15 +70,13 @@ def subjects_in(text: str, known: Iterable[str] = ()) -> list[str]:
     ids = set(known)
     out: list[str] = []
     # "14 (01, 02, 06 …)": a count, then the subjects in brackets (the count is not a subject); "4 (adverse event in
-    # period 2)": the subject, then its reason (the bracket is not read)
-    tail = re.fullmatch(r"\s*(.*?)\s*\((.+)\)\s*\.?\s*", text, re.DOTALL)
-    if tail and tail.group(1):
-        named = all(re.fullmatch(r"(?i)[a-z]{0,4}[\s._#-]*\d+(?:\s*(?:-|–|—|to|/)\s*[a-z]*\d+)*(?:\s+[a-z]{0,4}\d+)*", t.strip())
-                    for t in re.split(r"[,;&]|\band\b", tail.group(2)) if t.strip())
-        if not named:
-            text = tail.group(1)
-        elif re.fullmatch(r"\d+", tail.group(1)):
-            text = tail.group(2)
+    # period 2)": the subject, then its reason (the bracket is not read); any other text is read as it is
+    one = re.fullmatch(r"\s*(\d+)\s*\(([^()]+)\)\s*\.?\s*", text)
+    if one:
+        named = all(re.fullmatch(_SUBJECT_TOKEN, t.strip()) for t in re.split(r"[,;&]|\band\b", one.group(2)) if t.strip())
+        text = one.group(2) if named else one.group(1)
+    elif counted := re.fullmatch(r"\s*\d+\s*\((.+)\)\s*\.?\s*", text, re.DOTALL):
+        text = counted.group(1)                                          # as before
     text = text.replace("(", " ").replace(")", " ")
     for token in re.split(r"[,;&]|\band\b", text):
         token = token.strip()

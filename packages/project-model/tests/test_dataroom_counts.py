@@ -8,7 +8,7 @@ import pytest
 from modeler_intake.room_specs import Extraction, Fact
 from modeler_project.dataroom.assemble import Inputs, assemble
 from modeler_project.dataroom.clinical import subjects_in
-from modeler_project.dataroom.extract import check_fact, count_in, worded_as_count
+from modeler_project.dataroom.extract import check_fact, count_in, parse_number, worded_as_count
 from modeler_project.dataroom.layout import build_layout, needs_you
 
 from .test_dataroom import NOTES, _file, room  # noqa: F401
@@ -71,6 +71,8 @@ def test_a_count_field_without_one_number_keeps_its_text_and_is_flagged(value, r
     ours = [p for p in view.problems if p.code == "COUNT_NOT_ONE_NUMBER"]
     assert len(ours) == 1 and value in ours[0].message and "dosed" in ours[0].message
     assert not [p for p in view.problems if p.code == "FACT_REFUSED" and "dosed" in p.message]
+    dosed = [v for st in view.studies for v in st.facts if v.key.startswith("study.n_dosed")]
+    assert dosed and all(v.value == value for v in dosed)                   # the text is kept, not a number
     items = needs_you(view, build_layout(view))
     assert any(n.id == "check:COUNT_NOT_ONE_NUMBER:" and n.section == "design" for n in items)
 
@@ -99,3 +101,24 @@ def test_a_number_of_subjects_is_worded_as_a_count(value):
 def test_a_subject_with_its_reason_in_brackets_is_that_subject():
     assert subjects_in("4 (adverse event in period 2)", [str(i) for i in range(1, 9)]) == ["4"]
     assert subjects_in("14 (01, 02, 06)", []) == ["1", "2", "6"]       # a count, then the subjects: as before
+
+
+def test_a_count_field_without_one_number_gets_no_number():
+    for value, quote in (("24.5", "24.5 were dosed"), ("2 x 12 subjects", "2 x 12 subjects were dosed"),
+                         ("24 ± 2 subjects", "24 ± 2 subjects were dosed")):
+        c = _checked("study.n_dosed", value, quote)
+        assert c.ok and c.number is None and c.fact.note == ""
+
+
+def test_a_table_cell_is_read_as_before():
+    # the count regex is its own: parse_number's cell pattern is unchanged
+    assert [parse_number(t) for t in (".052", ".5", "+5", "-.5")] == [0.052, 0.5, 5.0, -0.5]
+    assert parse_number("12.") is None and parse_number("12_000") is None
+
+
+@pytest.mark.parametrize(("text", "want"), [
+    ("1 (Subject 03)", ["3"]), ("2 (subject 3 and subject 7)", ["3", "7"]),
+    ("22 (Subjects 01-03, 05-24)", [str(i) for i in (*range(1, 4), *range(5, 25))]),
+    ("105 (withdrew), 112 (AE)", ["112 AE"]), ("03 (AE) and 07 (lost to follow-up)", ["07 lost to follow-up"])])
+def test_a_bracket_is_a_reason_only_after_one_bare_number(text, want):
+    assert subjects_in(text, [str(i) for i in range(1, 25)]) == want
