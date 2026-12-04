@@ -168,5 +168,6 @@ def test_confirming_the_card_saves_codes_versions_then_the_persons(client):
     assert [(by, writers) for by, _reason, writers in versions] == [(CODE, {CODE}), (RULE, {RULE}), ("u1", {"u1"})]
     (_, room, _), (_, rule, _), (_, mine, _) = versions
     assert room.startswith("drafted from the Data room, asked by u1: qoi.text, qoi.context_of_use, ")
-    assert rule.startswith("the ICH M15 ratings drafted by the rule with the Data room's drafts, asked by u1: m15.")
+    assert rule.startswith("the ICH M15 ratings drafted by the rule from the brief's question and context of use, "
+                           "asked by u1: m15.")
     assert mine == "confirmed with the Data room's question card: qoi.text, qoi.context_of_use"

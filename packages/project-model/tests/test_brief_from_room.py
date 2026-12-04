@@ -256,7 +256,7 @@ def test_the_brief_is_saved_by_its_writers_and_the_data_plan_follows(ws):
 
 
 ROOM_DRAFTED = "drafted from the Data room, asked by {}: "
-RULE_DRAFTED = "the ICH M15 ratings drafted by the rule with the Data room's drafts, asked by {}: "
+RULE_DRAFTED = "the ICH M15 ratings drafted by the rule from the brief's question and context of use, asked by {}: "
 
 
 def test_the_drafters_versions_have_code_as_their_writer(ws):
@@ -294,6 +294,7 @@ def test_a_fill_that_drafts_only_ratings_makes_only_the_rules_version(ws, monkey
     ((rule, ruled),) = _changes(ws, version)
     assert rule.reason == RULE_DRAFTED.format("u2") + ", ".join(filled["drafted"])
     assert filled["drafted"] and all(p.startswith("m15.") for p in filled["drafted"]) and set(ruled) == set(filled["drafted"])
+    assert ws.versions(ArtifactKind.REQUIREMENTS, "main")[-1].derived_from == (rule.ref,)   # the data plan follows the rule's
 
 
 def test_a_crash_between_the_drafters_versions_is_mended_by_the_next_fill(ws, monkeypatch):

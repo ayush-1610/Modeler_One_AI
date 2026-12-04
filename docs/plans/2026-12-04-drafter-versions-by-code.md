@@ -83,16 +83,16 @@ the question card or sends the room) are unchanged: they pass `by`, the person.
   `drafts_from_room`. `draft_brief_from_room` keeps its signature and return value (`drafted` lists both, as today).
 - Inside the brief lock, `draft_brief_from_room` saves:
   1. when `drafted`: `save_brief(ws, drafts.room, actor=CODE, reason=f"drafted from the Data room, asked by {by}: {paths}")`;
-  2. when `ruled`: `save_brief(ws, drafts.brief, actor=RULE, reason=f"the ICH M15 ratings drafted by the rule with the Data
-     room's drafts, asked by {by}: {paths}")`;
+  2. when `ruled`: `save_brief(ws, drafts.brief, actor=RULE, reason=f"the ICH M15 ratings drafted by the rule from the
+     brief's question and context of use, asked by {by}: {paths}")`;
   3. when either saved: `refresh_data_plan(ws, actor=by, reason="derived from the brief")`, once.
 
 - [ ] **Step 1: Write the failing tests** (`test_brief_from_room.py`)
   - `test_the_drafters_versions_have_code_as_their_writer`: a fill on a brief with the room's card confirmed and no
     ratings makes two versions: the first by `CODE`, reason starting "drafted from the Data room, asked by u1: ", every
     record new or changed in it written by `CODE`; the second by `RULE`, reason starting "the ICH M15 ratings drafted by
-    the rule with the Data room's drafts, asked by u1: ", every record new or changed in it by `RULE`. The data plan's
-    latest version is by "u1" and derives from the second. A second fill makes no version.
+    the rule from the brief's question and context of use, asked by u1: ", every record new or changed in it by `RULE`.
+    The data plan's latest version is by "u1" and derives from the second. A second fill makes no version.
   - `test_a_fill_that_drafts_only_ratings_makes_only_the_rules_version`: the room's drafts already in the brief and the
     ratings empty: one version, by `RULE`.
   - `test_a_crash_between_the_drafters_versions_is_mended_by_the_next_fill`: `save_brief` as `brief_from_room` imports it

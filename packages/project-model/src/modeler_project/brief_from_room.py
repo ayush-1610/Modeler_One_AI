@@ -455,8 +455,8 @@ def draft_brief_from_room(ws: Workspace, *, by: str) -> dict[str, Any]:
             save_brief(ws, drafts.room, actor=CODE,
                        reason=f"drafted from the Data room, asked by {by}: {', '.join(drafts.drafted)}")
         if drafts.ruled:
-            save_brief(ws, drafts.brief, actor=RULE, reason=f"the ICH M15 ratings drafted by the rule with the Data room's "
-                                                            f"drafts, asked by {by}: {', '.join(drafts.ruled)}")
+            save_brief(ws, drafts.brief, actor=RULE, reason=f"the ICH M15 ratings drafted by the rule from the brief's question "
+                                                            f"and context of use, asked by {by}: {', '.join(drafts.ruled)}")
         if drafts.drafted or drafts.ruled:
             refresh_data_plan(ws, actor=by, reason="derived from the brief")
     return {"drafted": drafts.drafted + drafts.ruled, "kept": drafts.kept,

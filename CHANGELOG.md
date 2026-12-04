@@ -19,8 +19,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   - The room's drafts go in a version by `code:data-room`, with the reason "drafted from the Data room, asked by
     <person>: <paths>".
   - The ICH M15 ratings the rule drafts on them (`risk_draft.draft_risk`, unchanged) go in a version of their own after
-    it, by `code:m15-draft-rule`, with the reason "the ICH M15 ratings drafted by the rule with the Data room's drafts,
-    asked by <person>: <paths>".
+    it, by `code:m15-draft-rule`, with the reason "the ICH M15 ratings drafted by the rule from the brief's question and
+    context of use, asked by <person>: <paths>".
   - Each is saved only when its writer drafted something, inside the same brief lock. Then the data plan is derived once,
     in the name of who asked, as before.
   - The new pure `drafts_from_room` returns `Drafts`: the brief with the room's drafts, that brief with the rule's ratings
