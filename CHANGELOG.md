@@ -50,14 +50,17 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   ("at least 24", "24 (12 per sequence)", "twenty-four"), is kept as text and raised as the view problem
   `COUNT_NOT_ONE_NUMBER` ("enter the count"). `study.excluded_subjects` stays a list of subject IDs: a value worded as
   a count ("4 subjects withdrawn", "two healthy volunteers") is kept, flagged `COUNT_NOT_SUBJECTS` ("name them"), and
-  no longer read for subject IDs. Both flags are shown under "Design" in "Needs you". `subjects_in` reads "4 (adverse
-  event in period 2)" as subject 4 (a bracket that is not subject IDs is a reason); "14 (01, 02, 06)" is still 1, 2, 6.
+  no longer read for subject IDs. Both flags are shown under "Design" in "Needs you". For the excluded subjects and
+  the vomiting flag only (`subjects_in(..., reason_in_brackets=True)`), a bare number followed by one bracket that names
+  no subject is that subject with its reason: "4 (adverse event in period 2)" is subject 4.
 - **Why:** the owner's decision of 2026-12-04: convert counts narrowly. The live run's "4 subjects withdrawn (adverse
   event in period 2)" is subject 4 read as four subjects; converting it would have scored OK for a different meaning.
 - **Count fields without one number carry no number** (`number=None`: "24.5", "2 x 12 subjects" and "24 ± 2" are not
-  guessed at, so the Value shows the text and `DOSED_DIFFERS` does not compare it). The reason-in-brackets reading of
-  `subjects_in` applies only to a bare number plus one bracket; a bracket of subject IDs (also written "Subject 03",
-  "Subjects 01-03") is still the list, and every other text is read as before.
+  guessed at, so the Value shows the text and `DOSED_DIFFERS` does not compare it). The reason reading needs a bracket
+  in which no token is a subject ID: a bracket that names any subject is the list, as before, even with a reason in it
+  ("2 (1 and 6, both AE)" is 1 and 6, "1 (subject 2, adverse event)" is 2, "14 (01, 02, 06)" is 1, 2, 6), and every
+  other text is read as before. In the set fields (completed subjects, statistical set) "N (…)" is read as before:
+  "5 (evaluable)" lists nobody.
 - **Impact:** `check_fact` refuses nothing new (`ok` is as before), so cached agent answers stay valid and re-runs
   make no model call. The calibration fact for the live phrase stays a miss, now with a flag that says why. No ruleset,
   locked file or API contract changes.

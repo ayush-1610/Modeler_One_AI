@@ -61,22 +61,30 @@ _SUBJECT_TOKEN = (r"(?i)(?:subj(?:ects?)?\.?|patients?|pts?\.?|no\.?|#)?\s*[a-z]
                   r"(?:\s+[a-z]{0,4}\d+)*")
 
 
-def subjects_in(text: str, known: Iterable[str] = ()) -> list[str]:
+def _names_a_subject(text: str) -> bool:
+    """One of the text's comma-separated tokens is a subject id ("03", "Subject 1", "S06-S09"); "adverse event in
+    period 2" and "evaluable" name none."""
+    return any(re.fullmatch(_SUBJECT_TOKEN, t.strip()) for t in re.split(r"[,;&]|\band\b", text) if t.strip())
+
+
+def subjects_in(text: str, known: Iterable[str] = (), *, reason_in_brackets: bool = False) -> list[str]:
     """The subjects a fact lists, as `subject_id` writes them: "03-05, 07, 11 to 13 and 20" -> 3, 4, 5, 7, 11, 12, 13,
     20; "S06, S09"; "101-001, 101-005" and "01-007" (site-subject ids, not ranges: the subject part is written longer
     than the site, with its zeros); "34, 35 38" (a missing comma). With the study's own subjects (`known`), a token that
     names one of them is that subject, never a range: "01-007" is subject 01-007 when the data has it (a new delivery,
-    2026-11-24: it was read as subjects 1 to 7). A fact's value holds the subjects only; its reason is its note."""
+    2026-11-24: it was read as subjects 1 to 7). A fact's value holds the subjects only; its reason is its note.
+    `reason_in_brackets` (the excluded subjects and vomiting only): a bare number followed by one bracket that names no
+    subject is that subject with its reason, "4 (adverse event in period 2)" -> 4; without it (the sets), such a bracket
+    is read as before ("5 (evaluable)" lists nobody)."""
     ids = set(known)
     out: list[str] = []
-    # "14 (01, 02, 06 …)": a count, then the subjects in brackets (the count is not a subject); "4 (adverse event in
-    # period 2)": the subject, then its reason (the bracket is not read); any other text is read as it is
-    one = re.fullmatch(r"\s*(\d+)\s*\(([^()]+)\)\s*\.?\s*", text)
-    if one:
-        named = all(re.fullmatch(_SUBJECT_TOKEN, t.strip()) for t in re.split(r"[,;&]|\band\b", one.group(2)) if t.strip())
-        text = one.group(2) if named else one.group(1)
-    elif counted := re.fullmatch(r"\s*\d+\s*\((.+)\)\s*\.?\s*", text, re.DOTALL):
-        text = counted.group(1)                                          # as before
+    # "14 (01, 02, 06 …)": a count, then the subjects in brackets (the count is not a subject); with `reason_in_brackets`,
+    # "4 (adverse event in period 2)": the subject, then its reason (a bracket that names no subject is not read)
+    counted = re.fullmatch(r"\s*(\d+)\s*\((.+)\)\s*\.?\s*", text, re.DOTALL)
+    if counted and reason_in_brackets and not re.search(r"[()]", counted.group(2)) and not _names_a_subject(counted.group(2)):
+        text = counted.group(1)
+    elif counted:
+        text = counted.group(2)
     text = text.replace("(", " ").replace(")", " ")
     for token in re.split(r"[,;&]|\band\b", text):
         token = token.strip()
@@ -647,7 +655,8 @@ def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables:
     sampled = [s for s in all_occasions if all(n_missing(s, o) <= 2 for o in expected(s))]
     listed = _facts(facts, "study.completed_subjects")
     excluded_facts = [f for f in _facts(facts, "study.excluded_subjects") if not worded_as_count(f.fact.value)]   # a count names nobody
-    out = {s: f.fact.note or f.fact.value for f in excluded_facts for s in subjects_in(f.fact.value, subjects)}
+    out = {s: f.fact.note or f.fact.value for f in excluded_facts
+           for s in subjects_in(f.fact.value, subjects, reason_in_brackets=True)}
     unknown = [s for s in out if s not in subjects]
     for f in listed:
         unknown += [s for s in subjects_in(f.fact.value, subjects) if s not in subjects]

@@ -48,7 +48,7 @@ def vomiting_events(facts: Sequence[CheckedFact], subjects: Sequence[str]) -> li
         named = [subject_id(x) for m in _SUBJECT_WORDS.finditer(quote) for x in re.split(r"\s*(?:,|and|&)\s*", m.group(1))]
         who = [s for s in named if s in known]
         if not who and f.fact.field in ("study.excluded_subjects", "study.vomiting"):
-            who = [s for s in subjects_in(f.fact.value, subjects) if s in known]
+            who = [s for s in subjects_in(f.fact.value, subjects, reason_in_brackets=True) if s in known]
         if not who and subject_id(f.fact.subject) in known:
             who = [subject_id(f.fact.subject)]
         after = quote[_VOMIT.search(quote).start():]  # type: ignore[union-attr]

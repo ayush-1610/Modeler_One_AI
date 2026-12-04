@@ -99,8 +99,41 @@ def test_a_number_of_subjects_is_worded_as_a_count(value):
 
 
 def test_a_subject_with_its_reason_in_brackets_is_that_subject():
-    assert subjects_in("4 (adverse event in period 2)", [str(i) for i in range(1, 9)]) == ["4"]
-    assert subjects_in("14 (01, 02, 06)", []) == ["1", "2", "6"]       # a count, then the subjects: as before
+    assert subjects_in("4 (adverse event in period 2)", [str(i) for i in range(1, 9)], reason_in_brackets=True) == ["4"]
+    assert subjects_in("14 (01, 02, 06)", [], reason_in_brackets=True) == ["1", "2", "6"]   # a count, then the subjects
+
+
+@pytest.mark.parametrize(("value", "listed"), [
+    ("4 (adverse event in period 2)", {"4"}),
+    # a bracket that names a subject is read as before, even with a reason in it ("Subject 6: AE" is base's own reading)
+    ("2 (1 and 6, both AE)", {"1", "6"}), ("1 (subject 2, adverse event)", {"2"}), ("2 (Subject 1, Subject 6: AE)", {"1"})])
+def test_the_excluded_subjects_are_the_bracket_unless_it_names_no_subject(value, listed, room):  # noqa: F811
+    view = assemble(_with(room, "study.excluded_subjects", value, f"Subjects withdrawn: {value}."))
+    (study,) = view.studies
+    assert {s for s, why in study.excluded.items() if why.startswith("the client lists it")} == listed
+
+
+@pytest.mark.parametrize("field", ["study.statistical_set", "study.completed_subjects"])
+def test_in_a_set_a_number_with_a_bracket_is_read_as_before(field, room):  # noqa: F811
+    # the reason reading is the excluded subjects' and vomiting's only: "5 (evaluable)" lists nobody here, as before
+    assert subjects_in("5 (evaluable)", [str(i) for i in range(1, 7)]) == []
+    view = assemble(_with(room, field, "5 (evaluable)", "Set: 5 (evaluable)."))
+    (study,) = view.studies
+    if field == "study.statistical_set":
+        assert {s.name: s.subjects for s in study.sets}["client_statistical"] == ()
+    else:
+        assert any(p.message.startswith("subject 5: completed by the data, not on the client") for p in study.problems)
+
+
+def test_vomiting_reads_a_subject_and_its_reason_and_a_bracket_of_subjects():
+    from modeler_project.dataroom.flags import vomiting_events
+    from modeler_project.dataroom.model import CheckedFact
+
+    def who(value):
+        fact = Fact(field="study.excluded_subjects", subject="EX-01", value=value, quote=f"Withdrawn: {value}")
+        return [s for s, _f, _t in vomiting_events([CheckedFact(fact=fact, ok=True)], [str(i) for i in range(1, 9)])]
+
+    assert who("4 (vomited at 1 h)") == ["4"] and who("2 (1 and 6, both vomited)") == ["1", "6"]
 
 
 def test_a_count_field_without_one_number_gets_no_number():
@@ -120,5 +153,6 @@ def test_a_table_cell_is_read_as_before():
     ("1 (Subject 03)", ["3"]), ("2 (subject 3 and subject 7)", ["3", "7"]),
     ("22 (Subjects 01-03, 05-24)", [str(i) for i in (*range(1, 4), *range(5, 25))]),
     ("105 (withdrew), 112 (AE)", ["112 AE"]), ("03 (AE) and 07 (lost to follow-up)", ["07 lost to follow-up"])])
-def test_a_bracket_is_a_reason_only_after_one_bare_number(text, want):
-    assert subjects_in(text, [str(i) for i in range(1, 25)]) == want
+@pytest.mark.parametrize("reason", [False, True])
+def test_a_bracket_is_a_reason_only_after_one_bare_number(text, want, reason):
+    assert subjects_in(text, [str(i) for i in range(1, 25)], reason_in_brackets=reason) == want
