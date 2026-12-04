@@ -1483,7 +1483,7 @@ def test_a_click_answers_by_the_value_it_asked_for(tmp_path, monkeypatch):
 
 @pytest.mark.req("T-41")
 def test_a_crash_between_codes_version_and_the_persons_leaves_the_two_value_item(tmp_path, monkeypatch):
-    # CR-5: [Use the room's] on a `set_studies` two-value placement (test_each_brief_version_has_one_writer's case (e)); a
+    # [Use the room's] on a `set_studies` two-value placement (test_each_brief_version_has_one_writer's case (e)); a
     # crash after code's version leaves it the head: the item is still the two values, shown anew, not [Apply]
     spec = {"arms": [("EX-01", "A", REF, 100.0)]}
     typed = EMPTY
