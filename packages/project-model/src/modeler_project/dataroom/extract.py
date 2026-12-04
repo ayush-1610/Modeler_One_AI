@@ -299,6 +299,7 @@ def _value_in_quote(value: str, quote: str) -> bool:
 
 
 _SUBJECT_LISTS = ("study.completed_subjects", "study.statistical_set", "study.excluded_subjects")
+COUNT_FIELDS: tuple[str, ...] = ("study.n_planned", "study.n_dosed", "study.n_completed")
 _ROLE_WORDS = ("reference", "test", "reformulat", "original", "innovator", "generic", "brand", "rld", "listed drug")
 
 
@@ -365,6 +366,12 @@ def _check_fact(fact: Fact, doc: SourceDocument, *, file: str, sha256: str) -> C
     if (quality := part_quality(doc).get(part)) is not None and quality.grade == "unreadable":
         return CheckedFact(fact=fact, ok=False, problem=(
             f"the quote is on {part} of {file}, which could not be read reliably ({quality.why}): read it on the page"))
+    if fact.field in COUNT_FIELDS and (count := count_in(fact.value))[0] is not None:
+        # a count is its one whole number; the rest of the phrase is its note (the quote is the source, unchanged)
+        rest, given = count[1], fact.note.strip()
+        note = given if not rest or rest.lower() in given.lower() else f"{rest}; {given}" if given else rest
+        return CheckedFact(fact=fact.model_copy(update={"note": note}), ok=True, number=float(count[0]),
+                           chip=Chip(file=file, sha256=sha256, part=part, line=line, text=fact.quote.strip()))
     return CheckedFact(fact=fact, ok=True, number=number_of(fact.value, fact.unit),
                        chip=Chip(file=file, sha256=sha256, part=part, line=line, text=fact.quote.strip()))
 
@@ -401,3 +408,32 @@ def number_of(value: str, unit: str = "") -> float | None:
             return float(hits[0])
     return None
 
+
+
+_NUMBER = re.compile(r"(?<![\w.])[-−]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![\w.])[-−]?\d+(?:\.\d+)?")
+
+
+def count_in(value: str) -> tuple[int | None, str]:
+    """A count and the rest of its phrase, when the value holds exactly one number, that number is whole and it is not
+    a bound: "24 healthy subjects" -> (24, "healthy subjects"); "24 (twelve per sequence)" -> (24, "twelve per
+    sequence"). "24 (12 per sequence)", "at least 24", "twenty-four" and "24.5" -> (None, ""): a person reads them."""
+    text = unicodedata.normalize("NFKC", value)
+    if is_bound(text) or len(numbers_in(text)) != 1:
+        return None, ""
+    hit = _NUMBER.search(text)
+    number = float(hit.group(0).replace("−", "-").replace(",", ""))                       # type: ignore[union-attr]
+    if number != int(number) or number < 0:
+        return None, ""
+    rest = " ".join(f"{text[:hit.start()]} {text[hit.end():]}".split()).strip(" .,;:=-–—")  # type: ignore[union-attr]
+    if len(rest) > 1 and rest[0] in "([" and rest[-1] == {"(": ")", "[": "]"}[rest[0]] and not re.search(r"[()\[\]]", rest[1:-1]):
+        rest = rest[1:-1].strip(" .,;:=-–—")
+    return int(number), rest
+
+
+_SPELLED = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty"
+_WORDED_COUNT = re.compile(rf"(?i)\s*(?:\d+|{_SPELLED})\s+(?:[a-z-]+\s+)?(?:subjects|volunteers|patients|participants)\b")
+
+
+def worded_as_count(value: str) -> bool:
+    """The value states a number of subjects instead of naming them: "4 subjects withdrawn", "two healthy volunteers"."""
+    return bool(_WORDED_COUNT.match(unicodedata.normalize("NFKC", value)))

@@ -45,7 +45,15 @@ from modeler_project.dataroom.clinical import (
 )
 from modeler_project.dataroom.detectors import detect
 from modeler_project.dataroom.dosecard import dose_card
-from modeler_project.dataroom.extract import check_fact, number_of, parse_number, read_table
+from modeler_project.dataroom.extract import (
+    COUNT_FIELDS,
+    check_fact,
+    count_in,
+    number_of,
+    parse_number,
+    read_table,
+    worded_as_count,
+)
 from modeler_project.dataroom.invitro import (
     batch_products,
     composition_rows,
@@ -1105,6 +1113,13 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
         if not f.ok:
             problems.append(Problem(code="FACT_REFUSED", message=f"{_field_label(f.fact.field)} “{f.fact.value}” ({f.fact.file}): "
                                     f"{f.problem}"))
+    for f in facts:
+        if f.ok and f.fact.field in COUNT_FIELDS and count_in(f.fact.value)[0] is None:
+            problems.append(Problem(code="COUNT_NOT_ONE_NUMBER", where=f.chip, message=(
+                f"{_field_label(f.fact.field)} “{f.fact.value}” ({f.fact.file}): no single whole number in it: enter the count")))
+        elif f.ok and f.fact.field == "study.excluded_subjects" and worded_as_count(f.fact.value):
+            problems.append(Problem(code="COUNT_NOT_SUBJECTS", where=f.chip, message=(
+                f"{_field_label(f.fact.field)} “{f.fact.value}” ({f.fact.file}): a count where the subjects are named: name them")))
     for path, issues in inputs.reviews.items():
         for issue in issues:
             problems.append(Problem(code="CHECKER_ISSUE", message=f"{path}, table {issue.get('table', '?')}: {issue.get('issue', '')}"))

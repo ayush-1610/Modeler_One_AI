@@ -13,7 +13,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
 
 from modeler_intake.room_specs import TableDescription
-from modeler_project.dataroom.extract import parse_number, token_sets, unreadable
+from modeler_project.dataroom.extract import parse_number, token_sets, unreadable, worded_as_count
 from modeler_project.dataroom.flags import exclusion_flags
 from modeler_project.dataroom.model import (
     Arm,
@@ -65,9 +65,17 @@ def subjects_in(text: str, known: Iterable[str] = ()) -> list[str]:
     2026-11-24: it was read as subjects 1 to 7). A fact's value holds the subjects only; its reason is its note."""
     ids = set(known)
     out: list[str] = []
-    # "14 (01, 02, 06 …)": a count, then the subjects in brackets (the count is not a subject)
-    counted = re.fullmatch(r"\s*\d+\s*\((.+)\)\s*\.?\s*", text, re.DOTALL)
-    text = (counted.group(1) if counted else text).replace("(", " ").replace(")", " ")
+    # "14 (01, 02, 06 …)": a count, then the subjects in brackets (the count is not a subject); "4 (adverse event in
+    # period 2)": the subject, then its reason (the bracket is not read)
+    tail = re.fullmatch(r"\s*(.*?)\s*\((.+)\)\s*\.?\s*", text, re.DOTALL)
+    if tail and tail.group(1):
+        named = all(re.fullmatch(r"(?i)[a-z]{0,4}[\s._#-]*\d+(?:\s*(?:-|–|—|to|/)\s*[a-z]*\d+)*(?:\s+[a-z]{0,4}\d+)*", t.strip())
+                    for t in re.split(r"[,;&]|\band\b", tail.group(2)) if t.strip())
+        if not named:
+            text = tail.group(1)
+        elif re.fullmatch(r"\d+", tail.group(1)):
+            text = tail.group(2)
+    text = text.replace("(", " ").replace(")", " ")
     for token in re.split(r"[,;&]|\band\b", text):
         token = token.strip()
         if not token:
@@ -636,7 +644,7 @@ def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables:
     # missing), and not one the client lists as withdrawn or excluded; the client's own list is compared with it
     sampled = [s for s in all_occasions if all(n_missing(s, o) <= 2 for o in expected(s))]
     listed = _facts(facts, "study.completed_subjects")
-    excluded_facts = _facts(facts, "study.excluded_subjects")
+    excluded_facts = [f for f in _facts(facts, "study.excluded_subjects") if not worded_as_count(f.fact.value)]   # a count names nobody
     out = {s: f.fact.note or f.fact.value for f in excluded_facts for s in subjects_in(f.fact.value, subjects)}
     unknown = [s for s in out if s not in subjects]
     for f in listed:

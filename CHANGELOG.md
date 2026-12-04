@@ -13,6 +13,21 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Changed — a count field holds its one number; a count where subjects are named is flagged (2026-12-04)
+- **What:** in the Data room, `study.n_planned`, `study.n_dosed` and `study.n_completed` take their one whole number
+  (`check_fact`: `number` is the count; the rest of the phrase becomes the fact's note, merged with the model's note
+  without repeating it; the quote stays the source). A phrase without exactly one whole number, or written as a bound
+  ("at least 24", "24 (12 per sequence)", "twenty-four"), is kept as text and raised as the view problem
+  `COUNT_NOT_ONE_NUMBER` ("enter the count"). `study.excluded_subjects` stays a list of subject IDs: a value worded as
+  a count ("4 subjects withdrawn", "two healthy volunteers") is kept, flagged `COUNT_NOT_SUBJECTS` ("name them"), and
+  no longer read for subject IDs. Both flags are shown under "Design" in "Needs you". `subjects_in` reads "4 (adverse
+  event in period 2)" as subject 4 (a bracket that is not subject IDs is a reason); "14 (01, 02, 06)" is still 1, 2, 6.
+- **Why:** the owner's decision of 2026-12-04: convert counts narrowly. The live run's "4 subjects withdrawn (adverse
+  event in period 2)" is subject 4 read as four subjects; converting it would have scored OK for a different meaning.
+- **Impact:** `check_fact` refuses nothing new (`ok` is as before), so cached agent answers stay valid and re-runs
+  make no model call. The calibration fact for the live phrase stays a miss, now with a flag that says why. No ruleset,
+  locked file or API contract changes.
+
 ### Changed — P6 follow-up: the owner's decisions on PR #215 (2026-12-04)
 - **Point 1: each brief version has one writer (departure 11 split).**
   - **What:** the records P6 writes as code (a scenario's `studies`, and the route, dose, product and population of a

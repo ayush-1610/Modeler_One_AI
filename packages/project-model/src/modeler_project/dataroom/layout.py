@@ -77,7 +77,8 @@ CHECK_SECTION: dict[str, str] = {
     "SALT_MW_NOT_HEAVIER": "model_input/substance", "UNIT_UNKNOWN": "model_input/substance",
     "LOT_TWO_PRODUCTS": "model_input/products", "LOT_CONFLICT": "model_input/products",
     "LOOKS_SIMULATED": "model_input/observed", "SPECIAL_POPULATION": "model_input/design",
-    "GENOTYPE_GROUPS": "model_input/design",
+    "GENOTYPE_GROUPS": "model_input/design", "COUNT_NOT_ONE_NUMBER": "model_input/design",
+    "COUNT_NOT_SUBJECTS": "model_input/design",
     "NO_TIME_FOR_VALUES": "model_input/release", "TIME_WITHOUT_VALUES": "model_input/release", "NOT_SINK": "model_input/release",
     "PROFILE_PRODUCT_UNKNOWN": "supporting/other_dissolution",
 }
@@ -90,6 +91,8 @@ NEEDS_YOU: dict[str, str] = {
     "LOOKS_SIMULATED": "Concentrations that look simulated",
     "SPECIAL_POPULATION": "A special-population study the room cannot send yet",
     "GENOTYPE_GROUPS": "A genotype-group study the room cannot send yet",
+    "COUNT_NOT_ONE_NUMBER": "A count that is not one number: enter it",
+    "COUNT_NOT_SUBJECTS": "Withdrawn or excluded subjects given as a count: name them",
     "LOT_TWO_PRODUCTS": "One lot named for two products",
     "LOT_CONFLICT": "A lot written two ways",
     "FILE_NAMES_NOT_THE_DRUG": "A file that never names the drug",
