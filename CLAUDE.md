@@ -4,15 +4,20 @@ PBPK modelling platform on the OSP engine (PK-Sim). Goal: a regulator-reviewable
 Part 11), with simulations and parameter identification finishing within an hour on our servers.
 
 ## Start here, every session
-1. `docs/CONTINUATION_PACKAGE.md` — where things stand. §4.1 is the S0–S7 pipeline-coverage table.
-2. `CHANGELOG.md` — what changed, why, and in which commit.
-3. The active plan in `docs/plans/` (newest date). Follow it; if you deviate, say so and record why.
+1. `docs/plans/TRACKER.md` — the current focus, every open task and who has it, what waits on the owner, and the
+   decisions all tasks rely on.
+2. Given a task ID: its brief `docs/tasks/<ID>.md`, and work as `docs/tasks/README.md` says. Coordinating (planning,
+   starting tasks, status): the skill `.claude/skills/coordinate/SKILL.md`.
+3. Read further only what your task or brief names: sections of `docs/CONTINUATION_PACKAGE.md` (§4.1 is the S0–S7
+   pipeline-coverage table) and of the plans in `docs/plans/`. **Search `CHANGELOG.md`, never read it whole** (about
+   340,000 tokens). If you deviate from a plan, say so and record why.
 
 ## Record every change — not optional
 - **Every commit that changes behaviour adds a `CHANGELOG.md` entry in the same commit**: what changed, why, and its
   impact. Science changes (model building, fitting, evaluation, acceptance, rulesets) always get an entry, however
   small. Entries go under `[Unreleased]`; the hash is added when that section is dated.
 - **A stage changes status → update the coverage table in `docs/CONTINUATION_PACKAGE.md` §4.1 in the same commit.**
+- **A task's status changes → update its row in `docs/plans/TRACKER.md` in the same merge.**
 - **A new session or AI model takes over → add a row to the table at the end of `CHANGELOG.md`.**
 - Before the context runs out, bring §4 of the continuation doc up to date.
 
