@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slot-first Data room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a senior modeller's review memo, plain and direct.
+   IDEA: a PK-Sim building-block checklist that gets filled from the data pool.
+   PICTURE: two flows, today vs proposed, with the arrow that changes direction.
+   COLOUR and TYPE: sky band, ink, white, one orange for "the change"; Outfit + Inter.
+   LAYOUT: verdict band, flows, slot catalog, slot life cycle, merge status, E2E problems, plan, questions. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--sky:#4fb3e8;--or:#ff7a1a;--mut:light-dark(#4a5d75,#9fb3c8);--line:light-dark(#d6e3ef,#23364d);--card:light-dark(#f3f8fc,#112238);--ok:light-dark(#0b6b4f,#5fd3a8);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(30px,4.4vw,48px)}h2{font-size:clamp(24px,3vw,32px);margin-top:.2em}h3{font-size:19px}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--sky);color:#10223a}.top p{max-width:70ch}
+.nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:18px}.nav a{color:#10223a;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.agree h3{color:var(--ok)}.differ h3{color:light-dark(#9a4300,#ffb27a)}
+ul{padding-left:1.2em;margin:.3em 0}li{margin:.25em 0}
+p,li{max-width:75ch}.mut{color:var(--mut)}
+figure{margin:18px 0}figcaption{color:var(--mut);font-size:14px;margin-top:8px;max-width:80ch}
+svg.d{width:100%;height:auto;color:var(--ink);font:12px Inter,sans-serif}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-family:Outfit,sans-serif;font-size:15px}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.y{background:light-dark(#d9f3e8,#0f3b2e);color:var(--ok)}.n{background:light-dark(#fde3df,#3d1715);color:var(--bad)}.p{background:light-dark(#fff0e3,#3b250f);color:light-dark(#9a4300,#ffb27a)}
+.big{font-family:Outfit,sans-serif;font-size:clamp(28px,4vw,40px);font-weight:700}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<header class="band top"><div class="wrap">
+<h1>Fill PK-Sim's slots from the client's data, not the other way round</h1>
+<p><b>Verdict:</b> your "work backwards" idea is right, and it is how modellers at FDA, Simulations Plus and Certara actually build a model: start from the building-block template, then hunt for each value. Today Modeler One reads the client's files first and lets their shape decide what the room holds. That is why the room keeps growing, why pages overlap, and why intestinal permeability was missed. I agree with almost all of it, with five corrections below.</p>
+<nav class="nav scroll"><a href="#verdict">Agree / differ</a><a href="#flows">Today vs proposed</a><a href="#slots">The slots</a><a href="#life">A slot's life</a><a href="#merge">The page merge</a><a href="#e2e">E2E problems</a><a href="#plan">Plan</a><a href="#ask">Decisions</a></nav>
+</div></header>
+
+<section class="band" id="verdict"><div class="wrap">
+<h2>Where I agree, and where I'd change it</h2>
+<div class="grid">
+<div class="card agree"><h3>Agree</h3><ul>
+<li><b>Placeholders first.</b> One fixed slot list per PK-Sim building block: Compound, ADME, Expression, Formulation, Administration, Events, Individual/Population, Observed data.</li>
+<li><b>Data pool vs Data room.</b> Every client file goes into the pool (searchable, cited). Only slot values reach the room. Q1/Q2, CMC, stability: pool only, used as context for the MAP.</li>
+<li><b>Observed data as PK-Sim takes it.</b> Mean concentration vs time per product (test / reference) × condition (fasted / fed) × dose. Dissolution: % dissolved vs time per product and medium.</li>
+<li><b>Context per value.</b> "MW 482.4 (as hydrochloride)" must never land as the compound's MW.</li>
+<li><b>Free agents, strict output.</b> Let Claude read any wording ("subjects", "participants", "volunteers"). Fix only the output: value, unit, quote, file, page, reason in plain English.</li>
+<li><b>The person only confirms.</b> Accept, or pick one of two side by side.</li>
+</ul></div>
+<div class="card differ"><h3>Change these five</h3><ul>
+<li><b>Keep, don't forget, the individuals.</b> The model uses means, but keep N, SD or CV, LLOQ and the per-subject file in the pool. M15 asks for variability, and virtual-BE population runs are judged against it. Hidden, not deleted.</li>
+<li><b>"Close" needs a tolerance per slot.</b> MW must match to ±0.1 g/mol; logP within ±0.5; fu or Clint within 2-fold. A literature value is not truth by default: for anything about <i>their</i> product (solubility of their API lot, dissolution, particle size) the client's value wins and the web is only a sanity check.</li>
+<li><b>Salt form changes the dose too.</b> If MW is corrected to free base, a dose stated as salt (e.g. "10 mg as HCl") must be converted with the same factor. Same slot rule, two slots.</li>
+<li><b>Every slot needs a "how filled" state, not only a value.</b> Many PK-Sim inputs are never in client data: intestinal permeability, partition method, cellular permeability. They are <i>calculated</i> or <i>to be fitted</i>. The slot must say which, so nothing is silently empty. This is exactly the permeability miss.</li>
+<li><b>Agents decide meaning; code still checks.</b> Units, physical bounds and PK-Sim names stay deterministic (harvested from the engine, per CLAUDE.md). That is not a rule on the agent's reading; it is a guard on what reaches PK-Sim.</li>
+</ul></div>
+</div>
+</div></section>
+
+<section class="band" id="flows" style="background:var(--card)"><div class="wrap">
+<h2>Today the client's files decide the shape. Proposed: PK-Sim's slots decide it.</h2>
+<figure>
+<svg class="d" viewBox="0 0 1000 430" role="img" aria-label="Today: files are read by ten agents into room facts, shown on four pages, and gaps appear at S1. Proposed: a slot catalog drives agents that search the data pool, check the web, and send a review queue to the CPF.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#ff7a1a"/></marker></defs>
+<text x="10" y="22" font-weight="700" font-size="15" fill="currentColor">TODAY (client-first)</text>
+<g fill="none" stroke="currentColor" stroke-width="1.4">
+<rect x="10" y="40" width="140" height="60" rx="8"/><rect x="200" y="40" width="160" height="60" rx="8"/><rect x="410" y="40" width="160" height="60" rx="8"/><rect x="620" y="40" width="170" height="60" rx="8"/><rect x="840" y="40" width="150" height="60" rx="8" stroke="#b3261e"/>
+<path d="M150 70H198M360 70H408M570 70H618M790 70H838" marker-end="url(#a)"/></g>
+<g fill="currentColor" text-anchor="middle">
+<text x="80" y="66">Client files</text><text x="80" y="82">+ proposal</text>
+<text x="280" y="66">A1–A10 read all</text><text x="280" y="82">of every file</text>
+<text x="490" y="66">Room facts:</text><text x="490" y="82">what the client said</text>
+<text x="705" y="66">Start · Inputs · Room</text><text x="705" y="82">· Data plan (same facts)</text>
+<text x="915" y="66">CPF gaps found</text><text x="915" y="82">late (S1: Peff)</text></g>
+<text x="10" y="128" fill="currentColor" font-size="12">~11,000 lines of room code grew to cope with each new client's wording; nothing asks "which PK-Sim input is still empty?" until the build.</text>
+
+<text x="10" y="190" font-weight="700" font-size="15" fill="#ff7a1a">PROPOSED (slot-first)</text>
+<g fill="none" stroke="currentColor" stroke-width="1.4">
+<rect x="10" y="210" width="150" height="64" rx="8" stroke="#ff7a1a" stroke-width="2.4"/>
+<rect x="210" y="210" width="160" height="64" rx="8"/>
+<rect x="210" y="330" width="160" height="64" rx="8"/>
+<rect x="420" y="210" width="150" height="64" rx="8"/>
+<rect x="620" y="210" width="150" height="64" rx="8"/>
+<rect x="820" y="210" width="170" height="64" rx="8"/>
+<rect x="820" y="330" width="170" height="64" rx="8" stroke-dasharray="5 4"/>
+<rect x="10" y="330" width="150" height="64" rx="8"/></g>
+<g fill="none" stroke-width="1.6">
+<path d="M160 242H208" stroke="#ff7a1a" marker-end="url(#ao)"/>
+<path d="M290 328V276" stroke="currentColor" marker-end="url(#a)"/>
+<path d="M160 362H208" stroke="currentColor" marker-end="url(#a)"/>
+<path d="M370 242H418M570 242H618M770 242H818" stroke="currentColor" marker-end="url(#a)"/>
+<path d="M370 362H818" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#a)"/></g>
+<g fill="currentColor" text-anchor="middle">
+<text x="85" y="237" font-weight="700">Slot catalog</text><text x="85" y="253">(PK-Sim blocks)</text>
+<text x="290" y="237">Slot agents ask:</text><text x="290" y="253">"find MW, free base"</text>
+<text x="495" y="237">Web / literature</text><text x="495" y="253">check + tolerance</text>
+<text x="695" y="237">Review queue</text><text x="695" y="253">accept · pick one</text>
+<text x="905" y="237">CPF → snapshot</text><text x="905" y="253">+ MAP draft</text>
+<text x="85" y="357">Client files</text><text x="85" y="373">+ proposal</text>
+<text x="290" y="357">Data pool</text><text x="290" y="373">(all files, cited)</text>
+<text x="905" y="357">Context only</text><text x="905" y="373">(Q1/Q2, CMC → MAP)</text>
+<text x="190" y="305" font-size="11">searches</text><text x="600" y="352" font-size="11">context, never a slot value</text></g>
+</svg>
+<figcaption>The one arrow that changes: today the files push facts in; proposed, the slot catalog pulls only what PK-Sim needs, and an empty slot is visible from minute one.</figcaption>
+</figure>
+</div></section>
+
+<section class="band" id="slots"><div class="wrap">
+<h2>The slots: one per PK-Sim input, each with its own rule</h2>
+<p class="mut">The repo already has the start of this: <code>pbpk_domain/parameters/registry.yaml</code> lists every CPF key with its PK-Sim name and unit (incl. <code>perm.intestinal</code>). What is missing is the "how to fill it" rule per slot and a gate that looks at all of them, not only the six S0 items.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Building block</th><th>Slots (examples)</th><th>Preferred source</th><th>Check</th><th>If the client is silent</th></tr></thead><tbody>
+<tr><td>Compound</td><td>MW (free base), logP/logD, pKa + type, solubility vs pH, halogens</td><td>Client CoA / IB, free-base form</td><td>Web: PubChem, DrugBank, label; MW exact, logP ±0.5</td><td>Literature value, cited</td></tr>
+<tr><td>ADME</td><td>fu, B/P, permeability (intestinal, cellular), partition method</td><td>Client in vitro reports</td><td>Literature, 2-fold</td><td>Calculated (method named) or to be fitted</td></tr>
+<tr><td>Elimination</td><td>Pathways with fm: CYP/UGT Clint or Km/Vmax, renal (GFR fraction, secretion), biliary, EHC</td><td>Client ADME, label, mass balance</td><td>Agent proposes scenarios (e.g. 70% CYP3A4 / 30% renal) with reasons</td><td>Scenario marked "to be fitted at S1"</td></tr>
+<tr><td>Expression</td><td>Enzymes, transporters for each pathway</td><td>PK-Sim database</td><td>Named in the pathway slot</td><td>Default PK-Sim profile</td></tr>
+<tr><td>Formulation</td><td>Type (IR/MR), dissolution % vs time per product × medium, particle size</td><td>Client dissolution data</td><td>Units, monotone, ≤ 105%</td><td>Request to client</td></tr>
+<tr><td>Administration</td><td>Route, dose (free-base equivalent), interval, volume</td><td>Study synopsis per arm</td><td>Salt factor applied</td><td>Request to client</td></tr>
+<tr><td>Events</td><td>Meal (fed, type, time), gallbladder emptying</td><td>Protocol per arm</td><td>FDA high-fat meal default flagged</td><td>PK-Sim meal template, flagged</td></tr>
+<tr><td>Individual / Population</td><td>Species, ethnicity, age, weight, sex mix, N</td><td>Demographics table</td><td>Ranges vs PK-Sim population</td><td>Healthy adult default, flagged</td></tr>
+<tr><td>Observed data</td><td>Mean C–t per product × condition × dose; N, SD, LLOQ kept</td><td>Client PK listings / tables</td><td>Units, time zero, BLQ handling</td><td>Literature curves (marked)</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="life" style="background:var(--card)"><div class="wrap">
+<h2>A slot's life: every slot ends in one of four honest states</h2>
+<figure>
+<svg class="d" viewBox="0 0 1000 250" role="img" aria-label="A slot starts empty, is searched in the data pool and checked on the web; it ends as matched, two values side by side, filled from literature, or calculated or to be fitted; the person accepts and it goes to the CPF.">
+<defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.4">
+<rect x="10" y="95" width="120" height="56" rx="28"/><rect x="180" y="95" width="150" height="56" rx="8"/>
+<rect x="400" y="10" width="200" height="44" rx="8" stroke="#0b6b4f"/><rect x="400" y="70" width="200" height="44" rx="8" stroke="#ff7a1a"/>
+<rect x="400" y="130" width="200" height="44" rx="8"/><rect x="400" y="190" width="200" height="44" rx="8" stroke-dasharray="5 4"/>
+<rect x="680" y="95" width="140" height="56" rx="8"/><rect x="870" y="95" width="120" height="56" rx="28"/>
+<path d="M130 123H178" marker-end="url(#b)"/>
+<path d="M330 123C365 123 365 32 398 32M330 123C365 123 365 92 398 92M330 123C365 123 365 152 398 152M330 123C365 123 365 212 398 212" marker-end="url(#b)"/>
+<path d="M600 32C640 32 640 123 678 123M600 92C640 92 640 123 678 123M600 152C640 152 640 123 678 123M600 212C640 212 640 123 678 123" marker-end="url(#b)"/>
+<path d="M820 123H868" marker-end="url(#b)"/></g>
+<g fill="currentColor" text-anchor="middle">
+<text x="70" y="128">Empty slot</text>
+<text x="255" y="118">Pool search</text><text x="255" y="134">+ web check</text>
+<text x="500" y="37">Matched (1 value)</text><text x="500" y="97">Differs: 2 side by side</text>
+<text x="500" y="157">Not given: literature</text><text x="500" y="217">Calculated / to be fitted</text>
+<text x="750" y="118">Person accepts</text><text x="750" y="134">or picks one</text>
+<text x="930" y="128">CPF</text></g>
+</svg>
+<figcaption>No fifth state "empty and nobody noticed". Each card shows the value, the quote, the file and page, and one plain sentence: "The report gives 482.4 g/mol for the hydrochloride salt; the free base is 445.9 g/mol (PubChem), used here."</figcaption>
+</figure>
+</div></section>
+
+<section class="band" id="merge"><div class="wrap">
+<h2>The page merge (Start + Inputs + Data plan → Data room): planned, mostly not built</h2>
+<p>The "One journey" plan (<code>docs/plans/2026-11-28-one-journey.md</code>) was approved on 29 Nov. It is exactly the merge you remember. What shipped since:</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Step</th><th>What</th><th>State</th></tr></thead><tbody>
+<tr><td>P0, P21–P23</td><td>Merge, agent model check, provenance, audit-mirror timeout</td><td><span class="tag y">built</span></td></tr>
+<tr><td>P6 + follow-up</td><td>A room decision counts in the brief (no re-asking on Start)</td><td><span class="tag y">built</span></td></tr>
+<tr><td>P2</td><td>Step 2 opens the room</td><td><span class="tag n">not built</span></td></tr>
+<tr><td>P7–P9</td><td>One question; the send binds the brief; proposal in the room</td><td><span class="tag n">not built</span></td></tr>
+<tr><td>P12</td><td>Start becomes room sections</td><td><span class="tag p">waits: SME wording (OJ14)</span></td></tr>
+<tr><td>P13</td><td>Data plan becomes "Data requests"</td><td><span class="tag n">not built</span></td></tr>
+<tr><td>P14, P15</td><td>Project opens the room; Inputs as sections</td><td><span class="tag p">waits: your parity sign-off (7,207 lines, 28 files)</span></td></tr>
+</tbody></table></div>
+<h3 style="margin-top:22px">Why it stalled</h3>
+<ul>
+<li>The plan put the "integrity core" (P6–P9) before any page is retired. P6 alone took a design note, 9+ review rounds and two PRs (≈ 5 days).</li>
+<li>Each step copies the old pages' fields into the room one by one. With client-first data, every field has edge cases (food per study, per arm, scenarios without studies), so each copy is expensive.</li>
+<li>Meanwhile other work (calibration, counts, fasting wording) kept patching the client-reading side.</li>
+</ul>
+<p><b>My view:</b> the merge is right, but doing it field by field on top of client-first data is the slow path. With slots, the merge mostly falls out: Start's question and risk become one "Question" section; Inputs <i>is</i> the slot view; the Data plan <i>is</i> the list of empty slots and their requests. P6's work (person's decision is theirs, one writer per version) carries over unchanged.</p>
+</div></section>
+
+<section class="band" id="e2e" style="background:var(--card)"><div class="wrap">
+<h2>Would this fix what the end-to-end test hit?</h2>
+<p>Of 17 problems the test session reported in its last hour (it listed 44 findings in total on your Mac in <code>validation/walkthroughs/2026-12-04-project-1.md</code>): <b>11 are data-intake problems, and slots fix 8 of them outright and 3 mostly</b>. The other 6 are MAP, campaign and UI issues this does not touch.</p><div class="scroll"><table class="stack"><thead><tr><th>Problem</th><th>Slots?</th><th>Why</th></tr></thead><tbody><tr><td>S2 escalates: AUC 0.17, Cmax 0.12. No <code>perm.intestinal</code> in the CPF, nothing to fit</td><td><span class="tag y">fixed by slots</span></td><td>Permeability slot can't be silently empty: it's literature, calculated or "to be fitted" before the MAP</td></tr><tr><td>Literature permeability read as 5.8 instead of 5.8×10⁻⁸ cm/min</td><td><span class="tag y">fixed by slots</span></td><td>Unit + physical-bound check per slot; web verifier compares magnitudes</td></tr><tr><td>Salt MW used (165.62 HCl vs 129.16 base): 1.28× concentration bias</td><td><span class="tag y">fixed by slots</span></td><td>MW slot rule: free base; dose slot gets the same factor</td></tr><tr><td>"Actual times" sheet ignored: 13 false NCA conflicts, wrong client request</td><td><span class="tag y">fixed by slots</span></td><td>Observed slot asks for actual sampling times when present</td></tr><tr><td>Subject 007 vomiting exclusion missed: BE on n=23, not 22</td><td><span class="tag p">mostly</span></td><td>Observed slot rule: "apply the CSR's exclusions"; quote shown. Needs a good prompt, not a new rule engine</td></tr><tr><td>"Not metabolised" read as "metabolised"</td><td><span class="tag y">fixed by slots</span></td><td>Elimination slot: value + quote + reason, web cross-check against the label</td></tr><tr><td>FDA lost as regulator: the proposal never enters the room</td><td><span class="tag p">mostly</span></td><td>Proposal goes into the data pool (P9's idea); the Question section reads it</td></tr><tr><td>A client file can't be cited as a source (form wants a DOI)</td><td><span class="tag y">fixed by slots</span></td><td>Every slot value cites file + page from the pool</td></tr><tr><td>Study roles wrong in the MAP (T arm as S5, S3 empty, dissolution "none")</td><td><span class="tag p">mostly</span></td><td>Observed and dissolution slots are keyed by product × condition, so roles become clear; the split logic itself is separate</td></tr><tr><td>Observed BE in VBE differs from the room and CSR</td><td><span class="tag y">fixed by slots</span></td><td>One observed-data table, one source</td></tr><tr><td>Data-request ids renumbered between room and MAP; 3 requests missing</td><td><span class="tag y">fixed by slots</span></td><td>Requests = empty slots, one id each</td></tr><tr><td>10% target hidden, risk "not set", 8 h budget, version labels, signer as UUID</td><td><span class="tag n">not this</span></td><td>UI / MAP fixes, separate list</td></tr><tr><td>GFR fraction 4.25 outside MS-01 bounds [0, 3]</td><td><span class="tag n">not this</span></td><td>SME-governed ruleset; your call</td></tr><tr><td>Campaign page layout, Fit plot in µmol/L, dialog wording</td><td><span class="tag n">not this</span></td><td>UI fixes, separate list</td></tr></tbody></table></div><p><b>The permeability miss in one line:</b> <code>registry.yaml</code> knows <code>perm.intestinal</code>, but the S0 gate checks only six items, Inputs said "ready", the MAP validator was green, and S2 had no fittable parameter. A slot view would have shown it red on day one.</p>
+</div></section>
+
+<section class="band" id="plan"><div class="wrap">
+<h2>How to get there without another rebuild loop</h2>
+<div class="grid">
+<div class="card"><div class="big">1</div><h3>Slot catalog + gap view</h3><p>One file of slots built from <code>registry.yaml</code> and the harvested PK-Sim names, each with source, check, tolerance and "if silent" rule. A read-only room view over today's CPF showing every slot's state. Shows the permeability gap on day one. No agent change.</p></div>
+<div class="card"><div class="big">2</div><h3>Slot agents</h3><p>One agent call per building block, given the slot list and the data pool. Free reading; fixed output (value, unit, quote, page, reason). A verifier agent with web access for Compound and ADME slots.</p></div>
+<div class="card"><div class="big">3</div><h3>Review queue = the room</h3><p>The room's sections become the building blocks. Accept / pick one. Start, Inputs and Data plan redirect into it (P2, P12–P15 shrink to redirects).</p></div>
+<div class="card"><div class="big">4</div><h3>Observed + dissolution tables</h3><p>Mean C–t per product × condition × dose; % dissolved vs time. Individuals kept in the pool. Then the MAP draft reads slots + context.</p></div>
+</div>
+<p class="mut">Locked files: the slot catalog touches harvested names (<code>registry.yaml</code>) and the S0 gate. Those need their own PR with your approval and stay UNVERIFIED until an SME signs. Later phases (IVIVC, PBBM tools) stay out of scope.</p>
+</div></section>
+
+<section class="band" id="ask" style="background:var(--sky);color:#10223a"><div class="wrap">
+<h2>Decisions I need from you</h2>
+<p>Pick the approach. My recommendation is B, built in the order above.</p>
+<div class="grid">
+<div class="card" style="color:var(--ink)"><h3>A. Finish One journey first</h3><p>P7–P15 as written, then rebuild intake to slots. Safe, but you rebuild the room twice and stay months from the MAP.</p></div>
+<div class="card" style="color:var(--ink);border:3px solid var(--or)"><h3>B. Slot-first now (recommended)</h3><p>Pause P7–P15. Build steps 1–4. Keep P6's work. The merge becomes redirects. First visible result: the gap view.</p></div>
+<div class="card" style="color:var(--ink)"><h3>C. Gap view only</h3><p>Ship step 1 on today's room and stop. Cheapest; catches misses like permeability, but the room stays client-first and slow.</p></div>
+</div>
+</div></section>
+</body></html>
