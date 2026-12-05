@@ -13,6 +13,17 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Changed — `CLAUDE.md`: a session starts from the tracker, not from the whole history (2026-12-05)
+- **What:** "Start here" now reads `docs/plans/TRACKER.md` first, then a task's brief (`docs/tasks/<ID>.md`, worked as
+  `docs/tasks/README.md` says) or the coordinator skill, and only the continuation-doc and plan sections the task names.
+  `CHANGELOG.md` is searched, never read whole. A task's tracker row is updated in the same merge as its status change.
+  The locked-file hash of `CLAUDE.md` is refreshed.
+- **Why:** the old rule sent every new session through `CHANGELOG.md` (about 340,000 tokens), the continuation doc
+  (about 36,000) and the newest plan (up to about 49,000) before any work. Approved by the owner (workflow review,
+  Phase A, 2026-12-05), in its own PR as a locked file.
+- **Impact:** no product behaviour changes. New sessions start from a much smaller context; the history documents are
+  unchanged and still the record.
+
 ### Infra — one tracker, a task protocol and a coordinator skill (development workflow, Phase A) (2026-12-05)
 - **What:** `docs/plans/TRACKER.md` (the single list of open work: tasks with status, owner chat, expected files, model
   and "done when"; what waits on the owner; the decisions every task relies on, linked; parked work, linked),
