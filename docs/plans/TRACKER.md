@@ -53,4 +53,4 @@ Each line links to where the decision is recorded; do not copy the decision here
 - The PK-Sim submission package report: `4858ae4` on `claude/focused-clarke-7dq61v`, not merged.
 
 ## Done (newest first, one line each)
-- 2026-12-05: this tracker, the task protocol and the coordinator skill (workflow Phase A).
+- 2026-12-05: this tracker, the task protocol and the coordinator skill (workflow Phase A); `CLAUDE.md` starts sessions from this tracker (PR #218).
