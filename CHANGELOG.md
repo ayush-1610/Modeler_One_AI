@@ -13,6 +13,28 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Changed — `CLAUDE.md`: a session starts from the tracker, not from the whole history (2026-12-05)
+- **What:** "Start here" now reads `docs/plans/TRACKER.md` first, then a task's brief (`docs/tasks/<ID>.md`, worked as
+  `docs/tasks/README.md` says) or the coordinator skill, and only the continuation-doc and plan sections the task names.
+  `CHANGELOG.md` is searched, never read whole. A task's tracker row is updated in the same merge as its status change.
+  The locked-file hash of `CLAUDE.md` is refreshed.
+- **Why:** the old rule sent every new session through `CHANGELOG.md` (about 340,000 tokens), the continuation doc
+  (about 36,000) and the newest plan (up to about 49,000) before any work. Approved by the owner (workflow review,
+  Phase A, 2026-12-05), in its own PR as a locked file.
+- **Impact:** no product behaviour changes. New sessions start from a much smaller context; the history documents are
+  unchanged and still the record.
+
+### Infra — one tracker, a task protocol and a coordinator skill (development workflow, Phase A) (2026-12-05)
+- **What:** `docs/plans/TRACKER.md` (the single list of open work: tasks with status, owner chat, expected files, model
+  and "done when"; what waits on the owner; the decisions every task relies on, linked; parked work, linked),
+  `docs/tasks/README.md` (how a task chat works: what to read, the order of work, a review level matched to risk,
+  stop rules, the report format, the brief template) and the project skill `.claude/skills/coordinate/SKILL.md` (one
+  coordinator chat that splits approved plans into tasks, writes briefs, starts one task chat per task and keeps the
+  tracker).
+- **Why:** open work lived in chat memory, §4 of the continuation doc and `docs/deferred/`; chats re-read very large
+  documents on every start and ran many review rounds. The owner approved the workflow review's Phase A on 2026-12-05.
+- **Impact:** no product behaviour changes. The "Start here" rule in `CLAUDE.md` changes in its own PR (a locked file).
+
 ### Changed — the Data room's drafter saves its brief versions as code (the owner's point 1 on PR #216) (2026-12-04)
 - **What:** `draft_brief_from_room` (`packages/project-model/src/modeler_project/brief_from_room.py`) saves what it
   drafts in brief versions by code, not by the person who asked.
@@ -14119,3 +14141,4 @@ record it here so a reader knows which context produced which work.
 | 2026-11-28 → 29 (cloud session, branch `claude/optimistic-feynman-zy100a`) | per commit trailer | Agent architecture plan (approved): phase 0 (one usage log, the calibration baseline: Claude demo 58/60, $0.67; free 59/60; in-house 48/60), the cost estimates recalibrated, phase 1 (a read document worked out once; a quality grade per page; a PDF's text layer checked against OCR; the FTS5 index folded into phase 2), phase 3 slices 1–3 (A6/A10 and the rebuild redo nothing unchanged; the public-source cache; A1's reading replayed); the Data room's study and medium from a file's name |
 | 2026-12-03 (same cloud session, after 3–4 days) | per commit trailer | Status of phase 3 for the owner (a progress page); the owner's decision to close it; `calibrate_dataroom.sh --again`; the docs closing phase 3 |
 | 2026-12-03 → 04 (cloud session, branch `claude/inspiring-einstein-191gn3`, continued after context resets and container restarts) | per commit trailer | P6's code: the plan `2026-12-03-p6-code.md`, built task by task with a review per task and two departures from the note (11, 12) |
+| 2026-12-03 → 05 (cloud session, branch `claude/sharp-feynman-uw3hl6`) | per commit trailer | Account-level plugins and skills for cloud sessions (no repository change); the focus on one end-to-end project; the development-workflow review and its Phase A (tracker, task protocol, coordinator skill, the `CLAUDE.md` start-up rule) |
