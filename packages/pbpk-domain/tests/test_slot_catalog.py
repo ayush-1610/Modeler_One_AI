@@ -1,0 +1,129 @@
+"""T7: the slot catalog (docs/plans/2026-12-05-slot-first-data-room.md, decisions 1, 3, 5, 8). One slot per PK-Sim
+input with its fill rule; every PK-Sim name and unit is the registry's or a harvested table's, never invented."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from pbpk_domain import parameters, slots
+from pbpk_domain.reference.osp_import import PROCESS_PARAMETERS
+from pbpk_domain.snapshot.builder import CompoundSpec
+
+pytestmark = pytest.mark.req("T-25")
+
+_GOLDEN = Path(__file__).resolve().parents[3] / "services" / "engine-worker" / "golden"
+
+
+def _model_keys() -> set[str]:
+    return {r.key for r in parameters.registry().parameters if r.placement == "model" and r.suffix is None}
+
+
+def test_header_is_unverified_and_versioned():
+    catalog = slots.catalog()
+    assert catalog.status == "UNVERIFIED"
+    assert catalog.version == "0.1"
+
+
+def test_every_model_key_maps_to_exactly_one_slot():
+    catalog = slots.catalog()
+    for key in _model_keys():
+        owners = [s.id for s in catalog.slots if key in s.cpf_keys]
+        assert len(owners) == 1, f"{key}: {owners}"
+
+
+def test_every_cpf_key_is_a_registry_key():
+    registry_keys = {r.key for r in parameters.registry().parameters}
+    for slot in slots.catalog().slots:
+        assert set(slot.cpf_keys) <= registry_keys, slot.id
+
+
+def test_names_and_units_equal_the_registry():
+    rules = {r.key: r for r in parameters.registry().parameters if r.suffix is None}
+    for slot in slots.catalog().slots:
+        if slot.name_source != "registry":
+            continue
+        (key,) = slot.cpf_keys
+        rule = rules[key]
+        assert slot.pksim_name == (rule.pksim_compound or rule.pksim_individual), slot.id
+        assert slot.unit == rule.storage, slot.id
+
+
+def test_process_names_and_units_equal_the_harvested_table():
+    for slot in slots.catalog().slots:
+        if slot.name_source == "process_table":
+            assert slot.pksim_process in PROCESS_PARAMETERS, slot.id
+            _, unit = PROCESS_PARAMETERS[slot.pksim_process][slot.pksim_name]
+            assert slot.unit == unit, slot.id
+
+
+def _named(node, name: str, unit: str | None) -> bool:
+    if isinstance(node, dict):
+        if node.get("Name") == name and node.get("Unit") == unit:
+            return True
+        node = list(node.values())
+    return isinstance(node, list) and any(_named(n, name, unit) for n in node)
+
+
+def test_golden_names_and_units_occur_in_the_cited_file():
+    for slot in slots.catalog().slots:
+        if slot.name_source == "golden":
+            snapshot = json.loads((_GOLDEN / slot.name_file).read_text(encoding="utf-8"))
+            assert _named(snapshot, slot.pksim_name, slot.unit), slot.id
+
+
+def test_builder_fields_exist():
+    for slot in slots.catalog().slots:
+        if slot.name_source == "builder":
+            assert slot.builder_field in CompoundSpec.model_fields, slot.id
+
+
+def test_intestinal_permeability_is_never_left_empty():
+    slot = slots.by_cpf_key("perm.intestinal")
+    assert slot.if_silent in {"calculated", "to_be_fitted"}
+    assert slot.pksim_name == "Specific intestinal permeability (transcellular)"
+
+
+def test_mw_and_dose_are_salt_sensitive():
+    assert slots.by_cpf_key("phys.mw").salt_sensitive
+    assert slots.get("administration.dose").salt_sensitive
+    assert {s.id for s in slots.catalog().slots if s.salt_sensitive} == {"compound.molecular_weight", "administration.dose"}
+
+
+@pytest.mark.parametrize(("cpf_id", "slot_id"), [
+    ("elim.renal.gfr_fraction", "adme.gfr_fraction"),
+    ("elim.hepatic.total_cl", "adme.hepatic_plasma_clearance"),
+    ("elim.hepatic.CYP3A4.clspec", "adme.elimination_processes"),
+    ("phys.pka.acid.1", "compound.pka"),
+    ("perm.intestinal@fed", "compound.intestinal_permeability"),
+    ("sim[oral].Organism|X", "simulation.parameters"),
+    ("form.tablet.weibull.t50", "formulation.release"),
+])
+def test_an_id_resolves_to_its_most_specific_slot(cpf_id, slot_id):
+    assert slots.for_id(cpf_id).id == slot_id
+
+
+def test_an_id_outside_every_slot_resolves_to_none():
+    assert slots.for_id("dist.bp_ratio") is None
+
+
+def test_a_builder_slot_cannot_carry_an_unchecked_name():
+    raw = slots.get("compound.solubility_reference_ph").model_dump()
+    raw["pksim_name"] = "Solubility pH"
+    with pytest.raises(ValidationError):
+        slots.Slot.model_validate(raw)
+
+
+def test_calculated_needs_a_method():
+    for slot in slots.catalog().slots:
+        assert (slot.if_silent == "calculated") == (slot.method is not None), slot.id
+
+
+def test_slot_rejects_an_unknown_if_silent_rule():
+    raw = slots.catalog().slots[0].model_dump()
+    raw["if_silent"] = "guess"
+    with pytest.raises(ValidationError):
+        slots.Slot.model_validate(raw)

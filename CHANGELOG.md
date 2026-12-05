@@ -13,6 +13,25 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Added — the slot catalog: one slot per PK-Sim input with its fill rule (T7, T4 slot-first Data room) (2026-12-05)
+- **What:** `packages/pbpk-domain/src/pbpk_domain/slots/catalog.yaml` (`slot-catalog` 0.1, `status: UNVERIFIED`) and
+  its loader `pbpk_domain.slots` (frozen pydantic: `catalog()`, `get`, `by_cpf_key`, `for_id`). 27 slots by building
+  block (compound, ADME, expression, formulation, administration, individual, simulation). Each slot gives its CPF
+  key(s) from `registry.yaml`, the PK-Sim name and unit with where they come from (the registry, the harvested process
+  table, the snapshot builder's field, a key family, or a golden OSP file), required-when (route, question), preferred
+  source, a check with its tolerance, an if-silent rule (literature | calculated with its method | to_be_fitted |
+  pksim_default | ask_client) and a salt-sensitive flag (MW and dose only).
+- **Why:** nothing listed every PK-Sim input with how to fill it; the S0 gate checks six items, so intestinal
+  permeability reached S2 empty in the 2026-12-04 walkthrough. `perm.intestinal` now has a slot whose if-silent rule
+  is `calculated` (PK-Sim's calculated permeability as the start value, fitted where the MAP fits absorption).
+- **Impact:** nothing reads the catalog yet (T8–T19 will); no model, registry, S0 gate or UI change. The tests
+  (`packages/pbpk-domain/tests/test_slot_catalog.py`) prove every `placement: model` registry key is in exactly one
+  slot and every PK-Sim name and unit equals its harvested source. Science content: sources, tolerances and if-silent
+  rules are proposals for the owner's and an SME's review; only the MW tolerance reuses an existing proposal
+  (`intake_rules.yaml` `checks.mw_relative_tolerance`). Recorded with the slots where the builder fills silently today:
+  no GFR fraction means no glomerular filtration; an unset binding partner is written as Albumin; an unset reference
+  pH as 7.0.
+
 ### Changed — `CLAUDE.md`: a session starts from the tracker, not from the whole history (2026-12-05)
 - **What:** "Start here" now reads `docs/plans/TRACKER.md` first, then a task's brief (`docs/tasks/<ID>.md`, worked as
   `docs/tasks/README.md` says) or the coordinator skill, and only the continuation-doc and plan sections the task names.
@@ -14142,3 +14161,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-03 (same cloud session, after 3–4 days) | per commit trailer | Status of phase 3 for the owner (a progress page); the owner's decision to close it; `calibrate_dataroom.sh --again`; the docs closing phase 3 |
 | 2026-12-03 → 04 (cloud session, branch `claude/inspiring-einstein-191gn3`, continued after context resets and container restarts) | per commit trailer | P6's code: the plan `2026-12-03-p6-code.md`, built task by task with a review per task and two departures from the note (11, 12) |
 | 2026-12-03 → 05 (cloud session, branch `claude/sharp-feynman-uw3hl6`) | per commit trailer | Account-level plugins and skills for cloud sessions (no repository change); the focus on one end-to-end project; the development-workflow review and its Phase A (tracker, task protocol, coordinator skill, the `CLAUDE.md` start-up rule) |
+| 2026-12-05 (cloud task session, branch `claude/t7-slot-catalog`) | per commit trailer | T7: the slot catalog (`pbpk_domain.slots`), one slot per PK-Sim input with its fill rule, UNVERIFIED for the owner's review |

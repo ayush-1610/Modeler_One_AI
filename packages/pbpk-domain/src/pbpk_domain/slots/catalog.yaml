@@ -1,0 +1,360 @@
+# Slot catalog (T4 slot-first Data room, docs/plans/2026-12-05-slot-first-data-room.md, decisions 1, 3, 5, 8; task T7).
+# One slot per PK-Sim input, by building block, with its fill rule. Read by `pbpk_domain.slots`.
+#
+# Scientific content, governed like the rulesets: status UNVERIFIED until a PBPK SME signs it off; any change bumps the
+# version and needs the owner's approval (CLAUDE.md). CPF keys are `parameters/registry.yaml` keys; PK-Sim names and
+# units are copied from the registry or a harvested table (tests/test_slot_catalog.py proves each), never invented.
+#
+# Fields:
+#   id               building_block.name, stable: later tasks (T8–T19) address slots by it
+#   building_block   compound | adme | expression | formulation | administration | events | individual | simulation |
+#                    observed_data (decision 1; "simulation" added for the sim.* keys, which PK-Sim sets on the Simulation)
+#   cpf_keys         registry keys the slot fills (an exact id or a family); every placement: model key is in one slot;
+#                    an id resolves to its exact key's slot first, then its alias's, then the longest family's
+#   name_source      where the PK-Sim name comes from: registry | process_table | builder | family | golden | none
+#   pksim_name, unit the PK-Sim name and storage unit (registry `storage`; a process table's unit; a golden file's Unit)
+#   pksim_process    the harvested process type (process_table)
+#   builder_field    the snapshot builder's CompoundSpec field (builder): the builder writes it under its harvested name
+#   names_from       where a family's names come from (family, none)
+#   name_file        the golden file, relative to services/engine-worker/golden/ (golden)
+#   required_when    routes (any | oral | iv_bolus | iv_infusion | other; empty: optional) and questions (any |
+#                    food_effect | ddi | pgx | special_population | modified_release)
+#   preferred_source client | literature | calculated | fit | pksim (decision 5: client wins for product-specific values)
+#   check            how two values compare: relative (|a-b|/b), absolute, fold (max/min), exact, none; with tolerance
+#   if_silent        the client's data is silent: literature | calculated (with `method`) | to_be_fitted |
+#                    pksim_default | ask_client (decision 3: "empty and unnoticed" is not a state)
+#   salt_sensitive   the salt factor applies (decision 5: MW and dose)
+#
+# 0.1 (2026-12-05, T7, proposed; UNVERIFIED, for the owner's review in the PR): first catalog. The MW tolerance and the
+#     MW tolerance is intake_rules.yaml's proposal (checks.mw_relative_tolerance, copied, not read); every other
+#     tolerance, the dose's included, is a new proposal for the SME. A family slot (a key ending in "." or "[") owns
+#     the family's ids that no exact key of another slot names (`slots.for_id`).
+#     Observed-data and dissolution split dimensions are T8's; administration and events beyond the dose are not yet
+#     slotted (no harvested names gathered for them here).
+id: slot-catalog
+version: "0.1"
+status: UNVERIFIED
+
+slots:
+  # --- Compound ------------------------------------------------------------------------------------------------------
+  - id: compound.molecular_weight
+    building_block: compound
+    label: Molecular weight (free base)
+    cpf_keys: [phys.mw]
+    name_source: registry
+    pksim_name: Molecular weight
+    unit: g/mol
+    required_when: {routes: [any]}
+    preferred_source: client
+    check: {kind: relative, tolerance: 0.01}
+    if_silent: calculated
+    method: from the free base's structure (SMILES or InChI); a salt's MW is divided out by the salt factor
+    salt_sensitive: true
+
+  - id: compound.lipophilicity
+    building_block: compound
+    label: Lipophilicity (logP or logD)
+    cpf_keys: [phys.logp]
+    name_source: registry
+    pksim_name: Lipophilicity
+    unit: dimensionless
+    required_when: {routes: [any]}
+    preferred_source: client
+    check: {kind: absolute, tolerance: 0.5}
+    if_silent: literature
+    note: log units (the builder's Log Units)
+
+  - id: compound.pka
+    building_block: compound
+    label: pKa values and compound type (or a statement that the compound is neutral)
+    cpf_keys: [phys.pka.acid., phys.pka.base., phys.pka.neutral]
+    name_source: builder
+    builder_field: pka
+    required_when: {routes: [any]}
+    preferred_source: client
+    check: {kind: absolute, tolerance: 0.5}
+    if_silent: literature
+
+  - id: compound.halogens
+    building_block: compound
+    label: Halogen atoms (F, Cl, Br, I), for the effective molecular weight
+    cpf_keys: [phys.halogens.]
+    name_source: builder
+    builder_field: halogens
+    required_when: {routes: [any]}
+    preferred_source: calculated
+    check: {kind: exact}
+    if_silent: calculated
+    method: count of F, Cl, Br and I atoms in the structure
+
+  - id: compound.fraction_unbound
+    building_block: compound
+    label: Fraction unbound in plasma
+    cpf_keys: [bind.fu]
+    name_source: registry
+    pksim_name: "Fraction unbound (plasma, reference value)"
+    unit: fraction
+    required_when: {routes: [any]}
+    preferred_source: client
+    check: {kind: relative, tolerance: 0.25}
+    if_silent: literature
+
+  - id: compound.binding_partner
+    building_block: compound
+    label: Plasma binding partner (albumin, alpha1-acid glycoprotein)
+    cpf_keys: [bind.partner]
+    name_source: builder
+    builder_field: binding_partner
+    preferred_source: literature
+    check: {kind: exact}
+    if_silent: literature
+    note: unset, the builder writes an explicit Albumin (snapshot.builder.CompoundSpec), which nobody chose
+
+  - id: compound.solubility
+    building_block: compound
+    label: Aqueous solubility at the reference pH
+    cpf_keys: [phys.solubility.ref]
+    name_source: registry
+    pksim_name: Solubility at reference pH
+    unit: mg/ml
+    required_when: {routes: [oral]}
+    preferred_source: client
+    check: {kind: fold, tolerance: 2.0}
+    if_silent: literature
+
+  - id: compound.solubility_reference_ph
+    building_block: compound
+    label: The pH the solubility was measured at
+    cpf_keys: [phys.solubility.ref_ph]
+    name_source: builder
+    builder_field: solubility_reference_ph
+    required_when: {routes: [oral]}
+    preferred_source: client
+    check: {kind: absolute, tolerance: 0.2}
+    if_silent: literature
+    note: comes with the solubility value it belongs to, from the same source; unset, the builder writes pH 7.0
+
+  - id: compound.solubility_table
+    building_block: compound
+    label: Measured pH-solubility profile
+    cpf_keys: [phys.solubility.table]
+    name_source: builder
+    builder_field: solubility_table
+    preferred_source: client
+    check: {kind: none}
+    if_silent: literature
+    note: optional; silent, the reference solubility (compound.solubility) is used instead
+
+  - id: compound.intestinal_permeability
+    building_block: compound
+    label: Specific intestinal permeability (transcellular)
+    cpf_keys: [perm.intestinal]
+    name_source: registry
+    pksim_name: Specific intestinal permeability (transcellular)
+    unit: cm/min
+    required_when: {routes: [oral]}
+    preferred_source: fit
+    check: {kind: fold, tolerance: 2.0}
+    if_silent: calculated
+    method: >-
+      PK-Sim's calculated transcellular permeability from lipophilicity and effective molecular weight, as the start
+      value; fitted to oral PK where the MAP fits absorption
+    note: the 2026-12-04 walkthrough reached S2 with this slot empty; it is never left silent
+
+  - id: compound.cellular_permeability
+    building_block: compound
+    label: Cellular permeability
+    cpf_keys: [perm.cellular]
+    name_source: registry
+    pksim_name: Permeability
+    unit: cm/min
+    preferred_source: pksim
+    check: {kind: fold, tolerance: 2.0}
+    if_silent: pksim_default
+    note: silent, PK-Sim calculates it by the selected cellular permeability method
+
+  - id: compound.partition_method
+    building_block: compound
+    label: Cellular partition coefficient method
+    cpf_keys: [dist.partition_method]
+    name_source: builder
+    builder_field: calculation_methods
+    preferred_source: pksim
+    check: {kind: exact}
+    if_silent: pksim_default
+    note: the builder's default is the harvested "Cellular partition coefficient method - Rodgers and Rowland"
+
+  - id: compound.permeability_method
+    building_block: compound
+    label: Cellular permeability method
+    cpf_keys: [dist.permeability_method]
+    name_source: builder
+    builder_field: calculation_methods
+    preferred_source: pksim
+    check: {kind: exact}
+    if_silent: pksim_default
+    note: the builder's default is the harvested "Cellular permeability - PK-Sim Standard"
+
+  - id: compound.other_parameters
+    building_block: compound
+    label: Other compound parameters, by their PK-Sim name
+    cpf_keys: [cmpd.]
+    name_source: family
+    names_from: the id's suffix, a harvested PK-Sim compound parameter name (cpf.build, other_parameters)
+    preferred_source: client
+    check: {kind: none}
+    if_silent: pksim_default
+
+  - id: compound.alternative_selection
+    building_block: compound
+    label: Which alternative (solubility, permeability) each simulation selects
+    cpf_keys: [alt.select]
+    name_source: none
+    names_from: the alternative groups of cpf.build (COMPOUND_SOLUBILITY, COMPOUND_INTESTINAL_PERMEABILITY)
+    preferred_source: fit
+    check: {kind: none}
+    if_silent: pksim_default
+    note: silent, every simulation uses the default alternative
+
+  # --- ADME / elimination ----------------------------------------------------------------------------------------------
+  - id: adme.elimination_processes
+    building_block: adme
+    label: Elimination processes (metabolism, renal, biliary)
+    cpf_keys: [elim.]
+    name_source: family
+    names_from: reference.osp_import.PROCESS_PARAMETERS (harvested process table), by the process the id binds to
+    required_when: {routes: [any]}
+    preferred_source: client
+    check: {kind: none}
+    if_silent: literature
+    note: S0 needs at least one pathway; an id with its own slot (GFR fraction, EHC, hepatic clearance) resolves there
+
+  - id: adme.hepatic_plasma_clearance
+    building_block: adme
+    label: Total hepatic plasma clearance
+    cpf_keys: [elim.hepatic.total.plasma_clearance]
+    name_source: process_table
+    pksim_process: LiverClearance
+    pksim_name: Plasma clearance
+    unit: ml/min/kg
+    preferred_source: client
+    check: {kind: relative, tolerance: 0.3}
+    if_silent: literature
+    note: obtained in vivo (registry origin); elim.hepatic.total_cl is an alias of this key
+
+  - id: adme.gfr_fraction
+    building_block: adme
+    label: Glomerular filtration (fraction of GFR)
+    cpf_keys: [elim.renal.gfr_fraction]
+    name_source: process_table
+    pksim_process: GlomerularFiltration
+    pksim_name: GFR fraction
+    preferred_source: pksim
+    check: {kind: absolute, tolerance: 0.2}
+    if_silent: literature
+    note: silent and unfilled, the model has no glomerular filtration (cpf.build adds the process only from a value)
+
+  - id: adme.ehc_fraction
+    building_block: adme
+    label: Enterohepatic circulation (continuous fraction)
+    cpf_keys: [elim.ehc_fraction]
+    name_source: registry
+    pksim_name: "Organism|Liver|EHC continuous fraction"
+    unit: fraction
+    preferred_source: literature
+    check: {kind: absolute, tolerance: 0.1}
+    if_silent: pksim_default
+
+  - id: adme.transport_processes
+    building_block: adme
+    label: Active transport processes
+    cpf_keys: [transp.]
+    name_source: family
+    names_from: reference.osp_import.PROCESS_PARAMETERS (harvested process table), by the process the id binds to
+    preferred_source: client
+    check: {kind: none}
+    if_silent: literature
+
+  - id: adme.specific_binding
+    building_block: adme
+    label: Specific binding processes
+    cpf_keys: [bind.specific.]
+    name_source: family
+    names_from: reference.osp_import.PROCESS_PARAMETERS (harvested process table), by the process the id binds to
+    preferred_source: literature
+    check: {kind: none}
+    if_silent: literature
+
+  - id: adme.ddi_perpetrator
+    building_block: adme
+    label: Inhibition and induction parameters (perpetrator)
+    cpf_keys: [ddi.perp.]
+    name_source: family
+    names_from: reference.osp_import.PROCESS_PARAMETERS (harvested process table), by the process the id binds to
+    required_when: {routes: [any], questions: [ddi]}
+    preferred_source: client
+    check: {kind: none}
+    if_silent: literature
+
+  # --- Expression ------------------------------------------------------------------------------------------------------
+  - id: expression.profiles
+    building_block: expression
+    label: Expression profiles of the enzymes, transporters and binding partners the processes name
+    cpf_keys: [expr.]
+    name_source: family
+    names_from: the id's ExpressionProfile path (cpf.build, expr.<molecule>.*) and the harvested library profile
+    preferred_source: pksim
+    check: {kind: none}
+    if_silent: pksim_default
+    note: silent, PK-Sim's expression database profile applies
+
+  # --- Formulation -----------------------------------------------------------------------------------------------------
+  - id: formulation.release
+    building_block: formulation
+    label: Formulation type and release parameters (Weibull, particle dissolution)
+    cpf_keys: [form.]
+    name_source: family
+    names_from: cpf.formulations (PARTICLE_PARAMETERS, WEIBULL_PARAMETERS), harvested from the OSP snapshots
+    required_when: {routes: [oral]}
+    preferred_source: client
+    check: {kind: none}
+    if_silent: ask_client
+    note: product-specific, the client wins; Weibull parameters come from the in-vitro dissolution fit
+
+  # --- Administration --------------------------------------------------------------------------------------------------
+  - id: administration.dose
+    building_block: administration
+    label: Dose (free base)
+    name_source: golden
+    pksim_name: InputDose
+    unit: mg
+    name_file: fixtures/Alfentanil-Model.json
+    required_when: {routes: [any]}
+    preferred_source: client
+    check: {kind: relative, tolerance: 0.01}
+    if_silent: ask_client
+    salt_sensitive: true
+    note: not a CPF key, the study's administration protocol carries it; PK-Sim also takes mg/kg (Midazolam-Model.json)
+
+  # --- Individual / population -----------------------------------------------------------------------------------------
+  - id: individual.parameters
+    building_block: individual
+    label: Individual parameters set by path
+    cpf_keys: [indiv.]
+    name_source: family
+    names_from: the id's full PK-Sim Individual path (cpf.build, indiv.*), harvested
+    preferred_source: pksim
+    check: {kind: none}
+    if_silent: pksim_default
+    note: silent, PK-Sim's population database applies
+
+  # --- Simulation ------------------------------------------------------------------------------------------------------
+  - id: simulation.parameters
+    building_block: simulation
+    label: Simulation parameters set by path (all, or one route's simulations)
+    cpf_keys: [sim., "sim["]
+    name_source: family
+    names_from: the id's full PK-Sim Simulation path (cpf.build, sim.* and sim[<route>].*), harvested
+    preferred_source: literature
+    check: {kind: none}
+    if_silent: pksim_default
