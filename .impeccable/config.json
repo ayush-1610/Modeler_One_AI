@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-05T06:54:21.809Z",
+        "reason": "Claude: artifact server's design guide prescribes Outfit + Inter for subjects with no look of their own"
+      }
+    ]
+  }
+}
