@@ -24,9 +24,11 @@ model's code accepts and holds the rest back, listed with its reason, while the 
 - **PK parameters**: `reported`, the unit as written; one subject's parameter names its subject in its statistic
   ("individual (subject 001)") and stands before the summary statistics;
 - **dissolution** (a product): template-shaped rows through `client_data.record_delivery_rows` (tag
-  `delivery-<cf id>`), so the register rebuilds (`profiles_from_rows` keeps a summary's SD and n). Held back: two runs
-  whose `ProfileKey` is equal while their temperature or surfactant differ (`DISSOLUTION_RUNS_NOT_KEYED`), and a file
-  with no client-file record (today's `ingest` refused it, §11.13);
+  `delivery-<cf id>`), so the register rebuilds (`profiles_from_rows` keeps a summary's SD and n). A run's split
+  dimensions beyond `ProfileKey` (surfactant and %, pH shift and stage, batch kind, stability time point: T13) make it a
+  run of its own and ride on its rows, so the register makes each its own profile (T22). Held back: two runs whose key
+  and split dimensions are equal while their temperature differs (`DISSOLUTION_RUNS_NOT_KEYED`), and a file with no
+  client-file record (today's `ingest` refused it, §11.13);
 - **compound and product evidence** (a CPF id field): `evidence_register.propose(value_in_quote=True)`, then
   `decide(ACCEPTED)`; an item `evidence.assess` flags with a hold flag of `source_selection.yaml` stays PROPOSED for a
   person and is listed;
@@ -84,6 +86,7 @@ from modeler_project import client_data
 from modeler_project.artifacts import ArtifactKind
 from modeler_project.dataset_register import dataset, datasets, decide_dataset, propose_dataset, revise_dataset
 from modeler_project.datasets import HUMAN_POPULATIONS, DatasetError, ObservedDataset, Origin, ReportedPK, Series, check_dataset
+from modeler_project.dissolution_register import SHIFT, STAGE, condition_profiles, split_of
 from modeler_project.documents import DocumentLibrary
 from modeler_project.evidence import EvidenceItem, EvidenceState, Extraction, SourceRef, SourceType, assess
 from modeler_project.intake_records import Confirmation, FileRecord, Landed
@@ -99,7 +102,7 @@ from modeler_project.store import ImmutableVersionError
 from modeler_project.study_routing import matrix_choice, study_matrix, subject_values
 from modeler_project.workspace import ImpactItem, Workspace
 from pbpk_domain.campaign.split import Demographics, StudyRecord
-from pbpk_domain.dissolution import ProfileKey, profiles_from_records, profiles_from_rows
+from pbpk_domain.dissolution import ProfileKey
 from pbpk_domain.units import UnitError, minutes_per, umol_per_l_per
 
 SubjectType = Literal["study", "product", "compound"]
@@ -109,7 +112,7 @@ _STATISTICS = ("arithmetic_mean", "geometric_mean", "median")
 _STATISTIC_WORDS = {"arithmetic_mean": "arithmetic mean", "geometric_mean": "geometric mean", "median": "median"}
 _LANDED_TIME = {"min": "min", "h": "h", "day(s)": "day"}       # validate.TIME_UNITS' canonical -> what inputs reads
 _DISSOLUTION_KEY = ("apparatus", "rpm", "medium", "ph", "volume_ml")     # pbpk_domain.dissolution.ProfileKey's conditions
-_DISSOLUTION_UNKEYED = ("temperature_c", "surfactant")                    # conditions ProfileKey does not hold (§11.28)
+_DISSOLUTION_UNKEYED = ("temperature_c",)            # a condition neither ProfileKey nor the split dimensions hold (§11.28)
 _NUMERIC_CONDITIONS = ("rpm", "ph", "volume_ml", "temperature_c")
 _VESSELS = 12                                                             # the template's vessel_1 … vessel_12
 # What a study's values are, beside its concentrations and PK parameters: the constants that name an entity (they are
@@ -592,13 +595,20 @@ class _Planner:
             conditions = {k: _condition(k, v) for k, v in value.conditions.items()}
             key = (label, _product_fact(values, "product_role", value.entity.batch), _product_fact(values, "strength_mg",
                    value.entity.batch), batch, *(conditions.get(k) for k in _DISSOLUTION_KEY))
+            # the split dimensions (T13) beyond the profile key: a run of its own each, carried on its rows (T22)
+            split = split_of(conditions)
             sha = value.file_sha256 or ""
-            runs.setdefault((sha, *key), []).append(value)
-            unkeyed.setdefault(key, set()).add(tuple(conditions.get(k) for k in _DISSOLUTION_UNKEYED))
+            runs.setdefault((sha, split, *key), []).append(value)
+            unkeyed.setdefault((split, *key), set()).add(tuple(conditions.get(k) for k in _DISSOLUTION_UNKEYED))
+        # a pH shift's stages are runs of their own (each its medium) the register joins into one profile: their vessels
+        # are numbered over the whole shift, so vessel_1 is one vessel in every stage
+        vessels: dict[tuple[Any, ...], set[str]] = {}
+        for run_key, run in runs.items():
+            vessels.setdefault(_shift_of(run_key), set()).update(v.entity.vessel for v in run if v.entity.vessel)
         by_file: dict[str, list[tuple[str, list[dict[str, Any]]]]] = {}       # sid -> (what, its rows) per run
         for run_key, run in runs.items():
-            sha, key = run_key[0], run_key[1:]
-            what = f"{label} batch {key[3] or 'not stated'}, {_run_words(key)}"
+            sha, split, key = run_key[0], run_key[1], run_key[2:]
+            what = f"{label} batch {key[3] or 'not stated'}, {_run_words(key, split)}"
             strength = next((why for v in _product_values(values, "strength_mg", run[0].entity.batch)
                              if (why := _other_unit(v))), "")
             if strength:
@@ -610,16 +620,16 @@ class _Planner:
                 self.held.append(f"{what}: " + "; ".join(f"{condition_word(name)} is written {text!r}, which is not a number"
                                                          for name, text in written) + ": not landed")
                 continue
-            if len(unkeyed[key]) > 1:
-                self.held.append(f"{what}: two runs differ only in temperature or surfactant, which the profile key "
-                                 "does not hold: one would overwrite the other (DISSOLUTION_RUNS_NOT_KEYED): not landed")
+            if len(unkeyed[(split, *key)]) > 1:
+                self.held.append(f"{what}: two runs differ only in temperature, which the profile key does not hold: "
+                                 "one would overwrite the other (DISSOLUTION_RUNS_NOT_KEYED): not landed")
                 continue
             sid, sub = self.submission(sha) if sha else ("", None)
             if sub is None:
                 self.held.append(f"{what}: {self.file_name(sha) or 'its file'} has no client-file record (today's "
                                  "reading refused it): its rows wait")
                 continue
-            made, why = _rows(self, key, run)
+            made, why = _rows(self, key, run, split, sorted(vessels[_shift_of(run_key)], key=_natural))
             if why:
                 self.held.append(f"{what}: {why}: not landed")
                 continue
@@ -743,8 +753,9 @@ class _Planner:
 
 
 def _profile_keys(rows: Sequence[dict[str, Any]]) -> set[ProfileKey]:
-    """The profile keys of template-shaped rows, as the dissolution register keys them."""
-    return {profile.key for profile in profiles_from_rows([dict(row) for row in rows])[0]}
+    """The profile keys of template-shaped rows, as the dissolution register keys them: grouped by their split
+    dimensions first (`condition_profiles`), so two runs that differ only in one are both counted (T22)."""
+    return {profile.key for profile in condition_profiles(rows=[dict(row) for row in rows])[0]}
 
 
 def _legacy_recipes(sub: dict[str, Any]) -> list[tuple[str, set[ProfileKey], list[str]]]:
@@ -756,7 +767,7 @@ def _legacy_recipes(sub: dict[str, Any]) -> list[tuple[str, set[ProfileKey], lis
         if mapping.get("replaced_by") or not recipe_id or str(recipe_id).startswith("delivery-"):
             continue
         records = [r for r in sub.get("dissolution_records", []) if (r.get("source") or {}).get("recipe_id") == recipe_id]
-        keys = {profile.key for profile in profiles_from_records(records)[0]}
+        keys = {profile.key for profile in condition_profiles(records=records)[0]}
         out.append((str(recipe_id), keys, [str(d) for d in mapping.get("datasets", [])]))
     return out
 
@@ -774,10 +785,10 @@ def _condition(name: str, text: str) -> Any:
     return text
 
 
-def _run_words(key: tuple[Any, ...]) -> str:
+def _run_words(key: tuple[Any, ...], split: tuple[tuple[str, str], ...] = ()) -> str:
     """A run's conditions as a person writes them ("USP II, 50 rpm, medium phosphate buffer, pH 6.8, volume 900 mL";
-    final review round 7: "volume_ml 900")."""
-    bits = [condition_text(name, value) for name, value in zip(_DISSOLUTION_KEY, key[4:], strict=True)
+    final review round 7: "volume_ml 900"), then its split dimensions ("surfactant 0.5% SLS")."""
+    bits = [condition_text(name, value) for name, value in (*zip(_DISSOLUTION_KEY, key[4:], strict=True), *split)
             if value not in (None, "")]
     return ", ".join(bits) or "conditions not stated"
 
@@ -807,13 +818,25 @@ def _natural(text: str) -> tuple[Any, ...]:
     return tuple(int(t) if t.isdigit() else t for t in re.split(r"(\d+)", text))
 
 
-def _rows(planner: _Planner, key: tuple[Any, ...], run: Sequence[ValueState]) -> tuple[list[dict[str, Any]], str]:
+def _shift_of(run_key: tuple[Any, ...]) -> tuple[Any, ...]:
+    """The runs a landing run numbers its vessels with: itself, or for a pH-shift stage every stage of its shift (the
+    same file, split dimensions but the stage, product, batch, apparatus, rpm and volume)."""
+    sha, split, key = run_key[0], run_key[1], run_key[2:]
+    if not dict(split).get(SHIFT):
+        return run_key
+    return (sha, tuple((k, v) for k, v in split if k != STAGE), *key[:6], key[8])
+
+
+def _rows(planner: _Planner, key: tuple[Any, ...], run: Sequence[ValueState], split: tuple[tuple[str, str], ...] = (),
+          vessels: Sequence[str] | None = None) -> tuple[list[dict[str, Any]], str]:
     """The template-shaped rows of one dissolution run, one per time: its vessels (vessel_1 … vessel_12) and/or its mean,
-    SD and n; ([], why) when the run cannot land."""
+    SD and n, and its split dimensions as given (surfactant, pH shift and stage, batch kind, stability time point: the
+    register splits profiles by them); ([], why) when the run cannot land."""
     product, role, strength, batch, apparatus, rpm, medium, ph, volume = key
     base = {"product": product, "role": role or "", "strength_mg": strength, "batch": batch, "apparatus": apparatus or "",
-            "rpm": rpm, "medium": medium or "", "ph": ph, "volume_ml": volume}
-    vessels = sorted({v.entity.vessel for v in run if v.entity.vessel}, key=_natural)
+            "rpm": rpm, "medium": medium or "", "ph": ph, "volume_ml": volume, **dict(split)}
+    if vessels is None:
+        vessels = sorted({v.entity.vessel for v in run if v.entity.vessel}, key=_natural)
     if len(vessels) > _VESSELS:
         return [], f"more than {_VESSELS} vessels"
     slot = {name: i + 1 for i, name in enumerate(vessels)}

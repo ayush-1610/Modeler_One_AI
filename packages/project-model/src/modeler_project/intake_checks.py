@@ -53,6 +53,7 @@ from modeler_intake.fields import (
     unit_table,
 )
 from modeler_project.datasets import NCA_TOLERANCE, auc_unit_parts
+from modeler_project.dissolution_register import split_of
 from modeler_project.intake_records import CheckResult, MappingEntry, RequirementStatus
 from modeler_project.intake_rules import IntakeRules
 from modeler_project.intake_rules import rules as load_rules
@@ -790,7 +791,9 @@ def _dissolution_lot_not_clinical(ctx: _Context) -> None:
 
 
 # The conditions `pbpk_domain.dissolution.ProfileKey` keys a dissolution profile by (read from the dataclass, never
-# retyped); the product and its role are the subject's, the batch is the run's entity
+# retyped); the product and its role are the subject's, the batch is the run's entity. The split dimensions beyond it
+# (surfactant and %, pH shift and stage, batch kind, stability time point: T13) key a profile too, as the register reads
+# them (`dissolution_register.split_of`), so runs that differ in one are two profiles, not this check's concern (T22)
 _KEYED = tuple(f.name for f in dataclass_fields(ProfileKey) if f.name in CONDITION_FIELDS)
 
 
@@ -804,16 +807,19 @@ def _condition_value(text: str) -> object:
 
 def _profile_key(run: tuple[Any, ...]) -> tuple[Any, ...]:
     conditions = dict(run[1])
-    return (run[0], *(_condition_value(conditions.get(k, "")) for k in _KEYED))
+    split = split_of(conditions)       # only when given: a finding of a run with none keeps the id it had (its detail)
+    return (run[0], *(_condition_value(conditions.get(k, "")) for k in _KEYED), *((split,) if split else ()))
 
 
 def _unkeyed(run: tuple[Any, ...]) -> dict[str, object]:
-    """A run's conditions that `ProfileKey` does not key, each as the landing compares it (`_condition_value`)."""
-    return {name: _condition_value(str(value)) for name, value in run[1] if name not in _KEYED}
+    """A run's conditions that neither `ProfileKey` nor its split dimensions key, each as the landing compares it
+    (`_condition_value`)."""
+    split = dict(split_of(dict(run[1])))
+    return {name: _condition_value(str(value)) for name, value in run[1] if name not in _KEYED and name not in split}
 
 
 def _dissolution_runs_not_keyed(ctx: _Context) -> None:
-    """Runs whose `ProfileKey` is equal while a condition it does not key (temperature, surfactant ...) differs by
+    """Runs whose `ProfileKey` and split dimensions are equal while a condition they do not key (temperature ...) differs by
     value. Runs that differ only in how a condition is written ("50" and "50.0" rpm) are one run, not this check."""
     keyed: dict[tuple[Any, ...], list[tuple[Any, ...]]] = {}
     for run in _runs(ctx):

@@ -5,10 +5,12 @@ never observed data."""
 
 from __future__ import annotations
 
+import io
 import re
 from datetime import date, datetime
 
 import pytest
+from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 
 from modeler_intake import fields, synthetic
@@ -262,6 +264,57 @@ def test_template_spec_reads_every_sheet_of_a_filled_template_exactly():
         region = Region(id=grid.region_id, kind="table", where=table.where, table_kind=table.kind)
         mapped = map_by_rule(grid, region, filename=template.name, document_role="client_template")
         assert mapped is not None and mapped.rule == f"template/{RULES}" and mapped.spec == spec
+
+
+@pytest.mark.req("T-48")
+def test_template_dissolution_split_columns_are_conditions_and_the_earlier_header_still_reads(monkeypatch):
+    """T22: the Dissolution sheet's surfactant_percent, ph_shift / stage, batch_kind and stability_time_point columns are
+    read as each value's conditions (the landing splits profiles by them); a sheet of the template before them (its
+    header without them) is still the template's."""
+    from modeler_intake.client_template import ADDED_COLUMNS, SHEETS, read_client_workbook
+
+    split = dict(surfactant="SLS", surfactant_percent=0.5, ph_shift="acid to buffer", stage="1", batch_kind="biobatch",
+                 stability_time_point="6 months 40 °C/75 % RH")
+    rows = synthetic._TEMPLATE_ROWS
+    monkeypatch.setattr(synthetic, "_TEMPLATE_ROWS",
+                        {**rows, "Dissolution": tuple({**r, **split} for r in rows["Dissolution"])})
+    template = synthetic.template_workbook()
+    (table,) = [t for t in template.tables if t.id == "template-dissolution"]
+    grid = synthetic.truth_grid(template, table.id)
+    spec = template_spec("Dissolution", grid)
+    assert spec is not None
+    mine, truth = execute(spec, grid), execute(table.spec, grid)
+    assert (mine.rows, mine.constants) == (truth.rows, truth.constants)
+    dissolved = [r for r in mine.rows if r.field == "percent_dissolved"]
+    assert dissolved and all({k: r.conditions.get(k) for k in split} == {**split, "surfactant_percent": "0.5"}
+                             for r in dissolved)
+    # the earlier template's sheet: its header without the added columns, read as the template's, nothing missing
+    names = [c.name for c in SHEETS["Dissolution"]]
+    earlier = [n for n in names if n not in ADDED_COLUMNS["Dissolution"]]
+    record = {**rows["Dissolution"][0]}
+    legacy = RegionGrid.from_rows([earlier, [record.get(n) for n in earlier]])
+    assert template_spec("Dissolution", legacy) is not None
+    book = Workbook()
+    book.active.title = "Dissolution"
+    book.active.append(earlier)
+    book.active.append([record.get(n) for n in earlier])
+    raw = io.BytesIO()
+    book.save(raw)
+    read = read_client_workbook(read_workbook_bytes(raw.getvalue(), "old-template.xlsx"))
+    assert read.template and not [i for i in read.issues if i.code == "MISSING_COLUMN"]
+    assert read.sheet("Dissolution")[0].values["vessel_1"] == record["vessel_1"]
+    # a client who deleted one empty added column: still the template's; a header that is not the template's is not read
+    partial = [n for n in names if n != "stability_time_point"]
+    assert template_spec("Dissolution", RegionGrid.from_rows([partial, [record.get(n) for n in partial]])) is not None
+    assert template_spec("Dissolution", RegionGrid.from_rows([earlier[::-1], earlier[::-1]])) is None
+    odd = Workbook()
+    odd.active.title = "Dissolution"
+    odd.active.append(["foo", "stage", "batch_kind"])
+    odd.active.append([1, "S1", "biobatch"])
+    raw = io.BytesIO()
+    odd.save(raw)
+    read = read_client_workbook(read_workbook_bytes(raw.getvalue(), "odd.xlsx"))
+    assert [i.code for i in read.issues] == ["NO_HEADER"] and read.sheet("Dissolution") == []
 
 
 def test_template_spec_refuses_a_sheet_whose_header_is_not_the_templates():

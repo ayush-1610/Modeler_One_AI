@@ -70,7 +70,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.utils import get_column_letter, range_boundaries
 
 from modeler_intake.anchors import DocxCell, DocxSpan, PdfCell, PdfSpan, SheetCell, format_locator
-from modeler_intake.client_template import README, build_template
+from modeler_intake.client_template import CONDITION_COLUMNS, README, build_template
 from modeler_intake.fields import TableKind
 from modeler_intake.mapping_spec import Cite, ColumnMap, Constant, KeyMap, MappingSpec, RowRule
 from modeler_intake.source_model import FileFormat, GridCell, RegionGrid, has_number, is_numeric_text, number_text
@@ -1173,8 +1173,7 @@ def _template_spec(sheet: str, columns: Sequence[str]) -> MappingSpec:
             out.append(ColumnMap(column=i, role="unit", of=index["dose"]))
         elif name == "parameter":
             out.append(ColumnMap(column=i, role="parameter"))
-        elif name in ("apparatus", "rpm", "medium", "ph", "volume_ml", "temperature_c", "surfactant", "interval_start_h",
-                      "interval_end_h"):
+        elif name in CONDITION_COLUMNS:
             out.append(ColumnMap(column=i, role="condition", condition=name))
         elif name.startswith("vessel_"):
             out.append(ColumnMap(column=i, role="value", field="percent_dissolved", statistic="individual",
@@ -1273,16 +1272,13 @@ def _template_values(table: TruthTable, sheet: str, columns: Sequence[str], reco
     unit_of = {"lloq": "lloq_unit", "dose": "dose_unit", "concentration": "unit", "value": "unit", "amount": "unit"}
     skip = {*_TEMPLATE_LABELS, "nominal_time", "time", "actual_time", "time_unit", "blq_flag", "statistic", "variability",
             "variability_kind", "n" if sheet in ("PK_Summary", "Dissolution") else "", "unit", "lloq_unit", "dose_unit",
-            "parameter", "conditions", "method", "report_reference", "sd", "apparatus", "rpm", "medium", "ph", "volume_ml",
-            "temperature_c", "surfactant", "interval_start_h", "interval_end_h"}
+            "parameter", "conditions", "method", "report_reference", "sd", *CONDITION_COLUMNS}
     out = []
     for r, record in enumerate(records, start=2):
         labels = {role: _text(record.get(name)) for name, role in _TEMPLATE_LABELS.items() if record.get(name) is not None}
         label_at = tuple((role, grid.at(r, index[name])) for name, role in _TEMPLATE_LABELS.items()
                          if record.get(name) is not None)
-        conditions = tuple((name, _text(record[name])) for name in ("apparatus", "rpm", "medium", "ph", "volume_ml",
-                                                                    "temperature_c", "surfactant", "interval_start_h",
-                                                                    "interval_end_h") if record.get(name) is not None)
+        conditions = tuple((name, _text(record[name])) for name in CONDITION_COLUMNS if record.get(name) is not None)
         condition_at = tuple((name, grid.at(r, index[name])) for name, _v in conditions)
         time = _text(record.get("nominal_time", record.get("time")))
         time_name = "nominal_time" if "nominal_time" in index else "time"

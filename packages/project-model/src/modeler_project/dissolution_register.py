@@ -57,6 +57,11 @@ class DissolutionRegisterError(ValueError):
 # the split dimensions the canonical key does not hold, read from a row's values (or a record) as given
 EXTRA_DIMENSIONS = ("surfactant", "surfactant_percent", "batch_kind", "stability_time_point")
 SHIFT = "ph_shift"
+# a pH shift's stage: not a dimension (the profile holds its stages), read from each row of the shift
+STAGE = "stage"
+# the conditions a dissolution run is split by beyond `ProfileKey`'s: the intake landing keys runs by them, its rows carry
+# them and the intake checks count them as keyed (T22)
+SPLIT_CONDITIONS = (*EXTRA_DIMENSIONS, SHIFT, STAGE)
 # the extra dimensions that are test conditions (a test and a reference profile are compared under the same ones)
 CONDITION_EXTRAS = ("surfactant", "surfactant_percent", SHIFT)
 # the identity of a pH-shift profile: the canonical key less what changes from stage to stage (medium and pH)
@@ -67,6 +72,16 @@ def _text(value: Any) -> str:
     if isinstance(value, float) and value.is_integer():
         value = int(value)
     return " ".join(str(value).split()) if value is not None else ""
+
+
+def split_of(conditions: Any) -> tuple[tuple[str, str], ...]:
+    """A run's split dimensions beyond `ProfileKey`, as `_prepared` groups rows by them (`_text`): the extra dimensions,
+    and a pH shift with its stage. A stage with no pH shift splits nothing here (T22: the landing and the intake checks
+    key runs by exactly this)."""
+    given = {k: _text(conditions.get(k)) for k in SPLIT_CONDITIONS}
+    if not given[SHIFT]:
+        given[STAGE] = ""
+    return tuple((k, v) for k, v in given.items() if v)
 
 
 def _medium(medium: Any, ph: Any) -> str:
@@ -159,7 +174,7 @@ def _prepared(items: list[dict[str, Any]], values: Any) -> list[tuple[tuple, lis
         if v.get("time") is None or unit not in _MINUTES:
             continue                       # the canonical reader leaves the row out and says so
         medium = _medium(v.get("medium"), v.get("ph"))
-        stage = _text(v.get("stage")) or medium
+        stage = _text(v.get(STAGE)) or medium
         start = float(v["time"]) * _MINUTES[unit]
         held = by_stage.get(stage)
         by_stage[stage] = Stage(stage, medium, start if held is None else min(held.from_min, start))

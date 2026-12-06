@@ -647,10 +647,17 @@ def test_dissolution_runs_written_alike_share_a_key_and_only_conditions_that_dif
     assert "DISSOLUTION_RUNS_NOT_KEYED" not in codes(checks(book.reader(), "product", ids["product"]))
     for time, value in ((5, 30.0), (10, 58.0), (15, 79.0), (30, 92.0)):
         book.fact("percent_dissolved", value, unit="%", time=time, time_unit="min", statistic="arithmetic_mean",
-                  spread=2.0, spread_kind="SD", n=12, conditions={**_METHOD, "temperature_c": "25", "surfactant": "none"},
+                  spread=2.0, spread_kind="SD", n=12, conditions={**_METHOD, "temperature_c": "25"},
                   entity={"product": ids["product"], "batch": ids["batch"]})
     (found,) = [r for r in checks(book.reader(), "product", ids["product"]) if r.code == "DISSOLUTION_RUNS_NOT_KEYED"]
-    assert "differ in surfactant, temperature (°C)," in found.message and "temperature_c" not in found.message
+    assert "differ in temperature (°C)," in found.message and "temperature_c" not in found.message
+    # T22: a surfactant (a split dimension) keys a profile of its own: a run that differs in it is not this check's
+    for time, value in ((5, 40.0), (10, 66.0), (15, 85.0), (30, 96.0)):
+        book.fact("percent_dissolved", value, unit="%", time=time, time_unit="min", statistic="arithmetic_mean",
+                  spread=2.0, spread_kind="SD", n=12, conditions={**_METHOD, "temperature_c": "25", "surfactant": "0.5% SLS"},
+                  entity={"product": ids["product"], "batch": ids["batch"]})
+    (again,) = [r for r in checks(book.reader(), "product", ids["product"]) if r.code == "DISSOLUTION_RUNS_NOT_KEYED"]
+    assert "surfactant" not in again.message.split("differ in")[1]
 
 
 def test_a_check_about_something_missing_changes_its_id_when_new_data_arrives(book):

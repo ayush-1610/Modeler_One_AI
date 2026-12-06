@@ -34,6 +34,36 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Impact:** new route (`docs/api/openapi.json`, `lib/api-types.ts` refreshed); no other section changed. "Required" is
   any route: which route the project sends is the readiness check's (T11). Values are not editable here (T17). The chip names the route ("required for oral"); an IV-only project still sees it red until T11.
 
+### Changed — dissolution runs split by surfactant, pH shift, batch kind or stability get past landing (T22, T4 slot-first Data room) (2026-12-06)
+- **What:** the intake landing (`intake_landing._Planner.dissolution`) keys a dissolution run by T13's split dimensions
+  as well (`dissolution_register.SPLIT_CONDITIONS`: surfactant, surfactant_percent, ph_shift, stage, batch_kind,
+  stability_time_point) and writes them on the run's rows, so the register makes each its own profile; only a run that
+  differs in temperature alone is still held back (`_DISSOLUTION_UNKEYED = ("temperature_c",)`, message "differ only in
+  temperature"). `intake_checks.DISSOLUTION_RUNS_NOT_KEYED` counts the same dimensions as keyed. The client template's
+  Dissolution sheet gains five columns at its end (`surfactant_percent`, `ph_shift`, `stage`, `batch_kind`,
+  `stability_time_point`); they are ledger condition fields (`fields.CONDITION_FIELDS`, with their words) read by the
+  template rule as conditions (`client_template.CONDITION_COLUMNS`, now the one list `mapping.rules` and `synthetic`
+  use). A workbook of the earlier template (header without them, or less some of them) is still read as the template,
+  nothing missing (`client_template.ADDED_COLUMNS`, `is_template_header`); an added column alone is no template header
+  (NO_HEADER as before). One reading of the split values for all three (`dissolution_register.split_of`, the register's
+  own spacing rule): a `stage` splits only within a `ph_shift` (USP stages S1/S2 at the same times stay one run, held
+  back with the reason, never silently merged and dropped by the register). A pH shift's stages, landed as runs of their
+  own, number their vessels over the whole shift, so `vessel_n` is one vessel in every stage. The landing's check of a
+  legacy client-review reading it replaces groups by the split dimensions too (`_profile_keys`, `_legacy_recipes` via
+  `condition_profiles`). Web: field labels for the five fields.
+- **Why:** T13 split dissolution into one profile per condition, but landing still held back runs that differed only in
+  surfactant, and the template had no column for a pH shift, batch kind or stability time point, so those profiles never
+  reached the room (plan `2026-12-05-slot-first-data-room.md`, decision 6).
+- **Impact:** two runs that differ only in surfactant (0 % vs 0.5 % SLS) now land as two profiles, each with its
+  `surfactant` dimension and its Formulation. T13's profile key, ids and Formulation mapping, and `metadata.yaml`
+  (locked), are unchanged. Template downloads carry the five new columns; old filled templates keep reading.
+- **Tests:** `test_intake_landing.py::test_two_runs_that_differ_only_in_surfactant_land_as_two_profiles`,
+  `::test_a_ph_shift_batch_kind_and_stability_time_point_land_as_their_dimensions`,
+  `::test_a_filled_template_with_the_split_columns_lands_them_as_dimensions`;
+  `::test_a_stage_with_no_ph_shift_splits_nothing_and_a_shifts_vessels_are_numbered_over_its_stages`;
+  `test_mapping_rules.py::test_template_dissolution_split_columns_are_conditions_and_the_earlier_header_still_reads`;
+  the temperature-only hold-back and the check's wording updated.
+
 ### Changed — dissolution: one profile per distinct condition, each mapped to a Formulation (T13, T4 slot-first Data room) (2026-12-06)
 - **What:** `modeler_project.dissolution_register.condition_profiles(rows, records)` splits dissolution data into one
   profile per distinct condition. Beyond the canonical key (`ProfileKey`: product, role, strength, batch, apparatus,
@@ -14255,3 +14285,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-06 (cloud task session, branch `t8-split-dimensions`) | per commit trailer | T8: observed-data and dissolution split dimensions (`pbpk_domain.slots.metadata`), UNVERIFIED for the owner's review |
 | 2026-12-06 (cloud task session, branch `claude/t9-slot-states`) | per commit trailer | T9: slot states (`pbpk_domain.slots.state.slot_states`), a pure function of the CPF and the slot catalog |
 | 2026-12-06 (cloud task session, branch `claude/t13-dissolution-profiles`) | per commit trailer | T13: dissolution split into one profile per distinct condition, each mapped to a Formulation; the profile rule for the owner's approval |
+| 2026-12-06 (cloud task session, branch `t22-dissolution-landing`) | per commit trailer | T22: dissolution runs split by surfactant, pH shift, batch kind or stability time point get past landing; the template's five new columns |
