@@ -32,7 +32,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   table per building block; an empty required slot is red, and the rail dot is red while one is empty.
 - **Why:** the owner sees on day one which PK-Sim inputs are empty and how each is filled, before Send and the MAP.
 - **Impact:** new route (`docs/api/openapi.json`, `lib/api-types.ts` refreshed); no other section changed. "Required" is
-  any route: which route the project sends is the readiness check's (T11). Values are not editable here (T17).
+  any route: which route the project sends is the readiness check's (T11). Values are not editable here (T17). The chip names the route ("required for oral"); an IV-only project still sees it red until T11.
 
 ### Added — slot states: what each slot holds today (T9, T4 slot-first Data room) (2026-12-06)
 - **What:** `pbpk_domain.slots.state.slot_states(cpf, catalog) -> tuple[SlotState, ...]`, a pure function (no I/O).

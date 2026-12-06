@@ -48,7 +48,7 @@ function Chip({ slot }: { slot: SlotRow }) {
   return (
     <span className={`dr-status ${red ? "missing" : STATE_CLASS[slot.state]}`} data-status={red ? "missing" : slot.state}
           data-testid={`slot-state-${slot.slot_id}`}>
-      <span className="dr-status-dot" aria-hidden />{STATE[slot.state]}{red ? ", required" : ""}
+      <span className="dr-status-dot" aria-hidden />{STATE[slot.state]}{red ? `, required${slot.required_routes.includes("any") ? "" : ` for ${slot.required_routes.join(" / ").replace(/_/g, " ")}`}` : ""}
     </span>
   );
 }
