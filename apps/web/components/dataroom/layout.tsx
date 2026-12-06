@@ -12,6 +12,7 @@ import { Card, Dot, Nothing, READING, Row, Sources, Table } from "./kit";
 import { Files, QuestionCard } from "./overview";
 import { Requirements } from "./requirements";
 import { Checks, Clinical, Dissolution, Formulation, Observed, Solubility, ValueTable } from "./science";
+import { SlotMap } from "./SlotMap";
 import { Decisions, Inputs, Plan, Requests } from "./work";
 
 export const OVERVIEW_ID = "overview";
@@ -234,6 +235,7 @@ export function LayoutBody({ section, room, run, projectId, go, stage = "read" }
       case "other_analytes": return <OtherAnalytes key={part} room={room} />;
       case "adme": case "other_values": return pick([...all, ...studyValues], section.values).length
         ? <Card key={part} title="Values" testId={`values-${section.id}`}><ValueTable values={pick([...all, ...studyValues], section.values)} label={section.title} /></Card> : null;
+      case "slots": return <SlotMap key={part} projectId={projectId} />;
       case "files": return <Files key={part} room={room} run={run} checks={placed} />;
       case "requests": return <Requests key={part} room={room} />;
       default: return null;

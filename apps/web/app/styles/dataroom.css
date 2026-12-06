@@ -398,3 +398,7 @@
   .dr-print-requests pre { white-space: pre-wrap; font-family: inherit; font-size: 11pt; line-height: 1.5; }
 }
 
+
+/* the gap view (task T10): the required inputs still empty, one line each */
+.dr-gaps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dr-status.empty { color: var(--ink-quiet); background: var(--raised); }
