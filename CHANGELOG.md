@@ -13,6 +13,23 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Added — slot states: what each slot holds today (T9, T4 slot-first Data room) (2026-12-06)
+- **What:** `pbpk_domain.slots.state.slot_states(cpf, catalog) -> tuple[SlotState, ...]`, a pure function (no I/O).
+  Per catalog slot, in catalog order: `state` (empty | matched | differs | literature | calculated | to_be_fitted |
+  default), `value` (a tuple when several CPF ids fill the slot), `unit`, `source_ref` (evidence item, else the
+  provenance reference), `reason` and `ids`. Rules: a record marked for fitting (fit policy with stages) or already
+  FITTED → to_be_fitted; no value, MISSING, or a value without provenance → states nothing; a source that maps to the
+  OSP `Publication`/`Database` → literature; DERIVED/PREDICTED or a predicted/IVIVE/calculated source → calculated;
+  otherwise matched (an assumption is matched with a reason that says so). One id filled twice (alias and key) beyond
+  the slot's check, or in different units → differs. No record and an if-silent rule `pksim_default` → default;
+  otherwise empty, with the slot's if-silent rule in the reason. Mixed records in one slot show the state to review
+  first (to_be_fitted, literature, calculated, matched).
+- **Why:** decision 3 of `docs/plans/2026-12-05-slot-first-data-room.md` (every slot ends in a known state); the gap
+  view (T10) and the readiness check (T11) need one function that says it. A CPF without `perm.intestinal` now reads
+  `empty` for `compound.intestinal_permeability`.
+- **Impact:** nothing calls it yet (T10, T11 will); no model, catalog, registry, S0 gate or UI change. Tests:
+  `packages/pbpk-domain/tests/test_slot_state.py` (13).
+
 ### Infra — the slot catalog is a locked file (SME) (2026-12-06)
 - **What:** `packages/pbpk-domain/src/pbpk_domain/slots/catalog.yaml` is added to `docs/architecture/locked-files.json`
   (owner SME, layer L0) with its SHA-256, and to the locked-files table in `docs/ARCHITECTURE_BOUNDARIES.md` §4. The
@@ -14174,3 +14191,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-03 → 04 (cloud session, branch `claude/inspiring-einstein-191gn3`, continued after context resets and container restarts) | per commit trailer | P6's code: the plan `2026-12-03-p6-code.md`, built task by task with a review per task and two departures from the note (11, 12) |
 | 2026-12-03 → 05 (cloud session, branch `claude/sharp-feynman-uw3hl6`) | per commit trailer | Account-level plugins and skills for cloud sessions (no repository change); the focus on one end-to-end project; the development-workflow review and its Phase A (tracker, task protocol, coordinator skill, the `CLAUDE.md` start-up rule) |
 | 2026-12-05 (cloud task session, branch `claude/t7-slot-catalog`) | per commit trailer | T7: the slot catalog (`pbpk_domain.slots`), one slot per PK-Sim input with its fill rule, UNVERIFIED for the owner's review |
+| 2026-12-06 (cloud task session, branch `claude/t9-slot-states`) | per commit trailer | T9: slot states (`pbpk_domain.slots.state.slot_states`), a pure function of the CPF and the slot catalog |
