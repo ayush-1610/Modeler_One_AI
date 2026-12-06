@@ -13,6 +13,27 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Changed — dissolution: one profile per distinct condition, each mapped to a Formulation (T13, T4 slot-first Data room) (2026-12-06)
+- **What:** `modeler_project.dissolution_register.condition_profiles(rows, records)` splits dissolution data into one
+  profile per distinct condition. Beyond the canonical key (`ProfileKey`: product, role, strength, batch, apparatus,
+  rpm, medium, pH, volume) a surfactant and its %, the batch kind and the stability time point now split profiles; rows
+  naming a `ph_shift` (each with its `stage`) stay one profile with its stages (`Stage`: number, medium with pH, start
+  in min) and the stages' media in order as its medium. Each stored profile adds `dimensions` (by
+  `pbpk_domain.slots.metadata`'s dissolution ids; unset ones absent), `formulation` (`form-<id hash>`, the Formulation
+  building block it feeds) and `stages`. f2 pairs a test and a reference only under the same surfactant and pH shift as
+  well (`compared_on`), never on batch kind or stability time point; the comparison's condition names the surfactant.
+- **Why:** PK-Sim uses one Formulation per simulation, so dissolution measured under different conditions must not be
+  merged into one curve (plan `2026-12-05-slot-first-data-room.md`, decision 6). Before, two runs that differed only in
+  surfactant were read as one profile.
+- **Impact:** a profile none of the new dimensions apply to keeps its id; one a new dimension splits keeps its old id
+  while it is stored there with the same dimensions or none (`_ids`), so a release proposed from it still names it. Stored
+  profiles gain the three fields once (one new version each). A retired profile's reason now also covers a split. The
+  profile rule is science content: proposed, for the owner's approval in the PR. Not changed: the landing guard
+  (`intake_landing._DISSOLUTION_UNKEYED`, `intake_checks._dissolution_runs_not_keyed`) still holds back runs that differ
+  only in surfactant; the client template has no `ph_shift`/`stage`/`batch_kind`/`stability_time_point` columns yet.
+- **Tests:** `packages/project-model/tests/test_dissolution_profiles.py` (2 products × 3 media → 6 profiles with their
+  dimensions and formulation; a pH shift keeps both stages; surfactant and stability split; f2 pairing; ids kept).
+
 ### Added — slot states: what each slot holds today (T9, T4 slot-first Data room) (2026-12-06)
 - **What:** `pbpk_domain.slots.state.slot_states(cpf, catalog) -> tuple[SlotState, ...]`, a pure function (no I/O).
   Per catalog slot, in catalog order: `state` (empty | matched | differs | literature | calculated | to_be_fitted |
@@ -14212,3 +14233,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-05 (cloud task session, branch `claude/t7-slot-catalog`) | per commit trailer | T7: the slot catalog (`pbpk_domain.slots`), one slot per PK-Sim input with its fill rule, UNVERIFIED for the owner's review |
 | 2026-12-06 (cloud task session, branch `t8-split-dimensions`) | per commit trailer | T8: observed-data and dissolution split dimensions (`pbpk_domain.slots.metadata`), UNVERIFIED for the owner's review |
 | 2026-12-06 (cloud task session, branch `claude/t9-slot-states`) | per commit trailer | T9: slot states (`pbpk_domain.slots.state.slot_states`), a pure function of the CPF and the slot catalog |
+| 2026-12-06 (cloud task session, branch `claude/t13-dissolution-profiles`) | per commit trailer | T13: dissolution split into one profile per distinct condition, each mapped to a Formulation; the profile rule for the owner's approval |
