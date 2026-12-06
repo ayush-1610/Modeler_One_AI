@@ -155,7 +155,8 @@ def _source(row: dict[str, Any] | None, record: Any) -> tuple[str | None, str | 
 
 
 def estimation_rows(plan: ModelPlan, cpf: CPF, table: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Every numeric parameter of the CPF, fixed or estimated: its start value and source, the plan's fit (stages,
+    """Every numeric parameter of the CPF (and one PK-Sim calculates, with no start value of ours), fixed or estimated:
+    its start value and source, the plan's fit (stages,
     bounds, scale, who and why), the MS-01 stages it is a candidate at, the default the diagnosis may fit it within
     (D-37) or the person's reason to hold it fixed, the bounds MS-01 §2.2 proposes and what the validator says of the
     fit's bounds. The estimated first, then those the diagnosis may fit, then the other candidates, then the rest."""
@@ -167,7 +168,9 @@ def estimation_rows(plan: ModelPlan, cpf: CPF, table: list[dict[str, Any]]) -> l
             candidates.setdefault(pid, []).append(stage)
     out = []
     for record in cpf.parameters:
-        if record.status is ParameterStatus.MISSING or not isinstance(record.value, int | float) or isinstance(record.value, bool):
+        calculated = record.status is ParameterStatus.DERIVED and record.value is None   # PK-Sim calculates it (T1a)
+        if not calculated and (record.status is ParameterStatus.MISSING or not isinstance(record.value, int | float)
+                               or isinstance(record.value, bool)):
             continue
         fit = plan.fits.get(record.id)
         default = defaults.get(record.id)

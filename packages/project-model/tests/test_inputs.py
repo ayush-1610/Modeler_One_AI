@@ -12,6 +12,7 @@ from modeler_project.evidence import EvidenceItem, EvidenceState, SourceRef, Sou
 from modeler_project.evidence_register import decide, propose
 from modeler_project.inputs import assemble, current_cpf, inputs_ready, set_choice
 from modeler_project.requirements import derive
+from pbpk_domain.cpf.models import ParameterStatus
 
 pytestmark = pytest.mark.req("T-49")
 PAPER = SourceRef(title="Doe, clinical pharmacology review", authors="Doe J", year=2019, doi="10.1/x", locator="Table 2", page=3)
@@ -68,6 +69,25 @@ def test_a_complete_compound_assembles_builds_and_is_accepted(tmp_path):
     # a later evidence decision gives a new CPF version when the inputs are assembled again
     _accept(ws, "perm.intestinal", 1e-5, "cm/s")
     assert assemble(ws, by="u")["cpf"].version == 2
+
+
+def test_no_permeability_from_the_client_gives_pk_sims_calculated_one(tmp_path):
+    # T1a (the owner's decision 2026-12-06): PK-Sim's calculated intestinal permeability (from lipophilicity and
+    # molecular weight), a DERIVED record with no value of ours, so S2 may fit it; a value the client gives is kept
+    ws = _project(tmp_path)
+    assemble(ws, by="u")
+    perm = current_cpf(ws).get("perm.intestinal")
+    assert perm is not None and perm.status is ParameterStatus.DERIVED and perm.value is None
+    assert perm.unit == "cm/min" and perm.provenance.source_type == "calculated" and "PK-Sim" in perm.provenance.reference
+    # a value refused from the CPF (a description, not a number) states nothing: PK-Sim's calculated one stays
+    refused = _accept(ws, "perm.intestinal", "high (BCS I)")
+    assemble(ws, by="u")
+    assert current_cpf(ws).get("perm.intestinal").status is ParameterStatus.DERIVED
+    decide(ws, refused.id, state=EvidenceState.REJECTED, reason="not a value", by="u")
+    _accept(ws, "perm.intestinal", 1e-5, "cm/min", pksim={"value_pksim": 1e-5, "unit_pksim": "cm/min"})
+    assemble(ws, by="u")
+    perm = current_cpf(ws).get("perm.intestinal")
+    assert perm.status is ParameterStatus.FIXED and perm.value == pytest.approx(1e-5)
 
 
 def test_conflicts_and_open_structure_choices_are_named_never_resolved_by_code(tmp_path):

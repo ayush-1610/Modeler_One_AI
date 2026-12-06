@@ -281,10 +281,11 @@ class BoundsFinding(View):
 
 
 class EstimationRow(View):
-    """One numeric parameter of the estimation plan (`review.estimation_rows`): fixed (no fit) or estimated."""
+    """One numeric parameter of the estimation plan (`review.estimation_rows`): fixed (no fit) or estimated. No value: one
+    PK-Sim calculates (DERIVED), its start is PK-Sim's own."""
 
     id: str
-    value: Number
+    value: Number | None
     unit: str | None
     status: str
     source: str | None

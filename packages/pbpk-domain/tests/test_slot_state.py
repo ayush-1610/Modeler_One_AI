@@ -61,6 +61,13 @@ def test_client_value_is_matched_and_derived_is_calculated():
     assert out["compound.lipophilicity"].state == "calculated"
 
 
+def test_a_permeability_pk_sim_calculates_is_calculated_not_empty():
+    # T1a: the DERIVED record with no value of ours (PK-Sim's calculated permeability) fills its slot as "calculated"
+    calculated = Provenance(source_type="calculated", reference="PK-Sim's calculated transcellular intestinal permeability")
+    out = _states(_rec("perm.intestinal", None, "cm/min", status=ParameterStatus.DERIVED, source=calculated))
+    assert out["compound.intestinal_permeability"].state == "calculated"
+
+
 def test_value_without_source_and_missing_record_are_empty():
     out = _states(_rec("phys.mw", 300.0, "g/mol", source=None),
                   _rec("bind.fu", None, status=ParameterStatus.MISSING, source=None))

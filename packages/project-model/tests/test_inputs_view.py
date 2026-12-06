@@ -91,13 +91,16 @@ def test_the_inputs_page_has_a_row_to_fill_for_every_model_input_the_data_plan_o
     # model ids, filed under the data plan's elimination item
     pathways = {p["id"] for p in elimination_pathways()}
     assert set(empty) == (owned | pathways) - {r["id"] for r in before} and empty
-    assert {"perm.intestinal", "bind.partner", "elim.ehc_fraction"} <= set(empty)
+    assert {"bind.partner", "elim.ehc_fraction"} <= set(empty)
+    # no permeability stated: PK-Sim's calculated one is in the CPF (T1a), a kept row with no value, a value can be added
+    assert (before_by := {r["id"]: r for r in before})["perm.intestinal"]["state"] == "kept"
+    assert (before_by["perm.intestinal"]["status"], before_by["perm.intestinal"]["value"]) == ("DERIVED", None)
     assert not {"alt.select", "perm.cellular", "dist.partition_method"} & set(rows)          # no item owns them
     for row in empty.values():
         assert placement(row["id"]) == ("process" if row["id"] in pathways else "model")
         assert row["req_id"] is not None and row["tab"] == tab_of(row["id"])
         assert (row["value"], row["sources"], row["alternatives"], row["message"]) == (None, [], [], None)
-    assert empty["perm.intestinal"]["req_id"] == "REQ-perm.intestinal"
+    assert before_by["perm.intestinal"]["req_id"] == "REQ-perm.intestinal"
     # the rows that were there are unchanged; nothing new is missing; the review table is the CPF's alone
     assert [r for r in rows.values() if r["state"] != "empty"] == before
     assert todo(ws) == items and not any(i["kind"] == "missing" and i["target"] in empty for i in items)

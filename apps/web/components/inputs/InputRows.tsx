@@ -216,7 +216,10 @@ function InputRow({ row, name, items, projectId, run }: { row: Row; name: string
             <span className="muted"> · grade {kept.confidence}</span>
             {row.state === "kept" && agree > 0 && <span className="chip low" title="sources within 10 % of the kept value">+{agree} agree</span>}
           </> : row.state === "conflict" ? <span className="muted">{row.alternatives.length} sources disagree</span>
-            : row.state === "empty" ? null : <span className="muted">no source yet</span>}
+            : row.state === "empty" ? null
+            // a value PK-Sim calculates (DERIVED, no value of ours: the intestinal permeability the client does not give)
+            : row.status === "DERIVED" && row.value === null ? <span className="muted" data-testid={`calculated-${row.id}`}>calculated by PK-Sim</span>
+            : <span className="muted">no source yet</span>}
         </div>
         <div className="input-state">
           <span className={`chip ${state}`}>{label}</span>

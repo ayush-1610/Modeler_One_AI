@@ -60,7 +60,7 @@ from pbpk_domain.campaign.split import (
     StudySplit,
     split_studies,
 )
-from pbpk_domain.cpf.models import CPF, FitGroup, FitPolicy, Scale
+from pbpk_domain.cpf.models import CPF, FitGroup, FitPolicy, ParameterRecord, ParameterStatus, Scale
 from pbpk_domain.data_origin import REAL_ORIGINS
 from pbpk_domain.fit_spec import resolve_fit_ids
 from pbpk_domain.m15 import Rating
@@ -491,12 +491,17 @@ def default_map(cpf: CPF, rows: list[dict[str, Any]], structure: Structure, *,
     return doc, split
 
 
+def _calculated(record: ParameterRecord | None) -> bool:
+    """A value PK-Sim calculates (DERIVED, no value of ours: T1a): fittable from the value PK-Sim calculates."""
+    return record is not None and record.status is ParameterStatus.DERIVED and record.value is None
+
+
 def _candidates(cpf: CPF) -> dict[str, tuple[str, ...]]:
     """Per fit stage, the concrete CPF parameters MS-01 lets it fit (the stage plan's templated candidates)."""
     out = {}
     for stage in FIT_STAGES:
         ids = [cid for target in STAGE_PLAN[stage]["fit_candidates"] for cid in resolve_fit_ids(cpf, target)]
-        out[stage] = tuple(dict.fromkeys(i for i in ids if isinstance(cpf.get(i).value, int | float)))
+        out[stage] = tuple(dict.fromkeys(i for i in ids if isinstance(cpf.get(i).value, int | float) or _calculated(cpf.get(i))))
     return out
 
 
@@ -633,14 +638,14 @@ def validate(plan: ModelPlan, cpf: CPF, rows: list[dict[str, Any]], *, explorato
                                             "(MS-01 §3.3 rule 3)")
     for pid, fit in plan.fits.items():
         record = cpf.get(pid)
-        if record is None or not isinstance(record.value, int | float):
+        if record is None or not (isinstance(record.value, int | float) or _calculated(record)):
             add("error", "fit", pid, f"{pid}: not a numeric parameter of the CPF")
             continue
         if not set(fit.stages) <= set(FIT_STAGES):
             add("error", "fit", pid, f"{pid}: fitted only in S1–S3 (MS-01 §4), not {', '.join(fit.stages)}")
         if not fit.lower < fit.upper:
             add("error", "fit", pid, f"{pid}: the lower bound {fit.lower:g} is not below the upper bound {fit.upper:g}")
-        elif not fit.lower <= float(record.value) <= fit.upper:
+        elif record.value is not None and not fit.lower <= float(record.value) <= fit.upper:  # PK-Sim's calculated: no start of ours
             add("error", "fit", pid, f"{pid}: the start value {record.value:g} lies outside [{fit.lower:g}, {fit.upper:g}]")
         if fit.scale == "log" and fit.lower <= 0:
             add("error", "fit", pid, f"{pid}: a log-scaled fit needs a positive lower bound")

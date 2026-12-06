@@ -291,6 +291,20 @@ def _pka_groups(candidates: list[tuple[EvidenceItem, ArtifactVersion]], problems
     return [(i, v) for i, v in candidates if i.id not in waiting]
 
 
+CALCULATED_PERMEABILITY = ("PK-Sim's calculated transcellular intestinal permeability, from lipophilicity and molecular "
+                           "weight: no value from the client or the literature")
+
+
+def calculated_permeability() -> ParameterRecord:
+    """The intestinal permeability PK-Sim calculates, kept as PK-Sim keeps it (T1a, the owner's decision 2026-12-06): a
+    DERIVED record with no value of ours. The snapshot keeps PK-Sim's calculated alternative; a fit within MS-01's bounds
+    starts from the value PK-Sim calculates where it runs on the spec's own start (`fit_spec.build_fit_spec`), and from
+    starts drawn within the bounds in a multi-start round, as every parameter does."""
+    return ParameterRecord(id="perm.intestinal", unit=_BUILDER_UNIT.get("perm.intestinal") or "cm/min",
+                           status=ParameterStatus.DERIVED,
+                           provenance=Provenance(source_type="calculated", reference=CALCULATED_PERMEABILITY))
+
+
 def assemble_cpf(ws: Workspace, compound: str, picked: InputChoices) -> tuple[CPF, dict[str, Any], list[ArtifactVersion]]:
     """CPF v1 from the evidence not excluded: (cpf, report, the evidence versions it read)."""
     problems: list[str] = []
@@ -299,9 +313,11 @@ def assemble_cpf(ws: Workspace, compound: str, picked: InputChoices) -> tuple[CP
     by_id: dict[str, list[tuple[EvidenceItem, ArtifactVersion]]] = defaultdict(list)
     pka_index: dict[str, int] = defaultdict(int)
     candidates = []
+    stated = set()   # the targets a value waits on a person for (held)
     for item, version in sorted(_included(ws), key=lambda iv: (iv[0].target, iv[0].proposed_at)):
         holds = held(item)
         if holds:
+            stated.add(parameters.canonical(item.target))
             _issue(issues, problems, "review", item.target, [item.id],
                    f"{item.id}: {item.target} = {item.value} {item.unit or ''}".rstrip() + " is held until a person accepts or "
                    f"corrects it ({'; '.join(holds)})", blocking=False)
@@ -358,6 +374,10 @@ def assemble_cpf(ws: Workspace, compound: str, picked: InputChoices) -> tuple[CP
                              f"{', '.join(selection.agreeing)}"})
         records.append(ParameterRecord(id=cpf_id, value=value, unit=unit, status=status, provenance=provenance,
                                        engine_binding=binding))
+    if "perm.intestinal" not in stated | set(by_id):
+        # nothing states one (a held or conflicting value waits on a person instead): PK-Sim calculates it, as PK-Sim
+        # does for every compound; before, the CPF held none and S2 could not fit it (T1, 2026-12-06)
+        records.append(calculated_permeability())
     cpf = CPF(compound=compound, parameters=tuple(records))
     return cpf, {"problems": problems, "issues": issues, "bindings": bindings, "records": len(records),
                  "sources": sources}, used

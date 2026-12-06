@@ -13,6 +13,31 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — S2 can fit a permeability PK-Sim calculates (T1a) (2026-12-06)
+- **What:** with no intestinal permeability from the client or the literature, CPF v1 holds PK-Sim's calculated one:
+  `perm.intestinal`, status `DERIVED`, no value of ours, provenance "calculated" (`inputs.calculated_permeability`).
+  The snapshot keeps PK-Sim's own calculated alternative (from lipophilicity and molecular weight), as before. The
+  MAP lets S2 fit it within MS-01 §2.2's default [1e-7, 1e-2] cm/min, log (`estimation.proposed_bounds` takes an
+  absolute MS-01 default without a start value; `plan._candidates`, the plan validator and
+  `campaign_activities._fittable_candidates` accept a DERIVED record with no value). Its fit spec carries no `start`:
+  a run on the spec's own start keeps the value PK-Sim calculates in that simulation (after S1's fits; `run_pi.R`
+  already did so for a missing start), and a multi-start round draws its starts within the bounds, as for every
+  parameter. A fit group refuses such a member (its split is not known). A held or conflicting permeability still
+  waits on a person; one refused from the CPF (not a number) no longer leaves the CPF without one.
+  Rests on the locked-file change below ("a DERIVED CPF record may leave its value to PK-Sim").
+- **Why:** validation project 1 (metformin, BCS III) reached S2 with no `perm.intestinal` in the CPF: the room sends
+  only what the files state, `assemble_cpf` made no record, so `plan.default_fits` and `_fittable_candidates` skipped
+  it, S2 reported it "not fittable in this CPF" and escalated in round 1 with no permitted action left. The owner's
+  decision (2026-12-06, T1 decision 1): use PK-Sim's calculated value as the default and keep it as PK-Sim keeps it.
+- **Impact:** every assembled CPF without a stated permeability gains this record. Inputs shows it as "calculated by
+  PK-Sim" with "Add a value"; the slot map as `calculated`; Review & sign's estimation table lists it with the start
+  "calculated by PK-Sim" and MS-01's default (API contract: `EstimationRow.value` may be null; `docs/api/openapi.json`
+  and the web types regenerated); the signed MAP's parameter table carries it (value null, fittable at S2). Not yet
+  verified on real PK-Sim: whether metformin's calculated value lies inside [1e-7, 1e-2] cm/min (a single-start run
+  with a start outside would stop at `run_pi.R`'s bound setter). Tests: `test_calculated_permeability.py`,
+  `test_fittable_candidates.py`, `test_inputs.py`, `test_plan.py`, `test_slot_state.py`, `test_inputs_view.py`,
+  `test_plan_api.py`, and the Data-room e2e (`dataroom-to-map.spec.ts`).
+
 ### Science (locked) — a DERIVED CPF record may leave its value to PK-Sim (T1a) (2026-12-06)
 - **What:** `cpf/models.py`: a `DERIVED` parameter record ("computed by PK-Sim from other parameters") may carry no
   value; every other status still must (MISSING still must not). `cpf/build.py`: such a record is treated as absent, so
@@ -14307,3 +14332,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-06 (cloud task session, branch `claude/t13-dissolution-profiles`) | per commit trailer | T13: dissolution split into one profile per distinct condition, each mapped to a Formulation; the profile rule for the owner's approval |
 | 2026-12-06 (cloud task session, branch `claude/t21-assumed-state`) | per commit trailer | T21: slot state `assumed` (`slots/state.py`, SlotMap chip, openapi) |
 | 2026-12-06 (cloud task session, branch `t22-dissolution-landing`) | per commit trailer | T22: dissolution runs split by surfactant, pH shift, batch kind or stability time point get past landing; the template's five new columns |
+| 2026-12-06 (cloud task session, branches `claude/t1a-cpf-derived-locked`, `claude/t1a-s2-fits-calculated-perm`) | per commit trailer | T1: root cause of S2's "not fittable" permeability; T1a: PK-Sim's calculated permeability in the CPF, fittable at S2 (locked part for the owner's approval) |

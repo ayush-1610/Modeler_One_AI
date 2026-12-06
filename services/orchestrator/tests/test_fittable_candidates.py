@@ -33,3 +33,25 @@ def test_fit_candidates_are_filtered_to_what_the_cpf_can_fit():
     assert "perm.cellular" not in usable                  # absent
     assert "bind.fu" not in usable                        # present but has no bounds to fit within
     assert "phys.solubility.ref" not in usable            # fittable, but only at S2
+
+
+def test_a_permeability_pk_sim_calculates_is_fittable_and_offered_at_s2():
+    """T1 (2026-12-06): a Data-room project whose client gives no permeability reached S2 with perm.intestinal "not
+    fittable in this CPF" and escalated. PK-Sim's calculated value is the start (a DERIVED record with no value of ours,
+    bounded by MS-01's default), so S2 keeps it and its diagnosis offers it."""
+    from pbpk_domain.campaign.map import STAGE_PLAN
+    from pbpk_domain.diagnostics import StudyResidual, diagnose
+
+    prov = Provenance(source_type="measured", reference="x")
+    cpf = CPF(compound="Metformin", parameters=(
+        ParameterRecord(id="phys.mw", value=129.16, unit="g/mol", status=ParameterStatus.FIXED, provenance=prov),
+        ParameterRecord(id="phys.logp", value=-1.4, unit="Log Units", status=ParameterStatus.FIXED, provenance=prov),
+        ParameterRecord(id="perm.intestinal", unit="cm/min", status=ParameterStatus.DERIVED,
+                        provenance=Provenance(source_type="calculated", reference="PK-Sim calculated"),
+                        fit_policy=FitPolicy(stage=("S2",), lower=1e-7, upper=1e-2, scale="log")),
+    ))
+    usable = _fittable_candidates(cpf, STAGE_PLAN["S2"]["fit_candidates"], "S2")
+    assert usable == ("perm.intestinal",)
+    under = StudyResidual(study_id="po", role="fitting", route="oral", dose_mg=500, observed_auc=200, auc_ratio=0.15)
+    found = diagnose([under], stage="S2", stage_candidates=usable)
+    assert "fit perm.intestinal" in found.permitted_actions and not found.escalate

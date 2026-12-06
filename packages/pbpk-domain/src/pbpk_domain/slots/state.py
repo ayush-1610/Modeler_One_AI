@@ -68,6 +68,8 @@ def _record_state(record: ParameterRecord) -> State | None:
     """How one record fills its slot; None when it states nothing (no value, or a value with no source)."""
     if record.status is ParameterStatus.FITTED or record.is_fittable:
         return "to_be_fitted"
+    if record.status is ParameterStatus.DERIVED and record.value is None and record.provenance is not None:
+        return "calculated"   # PK-Sim calculates it in the simulation (T1a: the permeability the client does not give)
     if record.status is ParameterStatus.MISSING or record.value is None or record.provenance is None:
         return None
     if _is_assumption(record):

@@ -114,10 +114,12 @@ def _fmt(x: float) -> str:
 
 def proposed_bounds(record: ParameterRecord) -> BoundsProposal:
     """MS-01 §2.2's default bounds for this parameter around its start value (`fit_bounds.yaml`), clipped to the physical
-    bounds; the redesign's 0.1–10× when MS-01 gives none."""
-    if not isinstance(record.value, int | float) or isinstance(record.value, bool):
+    bounds; the redesign's 0.1–10× when MS-01 gives none. A value PK-Sim calculates (DERIVED, no value of ours: T1a) takes
+    MS-01's absolute bounds only, which need no start; its fit starts from the value PK-Sim calculates."""
+    calculated = record.status is ParameterStatus.DERIVED and record.value is None
+    if not calculated and (not isinstance(record.value, int | float) or isinstance(record.value, bool)):
         return BoundsProposal(None, None, None, "", note="not a number: nothing to fit")
-    start = float(record.value)
+    start = None if calculated else float(record.value)  # type: ignore[arg-type]
     row = _ms01_row(record.id)
     kind = _kind(record)
     spec = (row.by_kind.get(kind) or row.by_kind.get("any")) if row else None
@@ -133,6 +135,9 @@ def proposed_bounds(record: ParameterRecord) -> BoundsProposal:
     from_ms01 = row is not None and bool(spec)
     if not spec:
         spec = rule().fallback
+    if start is None and "absolute" not in spec:
+        return BoundsProposal(None, None, None, "", from_ms01=from_ms01,
+                              note="PK-Sim calculates its start, so bounds around a start value cannot be proposed: set them")
     if "relative" in spec:
         lo_f, hi_f = (float(x) for x in spec["relative"])
         lower, upper, scale = start * lo_f, start * hi_f, "log"
@@ -157,7 +162,7 @@ def proposed_bounds(record: ParameterRecord) -> BoundsProposal:
     if not lower < upper:
         return BoundsProposal(None, None, None, basis, from_ms01=from_ms01,
                               note=(note + "; " if note else "") + "the bounds have no width at this start value: set them")
-    if not lower <= start <= upper:
+    if start is not None and not lower <= start <= upper:
         return BoundsProposal(None, None, None, basis, from_ms01=from_ms01,
                               note=(note + "; " if note else "") + f"the start value {_fmt(start)} lies outside "
                                    f"[{_fmt(lower)}, {_fmt(upper)}]: check the value or set the bounds")

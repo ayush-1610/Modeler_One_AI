@@ -143,6 +143,11 @@ test("a made-up delivery goes from the Data room through Start and Inputs to a s
     .toEqual(["Meal: High-fat breakfast (Human)", "Meal: High-fat breakfast (Human)"]);
   const assembled = await request.post(`${api}/inputs:assemble`, { headers: AUTH });
   expect((await assembled.json()).data.readiness.content.ready).toBeTruthy();
+  // the delivery gives no permeability: Inputs shows PK-Sim's calculated one, no value of ours, and a value can be added
+  await page.goto(`/projects/${projectId}/inputs`);
+  await expect(page.getByTestId("calculated-perm.intestinal")).toHaveText("calculated by PK-Sim");
+  await expect(page.getByTestId("add-open-perm.intestinal")).toBeVisible();
+  await page.getByTestId("record-perm.intestinal").screenshot({ path: test.info().outputPath("inputs-calculated-permeability.png") });
 
   // --- Review & sign: the room's VBE design offered (the reformulated tablet the question asks about), taken, completed
   await page.goto(`/projects/${projectId}/plan?tab=applications`);
@@ -193,6 +198,10 @@ test("a made-up delivery goes from the Data room through Start and Inputs to a s
   expect(design.inputs).toMatchObject({ test_formulation: "Exampleamide_100_mg_reformulated",
     reference_formulation: "Refamide_100_mg", n_subjects: 24, n_trials: 100, seed: 20261124, pos_threshold: 0.8 });
   expect((design.inputs.observed_be as { source: string }).source).toContain("the room's own NCA");
+  // the delivery gives no permeability: PK-Sim's calculated one, no value of ours, fittable at S2 within MS-01's bounds (T1a)
+  const perm = (map.cpf_parameters as { id: string }[]).find((p) => p.id === "perm.intestinal");
+  expect(perm).toMatchObject({ value: null, unit: "cm/min", status: "DERIVED", source: "calculated", fittable_stages: ["S2"],
+    bounds: { lower: 1e-7, upper: 1e-2, scale: "log" } });
   expect((map.split_limitations as string[]).some((l) => l.startsWith("Data room proposal, Release model for Exampleamide 100 mg "
     + "reformulated: Weibull fitted to the profile as measured, chosen on Inputs"))).toBe(true);
   expect((map.split_limitations as string[]).some((l) => l.startsWith("Data room proposal, Population for EX-01: Asian (Tanaka 1996), "

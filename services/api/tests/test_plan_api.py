@@ -423,7 +423,10 @@ def test_the_review_shows_every_input_with_its_source_and_the_split_and_limitati
     assert mw["state"] == "kept" and mw["value"] == 225.2 and mw["source"]["type"] == "REGULATORY_REVIEW"
     assert mw["quote"] == "phys.mw 225.2" and mw["supplied_by"] == "person" and mw["changed_by_person"]
     assert mw["evidence_id"] and mw["confidence"] == "medium"                     # one source: not "high"
-    assert data["counts"] == {"all": len(rows), "flagged": data["counts"]["flagged"], "by_person": len(rows),
+    # every value but PK-Sim's calculated permeability (T1a: no source, nobody supplied it) was entered by a person
+    calculated = rows["perm.intestinal"]
+    assert (calculated["status"], calculated["value"], calculated["source"], calculated["supplied_by"]) == ("DERIVED", None, None, None)
+    assert data["counts"] == {"all": len(rows), "flagged": data["counts"]["flagged"], "by_person": len(rows) - 1,
                               "from_agent": 0, "open": data["counts"]["open"]}
     studies = {s["study_id"]: s for s in data["studies"]}
     assert studies["iv-250"]["role"] == "S1" and studies["ddi-itra"]["role"] == "SUPPORTIVE"

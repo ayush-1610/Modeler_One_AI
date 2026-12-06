@@ -8965,7 +8965,8 @@ export interface components {
         };
         /**
          * EstimationRow
-         * @description One numeric parameter of the estimation plan (`review.estimation_rows`): fixed (no fit) or estimated.
+         * @description One numeric parameter of the estimation plan (`review.estimation_rows`): fixed (no fit) or estimated. No value: one
+         *     PK-Sim calculates (DERIVED), its start is PK-Sim's own.
          */
         EstimationRow: {
             /** Candidate At */
@@ -8989,7 +8990,7 @@ export interface components {
             /** Unit */
             unit: string | null;
             /** Value */
-            value: number;
+            value: number | null;
         };
         /** Evidence */
         Evidence: {

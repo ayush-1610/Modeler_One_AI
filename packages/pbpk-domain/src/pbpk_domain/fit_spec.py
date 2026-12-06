@@ -139,6 +139,9 @@ def _fit_groups(cpf: CPF, parameters: list[dict[str, Any]]) -> list[dict[str, An
         members = [by_name[m] for m in group.members if m in by_name]
         if len(members) < 2:
             continue
+        if calculated := [e["name"] for e in members if "start" not in e]:
+            raise FitSpecError(f"fit group {group.name!r}: {', '.join(calculated)} has no start of ours (PK-Sim calculates "
+                               "it), so the split a group keeps is not known: fit it on its own")
         if any(e["start"] <= 0 for e in members):
             raise FitSpecError(f"fit group {group.name!r}: a member's start must be positive to be scaled by a factor "
                                f"({', '.join(f'{e['name']} = {e['start']:g}' for e in members)})")
@@ -244,9 +247,13 @@ def build_fit_spec(
         if record is None:
             raise FitSpecError(f"CPF for {owner.compound} has no parameter {pid!r} to fit")
         lo, hi = _bounds(record, override.get(fit_id))
-        start = min(max(record.numeric_value, lo), hi)  # clamp the current value into the bounds
+        # a value PK-Sim calculates (DERIVED, no value of ours) gives no start: a run on the spec's own start keeps the
+        # parameter's own, the value PK-Sim calculates in this very simulation (after the earlier stages' fits); a
+        # multi-start round draws its starts within the bounds, as for every parameter. Else the current value, clamped
+        # into the bounds
+        start = {} if record.value is None else {"start": min(max(record.numeric_value, lo), hi)}
         entry: dict[str, Any] = {
-            "name": fit_id, "min": lo, "max": hi, "start": start,
+            "name": fit_id, "min": lo, "max": hi, **start,
             "paths": _paths(record, owner.compound, simulations, fitted=owner is cpf),
         }
         # A dimensionless parameter (e.g. GFR fraction) carries no unit key at all: a JSON null does not survive

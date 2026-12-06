@@ -810,6 +810,7 @@ def _fittable_candidates(cpf, candidates: tuple[str, ...], stage: str, system=No
     before the candidate that would have worked is ever tried.
     """
     from pbpk_domain.cpf.formulations import weibull_parameter_path
+    from pbpk_domain.cpf.models import ParameterStatus
     from pbpk_domain.fit_spec import fit_owner, resolve_fit_ids
     from pbpk_domain.pksim_paths import ParameterPathError, pksim_parameter_path
 
@@ -820,8 +821,8 @@ def _fittable_candidates(cpf, candidates: tuple[str, ...], stage: str, system=No
             record = owner.get(pid)
             if owner is not cpf and pid.startswith("form."):
                 continue  # formulations are the fitted compound's (fit_spec._paths)
-            if record is None or record.value is None:
-                continue
+            if record is None or (record.value is None and record.status is not ParameterStatus.DERIVED):
+                continue  # a DERIVED one with no value is PK-Sim's calculated one: its fit starts from PK-Sim's value
             policy = record.fit_policy
             if policy is not None and policy.stage and stage not in policy.stage:
                 continue  # MS-01: this parameter may not be fitted at this stage

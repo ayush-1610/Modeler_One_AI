@@ -468,3 +468,34 @@ def test_the_basis_of_an_as_on_start_choice_holds_exactly_its_codes():
     assert basis.applications == ("as-on-start:APP-05+APP-12",)
     assert basis.codes == ("APP-05", "APP-12")
     assert basis.application_labels == ("APP-05 pharmacogenomics", "APP-12 food effect")
+
+
+def test_the_map_lets_s2_fit_a_permeability_pk_sim_calculates_within_ms01_bounds():
+    """T1a (the owner's decision 2026-12-06): with no permeability from the client, S2 may fit PK-Sim's calculated one
+    within MS-01 §2.2's default [1e-7, 1e-2] cm/min; it starts from the value PK-Sim calculates."""
+    from modeler_project.inputs import calculated_permeability
+
+    base = _cpf()
+    cpf = CPF(compound=base.compound, parameters=(*base.parameters, calculated_permeability()))
+    plan = build_default(cpf, ROWS, Structure(model_risk="medium"))
+    assert "perm.intestinal" in plan.fit_candidates.get("S2", ())
+    policy = campaign_cpf(plan, cpf).get("perm.intestinal").fit_policy
+    assert policy == FitPolicy(stage=("S2",), lower=1e-7, upper=1e-2, scale=Scale.LOG)
+
+
+def test_a_person_may_narrow_the_calculated_permeability_and_the_review_shows_it():
+    """T1a review: the calculated permeability (no start of ours) may be fitted with a person's own bounds, and the
+    estimation table shows it with MS-01's default, so the person signing sees what S2 may fit."""
+    from modeler_project.inputs import calculated_permeability
+    from modeler_project.review import estimation_rows
+
+    base = _cpf()
+    cpf = CPF(compound=base.compound, parameters=(*base.parameters, calculated_permeability()))
+    plan = set_fit(build_default(cpf, ROWS, Structure(model_risk="medium")), "perm.intestinal",
+                   {"stages": ("S2",), "lower": 1e-6, "upper": 1e-3, "scale": "log"}, by="u", reason="BCS III, narrower")
+    assert not blocking(validate(plan, cpf, ROWS))
+    assert campaign_cpf(plan, cpf).get("perm.intestinal").fit_policy.lower == 1e-6
+    row = next(r for r in estimation_rows(build_default(cpf, ROWS, Structure(model_risk="medium")), cpf, [])
+               if r["id"] == "perm.intestinal")
+    assert (row["value"], row["status"]) == (None, "DERIVED")
+    assert row["diagnosis_may_fit"] == {"stages": ["S2"], "lower": 1e-7, "upper": 1e-2, "scale": "log"}

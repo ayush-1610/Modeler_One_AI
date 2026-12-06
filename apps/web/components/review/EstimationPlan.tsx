@@ -230,7 +230,8 @@ export function EstimationPlan({ projectId, review, apply }: { projectId: string
                 <tr data-testid={`estimation-row-${r.id}`} className={r.findings.some((f) => f.severity === "error") ? "waiting" : ""}>
                   <td><code>{r.id}</code>
                     {r.candidate_at.length > 0 && <div className="muted review-note">MS-01 candidate at {r.candidate_at.join(", ")}</div>}</td>
-                  <td>{num(Number(r.value))}{r.unit ? ` ${r.unit}` : ""}
+                  <td>{r.value === null || r.value === undefined ? <span data-testid={`calculated-start-${r.id}`}>calculated by PK-Sim</span>
+                    : <>{num(Number(r.value))}{r.unit ? ` ${r.unit}` : ""}</>}
                     <div className="muted review-note">{START[r.status] ?? r.status.toLowerCase()}</div></td>
                   <td className="review-source">{r.source ?? "—"}{r.grade && <span className="muted"> · grade {r.grade}</span>}</td>
                   <td>
