@@ -38,7 +38,7 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T17 | T4 · Room as review queue: accept / pick one → CPF as the person's | todo | T10, T14 | Opus / normal | `dataroom_api.py`, `room_decisions.py`, `SlotMap.tsx` | accept stores value with the person as author | `docs/tasks/T17.md` |
 | T18 | T4 · Start, Inputs, Data plan redirect into the room (parity list signed) | todo | T17, T16, T12, T13 | Sonnet / ui | web pages, nav | the three addresses land on room sections | `docs/tasks/T18.md` |
 | T19 | T4 · Integration: validation project 1 through the slot room to S2 on real PK-Sim | todo | T18, T11, T2 | You + Opus / integration | `validation/walkthroughs/` | S2 passes or every blocker is a row | `docs/tasks/T19.md` |
-| T20 | T4 · Lock `slots/metadata.yaml` (owner's decision 2026-12-06) | running | T8 | Sonnet / docs (locked) | `locked-files.json`, CHANGELOG | lock test catches an edit | chat "T20: Lock metadata.yaml"; `docs/tasks/T20.md` |
+| T20 | T4 · Lock `slots/metadata.yaml` (owner's decision 2026-12-06) | in review (PR pending owner merge) | T8 | Sonnet / docs (locked) | `locked-files.json`, CHANGELOG | lock test catches an edit | chat "T20: Lock metadata.yaml"; `docs/tasks/T20.md` |
 
 ## Waiting on you
 - T20: approve and merge the PR that locks `slots/metadata.yaml`.
