@@ -5,7 +5,7 @@ The single source of truth for open work. Every chat reads this first (see `CLAU
 chat works: `docs/tasks/README.md`. Long history stays where it is (`docs/CONTINUATION_PACKAGE.md` §4, `CHANGELOG.md`);
 this file only points to it.
 
-**Last updated:** 2026-12-06 (T7 done: PR #220 merged; T8, T9 ready).
+**Last updated:** 2026-12-06 (T7 done: PR #220 merged; T9 done; T8 ready).
 
 ## Current focus
 **One project end to end in the web app, as a user:** upload → Data room → Send → Inputs → MAP signed → PK-Sim
@@ -27,7 +27,7 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T6 | A person's "not stated" on the M15 texts is never drafted over; the rule redrafts its own untouched drafts when the question changes | todo | — | Sonnet / normal | `packages/project-model/.../risk_draft.py` | tests for both rules | same file, items 2 and 3 |
 | T7 | T4 · Slot catalog: one slot per PK-Sim input with its fill rule | done | — | Opus / science | `pbpk_domain/slots/` (new) | `test_slot_catalog`: perm.intestinal slot exists with calculated/to-be-fitted; names equal registry's | PR #220, merged 2026-12-06 (`702fbbc`): 27 slots, 20 tests green, catalog UNVERIFIED 0.1, science content approved by you |
 | T8 | T4 · Observed and dissolution split dimensions (owner's list) | ready | T7 | Opus / science | `pbpk_domain/slots/metadata.*` | every dimension present with a harvested name or `custom` | `docs/tasks/T8.md` |
-| T9 | T4 · Slot states (pure function) | ready | T7 | Opus / normal | `pbpk_domain/slots/state.py` | CPF without permeability gives `empty` | `docs/tasks/T9.md` |
+| T9 | T4 · Slot states (pure function) | done | T7 | Opus / normal | `pbpk_domain/slots/state.py` | CPF without permeability gives `empty` | merged to `main` 2026-12-06 (branch `claude/t9-slot-states`): `slot_states(cpf, catalog)`, 13 tests green; adds an `ids` field to `SlotState`; FITTED values read `to_be_fitted` (reason says fitted) |
 | T10 | T4 · Gap view in the Data room (read-only) | todo | T9 | Sonnet / normal | `api/slots_api.py` (new), openapi, `SlotMap.tsx` (new) | permeability shows red; screenshot | `docs/tasks/T10.md` |
 | T11 | T4 · Readiness and MAP check refuse an empty required slot | todo | T9, T1 | Opus / science (locked) | `completeness.py` or slot gate, `inputs_view.py`, `plan.py` | not ready / MAP fails until permeability has a how-filled state | `docs/tasks/T11.md` |
 | T12 | T4 · Observed data: mean curves by dimension, individuals in the pool | todo | T8, T1 | Opus / science | `pm/dataroom/observed.py`, `modeler_intake/pksim.py` | 4 series test/ref × fasted/fed with dimensions | `docs/tasks/T12.md` |
