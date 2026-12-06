@@ -13,6 +13,18 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Infra — the slot catalog is a locked file (SME) (2026-12-06)
+- **What:** `packages/pbpk-domain/src/pbpk_domain/slots/catalog.yaml` is added to `docs/architecture/locked-files.json`
+  (owner SME, layer L0) with its SHA-256, and to the locked-files table in `docs/ARCHITECTURE_BOUNDARIES.md` §4. The
+  catalog itself is unchanged (0.1, UNVERIFIED).
+- **Why:** the owner's decision of 2026-12-06 (T7's open question): the catalog's sources, tolerances and if-silent
+  rules are science content, governed like the rulesets and `registry.yaml` (slot-first plan, decision 8). Before, its
+  header said so but nothing enforced it.
+- **Impact:** `tests/architecture/test_locked_files.py` now fails on any change to the catalog. A change needs the
+  owner's approval in its own PR, a version bump, `status: UNVERIFIED` kept, a CHANGELOG entry and a hash refresh
+  (`UPDATE_LOCKED=1 uv run pytest tests/architecture/test_locked_files.py`). T8 and T9 add new files under
+  `pbpk_domain/slots/`; the pattern names only `catalog.yaml`, so they are not locked by it.
+
 ### Added — the slot catalog: one slot per PK-Sim input with its fill rule (T7, T4 slot-first Data room) (2026-12-05)
 - **What:** `packages/pbpk-domain/src/pbpk_domain/slots/catalog.yaml` (`slot-catalog` 0.1, `status: UNVERIFIED`) and
   its loader `pbpk_domain.slots` (frozen pydantic: `catalog()`, `get`, `by_cpf_key`, `for_id`). 27 slots by building

@@ -32,6 +32,12 @@
       "reason": "the CPF parameter registry: placement, storage units, PK-Sim compound names, review bounds, S0 (phase 4)"
     },
     {
+      "pattern": "packages/pbpk-domain/src/pbpk_domain/slots/catalog.yaml",
+      "owner": "SME",
+      "layer": "L0",
+      "reason": "the slot catalog: one slot per PK-Sim input with its sources, tolerances and if-silent rules (T7, added 2026-12-06)"
+    },
+    {
       "pattern": "packages/pbpk-domain/src/pbpk_domain/cpf/models.py",
       "owner": "core",
       "layer": "L0",
@@ -314,6 +320,10 @@
     {
       "path": "packages/pbpk-domain/src/pbpk_domain/rulesets/pbpk_acceptance_criteria.yaml",
       "sha256": "d492e9a11fdc427dbe3be67c3cc19ff73921bcf1190ad33b4e1cf18c0d1f483a"
+    },
+    {
+      "path": "packages/pbpk-domain/src/pbpk_domain/slots/catalog.yaml",
+      "sha256": "e090621003004840afdce17e92685396b08abffce0a9f39cd3683051bc639692"
     },
     {
       "path": "packages/pbpk-domain/src/pbpk_domain/snapshot/builder.py",
