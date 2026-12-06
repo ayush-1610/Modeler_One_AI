@@ -23,6 +23,22 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   owner's approval in its own PR, a version bump, `status: UNVERIFIED` kept, a CHANGELOG entry and a hash refresh
   (`UPDATE_LOCKED=1 uv run pytest tests/architecture/test_locked_files.py`). `slots/metadata.py` (the loader) is not
   locked.
+### Added — slot states: what each slot holds today (T9, T4 slot-first Data room) (2026-12-06)
+- **What:** `pbpk_domain.slots.state.slot_states(cpf, catalog) -> tuple[SlotState, ...]`, a pure function (no I/O).
+  Per catalog slot, in catalog order: `state` (empty | matched | differs | literature | calculated | to_be_fitted |
+  default), `value` (a tuple when several CPF ids fill the slot), `unit`, `source_ref` (evidence item, else the
+  provenance reference), `reason` and `ids`. Rules: a record marked for fitting (fit policy with stages) or already
+  FITTED → to_be_fitted; no value, MISSING, or a value without provenance → states nothing; a source that maps to the
+  OSP `Publication`/`Database` → literature; DERIVED/PREDICTED or a predicted/IVIVE/calculated source → calculated;
+  otherwise matched (an assumption is matched with a reason that says so). One id filled twice (alias and key) beyond
+  the slot's check, or in different units → differs. No record and an if-silent rule `pksim_default` → default;
+  otherwise empty, with the slot's if-silent rule in the reason. Mixed records in one slot show the state to review
+  first (to_be_fitted, literature, calculated, matched).
+- **Why:** decision 3 of `docs/plans/2026-12-05-slot-first-data-room.md` (every slot ends in a known state); the gap
+  view (T10) and the readiness check (T11) need one function that says it. A CPF without `perm.intestinal` now reads
+  `empty` for `compound.intestinal_permeability`.
+- **Impact:** nothing calls it yet (T10, T11 will); no model, catalog, registry, S0 gate or UI change. Tests:
+  `packages/pbpk-domain/tests/test_slot_state.py` (13).
 
 ### Added — observed-data and dissolution split dimensions (T8, T4 slot-first Data room) (2026-12-06)
 - **What:** `packages/pbpk-domain/src/pbpk_domain/slots/metadata.yaml` (`split-dimensions` 0.2, `status: UNVERIFIED`)
@@ -14205,3 +14221,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-03 → 05 (cloud session, branch `claude/sharp-feynman-uw3hl6`) | per commit trailer | Account-level plugins and skills for cloud sessions (no repository change); the focus on one end-to-end project; the development-workflow review and its Phase A (tracker, task protocol, coordinator skill, the `CLAUDE.md` start-up rule) |
 | 2026-12-05 (cloud task session, branch `claude/t7-slot-catalog`) | per commit trailer | T7: the slot catalog (`pbpk_domain.slots`), one slot per PK-Sim input with its fill rule, UNVERIFIED for the owner's review |
 | 2026-12-06 (cloud task session, branch `t8-split-dimensions`) | per commit trailer | T8: observed-data and dissolution split dimensions (`pbpk_domain.slots.metadata`), UNVERIFIED for the owner's review |
+| 2026-12-06 (cloud task session, branch `claude/t9-slot-states`) | per commit trailer | T9: slot states (`pbpk_domain.slots.state.slot_states`), a pure function of the CPF and the slot catalog |
