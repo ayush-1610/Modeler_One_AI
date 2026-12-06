@@ -36,10 +36,11 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T15 | T4 · Verifier: web check with per-slot tolerance | todo | T14 | Opus / science | `ag/slots/verify.py` | 10^8 permeability flagged; MW mismatch → two values | `docs/tasks/T15.md` |
 | T16 | T4 · Other block agents (ADME/elimination, admin, events, population) | todo | T15 | Opus / science | `ag/slots/*.py` | one scripted test per block | `docs/tasks/T16.md` |
 | T17 | T4 · Room as review queue: accept / pick one → CPF as the person's | todo | T10, T14 | Opus / normal | `dataroom_api.py`, `room_decisions.py`, `SlotMap.tsx` | accept stores value with the person as author | `docs/tasks/T17.md` |
-| T18 | T4 · Start, Inputs, Data plan redirect into the room (parity list signed) | todo | T17, T16, T12, T13 | Sonnet / ui | web pages, nav | the three addresses land on room sections | `docs/tasks/T18.md` |
+| T18 | T4 · Start, Inputs, Data plan redirect into the room (parity list signed) | todo | T17, T16, T12, T13, T22 | Sonnet / ui | web pages, nav | the three addresses land on room sections | `docs/tasks/T18.md` |
 | T19 | T4 · Integration: validation project 1 through the slot room to S2 on real PK-Sim | todo | T18, T11, T2 | You + Opus / integration | `validation/walkthroughs/` | S2 passes or every blocker is a row | `docs/tasks/T19.md` |
 | T20 | T4 · Lock `slots/metadata.yaml` (owner's decision 2026-12-06) | done | T8 | Sonnet / docs (locked) | `locked-files.json`, CHANGELOG | lock test catches an edit | PR #224, merged 2026-12-06: pattern + hash in locked-files.json, row in ARCHITECTURE_BOUNDARIES §4; a one-line edit fails the lock test |
-| T21 | T4 · Slot state `assumed` for values taken from an assumption (owner's decision 2026-12-06) | todo | T10 | Sonnet / normal | `slots/state.py`, `SlotMap.tsx`, openapi | an assumed value shows `assumed`, not `matched` | `docs/tasks/T21.md` |
+| T21 | T4 · Slot state `assumed` for values taken from an assumption (owner's decision 2026-12-06) | running | T10 | Sonnet / normal | `slots/state.py`, `SlotMap.tsx`, openapi | an assumed value shows `assumed`, not `matched` | chat "T21: Assumed state"; `docs/tasks/T21.md` |
+| T22 | T4 · Dissolution runs split by surfactant, pH shift, batch, stability get past landing (T13 parked) | running | T13 | Opus / science | `intake_landing.py`, `intake_checks.py`, template | surfactant-only runs land as two profiles | chat "T22: Dissolution landing"; `docs/tasks/T22.md` |
 
 ## Waiting on you
 - T1: approve the fix when it touches a locked file.
