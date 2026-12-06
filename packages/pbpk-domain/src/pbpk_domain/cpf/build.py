@@ -498,6 +498,8 @@ def _compound_from_cpf(cpf: CPF) -> tuple[CompoundSpec, list[str], list[str]]:
         record = cpf.get(param_id)
         if record is None or record.status is ParameterStatus.MISSING:
             return None
+        if record.status is ParameterStatus.DERIVED and record.value is None:
+            return None  # PK-Sim calculates it: the snapshot keeps PK-Sim's own (calculated) alternative
         used.append(param_id)
         return record
 

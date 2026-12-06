@@ -13,6 +13,17 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science (locked) — a DERIVED CPF record may leave its value to PK-Sim (T1a) (2026-12-06)
+- **What:** `cpf/models.py`: a `DERIVED` parameter record ("computed by PK-Sim from other parameters") may carry no
+  value; every other status still must (MISSING still must not). `cpf/build.py`: such a record is treated as absent, so
+  the snapshot keeps PK-Sim's own calculated alternative and the record is not in `bindings_used`.
+- **Why:** the owner's decision of 2026-12-06 (T1 decision 1): with no permeability from the client, use PK-Sim's
+  calculated value as the default and keep it as PK-Sim keeps it, not as a prediction of ours. The CPF had no way to
+  hold a parameter PK-Sim calculates, so S2 could not fit it (validation project 1, metformin).
+- **Impact:** no existing CPF changes (no code wrote a DERIVED record before). The record that uses it, and S2's fit
+  of it, follow in "S2 can fit a permeability PK-Sim calculates". Locked files: owner's approval in this PR; hashes
+  refreshed in `docs/architecture/locked-files.json`. Tests: `test_calculated_permeability.py`.
+
 ### Changed (science) — a value taken from an assumption has its own slot state, `assumed` (2026-12-06, T21)
 - **What:** `slot_states` returns `assumed` (not `matched`) for a record whose provenance method is "Assumption" or
   whose source type is "assumed". Precedence for a slot filled several ways: to_be_fitted, assumed, literature,

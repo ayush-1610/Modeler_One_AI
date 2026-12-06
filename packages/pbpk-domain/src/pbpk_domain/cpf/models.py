@@ -161,7 +161,9 @@ class ParameterRecord(BaseModel):
         if self.status is ParameterStatus.MISSING:
             if self.value is not None:
                 raise ValueError(f"{self.id}: MISSING parameter must not carry a value")
-        elif self.value is None:
+        elif self.value is None and self.status is not ParameterStatus.DERIVED:
+            # a DERIVED one may leave its value to PK-Sim, which calculates it in the simulation (T1a, the owner's
+            # decision 2026-12-06: a permeability the client does not give is PK-Sim's calculated one)
             raise ValueError(f"{self.id}: {self.status.value} parameter must carry a value")
         if (
             self.fit_policy is not None
