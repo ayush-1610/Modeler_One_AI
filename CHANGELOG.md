@@ -19,7 +19,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   from decision 6 of `docs/plans/2026-12-05-slot-first-data-room.md`: observed data (32 dimensions; splits into
   curves) and dissolution (12; splits into Formulation building blocks). Each dimension has an id, group, plain label,
   allowed values (decision 6's, empty = open) and either a harvested PK-Sim extended-property name with its source
-  (`pksim.py`, or an OSP golden model for `Patient Id` and `Gender`) or `custom: true`.
+  (`pksim.py`, or an OSP golden model for `Patient Id` and `Gender`) or `custom: true`. Open for the owner: mapping the intake's product roles (TEST, RLD, REFERENCE, SOLUTION, OTHER) and whether the regimen splits into design (SD/MD) and frequency (QD/BID).
 - **Why:** T12 (observed curves) and T13 (dissolution profiles) need one fixed list of what splits the data instead of
   guessing; PK-Sim names stay harvested, never invented.
 - **Impact:** data only, no caller yet; `pksim.py` output is unchanged. `tests/test_split_dimensions.py` proves every

@@ -14,7 +14,7 @@ from importlib import resources
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Kind = Literal["observed", "dissolution"]
 
@@ -28,8 +28,8 @@ class Dimension(_Frozen):
     group: str
     label: str
     values: tuple[str, ...] = ()  # empty: open
-    pksim_name: str | None = None
-    name_from: str | None = None  # "pksim.py" or a file under services/engine-worker/golden/
+    pksim_name: str | None = Field(default=None, min_length=1)
+    name_from: str | None = Field(default=None, min_length=1)  # "pksim.py" or a file under services/engine-worker/golden/
     custom: bool = False
 
     @model_validator(mode="after")
@@ -89,4 +89,6 @@ def split_dimensions() -> SplitDimensions:
 
 
 def dimensions(kind: Kind) -> DimensionList:
+    if kind not in ("observed", "dissolution"):
+        raise KeyError(kind)
     return getattr(split_dimensions(), kind)

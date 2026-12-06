@@ -20,6 +20,8 @@
 #   custom       true where PK-Sim has no standard key: a custom extended property, named by `id`
 #
 # pksim.py also writes Grouping, Source and Comment: series label and provenance, not split dimensions.
+# OSP's "." (not reported, as pksim.py writes an absent food state, formulation or route) is no value: the dimension is
+# unset for that curve, not a value outside the list.
 #
 # 0.1 (2026-12-06, T8, proposed; UNVERIFIED, for the owner's review in the PR): first list, decision 6 verbatim.
 #     "matrix" is PK-Sim's Organ + Compartment pair; "aggregation" is split into Data type (individual/aggregated, as
@@ -38,6 +40,7 @@ observed:
     - {id: study_id, group: study, label: Study id, pksim_name: Study Id, name_from: pksim.py}
     - {id: site, group: study, label: Study site, custom: true}
     # --- Product -----------------------------------------------------------------------------------------------------
+    # The intake template's roles (TEST, RLD, REFERENCE, SOLUTION, OTHER) are not yet mapped to these: for the owner.
     - {id: product_role, group: product, label: Product role, values: [test, reference, comparator], custom: true}
     - {id: batch, group: product, label: Product batch or lot, custom: true}
     - {id: dosage_form, group: product, label: Dosage form, pksim_name: Formulation, name_from: pksim.py}
@@ -47,6 +50,7 @@ observed:
        values: [pre-change, post-change], custom: true}
     # --- Dosing ------------------------------------------------------------------------------------------------------
     - {id: dose, group: dosing, label: Dose, pksim_name: Dose, name_from: pksim.py}
+    # Decision 6 lists SD/MD and QD/BID as one dimension; whether they become two (design, frequency): for the owner.
     - {id: regimen, group: dosing, label: Dosing regimen, values: [SD, MD, QD, BID], custom: true}
     - {id: day, group: dosing, label: Study day, custom: true}
     - {id: route, group: dosing, label: Route of administration, pksim_name: Route, name_from: pksim.py}
@@ -60,7 +64,8 @@ observed:
     # --- Subjects ----------------------------------------------------------------------------------------------------
     - {id: data_type, group: subjects, label: Individual or aggregated, values: [individual, aggregated],
        pksim_name: Data type, name_from: pksim.py}
-    - {id: aggregation, group: subjects, label: Statistic, values: [arithmetic mean, geometric mean, median],
+    # values: the statistic keys of the intake records and pksim.py (_STATISTIC_PATH, less "individual")
+    - {id: aggregation, group: subjects, label: Statistic, values: [arithmetic_mean, geometric_mean, median],
        custom: true}
     - {id: individual_id, group: subjects, label: Individual (subject) id, pksim_name: Patient Id,
        name_from: fixtures/Alfentanil-Model.json}
@@ -88,7 +93,9 @@ dissolution:
     - {id: volume, group: method, label: Medium volume, custom: true}
     - {id: surfactant, group: medium, label: Surfactant, custom: true}
     - {id: surfactant_percent, group: medium, label: Surfactant concentration (%), custom: true}
-    - {id: product, group: product, label: Product, pksim_name: Formulation, name_from: pksim.py}
+    # pksim.py's "Formulation" names an observed-data set's product; a dissolution profile becomes its own Formulation
+    # building block, which has a name but no extended property, so the product is custom here.
+    - {id: product, group: product, label: Product, custom: true}
     - {id: strength, group: product, label: Strength, custom: true}
     - {id: batch, group: product, label: Batch or lot, custom: true}
     - {id: batch_kind, group: product, label: Batch kind, values: [biobatch, commercial, slow, fast], custom: true}

@@ -46,7 +46,7 @@ _DECISION_VALUES = {
     ("observed", "change_status"): {"pre-change", "post-change"},
     ("observed", "regimen"): {"SD", "MD", "QD", "BID"},
     ("observed", "co_administration"): {"water", "acidic beverage", "PPI", "DDI perpetrator"},
-    ("observed", "aggregation"): {"arithmetic mean", "geometric mean", "median"},
+    ("observed", "aggregation"): {"arithmetic_mean", "geometric_mean", "median"},
     ("observed", "analyte_type"): {"parent", "metabolite"},
     ("observed", "binding"): {"unbound", "total"},
     ("dissolution", "medium"): {"pH 1.2", "pH 4.5", "pH 6.8", "water", "FaSSGF", "FeSSGF", "FaSSIF-V1", "FaSSIF-V2",
@@ -133,6 +133,17 @@ def test_values_pksim_py_writes_are_allowed():
     assert set(metadata.dimensions("observed").get("data_type").values) == {"individual", "aggregated"}
 
 
+def test_aggregation_values_are_the_statistic_keys_pksim_py_reads():
+    source = _PKSIM_PY.read_text(encoding="utf-8")
+    keys = set(re.findall(r'"(\w+)": "\w+"', re.search(r"_STATISTIC_PATH = \{[^}]*\}", source).group(0)))
+    assert set(metadata.dimensions("observed").get("aggregation").values) == keys - {"individual"}
+
+
+def test_an_unknown_kind_raises():
+    with pytest.raises(KeyError):
+        metadata.dimensions("version")
+
+
 def test_a_dimension_needs_a_name_or_custom():
     with pytest.raises(ValidationError):
         metadata.Dimension(id="x", group="g", label="X")
@@ -140,3 +151,5 @@ def test_a_dimension_needs_a_name_or_custom():
         metadata.Dimension(id="x", group="g", label="X", custom=True, pksim_name="Dose", name_from="pksim.py")
     with pytest.raises(ValidationError):
         metadata.Dimension(id="x", group="g", label="X", pksim_name="Dose")
+    with pytest.raises(ValidationError):
+        metadata.Dimension(id="x", group="g", label="X", pksim_name="", name_from="pksim.py")
