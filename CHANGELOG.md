@@ -13,6 +13,16 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Infra — the split dimensions are a locked file (SME) (2026-12-06)
+- **What:** `packages/pbpk-domain/src/pbpk_domain/slots/metadata.yaml` is added to
+  `docs/architecture/locked-files.json` (owner SME, layer L0) with its SHA-256, and to the locked-files table in
+  `docs/ARCHITECTURE_BOUNDARIES.md` §4. The file itself is unchanged (0.2, UNVERIFIED).
+- **Why:** the owner's decision of 2026-12-06 on PR #222: the split dimensions (harvested PK-Sim names, allowed values,
+  the product-role mapping) are science content, governed like the slot catalog (PR #221).
+- **Impact:** `tests/architecture/test_locked_files.py` now fails on any change to the file. A change needs the
+  owner's approval in its own PR, a version bump, `status: UNVERIFIED` kept, a CHANGELOG entry and a hash refresh
+  (`UPDATE_LOCKED=1 uv run pytest tests/architecture/test_locked_files.py`). `slots/metadata.py` (the loader) is not
+  locked.
 ### Added — slot states: what each slot holds today (T9, T4 slot-first Data room) (2026-12-06)
 - **What:** `pbpk_domain.slots.state.slot_states(cpf, catalog) -> tuple[SlotState, ...]`, a pure function (no I/O).
   Per catalog slot, in catalog order: `state` (empty | matched | differs | literature | calculated | to_be_fitted |

@@ -5,7 +5,7 @@ The single source of truth for open work. Every chat reads this first (see `CLAU
 chat works: `docs/tasks/README.md`. Long history stays where it is (`docs/CONTINUATION_PACKAGE.md` §4, `CHANGELOG.md`);
 this file only points to it.
 
-**Last updated:** 2026-12-06 (T7 done: PR #220 merged; T8 done: PR #222 merged; T9 done: PR #223).
+**Last updated:** 2026-12-06 (T7 done: PR #220 merged; T8 done: PR #222 merged; T9 done: PR #223; T20 done: PR #224).
 
 ## Current focus
 **One project end to end in the web app, as a user:** upload → Data room → Send → Inputs → MAP signed → PK-Sim
@@ -38,10 +38,9 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T17 | T4 · Room as review queue: accept / pick one → CPF as the person's | todo | T10, T14 | Opus / normal | `dataroom_api.py`, `room_decisions.py`, `SlotMap.tsx` | accept stores value with the person as author | `docs/tasks/T17.md` |
 | T18 | T4 · Start, Inputs, Data plan redirect into the room (parity list signed) | todo | T17, T16, T12, T13 | Sonnet / ui | web pages, nav | the three addresses land on room sections | `docs/tasks/T18.md` |
 | T19 | T4 · Integration: validation project 1 through the slot room to S2 on real PK-Sim | todo | T18, T11, T2 | You + Opus / integration | `validation/walkthroughs/` | S2 passes or every blocker is a row | `docs/tasks/T19.md` |
-| T20 | T4 · Lock `slots/metadata.yaml` (owner's decision 2026-12-06) | running | T8 | Sonnet / docs (locked) | `locked-files.json`, CHANGELOG | lock test catches an edit | chat "T20: Lock metadata.yaml"; `docs/tasks/T20.md` |
+| T20 | T4 · Lock `slots/metadata.yaml` (owner's decision 2026-12-06) | done | T8 | Sonnet / docs (locked) | `locked-files.json`, CHANGELOG | lock test catches an edit | PR #224, merged 2026-12-06: pattern + hash in locked-files.json, row in ARCHITECTURE_BOUNDARIES §4; a one-line edit fails the lock test |
 
 ## Waiting on you
-- T20: approve and merge the PR that locks `slots/metadata.yaml`.
 - T9 parked (science): does a value taken from an assumption get its own slot state? Today it shows `matched` with the reason saying assumption.
 - T1: approve the fix when it touches a locked file.
 - T2: the deploy and `postgres.sh verify`.
@@ -69,6 +68,7 @@ Each line links to where the decision is recorded; do not copy the decision here
 - The PK-Sim submission package report: `4858ae4` on `claude/focused-clarke-7dq61v`, not merged.
 
 ## Done (newest first, one line each)
+- 2026-12-06: T20, `pbpk_domain/slots/metadata.yaml` added to the locked files (SME), the owner's decision on PR #222 (PR #224).
 - 2026-12-06: T8, the split dimensions (`pbpk_domain.slots.metadata`, UNVERIFIED 0.2), approved with changes and merged (PR #222): intake roles map to test/reference/comparator with the original kept; regimen split into dosing_design and dosing_frequency; locking follows in its own PR.
 - 2026-12-06: `pbpk_domain/slots/catalog.yaml` added to the locked files (SME), the owner's decision on T7's question.
 - 2026-12-06: T7, the slot catalog (`pbpk_domain.slots`, 27 slots, UNVERIFIED 0.1), approved and merged (PR #220).

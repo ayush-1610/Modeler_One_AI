@@ -107,6 +107,7 @@ CHANGELOG entry.
 | L0 | SME | `pbpk_domain/requirements/*.yaml` (6) | data-plan templates: what an application must have |
 | L0 | SME | `pbpk_domain/parameters/registry.yaml` (added 2026-10-08, phase 4b) | the CPF parameter registry: placement, storage units, PK-Sim compound names, review bounds, S0 |
 | L0 | SME | `pbpk_domain/slots/catalog.yaml` (added 2026-12-06, T7) | the slot catalog: one slot per PK-Sim input with its sources, tolerances, if-silent rules |
+| L0 | SME | `pbpk_domain/slots/metadata.yaml` (added 2026-12-06, T8) | the observed-data and dissolution split dimensions: harvested PK-Sim names, allowed values, role mapping |
 | repo | SME | `docs/PBPK_MODELING_WORKFLOW.md` | MS-01 |
 | L0 | core | `cpf/models.py`, `cpf/build.py`, `snapshot/builder.py`, `reference/osp_import.py`, `pksim_paths.py`, `parameter_units.py` | CPF schema, builder, harvested PK-Sim names, units |
 | L0 | core | `acceptance.py`, `campaign/map.py`, `campaign/split.py`, `diagnostics.py`, `m15.py`, `reproducibility.py` | acceptance, MAP and MS01_VERSION, data split, diagnostics, ICH M15, reproducibility gate |
