@@ -14,18 +14,23 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
 ### Added — observed-data and dissolution split dimensions (T8, T4 slot-first Data room) (2026-12-06)
-- **What:** `packages/pbpk-domain/src/pbpk_domain/slots/metadata.yaml` (`split-dimensions` 0.1, `status: UNVERIFIED`)
-  and its loader `pbpk_domain.slots.metadata` (frozen pydantic: `split_dimensions()`, `dimensions(kind)`). Two lists
-  from decision 6 of `docs/plans/2026-12-05-slot-first-data-room.md`: observed data (32 dimensions; splits into
-  curves) and dissolution (12; splits into Formulation building blocks). Each dimension has an id, group, plain label,
-  allowed values (decision 6's, empty = open) and either a harvested PK-Sim extended-property name with its source
-  (`pksim.py`, or an OSP golden model for `Patient Id` and `Gender`) or `custom: true`. Open for the owner: mapping the intake's product roles (TEST, RLD, REFERENCE, SOLUTION, OTHER) and whether the regimen splits into design (SD/MD) and frequency (QD/BID).
+- **What:** `packages/pbpk-domain/src/pbpk_domain/slots/metadata.yaml` (`split-dimensions` 0.2, `status: UNVERIFIED`)
+  and its loader `pbpk_domain.slots.metadata` (frozen pydantic: `split_dimensions()`, `dimensions(kind)`,
+  `Dimension.normalise`). Two lists from decision 6 of `docs/plans/2026-12-05-slot-first-data-room.md`: observed data
+  (34 dimensions; splits into curves) and dissolution (12; splits into Formulation building blocks). Each dimension
+  has an id, group, plain label, allowed values (decision 6's, empty = open) and either a harvested PK-Sim
+  extended-property name with its source (`pksim.py`, or an OSP golden model for `Patient Id` and `Gender`) or
+  `custom: true`. 0.2 applies the owner's review of PR #222: the intake template's product roles map TEST → test,
+  RLD and REFERENCE → reference, SOLUTION and OTHER → comparator (`maps_from`), with the client's original role kept
+  as its own dimension (`client_product_role`); the regimen is split into `dosing_design` (SD/MD) and
+  `dosing_frequency` (QD/BID).
 - **Why:** T12 (observed curves) and T13 (dissolution profiles) need one fixed list of what splits the data instead of
   guessing; PK-Sim names stay harvested, never invented.
-- **Impact:** data only, no caller yet; `pksim.py` output is unchanged. `tests/test_split_dimensions.py` proves every
-  decision-6 dimension is present, each name is written by `pksim.py` or occurs in its cited golden file, and the
-  names `pksim.py` writes (Study Id, Dose, Route, Food state, Formulation, Molecule, Organ, Compartment, Species, N,
-  Data type) map to themselves. Science content: the list and its values await the owner's approval (UNVERIFIED).
+- **Impact:** data only, no caller yet; `pksim.py` output is unchanged. `tests/test_split_dimensions.py` (23 tests)
+  proves every decision-6 dimension is present, each name is written by `pksim.py` or occurs in its cited golden file,
+  the names `pksim.py` writes (Study Id, Dose, Route, Food state, Formulation, Molecule, Organ, Compartment, Species,
+  N, Data type) map to themselves, and every intake product role maps as the owner decided. Science content: approved
+  by the owner, still UNVERIFIED until an SME signs off. Locking the file (with `catalog.yaml`) follows in its own PR.
 
 ### Added — the slot catalog: one slot per PK-Sim input with its fill rule (T7, T4 slot-first Data room) (2026-12-05)
 - **What:** `packages/pbpk-domain/src/pbpk_domain/slots/catalog.yaml` (`slot-catalog` 0.1, `status: UNVERIFIED`) and

@@ -31,6 +31,7 @@ class Dimension(_Frozen):
     pksim_name: str | None = Field(default=None, min_length=1)
     name_from: str | None = Field(default=None, min_length=1)  # "pksim.py" or a file under services/engine-worker/golden/
     custom: bool = False
+    maps_from: dict[str, str] = Field(default_factory=dict)  # a source vocabulary's value -> one of `values`
 
     @model_validator(mode="after")
     def _named(self) -> Dimension:
@@ -40,7 +41,13 @@ class Dimension(_Frozen):
             raise ValueError(f"{self.id}: a harvested PK-Sim name cites where it comes from, and only it")
         if len(set(self.values)) != len(self.values):
             raise ValueError(f"{self.id}: a value is listed twice")
+        if not set(self.maps_from.values()) <= set(self.values):
+            raise ValueError(f"{self.id}: a mapping ends in an allowed value")
         return self
+
+    def normalise(self, value: str) -> str:
+        """The allowed value a source value stands for (via `maps_from`); an unmapped value is returned as given."""
+        return self.maps_from.get(value, value)
 
     @property
     def property_name(self) -> str:

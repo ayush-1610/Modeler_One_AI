@@ -5,7 +5,7 @@ The single source of truth for open work. Every chat reads this first (see `CLAU
 chat works: `docs/tasks/README.md`. Long history stays where it is (`docs/CONTINUATION_PACKAGE.md` §4, `CHANGELOG.md`);
 this file only points to it.
 
-**Last updated:** 2026-12-06 (T7 done: PR #220 merged; T8, T9 ready).
+**Last updated:** 2026-12-06 (T7 done: PR #220 merged; T8 done: PR #222 merged; T9 ready).
 
 ## Current focus
 **One project end to end in the web app, as a user:** upload → Data room → Send → Inputs → MAP signed → PK-Sim
@@ -26,7 +26,7 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T5 | The send: once stored, a redraft failure answers success and points to "Fill from Data room" (today a 500 after the signature) | todo | — | Sonnet / normal | `services/api/.../brief_api.py` (room send) | test: a failing redraft after a stored send answers 200 with the hint | `docs/deferred/2026-12-04-brief-writers-and-room-send.md` item 1 |
 | T6 | A person's "not stated" on the M15 texts is never drafted over; the rule redrafts its own untouched drafts when the question changes | todo | — | Sonnet / normal | `packages/project-model/.../risk_draft.py` | tests for both rules | same file, items 2 and 3 |
 | T7 | T4 · Slot catalog: one slot per PK-Sim input with its fill rule | done | — | Opus / science | `pbpk_domain/slots/` (new) | `test_slot_catalog`: perm.intestinal slot exists with calculated/to-be-fitted; names equal registry's | PR #220, merged 2026-12-06 (`702fbbc`): 27 slots, 20 tests green, catalog UNVERIFIED 0.1, science content approved by you |
-| T8 | T4 · Observed and dissolution split dimensions (owner's list) | review (needs your approval) | T7 | Opus / science | `pbpk_domain/slots/metadata.*` | every dimension present with a harvested name or `custom` | PR #222 (branch `t8-split-dimensions`): 32 observed + 12 dissolution dimensions, UNVERIFIED 0.1, 20 tests green; awaiting your approval of the list |
+| T8 | T4 · Observed and dissolution split dimensions (owner's list) | done | T7 | Opus / science | `pbpk_domain/slots/metadata.*` | every dimension present with a harvested name or `custom` | PR #222, merged 2026-12-06: 34 observed + 12 dissolution dimensions, UNVERIFIED 0.2 with your changes (role mapping, dosing design/frequency), 23 tests green |
 | T9 | T4 · Slot states (pure function) | ready | T7 | Opus / normal | `pbpk_domain/slots/state.py` | CPF without permeability gives `empty` | `docs/tasks/T9.md` |
 | T10 | T4 · Gap view in the Data room (read-only) | todo | T9 | Sonnet / normal | `api/slots_api.py` (new), openapi, `SlotMap.tsx` (new) | permeability shows red; screenshot | `docs/tasks/T10.md` |
 | T11 | T4 · Readiness and MAP check refuse an empty required slot | todo | T9, T1 | Opus / science (locked) | `completeness.py` or slot gate, `inputs_view.py`, `plan.py` | not ready / MAP fails until permeability has a how-filled state | `docs/tasks/T11.md` |
@@ -40,8 +40,7 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T19 | T4 · Integration: validation project 1 through the slot room to S2 on real PK-Sim | todo | T18, T11, T2 | You + Opus / integration | `validation/walkthroughs/` | S2 passes or every blocker is a row | `docs/tasks/T19.md` |
 
 ## Waiting on you
-- T7: say whether `pbpk_domain/slots/catalog.yaml` joins the locked files (`docs/architecture/locked-files.json`).
-- T8: approve the split-dimension list (`pbpk_domain/slots/metadata.yaml`); map the intake roles (TEST, RLD, REFERENCE, SOLUTION, OTHER) to test/reference/comparator; split the regimen into SD/MD and QD/BID or not; lock the file with catalog.yaml or not.
+- T7/T8: lock `pbpk_domain/slots/catalog.yaml` and `metadata.yaml` in `docs/architecture/locked-files.json`, in its own PR (decided 2026-12-06).
 - T1: approve the fix when it touches a locked file.
 - T2: the deploy and `postgres.sh verify`.
 - After T3: turn the authenticator back on:
@@ -69,4 +68,5 @@ Each line links to where the decision is recorded; do not copy the decision here
 
 ## Done (newest first, one line each)
 - 2026-12-06: T7, the slot catalog (`pbpk_domain.slots`, 27 slots, UNVERIFIED 0.1), approved and merged (PR #220).
+- 2026-12-06: T8, the split dimensions (`pbpk_domain.slots.metadata`, UNVERIFIED 0.2), approved with changes and merged (PR #222): intake roles map to test/reference/comparator with the original kept; regimen split into dosing_design and dosing_frequency; locking follows in its own PR.
 - 2026-12-05: this tracker, the task protocol and the coordinator skill (workflow Phase A); `CLAUDE.md` starts sessions from this tracker (PR #218).

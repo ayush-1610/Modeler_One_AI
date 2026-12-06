@@ -18,13 +18,14 @@ pytestmark = pytest.mark.req("T-25")
 _ROOT = Path(__file__).resolve().parents[3]
 _GOLDEN = _ROOT / "services" / "engine-worker" / "golden"
 _PKSIM_PY = _ROOT / "packages" / "data-intake" / "src" / "modeler_intake" / "pksim.py"
+_CLIENT_TEMPLATE = _ROOT / "packages" / "data-intake" / "src" / "modeler_intake" / "client_template.py"
 
 # Decision 6, term by term -> the dimension id(s) that carry it.
 _OBSERVED_DECISION = {
     "agency": ["agency"], "study id": ["study_id"], "site": ["site"],
-    "role test/reference/comparator": ["product_role"], "batch": ["batch"], "dosage form": ["dosage_form"],
+    "role test/reference/comparator": ["product_role", "client_product_role"], "batch": ["batch"], "dosage form": ["dosage_form"],
     "release": ["release"], "manufacturing scale": ["manufacturing_scale"], "pre/post-change": ["change_status"],
-    "dose": ["dose"], "regimen SD/MD/QD/BID": ["regimen"], "day": ["day"], "route": ["route"],
+    "dose": ["dose"], "regimen SD/MD/QD/BID": ["dosing_design", "dosing_frequency"], "day": ["day"], "route": ["route"],
     "prandial state": ["food_state"], "meal type": ["meal_type"], "sprinkled": ["sprinkled"],
     "co-administration": ["co_administration"],
     "aggregation mean arithmetic/geometric, median": ["data_type", "aggregation"], "individual id": ["individual_id"],
@@ -44,7 +45,8 @@ _DISSOLUTION_DECISION = {
 _DECISION_VALUES = {
     ("observed", "product_role"): {"test", "reference", "comparator"},
     ("observed", "change_status"): {"pre-change", "post-change"},
-    ("observed", "regimen"): {"SD", "MD", "QD", "BID"},
+    ("observed", "dosing_design"): {"SD", "MD"},
+    ("observed", "dosing_frequency"): {"QD", "BID"},
     ("observed", "co_administration"): {"water", "acidic beverage", "PPI", "DDI perpetrator"},
     ("observed", "aggregation"): {"arithmetic_mean", "geometric_mean", "median"},
     ("observed", "analyte_type"): {"parent", "metabolite"},
@@ -84,7 +86,7 @@ def _golden_names(relative: str) -> set[str]:
 def test_header_is_unverified_and_versioned():
     split = metadata.split_dimensions()
     assert split.status == "UNVERIFIED"
-    assert split.version == "0.1"
+    assert split.version == "0.2"
 
 
 def test_what_each_list_splits_into():
@@ -137,6 +139,22 @@ def test_aggregation_values_are_the_statistic_keys_pksim_py_reads():
     source = _PKSIM_PY.read_text(encoding="utf-8")
     keys = set(re.findall(r'"(\w+)": "\w+"', re.search(r"_STATISTIC_PATH = \{[^}]*\}", source).group(0)))
     assert set(metadata.dimensions("observed").get("aggregation").values) == keys - {"individual"}
+
+
+def test_intake_product_roles_map_as_the_owner_decided():
+    roles = re.search(r"^ROLES = \(([^)]*)\)", _CLIENT_TEMPLATE.read_text(encoding="utf-8"), re.MULTILINE).group(1)
+    intake = set(re.findall(r'"([^"]+)"', roles))
+    role = metadata.dimensions("observed").get("product_role")
+    assert set(role.maps_from) == intake
+    assert {r: role.normalise(r) for r in intake} == {"TEST": "test", "RLD": "reference", "REFERENCE": "reference",
+                                                     "SOLUTION": "comparator", "OTHER": "comparator"}
+    original = metadata.dimensions("observed").get("client_product_role")
+    assert original.custom and not original.values  # the client's role, kept as given
+
+
+def test_a_mapping_ends_in_an_allowed_value():
+    with pytest.raises(ValidationError):
+        metadata.Dimension(id="x", group="g", label="X", custom=True, values=("a",), maps_from={"B": "b"})
 
 
 def test_an_unknown_kind_raises():
