@@ -49,6 +49,16 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   N, Data type) map to themselves, and every intake product role maps as the owner decided. Science content: approved
   by the owner, still UNVERIFIED until an SME signs off. Locking the file, as `catalog.yaml` was (PR #221), follows in its own PR.
 
+### Infra — the split-dimension list is a locked file (SME) (T20, 2026-12-06)
+- **What:** `packages/pbpk-domain/src/pbpk_domain/slots/metadata.yaml` is added to `docs/architecture/locked-files.json`
+  (owner SME, layer L0) with its SHA-256. The file itself is unchanged (UNVERIFIED).
+- **Why:** the owner's decision of 2026-12-06: the list holds PK-Sim extended-property names and science content, so it is
+  governed like `slots/catalog.yaml` (PR #221). Before, its header said so but nothing enforced it.
+- **Impact:** `tests/architecture/test_locked_files.py` now fails on any change to the file (checked with a one-byte edit,
+  reverted). A change needs the owner's approval in its own PR, a version bump, `status: UNVERIFIED` kept, a CHANGELOG
+  entry and a hash refresh (`UPDATE_LOCKED=1 uv run pytest tests/architecture/test_locked_files.py`). The locked-files
+  table in `docs/ARCHITECTURE_BOUNDARIES.md` §4 does not list it yet (out of T20's scope).
+
 ### Infra — the slot catalog is a locked file (SME) (2026-12-06)
 - **What:** `packages/pbpk-domain/src/pbpk_domain/slots/catalog.yaml` is added to `docs/architecture/locked-files.json`
   (owner SME, layer L0) with its SHA-256, and to the locked-files table in `docs/ARCHITECTURE_BOUNDARIES.md` §4. The
