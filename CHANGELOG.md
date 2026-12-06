@@ -13,6 +13,20 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Added — observed-data and dissolution split dimensions (T8, T4 slot-first Data room) (2026-12-06)
+- **What:** `packages/pbpk-domain/src/pbpk_domain/slots/metadata.yaml` (`split-dimensions` 0.1, `status: UNVERIFIED`)
+  and its loader `pbpk_domain.slots.metadata` (frozen pydantic: `split_dimensions()`, `dimensions(kind)`). Two lists
+  from decision 6 of `docs/plans/2026-12-05-slot-first-data-room.md`: observed data (32 dimensions; splits into
+  curves) and dissolution (12; splits into Formulation building blocks). Each dimension has an id, group, plain label,
+  allowed values (decision 6's, empty = open) and either a harvested PK-Sim extended-property name with its source
+  (`pksim.py`, or an OSP golden model for `Patient Id` and `Gender`) or `custom: true`.
+- **Why:** T12 (observed curves) and T13 (dissolution profiles) need one fixed list of what splits the data instead of
+  guessing; PK-Sim names stay harvested, never invented.
+- **Impact:** data only, no caller yet; `pksim.py` output is unchanged. `tests/test_split_dimensions.py` proves every
+  decision-6 dimension is present, each name is written by `pksim.py` or occurs in its cited golden file, and the
+  names `pksim.py` writes (Study Id, Dose, Route, Food state, Formulation, Molecule, Organ, Compartment, Species, N,
+  Data type) map to themselves. Science content: the list and its values await the owner's approval (UNVERIFIED).
+
 ### Added — the slot catalog: one slot per PK-Sim input with its fill rule (T7, T4 slot-first Data room) (2026-12-05)
 - **What:** `packages/pbpk-domain/src/pbpk_domain/slots/catalog.yaml` (`slot-catalog` 0.1, `status: UNVERIFIED`) and
   its loader `pbpk_domain.slots` (frozen pydantic: `catalog()`, `get`, `by_cpf_key`, `for_id`). 27 slots by building
@@ -14162,3 +14176,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-03 → 04 (cloud session, branch `claude/inspiring-einstein-191gn3`, continued after context resets and container restarts) | per commit trailer | P6's code: the plan `2026-12-03-p6-code.md`, built task by task with a review per task and two departures from the note (11, 12) |
 | 2026-12-03 → 05 (cloud session, branch `claude/sharp-feynman-uw3hl6`) | per commit trailer | Account-level plugins and skills for cloud sessions (no repository change); the focus on one end-to-end project; the development-workflow review and its Phase A (tracker, task protocol, coordinator skill, the `CLAUDE.md` start-up rule) |
 | 2026-12-05 (cloud task session, branch `claude/t7-slot-catalog`) | per commit trailer | T7: the slot catalog (`pbpk_domain.slots`), one slot per PK-Sim input with its fill rule, UNVERIFIED for the owner's review |
+| 2026-12-06 (cloud task session, branch `t8-split-dimensions`) | per commit trailer | T8: observed-data and dissolution split dimensions (`pbpk_domain.slots.metadata`), UNVERIFIED for the owner's review |

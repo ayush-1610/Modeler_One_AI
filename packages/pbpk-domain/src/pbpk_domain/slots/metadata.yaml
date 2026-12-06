@@ -1,0 +1,96 @@
+# Split dimensions for observed data and dissolution (T4 slot-first Data room,
+# docs/plans/2026-12-05-slot-first-data-room.md, decision 6; task T8). Read by `pbpk_domain.slots.metadata`.
+#
+# Any metadata column that differs splits the data: observed data into separate curves (PK-Sim observed-data sets),
+# dissolution into separate profiles, each its own Formulation building block (or run). T12 and T13 split by this list.
+#
+# Scientific content, governed like the rulesets: status UNVERIFIED until a PBPK SME signs it off; any change bumps the
+# version and needs the owner's approval (CLAUDE.md).
+#
+# Fields:
+#   splits_into  observed: curve | dissolution: formulation_building_block
+#   id           stable: T12/T13 and the room address a dimension by it
+#   group        decision 6's heading the dimension sits under
+#   label        plain English
+#   values       allowed values, copied from decision 6 (or, for a harvested name, the values its writer uses);
+#                empty: open (free text or a number, recorded as given)
+#   pksim_name   the PK-Sim observed-data extended-property name, harvested: written by
+#                packages/data-intake/src/modeler_intake/pksim.py (name_from: pksim.py) or used by an OSP reference
+#                model (name_from: a file under services/engine-worker/golden/). tests/test_split_dimensions.py proves it.
+#   custom       true where PK-Sim has no standard key: a custom extended property, named by `id`
+#
+# pksim.py also writes Grouping, Source and Comment: series label and provenance, not split dimensions.
+#
+# 0.1 (2026-12-06, T8, proposed; UNVERIFIED, for the owner's review in the PR): first list, decision 6 verbatim.
+#     "matrix" is PK-Sim's Organ + Compartment pair; "aggregation" is split into Data type (individual/aggregated, as
+#     pksim.py writes it), the statistic, and the individual id; "analyte" into Molecule (the compound measured) and
+#     parent/metabolite. OSP's "Analyte" holds a compound name, so parent/metabolite is custom. "Gender" is the OSP
+#     references' name for sex. N is a count pksim.py writes on every set: a different N is a different curve.
+id: split-dimensions
+version: "0.1"
+status: UNVERIFIED
+
+observed:
+  splits_into: curve
+  dimensions:
+    # --- Regulatory / study identity ---------------------------------------------------------------------------------
+    - {id: agency, group: study, label: Regulatory agency, custom: true}
+    - {id: study_id, group: study, label: Study id, pksim_name: Study Id, name_from: pksim.py}
+    - {id: site, group: study, label: Study site, custom: true}
+    # --- Product -----------------------------------------------------------------------------------------------------
+    - {id: product_role, group: product, label: Product role, values: [test, reference, comparator], custom: true}
+    - {id: batch, group: product, label: Product batch or lot, custom: true}
+    - {id: dosage_form, group: product, label: Dosage form, pksim_name: Formulation, name_from: pksim.py}
+    - {id: release, group: product, label: Release type, custom: true}
+    - {id: manufacturing_scale, group: product, label: Manufacturing scale, custom: true}
+    - {id: change_status, group: product, label: Before or after a manufacturing change,
+       values: [pre-change, post-change], custom: true}
+    # --- Dosing ------------------------------------------------------------------------------------------------------
+    - {id: dose, group: dosing, label: Dose, pksim_name: Dose, name_from: pksim.py}
+    - {id: regimen, group: dosing, label: Dosing regimen, values: [SD, MD, QD, BID], custom: true}
+    - {id: day, group: dosing, label: Study day, custom: true}
+    - {id: route, group: dosing, label: Route of administration, pksim_name: Route, name_from: pksim.py}
+    # --- Condition ---------------------------------------------------------------------------------------------------
+    - {id: food_state, group: condition, label: Prandial state, values: [fasted, fed], pksim_name: Food state,
+       name_from: pksim.py}
+    - {id: meal_type, group: condition, label: Meal type, custom: true}
+    - {id: sprinkled, group: condition, label: Sprinkled on food, values: ["yes", "no"], custom: true}
+    - {id: co_administration, group: condition, label: Co-administered with,
+       values: [water, acidic beverage, PPI, DDI perpetrator], custom: true}
+    # --- Subjects ----------------------------------------------------------------------------------------------------
+    - {id: data_type, group: subjects, label: Individual or aggregated, values: [individual, aggregated],
+       pksim_name: Data type, name_from: pksim.py}
+    - {id: aggregation, group: subjects, label: Statistic, values: [arithmetic mean, geometric mean, median],
+       custom: true}
+    - {id: individual_id, group: subjects, label: Individual (subject) id, pksim_name: Patient Id,
+       name_from: fixtures/Alfentanil-Model.json}
+    - {id: n_subjects, group: subjects, label: Number of subjects, pksim_name: N, name_from: pksim.py}
+    - {id: species, group: subjects, label: Species, pksim_name: Species, name_from: pksim.py}
+    - {id: population, group: subjects, label: Population, custom: true}
+    - {id: organ_impairment, group: subjects, label: Organ impairment, custom: true}
+    - {id: age_group, group: subjects, label: Age group, custom: true}
+    - {id: sex, group: subjects, label: Sex, pksim_name: Gender, name_from: fixtures/Omeprazole-Model.json}
+    - {id: genotype, group: subjects, label: Genotype, custom: true}
+    # --- Bioanalytics ------------------------------------------------------------------------------------------------
+    - {id: organ, group: bioanalytics, label: Matrix (organ), pksim_name: Organ, name_from: pksim.py}
+    - {id: compartment, group: bioanalytics, label: Matrix (compartment), pksim_name: Compartment, name_from: pksim.py}
+    - {id: molecule, group: bioanalytics, label: Analyte (compound measured), pksim_name: Molecule, name_from: pksim.py}
+    - {id: analyte_type, group: bioanalytics, label: Parent or metabolite, values: [parent, metabolite], custom: true}
+    - {id: binding, group: bioanalytics, label: Unbound or total, values: [unbound, total], custom: true}
+
+dissolution:
+  splits_into: formulation_building_block
+  dimensions:
+    - {id: medium, group: medium, label: Dissolution medium,
+       values: [pH 1.2, pH 4.5, pH 6.8, water, FaSSGF, FeSSGF, FaSSIF-V1, FaSSIF-V2, FeSSIF-V1, FeSSIF-V2], custom: true}
+    - {id: apparatus, group: method, label: Apparatus, custom: true}
+    - {id: agitation, group: method, label: Rotation speed (rpm) or flow rate, custom: true}
+    - {id: volume, group: method, label: Medium volume, custom: true}
+    - {id: surfactant, group: medium, label: Surfactant, custom: true}
+    - {id: surfactant_percent, group: medium, label: Surfactant concentration (%), custom: true}
+    - {id: product, group: product, label: Product, pksim_name: Formulation, name_from: pksim.py}
+    - {id: strength, group: product, label: Strength, custom: true}
+    - {id: batch, group: product, label: Batch or lot, custom: true}
+    - {id: batch_kind, group: product, label: Batch kind, values: [biobatch, commercial, slow, fast], custom: true}
+    - {id: stability_time_point, group: product, label: Stability time point, custom: true}
+    - {id: ph_shift, group: medium, label: Multi-stage pH shift, custom: true}
