@@ -13,6 +13,25 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Added — observed-data and dissolution split dimensions (T8, T4 slot-first Data room) (2026-12-06)
+- **What:** `packages/pbpk-domain/src/pbpk_domain/slots/metadata.yaml` (`split-dimensions` 0.2, `status: UNVERIFIED`)
+  and its loader `pbpk_domain.slots.metadata` (frozen pydantic: `split_dimensions()`, `dimensions(kind)`,
+  `Dimension.normalise`). Two lists from decision 6 of `docs/plans/2026-12-05-slot-first-data-room.md`: observed data
+  (34 dimensions; splits into curves) and dissolution (12; splits into Formulation building blocks). Each dimension
+  has an id, group, plain label, allowed values (decision 6's, empty = open) and either a harvested PK-Sim
+  extended-property name with its source (`pksim.py`, or an OSP golden model for `Patient Id` and `Gender`) or
+  `custom: true`. 0.2 applies the owner's review of PR #222: the intake template's product roles map TEST → test,
+  RLD and REFERENCE → reference, SOLUTION and OTHER → comparator (`maps_from`), with the client's original role kept
+  as its own dimension (`client_product_role`); the regimen is split into `dosing_design` (SD/MD) and
+  `dosing_frequency` (QD/BID).
+- **Why:** T12 (observed curves) and T13 (dissolution profiles) need one fixed list of what splits the data instead of
+  guessing; PK-Sim names stay harvested, never invented.
+- **Impact:** data only, no caller yet; `pksim.py` output is unchanged. `tests/test_split_dimensions.py` (23 tests)
+  proves every decision-6 dimension is present, each name is written by `pksim.py` or occurs in its cited golden file,
+  the names `pksim.py` writes (Study Id, Dose, Route, Food state, Formulation, Molecule, Organ, Compartment, Species,
+  N, Data type) map to themselves, and every intake product role maps as the owner decided. Science content: approved
+  by the owner, still UNVERIFIED until an SME signs off. Locking the file, as `catalog.yaml` was (PR #221), follows in its own PR.
+
 ### Infra — the slot catalog is a locked file (SME) (2026-12-06)
 - **What:** `packages/pbpk-domain/src/pbpk_domain/slots/catalog.yaml` is added to `docs/architecture/locked-files.json`
   (owner SME, layer L0) with its SHA-256, and to the locked-files table in `docs/ARCHITECTURE_BOUNDARIES.md` §4. The
@@ -14174,3 +14193,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-03 → 04 (cloud session, branch `claude/inspiring-einstein-191gn3`, continued after context resets and container restarts) | per commit trailer | P6's code: the plan `2026-12-03-p6-code.md`, built task by task with a review per task and two departures from the note (11, 12) |
 | 2026-12-03 → 05 (cloud session, branch `claude/sharp-feynman-uw3hl6`) | per commit trailer | Account-level plugins and skills for cloud sessions (no repository change); the focus on one end-to-end project; the development-workflow review and its Phase A (tracker, task protocol, coordinator skill, the `CLAUDE.md` start-up rule) |
 | 2026-12-05 (cloud task session, branch `claude/t7-slot-catalog`) | per commit trailer | T7: the slot catalog (`pbpk_domain.slots`), one slot per PK-Sim input with its fill rule, UNVERIFIED for the owner's review |
+| 2026-12-06 (cloud task session, branch `t8-split-dimensions`) | per commit trailer | T8: observed-data and dissolution split dimensions (`pbpk_domain.slots.metadata`), UNVERIFIED for the owner's review |
