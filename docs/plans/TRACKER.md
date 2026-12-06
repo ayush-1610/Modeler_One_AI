@@ -40,7 +40,6 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T19 | T4 · Integration: validation project 1 through the slot room to S2 on real PK-Sim | todo | T18, T11, T2 | You + Opus / integration | `validation/walkthroughs/` | S2 passes or every blocker is a row | `docs/tasks/T19.md` |
 
 ## Waiting on you
-- T8: lock `pbpk_domain/slots/metadata.yaml` like the slot catalog, in its own PR (decided 2026-12-06).
 - T1: approve the fix when it touches a locked file.
 - T2: the deploy and `postgres.sh verify`.
 - After T3: turn the authenticator back on:
@@ -67,6 +66,7 @@ Each line links to where the decision is recorded; do not copy the decision here
 - The PK-Sim submission package report: `4858ae4` on `claude/focused-clarke-7dq61v`, not merged.
 
 ## Done (newest first, one line each)
+- 2026-12-06: `pbpk_domain/slots/metadata.yaml` added to the locked files (SME), the owner's decision on PR #222.
 - 2026-12-06: T8, the split dimensions (`pbpk_domain.slots.metadata`, UNVERIFIED 0.2), approved with changes and merged (PR #222): intake roles map to test/reference/comparator with the original kept; regimen split into dosing_design and dosing_frequency; locking follows in its own PR.
 - 2026-12-06: `pbpk_domain/slots/catalog.yaml` added to the locked files (SME), the owner's decision on T7's question.
 - 2026-12-06: T7, the slot catalog (`pbpk_domain.slots`, 27 slots, UNVERIFIED 0.1), approved and merged (PR #220).
