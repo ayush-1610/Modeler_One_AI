@@ -3285,6 +3285,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Slots
+         * @description Every PK-Sim input slot by building block and how the project's CPF fills it (read-only).
+         */
+        get: operations["get_slots_api_v1_projects__project_id__slots_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/stale": {
         parameters: {
             query?: never;
@@ -8712,6 +8732,13 @@ export interface components {
         /** Envelope[SignatureRegister] */
         Envelope_SignatureRegister_: {
             data: components["schemas"]["SignatureRegister"];
+            /** Errors */
+            errors: components["schemas"]["ErrorItem"][];
+            meta: components["schemas"]["Meta"];
+        };
+        /** Envelope[SlotsPage] */
+        Envelope_SlotsPage_: {
+            data: components["schemas"]["SlotsPage"];
             /** Errors */
             errors: components["schemas"]["ErrorItem"][];
             meta: components["schemas"]["Meta"];
@@ -14679,6 +14706,47 @@ export interface components {
             };
             /** Subject */
             subject: string;
+        };
+        /** SlotRow */
+        SlotRow: {
+            /** Building Block */
+            building_block: string;
+            /** Ids */
+            ids: string[];
+            /** Label */
+            label: string;
+            /** Pksim Name */
+            pksim_name?: string | null;
+            /** Reason */
+            reason: string;
+            /** Required */
+            required: boolean;
+            /** Required Routes */
+            required_routes: string[];
+            /** Slot Id */
+            slot_id: string;
+            /** Source Ref */
+            source_ref?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "empty" | "matched" | "differs" | "literature" | "calculated" | "to_be_fitted" | "default";
+            /** Unit */
+            unit?: string | null;
+            /** Value */
+            value?: number | string | (number | string | null)[] | null;
+        };
+        /** SlotsPage */
+        SlotsPage: {
+            /** Catalog Status */
+            catalog_status: string;
+            /** Catalog Version */
+            catalog_version: string;
+            /** Has Cpf */
+            has_cpf: boolean;
+            /** Slots */
+            slots: components["schemas"]["SlotRow"][];
         };
         /**
          * SnapshotPreview
@@ -22379,6 +22447,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SignatureCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_slots_api_v1_projects__project_id__slots_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_SlotsPage_"];
                 };
             };
             /** @description Validation Error */

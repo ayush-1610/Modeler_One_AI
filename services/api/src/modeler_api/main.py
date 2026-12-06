@@ -33,6 +33,7 @@ from modeler_api.read_api import router as read_router
 from modeler_api.requirements_api import router as requirements_router
 from modeler_api.results_api import router as results_router
 from modeler_api.signatures_api import router as signatures_router
+from modeler_api.slots_api import router as slots_router
 from modeler_api.system_api import router as system_router
 from modeler_api.write_api import router as write_router
 from modeler_contracts.runtime import runtime_env
@@ -99,6 +100,7 @@ app.include_router(client_router, dependencies=OWNER_ONLY_WRITES)
 app.include_router(inputs_router, dependencies=OWNER_ONLY_WRITES)
 app.include_router(dataroom_router, dependencies=OWNER_ONLY_WRITES)
 app.include_router(plan_router, dependencies=OWNER_ONLY_WRITES)
+app.include_router(slots_router)
 app.include_router(system_router)
 app.include_router(members_router, dependencies=OWNER_ONLY_WRITES)
 app.include_router(archive_router, dependencies=OWNER_ONLY_WRITES)

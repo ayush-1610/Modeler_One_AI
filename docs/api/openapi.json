@@ -15118,6 +15118,31 @@
         "title": "Envelope[SignatureRegister]",
         "type": "object"
       },
+      "Envelope_SlotsPage_": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SlotsPage"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ErrorItem"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "errors"
+        ],
+        "title": "Envelope[SlotsPage]",
+        "type": "object"
+      },
       "Envelope_SnapshotPreview_": {
         "additionalProperties": false,
         "properties": {
@@ -30548,6 +30573,165 @@
           "end_time_h"
         ],
         "title": "SimulationSpec",
+        "type": "object"
+      },
+      "SlotRow": {
+        "additionalProperties": false,
+        "properties": {
+          "building_block": {
+            "title": "Building Block",
+            "type": "string"
+          },
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ids",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "pksim_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pksim Name"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "required_routes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Required Routes",
+            "type": "array"
+          },
+          "slot_id": {
+            "title": "Slot Id",
+            "type": "string"
+          },
+          "source_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Ref"
+          },
+          "state": {
+            "enum": [
+              "empty",
+              "matched",
+              "differs",
+              "literature",
+              "calculated",
+              "to_be_fitted",
+              "default"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "slot_id",
+          "building_block",
+          "label",
+          "required",
+          "required_routes",
+          "state",
+          "reason",
+          "ids"
+        ],
+        "title": "SlotRow",
+        "type": "object"
+      },
+      "SlotsPage": {
+        "additionalProperties": false,
+        "properties": {
+          "catalog_status": {
+            "title": "Catalog Status",
+            "type": "string"
+          },
+          "catalog_version": {
+            "title": "Catalog Version",
+            "type": "string"
+          },
+          "has_cpf": {
+            "title": "Has Cpf",
+            "type": "boolean"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/SlotRow"
+            },
+            "title": "Slots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "catalog_version",
+          "catalog_status",
+          "has_cpf",
+          "slots"
+        ],
+        "title": "SlotsPage",
         "type": "object"
       },
       "SnapshotPreview": {
@@ -46507,6 +46691,65 @@
         "summary": "Create Signature",
         "tags": [
           "signatures"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/slots": {
+      "get": {
+        "description": "Every PK-Sim input slot by building block and how the project's CPF fills it (read-only).",
+        "operationId": "get_slots_api_v1_projects__project_id__slots_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SlotsPage_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Slots",
+        "tags": [
+          "slots"
         ]
       }
     },

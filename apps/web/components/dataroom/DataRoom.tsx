@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { SECTION_AREA, SECTION_STATE, rulesLabel, type Chip, type Room, type Run, type Section } from "@/lib/dataroom";
+import { SECTION_AREA, SECTION_STATE, rulesLabel, type Chip, type LayoutGroup, type Room, type Run, type Section } from "@/lib/dataroom";
 import { readAgain, useResource } from "@/lib/hooks";
 
 import { ActsContext, PUBLICATION, ROOM, RUN, UPLOADS, useActs } from "./acts";
@@ -19,6 +19,7 @@ import { Dot, Nothing, SourceProvider } from "./kit";
 import { Files, Overview } from "./overview";
 import { Requirements } from "./requirements";
 import { Clinical, Dissolution, Formulation, Observed, Solubility, Values } from "./science";
+import { SLOTS, slotsStatus } from "./SlotMap";
 import { SourceDrawer } from "./SourceDrawer";
 import { Decisions, Inputs, Plan, Requests } from "./work";
 
@@ -121,7 +122,15 @@ export function DataRoom({ projectId }: { projectId: string }) {
   const sections = [OVERVIEW, ...(room.data?.sections ?? [])];
   // the page in its groups (plan 2026-11-26 §9, slice 5a) when the API gives its layout; an old address opens the
   // section that now holds it
-  const layout = room.data?.layout ?? [];
+  const slots = useResource(SLOTS, params);
+  // "Model inputs by building block" is drawn from the slot catalog, not placed by the room's layers map: its group closes the rail
+  const apiLayout = room.data?.layout ?? [];
+  const layout: LayoutGroup[] = apiLayout.length === 0 ? [] : [...apiLayout, {
+    id: "slots", title: "Model inputs by building block", meaning: "Every PK-Sim input, how it is filled today", status: slotsStatus(slots.data),
+    sections: [{ id: "slots", title: "Model inputs by building block", finding: "Every PK-Sim input by building block: how it is filled, from where, and what is still empty.",
+                 holds: "", status: slotsStatus(slots.data), count: slots.data?.slots.length ?? 1, parts: ["slots"], values: [], decisions: [],
+                 dissolution: [], checks: [], answers: [], legacy: "", ref: "slots" }],
+  }];
   const grouped = layout.length > 0;
   const asked = search.get("section") ?? "overview";
   const current = grouped ? (asked === "overview" ? "overview" : sectionFor(layout, asked))

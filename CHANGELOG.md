@@ -23,6 +23,17 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   owner's approval in its own PR, a version bump, `status: UNVERIFIED` kept, a CHANGELOG entry and a hash refresh
   (`UPDATE_LOCKED=1 uv run pytest tests/architecture/test_locked_files.py`). `slots/metadata.py` (the loader) is not
   locked.
+
+### Added — gap view: the Data room shows every slot by building block (T10, T4 slot-first Data room) (2026-12-06)
+- **What:** `GET /api/v1/projects/{id}/slots` (`modeler_api/slots_api.py`, read-only, any member): one row per catalog slot
+  with its building block, label, PK-Sim name, `required` (required on some route) and `required_routes`, and the T9 state,
+  value, source and reason; a project with no CPF answers every slot against an empty one. The Data room gets a last group,
+  "Model inputs by building block" (`SlotMap.tsx`, drawn from the slot catalog, not the layers map): a Gaps card and one
+  table per building block; an empty required slot is red, and the rail dot is red while one is empty.
+- **Why:** the owner sees on day one which PK-Sim inputs are empty and how each is filled, before Send and the MAP.
+- **Impact:** new route (`docs/api/openapi.json`, `lib/api-types.ts` refreshed); no other section changed. "Required" is
+  any route: which route the project sends is the readiness check's (T11). Values are not editable here (T17).
+
 ### Added — slot states: what each slot holds today (T9, T4 slot-first Data room) (2026-12-06)
 - **What:** `pbpk_domain.slots.state.slot_states(cpf, catalog) -> tuple[SlotState, ...]`, a pure function (no I/O).
   Per catalog slot, in catalog order: `state` (empty | matched | differs | literature | calculated | to_be_fitted |
