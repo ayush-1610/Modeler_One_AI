@@ -39,9 +39,9 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T18 | T4 · Start, Inputs, Data plan redirect into the room (parity list signed) | todo | T17, T16, T12, T13 | Sonnet / ui | web pages, nav | the three addresses land on room sections | `docs/tasks/T18.md` |
 | T19 | T4 · Integration: validation project 1 through the slot room to S2 on real PK-Sim | todo | T18, T11, T2 | You + Opus / integration | `validation/walkthroughs/` | S2 passes or every blocker is a row | `docs/tasks/T19.md` |
 | T20 | T4 · Lock `slots/metadata.yaml` (owner's decision 2026-12-06) | done | T8 | Sonnet / docs (locked) | `locked-files.json`, CHANGELOG | lock test catches an edit | PR #224, merged 2026-12-06: pattern + hash in locked-files.json, row in ARCHITECTURE_BOUNDARIES §4; a one-line edit fails the lock test |
+| T21 | T4 · Slot state `assumed` for values taken from an assumption (owner's decision 2026-12-06) | todo | T10 | Sonnet / normal | `slots/state.py`, `SlotMap.tsx`, openapi | an assumed value shows `assumed`, not `matched` | `docs/tasks/T21.md` |
 
 ## Waiting on you
-- T9 parked (science): does a value taken from an assumption get its own slot state? Today it shows `matched` with the reason saying assumption.
 - T1: approve the fix when it touches a locked file.
 - T2: the deploy and `postgres.sh verify`.
 - After T3: turn the authenticator back on:
@@ -57,6 +57,7 @@ Each line links to where the decision is recorded; do not copy the decision here
 - The one-journey plan, OJ recommendations approved (`docs/plans/2026-11-28-one-journey.md` §9); P7, P8, P13 parked.
 - Count facts, the fasting key, literature vs client data (`docs/plans/2026-12-04-counts-fasting-literature.md`).
 - T4 slot-first Data room, approach B and the observed/dissolution split dimensions (`docs/plans/2026-12-05-slot-first-data-room.md`).
+- A value taken from an assumption has its own slot state, `assumed` (owner, 2026-12-06; T21).
 - P6 and its follow-up decisions (`docs/plans/2026-12-04-p6-owner-decisions.md`).
 - Only real PK-Sim results count; locked files need the owner's approval (`CLAUDE.md`).
 
