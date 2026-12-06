@@ -19,11 +19,11 @@ const BLOCKS: Record<string, string> = {
   events: "Events", individual: "Individual", simulation: "Simulation", observed_data: "Observed data",
 };
 const STATE: Record<SlotRow["state"], string> = {
-  empty: "empty", matched: "matched", differs: "differs", literature: "literature", calculated: "calculated",
+  empty: "empty", matched: "matched", assumed: "assumed", differs: "differs", literature: "literature", calculated: "calculated",
   to_be_fitted: "to be fitted", default: "PK-Sim default",
 };
 const STATE_CLASS: Record<SlotRow["state"], string> = {
-  empty: "empty", matched: "verified", differs: "conflict", literature: "literature", calculated: "calculated",
+  empty: "empty", matched: "verified", assumed: "assumed", differs: "conflict", literature: "literature", calculated: "calculated",
   to_be_fitted: "sponsor", default: "entered",
 };
 

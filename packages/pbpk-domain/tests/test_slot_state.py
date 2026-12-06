@@ -118,6 +118,18 @@ def test_a_number_written_as_text_agrees_with_the_number():
 def test_an_assumption_says_so_and_a_prediction_is_calculated():
     out = _states(_rec("bind.fu", 0.1, "fraction", source=Provenance(source_type="assumed")),
                   _rec("phys.logp", 2.0, source=Provenance(source_type="IVIVE")))
-    assert out["compound.fraction_unbound"].state == "matched"
+    assert out["compound.fraction_unbound"].state == "assumed"
     assert "an assumption, not client data" in out["compound.fraction_unbound"].reason
     assert out["compound.lipophilicity"].state == "calculated"
+
+
+def test_assumption_is_assumed_not_matched():
+    by_method = Provenance(source_type="measured", method="Assumption", reference="team assumption")
+    by_source = Provenance(source_type="assumed", reference="team assumption")
+    for prov in (by_method, by_source):
+        mw = _states(_rec("phys.mw", 300.0, "g/mol", source=prov))["compound.molecular_weight"]
+        assert mw.state == "assumed"
+        assert "an assumption, not client data" in mw.reason
+    # a client value beside an assumption: the slot shows the one needing a reviewer's eye
+    both = _states(_rec("phys.mw", 300.0, "g/mol"), _rec("phys.mw@alt", 300.0, "g/mol", source=by_source))
+    assert both["compound.molecular_weight"].state in {"assumed", "differs"}

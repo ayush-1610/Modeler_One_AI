@@ -1,11 +1,11 @@
 """What each slot holds today (docs/plans/2026-12-05-slot-first-data-room.md, decision 3; task T9).
 
 `slot_states` reads a CPF against a slot catalog and says, per slot and in the catalog's order, how it is filled:
-matched (a value from the client's data or the project, one per id) · differs (two or more values for one id beyond
+matched (a value from the client's data or the project, one per id) · assumed (a value taken from an assumption, not
+client data: owner's decision 2026-12-06, T21) · differs (two or more values for one id beyond
 the slot's check, side by side) · literature · calculated (predicted, derived, IVIVE) · to_be_fitted (marked for
 parameter identification, or already identified by it: the reason says which) · default (nothing in the CPF, and PK-Sim
-fills it: the slot's if-silent rule is ``pksim_default``) · empty. A value whose source is an assumption is shown as
-matched with a reason that says so (no state of its own in decision 3). Pure: no I/O, no engine; the gap view (T10) shows it and the readiness check (T11) decides what an empty
+fills it: the slot's if-silent rule is ``pksim_default``) · empty. Pure: no I/O, no engine; the gap view (T10) shows it and the readiness check (T11) decides what an empty
 required slot means.
 """
 
@@ -20,12 +20,12 @@ from pbpk_domain.cpf.models import CPF, ParameterRecord, ParameterStatus
 from pbpk_domain.slots import Check, Slot, SlotCatalog
 from pbpk_domain.snapshot.models import value_origin_source
 
-State = Literal["empty", "matched", "differs", "literature", "calculated", "to_be_fitted", "default"]
+State = Literal["empty", "matched", "assumed", "differs", "literature", "calculated", "to_be_fitted", "default"]
 Value = float | str
 
 # Several records fill one slot (a family, an alternative) with different states: the slot shows the one that needs a
 # reviewer's eye first (a value still to be fitted, then one from outside the client's data).
-_PRECEDENCE: tuple[State, ...] = ("to_be_fitted", "literature", "calculated", "matched")
+_PRECEDENCE: tuple[State, ...] = ("to_be_fitted", "assumed", "literature", "calculated", "matched")
 _LITERATURE_SOURCES = ("Publication", "Database")  # the OSP ValueOrigin sources a literature value is filed under
 # source labels of a computed value (the labels the code writes: cpf.models.Provenance, identifiability, inputs)
 _CALCULATED_SOURCES = ("predicted", "ivive", "calculated", "in silico")
@@ -59,12 +59,19 @@ def _slot_for(cpf_id: str, exact: dict[str, Slot], families: list[tuple[str, Slo
     return max(matches, key=lambda m: len(m[0]))[1] if matches else None
 
 
+def _is_assumption(record: ParameterRecord) -> bool:
+    prov = record.provenance
+    return prov is not None and (prov.method == "Assumption" or prov.source_type.strip().lower() == "assumed")
+
+
 def _record_state(record: ParameterRecord) -> State | None:
     """How one record fills its slot; None when it states nothing (no value, or a value with no source)."""
     if record.status is ParameterStatus.FITTED or record.is_fittable:
         return "to_be_fitted"
     if record.status is ParameterStatus.MISSING or record.value is None or record.provenance is None:
         return None
+    if _is_assumption(record):
+        return "assumed"
     if value_origin_source(record.provenance.source_type) in _LITERATURE_SOURCES:
         return "literature"
     if (record.status in (ParameterStatus.DERIVED, ParameterStatus.PREDICTED)
@@ -161,7 +168,7 @@ def _state(slot: Slot, records: list[ParameterRecord]) -> SlotState:
 
 def _one_reason(record: ParameterRecord, state: State) -> str:
     source = record.provenance.source_type if record.provenance else "no source"
-    if record.provenance and (record.provenance.method == "Assumption" or source.strip().lower() == "assumed"):
+    if _is_assumption(record):
         source += " (an assumption, not client data)"
     if state == "to_be_fitted":
         stages = ", ".join(record.fit_policy.stage) if record.fit_policy and record.fit_policy.stage else ""

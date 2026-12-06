@@ -13,6 +13,15 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Changed (science) — a value taken from an assumption has its own slot state, `assumed` (2026-12-06, T21)
+- **What:** `slot_states` returns `assumed` (not `matched`) for a record whose provenance method is "Assumption" or
+  whose source type is "assumed". Precedence for a slot filled several ways: to_be_fitted, assumed, literature,
+  calculated, matched. The state list in `docs/api/openapi.json` and `api-types.ts` gains `assumed`; `SlotMap.tsx` shows
+  an amber "assumed" chip.
+- **Why:** the owner's decision of 2026-12-06 (T9's parked question): an assumed value must not pass as "matched".
+- **Impact:** gap views show assumed values in amber. Readiness (T11) decides whether `assumed` blocks; nothing gates on
+  it yet. No other state or order changed.
+
 ### Infra — the split dimensions are a locked file (SME) (2026-12-06)
 - **What:** `packages/pbpk-domain/src/pbpk_domain/slots/metadata.yaml` is added to
   `docs/architecture/locked-files.json` (owner SME, layer L0) with its SHA-256, and to the locked-files table in
@@ -14255,3 +14264,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-06 (cloud task session, branch `t8-split-dimensions`) | per commit trailer | T8: observed-data and dissolution split dimensions (`pbpk_domain.slots.metadata`), UNVERIFIED for the owner's review |
 | 2026-12-06 (cloud task session, branch `claude/t9-slot-states`) | per commit trailer | T9: slot states (`pbpk_domain.slots.state.slot_states`), a pure function of the CPF and the slot catalog |
 | 2026-12-06 (cloud task session, branch `claude/t13-dissolution-profiles`) | per commit trailer | T13: dissolution split into one profile per distinct condition, each mapped to a Formulation; the profile rule for the owner's approval |
+| 2026-12-06 (cloud task session, branch `claude/t21-assumed-state`) | per commit trailer | T21: slot state `assumed` (`slots/state.py`, SlotMap chip, openapi) |

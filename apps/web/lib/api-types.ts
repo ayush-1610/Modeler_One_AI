@@ -14731,7 +14731,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "empty" | "matched" | "differs" | "literature" | "calculated" | "to_be_fitted" | "default";
+            state: "empty" | "matched" | "assumed" | "differs" | "literature" | "calculated" | "to_be_fitted" | "default";
             /** Unit */
             unit?: string | null;
             /** Value */

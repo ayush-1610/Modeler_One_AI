@@ -91,6 +91,7 @@
 .dr-status.sponsor { color: var(--amber-ink); background: color-mix(in srgb, var(--amber-ink) 10%, var(--surface)); }
 .dr-status.literature { color: #46576B; background: color-mix(in srgb, #5B6B80 11%, var(--surface)); }
 .dr-status.calculated { color: #5B3AA8; background: color-mix(in srgb, #6B47C2 10%, var(--surface)); }
+.dr-status.assumed { color: var(--amber-ink); background: color-mix(in srgb, var(--amber-ink) 10%, var(--surface)); }
 .dr-status.entered { color: #515154; background: color-mix(in srgb, #8e8e93 14%, var(--surface)); }
 .dr-status.conflict { color: var(--bad-ink); background: color-mix(in srgb, var(--bad-ink) 10%, var(--surface)); }
 .dr-status.missing { color: var(--bad-ink); background: transparent; box-shadow: inset 0 0 0 1.25px var(--bad-ink); }
