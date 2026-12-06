@@ -40,7 +40,6 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T19 | T4 · Integration: validation project 1 through the slot room to S2 on real PK-Sim | todo | T18, T11, T2 | You + Opus / integration | `validation/walkthroughs/` | S2 passes or every blocker is a row | `docs/tasks/T19.md` |
 
 ## Waiting on you
-- T7: say whether `pbpk_domain/slots/catalog.yaml` joins the locked files (`docs/architecture/locked-files.json`).
 - T1: approve the fix when it touches a locked file.
 - T2: the deploy and `postgres.sh verify`.
 - After T3: turn the authenticator back on:
@@ -67,5 +66,6 @@ Each line links to where the decision is recorded; do not copy the decision here
 - The PK-Sim submission package report: `4858ae4` on `claude/focused-clarke-7dq61v`, not merged.
 
 ## Done (newest first, one line each)
+- 2026-12-06: `pbpk_domain/slots/catalog.yaml` added to the locked files (SME), the owner's decision on T7's question.
 - 2026-12-06: T7, the slot catalog (`pbpk_domain.slots`, 27 slots, UNVERIFIED 0.1), approved and merged (PR #220).
 - 2026-12-05: this tracker, the task protocol and the coordinator skill (workflow Phase A); `CLAUDE.md` starts sessions from this tracker (PR #218).
