@@ -100,6 +100,12 @@ SHEETS: dict[str, tuple[Column, ...]] = {
         _c("time", "number", True), _c("time_unit", "enum", True, TIME_UNITS),
         *(_c(f"vessel_{i}", "number") for i in range(1, 13)),
         _c("mean", "number"), _c("sd", "number"), _c("n", "number"),
+        # T22: the split dimensions, added at the end so a workbook of the earlier template keeps its columns' places
+        _c("surfactant_percent", "number", help="the surfactant's concentration (%), e.g. 0.5"),
+        _c("ph_shift", help="a multi-stage pH shift's name: the same on every row of its stages"),
+        _c("stage", help="the pH shift's stage (1, 2, …); each stage's rows give its medium and pH"),
+        _c("batch_kind", help="biobatch / commercial / slow / fast"),
+        _c("stability_time_point", help="e.g. initial, 6 months 40 °C/75 % RH"),
     ),
     "Product": (
         _c("product", required=True), _c("role", "enum", True, ROLES), _c("dosage_form"), _c("strength_mg", "number"),
@@ -118,6 +124,32 @@ SHEETS: dict[str, tuple[Column, ...]] = {
         _c("unit", required=True, help="mg, µmol, or % of dose"), _c("analyte"),
     ),
 }
+
+# The columns a sheet's rows give as a run's conditions (what tells two runs or intervals apart, `fields.CONDITION_FIELDS`)
+CONDITION_COLUMNS = ("apparatus", "rpm", "medium", "ph", "volume_ml", "temperature_c", "surfactant", "surfactant_percent",
+                     "ph_shift", "stage", "batch_kind", "stability_time_point", "interval_start_h", "interval_end_h")
+# Columns added to a sheet after the template was first sent (T22, the dissolution split dimensions): a workbook built
+# from the earlier template lacks them and is still read as the template, with nothing missing
+ADDED_COLUMNS: dict[str, tuple[str, ...]] = {
+    "Dissolution": ("surfactant_percent", "ph_shift", "stage", "batch_kind", "stability_time_point"),
+}
+
+
+def headers(sheet: str) -> tuple[tuple[str, ...], ...]:
+    """Today's header of a template sheet and, when columns were added to it, the earlier one without them (a prefix:
+    they are added at the end)."""
+    names = tuple(c.name for c in SHEETS[sheet])
+    added = ADDED_COLUMNS.get(sheet, ())
+    return (names, tuple(n for n in names if n not in added)) if added else (names,)
+
+
+def is_template_header(sheet: str, header: Sequence[str]) -> bool:
+    """`header` is the sheet's template header, in order, less none or some of its added columns (an earlier template,
+    or a client who deleted an empty added column)."""
+    names = tuple(c.name for c in SHEETS.get(sheet, ()))
+    kept = tuple(n for n in names if n in header)
+    return bool(names) and tuple(header) == kept and set(names) - set(kept) <= set(ADDED_COLUMNS.get(sheet, ()))
+
 
 README = (
     TEMPLATE_ID,
@@ -255,9 +287,10 @@ def is_template(workbook: WorkbookGrid) -> bool:
     readme = workbook.sheets.get("README")
     if readme is not None and as_text(readme.cell(1, 1).value) == TEMPLATE_ID:
         return True
-    for name, columns in SHEETS.items():
+    for name in SHEETS:
         grid = workbook.sheets.get(name)
-        if grid is not None and [_header(grid, i) for i in range(1, len(columns) + 1)] == [c.name for c in columns]:
+        if grid is not None and any(tuple(_header(grid, i) for i in range(1, len(header) + 1)) == header
+                                    for header in headers(name)):
             return True
     return False
 
@@ -294,10 +327,11 @@ def read_client_workbook(workbook: WorkbookGrid) -> ClientWorkbook:
                 result.other_sheets.append(name)
             continue
         found = {_header(grid, i): i for i in range(1, grid.max_column + 1) if _header(grid, i)}
-        missing = [c.name for c in columns if c.name not in found]
-        if missing and len(missing) == len(columns):
+        added = ADDED_COLUMNS.get(name, ())
+        if not any(c.name in found for c in columns if c.name not in added):       # an added column alone is no header
             result.issues.append(Issue("NO_HEADER", f"{name}!A1", "the header row is not the template's; the sheet is not read"))
             continue
+        missing = [c.name for c in columns if c.name not in found and c.name not in added]
         for col in missing:
             result.issues.append(Issue("MISSING_COLUMN", f"{name}!1:1", f"column {col!r} is missing from the header"))
         unknown = sorted(set(found) - {c.name for c in columns})

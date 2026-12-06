@@ -703,7 +703,7 @@ def test_two_runs_that_differ_only_in_temperature_are_held_back_and_a_file_with_
                                  "apparatus": "USP II (paddle)", "rpm": 50.0, "medium": "HCl buffer", "ph": 1.2,
                                  "volume_ml": 900.0, "time": 15.0, "time_unit": "min", "mean": 50.0, "sd": 2.0, "n": 6}
     (held,) = [text for text in plan.held if "DISSOLUTION_RUNS_NOT_KEYED" in text]
-    assert "temperature or surfactant" in held and "one would overwrite the other" in held and "pH 6.8" in held
+    assert "differ only in temperature," in held and "one would overwrite the other" in held and "pH 6.8" in held
     _plan, _confirmation, done = land(ws, product, reader, "product", library=library)
     assert done.dissolution_records == 3 and held in done.pending
     (profile,) = [p for p in profiles(ws) if "times_min" in p]
@@ -775,6 +775,105 @@ def test_a_numeric_condition_written_as_text_is_held_back_and_never_written(ws, 
     assert done.dissolution_records == 2 and set(held) <= set(done.pending)
     (profile,) = [p for p in profiles(ws) if "times_min" in p]
     assert profile["key"]["medium"] == "HCl buffer" and profile["key"]["rpm"] == 50.0
+
+
+def test_two_runs_that_differ_only_in_surfactant_land_as_two_profiles(ws, library):
+    """T22: a surfactant (and its %) is a split dimension of the dissolution profile (T13): two runs that differ only in
+    it are two profiles, each landed with its surfactant; nothing is held back."""
+    _book, product, run = _dissolution_product(ws, library)
+    run({**METHOD, "surfactant": "0% SLS"}, (40.0, 70.0, 95.0))
+    run({**METHOD, "surfactant": "0.5% SLS"}, (60.0, 90.0, 99.0))
+    reader = Ledger(ws)
+    plan = plan_of(ws, product, reader, "product")
+    ((_sid, rows),) = plan.dissolution
+    assert not [text for text in plan.held if "DISSOLUTION_RUNS_NOT_KEYED" in text]
+    assert sorted({r["values"]["surfactant"] for r in rows}) == ["0% SLS", "0.5% SLS"] and len(rows) == 6
+    _plan, _confirmation, done = land(ws, product, reader, "product", library=library)
+    assert done.dissolution_records == 6
+    made = [p for p in profiles(ws) if "times_min" in p]
+    assert len(made) == 2 and len({p["formulation"] for p in made}) == 2
+    by_surfactant = {p["dimensions"]["surfactant"]: p for p in made}
+    assert by_surfactant["0% SLS"]["mean"] == [40.0, 70.0, 95.0] and by_surfactant["0.5% SLS"]["mean"] == [60.0, 90.0, 99.0]
+
+
+def test_a_ph_shift_batch_kind_and_stability_time_point_land_as_their_dimensions(ws, library):
+    """T22: the template's ph_shift / stage, batch_kind and stability_time_point columns (ledger conditions) reach the
+    register's rows, so each lands as its split dimension: a pH shift as one profile with its stages, a stability time
+    point as its own profile beside the initial one."""
+    _book, product, run = _dissolution_product(ws, library)
+    shift = {"apparatus": "USP II (paddle)", "rpm": "50", "volume_ml": "900", "ph_shift": "acid to buffer",
+             "batch_kind": "biobatch"}
+    for stage, medium, ph, times, values in (("1", "HCl buffer", "1.2", (15.0, 30.0), (20.0, 35.0)),
+                                             ("2", "phosphate buffer", "6.8", (60.0, 90.0), (70.0, 95.0))):
+        for time, value in zip(times, values, strict=True):
+            _book.fact("percent_dissolved", value, {"product": product}, unit="%", time=time, time_unit="min",
+                       statistic="arithmetic_mean", spread=2.0, spread_kind="SD", n=6,
+                       conditions={**shift, "stage": stage, "medium": medium, "ph": ph})
+    run({**METHOD, "batch_kind": "commercial"}, (50.0, 80.0))
+    run({**METHOD, "batch_kind": "commercial", "stability_time_point": "6 months 40 °C/75 % RH"}, (45.0, 75.0))
+    reader = Ledger(ws)
+    plan = plan_of(ws, product, reader, "product")
+    assert not [text for text in plan.held if "DISSOLUTION_RUNS_NOT_KEYED" in text]
+    ((_sid, rows),) = plan.dissolution
+    staged = [r["values"] for r in rows if r["values"].get("ph_shift")]
+    assert {(v["stage"], v["medium"]) for v in staged} == {("1", "HCl buffer"), ("2", "phosphate buffer")}
+    _plan, _confirmation, done = land(ws, product, reader, "product", library=library)
+    assert done.dissolution_records == len(rows) == 8
+    made = {p["label"]: p for p in profiles(ws) if "times_min" in p}
+    assert len(made) == 3
+    (shifted,) = [p for p in made.values() if p["stages"]]
+    assert shifted["dimensions"]["ph_shift"] == "acid to buffer" and shifted["dimensions"]["batch_kind"] == "biobatch"
+    assert [s["stage"] for s in shifted["stages"]] == ["1", "2"] and shifted["times_min"] == [15.0, 30.0, 60.0, 90.0]
+    aged = [p for p in made.values() if p["dimensions"].get("stability_time_point")]
+    assert [p["dimensions"]["stability_time_point"] for p in aged] == ["6 months 40 °C/75 % RH"]
+    assert aged[0]["dimensions"]["batch_kind"] == "commercial" and aged[0]["mean"] == [45.0, 75.0]
+
+
+def test_a_stage_with_no_ph_shift_splits_nothing_and_a_shifts_vessels_are_numbered_over_its_stages(ws, library):
+    """T22 review: a stage splits a run only within a pH shift, as the register reads it: USP stages S1/S2 at the same
+    times stay one run and are held back with the reason; a vessel missing from one stage of a shift does not move the
+    others (vessel_n is one vessel in every stage)."""
+    book, product, run = _dissolution_product(ws, library)
+    run({**METHOD, "stage": "S1"}, (40.0, 70.0))
+    run({**METHOD, "stage": "S2"}, (45.0, 75.0))
+    shift = {"apparatus": "USP II (paddle)", "rpm": "50", "volume_ml": "900", "ph_shift": "acid to buffer"}
+    for stage, medium, ph, time, names in (("1", "HCl buffer", "1.2", 15.0, ("V1", "V2", "V3")),
+                                           ("2", "phosphate buffer", "6.8", 60.0, ("V2", "V3"))):
+        for i, name in enumerate(names):
+            book.fact("percent_dissolved", 50.0 + i, {"product": product, "vessel": name}, unit="%",
+                      time=time, time_unit="min", statistic="individual",
+                      conditions={**shift, "stage": stage, "medium": medium, "ph": ph})
+    reader = Ledger(ws)
+    plan = plan_of(ws, product, reader, "product")
+    assert any("appears twice at one time" in text and "HCl buffer, pH 1.2" in text for text in plan.held)
+    ((_sid, rows),) = plan.dissolution
+    by_stage = {r["values"]["stage"]: r["values"] for r in rows}
+    assert set(by_stage) == {"1", "2"} and "vessel_1" not in by_stage["2"]
+    assert (by_stage["2"]["vessel_2"], by_stage["2"]["vessel_3"]) == (50.0, 51.0)
+
+
+def test_a_filled_template_with_the_split_columns_lands_them_as_dimensions(ws, library, monkeypatch):
+    """T22, end to end: the client template's Dissolution rows with ph_shift / stage, batch_kind and
+    stability_time_point filled become those dimensions of their profile as the file arrives (a filled template is read
+    exactly and confirmed on the client-review card), and reach the ledger as conditions the Delivery landing would
+    carry on its rows."""
+    split = dict(ph_shift="acid to buffer", stage="1", batch_kind="biobatch", stability_time_point="6 months")
+    rows = synthetic._TEMPLATE_ROWS
+    monkeypatch.setattr(synthetic, "_TEMPLATE_ROWS",
+                        {"Dissolution": tuple({**r, **split} for r in rows["Dissolution"]), "Product": rows["Product"]})
+    template = synthetic.template_workbook()
+    ingest(ws, library, template.data, template.name, by=BY)
+    (profile,) = [p for p in profiles(ws) if "times_min" in p]
+    assert {k: profile["dimensions"][k] for k in ("ph_shift", "batch_kind", "stability_time_point")} == {
+        "ph_shift": "acid to buffer", "batch_kind": "biobatch", "stability_time_point": "6 months"}
+    assert [s["stage"] for s in profile["stages"]] == ["1"]
+    write_truth(ws, [template])
+    cover(ws, template)
+    reader = Ledger(ws)
+    (product,) = [e.id for e in reader.entities("product")]
+    plan = plan_of(ws, product, reader, "product")
+    ((_sid, landed_rows),) = plan.dissolution
+    assert all({k: r["values"][k] for k in split} == split for r in landed_rows)
 
 
 # --- the compound's evidence --------------------------------------------------------------------------------------------

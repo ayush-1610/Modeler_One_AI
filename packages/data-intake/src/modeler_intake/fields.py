@@ -165,6 +165,12 @@ FIELDS: Mapping[str, FieldDef] = MappingProxyType(dict((
     _f("apparatus", "text", "condition", cue=r"apparatus|\busp\b|paddle|basket"),
     _f("medium", "text", "condition", cue=r"\bmedi(?:um|a)\b|buffer|\bhcl\b|fassif|fessif"),
     _f("surfactant", "text", "condition", cue=r"surfactant|\bsls\b|polysorbate|tween"),
+    # T22: the dissolution split dimensions the template gives as columns (pbpk_domain.slots.metadata's ids)
+    _f("surfactant_percent", "text", "condition", cue=r"surfactant\s*(?:conc|%)"),
+    _f("ph_shift", "text", "condition", cue=r"\bph[- ]?shift\b|\bmulti-?stage\b|\btwo-?stage\b"),
+    _f("stage", "text", "condition", cue=r"\bstages?\b"),
+    _f("batch_kind", "text", "condition", cue=r"\bbiobatch\b|batch (?:kind|type)"),
+    _f("stability_time_point", "text", "condition", cue=r"\bstability\b"),
     _f("rpm", "number", "condition", "other", cue=r"\brpm\b"),
     _f("volume_ml", "number", "condition", "other", cue=r"\bml\b|volume"),
     _f("temperature_c", "number", "condition", "other", cue=r"°\s?c\b|temperature"),
@@ -191,6 +197,7 @@ FIELDS: Mapping[str, FieldDef] = MappingProxyType(dict((
 )))
 
 CONDITION_FIELDS: tuple[str, ...] = ("medium", "ph", "apparatus", "rpm", "volume_ml", "temperature_c", "surfactant",
+                                     "surfactant_percent", "ph_shift", "stage", "batch_kind", "stability_time_point",
                                      "interval_start_h", "interval_end_h", "cumulative", "component")
 LABEL_FIELDS: tuple[str, ...] = ("subject", "period", "sequence", "occasion", "vessel", "matrix")
 LEGACY_FACT_NAMES: Mapping[str, str] = MappingProxyType({"weight_mean_kg": "weight_mean", "percent_female": "female_percent"})
@@ -199,7 +206,9 @@ LEGACY_FACT_NAMES: Mapping[str, str] = MappingProxyType({"weight_mean_kg": "weig
 # FIELD_LABEL): a message said "no apparatus, medium, ph stated" and "volume_ml is written '900 mL'" (final review round 7)
 CONDITION_WORDS: Mapping[str, str] = MappingProxyType({
     "medium": "medium", "ph": "pH", "apparatus": "apparatus", "rpm": "stirring (rpm)", "volume_ml": "volume (mL)",
-    "temperature_c": "temperature (°C)", "surfactant": "surfactant", "interval_start_h": "interval start (h)",
+    "temperature_c": "temperature (°C)", "surfactant": "surfactant", "surfactant_percent": "surfactant (%)",
+    "ph_shift": "pH shift", "stage": "pH-shift stage", "batch_kind": "batch kind", "stability_time_point": "stability time point",
+    "interval_start_h": "interval start (h)",
     "interval_end_h": "interval end (h)", "cumulative": "cumulative", "component": "component",
 })
 
@@ -222,6 +231,7 @@ def condition_text(name: str, value: object) -> str:
             return re.sub(r"\bph\b", "pH", shown, flags=re.IGNORECASE) if name == "ph" else shown
         return f"{condition_word(name)} {shown}"
     written = {"ph": f"pH {shown}", "rpm": f"{shown} rpm", "volume_ml": f"volume {shown} mL", "temperature_c": f"{shown} °C",
+               "surfactant_percent": f"surfactant {shown} %",
                "interval_start_h": f"interval from {shown} h", "interval_end_h": f"interval to {shown} h"}
     return written.get(name, f"{condition_word(name)} {shown}")
 

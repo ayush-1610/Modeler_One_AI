@@ -835,6 +835,8 @@ const FIELD_LABEL: Record<string, string> = {
   meal_fat_g: "Meal fat (g)", particle_size_d10_um: "Particle size d10 (µm)", particle_size_d90_um: "Particle size d90 (µm)",
   particle_size_method: "Particle size method", surfactant: "Surfactant", temperature_c: "Temperature (°C)",
   cumulative: "Cumulative", component: "Component",
+  surfactant_percent: "Surfactant (%)", ph_shift: "pH shift", stage: "pH-shift stage", batch_kind: "Batch kind",
+  stability_time_point: "Stability time point",
 };
 export const fieldLabel = (field: string) => FIELD_LABEL[field] ?? `${spaced(field).charAt(0).toUpperCase()}${spaced(field).slice(1)}`;
 /** A fact's label inside a sentence: its first letter in lower case, a name in capitals kept ("PK-Sim population",

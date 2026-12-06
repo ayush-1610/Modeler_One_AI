@@ -42,7 +42,7 @@ from pydantic import BaseModel, ConfigDict
 
 from modeler_intake import fields
 from modeler_intake.anchors import AnchorError, SheetCell, parse_locator
-from modeler_intake.client_template import PK_PARAMETERS, SHEETS
+from modeler_intake.client_template import CONDITION_COLUMNS, PK_PARAMETERS, SHEETS, is_template_header
 from modeler_intake.grid import Cell, SheetGrid, as_text
 from modeler_intake.mapping.execute import execute
 from modeler_intake.mapping.reading import (
@@ -558,8 +558,7 @@ def _sheet_name(grid: RegionGrid) -> str | None:
 _README_HEADER = ("Sheet", "Column", "Required", "Allowed values", "Notes")
 _LABELS = {"study_id": "study", "treatment": "arm", "subject_id": "subject", "period": "period", "product": "product",
            "batch": "batch", "analyte": "analyte", "matrix": "matrix"}
-_CONDITIONS = ("apparatus", "rpm", "medium", "ph", "volume_ml", "temperature_c", "surfactant", "interval_start_h",
-               "interval_end_h")
+_CONDITIONS = CONDITION_COLUMNS
 _KINDS = {"Studies": "study_design", "PK_Individual": "pk_individual", "PK_Summary": "pk_summary",
           "PK_Parameters": "pk_parameters", "Dissolution": "dissolution", "Product": "product_batch",
           "Physchem_InVitro": "physchem_invitro", "Urine_Feces": "excretion"}
@@ -629,7 +628,7 @@ def template_spec(sheet_name: str, grid: RegionGrid) -> MappingSpec | None:
                            not_data_reason="the template's column guide (sheet, column, required, allowed values, notes): "
                                            "instructions for the client, not data")
     columns = SHEETS.get(sheet_name)
-    if columns is None or header != tuple(c.name for c in columns) or grid.n_rows < 2:
+    if columns is None or not is_template_header(sheet_name, header) or grid.n_rows < 2:
         return None
     index = {name: i for i, name in enumerate(header, start=1)}
     mapped = tuple(_template_column(sheet_name, name, i, index) for name, i in index.items())
