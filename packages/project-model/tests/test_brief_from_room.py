@@ -468,13 +468,17 @@ ROWS = [_row("iv-1", "iv_infusion", 250), _row("po-10"), _row("po-50", dose=50),
 
 
 def _cpf():
+    from modeler_project.inputs import calculated_permeability
     from pbpk_domain.cpf.models import CPF, ParameterRecord, ParameterStatus, Provenance
 
     prov = Provenance(source_type="Publication", reference="review")
-    return CPF(compound="Exampleamide", parameters=tuple(
+    # with an elimination pathway and PK-Sim's calculated permeability (T1a): the MAP check refuses an oral project
+    # without either (T11)
+    return CPF(compound="Exampleamide", parameters=(*(
         ParameterRecord(id=pid, value=v, unit=u, status=ParameterStatus.FIXED, provenance=prov)
         for pid, v, u in (("phys.mw", 412.5, "g/mol"), ("phys.logp", 2.4, "Log Units"), ("bind.fu", 0.03, None),
-                          ("phys.solubility.ref", 0.2, "mg/ml"), ("phys.pka.base.0", 8.9, None))))
+                          ("phys.solubility.ref", 0.2, "mg/ml"), ("phys.pka.base.0", 8.9, None),
+                          ("elim.hepatic.total.plasma_clearance", 5.0, "ml/min/kg"))), calculated_permeability()))
 
 
 @pytest.mark.req("T-50")

@@ -45,6 +45,7 @@ from modeler_project.plan import (
     default_map,
     map_limitations,
     plan_split,
+    slot_limitations,
 )
 from modeler_project.workspace import Workspace
 from pbpk_domain.acceptance import load_acceptance_ruleset, loosest_internal_target
@@ -136,8 +137,8 @@ def stage_budgets(plan: ModelPlan, doc: MapDocument) -> list[dict[str, Any]]:
              "max_rounds": s.max_rounds} for s in doc.stage_plan]
 
 
-def limitations(plan: ModelPlan, cpf: CPF, violations: list[Violation]) -> list[str]:
-    return [*map_limitations(plan, violations), *default_fit_limitation(plan, cpf)]
+def limitations(plan: ModelPlan, cpf: CPF, violations: list[Violation], rows: list[dict[str, Any]]) -> list[str]:
+    return [*map_limitations(plan, violations), *default_fit_limitation(plan, cpf), *slot_limitations(plan, cpf, rows)]
 
 
 # --- the estimation plan (R4b) ------------------------------------------------------------------------------------

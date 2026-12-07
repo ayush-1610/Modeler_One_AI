@@ -24,6 +24,7 @@ from modeler_project.plan import (
     release,
     set_fit,
     set_structure,
+    slot_limitations,
     unlock,
     validate,
 )
@@ -43,7 +44,8 @@ pytestmark = pytest.mark.req("T-50")
 PROV = Provenance(source_type="Publication", reference="review")
 
 
-def _cpf() -> CPF:
+def _compound() -> CPF:
+    """The compound's own values, no intestinal permeability."""
     def r(pid, value, unit=None, binding=None):
         return ParameterRecord(id=pid, value=value, unit=unit, status=ParameterStatus.FIXED, provenance=PROV, engine_binding=binding)
 
@@ -52,6 +54,15 @@ def _cpf() -> CPF:
         r("phys.solubility.ref", 1.3, "mg/ml"), r("phys.pka.base.0", 2.3),
         r("elim.renal.gfr_fraction", 1.0, binding=EngineBinding(building_block="Compound", process="GlomerularFiltration",
                                                                 parameter="GFR fraction", data_source="Literature"))))
+
+
+def _cpf() -> CPF:
+    """With PK-Sim's calculated permeability, as Inputs assembles it when no one gives one (T1a); without it the MAP
+    check refuses an oral project (T11)."""
+    from modeler_project.inputs import calculated_permeability
+
+    base = _compound()
+    return CPF(compound=base.compound, parameters=(*base.parameters, calculated_permeability()))
 
 
 def _row(sid, route="oral", dose=10.0, food="fasted", *, profile=True, **extra):
@@ -78,7 +89,8 @@ def test_the_default_plan_is_ms01_and_its_map_equals_generate_map_on_its_campaig
     # with no target set, the default applies (the owner, 2026-11-06)
     expected, _ = default_map(campaign_cpf(plan, cpf), ROWS, structure, internal_target_pe=10.0)
     doc = map_from_plan(plan, cpf, ROWS)
-    assert doc.split_limitations == (*expected.split_limitations, *default_fit_limitation(plan, cpf))
+    assert doc.split_limitations == (*expected.split_limitations, *default_fit_limitation(plan, cpf),
+                                     *slot_limitations(plan, cpf, ROWS))
     assert doc.model_copy(update={"split_limitations": expected.split_limitations}).content_sha256() == expected.content_sha256()
 
 
@@ -476,7 +488,7 @@ def test_the_map_lets_s2_fit_a_permeability_pk_sim_calculates_within_ms01_bounds
     within MS-01 §2.2's default [1e-7, 1e-2] cm/min; it starts from the value PK-Sim calculates."""
     from modeler_project.inputs import calculated_permeability
 
-    base = _cpf()
+    base = _compound()
     cpf = CPF(compound=base.compound, parameters=(*base.parameters, calculated_permeability()))
     plan = build_default(cpf, ROWS, Structure(model_risk="medium"))
     assert "perm.intestinal" in plan.fit_candidates.get("S2", ())
@@ -490,7 +502,7 @@ def test_a_person_may_narrow_the_calculated_permeability_and_the_review_shows_it
     from modeler_project.inputs import calculated_permeability
     from modeler_project.review import estimation_rows
 
-    base = _cpf()
+    base = _compound()
     cpf = CPF(compound=base.compound, parameters=(*base.parameters, calculated_permeability()))
     plan = set_fit(build_default(cpf, ROWS, Structure(model_risk="medium")), "perm.intestinal",
                    {"stages": ("S2",), "lower": 1e-6, "upper": 1e-3, "scale": "log"}, by="u", reason="BCS III, narrower")
@@ -563,3 +575,27 @@ def test_a_total_hepatic_clearance_may_be_fitted_at_s2_without_an_iv_study():
     assert "elim.hepatic.total.plasma_clearance" in plan.fit_candidates["S2"]
     policy = campaign_cpf(plan, cpf).get("elim.hepatic.total.plasma_clearance").fit_policy
     assert "S2" in policy.stage and (policy.lower, policy.upper) == (0.01, 30.0)
+
+
+PERMEABILITY_EMPTY = ("Specific intestinal permeability (transcellular): not given. Choose: literature, calculated, or "
+                      "to be fitted at S2")
+
+
+@pytest.mark.req("T-25")
+def test_the_map_check_refuses_an_empty_permeability_until_it_has_a_how_filled_state():
+    """T11 (decision 3 of the slot-first plan): with oral studies and no perm.intestinal, the MAP check fails with one
+    plain line; PK-Sim's calculated permeability, to be fitted at S2, makes it pass."""
+    from modeler_project.inputs import calculated_permeability
+
+    cpf = _compound()
+    plan = build_default(cpf, ROWS, Structure(model_risk="medium"))
+    errors = [v for v in validate(plan, cpf, ROWS) if v.severity == "error"]
+    assert [(v.rule, v.target, v.message) for v in errors if v.rule == "slot"] == [
+        ("slot", "compound.intestinal_permeability", PERMEABILITY_EMPTY)]
+    with_perm = CPF(compound=cpf.compound, parameters=(*cpf.parameters, calculated_permeability()))
+    plan = build_default(with_perm, ROWS, Structure(model_risk="medium"))
+    assert campaign_cpf(plan, with_perm).get("perm.intestinal").fit_policy.stage == ("S2",)   # to be fitted at S2
+    assert not [v for v in validate(plan, with_perm, ROWS) if v.rule == "slot"]
+    # what nobody chose (a builder default) is named among the MAP's limitations, never blocking
+    limits = map_from_plan(plan, with_perm, ROWS).split_limitations
+    assert any(lim.startswith("Not chosen from the data: ") and "pH 7" in lim for lim in limits)

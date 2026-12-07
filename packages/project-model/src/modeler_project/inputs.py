@@ -550,6 +550,14 @@ def readiness(cpf: CPF, rows: list[dict[str, Any]], assembly: dict[str, Any], br
         except ValueError as exc:
             unplaced = (str(exc),)
     checks.append(_check("every pathway placeable", not unplaced, [f"{p}: not placed by the builder" for p in unplaced]))
+    # every required slot has a how-filled state (slot-first plan, decision 3; T11); assumed values and the builder's
+    # defaults are listed, never blocking
+    from modeler_project.plan import effective_applications, project_slot_gate
+
+    gate = project_slot_gate(cpf, rows, effective_applications(brief, room)[0])
+    checks.append(_check("every required slot filled (slot-first decision 3)", gate.ready,
+                         [line.text for line in gate.blocking]
+                         + [f"listed, not blocking: {line.text}" for line in gate.listed]))
     expression = missing_expression_profiles(cpf)
     checks.append(_check("expression profiles", not expression,
                          [f"{m}: no harvested expression profile" for m in expression]))
@@ -592,8 +600,6 @@ def readiness(cpf: CPF, rows: list[dict[str, Any]], assembly: dict[str, Any], br
     build_notes: list[str] = []
     build_ok = False
     if records and completeness.ready and not unplaced:
-        from modeler_project.plan import effective_applications
-
         food = "APP-12" in effective_applications(brief, room)[0]
         split = split_studies(records, QuestionOfInterest(food_effect=food))
         # each study simulated over its whole sampled window, as campaign:prepare does
