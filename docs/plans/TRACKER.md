@@ -5,7 +5,7 @@ The single source of truth for open work. Every chat reads this first (see `CLAU
 chat works: `docs/tasks/README.md`. Long history stays where it is (`docs/CONTINUATION_PACKAGE.md` §4, `CHANGELOG.md`);
 this file only points to it.
 
-**Last updated:** 2026-12-06 (T7 done: PR #220 merged; T8 done: PR #222 merged; T9 done: PR #223; T20 done: PR #224).
+**Last updated:** 2026-12-06 (T7 done: PR #220 merged; T8 done: PR #222 merged; T9 done: PR #223; T20 done: PR #224; T21 done: `d763e4b6`).
 
 ## Current focus
 **One project end to end in the web app, as a user:** upload → Data room → Send → Inputs → MAP signed → PK-Sim
@@ -39,7 +39,7 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T18 | T4 · Start, Inputs, Data plan redirect into the room (parity list signed) | todo | T17, T16, T12, T13, T22 | Sonnet / ui | web pages, nav | the three addresses land on room sections | `docs/tasks/T18.md` |
 | T19 | T4 · Integration: validation project 1 through the slot room to S2 on real PK-Sim | todo | T18, T11, T2 | You + Opus / integration | `validation/walkthroughs/` | S2 passes or every blocker is a row | `docs/tasks/T19.md` |
 | T20 | T4 · Lock `slots/metadata.yaml` (owner's decision 2026-12-06) | done | T8 | Sonnet / docs (locked) | `locked-files.json`, CHANGELOG | lock test catches an edit | PR #224, merged 2026-12-06: pattern + hash in locked-files.json, row in ARCHITECTURE_BOUNDARIES §4; a one-line edit fails the lock test |
-| T21 | T4 · Slot state `assumed` for values taken from an assumption (owner's decision 2026-12-06) | done (verify) | T10 | Sonnet / normal | `slots/state.py`, `SlotMap.tsx`, openapi | an assumed value shows `assumed`, not `matched` | chat "T21: Assumed state"; `docs/tasks/T21.md` |
+| T21 | T4 · Slot state `assumed` for values taken from an assumption (owner's decision 2026-12-06) | done | T10 | Sonnet / normal | `slots/state.py`, `SlotMap.tsx`, openapi | an assumed value shows `assumed`, not `matched` | merged to main 2026-12-06 (`d763e4b6`): `assumed` state (precedence after to_be_fitted), amber chip, openapi + api-types; web typecheck/build green; `make test` green except the root-only vault test (passes as non-root); T11 decides whether `assumed` blocks readiness; chat "T21: Assumed state"; `docs/tasks/T21.md` |
 | T22 | T4 · Dissolution runs split by surfactant, pH shift, batch, stability get past landing (T13 parked) | done | T13 | Opus / science | `intake_landing.py`, `intake_checks.py`, template | surfactant-only runs land as two profiles | chat "T22: Dissolution landing"; `docs/tasks/T22.md`; merged 2026-12-06 (`15af321`), CI green: surfactant, pH shift + stage, batch kind and stability split runs land as their own profiles; only temperature-only differences are held back; template +5 Dissolution columns (old templates still read); 5 tests |
 
 ## Waiting on you
