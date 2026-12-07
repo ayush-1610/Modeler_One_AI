@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import pytest
+
 from modeler_api.main import _lifespan
 from modeler_orchestrator import local_runner
 from modeler_orchestrator.local_runner import INTERRUPTED_NOTE, interrupt_orphaned_campaigns
 from modeler_storage.filestore import FileReadStore, FileWriteStore
+
+pytestmark = pytest.mark.req("T-13")
 
 
 def _campaign(cid: str, status: str, stage_status: str) -> dict:
