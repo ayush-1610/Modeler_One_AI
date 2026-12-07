@@ -241,5 +241,11 @@ test("a made-up delivery goes from the Data room through Start and Inputs to a s
   await page.screenshot({ path: test.info().outputPath("campaign.png"), fullPage: true });
   await expect(page.getByTestId("campaign-status")).not.toHaveText(/aborted|failed/);
   await expect(page.getByTestId("campaign-stage-S0")).toContainText("passed");
+  // S2 may fit the permeability PK-Sim calculates (T1a): its diagnosis chooses that fit, where before T1 only the
+  // solubility was left. The stub engine exports no model file, so the fit itself runs only on PK-Sim
+  // (E2E_ENGINE_COMMAND); there S2 should end without escalating.
+  await expect(page.getByText(/Fit candidates the diagnosis may use at S2: perm\.intestinal/)).toBeVisible();
+  await page.getByTestId("campaign-tab-rounds").click();
+  await expect(page.getByTestId("round-history")).toContainText("fit perm.intestinal");
   if (!process.env.E2E_ENGINE_COMMAND) await expect(page.getByTestId("engine-warning")).toContainText("Not a PBPK result");
 });
