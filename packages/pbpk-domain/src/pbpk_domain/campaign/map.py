@@ -51,7 +51,7 @@ STAGE_PLAN: dict[str, dict] = {
         "max_rounds": 4,
     },
     # S2 fits absorption, never the clearance S1 identified from IV disposition data (the owner's decision 2026-12-06,
-    # T1c; UNVERIFIED): hepatic Km and Vmax stay (saturable first-pass). `S2_ELIMINATION` below is added only where the
+    # T1c; UNVERIFIED): hepatic Km and Vmax stay (saturable first-pass). `S2_ELIMINATION` above is added only where the
     # plan allows it (a person's switch, with a reason; on by default when no study trains S1), signed with the MAP.
     "S2": {
         "fit_candidates": ("perm.intestinal", "phys.solubility.ref", "elim.ehc_fraction",
