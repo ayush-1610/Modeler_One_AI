@@ -39,12 +39,11 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T18 | T4 · Start, Inputs, Data plan redirect into the room (parity list signed) | todo | T17, T16, T12, T13, T22 | Sonnet / ui | web pages, nav | the three addresses land on room sections | `docs/tasks/T18.md` |
 | T19 | T4 · Integration: validation project 1 through the slot room to S2 on real PK-Sim | todo | T18, T11, T2 | You + Opus / integration | `validation/walkthroughs/` | S2 passes or every blocker is a row | `docs/tasks/T19.md` |
 | T20 | T4 · Lock `slots/metadata.yaml` (owner's decision 2026-12-06) | done | T8 | Sonnet / docs (locked) | `locked-files.json`, CHANGELOG | lock test catches an edit | PR #224, merged 2026-12-06: pattern + hash in locked-files.json, row in ARCHITECTURE_BOUNDARIES §4; a one-line edit fails the lock test |
-| T21 | T4 · Slot state `assumed` for values taken from an assumption (owner's decision 2026-12-06) | review (code review asked 2026-12-07) | T10 | Sonnet / normal | `slots/state.py`, `SlotMap.tsx`, openapi | an assumed value shows `assumed`, not `matched` | merged to main 2026-12-06 (`d763e4b6`): `assumed` state (precedence after to_be_fitted), amber chip, openapi + api-types; web typecheck/build green; `make test` green except the root-only vault test (passes as non-root); T11 decides whether `assumed` blocks readiness; chat "T21: Assumed state"; `docs/tasks/T21.md` |
+| T21 | T4 · Slot state `assumed` for values taken from an assumption (owner's decision 2026-12-06) | done (review run, nits 859de814) | T10 | Sonnet / normal | `slots/state.py`, `SlotMap.tsx`, openapi | an assumed value shows `assumed`, not `matched` | merged to main 2026-12-06 (`d763e4b6`): `assumed` state (precedence after to_be_fitted), amber chip, openapi + api-types; web typecheck/build green; `make test` green except the root-only vault test (passes as non-root); T11 decides whether `assumed` blocks readiness; chat "T21: Assumed state"; `docs/tasks/T21.md` |
 | T22 | T4 · Dissolution runs split by surfactant, pH shift, batch, stability get past landing (T13 parked) | done | T13 | Opus / science | `intake_landing.py`, `intake_checks.py`, template | surfactant-only runs land as two profiles | chat "T22: Dissolution landing"; `docs/tasks/T22.md`; merged 2026-12-06 (`15af321`), CI green: surfactant, pH shift + stage, batch kind and stability split runs land as their own profiles; only temperature-only differences are held back; template +5 Dissolution columns (old templates still read); 5 tests |
+| T23 | Two browser tests red on main after T1 (inputs-fill:271, applications:10) | running | — | Opus / normal | the two specs, the code they reach | both pass; CI Browser flows green | chat "T23: Red browser tests"; `docs/tasks/T23.md` |
 
 ## Waiting on you
-- T1 follow-up (science, locked `campaign/map.py`): add total hepatic plasma clearance to S1's and S2's elimination candidates? Coordinator's advice: S1 yes; S2 only when S1 was skipped (no IV), with the identifiability check.
-- T1 proof: run the Data-room e2e once on real PK-Sim (`E2E_ENGINE_COMMAND`) to see S2 fit permeability; folds into T3.
 - T1 follow-ups: run the Data-room e2e once on PK-Sim (`E2E_ENGINE_COMMAND`) so S2's fits run, and check metformin's calculated permeability lies in [1e-7, 1e-2] cm/min; the SME on MS-01's GFR-fraction bounds [0, 3] (metformin's start 4.25 lies outside, so S2 keeps it fixed unless a person frees it), a renal action in diag_rules' exposure_fallback, and the UNVERIFIED rules of T1b's derivation and diag rules 0.7.
 - T2: the deploy and `postgres.sh verify`.
 - After T3: turn the authenticator back on:
@@ -61,6 +60,7 @@ Each line links to where the decision is recorded; do not copy the decision here
 - Count facts, the fasting key, literature vs client data (`docs/plans/2026-12-04-counts-fasting-literature.md`).
 - T4 slot-first Data room, approach B and the observed/dissolution split dimensions (`docs/plans/2026-12-05-slot-first-data-room.md`).
 - A value taken from an assumption has its own slot state, `assumed` (owner, 2026-12-06; T21).
+- Total hepatic plasma clearance: fit candidate at S1; at S2 only when S1 was skipped (no IV), with the identifiability check (owner, 2026-12-07; built in T1c / 425cb16).
 - P6 and its follow-up decisions (`docs/plans/2026-12-04-p6-owner-decisions.md`).
 - Only real PK-Sim results count; locked files need the owner's approval (`CLAUDE.md`).
 
