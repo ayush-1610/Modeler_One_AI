@@ -2118,8 +2118,6 @@
      "elim.ehc_fraction",
      "elim.hepatic.{enzyme}.km",
      "elim.hepatic.{enzyme}.vmax",
-     "elim.hepatic.{enzyme}.clspec",
-     "elim.hepatic.{enzyme}.kcat",
      "transp.{name}.kcat"
     ]
    },
