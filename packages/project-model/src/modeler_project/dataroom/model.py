@@ -272,6 +272,13 @@ class DoseCard(_B):
     molar_dose_umol: float | None = None
     rule: str = ""
     sources: tuple[Chip, ...] = ()
+    # T25: the other basis's amount as the line itself states it ("500 mg <salt> (equivalent to 390 mg <base>)")
+    stated_base_mg: float | None = None
+    stated_salt_mg: float | None = None
+    # who set the basis: "" when code read it from the files, else the person who chose it (decision `dose-basis`)
+    basis_by: str = ""
+    basis_reason: str = ""
+    basis_read: Literal["salt", "base", "unknown"] = "unknown"   # the basis code read from the files, before any choice
 
 
 class RoomStudy(_B):

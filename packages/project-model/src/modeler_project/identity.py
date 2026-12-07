@@ -27,6 +27,32 @@ class StructureIdentity:
     mw: float
     inchikey: str
     halogens: dict[str, int]
+    # T25: a salt's structure ("CN(C)C(=N)N=C(N)N.Cl") is read as its parent, the largest fragment: formula, mw and
+    # halogens are the free base's (PK-Sim's compound); the whole structure's MW and the fragments left out are kept
+    salt_mw: float | None = None
+    counterions: tuple[str, ...] = ()
+    # more than one fragment left once the known counterions are removed (a pamoate): which is the drug is not guessed
+    ambiguous: bool = False
+
+
+# the acids and counterions a salt or hydrate adds to its base, by the mass it adds (g/mol, average atomic weights): an MW
+# stated as the base's that is the structure's plus one of these is the salt's (T25)
+COUNTERIONS: dict[str, float] = {
+    "hydrochloride (HCl)": 36.461, "hydrobromide (HBr)": 80.912, "sulfate (H2SO4)": 98.079, "phosphate (H3PO4)": 97.995,
+    "mesylate (CH3SO3H)": 96.106, "besylate (C6H5SO3H)": 158.17, "tosylate (C7H8O3S)": 172.20, "maleate (C4H4O4)": 116.07,
+    "succinate (C4H6O4)": 118.09, "acetate (C2H4O2)": 60.052, "tartrate (C4H6O6)": 150.09, "citrate (C6H8O7)": 192.12,
+    "hydrate (H2O)": 18.015, "sodium (Na - H)": 21.982, "potassium (K - H)": 38.090,
+}
+
+
+def salt_of(stated: float, base: float, *, rel_tol: float = 0.002) -> str | None:
+    """The counterion that makes `stated` the salt of a base of MW `base` (one or two of it, as in a dihydrochloride),
+    or None."""
+    for name, mass in COUNTERIONS.items():
+        for k in (1, 2):
+            if mw_agrees(stated, base + k * mass, rel_tol=rel_tol):
+                return name if k == 1 else f"di-{name}"
+    return None
 
 
 class IdentityError(ValueError):
@@ -37,17 +63,28 @@ def from_smiles(smiles: str) -> StructureIdentity:
     """Formula, average molecular weight, InChIKey and halogen counts from a SMILES string (RDKit)."""
     from rdkit import Chem, RDLogger
     from rdkit.Chem import Descriptors, rdMolDescriptors
+    from rdkit.Chem.MolStandardize import rdMolStandardize
 
     RDLogger.DisableLog("rdApp.*")
-    mol = Chem.MolFromSmiles(smiles)
-    if mol is None:
+    whole = Chem.MolFromSmiles(smiles)
+    if whole is None:
         raise IdentityError(f"not a valid SMILES: {smiles!r}")
+    # the parent: RDKit's salt list removes the known counterions and water; the largest fragment left, neutralised (a
+    # sodium salt's carboxylate is the free acid's -COOH), is PK-Sim's compound
+    pieces = Chem.GetMolFrags(whole, asMols=True)
+    kept = Chem.GetMolFrags(rdMolStandardize.FragmentRemover().remove(whole), asMols=True) or pieces
+    largest = max(kept, key=lambda m: (m.GetNumHeavyAtoms(), Descriptors.MolWt(m)))
+    mol = rdMolStandardize.Uncharger().uncharge(largest)
     counts = {symbol: 0 for symbol in HALOGENS}
     for atom in mol.GetAtoms():
         if atom.GetSymbol() in counts:
             counts[atom.GetSymbol()] += 1
+    parent = Chem.MolToSmiles(largest)
     return StructureIdentity(smiles=smiles, formula=rdMolDescriptors.CalcMolFormula(mol), mw=round(Descriptors.MolWt(mol), 4),
-                             inchikey=Chem.MolToInchiKey(mol), halogens=counts)
+                             inchikey=Chem.MolToInchiKey(mol), halogens=counts,
+                             salt_mw=round(Descriptors.MolWt(whole), 4) if len(pieces) > 1 else None,
+                             counterions=tuple(c for c in (Chem.MolToSmiles(m) for m in pieces) if c != parent),
+                             ambiguous=len(kept) > 1)
 
 
 def mw_agrees(stated: float, computed: float, *, rel_tol: float = 0.002) -> bool:

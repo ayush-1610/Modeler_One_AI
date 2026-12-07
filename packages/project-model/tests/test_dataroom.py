@@ -1687,3 +1687,39 @@ def test_a_clearance_the_room_cannot_use_is_said_in_a_data_request(room):
     assert not any(d.id == "elimination" for d in view.decisions)
     asked = next(r for r in view.requests if r.title == "Elimination pathway from the files' clearances")
     assert "not the bioavailability F" in asked.why
+
+
+def test_a_salt_dose_reaches_pk_sim_as_the_free_base_and_a_person_can_correct_its_basis():
+    """T25 (T3-M6): "500 mg metformin hydrochloride (equivalent to 390 mg metformin)" was sent as 500 mg of the base."""
+    line = "One tablet of 500 mg metformin hydrochloride (equivalent to 390 mg metformin)"
+    notes = f"# Study EX-01 synopsis\n\n{line}.\nMolecular weight: 165.62 g/mol (hydrochloride), 129.16 g/mol (free base).\n"
+    files, docs = [], {}
+    for name, data in (("conc.tsv", CONC), ("synopsis.md", notes)):
+        view, doc = _file(name, data.encode())
+        files.append(view)
+        docs[view.sha256] = doc
+    part = document_parts(docs[files[0].sha256])[0].name
+    extractions = [Extraction(file="D/conc.tsv", tables=[_conc_description(part)]),
+                   Extraction(file="D/synopsis.md", facts=[
+                       Fact(field="study.dose", subject="EX-01", value="500", unit="mg", quote=line),
+                       Fact(field="substance.mw", subject="metformin hydrochloride", value="165.62", unit="g/mol",
+                            quote="165.62 g/mol (hydrochloride)"),
+                       Fact(field="substance.mw", subject="metformin free base", value="129.16", unit="g/mol",
+                            quote="129.16 g/mol (free base)")])]
+
+    def room(decisions=None):
+        return assemble(Inputs(files=files, docs=docs, extractions=extractions, decisions=decisions or {}))
+
+    view = room()
+    card = view.dose_card
+    assert card.basis == "salt" and card.dose_as_base_mg == pytest.approx(389.9, abs=0.5) and card.basis_by == ""
+    assert any(c.file == "D/synopsis.md" and c.line == 3 for c in card.sources)
+    doses = [r for r in view.inputs if r.name == "InputDose"]
+    assert doses and all(r.value == pytest.approx(389.93, abs=0.01) and r.unit == "mg" for r in doses)
+    ask = next(d for d in view.decisions if d.id == "dose-basis")
+    assert ask.suggested == "salt" and ask.chosen is None                 # a person confirms what PK-Sim is given
+    # the person says the dose is the free base's: the card and the send follow, recorded as theirs
+    view = room({"dose-basis": {"chosen": "base", "by": "u1", "reason": "the protocol doses 500 mg of the base"}})
+    assert view.dose_card.basis == "base" and view.dose_card.basis_by == "u1" and view.dose_card.dose_as_base_mg == 500
+    assert next(d for d in view.decisions if d.id == "dose-basis").by == "u1"
+    assert all(r.value == 500.0 for r in view.inputs if r.name == "InputDose")

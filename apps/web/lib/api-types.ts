@@ -8079,6 +8079,22 @@ export interface components {
              * @enum {string}
              */
             basis: "salt" | "base" | "unknown";
+            /**
+             * Basis By
+             * @default
+             */
+            basis_by: string;
+            /**
+             * Basis Read
+             * @default unknown
+             * @enum {string}
+             */
+            basis_read: "salt" | "base" | "unknown";
+            /**
+             * Basis Reason
+             * @default
+             */
+            basis_reason: string;
             /** Dose As Base Mg */
             dose_as_base_mg: number | null;
             /** Dose As Salt Mg */
@@ -8106,6 +8122,10 @@ export interface components {
              * @default []
              */
             sources: components["schemas"]["Chip"][];
+            /** Stated Base Mg */
+            stated_base_mg: number | null;
+            /** Stated Salt Mg */
+            stated_salt_mg: number | null;
         };
         /** DoseNumber */
         DoseNumber: {

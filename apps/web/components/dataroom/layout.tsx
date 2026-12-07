@@ -105,7 +105,7 @@ function BeTable({ room }: { room: Room }) {
 }
 
 /** The checks the dose card itself raises (R14), shown on it (slice 5d). */
-const DOSE_CHECKS = new Set(["DOSE_BASIS_UNKNOWN", "DOSE_BASIS_NEEDS_MW", "SALT_MW_NOT_HEAVIER"]);
+const DOSE_CHECKS = new Set(["DOSE_BASIS_UNKNOWN", "DOSE_BASIS_NEEDS_MW", "SALT_MW_NOT_HEAVIER", "DOSE_EQUIVALENT_DIFFERS"]);
 
 function DoseCardView({ room, checks }: { room: Room; checks: readonly Problem[] }) {
   const d = room.dose_card;
@@ -118,7 +118,14 @@ function DoseCardView({ room, checks }: { room: Room; checks: readonly Problem[]
         <li>As written: <strong>{d.dose_written}</strong> ({d.basis === "unknown" ? "basis not stated" : `as the ${d.basis === "salt" ? "salt" : "free base"}`}{d.salt ? `, salt: ${d.salt}` : ""})</li>
         <li>Molecular weight: base {d.mw_base == null ? "not known" : `${num(d.mw_base)} g/mol`}, salt {d.mw_salt == null ? "not known" : `${num(d.mw_salt)} g/mol`}</li>
         <li data-testid="dose-as-base">As the free base (what PK-Sim is given): <strong>{mg(d.dose_as_base_mg)}</strong>; as the salt: {mg(d.dose_as_salt_mg)}</li>
+        {d.stated_base_mg != null && <li>The line states: equivalent to {num(d.stated_base_mg)} mg of the free base</li>}
+        {d.stated_salt_mg != null && <li>The line states: equivalent to {num(d.stated_salt_mg)} mg of the salt</li>}
         {d.molar_dose_umol != null && <li>Molar dose: {num(d.molar_dose_umol)} µmol</li>}
+        {/* T25: who set the basis; a person corrects it in the decision "Dose basis" of this section */}
+        {d.basis_by
+          ? <li data-testid="dose-basis-by">Basis chosen by {d.basis_by}{d.basis_reason ? `: ${d.basis_reason}` : ""}</li>
+          : (d.salt || d.mw_salt != null || d.basis === "salt" || d.stated_base_mg != null || d.stated_salt_mg != null) &&
+            <li className="muted" data-testid="dose-basis-by">Basis read from the files: confirm or correct it in the decision &ldquo;Dose basis&rdquo; below</li>}
       </ul>
       {d.rule && <p className="muted dr-small">{d.rule}</p>}
       {own.length > 0 && (

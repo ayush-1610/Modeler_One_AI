@@ -164,3 +164,23 @@ def test_fe_in_urine_is_kept_as_a_reference_and_is_not_an_elimination_pathway(ws
     left = {(t["kind"], t["target"]) for t in todo(ws)}
     assert ("missing", "elim") in left                      # fe describes elimination; the model still needs a pathway
     assert not any(k[0] == "correct" for k in left)
+
+
+def test_a_salts_pubchem_record_never_gives_the_free_base_its_molecular_weight(tmp_path):
+    """T25 (T3-M6): the gap view offered metformin hydrochloride's 165.62 g/mol "from a database" as the free base's."""
+    from modeler_project.inputs import identity_mw
+
+    ws = Workspace(FileProjectStore(tmp_path), "t1", "p1")
+    record = ('{"PropertyTable": {"Properties": [{"CID": 14219, "MolecularWeight": "165.62", '
+              '"CanonicalSMILES": "CN(C)C(=N)N=C(N)N.Cl"}]}}')
+    sha = DocumentLibrary(ws).add_text(record, "pubchem-metformin.txt", role="retrieved_record", by="system").content["sha256"]
+    brief = agent_set(empty_brief("metformin hydrochloride", by="u"), "drug.pubchem_cid", value="14219", unit=None,
+                      status=FieldStatus.RETRIEVED, confidence="A", by="system",
+                      citations=(Citation(doc_sha256=sha, page=1, quote='"CID": 14219', locator="PubChem CID 14219"),))
+    b = ws.commit(ArtifactKind.BRIEF, "main", brief.to_content(), actor="u", reason="start")
+    ws.commit(ArtifactKind.REQUIREMENTS, "main", derive(brief).to_content(), derived_from=[b.ref], actor="u", reason="derived")
+    found = identity_mw(ws)
+    assert found["value"] == pytest.approx(129.16, abs=0.01) and found["salt_mw"] == 165.62
+    assert found["quote"] == '"CanonicalSMILES": "CN(C)C(=N)N=C(N)N.Cl"'
+    item = propose_identity_mw(ws, by="u")
+    assert item.value == pytest.approx(129.16, abs=0.01) and "165.62" in item.note

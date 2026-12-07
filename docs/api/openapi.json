@@ -12870,6 +12870,26 @@
             "title": "Basis",
             "type": "string"
           },
+          "basis_by": {
+            "default": "",
+            "title": "Basis By",
+            "type": "string"
+          },
+          "basis_read": {
+            "default": "unknown",
+            "enum": [
+              "salt",
+              "base",
+              "unknown"
+            ],
+            "title": "Basis Read",
+            "type": "string"
+          },
+          "basis_reason": {
+            "default": "",
+            "title": "Basis Reason",
+            "type": "string"
+          },
           "dose_as_base_mg": {
             "anyOf": [
               {
@@ -12946,6 +12966,28 @@
             },
             "title": "Sources",
             "type": "array"
+          },
+          "stated_base_mg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stated Base Mg"
+          },
+          "stated_salt_mg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stated Salt Mg"
           }
         },
         "required": [
@@ -12958,7 +13000,12 @@
           "dose_as_salt_mg",
           "molar_dose_umol",
           "rule",
-          "sources"
+          "sources",
+          "stated_base_mg",
+          "stated_salt_mg",
+          "basis_by",
+          "basis_reason",
+          "basis_read"
         ],
         "title": "DoseCard",
         "type": "object"
