@@ -51,8 +51,6 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T30 | Re-run project 1 on real PK-Sim after the T3 fixes | todo | T25, T26, T27, T28 | You + Opus / integration | `validation/walkthroughs/` | campaign completes or every blocker is a MUST | `docs/tasks/T30.md` |
 
 ## Waiting on you
-- T25: the "Dose basis" decision is raised for every salt project and blocks the send until chosen. Keep it always (coordinator's advice) or only when code cannot tell the basis?
-- T26: the lower-bound rule: a "> X mg/mL" solubility is used (labelled) only when the dose number at the bound is ≤ 1 (dissolves in 250 mL), else left and the send blocks. Approve or change.
 - T1 follow-ups (T3, Mac Docker PK-Sim): the Data-room e2e stops at its 8-min campaign wait on this engine; metformin's calculated permeability is 1.87e-7 cm/min (inside [1e-7, 1e-2]) and S2 fits perm.intestinal on PK-Sim (project 1). Still open: the SME on MS-01's GFR-fraction bounds [0, 3] (metformin's start 4.25 lies outside, so S2 keeps it fixed unless a person frees it), a renal action in diag_rules' exposure_fallback, and the UNVERIFIED rules of T1b's derivation and diag rules 0.7.
 - T2: `ssh adt-server 'bash ~/Modeler_One_AI/deploy/server/postgres.sh verify'` (the deploy is done).
 - T3 done: the coordinator turns T3-M1 to T3-M6 into task rows (`validation/walkthroughs/2026-12-07-project-1-docker.md`); Next.js on the Mac was behind its lock (16.4.0 vs 16.4.6, a security advisory): `npm ci` fixed it here.
@@ -72,6 +70,8 @@ Each line links to where the decision is recorded; do not copy the decision here
 - A value taken from an assumption has its own slot state, `assumed` (owner, 2026-12-06; T21).
 - Total hepatic plasma clearance: fit candidate at S1; at S2 only when S1 was skipped (no IV), with the identifiability check (owner, 2026-12-07; built in T1c / 425cb16).
 - `test_vault_is_content_addressed_write_once_and_verifiable` fails only when tests run as root (cloud containers); CI runs as non-root and passes it. It does not block a task's merge (coordinator, 2026-12-07).
+- The room asks "Dose basis: salt or free base" for every salt project; it blocks the send until a person chooses (owner, 2026-12-07; T25).
+- A "> X mg/mL" solubility is used, labelled as a lower bound, only when the dose number at the bound is ≤ 1; otherwise the send blocks until a person decides (owner approved, 2026-12-07; T26).
 - P6 and its follow-up decisions (`docs/plans/2026-12-04-p6-owner-decisions.md`).
 - Only real PK-Sim results count; locked files need the owner's approval (`CLAUDE.md`).
 
