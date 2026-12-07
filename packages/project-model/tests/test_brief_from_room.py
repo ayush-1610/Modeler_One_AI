@@ -468,9 +468,8 @@ ROWS = [_row("iv-1", "iv_infusion", 250), _row("po-10"), _row("po-50", dose=50),
 
 
 def _cpf():
-    from pbpk_domain.cpf.models import CPF, ParameterRecord, ParameterStatus, Provenance
-
     from modeler_project.inputs import calculated_permeability
+    from pbpk_domain.cpf.models import CPF, ParameterRecord, ParameterStatus, Provenance
 
     prov = Provenance(source_type="Publication", reference="review")
     # with an elimination pathway and PK-Sim's calculated permeability (T1a): the MAP check refuses an oral project
