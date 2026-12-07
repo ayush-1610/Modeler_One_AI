@@ -7,6 +7,11 @@ words: the label of a summary line ("Mean", "Geo. mean", "SD", "SEM", "N"), the 
 cell written "12.3 (4.5)" / "12.3 ± 4.5" under such a header. An SEM becomes an SD (SEM × √n) only where the table
 states n. "Mean" alone is the arithmetic mean, and the profile says so; a mean whose statistic the table does not state
 is said, never assumed.
+
+The Observed slot (T12, plan 2026-12-05 decisions 5 and 6) holds what PK-Sim takes: time vs concentration per curve. A
+curve is one arm's mean profile on one analysis set in one statistic, keyed by the split dimensions of
+``pbpk_domain.slots.metadata`` (T8); it carries N, its SD, the LLOQ and the unit. The subjects' own rows stay in the pool:
+a curve names them (study, arm, set, subject ids, source tables) and never copies their values.
 """
 
 from __future__ import annotations
@@ -14,10 +19,15 @@ from __future__ import annotations
 import math
 import re
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from typing import Literal
 
+from pydantic import BaseModel, ConfigDict, Field
+
+from modeler_intake.records import ConcentrationObservation, SourceRef
 from modeler_project.dataroom.extract import parse_number
-from modeler_project.dataroom.model import Chip, ClientMean, ClientMeanPoint, Problem, ReadRow, ReadTable
+from modeler_project.dataroom.model import Chip, ClientMean, ClientMeanPoint, Problem, ReadRow, ReadTable, RoomStudy
+from pbpk_domain.slots.metadata import dimensions
 
 # the words a table writes for each statistic, the more specific first
 _KINDS: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -224,3 +234,179 @@ def means_of(tables: Sequence[ReadTable]) -> tuple[list[ClientMean], list[Proble
         out += got
         problems += found
     return out, problems
+
+
+# --- the Observed slot: mean curves keyed by the split dimensions (T12) -----------------------------------------------
+
+# UNVERIFIED (science, the owner's approval): the series rule. One curve per arm of the chosen analysis set, in one
+# statistic; its dimensions are the study, the arm's product role (mapped by metadata.yaml, the role as given kept) and
+# food state (as the arm's definition words it), the statistic, N and the molecule, plus what the caller states for
+# every arm (`common`) or one arm (`per_arm`). Two arms the dimensions do not tell apart are said, not merged.
+SERIES_RULE_VERSION = "0.1"
+SERIES_RULE_STATUS = "UNVERIFIED"
+
+# the dimensions pksim.py writes from a record's own fields (study, product, dose, route, food state, N …): a record
+# carries them there, never twice
+_RECORD_FIELDS = {"study_id": "study_id", "molecule": "analyte", "route": "route", "food_state": "food_state",
+                  "dosage_form": "formulation"}
+_PKSIM_WRITES = {"study_id", "dosage_form", "dose", "route", "food_state", "data_type", "n_subjects", "species", "organ",
+                 "compartment", "molecule"}
+
+
+class _F(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class SeriesPoint(_F):
+    time_h: float
+    value: float | None = None          # None: no value to average (every sample below the LLOQ, or none taken)
+    sd: float | None = None
+    n: int = 0                          # values in this point's mean
+    n_blq: int = 0                      # subjects whose samples here are all below the LLOQ
+    n_missing: int = 0                  # subjects with no sample here
+
+
+class IndividualsRef(_F):
+    """Where a curve's individual rows are in the pool: named, never copied (decision 5). The study, arm and set name
+    them all; `subjects` lists those with an NCA row (a profile with fewer than three quantifiable samples has none)."""
+
+    study_id: str
+    analyte: str = ""
+    treatment: str
+    analysis_set: str
+    subjects: tuple[str, ...]
+    sources: tuple[Chip, ...] = ()      # the concentration tables the rows are read from
+
+
+class ObservedSeries(_F):
+    id: str
+    study_id: str
+    treatment: str                      # the arm's code as the data writes it
+    analyte: str = ""
+    dimensions: dict[str, str] = Field(default_factory=dict)   # split dimension id -> value (pbpk_domain.slots.metadata)
+    statistic: Literal["arithmetic_mean", "geometric_mean", "median"]
+    spread: Literal["sd", "cv_percent", "geometric_sd", ""] = ""
+    n: int
+    unit: str
+    lloq: float | None = None
+    points: tuple[SeriesPoint, ...]
+    individuals: IndividualsRef
+
+
+def _checked(values: Mapping[str, str], where: str) -> dict[str, str]:
+    """Each value under a dimension of the observed list, and one of its allowed values (after its mapping)."""
+    listed = dimensions("observed")
+    out: dict[str, str] = {}
+    for key, value in values.items():
+        try:
+            dim = listed.get(key)
+        except KeyError:
+            raise ValueError(f"{where}: {key!r} is not a split dimension of observed data (slots/metadata.yaml)") from None
+        value = dim.normalise(str(value))
+        if dim.values and value not in dim.values:
+            raise ValueError(f"{where}: {key} {value!r} is not one of {', '.join(dim.values)}")
+        out[key] = value
+    return out
+
+
+def _merged(dims: dict[str, str], stated: dict[str, str], where: str) -> dict[str, str]:
+    """The caller's dimensions added to those the rule derives; a derived one is confirmed, never overwritten."""
+    for key, value in stated.items():
+        if key in dims and dims[key] != value:
+            raise ValueError(f"{where}: {key} is {dims[key]!r} from the data, not {value!r}")
+    return dims | stated
+
+
+def observed_series(study: RoomStudy, *, analysis_set: str = "modeling",
+                    statistic: Literal["arithmetic_mean", "geometric_mean", "median"] = "arithmetic_mean",
+                    common: Mapping[str, str] | None = None,
+                    per_arm: Mapping[str, Mapping[str, str]] | None = None) -> tuple[list[ObservedSeries], list[Problem]]:
+    """The study's curves for the Observed slot: one per arm of `analysis_set`, its mean in `statistic` (below the LLOQ
+    counted 0 in the arithmetic mean, left out of the geometric one, as the room computes them), keyed by its split
+    dimensions. A median is not computed by the room: refused, never approximated."""
+    from modeler_project.dataroom.assemble import food_of
+
+    if statistic == "median":
+        raise ValueError("the room computes no median profile from individual data: a median curve is not made")
+    members = next((s.subjects for s in study.sets if s.name == analysis_set), None)
+    if members is None:
+        raise ValueError(f"{study.study_id} has no analysis set {analysis_set!r}")
+    profiles = [p for p in study.profiles if p.analysis_set == analysis_set and p.n_subjects > 0]
+    unknown = sorted(set(per_arm or {}) - {p.treatment for p in profiles})
+    if unknown:
+        raise ValueError(f"per_arm names {', '.join(unknown)}: not an arm of {study.study_id}'s {analysis_set} set")
+    base = _checked(common or {}, "common")
+    role_dim = dimensions("observed").get("product_role")
+    arms = {a.treatment: a for a in study.arms}
+    out: list[ObservedSeries] = []
+    problems: list[Problem] = []
+    for profile in profiles:
+        trt = profile.treatment
+        arm = arms.get(trt)
+        dims: dict[str, str] = {"study_id": study.study_id, "data_type": "aggregated", "aggregation": statistic,
+                                "n_subjects": str(profile.n_subjects)}
+        if study.analyte:
+            dims["molecule"] = study.analyte
+        if arm is not None and arm.role:
+            dims["client_product_role"] = arm.role
+            role = role_dim.normalise(arm.role.upper())
+            role = role if role in role_dim.values else arm.role.lower()
+            if role in role_dim.values:
+                dims["product_role"] = role
+        if arm is not None and (food := food_of(arm.meaning)):
+            dims["food_state"] = food
+        dims = _merged(_merged(dims, base, "common"), _checked((per_arm or {}).get(trt, {}), f"arm {trt}"), f"arm {trt}")
+        if statistic == "arithmetic_mean":
+            points = tuple(SeriesPoint(time_h=p.time_h, value=None if (p.mean is None or (p.n_geo == 0 and p.mean == 0))
+                                       else p.mean, sd=p.sd, n=p.n, n_blq=p.n_blq, n_missing=p.n_missing)
+                           for p in profile.points)
+        else:
+            points = tuple(SeriesPoint(time_h=p.time_h, value=p.geomean, n=p.n_geo, n_blq=p.n_blq, n_missing=p.n_missing)
+                           for p in profile.points)
+        subjects = tuple(s for s in members if any(r.subject == s and r.treatment == trt for r in study.nca))
+        if len(subjects) != profile.n_subjects:
+            problems.append(Problem(code="INDIVIDUALS_NOT_ALL_NAMED", severity="info", message=(
+                f"arm {trt} of {study.study_id}: {profile.n_subjects} subjects are in its mean, {len(subjects)} have an "
+                f"NCA row and are named; the others are reached through the {analysis_set} set")))
+        out.append(ObservedSeries(
+            id="·".join(x for x in (study.study_id, study.analyte, trt, analysis_set, statistic) if x),
+            study_id=study.study_id, treatment=trt, analyte=study.analyte, dimensions=dims, statistic=statistic,
+            spread="sd" if any(p.sd is not None for p in points) else "", n=profile.n_subjects,
+            unit=study.concentration_unit, lloq=study.lloq, points=points,
+            individuals=IndividualsRef(study_id=study.study_id, analyte=study.analyte, treatment=trt,
+                                       analysis_set=analysis_set, subjects=subjects, sources=study.sources)))
+    seen: dict[tuple[tuple[str, str], ...], str] = {}
+    for s in out:
+        key = tuple(sorted((k, v) for k, v in s.dimensions.items() if k != "n_subjects"))
+        if key in seen:
+            problems.append(Problem(code="SERIES_NOT_TOLD_APART", message=(
+                f"arms {seen[key]} and {s.treatment} of {study.study_id} have the same split dimensions: say what "
+                "differs between them (product, condition, dosing …) before they are sent as separate curves")))
+        else:
+            seen[key] = s.treatment
+    return out, problems
+
+
+def series_records(series: ObservedSeries, *, source: SourceRef, dose: float | None = None, dose_unit: str | None = None,
+                   matrix: str = "plasma") -> list[ConcentrationObservation]:
+    """A curve as the intake records pksim.py writes into a PK-Sim observed-data set: the dimensions pksim.py writes
+    from a record's own fields go there, every other dimension rides along as a custom extended property. A dimension
+    pksim.py would write otherwise (another species, a dose that is not `dose`, an organ the matrix does not give) is
+    refused, never dropped. A time with no sample is left out; one with every sample below the LLOQ is a censored value."""
+    dims = series.dimensions
+    if dims.get("species", "Human") != "Human":
+        raise ValueError(f"{series.id}: pksim.py writes observed data of humans only, not {dims['species']!r}")
+    if "organ" in dims or "compartment" in dims:
+        raise ValueError(f"{series.id}: the organ and compartment follow the matrix ({matrix!r}), not a dimension")
+    if "dose" in dims and dims["dose"] != (f"{dose:g} {dose_unit or ''}".strip() if dose is not None else "."):
+        raise ValueError(f"{series.id}: the dose dimension {dims['dose']!r} is not the dose given ({dose} {dose_unit})")
+    fields = {_RECORD_FIELDS[k]: v for k, v in dims.items() if k in _RECORD_FIELDS}
+    extra = {k: v for k, v in dims.items() if k not in _PKSIM_WRITES}
+    analyte = fields.pop("analyte", series.analyte) or "."
+    study_id = fields.pop("study_id", series.study_id)
+    label = f"{series.treatment} {WORDS[series.statistic]}"
+    return [ConcentrationObservation(
+        study_id=study_id, analyte=analyte, matrix=matrix, series=label, statistic=series.statistic,
+        time=p.time_h, time_unit="h", value=p.value, unit=series.unit, below_lloq=p.value is None, lloq=series.lloq,
+        sd=p.sd if series.spread == "sd" else None, n=series.n, dose=dose, dose_unit=dose_unit, dimensions=extra,
+        source=source, **fields) for p in series.points if p.value is not None or p.n_blq > 0]

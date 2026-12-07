@@ -7,6 +7,10 @@ column (``ArithmeticStdDev`` in the value's unit, or ``GeometricStdDev`` as a di
 recorded on the value column's ``DataInfo.LLOQ`` (VERIFIED against the Rifampicin/Midazolam models), and the OSP
 naming pattern ``Study - Grouping - Molecule - Route - Dose - Compartment - agg. (n=N)``.
 
+A record's ``dimensions`` (T12) are the split dimensions of ``pbpk_domain.slots.metadata`` this module has no field for
+(product role, statistic, meal type …): a differing one makes its own set, and each is written after the properties
+above as an extended property named as the dimension list names it (its harvested PK-Sim name, else its id).
+
 Mass and molar are separate OSP dimensions; PK-Sim converts between them with the molecular weight carried on
 each column (``DataInfo.MolWeight``), so records are kept in their reported dimension rather than converted here.
 """
@@ -25,6 +29,7 @@ from modeler_intake.validate import (
     TIME_UNITS,
     canonical_unit,
 )
+from pbpk_domain.slots.metadata import dimensions as split_dimensions
 
 TARGET_MASS_UNIT = "µg/l"
 TARGET_MOLAR_UNIT = "µmol/l"
@@ -88,14 +93,32 @@ def _resolve_dimension(matrix: str, unit: str) -> tuple[str, str | None, float]:
     raise ObservedDataConversionError(f"unit {unit!r} is not a supported concentration unit")
 
 
+def _dimension_properties(record: ConcentrationObservation, written: set[str]) -> list[dict[str, Any]]:
+    """The record's split dimensions as extended properties, in the dimension list's order."""
+    listed = split_dimensions("observed")
+    order = {d.id: i for i, d in enumerate(listed.dimensions)}
+    out = []
+    for key in sorted(record.dimensions, key=lambda k: order.get(k, len(order))):
+        if key not in order:
+            raise ObservedDataConversionError(f"{key!r} is not a split dimension of observed data")
+        name = listed.get(key).property_name
+        if name in written:
+            raise ObservedDataConversionError(f"dimension {key!r} is written from the record's own field ({name})")
+        out.append(_property(name, record.dimensions[key]))
+    return out
+
+
 def to_observed_data(records: list[ConcentrationObservation], molecular_weight_g_per_mol: float) -> list[dict[str, Any]]:
     """One observed-data entry per series (study, analyte, matrix, dose, series label, statistic)."""
     groups: dict[tuple, list[ConcentrationObservation]] = defaultdict(list)
     for record in records:
-        groups[(record.study_id, record.analyte, record.matrix, record.dose, record.series, record.statistic)].append(record)
+        # every split dimension a record carries splits the set: its own fields and its `dimensions` (T12)
+        key = (record.study_id, record.analyte, record.matrix, record.dose, record.series, record.statistic,
+               record.route, record.formulation, record.food_state, tuple(sorted(record.dimensions.items())))
+        groups[key].append(record)
 
     entries = []
-    for (_, _, matrix, _, _, statistic), items in groups.items():
+    for (_, _, matrix, _, _, statistic, *_), items in groups.items():
         matrix_key = matrix.lower()
         if matrix_key not in _MATRIX:
             raise ObservedDataConversionError(f"matrix {matrix!r} is not supported (plasma, urine, feces)")
@@ -152,25 +175,29 @@ def to_observed_data(records: list[ConcentrationObservation], molecular_weight_g
 
         comment = f"{censored} value(s) below LLOQ ({first.lloq:g} {first.unit}) not reported" if censored and first.lloq else "."
         cells = sorted({ref for r in items for ref in r.source.cells.values()})
+        properties = [
+            _property("Study Id", first.study_id),
+            _property("Grouping", first.series),
+            _property("Data type", "individual" if statistic == "individual" else "aggregated"),
+                    *([_property("N", float(n))] if n is not None else []),
+            _property("Molecule", first.analyte),
+            _property("Species", "Human"),
+            _property("Organ", organ),
+            _property("Compartment", compartment),
+            _property("Route", _ROUTE.get((first.route or "").lower(), first.route or ".")),
+            _property("Dose", _dose_label(first)),
+            _property("Formulation", first.formulation or "."),
+            _property("Food state", first.food_state or "."),
+            _property("Source", f"sha256:{first.source.file_sha256} cells {cells[0]}..{cells[-1]}"),
+            _property("Comment", unicodedata.normalize("NFC", comment)),
+        ]
+        properties += _dimension_properties(first, {p["Name"] for p in properties})
+        if any(e["Name"] == name for e in entries):
+            raise ObservedDataConversionError(f"two observed-data sets would be named {name!r}: give each its own series label")
         entries.append(
             {
                 "Name": name,
-                "ExtendedProperties": [
-                    _property("Study Id", first.study_id),
-                    _property("Grouping", first.series),
-                    _property("Data type", "individual" if statistic == "individual" else "aggregated"),
-                    *([_property("N", float(n))] if n is not None else []),
-                    _property("Molecule", first.analyte),
-                    _property("Species", "Human"),
-                    _property("Organ", organ),
-                    _property("Compartment", compartment),
-                    _property("Route", _ROUTE.get((first.route or "").lower(), first.route or ".")),
-                    _property("Dose", _dose_label(first)),
-                    _property("Formulation", first.formulation or "."),
-                    _property("Food state", first.food_state or "."),
-                    _property("Source", f"sha256:{first.source.file_sha256} cells {cells[0]}..{cells[-1]}"),
-                    _property("Comment", unicodedata.normalize("NFC", comment)),
-                ],
+                "ExtendedProperties": properties,
                 "Columns": [column],
                 "BaseGrid": {
                     "Name": "Time",
