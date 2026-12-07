@@ -788,6 +788,8 @@ def test_a_cross_file_flag_survives_the_checks_and_names_the_join(tmp_path):
 
 
 def _cpf() -> CPF:
+    from modeler_project.inputs import calculated_permeability
+
     prov = Provenance(source_type="Publication", reference="review")
 
     def r(pid, value, unit=None, binding=None):
@@ -797,7 +799,8 @@ def _cpf() -> CPF:
         r("phys.mw", 300.0, "g/mol"), r("phys.logp", 1.2, "Log Units"), r("bind.fu", 0.3),
         r("phys.solubility.ref", 1.3, "mg/ml"), r("phys.pka.base.0", 2.3),
         r("elim.renal.gfr_fraction", 1.0, binding=EngineBinding(building_block="Compound", process="GlomerularFiltration",
-                                                                parameter="GFR fraction", data_source="Literature"))))
+                                                                parameter="GFR fraction", data_source="Literature")),
+        calculated_permeability()))   # as Inputs assembles it (T1a); the MAP check refuses an oral project without (T11)
 
 
 def test_landing_limitations_name_the_rule_each_conversion_each_matrix_and_each_join_and_reach_the_map(tmp_path):
