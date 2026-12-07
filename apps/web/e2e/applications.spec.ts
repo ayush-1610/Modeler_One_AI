@@ -1,6 +1,8 @@
 // R4c (redesign §3.3): the VBE crossover's inputs are set on Review & sign, never defaulted, with what is still missing
 // shown; every other application of the brief says what the campaign does with it, and one S6 cannot run yet is
 // acknowledged into the MAP's limitations. Software test data: it exercises the page, never a model.
+// The unsupported application is APP-02 (FIH translation), not APP-03 (enzyme DDI): since T11 a DDI question makes the
+// perpetrator slot (`ddi.perp.*`) required for Inputs readiness, and this fixture states no perpetrator parameters.
 import { expect, test } from "@playwright/test";
 
 import { AUTH, projectWithInputs } from "./fixtures/inputs";
@@ -12,7 +14,7 @@ test("the VBE panel and the applications the campaign cannot run yet", async ({ 
     { study_id: "iv-250", route: "iv_infusion", dose_mg: 250 }, { study_id: "po-10", route: "oral", dose_mg: 10 },
     { study_id: "po-50", route: "oral", dose_mg: 50 },
   ], { brief: [
-    { path: "qoi.applications", value: ["APP-03 enzyme DDI", "APP-12 food effect", "APP-14 virtual bioequivalence"] },
+    { path: "qoi.applications", value: ["APP-02 FIH translation", "APP-12 food effect", "APP-14 virtual bioequivalence"] },
     { path: "scenarios[0].route", value: "oral" },
     { path: "scenarios[0].dose", value: 10, unit: "mg" },
     { path: "scenarios[0].regimen", value: "MD, 10 mg twice daily" },
@@ -26,7 +28,7 @@ test("the VBE panel and the applications the campaign cannot run yet", async ({ 
   const section = page.getByTestId("review-applications");
   await expect(section.getByTestId("application-APP-14")).toContainText("runs at S6");
   await expect(section.getByTestId("application-APP-12")).toContainText("partly supported");
-  await expect(section.getByTestId("application-APP-03")).toContainText("not supported yet");
+  await expect(section.getByTestId("application-APP-02")).toContainText("not supported yet");
   await expect(section.getByTestId("scenario-0")).toContainText("regimen: MD, 10 mg twice daily");
   await expect(section.getByTestId("scenario-0")).toContainText("not simulated yet");
 
@@ -52,10 +54,10 @@ test("the VBE panel and the applications the campaign cannot run yet", async ({ 
   await expect(vbe.getByTestId("vbe-n_trials")).toHaveValue("100");
 
   // an application S6 cannot run yet, acknowledged: the MAP names it among its limitations
-  await section.getByLabel("acknowledge APP-03").fill("the DDI question is answered by a separate clinical study");
-  await section.getByTestId("acknowledge-APP-03").click();
-  await expect(section.getByTestId("application-APP-03")).toContainText("acknowledged: the DDI question");
+  await section.getByLabel("acknowledge APP-02").fill("the first-in-human dose is set by a separate preclinical analysis");
+  await section.getByTestId("acknowledge-APP-02").click();
+  await expect(section.getByTestId("application-APP-02")).toContainText("acknowledged: the first-in-human dose");
   await page.getByTestId("review-tab-credibility").click();                 // the limitations are on Credibility
-  await expect(page.getByTestId("limitations")).toContainText("APP-03 enzyme DDI: not supported yet");
+  await expect(page.getByTestId("limitations")).toContainText("APP-02 FIH translation: not supported yet");
   await page.screenshot({ path: test.info().outputPath("applications.png"), fullPage: true });
 });
