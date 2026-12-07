@@ -99,7 +99,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from modeler_project.dataroom import checklist
+from modeler_project.dataroom import checklist, elimination
 from modeler_project.dataroom.administration import (
     INFUSION_LABEL,
     NO_ROUTE,
@@ -661,7 +661,8 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
                 continue
             by_convention = (row.name == "phys.solubility.ref_ph" and row.status != "entered" and ref_solubility is not None
                              and ref_solubility.ph_by_convention)
-            evidence.append(_evidence(row, row.name, row.value, by=by, note=f"Data room: {row.label}", literature=literature,
+            derivation = f"; {row.note}" if row.decision == elimination.DECISION and row.note else ""   # how (T1b)
+            evidence.append(_evidence(row, row.name, row.value, by=by, note=f"Data room: {row.label}{derivation}", literature=literature,
                                       convention=convention_words(ref_solubility.medium, row.value, convention)
                                       if by_convention and ref_solubility is not None else ""))
     names = {r.name for r in rows if r.block == "compound" and r.value is not None}

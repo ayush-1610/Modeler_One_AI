@@ -1633,3 +1633,57 @@ def test_the_provenance_reads_a_switchs_kind_so_a_refused_request_never_reads_as
                              "Claude Sonnet → Nemotron Ultra (the account's spend limit was reached)",
                              "GroqCloud → Nemotron Ultra (its key was refused)",
                              "Qwen → Nemotron Ultra (its service did not answer)")
+
+
+def test_a_renal_clearance_in_the_files_reaches_the_cpf_as_a_gfr_fraction_once_a_person_confirms_it(room, tmp_path):
+    """T1b (the owner's rules, 2026-12-07): CLr and fu from the files give PK-Sim's GFR fraction, CLr / (fu x 120 ml/min),
+    as one decision a person confirms; once sent, the CPF places it on Glomerular Filtration with the derivation."""
+    from modeler_project.dataroom.publish import plan_publication, publish
+    from modeler_project.inputs import InputChoices, assemble_cpf
+    from modeler_project.store import FileProjectStore
+    from modeler_project.workspace import Workspace
+
+    label = ("Fraction unbound in plasma: 1.0 (negligible protein binding).\n"
+             "Renal clearance (CLr) is approximately 510 mL/min.\n")
+    view = _published_room(room, extra_facts=(
+        ("label.md", label, Fact(field="adme.fu", value="1.0", quote="Fraction unbound in plasma: 1.0")),
+        ("label2.md", label, Fact(field="adme.cl", value="510", unit="mL/min",
+                                  quote="Renal clearance (CLr) is approximately 510 mL/min"))))
+    choice = next(d for d in view.decisions if d.id == "elimination")
+    assert choice.chosen == "derive" and "GFR fraction = CLr / (fu x GFR)" in choice.why
+    row = next(r for r in view.inputs if r.name == "elim.renal.gfr_fraction")
+    assert (row.value, row.status) == (4.25, "calculated")
+    assert plan_publication(view, by="user:m").blocked == ()
+    ws = Workspace(FileProjectStore(tmp_path), "t1", "p1")
+    publish(ws, view, by="user:m", reason="inputs confirmed")
+    cpf, _report, _used = assemble_cpf(ws, "Exampleamide", InputChoices())
+    gfr = cpf.get("elim.renal.gfr_fraction")
+    assert gfr.value == pytest.approx(4.25) and gfr.engine_binding.process == "GlomerularFiltration"
+    from modeler_project import evidence_register
+    item = next(e for e in evidence_register.items(ws) if e.target == "elim.renal.gfr_fraction")
+    assert "GFR fraction = CLr / (fu x GFR)" in item.note and "tubular secretion" in item.note
+
+
+def test_a_person_may_keep_the_derived_elimination_out_of_the_send(room):
+    label = "Renal clearance (CLr) is approximately 510 mL/min.\nFraction unbound in plasma: 1.0.\n"
+    view = _published_room(room, extra_facts=(
+        ("label.md", label, Fact(field="adme.fu", value="1.0", quote="Fraction unbound in plasma: 1.0")),
+        ("label2.md", label, Fact(field="adme.cl", value="510", unit="mL/min",
+                                  quote="Renal clearance (CLr) is approximately 510 mL/min"))))
+    files, docs, extractions = _published_room.last  # type: ignore[attr-defined]
+    _f, _d, question, _e = room
+    decisions = {d.id: {"chosen": "inputs" if d.id == "elimination" else d.chosen, "reason": "from Inputs", "by": "user:m"}
+                 for d in view.decisions}
+    kept = assemble(Inputs(files=files, docs=docs, question=question, question_confirmed=True, extractions=extractions,
+                           decisions=decisions))
+    assert not any(r.name.startswith("elim.") for r in kept.inputs)
+
+
+def test_a_clearance_the_room_cannot_use_is_said_in_a_data_request(room):
+    # T1b review: CL/F without F derives nothing; the room's request says why instead of staying silent
+    label = "Apparent oral clearance (CL/F) is 42.9 L/h.\n"
+    view = _published_room(room, extra_facts=(
+        ("label.md", label, Fact(field="adme.cl", value="42.9", unit="L/h", quote="Apparent oral clearance (CL/F) is 42.9 L/h")),))
+    assert not any(d.id == "elimination" for d in view.decisions)
+    asked = next(r for r in view.requests if r.title == "Elimination pathway from the files' clearances")
+    assert "not the bioavailability F" in asked.why

@@ -13,6 +13,26 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — the room derives the elimination pathways from the files' clearances (T1b) (2026-12-07)
+- **What:** `modeler_project.dataroom.elimination` reads the clearances the delivery's files state (`adme.cl` facts
+  qualified as renal, CL/F or total/IV by their words; `adme.bioavailability`; fe from an excretion fact, "x % unchanged
+  in urine"), in ml/min, l/h, l/min or per kg (with the studies' mean weight), and derives: CL as stated, else CL/F x F;
+  CLr as stated, else fe x CL; the kidney as PK-Sim's Glomerular Filtration, `elim.renal.gfr_fraction = CLr / (fu x
+  120 ml/min)` (GFR assumed, as validation project 1); the liver as PK-Sim's Total Hepatic Clearance,
+  `elim.hepatic.total.plasma_clearance = (CL - CLr) / body weight` (ml/min/kg), none when CL - CLr is not above 0. It
+  is one room decision ("Elimination pathways": send the derived pathways, or enter them on Inputs), with every step and
+  what could not be derived and why; the send waits until a person confirms it, and the evidence item's note carries
+  the derivation. A clearance is qualified by its own clause of the quote ("Total clearance 500 mL/min, of which renal
+  400": each value by its clause; "BCS class IV" is no route); one the files do not qualify (CL or CL/F?), in another
+  unit, or two of one kind that disagree beyond the room's tolerance are not used, and a data request says why. The
+  rules are UNVERIFIED until the SME signs them.
+- **Why:** the owner's rules of 2026-12-07 (T1 decision 2): elimination comes from the room, its derivation confirmed
+  by a person. Before, the room sent no elimination at all; Inputs asked for a pathway by hand.
+- **Impact:** a delivery stating its clearances gets its elimination pathways into the CPF through the send, each on
+  its harvested PK-Sim process (no new names; no locked file changed). Project 1's delivery states none, so its
+  elimination is still entered on Inputs (or found by the slot agents, T14/T15). Tests:
+  `test_dataroom_elimination.py`, three in `test_dataroom.py`.
+
 ### Science — S2 can fit a permeability PK-Sim calculates (T1a) (2026-12-06)
 - **What:** with no intestinal permeability from the client or the literature, CPF v1 holds PK-Sim's calculated one:
   `perm.intestinal`, status `DERIVED`, no value of ours, provenance "calculated" (`inputs.calculated_permeability`).

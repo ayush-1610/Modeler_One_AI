@@ -15,7 +15,7 @@ from typing import Any
 from modeler_intake.room import document_text, unmarked
 from modeler_intake.room_specs import Extraction, QuestionCard
 from modeler_intake.source_model import SourceDocument
-from modeler_project.dataroom import checklist
+from modeler_project.dataroom import checklist, elimination
 from modeler_project.dataroom.administration import (
     FORM_LABEL,
     INFUSION_LABEL,
@@ -1691,6 +1691,21 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                             re.DOTALL)
         inputs_rows.append(InputRow(block="compound", name=key, label=label, value=value, unit=row_unit, status=status,
                                     sources=got.sources, note="; ".join(([note] if note else []) + papers), origin=origin))
+    # the elimination pathways the files' clearances support (T1b, the owner's rules 2026-12-07): one decision a person
+    # confirms before the send; its rows go only when they choose to send them. None stated: Inputs asks, as before
+    fu_row = next((r for r in inputs_rows if r.name == "bind.fu" and isinstance(r.value, float)), None)
+    weight = _demographics(by_kind["demographics"], ()).get("weight_mean")
+    derived = elimination.derive(facts, fu=fu_row.value if fu_row else None,  # type: ignore[arg-type]
+                                 weight_kg=float(weight) if isinstance(weight, int | float) else None,
+                                 tolerance_percent=rules.conflicts.relative_tolerance_percent)
+    if derived is not None and derived.rows:
+        decisions.append(_decision(inputs.decisions, elimination.decision(derived)))
+        if _pick(decisions[-1]) == "derive":
+            inputs_rows += derived.rows
+    elif derived is not None and derived.gaps:
+        # the files state a clearance the room could not use: say why, so the person knows what to send or enter
+        request("C", "Elimination pathway from the files' clearances",
+                "the files state a clearance, but no elimination pathway could be derived: " + "; ".join(derived.gaps))
     for product in sorted({d.product or d.batch for d in diss}):
         did = chosen.get(f"release:{product}")
         view = next((d for d in diss if d.id == did), None)
