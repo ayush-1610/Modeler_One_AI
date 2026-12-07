@@ -10038,6 +10038,24 @@ export interface components {
             molecule: string;
         };
         /**
+         * InputChoice
+         * @description One side of a conflict on a PK-Sim input: a value one source states, which a person may pick (T27).
+         */
+        InputChoice: {
+            /**
+             * Sources
+             * @default []
+             */
+            sources: components["schemas"]["Chip"][];
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /** Value */
+            value: number | string;
+        };
+        /**
          * InputRow
          * @description One PK-Sim input: the building block, the PK-Sim (or CPF) name, the value, its source and status.
          */
@@ -10047,6 +10065,11 @@ export interface components {
              * @enum {string}
              */
             block: "compound" | "formulation" | "individual" | "protocol" | "event" | "observed" | "target";
+            /**
+             * Choices
+             * @default []
+             */
+            choices: components["schemas"]["InputChoice"][];
             /**
              * Decision
              * @default

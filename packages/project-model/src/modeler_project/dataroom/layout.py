@@ -17,11 +17,12 @@ shows; `legacy` names the one an old address (`?section=clinical`) opens.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 from modeler_project.dataroom.layers import Layers, load_layers
 from modeler_project.dataroom.model import (
     DataRoomView,
+    InputRow,
     LayoutGroup,
     LayoutSection,
     NeedItem,
@@ -196,7 +197,8 @@ def _written(v: Value) -> str:
     return (v.as_written or f"{v.value if v.value is not None else ''} {v.unit}").strip()
 
 
-def needs_you(view: DataRoomView, layout: Iterable[LayoutGroup]) -> tuple[NeedItem, ...]:
+def needs_you(view: DataRoomView, layout: Iterable[LayoutGroup],
+              inputs_of: Mapping[str, str] | None = None) -> tuple[NeedItem, ...]:
     """What needs a person first (slice 5d), each with the one section where it is done, in this order: the question to
     write or confirm, what holds an error, the values and client numbers that disagree, the checks a person must settle
     (`NEEDS_YOU`), then the decisions waiting (each comes with its suggestion). The population, sex and meal template are
@@ -220,10 +222,33 @@ def needs_you(view: DataRoomView, layout: Iterable[LayoutGroup]) -> tuple[NeedIt
                                   detail=f"Suggested: {label}" + (f" ({d.why})" if d.why else ""),
                                   section=_decision_section(d).split("/", 1)[1], sources=d.evidence[:3]))
     values = [*view.substance, *view.adme, *view.products, *(v for s in view.studies for v in s.facts)]
-    conflicts = [NeedItem(id=f"conflict:{v.key}", kind="conflict", title=f"{v.label}: the sources disagree",
-                          detail=" vs ".join(_written(x) for x in (v, *v.others)), section=home.get(v.key, "substance"),
-                          sources=(*v.sources, *(c for o in v.others for c in o.sources))[:4])
-                 for v in values if v.status == "conflict"]
+    # a compound value's conflict is settled on its PK-Sim input row (T27: the pick there, side by side): the item opens
+    # that section while a row offers the pick, and goes once a person has settled it (entered, none left in conflict);
+    # `inputs_of` maps the drug's own Value keys to their input's name, or to a family ending in "." (the pKa rows)
+    inputs_of = inputs_of or {}
+
+    def rows_of(v: Value) -> list[InputRow]:
+        name = inputs_of.get(v.key, "")
+        return [r for r in view.inputs if r.block == "compound" and name
+                and (r.name.startswith(name) if name.endswith(".") else r.name == name)]
+
+    def settled(v: Value) -> bool:
+        rows = rows_of(v)
+        return any(r.status == "entered" for r in rows) and not any(r.status == "conflict" for r in rows)
+
+    on_inputs = next((s.id for s in sections if "inputs" in s.parts), "substance")
+    conflicts: list[NeedItem] = []
+    for v in values:
+        if v.status != "conflict" or settled(v):
+            continue
+        pick = any(r.status == "conflict" and r.choices for r in rows_of(v))
+        ids = {n.id for n in conflicts}
+        nid = f"conflict:{v.key}"
+        nid = next((f"{nid}#{n}" for n in range(2, len(ids) + 3) if f"{nid}#{n}" not in ids), nid) if nid in ids else nid
+        conflicts.append(NeedItem(id=nid, kind="conflict", title=f"{v.label}: the sources disagree",
+                                  detail=" vs ".join(_written(x) for x in (v, *v.others)),
+                                  section=on_inputs if pick else home.get(v.key, "substance"),
+                                  sources=(*v.sources, *(c for o in v.others for c in o.sources))[:4]))
     # the checks to settle, one line per kind of check on one item (a study, a profile, the delivery)
     grouped: dict[tuple[str, str, str], list[Problem]] = {}
     for p in view.problems:

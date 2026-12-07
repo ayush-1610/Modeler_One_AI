@@ -12,7 +12,7 @@ import {
   type DataRequest, type Decision, type InputRow, type Publication, type Room,
 } from "@/lib/dataroom";
 import { useMutation, useResource } from "@/lib/hooks";
-import { ENTERED_REASONS, OTHER_OPTION_REASONS, SEND_REASONS, WITHDRAW_REASONS } from "@/lib/reasons";
+import { ENTERED_REASONS, OTHER_OPTION_REASONS, PICK_REASONS, SEND_REASONS, WITHDRAW_REASONS } from "@/lib/reasons";
 
 import { PUBLICATION, ROOM, useRoomActs } from "./acts";
 import { Card, Nothing, Row, Sources, StatusTag, Table, usePaper } from "./kit";
@@ -163,6 +163,45 @@ function EnterValue({ input, label, unit, onDone }: { input: string; label: stri
   );
 }
 
+/** A conflict settled on the page (T27): the values the sources state, side by side; the one a person picks is entered
+ *  for the row with their reason and the side it was picked over, so it is their decision, not the room's. */
+function PickOne({ r, onDone }: { r: InputRow; onDone: () => void }) {
+  const acts = useRoomActs();
+  const [picked, setPicked] = useState<number | null>(null);
+  const [reason, setReason] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const said = (c: InputRow["choices"][number]) =>
+    `${valueText(c.value, c.unit)} (${c.sources.map((s) => s.file).join(", ") || "no source"})`;
+  return (
+    <form className="dr-form dr-enter" data-testid={`pick-${r.name}`} onSubmit={async (e) => {
+      e.preventDefault();
+      if (picked === null) return;
+      const c = r.choices[picked];
+      const over = r.choices.filter((_, i) => i !== picked).map(said).join("; ");
+      const got = await acts!.enter(r.name, r.label, c.value, c.unit, `${reason}: picked ${said(c)} over ${over}`);
+      setProblem(got.problem);
+      if (!got.problem) onDone();
+    }}>
+      <div className="dr-pick" role="radiogroup" aria-label={`${r.label}: the values the sources state`}>
+        {r.choices.map((c, i) => (
+          <label key={i} className={`dr-pick-side${picked === i ? " picked" : ""}`} data-testid={`pick-side-${i}`}>
+            <input type="radio" name={`pick-${r.name}`} checked={picked === i} onChange={() => setPicked(i)} />
+            <strong className="dr-value">{valueText(c.value, c.unit)}</strong>
+            <Sources chips={c.sources} max={3} />
+          </label>
+        ))}
+      </div>
+      <Reasons label="Why this one" reasons={PICK_REASONS} picked={reason} onPick={setReason} testId="pick-reason" />
+      {problem && <div className="banner err" role="alert">{problem}</div>}
+      <div className="dr-actions">
+        <button type="submit" className="btn primary" disabled={acts?.busy || picked === null || !reason}
+                data-testid="pick-use">Use this value</button>
+        <button type="button" className="btn ghost" onClick={onDone}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
 // --- data requests -----------------------------------------------------------------------------------------------------
 
 function RequestItem({ r }: { r: DataRequest }) {
@@ -301,6 +340,9 @@ function InputLine({ r }: { r: InputRow }) {
   const enterable = (useContext(EnterableContext).has(r.name) || ALWAYS_ENTERABLE.has(r.name)) && !paper && acts !== null;
   // a value a person entered (not a decision's choice, which Decisions changes) is taken back here, with the reason
   const withdrawable = r.status === "entered" && !r.decision && !paper && acts !== null;
+  // a conflict blocks the send: its sides are picked here (T27), whatever a data request names
+  const [picking, setPicking] = useState(false);
+  const pickable = r.status === "conflict" && r.choices.length > 1 && !paper && acts !== null;
   return (
     <>
       <Row testId={`input-${r.name}`} highlight={r.status === "missing"} cells={[
@@ -315,6 +357,9 @@ function InputLine({ r }: { r: InputRow }) {
           {withdrawable && !withdrawing && (
             <button type="button" className="btn small ghost" onClick={() => { setProblem(null); setWithdrawing(true); }}
                     data-testid={`withdraw-open-${r.name}`}>Withdraw</button>)}
+          {pickable && !picking && (
+            <button type="button" className="btn small" onClick={() => setPicking(true)} data-testid={`pick-open-${r.name}`}
+                    aria-label={`Pick one: ${r.label}`}>Pick one</button>)}
         </span>,
       ]} details={(r.note || r.decision) ? (
         <dl className="dr-facts">
@@ -324,6 +369,9 @@ function InputLine({ r }: { r: InputRow }) {
       ) : undefined} />
       {entering && (
         <tr className="dr-detail"><td colSpan={4}><EnterValue input={r.name} label={r.label} unit={r.unit} onDone={() => setEntering(false)} /></td></tr>
+      )}
+      {picking && (
+        <tr className="dr-detail"><td colSpan={4}><PickOne r={r} onDone={() => setPicking(false)} /></td></tr>
       )}
       {withdrawing && (
         <tr className="dr-detail"><td colSpan={4}>

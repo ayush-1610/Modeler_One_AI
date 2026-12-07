@@ -13,6 +13,37 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — two pKa one file states are two values; a conflict is settled on the page by picking one (T27: T3-M3) (2026-12-07)
+- **What:** `dataroom/assemble.py` groups the pKa of one type and class into the pKa they state (`_pka_clusters`): two
+  facts of one file share a pKa only when they agree, and a fact of another file joins the nearest pKa that agrees with
+  it or that its file does not state yet. So "pKa 12.4 (strongly basic biguanide); a second pKa of 2.8" gives
+  `phys.pka.base.0` = 12.4 and `phys.pka.base.1` = 2.8, both sponsor, no conflict and no Needs-you item. `_pka_rows` now
+  makes **one row per pKa**: files that agree on one make one row with all their sources (`verified`), so a pKa stated in
+  two files is sent once (before, one row per fact: two agreeing files sent the same pKa twice, as two ionizable groups).
+  Two files that disagree on one pKa are still a conflict, on that pKa only: one row per value stated, side by side, and
+  the send stays blocked. A paper is compared with the client's pKa it joins, not with all of that type (a paper agreeing
+  with 12.4 is no longer noted as disagreeing because the client also states 2.8). The substance Values split the same way.
+- **Unlabelled second pKa (the rule chosen, for the owner's review):** a pKa whose own words state no type takes the
+  type its file's sentence states (as before), and its row now says so ("its type is not stated beside it: taken as basic
+  from the file's words (…); check it"); a quote that states no type at all stays Missing, asked, never guessed. For
+  metformin both pKa are basic, as the answer key has them.
+- **Settle on the page:** a conflicting compound input row carries its sides (`InputRow.choices`: each value with the
+  sources that state it, equal values merged; pKa, MW, logP, B/P; not fu or permeability, whose values are converted).
+  The Inputs table shows **Pick one** on such a row: the values side by side, a reason picked (`PICK_REASONS`), and the
+  pick is entered (`POST …/dataroom/entered`) as the person's decision, with "picked X (file) over Y (file)" in its
+  reason; it can be withdrawn as any entered value. An entered pKa is matched **by its value, never its position**: it
+  settles the conflict that has it as a side, else replaces the nearest row of its type (and a Missing row that states
+  it), else is a row of its own; it no longer replaces every pKa row (that hid the other type's and the second pKa). The
+  overview's conflict item for the drug's compound value opens the section holding the Inputs while its row offers the
+  pick, goes once the row is settled, and has a unique id when one type has several conflicting pKa.
+- **Why:** walkthrough 2026-12-07 T3-M3: the metformin file's two pKa were read as two sources disagreeing, which
+  blocked the send, and neither the conflict rows nor the overview's Settle had a control; it was worked around through
+  the API.
+- **Impact:** API contract: `InputRow.choices` (new, default empty) and the `InputChoice` schema; `docs/api/openapi.json`
+  and `apps/web/lib/api-types.ts` regenerated. No locked file changed. Tests:
+  `packages/project-model/tests/test_dataroom_pka_values.py` (10), `apps/web/e2e/dataroom-pka-pick.spec.ts` (the pick in
+  the browser; the e2e fixture gains a `fact` command). Not yet run on real PK-Sim (T30).
+
 ### Science — the reference solubility and its pH always reach the send; entered values can be withdrawn (T26: T3-M1, T3-M2) (2026-12-07)
 - **What:** `dataroom/assemble.py` builds the reference solubility and its Reference pH row in one place
   (`_reference_solubility`). An entered `phys.solubility.ref` no longer hides the pH row: the row stays and asks for the
@@ -14523,3 +14554,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-07 (Claude Code on the owner's Mac, Opus 5.5, branch `claude/t3-project-1-docker`) | per commit trailer | T3: Data-room e2e and validation project 1 on the Mac's Docker PK-Sim; walkthrough with 6 MUST, 17 SHOULD, 4 PARK findings; no code change |
 | 2026-12-07 (cloud task session, branch `t26-solubility-ph`) | per commit trailer | T26: reference solubility and its pH always reach the send; entered values withdrawn; a lower bound used only by a labelled choice |
 | 2026-12-07 (cloud task session, branch `t25-salt-dose`) | per commit trailer | T25: salt dose sent as the free base (equivalent-to read by its amount, `dose-basis` decision); the free base's MW never the salt's |
+| 2026-12-07 (cloud task session, branch `t27-pka-values`) | per commit trailer | T27: two pKa one file states are two values, one row per pKa; a conflict settled on the page by Pick one (value-matched); `InputRow.choices` |

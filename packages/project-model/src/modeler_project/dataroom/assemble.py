@@ -80,6 +80,7 @@ from modeler_project.dataroom.model import (
     DataRoomView,
     DissolutionView,
     FileView,
+    InputChoice,
     InputRow,
     Option,
     PlanRow,
@@ -198,6 +199,30 @@ def _split_papers(got: Sequence[CheckedFact], paper_files: set[str], tolerance: 
     return kept, noted
 
 
+
+def _pka_clusters(facts: Sequence[CheckedFact], tolerance: float) -> list[list[CheckedFact]]:
+    """The pKa of one type that the facts give, each as the facts that state it (T27, walkthrough T3-M3). One file that
+    states several pKa of a type states several values of the drug ("pKa 12.4 (strongly basic biguanide); a second pKa of
+    2.8"), never two sources that disagree: two facts of one file share a pKa only when they agree. A fact of another file
+    joins the nearest pKa that agrees with it or that its file does not state yet, so a file stating a subset of another's
+    pKa agrees with it, and a file stating another value of one of them disagrees on that one only. In the facts' order."""
+    def file_of(f: CheckedFact) -> object:
+        return f.chip.file if f.chip else id(f)
+
+    def distance(f: CheckedFact, cluster: list[CheckedFact]) -> float:
+        a, b = f.number, cluster[0].number
+        return abs(a - b) if a is not None and b is not None else 0.0
+
+    clusters: list[list[CheckedFact]] = []
+    for f in facts:
+        fits = [c for c in clusters if _agree([c[0], f], tolerance) or all(file_of(g) != file_of(f) for g in c)]
+        if fits:
+            min(fits, key=lambda c: distance(f, c)).append(f)
+        else:
+            clusters.append([f])
+    return clusters
+
+
 # the fields whose subject is the condition of the measurement (the medium, the pH: `solubility_from_facts` reads the
 # medium from it), not the compound: a paper's value under another subject there is another measurement
 _CONDITION_FIELDS = frozenset({"substance.solubility", "substance.logd"})
@@ -245,8 +270,12 @@ def _values(facts: Sequence[CheckedFact], prefix: str, labels: Mapping[str, str]
             groups[(f.fact.field, subject)].append(f)
     if prefix in ("substance.", "adme."):
         _join_papers(groups, paper_files, rules)    # the drug's own values (a product, batch or study is named apart)
-    out = []
     tolerance = rules.conflicts.relative_tolerance_percent
+    for key in [k for k in groups if k[0] == "substance.pka"]:
+        # the pKa one file states are each a value, not sources that disagree (T27)
+        for i, cluster in enumerate(_pka_clusters(groups.pop(key), tolerance)):
+            groups[(key[0], f"{key[1]}|{i}")] = cluster
+    out = []
     for (field, _subject), all_got in sorted(groups.items()):
         got, disagreeing = _split_papers(all_got, paper_files, tolerance)
         # the status comes from the client's facts alone (papers on opposite sides of it, each within the tolerance, are no
@@ -1732,21 +1761,22 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
     # --- PK-Sim inputs ---------------------------------------------------------------------------------------------------
     inputs_rows: list[InputRow] = []
     pka_rows = _pka_rows([f for f in facts if f.ok and f.fact.field == "substance.pka"], paper_files,
-                         rules.conflicts.relative_tolerance_percent)
+                         rules.conflicts.relative_tolerance_percent, entered)
     for key, name, field, unit in COMPOUND:
         if key == "phys.solubility.ref":
             inputs_rows += _reference_solubility(
                 _reference_row(solubility, chosen.get("solubility-ref", "")), entered,
                 next((d for d in decisions if d.id.startswith(f"{SOLUBILITY_BOUND}:")), None), convention)
             continue
+        if key == "phys.pka.base.0":
+            # an entered pKa settles its own row (or a conflict's rows) there, not every pKa row (T27)
+            inputs_rows += pka_rows or [InputRow(block="compound", name=key, label=name, status="missing",
+                                                 note="not in the delivery: literature or a data request")]
+            continue
         if key in entered:
             v = entered[key]
             inputs_rows.append(InputRow(block="compound", name=key, label=name, value=v.value, unit=v.unit, status="entered",
                                         note=v.note))
-            continue
-        if key == "phys.pka.base.0":
-            inputs_rows += pka_rows or [InputRow(block="compound", name=key, label=name, status="missing",
-                                                 note="not in the delivery: literature or a data request")]
             continue
         # the drug's Values before a metabolite's or a labelled form's (`_NOT_THE_DRUG`: a client's "M1" was taken over the
         # drug's paper); within each, a Value with a client source before one whose sources are all literature or label
@@ -1798,8 +1828,11 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
         # cut at its "; "; the words inside an agent's note are not one)
         papers = re.findall(rf"(?:^|(?<=; )){re.escape(_PAPER_NOTE)} .*?(?=; {re.escape(_PAPER_NOTE)} |\Z)", got.note,
                             re.DOTALL)
+        sides = _value_sides(got, rules.conflicts.relative_tolerance_percent) \
+            if status == "conflict" and key not in ("bind.fu", "perm.intestinal") else ()
         inputs_rows.append(InputRow(block="compound", name=key, label=label, value=value, unit=row_unit, status=status,
-                                    sources=got.sources, note="; ".join(([note] if note else []) + papers), origin=origin))
+                                    sources=got.sources, note="; ".join(([note] if note else []) + papers), origin=origin,
+                                    choices=sides))
     # the elimination pathways the files' clearances support (T1b, the owner's rules 2026-12-07): one decision a person
     # confirms before the send; its rows go only when they choose to send them. None stated: Inputs asks, as before
     fu_row = next((r for r in inputs_rows if r.name == "bind.fu" and isinstance(r.value, float)), None)
@@ -2164,7 +2197,7 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
     # the page in its groups (plan 2026-11-26 §9, slice 5a): code places every part, the page draws it
     layout = build_layout(view, required=required_from_drafts(needs.items if needs else ()))
     # what needs a person first, each opening where it is done (slice 5d)
-    return view.model_copy(update={"layout": layout, "needs_you": needs_you(view, layout)})
+    return view.model_copy(update={"layout": layout, "needs_you": needs_you(view, layout, inputs_of=_inputs_of(view, rules))})
 
 
 # a value the files state was fitted to clinical PK, not measured
@@ -2249,16 +2282,73 @@ def _field_label(field: str) -> str:
     return FIELDS.get(field) or field.rsplit(".", 1)[-1].replace("_", " ")
 
 
-def _pka_rows(facts: Sequence[CheckedFact], paper_files: set[str], tolerance: float) -> list[InputRow]:
+def _sides(facts: Iterable[CheckedFact], tolerance: float) -> list[list[CheckedFact]]:
+    """The sides of a conflict: the facts grouped by the value they state (within the tolerance), in their order."""
+    out: list[list[CheckedFact]] = []
+    for f in facts:
+        side = next((g for g in out if _agree([g[0], f], tolerance)), None)
+        side.append(f) if side is not None else out.append([f])
+    return out
+
+
+def _choice(side: Sequence[CheckedFact]) -> InputChoice:
+    first = side[0]
+    return InputChoice(value=first.number if first.number is not None else first.fact.value, unit=first.fact.unit,
+                       sources=tuple(dict.fromkeys(f.chip for f in side if f.chip)))
+
+
+def _inputs_of(view: DataRoomView, rules: Rules) -> dict[str, str]:
+    """The drug's compound Values (not a metabolite's, a labelled form's or a lab reference compound's) by their key, each
+    with the PK-Sim input row it feeds: a name, or the family of the pKa rows ("phys.pka."). The reference solubility is
+    chosen in its own decision, so its Values are not mapped (T27: a conflict is settled on its input row)."""
+    out: dict[str, str] = {}
+    for v in (*view.substance, *view.adme):
+        field, _, subject = v.key.partition("[")
+        subject = subject.rstrip("]")
+        if _NOT_THE_DRUG.search(subject) or (subject and rules.reference_compound(subject)):
+            continue
+        for key, _n, of, _u in COMPOUND:
+            if of == field and key != "phys.solubility.ref":
+                out[v.key] = "phys.pka." if key.startswith("phys.pka.") else key
+    return out
+
+
+def _value_sides(got: Value, tolerance: float) -> tuple[InputChoice, ...]:
+    """A conflicting Value's sides (T27): its own value with the sources that state it (not those of its `others`), then
+    each other value, the values that agree within the tolerance as one side with all their sources."""
+    others = {c for o in got.others for c in o.sources}
+    out: list[InputChoice] = []
+    for v, chips in ((got, tuple(c for c in got.sources if c not in others)), *((o, o.sources) for o in got.others)):
+        if not isinstance(v.value, float):
+            continue
+        same = next((n for n, c in enumerate(out) if isinstance(c.value, float)
+                     and abs(c.value - v.value) <= tolerance / 100 * max(abs(c.value), abs(v.value))), None)
+        if same is None:
+            out.append(InputChoice(value=v.value, unit=v.unit, sources=chips))
+        else:
+            out[same] = out[same].model_copy(update={"sources": tuple(dict.fromkeys(out[same].sources + chips))})
+    return tuple(out) if len(out) > 1 else ()
+
+
+def _pka_rows(facts: Sequence[CheckedFact], paper_files: set[str], tolerance: float,
+              entered: Mapping[str, Value] | None = None) -> list[InputRow]:
     """One row per stated pKa: acid or base by the words beside it (phys.pka.acid.N / phys.pka.base.N, as plan §7.1);
     a pKa whose type is not stated, or that is not one number, is Missing with the reason, never guessed. Where the client
     states a pKa of a type, a paper's pKa of that type never makes a row: if it disagrees it is a note on the client's row
-    (the owner, 2026-12-04), and where the client's is not one number, every paper of its type is on its Missing row. A
-    row is a conflict when the facts of its type and its class disagree (the drug's, or a metabolite's or labelled
-    form's, `_NOT_THE_DRUG`): the client's where there are any, else the papers' (a client's metabolite basic pKa made
-    the drug's basic row a conflict, which blocks sending)."""
-    rows: list[InputRow] = []
-    seen: dict[str, int] = defaultdict(int)
+    (the owner, 2026-12-04), and where the client's is not one number, every paper of its type is on its Missing row.
+
+    The pKa are the facts' `_pka_clusters` per type and class (the drug's, or a metabolite's or labelled form's,
+    `_NOT_THE_DRUG`): the pKa one file states are each a value, and files that agree on one make one row with all their
+    sources (T27). A pKa is a conflict when its facts disagree (the client's where there are any, else the papers'): one
+    row per value stated, side by side, each with the sides to pick from (`choices`), which blocks sending. A pKa whose
+    own words state no type takes the type its file's sentence states, and its row says so ("pKa 12.4 (strongly basic
+    biguanide); a second pKa of 2.8": both basic).
+
+    A value a person entered (`phys.pka.<type>.<n>`) is matched by its value, never by its position: it settles the
+    conflict of its type that has it as a side (the page's pick), else it replaces the row of its type nearest to it (and
+    a Missing row that states it), else it is a row of its own. Its row carries the entered key as its name."""
+    entered = entered or {}
+    by_name = {k: v for k, v in entered.items() if re.fullmatch(r"phys\.pka\.(acid|base)\.\d+", k)}
 
     def type_of(f: CheckedFact) -> str | None:
         return pka_type(f"{f.fact.value} {f.fact.quote}")      # the file's words, never the agent's note
@@ -2269,41 +2359,126 @@ def _pka_rows(facts: Sequence[CheckedFact], paper_files: set[str], tolerance: fl
     def not_the_drug(f: CheckedFact) -> bool:
         return bool(_NOT_THE_DRUG.search(f.fact.subject or f.fact.product))
 
+    def beside(f: CheckedFact) -> str | None:
+        """The type the words beside its number state, where its quote has several pieces; else its type."""
+        number = re.escape(f.fact.value.strip())
+        pieces = [p for p in re.split(r";|\n", f.fact.quote) if re.search(rf"(?<![\d.]){number}(?![\d])", p)]
+        return pka_type(f"{f.fact.value} {pieces[0]}") if len(pieces) == 1 and pieces[0] != f.fact.quote else type_of(f)
+
+    def agrees(a: object, b: object) -> bool:
+        return isinstance(a, float) and isinstance(b, float) and abs(a - b) <= tolerance / 100 * max(abs(a), abs(b))
+
     groups: dict[object, list[CheckedFact]] = defaultdict(list)
     for f in facts:
         groups[type_of(f) or f.number].append(f)
-    skipped: set[int] = set()                   # papers that make no row of their own
-    noted: dict[object, list[CheckedFact]] = {}
-    for key, got in groups.items():
-        if any(not paper(f) for f in got) and any(paper(f) for f in got):
-            _kept, noted[key] = _split_papers(got, paper_files, tolerance)
-            skipped |= {id(f) for f in got if paper(f)}
-    conflict: dict[tuple[object, bool], bool] = {}
-    for key, got in groups.items():
-        for cls in {not_the_drug(f) for f in got}:
-            mine = [f for f in got if not_the_drug(f) == cls]
-            conflict[(key, cls)] = not _agree([f for f in mine if not paper(f)] or mine, tolerance)
+    client_states = {key for key, got in groups.items() if any(not paper(f) for f in got)}
+
+    # each pKa: its type, its client facts (else papers), the papers noted on it, whether it is a conflict
+    usable = [f for f in facts if type_of(f) is not None and number_of(f.fact.value, f.fact.unit) is not None]
+    pka_of: dict[int, int] = {}
+    pkas: list[dict[str, Any]] = []
+    for kind in ("base", "acid"):
+        of_kind = [f for f in usable if type_of(f) == kind]
+        for cls in dict.fromkeys(not_the_drug(f) for f in of_kind):
+            for cluster in _pka_clusters([f for f in of_kind if not_the_drug(f) == cls], tolerance):
+                client = [f for f in cluster if not paper(f)]
+                if kind in client_states and not client:
+                    # a paper's pKa the client does not state, in a type it does: a note on the client's first pKa
+                    first = next((p for p in pkas if p["kind"] == kind and p["cls"] == cls and p["client"]), None)
+                    if first is not None:
+                        first["noted"] += cluster
+                    continue
+                kept, noted = _split_papers(cluster, paper_files, tolerance) if client else (cluster, [])
+                judged = client or kept
+                pkas.append({"kind": kind, "cls": cls, "client": bool(client), "facts": judged, "noted": list(noted),
+                             "conflict": not _agree(judged, tolerance), "at": min(facts.index(f) for f in cluster)})
+                pka_of.update({id(f): len(pkas) - 1 for f in cluster})
+    pkas.sort(key=lambda p: p["at"])
+
+    # the rows, in the order of their first fact; each draft carries the name it must have (an entered key) or none
+    drafts: list[tuple[str, InputRow, int | None]] = []     # (kind, row, its pKa's index or None for a Missing row)
+    missing_numbers: dict[int, float | None] = {}
+    done: set[int] = set()
     for f in facts:
-        if id(f) in skipped:
-            continue
         kind = type_of(f)
         value = number_of(f.fact.value, f.fact.unit)
-        chip = (f.chip,) if f.chip else ()
         if value is None or kind is None:
+            if paper(f) and kind in client_states:
+                continue
             why = ("not one number as written" if value is None else "its type (acid or base) is not stated") + \
                 f": {f.fact.value!r}"
             # the client's pKa of a type is not one number: the papers of that type stay visible (they made no row)
             papers = _paper_notes(g for g in groups[kind] if paper(g)) if kind is not None and not paper(f) else []
-            rows.append(InputRow(block="compound", name="phys.pka", label="pKa", status="missing", sources=chip,
-                                 note="; ".join([why, *papers])))
+            row = InputRow(block="compound", name="phys.pka", label="pKa", status="missing",
+                           sources=(f.chip,) if f.chip else (), note="; ".join([why, *papers]))
+            missing_numbers[id(row)] = f.number
+            drafts.append(("", row, None))
             continue
-        key = f"phys.pka.{kind}.{seen[kind]}"
-        seen[kind] += 1
-        rows.append(InputRow(block="compound", name=key, label=f"pKa ({'acidic' if kind == 'acid' else 'basic'})", value=value,
-                             status="conflict" if conflict[(kind, not_the_drug(f))] else "sponsor", sources=chip,
-                             note="; ".join(_paper_notes(noted.get(kind, ())))))
-    return rows
+        i = pka_of.get(id(f))
+        if i is None or i in done:
+            continue
+        done.add(i)
+        p = pkas[i]
+        words = "acidic" if kind == "acid" else "basic"
+        sides = _sides(p["facts"], tolerance)
+        choices = tuple(_choice(side) for side in sides) if p["conflict"] else ()
+        notes = _paper_notes(p["noted"])
+        for side in (sides if p["conflict"] else [p["facts"]]):
+            taken = [] if any(beside(g) == kind for g in side) else [(
+                f"its type is not stated beside it: taken as {words} from the file's words "
+                f"({side[0].fact.quote.strip()!r}); check it")]
+            chips = tuple(dict.fromkeys(g.chip for g in side if g.chip))
+            files = {c.file for c in chips}
+            status = "conflict" if p["conflict"] else ("verified" if len(files) > 1 else "sponsor")
+            drafts.append((kind, InputRow(block="compound", name="", label=f"pKa ({words})",
+                                          value=number_of(side[0].fact.value, side[0].fact.unit), status=status,
+                                          sources=chips, note="; ".join([*taken, *notes]), choices=choices), i))
 
+    # a person's values, matched by value: a conflict's pick, else the nearest row of its type, else a row of its own
+    fixed: dict[int, Value] = {}                        # draft index -> the entered value that replaces it
+    dropped: set[int] = set()
+    extra: list[tuple[str, Value]] = []
+    for key, v in by_name.items():
+        kind = key.split(".")[2]
+        rows_of_kind = [(n, row, i) for n, (k, row, i) in enumerate(drafts) if k == kind and n not in fixed and n not in dropped]
+        conflict = next((i for _n, row, i in rows_of_kind if row.status == "conflict"
+                         and any(agrees(c.value, v.value) for c in row.choices)), None)
+        if conflict is not None:
+            at = [n for n, _row, i in rows_of_kind if i == conflict]
+            fixed[at[0]] = v
+            dropped.update(at[1:])
+            continue
+        drug = [(n, row) for n, row, i in rows_of_kind if row.status != "conflict" and not pkas[i]["cls"]]  # type: ignore[index]
+        if drug and isinstance(v.value, float):
+            n, _row = min(drug, key=lambda nr: abs(float(nr[1].value or 0.0) - float(v.value)))  # type: ignore[arg-type]
+            fixed[n] = v
+        else:
+            extra.append((key, v))
+        if isinstance(v.value, float):
+            dropped.update(n for n, (k, row, _i) in enumerate(drafts)
+                           if not k and isinstance(missing_numbers.get(id(row)), float) and agrees(missing_numbers[id(row)], v.value))
+
+    taken_names = {v.key for v in fixed.values()} | {key for key, _v in extra}
+    seen: dict[str, int] = defaultdict(int)
+    out: list[InputRow] = []
+    for n, (kind, row, _i) in enumerate(drafts):
+        if n in dropped:
+            continue
+        if n in fixed:
+            v = fixed[n]
+            out.append(row.model_copy(update={"name": v.key, "value": v.value, "unit": v.unit, "status": "entered",
+                                              "sources": (), "note": v.note, "choices": ()}))
+            continue
+        if kind:
+            while f"phys.pka.{kind}.{seen[kind]}" in taken_names:
+                seen[kind] += 1
+            row = row.model_copy(update={"name": f"phys.pka.{kind}.{seen[kind]}"})
+            seen[kind] += 1
+        out.append(row)
+    for key, v in extra:
+        out.append(InputRow(block="compound", name=key, label=v.label or label_of(key), value=v.value, unit=v.unit,
+                            status="entered", note=v.note))
+    return out
 
 def label_of(key: str) -> str:
     return next((label for k, label, _f, _u in COMPOUND if k == key), key)
