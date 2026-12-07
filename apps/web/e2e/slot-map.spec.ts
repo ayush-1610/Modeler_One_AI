@@ -23,6 +23,7 @@ test("a CPF with no intestinal permeability shows that slot empty and red", asyn
   await expect(gap).toContainText(/intestinal permeability.* · empty/i);
   await expect(page.getByTestId("slot-state-compound.intestinal_permeability")).toHaveAttribute("data-status", "missing");
   await expect(page.getByTestId("slot-state-compound.molecular_weight")).toHaveAttribute("data-status", "matched");
+  await expect(page.getByTestId("slot-state-compound.fraction_unbound")).toHaveAttribute("data-status", "assumed");
   await expect(page.getByTestId("rail-slots")).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("slot-map.png"), fullPage: true });
 });
