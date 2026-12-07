@@ -65,6 +65,28 @@ class Check(_Frozen):
         return self
 
 
+class Gate(_Frozen):
+    """What Inputs readiness and the MAP check do with the slot when it is empty (the slot gate, T11; owner-confirmed
+    2026-12-07). ``block``: a required slot blocks. ``study_level``: the study carries the value (dose, formulation), so
+    the per-study checks gate it, not this one. ``listed``: filled but listed, never blocking: `line` says what the
+    snapshot builder does instead, ``{default}`` the builder's `CompoundSpec` default named by `default_from`.
+    `s0_requirement`: a family slot whose members partly sit in slots of their own counts as filled when the
+    registry's S0 requirement of that name is met."""
+
+    when_empty: Literal["block", "study_level", "listed"] = "block"
+    line: str | None = None
+    default_from: str | None = None
+    s0_requirement: str | None = None
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Gate:
+        if (self.when_empty == "listed") != (self.line is not None):
+            raise ValueError("a listed slot says its line, and only it")
+        if (self.default_from is not None) != ("{default}" in (self.line or "")):
+            raise ValueError("a builder default is named in the line as {default}, and only with default_from")
+        return self
+
+
 class Slot(_Frozen):
     id: str
     building_block: BuildingBlock
@@ -83,6 +105,7 @@ class Slot(_Frozen):
     if_silent: IfSilent
     method: str | None = None
     salt_sensitive: bool = False
+    gate: Gate = Field(default_factory=Gate)
     note: str | None = None
 
     @model_validator(mode="after")
