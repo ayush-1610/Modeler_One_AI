@@ -44,6 +44,16 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   `packages/project-model/tests/test_dataroom_pka_values.py` (10), `apps/web/e2e/dataroom-pka-pick.spec.ts` (the pick in
   the browser; the e2e fixture gains a `fact` command). Not yet run on real PK-Sim (T30).
 
+### Fixed — a campaign left RUNNING by a stopped API is marked interrupted; the e2e campaign wait is configurable (T29: T3-S16) (2026-12-07)
+- **What:** at the API's start, every campaign still QUEUED or RUNNING (`interrupt_orphaned_campaigns`, `local_runner.py`)
+  is marked FAILED, its running stage FAILED, with the note "Interrupted: ... start a new campaign from Review & sign".
+  The e2e reads its campaign wait from `E2E_CAMPAIGN_WAIT_MIN` (default 8, as before; the test timeout follows it),
+  documented in `playwright.config.ts`.
+- **Why:** a stopped fit cannot continue, and the record stayed RUNNING for ever; on the Mac's Docker PK-Sim the 8-minute
+  wait is too short.
+- **Impact:** no change to a run that finishes. One API process per store is assumed (single node): a second process's
+  live campaign would also be marked. Test: `services/api/tests/test_campaign_interrupted.py`.
+
 ### Science — the reference solubility and its pH always reach the send; entered values can be withdrawn (T26: T3-M1, T3-M2) (2026-12-07)
 - **What:** `dataroom/assemble.py` builds the reference solubility and its Reference pH row in one place
   (`_reference_solubility`). An entered `phys.solubility.ref` no longer hides the pH row: the row stays and asks for the

@@ -67,7 +67,7 @@ from modeler_orchestrator.fitting_activities import assess_round as assess_fit_r
 from modeler_orchestrator.fitting_activities import plan_jobs
 from modeler_orchestrator.history import Ledger, influence_map, study_verdict
 from modeler_orchestrator.memo import model_set
-from modeler_storage.filestore import FileWriteStore, WriteStore
+from modeler_storage.filestore import FileReadStore, FileWriteStore, WriteStore
 from modeler_storage.records import CampaignRecord, EscalationRecord, Record
 from pbpk_domain.campaign.map import METABOLITE_STAGE, TRAINING_STAGES
 from pbpk_domain.data_origin import real_data_summary, signature_refusal
@@ -1169,6 +1169,30 @@ def start_campaign(
     return thread
 
 
+INTERRUPTED_NOTE = ("Interrupted: the API stopped while this campaign ran, and a stopped fit cannot continue. "
+                    "Next: start a new campaign from Review & sign (the signed MAP is unchanged).")
+
+
+def interrupt_orphaned_campaigns(read_root: str) -> int:
+    """At the API's start: a campaign still QUEUED or RUNNING has no thread any more (its process stopped), so it would
+    show RUNNING for ever. Each is marked FAILED, its running stage FAILED with the next action in its notes. The
+    number marked. One API process owns the store (single node): another process's live campaign would be marked too."""
+    store, reader = FileWriteStore(read_root), FileReadStore(read_root)
+    root = Path(read_root)
+    marked = 0
+    for tenant in sorted(p.name for p in root.iterdir() if p.is_dir()) if root.is_dir() else []:
+        for campaign in reader.list_campaigns(tenant):
+            if campaign.get("status") not in ("QUEUED", "RUNNING"):
+                continue
+            stages = [{**st, "status": "FAILED", "notes": [*st.get("notes", []), INTERRUPTED_NOTE]}
+                      if st.get("status") == "RUNNING" else st for st in campaign.get("stages", [])]
+            if not any(st.get("status") == "FAILED" and INTERRUPTED_NOTE in st.get("notes", []) for st in stages) and stages:
+                stages[0] = {**stages[0], "notes": [*stages[0].get("notes", []), INTERRUPTED_NOTE]}
+            store.upsert_campaign(tenant, _checked(CampaignRecord, {**campaign, "status": "FAILED", "stages": stages}))
+            marked += 1
+    return marked
+
+
 def observed_origins(observed_uri: str) -> dict[str, str | None]:
     """Each study's data origin as campaign:prepare recorded it in the observed PK (None: not recorded)."""
     observed = _local_json(observed_uri) if observed_uri else None
@@ -1237,7 +1261,6 @@ def resolve_escalation(
     caller returns immediately and the monitor fills in live. Raises LookupError/ValueError for a campaign that
     is not there or has no open escalation at that stage.
     """
-    from modeler_storage.filestore import FileReadStore
 
     if action not in ESCALATION_ACTIONS:
         raise ValueError(f"unknown escalation action {action!r}; expected one of {', '.join(ESCALATION_ACTIONS)}")

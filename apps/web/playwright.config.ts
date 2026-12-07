@@ -2,6 +2,9 @@
 //
 //   npm --prefix apps/web run e2e                      # stub engine: proves the software path only
 //   E2E_ENGINE_COMMAND="Rscript $PWD/services/engine-worker/r/run_job.R" npm --prefix apps/web run e2e   # PK-Sim
+//   E2E_CAMPAIGN_WAIT_MIN=30 ...                      # minutes the Data-room flow waits for its campaign (default 8);
+//                                                     # raise it on a slow engine (Docker PK-Sim on a Mac); the test's own
+//                                                     # timeout below follows it
 //
 // Both servers are started here on their own ports with a fresh data directory, so a run never touches a live
 // deployment's projects. The stub engine (deploy/dev/stub_engine.py) is a software fixture: a flow that passes on
@@ -29,7 +32,7 @@ const OIDC_BACK = process.env.E2E_OIDC_BACKCHANNEL ?? OIDC;
 export default defineConfig({
   testDir: "./e2e",
   ...(OIDC ? { testMatch: /oidc-.*\.spec\.ts/ } : { testIgnore: /oidc-.*\.spec\.ts/ }),
-  timeout: 10 * 60_000,
+  timeout: (Number(process.env.E2E_CAMPAIGN_WAIT_MIN ?? 8) + 2) * 60_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
   workers: 1,

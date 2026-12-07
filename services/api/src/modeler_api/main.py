@@ -53,6 +53,7 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     agent_jobs.log_agents_status()
     # the Data room's paused runs resume by themselves after a restart too: a timer for each (plan 2026-11-24 §4)
     _pick_up_paused_runs()
+    _interrupt_orphaned_campaigns()
     yield
 
 
@@ -67,6 +68,22 @@ def _pick_up_paused_runs() -> None:
         return
     if found:
         _log.info("%d paused Data room runs will resume by themselves", found)
+
+
+def _interrupt_orphaned_campaigns() -> None:
+    """A campaign left RUNNING by a stopped API has no thread: it is marked FAILED, with the next action, never stuck."""
+    from modeler_orchestrator.local_runner import interrupt_orphaned_campaigns
+
+    settings = get_settings()
+    if not settings.read_root:
+        return
+    try:
+        marked = interrupt_orphaned_campaigns(settings.read_root)
+    except OSError as exc:
+        _log.warning("campaigns left running were not checked: %s", exc)
+        return
+    if marked:
+        _log.warning("%d campaigns were running when the API stopped: marked FAILED (interrupted)", marked)
 
 
 app = FastAPI(title="Modeler One API", version="0.1.0", lifespan=_lifespan)
