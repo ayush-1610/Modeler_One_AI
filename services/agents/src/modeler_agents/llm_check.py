@@ -37,12 +37,16 @@ def main(argv: list[str] | None = None) -> int:
     if model is None:
         print("FAIL agents are off: set MODELER_LLM_PROVIDER=litellm, LITELLM_BASE and LITELLM_KEY")
         return 1
-    print(f"model    {model.provider} {model.model} at {model.base_url}")
-    served = model.list_models()
-    print(f"served   {', '.join(served) or 'unknown (GET /models gave nothing)'}")
-    if served and model.model not in served:
-        print(f"FAIL     {model.model!r} is not among them: set MODELER_LLM_MODEL")
-        ok = False
+    base_url = getattr(model, "base_url", None)     # only the OpenAI-compatible client has a URL and a model list
+    where = f" at {base_url}" if base_url else (f" in {model.region}" if getattr(model, "region", None) else "")
+    print(f"model    {model.provider} {model.model}{where}")
+    list_models = getattr(model, "list_models", None)
+    if list_models is not None:
+        served = list_models()
+        print(f"served   {', '.join(served) or 'unknown (GET /models gave nothing)'}")
+        if served and model.model not in served:
+            print(f"FAIL     {model.model!r} is not among them: set MODELER_LLM_MODEL")
+            ok = False
     try:
         reply = model.complete([{"role": "user", "content": "Reply with the single word: ready"}], [])
         print(f"reply    {reply.content.strip()[:60]!r} ({reply.usage.get('output_tokens', 0)} tokens)")

@@ -69,6 +69,13 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   halogen counts no longer count a chloride counterion. Tests: `test_dataroom_checks.py` (the metformin line, the
   label with only the salt and MWs, a person's correction), `test_dataroom.py` (room to `InputDose`, decision recorded),
   `test_brief.py` and `test_inputs_todo.py` (the free base's MW). API: `DoseCard` gains five fields (`openapi.json`).
+### Fixed — `llm_check` no longer crashes for the Claude providers (T24) (2026-12-07)
+- **What:** `python -m modeler_agents.llm_check` read `model.base_url` and called `model.list_models()`, which only the
+  OpenAI-compatible client has; with `MODELER_LLM_PROVIDER=anthropic` or `bedrock` it raised AttributeError. It now prints
+  the provider and model (plus the region for Bedrock) and skips the `served` line where the client cannot list models.
+  Output for the OpenAI-compatible providers is unchanged.
+- **Why:** the check is the documented first step of every LLM setup (found in T3 on the owner's Mac).
+- **Impact:** none on the agents; `tests/test_llm_check.py` covers both providers against a fake client.
 
 ### Science (locked) — the slot gate's exceptions move into the slot catalog, 0.1 → 0.2 (T11 follow-up) (2026-12-07)
 - **What:** each slot of `pbpk_domain/slots/catalog.yaml` (locked, SME-governed, UNVERIFIED) may carry a `gate`: what
