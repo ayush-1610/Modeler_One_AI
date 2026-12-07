@@ -242,6 +242,7 @@ def means_of(tables: Sequence[ReadTable]) -> tuple[list[ClientMean], list[Proble
 # statistic; its dimensions are the study, the arm's product role (mapped by metadata.yaml, the role as given kept) and
 # food state (as the arm's definition words it), the statistic, N and the molecule, plus what the caller states for
 # every arm (`common`) or one arm (`per_arm`). Two arms the dimensions do not tell apart are said, not merged.
+# 0.1 approved by the owner 2026-12-07 (T12); stays UNVERIFIED until a PBPK SME signs it off.
 SERIES_RULE_VERSION = "0.1"
 SERIES_RULE_STATUS = "UNVERIFIED"
 

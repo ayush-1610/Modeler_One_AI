@@ -69,7 +69,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   T8's dimensions, without losing N, SD/CV, LLOQ or the individual data (plan 2026-12-05, decisions 5 and 6).
 - **Impact:** new API in `observed.py` (not yet on the room view or the HTTP contract); `to_observed_data` output for
   records without dimensions is byte-identical (the golden `make_example_snapshot.py` output compared). The series rule
-  (`SERIES_RULE_VERSION` 0.1) is UNVERIFIED and needs the owner's approval. Tests: `test_observed_series.py` (a synthetic
+  (`SERIES_RULE_VERSION` 0.1) was approved by the owner on 2026-12-07 and stays UNVERIFIED until an SME signs it off. Tests: `test_observed_series.py` (a synthetic
   test/reference × fasted/fed crossover → 4 curves), two new tests in `test_pksim_observed_data.py`.
 
 ### Science — S2 fits no clearance after IV disposition, unless a person allows it (T1c) (2026-12-07)
