@@ -24,6 +24,10 @@
 #   if_silent        the client's data is silent: literature | calculated (with `method`) | to_be_fitted |
 #                    pksim_default | ask_client (decision 3: "empty and unnoticed" is not a state)
 #   salt_sensitive   the salt factor applies (decision 5: MW and dose)
+#   gate             what readiness and the MAP check do when the slot is empty (T11, `slots.gate`): when_empty block
+#                    (default: a required slot blocks) | study_level (the study carries it; per-study checks gate it) |
+#                    listed (never blocking; `line` says what the builder does, {default} its CompoundSpec default named
+#                    by `default_from`); s0_requirement: filled when the registry's S0 requirement of that name is met
 #
 # 0.1 (2026-12-05, T7, proposed; UNVERIFIED, for the owner's review in the PR): first catalog. The MW tolerance and the
 #     MW tolerance is intake_rules.yaml's proposal (checks.mw_relative_tolerance, copied, not read); every other
@@ -31,8 +35,12 @@
 #     the family's ids that no exact key of another slot names (`slots.for_id`).
 #     Observed-data and dissolution split dimensions are T8's; administration and events beyond the dose are not yet
 #     slotted (no harvested names gathered for them here).
+# 0.2 (2026-12-07, T11, the owner's confirmation of the slot gate's exceptions; UNVERIFIED): each slot's `gate`, moved
+#     here from `slots/gate.py`. Dose and formulation release: study_level. Elimination processes: s0_requirement elim.
+#     Listed, not blocking: solubility reference pH and binding partner (the builder's defaults), halogens (none
+#     counted), GFR fraction (no glomerular filtration). No other field changed.
 id: slot-catalog
-version: "0.1"
+version: "0.2"
 status: UNVERIFIED
 
 slots:
@@ -86,6 +94,7 @@ slots:
     check: {kind: exact}
     if_silent: calculated
     method: count of F, Cl, Br and I atoms in the structure
+    gate: {when_empty: listed, line: "none stated; the builder counts no halogen atoms (effective molecular weight = molecular weight)"}
 
   - id: compound.fraction_unbound
     building_block: compound
@@ -108,6 +117,7 @@ slots:
     preferred_source: literature
     check: {kind: exact}
     if_silent: literature
+    gate: {when_empty: listed, line: "not given; the builder writes {default}, which nobody chose", default_from: binding_partner}
     note: unset, the builder writes an explicit Albumin (snapshot.builder.CompoundSpec), which nobody chose
 
   - id: compound.solubility
@@ -132,6 +142,7 @@ slots:
     preferred_source: client
     check: {kind: absolute, tolerance: 0.2}
     if_silent: literature
+    gate: {when_empty: listed, line: "not given; the builder writes pH {default}", default_from: solubility_reference_ph}
     note: comes with the solubility value it belongs to, from the same source; unset, the builder writes pH 7.0
 
   - id: compound.solubility_table
@@ -227,6 +238,7 @@ slots:
     preferred_source: client
     check: {kind: none}
     if_silent: literature
+    gate: {s0_requirement: elim}
     note: S0 needs at least one pathway; an id with its own slot (GFR fraction, EHC, hepatic clearance) resolves there
 
   - id: adme.hepatic_plasma_clearance
@@ -252,6 +264,7 @@ slots:
     preferred_source: pksim
     check: {kind: absolute, tolerance: 0.2}
     if_silent: literature
+    gate: {when_empty: listed, line: "not given; the model has no glomerular filtration (the builder adds it only from a value)"}
     note: silent and unfilled, the model has no glomerular filtration (cpf.build adds the process only from a value)
 
   - id: adme.ehc_fraction
@@ -319,6 +332,7 @@ slots:
     preferred_source: client
     check: {kind: none}
     if_silent: ask_client
+    gate: {when_empty: study_level}
     note: product-specific, the client wins; Weibull parameters come from the in-vitro dissolution fit
 
   # --- Administration --------------------------------------------------------------------------------------------------
@@ -334,6 +348,7 @@ slots:
     check: {kind: relative, tolerance: 0.01}
     if_silent: ask_client
     salt_sensitive: true
+    gate: {when_empty: study_level}
     note: not a CPF key, the study's administration protocol carries it; PK-Sim also takes mg/kg (Midazolam-Model.json)
 
   # --- Individual / population -----------------------------------------------------------------------------------------

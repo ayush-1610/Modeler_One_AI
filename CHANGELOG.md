@@ -13,6 +13,22 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science (locked) — the slot gate's exceptions move into the slot catalog, 0.1 → 0.2 (T11 follow-up) (2026-12-07)
+- **What:** each slot of `pbpk_domain/slots/catalog.yaml` (locked, SME-governed, UNVERIFIED) may carry a `gate`: what
+  Inputs readiness and the MAP check do when it is empty. `when_empty` is `block` (the default: a required slot blocks),
+  `study_level` (dose, formulation release: the per-study checks gate them) or `listed` (never blocking, with the line
+  that says what the builder does; `{default}` is read from the builder's `CompoundSpec` field named by `default_from`);
+  `s0_requirement` makes a family slot filled when the registry's S0 requirement is met (elimination processes: `elim`).
+  Listed: solubility reference pH (pH 7), binding partner (Albumin), halogens (none counted), GFR fraction (no
+  glomerular filtration). `slots.Gate` validates the field; `slots/gate.py` reads it and no longer holds its own tables.
+  The catalog's version is 0.2; the locked-file hash is refreshed.
+- **Why:** the owner confirmed the gate's exceptions (2026-12-07) and asked for them in the catalog, so they are
+  science content under the catalog's versioning and approval (slot-first plan, decision 8), not code.
+- **Impact:** none on behaviour: the same slots block, are listed or are left to the study checks, with the same lines
+  (`test_slot_gate.py`, `test_plan.py`, `test_inputs.py` unchanged and green). New tests in `test_slot_catalog.py`:
+  the exceptions are exactly the owner's, a `default_from` names a real `CompoundSpec` field, and a listed slot without
+  its line is refused.
+
 ### Science — Inputs readiness and the MAP check refuse an empty required slot (T11) (2026-12-07)
 - **What:** a new pure gate, `pbpk_domain.slots.gate.slot_gate(cpf, routes, questions)`, reads the slot states (T9)
   against the slot catalog (T7). A slot the project's study routes and question require (`required_when`) whose state
@@ -14438,3 +14454,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-06 (cloud task session, branches `claude/t1a-cpf-derived-locked`, `claude/t1a-s2-fits-calculated-perm`) | per commit trailer | T1: root cause of S2's "not fittable" permeability; T1a: PK-Sim's calculated permeability in the CPF, fittable at S2 (locked part for the owner's approval) |
 | 2026-12-07 (cloud task session, branch `claude/t11-slot-gate`) | per commit trailer | T11: Inputs readiness and the MAP check refuse an empty required slot (`slots/gate.py`); assumed values and builder defaults listed |
 | 2026-12-07 (cloud task session, branch `t12-observed-series`) | per commit trailer | T12: Observed slot as mean curves keyed by the split dimensions, individuals referenced; pksim.py writes the dimensions; the series rule for the owner's approval |
+| 2026-12-07 (cloud task session, branch `claude/t11-gate-rules-in-catalog`) | per commit trailer | T11 follow-up: the slot gate's exceptions in `catalog.yaml` 0.2 (locked, owner-confirmed) |

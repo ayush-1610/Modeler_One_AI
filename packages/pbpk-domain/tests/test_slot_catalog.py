@@ -25,7 +25,7 @@ def _model_keys() -> set[str]:
 def test_header_is_unverified_and_versioned():
     catalog = slots.catalog()
     assert catalog.status == "UNVERIFIED"
-    assert catalog.version == "0.1"
+    assert catalog.version == "0.2"
 
 
 def test_every_model_key_maps_to_exactly_one_slot():
@@ -79,6 +79,31 @@ def test_builder_fields_exist():
     for slot in slots.catalog().slots:
         if slot.name_source == "builder":
             assert slot.builder_field in CompoundSpec.model_fields, slot.id
+
+
+def test_gate_builder_defaults_name_real_builder_fields():
+    # T11: a listed slot's {default} is read from the snapshot builder, so it names a CompoundSpec field
+    for slot in slots.catalog().slots:
+        if slot.gate.default_from is not None:
+            assert slot.gate.default_from in CompoundSpec.model_fields, slot.id
+
+
+def test_gate_exceptions_are_the_owners():
+    # T11, confirmed by the owner 2026-12-07: what an empty slot does besides blocking
+    gates = {s.id: s.gate for s in slots.catalog().slots if s.gate != slots.Gate()}
+    assert {k: g.when_empty for k, g in gates.items()} == {
+        "compound.halogens": "listed", "compound.binding_partner": "listed", "compound.solubility_reference_ph": "listed",
+        "adme.elimination_processes": "block", "adme.gfr_fraction": "listed", "formulation.release": "study_level",
+        "administration.dose": "study_level"}
+    assert gates["adme.elimination_processes"].s0_requirement == "elim"
+    assert {r.requirement for r in parameters.s0_requirements()} >= {"elim"}
+
+
+def test_gate_rejects_a_listed_slot_without_its_line():
+    with pytest.raises(ValueError):
+        slots.Gate(when_empty="listed")
+    with pytest.raises(ValueError):
+        slots.Gate(when_empty="listed", line="no default here", default_from="binding_partner")
 
 
 def test_intestinal_permeability_is_never_left_empty():
