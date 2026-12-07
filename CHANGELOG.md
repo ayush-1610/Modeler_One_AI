@@ -14455,3 +14455,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-07 (cloud task session, branch `claude/t11-slot-gate`) | per commit trailer | T11: Inputs readiness and the MAP check refuse an empty required slot (`slots/gate.py`); assumed values and builder defaults listed |
 | 2026-12-07 (cloud task session, branch `t12-observed-series`) | per commit trailer | T12: Observed slot as mean curves keyed by the split dimensions, individuals referenced; pksim.py writes the dimensions; the series rule for the owner's approval |
 | 2026-12-07 (cloud task session, branch `claude/t11-gate-rules-in-catalog`) | per commit trailer | T11 follow-up: the slot gate's exceptions in `catalog.yaml` 0.2 (locked, owner-confirmed) |
+| 2026-12-07 (cloud task session, branch `claude/t23-browser-tests`) | per commit trailer | T23: two stale browser specs brought up to T1a (calculated permeability) and T11 (DDI perpetrator slot gate); no behaviour change |

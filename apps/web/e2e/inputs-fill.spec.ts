@@ -271,7 +271,7 @@ test("loose values are linked with new arms and an analyte, a table set aside is
 test("compound inputs no source gives yet are filled from their rows, each in the form its value takes", async ({ page, request }) => {
   const projectId = await project(request);
   const inputs = async () => (await (await request.get(`/api/v1/projects/${projectId}/inputs`, { headers: AUTH })).json()).data as
-    { compound: { id: string; state: string; tab: string; value: number | string | null }[] };
+    { compound: { id: string; state: string; status: string; tab: string; value: number | string | null }[] };
   const row = async (id: string) => (await inputs()).compound.find((r) => r.id === id);
   const before = await inputs();
   for (const id of ["perm.intestinal", "bind.partner", "phys.pka.neutral", "phys.solubility.table"]) {
@@ -280,14 +280,12 @@ test("compound inputs no source gives yet are filled from their rows, each in th
   expect(before.compound.some((r) => /^phys\.pka\.(acid|base)\./.test(r.id))).toBe(false);
 
   await page.goto(`/projects/${projectId}/inputs?tab=compound`);
-  // --- a number with its unit, converted to PK-Sim's ---
+  // --- a number with its unit, converted to PK-Sim's, in place of the permeability PK-Sim calculates ---
+  // The assembled CPF holds PK-Sim's calculated permeability (T1a: DERIVED, no value of ours), so the row is in the
+  // model, not folded among the inputs left to fill.
   const block = page.getByTestId("block-Permeability and absorption");
-  await expect(block.getByTestId("record-perm.intestinal")).toHaveCount(0);                  // folded
-  const toggle = block.getByTestId("fill-toggle-Permeability and absorption");
-  await expect(toggle).toContainText(/\+ \d+ more you can fill in/);
-  await toggle.click();
   const perm = block.getByTestId("record-perm.intestinal");
-  await expect(perm).toContainText("no value yet");
+  await expect(perm.getByTestId("calculated-perm.intestinal")).toHaveText("calculated by PK-Sim");
   await expect(perm.getByTestId("add-open-perm.intestinal")).toHaveAccessibleName("Add a value for Intestinal permeability");
   await perm.getByTestId("add-open-perm.intestinal").click();
   const form = perm.getByTestId("add-perm.intestinal");
@@ -297,8 +295,9 @@ test("compound inputs no source gives yet are filled from their rows, each in th
   await form.getByLabel("quote for perm.intestinal").fill("an intestinal permeability of 1.5e-5 cm/s");
   await shot(page, "5-fill");
   await form.getByRole("button", { name: "Add" }).click();
-  await expect(page.getByTestId("record-perm.intestinal")).not.toContainText("no value yet");
-  await expect.poll(async () => (await row("perm.intestinal"))?.state).not.toBe("empty");
+  await expect(page.getByTestId("calculated-perm.intestinal")).toHaveCount(0);
+  await expect.poll(async () => { const r = await row("perm.intestinal"); return [r?.state, r?.status, r?.value != null]; })
+    .toEqual(["kept", expect.not.stringMatching(/^DERIVED$/), true]);   // the person's value, not PK-Sim's calculated one
   await shot(page, "6-filled");
 
   // --- the binding partner, by PK-Sim's name: titled in words, chosen, never typed ---
