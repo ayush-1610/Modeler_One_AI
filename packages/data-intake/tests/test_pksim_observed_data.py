@@ -88,3 +88,34 @@ def test_mixed_units_and_unsupported_matrix_are_rejected():
         to_observed_data([record(1, 2.0, unit="mg/L"), record(2, 3.0, unit="nmol/L")], 300.0)
     with pytest.raises(ObservedDataConversionError, match="not supported"):
         to_observed_data([record(1, 2.0, matrix="csf")], 300.0)
+
+
+@pytest.mark.req("T-47")
+def test_dimensions_split_sets_and_follow_the_properties_written_before():
+    """T12: a record's split dimensions (pbpk_domain.slots.metadata) make their own set and are written after the
+    properties pksim.py always wrote, under the dimension list's name; a record without any writes exactly as before."""
+    (plain,) = to_observed_data([record(1, 5.0)], 300.0)
+    before = [p["Name"] for p in plain["ExtendedProperties"]]
+    assert before == ["Study Id", "Grouping", "Data type", "N", "Molecule", "Species", "Organ", "Compartment", "Route",
+                      "Dose", "Formulation", "Food state", "Source", "Comment"]
+    test = record(1, 5.0).model_copy(update={"series": "T", "dimensions": {"product_role": "test",
+                                                                          "aggregation": "arithmetic_mean"}})
+    ref = record(1, 6.0).model_copy(update={"series": "R", "dimensions": {"product_role": "reference",
+                                                                         "aggregation": "arithmetic_mean"}})
+    entries = to_observed_data([test, ref], 300.0)
+    assert len(entries) == 2                                   # the role splits the curve
+    for e, role in zip(entries, ("test", "reference"), strict=True):
+        names = [p["Name"] for p in e["ExtendedProperties"]]
+        assert names == [*before, "product_role", "aggregation"]       # metadata.yaml's order
+        assert e["ExtendedProperties"][-2]["Value"] == role
+
+
+@pytest.mark.req("T-47")
+def test_a_dimension_outside_the_list_or_written_twice_is_refused():
+    with pytest.raises(ObservedDataConversionError, match="not a split dimension"):
+        to_observed_data([record(1, 5.0).model_copy(update={"dimensions": {"colour": "blue"}})], 300.0)
+    with pytest.raises(ObservedDataConversionError, match="own field"):
+        to_observed_data([record(1, 5.0).model_copy(update={"dimensions": {"food_state": "fed"}})], 300.0)
+    same = record(1, 5.0).model_copy(update={"dimensions": {"product_role": "test"}})
+    with pytest.raises(ObservedDataConversionError, match="two observed-data sets would be named"):
+        to_observed_data([same, record(1, 6.0).model_copy(update={"dimensions": {"product_role": "reference"}})], 300.0)
