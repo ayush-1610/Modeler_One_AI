@@ -1173,22 +1173,74 @@ INTERRUPTED_NOTE = ("Interrupted: the API stopped while this campaign ran, and a
                     "Next: start a new campaign from Review & sign (the signed MAP is unchanged).")
 
 
+_OWNER_LOCK = None  # the open lock file: held for this process's life, so the lock lasts as long as the process
+
+
+def _owns_store(root: Path) -> bool:
+    """True when this process is the only API running on the store: it takes an exclusive lock on `.api-owner.lock`
+    and keeps it until it exits. A second API process (another worker, an overlapping restart) does not get it, and so
+    leaves the first one's live campaigns alone. Where locking is unavailable the answer is True (single node)."""
+    global _OWNER_LOCK
+    try:
+        import fcntl
+    except ImportError:  # pragma: no cover - not POSIX
+        return True
+    if _OWNER_LOCK is not None:
+        return True
+    handle = open(root / ".api-owner.lock", "a")  # noqa: SIM115 - kept open on purpose
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        return False
+    _OWNER_LOCK = handle
+    return True
+
+
+def _interrupted(campaign: dict) -> dict:
+    """The campaign record as the sweep leaves it: FAILED, the stage it was in FAILED with the next action in its notes,
+    and nothing left to resume or decide."""
+    stages = [dict(st) for st in campaign.get("stages", [])]
+    current = next((st for st in stages if st.get("status") == "RUNNING"), None) or next(
+        (st for st in stages if st.get("stage") == campaign.get("currentStage")), None) or (stages[0] if stages else None)
+    if current is not None:
+        if current.get("status") not in ("PASSED", "ACCEPTED", "SKIPPED"):
+            current["status"] = "FAILED"
+        current["notes"] = [*current.get("notes", []), INTERRUPTED_NOTE]
+    return {**campaign, "status": "FAILED", "stages": stages, "resume": None, "feedbackPending": None}
+
+
 def interrupt_orphaned_campaigns(read_root: str) -> int:
     """At the API's start: a campaign still QUEUED or RUNNING has no thread any more (its process stopped), so it would
-    show RUNNING for ever. Each is marked FAILED, its running stage FAILED with the next action in its notes. The
-    number marked. One API process owns the store (single node): another process's live campaign would be marked too."""
-    store, reader = FileWriteStore(read_root), FileReadStore(read_root)
+    show RUNNING for ever. Each is marked FAILED (`_interrupted`) and its open escalations withdrawn. A record that cannot
+    be read or checked is logged and skipped, never stopping the start. Nothing is marked while another API process holds
+    the store (`_owns_store`). The number marked."""
+    import logging
+
+    log = logging.getLogger(__name__)
     root = Path(read_root)
+    if not root.is_dir() or not _owns_store(root):
+        return 0
+    store, reader = FileWriteStore(read_root), FileReadStore(read_root)
     marked = 0
-    for tenant in sorted(p.name for p in root.iterdir() if p.is_dir()) if root.is_dir() else []:
-        for campaign in reader.list_campaigns(tenant):
+    for tenant in sorted(p.name for p in root.iterdir() if p.is_dir()):
+        try:
+            campaigns = reader.list_campaigns(tenant)
+            escalations = reader.list_escalations(tenant)
+        except (OSError, ValueError):
+            log.warning("the campaigns of %s could not be read: left as they are", tenant, exc_info=True)
+            continue
+        for campaign in campaigns:
             if campaign.get("status") not in ("QUEUED", "RUNNING"):
                 continue
-            stages = [{**st, "status": "FAILED", "notes": [*st.get("notes", []), INTERRUPTED_NOTE]}
-                      if st.get("status") == "RUNNING" else st for st in campaign.get("stages", [])]
-            if not any(st.get("status") == "FAILED" and INTERRUPTED_NOTE in st.get("notes", []) for st in stages) and stages:
-                stages[0] = {**stages[0], "notes": [*stages[0].get("notes", []), INTERRUPTED_NOTE]}
-            store.upsert_campaign(tenant, _checked(CampaignRecord, {**campaign, "status": "FAILED", "stages": stages}))
+            try:
+                store.upsert_campaign(tenant, _checked(CampaignRecord, _interrupted(campaign)))
+                for esc in escalations:
+                    if esc.get("campaignId") == campaign.get("id"):
+                        store.remove_escalation(tenant, esc["id"])
+            except Exception:
+                log.warning("campaign %s of %s could not be marked interrupted", campaign.get("id"), tenant, exc_info=True)
+                continue
             marked += 1
     return marked
 

@@ -15,6 +15,8 @@ import { join, resolve } from "node:path";
 
 import { defineConfig } from "@playwright/test";
 
+import { CAMPAIGN_WAIT_MIN } from "./e2e/fixtures/campaign-wait";
+
 const REPO = resolve(__dirname, "../..");
 const API_PORT = Number(process.env.E2E_API_PORT ?? 8011);
 const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 3011);
@@ -32,7 +34,7 @@ const OIDC_BACK = process.env.E2E_OIDC_BACKCHANNEL ?? OIDC;
 export default defineConfig({
   testDir: "./e2e",
   ...(OIDC ? { testMatch: /oidc-.*\.spec\.ts/ } : { testIgnore: /oidc-.*\.spec\.ts/ }),
-  timeout: (Number(process.env.E2E_CAMPAIGN_WAIT_MIN ?? 8) + 2) * 60_000,
+  timeout: (CAMPAIGN_WAIT_MIN + 2) * 60_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
   workers: 1,

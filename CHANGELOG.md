@@ -51,8 +51,12 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   documented in `playwright.config.ts`.
 - **Why:** a stopped fit cannot continue, and the record stayed RUNNING for ever; on the Mac's Docker PK-Sim the 8-minute
   wait is too short.
-- **Impact:** no change to a run that finishes. One API process per store is assumed (single node): a second process's
-  live campaign would also be marked. Test: `services/api/tests/test_campaign_interrupted.py`.
+  The sweep also clears the campaign's `resume`/pending-feedback state and withdraws its open escalations, marks the
+  stage it was in (not stage 0), skips and logs a record it cannot read or check (the API still starts), and does
+  nothing while another API process holds `<read_root>/.api-owner.lock` (a second worker or an overlapping restart
+  cannot mark the first one's live campaign). `E2E_CAMPAIGN_WAIT_MIN` empty or non-positive falls back to 8.
+- **Impact:** no change to a run that finishes. File-store campaigns only: a Postgres-backed store is not swept (known
+  gap). Tests: `services/api/tests/test_campaign_interrupted.py`.
 
 ### Science — the reference solubility and its pH always reach the send; entered values can be withdrawn (T26: T3-M1, T3-M2) (2026-12-07)
 - **What:** `dataroom/assemble.py` builds the reference solubility and its Reference pH row in one place

@@ -79,7 +79,7 @@ def _interrupt_orphaned_campaigns() -> None:
         return
     try:
         marked = interrupt_orphaned_campaigns(settings.read_root)
-    except OSError as exc:
+    except Exception as exc:  # noqa: BLE001 - this check never stops the API from starting
         _log.warning("campaigns left running were not checked: %s", exc)
         return
     if marked:

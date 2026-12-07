@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
 
+import { CAMPAIGN_WAIT_MIN } from "./fixtures/campaign-wait";
 import { AUTH } from "./fixtures/inputs";
 
 const REPO = resolve(__dirname, "../../..");
@@ -237,7 +238,7 @@ test("a made-up delivery goes from the Data room through Start and Inputs to a s
   await page.waitForURL(/\/campaigns\/[^/]+$/);
   await expect(page.getByTestId("api-problem")).toHaveCount(0);
   await expect(page.getByTestId("campaign-status")).toHaveText(/completed|escalated|awaiting_signature|aborted|failed/,
-    { timeout: Number(process.env.E2E_CAMPAIGN_WAIT_MIN ?? 8) * 60_000 });
+    { timeout: CAMPAIGN_WAIT_MIN * 60_000 });
   await page.screenshot({ path: test.info().outputPath("campaign.png"), fullPage: true });
   await expect(page.getByTestId("campaign-status")).not.toHaveText(/aborted|failed/);
   await expect(page.getByTestId("campaign-stage-S0")).toContainText("passed");
