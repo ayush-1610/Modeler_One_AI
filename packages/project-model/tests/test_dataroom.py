@@ -1687,3 +1687,157 @@ def test_a_clearance_the_room_cannot_use_is_said_in_a_data_request(room):
     assert not any(d.id == "elimination" for d in view.decisions)
     asked = next(r for r in view.requests if r.title == "Elimination pathway from the files' clearances")
     assert "not the bioavailability F" in asked.why
+
+
+# --- the reference solubility and its pH always reach the send (T26: T3-M1, T3-M2) ------------------------------------
+
+_SOL_FILE = ("sol_more.txt", "Solubility in water: 350 mg/mL\nSolubility in 0.1 N HCl: > 300 mg/mL\n", (), [
+    Fact(field="substance.solubility", subject="water", value="350", unit="mg/mL", quote="Solubility in water: 350 mg/mL"),
+    Fact(field="substance.solubility", subject="0.1 N HCl", value="> 300", unit="mg/mL",
+         quote="Solubility in 0.1 N HCl: > 300 mg/mL")])
+
+
+def _entered(key: str, value: float, unit: str = "") -> object:
+    from modeler_project.dataroom.model import Value
+
+    return Value(key=key, label=key, value=value, unit=unit, as_written=f"{value:g}", status="entered",
+                 note="Agreed with the client")
+
+
+def _sol_index(view, as_written: str) -> str:
+    return f"sol-{next(i for i, r in enumerate(view.solubility) if r.as_written == as_written)}"
+
+
+def test_an_entered_solubility_asks_for_its_ph_and_an_entered_ph_is_read(room):
+    # T3-M1: an entered solubility hid the Reference pH row, so the send stayed blocked for good, and an entered pH was
+    # never read
+    from modeler_project.dataroom.publish import plan_publication
+
+    view = _send_room(room, entered=[_entered("phys.solubility.ref", 300.0, "mg/ml")])
+    rows = {r.name: r for r in view.inputs if r.block == "compound"}
+    assert (rows["phys.solubility.ref"].value, rows["phys.solubility.ref"].status) == (300.0, "entered")
+    ph = rows["phys.solubility.ref_ph"]
+    assert ph.status == "missing" and ph.value is None and "enter the pH" in ph.note
+    assert any("has no pH" in b for b in plan_publication(view, by="u").blocked)
+
+    view = _send_room(room, entered=[_entered("phys.solubility.ref", 300.0, "mg/ml"),
+                                     _entered("phys.solubility.ref_ph", 1.2)])
+    ph = next(r for r in view.inputs if r.name == "phys.solubility.ref_ph")
+    assert (ph.value, ph.status) == (1.2, "entered")
+    plan = plan_publication(view, by="u")
+    assert not any("pH" in b for b in plan.blocked)
+    sent = next(e for e in plan.evidence if e.target == "phys.solubility.ref_ph")
+    assert (sent.value, sent.source_type, sent.extraction) == (1.2, "ASSUMPTION", "MANUAL")
+
+    # beside a chosen solubility that states its pH (water, pH 6.5), an entered pH that agrees is read; one that differs
+    # is never sent with it: the row says so and the send waits
+    view = _send_room(room, entered=[_entered("phys.solubility.ref_ph", 6.5)])
+    ph = next(r for r in view.inputs if r.name == "phys.solubility.ref_ph")
+    assert (ph.value, ph.status) == (6.5, "entered") and not plan_publication(view, by="u").blocked
+    view = _send_room(room, entered=[_entered("phys.solubility.ref_ph", 6.8)])
+    ph = next(r for r in view.inputs if r.name == "phys.solubility.ref_ph")
+    assert ph.status == "conflict" and "differs from the chosen solubility's pH 6.5 (stated)" in ph.note
+    assert any(b.startswith("Reference pH: the entered pH 6.8 differs") and "withdraw the entered pH" in b
+               for b in plan_publication(view, by="u").blocked)
+
+
+def test_a_water_solubility_with_no_ph_offers_its_ph_choices(room):
+    # T3-M2: water with no pH (the suggestion) blocked the send, and the Reference pH row had no way through
+    from modeler_project.dataroom.publish import plan_publication
+
+    probe = _send_room(room, files=[_SOL_FILE])
+    water = _sol_index(probe, "350 mg/mL")
+    view = _send_room(room, files=[_SOL_FILE], decisions={"solubility-ref": {"chosen": water, "by": "u", "reason": "x"}})
+    ph = next(r for r in view.inputs if r.name == "phys.solubility.ref_ph")
+    assert ph.status == "missing" and ph.value is None
+    # the ways through, in words: the pH entered, or a solubility that states its pH (water has no convention)
+    assert "enter the pH it was measured at" in ph.note and "a solubility that states its pH" in ph.note
+    assert "by convention" not in ph.note
+    assert any("has no pH" in b for b in plan_publication(view, by="u").blocked)
+    view = _send_room(room, files=[_SOL_FILE], entered=[_entered("phys.solubility.ref_ph", 7.0)],
+                      decisions={"solubility-ref": {"chosen": water, "by": "u", "reason": "x"}})
+    plan = plan_publication(view, by="u")
+    assert not any("pH" in b for b in plan.blocked)
+    sent = {e.target: e.value for e in plan.evidence}
+    assert (sent["phys.solubility.ref"], sent["phys.solubility.ref_ph"]) == (350.0, 7.0)
+
+    # a medium with a pH by convention, the convention left: the row names the convention as a third way
+    bound = _sol_index(probe, "> 300 mg/mL")
+    view = _send_room(room, files=[_SOL_FILE], decisions={
+        "solubility-ref": {"chosen": bound, "by": "u", "reason": "x"},
+        "media-ph-convention": {"chosen": "leave", "by": "u", "reason": "x"}})
+    ph = next(r for r in view.inputs if r.name == "phys.solubility.ref_ph")
+    assert ph.status == "missing" and "pH 1.2 by convention" in ph.note
+
+
+def test_a_lower_bound_is_used_only_labelled_and_never_sent_as_missing(room):
+    # T3-M2: a "> 300 mg/mL" row was sent as no value, and nothing blocked: the send went without a solubility
+    from modeler_project.dataroom.assemble import bound_decision_id
+    from modeler_project.dataroom.publish import plan_publication
+
+    probe = _send_room(room, files=[_SOL_FILE])
+    bound = _sol_index(probe, "> 300 mg/mL")
+    row = probe.solubility[int(bound.split("-")[1])]
+    assert (row.solubility_mg_ml, row.lower_bound_mg_ml) == (None, 300.0)
+    chose = {"solubility-ref": {"chosen": bound, "by": "u", "reason": "x"}}
+    asked_id = bound_decision_id(row)
+
+    view = _send_room(room, files=[_SOL_FILE], decisions={**chose, asked_id: {"chosen": "leave", "by": "u", "reason": "x"}})
+    asked = next(d for d in view.decisions if d.id == asked_id)
+    # the dose (100 mg) dissolves in 250 mL even at the bound: the value above it does not change absorption
+    assert asked.suggested == "use" and "dose number" in asked.why
+    ref = next(r for r in view.inputs if r.name == "phys.solubility.ref")
+    assert ref.status == "missing" and "a lower bound" in ref.note
+    plan = plan_publication(view, by="u")
+    assert any("the reference solubility has no value" in b and "> 300 mg/mL" in b for b in plan.blocked)
+    assert not any(e.target == "phys.solubility.ref" for e in plan.evidence)
+
+    view = _send_room(room, files=[_SOL_FILE], decisions={**chose, asked_id: {"chosen": "use", "by": "user:sme", "reason": "x"}})
+    ref = next(r for r in view.inputs if r.name == "phys.solubility.ref")
+    assert (ref.value, ref.status, ref.origin) == (300.0, "sponsor", "lower bound")
+    assert "a lower bound" in ref.label and "> 300 mg/mL" in ref.note and "user:sme" in ref.note
+    plan = plan_publication(view, by="u")
+    assert plan.blocked == ()
+    sent = next(e for e in plan.evidence if e.target == "phys.solubility.ref")
+    assert sent.value == 300.0 and "a lower bound" in sent.note and "> 300 mg/mL" in sent.note
+    assert "lower_bound" in sent.flags
+    assert next(e for e in plan.evidence if e.target == "phys.solubility.ref_ph").value == 1.2     # by convention
+
+
+def test_a_choice_on_one_bound_is_not_applied_to_another_and_an_entered_solubility_is_not_asked_about(room):
+    from modeler_project.dataroom.assemble import bound_decision_id
+
+    other = ("sol_fassif.txt", "Solubility in FaSSIF: > 5 mg/mL\n", (), [
+        Fact(field="substance.solubility", subject="FaSSIF", value="> 5", unit="mg/mL", quote="Solubility in FaSSIF: > 5 mg/mL")])
+    probe = _send_room(room, files=[_SOL_FILE, other])
+    hcl, fassif = (probe.solubility[int(_sol_index(probe, w).split("-")[1])] for w in ("> 300 mg/mL", "> 5 mg/mL"))
+    assert bound_decision_id(hcl) != bound_decision_id(fassif)
+    view = _send_room(room, files=[_SOL_FILE, other], decisions={
+        "solubility-ref": {"chosen": _sol_index(probe, "> 5 mg/mL"), "by": "u", "reason": "x"},
+        bound_decision_id(hcl): {"chosen": "use", "by": "u", "reason": "x"},
+        bound_decision_id(fassif): {"chosen": "leave", "by": "u", "reason": "x"}})
+    ref = next(r for r in view.inputs if r.name == "phys.solubility.ref")
+    assert ref.status == "missing" and ref.value is None                  # FaSSIF's own choice stands, not HCl's
+    view = _send_room(room, files=[_SOL_FILE], entered=[_entered("phys.solubility.ref", 250.0, "mg/ml")], decisions={
+        "solubility-ref": {"chosen": _sol_index(probe, "> 300 mg/mL"), "by": "u", "reason": "x"}})
+    assert not any(d.id.startswith("solubility-bound") for d in view.decisions)
+
+
+def test_a_bound_reads_the_unit_written_beside_it():
+    from modeler_project.dataroom.invitro import lower_bound_mg_ml
+
+    assert lower_bound_mg_ml("> 300", "mg/mL") == 300.0
+    assert lower_bound_mg_ml("≥ 300 mg/mL", "") == 300.0
+    assert lower_bound_mg_ml("> 300 µg/mL", "mg/mL") is None             # another unit than the column's: no bound
+    assert lower_bound_mg_ml("< 0.1", "mg/mL") is None                    # an upper bound is not one
+    assert lower_bound_mg_ml("freely soluble", "mg/mL") is None
+
+
+def test_a_bound_with_no_dose_is_not_suggested_as_the_value():
+    from modeler_project.dataroom.assemble import _bound_decision
+    from modeler_project.dataroom.model import SolubilityRow
+
+    row = SolubilityRow(medium="0.1 N HCl", as_written="> 300 mg/mL", lower_bound_mg_ml=300.0)
+    assert _bound_decision({}, row, dose_mg=None, glass_ml=250.0).suggested == "leave"
+    assert _bound_decision({}, row, dose_mg=100_000.0, glass_ml=250.0).suggested == "leave"     # Do 1.33 at the bound
+    assert _bound_decision({}, row, dose_mg=500.0, glass_ml=250.0).suggested == "use"

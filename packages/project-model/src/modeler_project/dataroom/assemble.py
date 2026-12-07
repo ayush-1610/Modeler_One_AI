@@ -5,6 +5,7 @@ simulation plan and the PK-Sim inputs. Nothing is invented: what no file gives i
 
 from __future__ import annotations
 
+import hashlib
 import math
 import re
 import statistics
@@ -58,6 +59,7 @@ from modeler_project.dataroom.invitro import (
     batch_products,
     composition_rows,
     dissolution_views,
+    dose_number,
     excipient_checks,
     f2_pairs,
     limiting_steps,
@@ -957,6 +959,115 @@ def _media_by_convention(diss: list[DissolutionView], solubility: list[Solubilit
             decision)
 
 
+SOLUBILITY_BOUND = "solubility-bound"
+REF_PH = "phys.solubility.ref_ph"
+
+
+def bound_decision_id(row: SolubilityRow) -> str:
+    """The bound decision's id, tied to the row it is about (its medium and words): a choice made for one bound is never
+    applied to another row chosen later, or to a row whose index moved when a file arrived."""
+    return f"{SOLUBILITY_BOUND}:{hashlib.sha256(f'{row.medium}|{row.as_written}'.encode()).hexdigest()[:10]}"
+
+
+def _reference_row(solubility: Sequence[SolubilityRow], chosen: str) -> SolubilityRow | None:
+    """The solubility row a "solubility-ref" option ("sol-<i>") names, or None."""
+    try:
+        return solubility[int(chosen.split("-")[1])] if chosen else None
+    except (IndexError, ValueError):
+        return None
+
+
+def _bound_decision(made: Mapping[str, Mapping[str, str]], row: SolubilityRow, *, dose_mg: float | None,
+                    glass_ml: float) -> RoomDecision:
+    """The chosen reference solubility is written as a lower bound ("> 300 mg/mL"): use the bound as the value, labelled,
+    or not (T26). Suggested only where the bound cannot change absorption: Amidon's dose number at the bound, for the
+    largest dose (`dose_mg`), is at most 1, so the dose dissolves in the 250 mL glass even at the bound, and a solubility
+    above it changes nothing; with a higher dose number, or no dose, the bound could limit dissolution where the drug's
+    real solubility does not."""
+    do = dose_number(dose_mg, row.lower_bound_mg_ml, glass_ml)
+    if do is None:
+        why = "the dose is not known, so whether the bound could limit dissolution in the model cannot be said"
+    elif do <= 1:
+        why = (f"the dose dissolves in {glass_ml:g} mL even at the bound (dose number {do:.3g} ≤ 1): a solubility above "
+               "it does not change absorption")
+    else:
+        why = (f"at the bound the dose does not dissolve in {glass_ml:g} mL (dose number {do:.3g} > 1): the bound could "
+               "limit dissolution in the model where the drug's real solubility does not")
+    return _decision(made, RoomDecision(
+        id=bound_decision_id(row), title="Reference solubility written as a bound",
+        question=f"The chosen reference solubility is a lower bound ({row.as_written} in {row.medium or 'its medium'}): "
+                 "the solubility is at least this. Use the bound as the value?",
+        options=(Option(id="use", label=f"Use {row.lower_bound_mg_ml:g} mg/mL, labelled \"a lower bound\"",
+                        detail="sent as the value, with its words; the model dissolves no faster than the drug"),
+                 Option(id="leave", label="Do not use it", detail="choose another solubility or enter one; the send waits")),
+        suggested="use" if do is not None and do <= 1 else "leave", why=why, evidence=row.sources[:1]))
+
+
+def _reference_solubility(row: SolubilityRow | None, entered: Mapping[str, Value], bound: RoomDecision | None,
+                          convention: RoomDecision | None) -> list[InputRow]:
+    """The reference solubility and its pH (T26): an entered value is read for each, and the pH row is always there
+    once a solubility is, saying how to give it when it has no value; a lower bound goes only by a person's choice, labelled."""
+    key, name, unit = "phys.solubility.ref", label_of("phys.solubility.ref"), "mg/ml"
+    out: list[InputRow] = []
+    if key in entered:
+        v = entered[key]
+        out.append(InputRow(block="compound", name=key, label=name, value=v.value, unit=v.unit, status="entered", note=v.note))
+    elif row is None:
+        out.append(InputRow(block="compound", name=key, label=name, unit=unit, status="missing",
+                            note="not in the delivery: literature or a data request"))
+    elif row.solubility_mg_ml is None and row.lower_bound_mg_ml is not None and bound is not None and bound.chosen == "use":
+        out.append(InputRow(block="compound", name=key, label=f"{name}, a lower bound", value=row.lower_bound_mg_ml,
+                            unit=unit, status="sponsor", sources=row.sources, decision=bound.id, origin="lower bound",
+                            note=f"{row.as_written}: a lower bound (the solubility is at least this), used as the value "
+                                 f"(chosen by {bound.by or 'a person'})"))
+    else:
+        note = row.as_written
+        if row.solubility_mg_ml is None:
+            note = (f"{row.as_written}: a lower bound, not the value; use it as the value (Decisions), choose another "
+                    "solubility, or enter one" if row.lower_bound_mg_ml is not None else
+                    f"{row.as_written}: not one number; choose another solubility, or enter one")
+        out.append(InputRow(block="compound", name=key, label=name, value=row.solubility_mg_ml, unit=unit,
+                            status="sponsor" if row.solubility_mg_ml is not None else "missing",
+                            sources=row.sources, decision="solubility-ref", note=note))
+    ph_label = "Reference pH"
+    if REF_PH in entered:
+        v = entered[REF_PH]
+        stated = row.ph if row is not None and key not in entered else None
+        if stated is not None and v.value != stated:
+            # the person's pH beside a solubility whose own pH is another: never sent together (PK-Sim would scale the
+            # solubility from the wrong pH); the row says how to settle it
+            out.append(InputRow(block="compound", name=REF_PH, label=ph_label, value=v.value, unit=v.unit, status="conflict",
+                                sources=row.sources if row is not None else (),
+                                note=f"the entered pH {v.value} differs from the chosen solubility's pH {stated:g} "
+                                     f"({'by convention' if row is not None and row.ph_by_convention else 'stated'}): "
+                                     "withdraw the entered pH, or enter the solubility it belongs to"))
+        else:
+            out.append(InputRow(block="compound", name=REF_PH, label=ph_label, value=v.value, unit=v.unit, status="entered",
+                                note=v.note))
+    elif key in entered:
+        # a person's solubility: its pH is theirs to give, never taken from a row they may not have meant
+        said = f" (the chosen solubility, {row.medium}, is at pH {row.ph:g})" if row is not None and row.ph is not None else ""
+        out.append(InputRow(block="compound", name=REF_PH, label=ph_label, status="missing",
+                            note=f"the solubility was entered: enter the pH it was measured at{said}"))
+    elif row is not None:
+        if row.ph is None:
+            ways = ["enter the pH it was measured at"]
+            if row.ph_convention is not None:
+                ways.append(f"use pH {row.ph_convention:g} by convention for {row.medium} (Decisions: pH of media named "
+                            "without one)")
+            ways.append("choose a solubility that states its pH (Decisions: Reference solubility)")
+            note = f"{row.medium or 'the chosen medium'} is written with no pH: " + "; or ".join(ways)
+            out.append(InputRow(block="compound", name=REF_PH, label=ph_label, status="missing", sources=row.sources,
+                                decision="solubility-ref", note=note))
+        else:
+            # a pH by convention (D4) is not the sponsor's: the files do not state it, a person confirmed the convention
+            out.append(InputRow(block="compound", name=REF_PH, label=ph_label, value=row.ph,
+                                status="calculated" if row.ph_by_convention else "sponsor", sources=row.sources,
+                                decision=MEDIA_CONVENTION if row.ph_by_convention else "solubility-ref",
+                                note=convention_words(row.medium, row.ph, convention) if row.ph_by_convention else ""))
+    return out
+
+
 def _decision(decisions: Mapping[str, Mapping[str, str]], d: RoomDecision) -> RoomDecision:
     made = decisions.get(d.id)
     if made and made.get("chosen") in {o.id for o in d.options}:
@@ -1473,6 +1584,12 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
             suggested=f"sol-{solubility.index(water) if water else 0}",
             why="the solubility in water" if water else "the first measured medium; compare with the pKa",
             evidence=tuple(r.sources[0] for r in solubility if r.sources)[:3])))
+        ref = _reference_row(solubility, _pick(decisions[-1]))
+        if (ref is not None and ref.solubility_mg_ml is None and ref.lower_bound_mg_ml is not None
+                and "phys.solubility.ref" not in entered):
+            largest = max([mg for _p, mg, _w, _c in doses] + ([dose] if dose else []), default=None)
+            decisions.append(_bound_decision(inputs.decisions, ref, dose_mg=largest,
+                                             glass_ml=rules.solubility.glass_volume_ml))
     chosen = {d.id: _pick(d) for d in decisions}
     for product in sorted({d.product or d.batch for d in diss}):
         view = next((d for d in diss if d.id == chosen.get(f"release:{product}")), None)
@@ -1613,6 +1730,11 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
     pka_rows = _pka_rows([f for f in facts if f.ok and f.fact.field == "substance.pka"], paper_files,
                          rules.conflicts.relative_tolerance_percent)
     for key, name, field, unit in COMPOUND:
+        if key == "phys.solubility.ref":
+            inputs_rows += _reference_solubility(
+                _reference_row(solubility, chosen.get("solubility-ref", "")), entered,
+                next((d for d in decisions if d.id.startswith(f"{SOLUBILITY_BOUND}:")), None), convention)
+            continue
         if key in entered:
             v = entered[key]
             inputs_rows.append(InputRow(block="compound", name=key, label=name, value=v.value, unit=v.unit, status="entered",
@@ -1621,23 +1743,6 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
         if key == "phys.pka.base.0":
             inputs_rows += pka_rows or [InputRow(block="compound", name=key, label=name, status="missing",
                                                  note="not in the delivery: literature or a data request")]
-            continue
-        if key == "phys.solubility.ref":
-            if solubility and chosen.get("solubility-ref"):
-                row = solubility[int(chosen["solubility-ref"].split("-")[1])]
-                inputs_rows.append(InputRow(block="compound", name=key, label=label_of(key), value=row.solubility_mg_ml,
-                                            unit="mg/ml", status="sponsor" if row.solubility_mg_ml is not None else "missing",
-                                            sources=row.sources, decision="solubility-ref", note=row.as_written))
-                # a pH by convention (D4) is not the sponsor's: the files do not state it, a person confirmed the convention
-                ph_status = "missing" if row.ph is None else ("calculated" if row.ph_by_convention else "sponsor")
-                inputs_rows.append(InputRow(block="compound", name="phys.solubility.ref_ph", label="Reference pH", value=row.ph,
-                                            status=ph_status, sources=row.sources,  # type: ignore[arg-type]
-                                            decision=MEDIA_CONVENTION if row.ph_by_convention else "solubility-ref",
-                                            note="the chosen solubility states no pH" if row.ph is None else
-                                            convention_words(row.medium, row.ph, convention) if row.ph_by_convention else ""))
-            else:
-                inputs_rows.append(InputRow(block="compound", name=key, label=name, unit=unit, status="missing",
-                                            note="not in the delivery: literature or a data request"))
             continue
         # the drug's Values before a metabolite's or a labelled form's (`_NOT_THE_DRUG`: a client's "M1" was taken over the
         # drug's paper); within each, a Value with a client source before one whose sources are all literature or label

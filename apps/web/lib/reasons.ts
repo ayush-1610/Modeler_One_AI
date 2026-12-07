@@ -19,6 +19,14 @@ export const ENTERED_REASONS = [
   "A modelling assumption",
 ] as const;
 
+/** Why a value a person entered is taken back. */
+export const WITHDRAW_REASONS = [
+  "Entered by mistake",
+  "The files give it now",
+  "Superseded by the client",
+  "Another value is chosen",
+] as const;
+
 /** Why the inputs are sent to the model now. */
 export const SEND_REASONS = [
   "The inputs are confirmed",

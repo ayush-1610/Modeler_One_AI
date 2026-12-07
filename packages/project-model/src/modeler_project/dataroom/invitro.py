@@ -18,6 +18,7 @@ import hashlib
 import math
 import re
 import statistics
+import unicodedata
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 
@@ -467,6 +468,24 @@ def _mg_per_ml(value: float, unit: str) -> float | None:
     return None
 
 
+# a lower bound as files write it: "> 300", "≥ 300", "more than 300", "at least 300", "NLT 300" (an upper bound is not one)
+_LOWER_BOUND = re.compile(r"^\s*(?:>|≥|>=|more\s+than|greater\s+than|above|at\s+least|not\s+less\s+than|nlt)\s*"
+                          r"(\d+(?:\.\d+)?)\s*([^\d.,\s].*)?$", re.IGNORECASE)
+
+
+def lower_bound_mg_ml(text: str, unit: str) -> float | None:
+    """The number of a solubility written as a lower bound ("> 300" mg/mL -> 300.0), in mg/mL; None for anything else.
+    A unit written after the number ("> 300 µg/mL") is the bound's own: it is used, and one code does not convert, or
+    one that differs from the column's, gives no bound (never the column's unit on another unit's number)."""
+    got = _LOWER_BOUND.match(unicodedata.normalize("NFKC", text))
+    if not got:
+        return None
+    own = (got.group(2) or "").strip()
+    if own and unit and own.replace(" ", "").lower() != unit.replace(" ", "").lower():
+        return None
+    return _mg_per_ml(float(got.group(1)), own or unit) if (own or unit) else None
+
+
 def solubility_rows(tables: Sequence[ReadTable], *, dose_mg: float | None, medium_volume_ml: float | None = None,
                     rules: Rules | None = None) -> tuple[list[SolubilityRow], list[Problem]]:
     """Solubility per medium or pH, with the volume the dose needs and the share of the dose that dissolves in a glass
@@ -493,6 +512,7 @@ def solubility_rows(tables: Sequence[ReadTable], *, dose_mg: float | None, mediu
             out.append(SolubilityRow(
                 medium=medium, ph=ph, ph_convention=rules.convention_ph(medium) if ph is None else None,
                 solubility_mg_ml=mg_ml, as_written=f"{text} {col_unit}".strip(),
+                lower_bound_mg_ml=lower_bound_mg_ml(text, col_unit) if number is None else None,
                 volume_for_dose_ml=need, fraction_in_glass=round(min(1.0, mg_ml * glass / dose_mg), 4) if need else None,
                 fraction_in_medium=(round(min(1.0, mg_ml * medium_volume_ml / dose_mg), 4)
                                     if need and medium_volume_ml else None),
@@ -520,6 +540,7 @@ def solubility_from_facts(facts: Sequence[CheckedFact], *, dose_mg: float | None
         out.append(SolubilityRow(
             medium=medium.strip(), ph=ph, ph_convention=rules.convention_ph(medium) if ph is None else None,
             solubility_mg_ml=mg_ml,
+            lower_bound_mg_ml=lower_bound_mg_ml(f.fact.value, f.fact.unit) if bound else None,
             as_written=f"{f.fact.value} {f.fact.unit}".strip(), volume_for_dose_ml=need,
             fraction_in_glass=round(min(1.0, mg_ml * glass / dose_mg), 4) if need else None,
             fraction_in_medium=round(min(1.0, mg_ml * medium_volume_ml / dose_mg), 4) if need and medium_volume_ml else None,

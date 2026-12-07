@@ -13,6 +13,35 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — the reference solubility and its pH always reach the send; entered values can be withdrawn (T26: T3-M1, T3-M2) (2026-12-07)
+- **What:** `dataroom/assemble.py` builds the reference solubility and its Reference pH row in one place
+  (`_reference_solubility`). An entered `phys.solubility.ref` no longer hides the pH row: the row stays and asks for the
+  pH it was measured at (never taken from a chosen row the person may not have meant). An entered
+  `phys.solubility.ref_ph` is now read, beside an entered solubility or a chosen one; where the chosen solubility states
+  (or by a confirmed convention has) another pH, the row is a conflict and the send says "withdraw the entered pH, or
+  enter the solubility it belongs to" (never sent together). A chosen solubility written with no pH (water) says its ways
+  through on the row: enter the pH, use the medium's pH by convention where `dataroom_rules.yaml` has one (water has
+  none), or choose a solubility that states its pH; the web Inputs table now has Enter on the Reference pH and reference
+  solubility rows. **Lower bound (the rule chosen, for the owner's review):** a solubility written as a lower bound
+  ("> 300 mg/mL", `SolubilityRow.lower_bound_mg_ml`, its own unit read where written) is never the value by itself. When
+  it is the chosen reference, a decision `solubility-bound:<row digest>` (tied to that row) asks whether to use the bound
+  as the value; "use" is suggested only when Amidon's dose number at the bound for the largest dose is ≤ 1 (the dose
+  dissolves in 250 mL even at the bound, so a solubility above it does not change absorption), else "leave". Used, the row
+  is labelled "Solubility at reference pH, a lower bound", origin `lower bound`, and the evidence carries the words and
+  the flag `lower_bound`. Left, or any chosen solubility with no value, blocks the send ("the reference solubility has no
+  value (…): use a bound as the value, choose another solubility, or enter one"): it is never sent as missing.
+  `DataRoomStore.withdraw` and `POST /dataroom/entered/withdraw` take back an entered value with a reason picked on the
+  page (a line of its own in `entered.jsonl`, audit action `dataroom.withdraw` with the value before, as the person's);
+  the web has Withdraw on entered rows. OpenAPI snapshot and `api-types.ts` regenerated.
+- **Why:** walkthrough 2026-12-07 project 1 (T3-M1, T3-M2): an entered solubility blocked the send for good, an entered
+  pH was never read, entries could not be withdrawn, a water solubility had no way through, and "> 300 mg/mL" was sent
+  as no value with nothing blocking.
+- **Impact:** the send of project a (entered 300 mg/mL) now asks for its pH instead of staying blocked; a delivery whose
+  solubility is a bound sends it only by a person's labelled choice. No locked file changed. Tests:
+  `test_dataroom.py` (entered pH read, water pH choices, lower bound, a choice tied to its row, the bound's unit),
+  `test_dataroom_store_writes.py` (withdraw audited), `test_dataroom_api.py` (the route),
+  `e2e/dataroom-solubility-ph.spec.ts` (the pH control and Withdraw).
+
 ### Science (locked) — the slot gate's exceptions move into the slot catalog, 0.1 → 0.2 (T11 follow-up) (2026-12-07)
 - **What:** each slot of `pbpk_domain/slots/catalog.yaml` (locked, SME-governed, UNVERIFIED) may carry a `gate`: what
   Inputs readiness and the MAP check do when it is empty. `when_empty` is `block` (the default: a required slot blocks),
@@ -14457,3 +14486,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-07 (cloud task session, branch `claude/t11-gate-rules-in-catalog`) | per commit trailer | T11 follow-up: the slot gate's exceptions in `catalog.yaml` 0.2 (locked, owner-confirmed) |
 | 2026-12-07 (cloud task session, branch `claude/t23-browser-tests`) | per commit trailer | T23: two stale browser specs brought up to T1a (calculated permeability) and T11 (DDI perpetrator slot gate); no behaviour change |
 | 2026-12-07 (Claude Code on the owner's Mac, Opus 5.5, branch `claude/t3-project-1-docker`) | per commit trailer | T3: Data-room e2e and validation project 1 on the Mac's Docker PK-Sim; walkthrough with 6 MUST, 17 SHOULD, 4 PARK findings; no code change |
+| 2026-12-07 (cloud task session, branch `t26-solubility-ph`) | per commit trailer | T26: reference solubility and its pH always reach the send; entered values withdrawn; a lower bound used only by a labelled choice |

@@ -27,6 +27,7 @@ export type Acts = {
   decide: (id: string, chosen: string, reason: string) => Promise<Outcome>;
   settle: (decision: string, take: "apply" | "room" | "start", path: string, seen: string, value: string) => Promise<Outcome>;
   enter: (key: string, label: string, value: number | string, unit: string, reason: string) => Promise<Outcome>;
+  withdraw: (key: string, reason: string) => Promise<Outcome>;
   request: (id: string, change: { wording?: string; status?: Schema<"DataRequest">["status"] }) => Promise<Outcome>;
 };
 
@@ -56,6 +57,8 @@ export function useActs(projectId: string): Acts {
     },
     enter: (key, label, value, unit, reason) =>
       run(() => send("post", "/api/v1/projects/{project_id}/dataroom/entered", params, { key, label, value, unit, reason }), after),
+    withdraw: (key, reason) =>
+      run(() => send("post", "/api/v1/projects/{project_id}/dataroom/entered/withdraw", params, { key, reason }), after),
     request: (id, change) =>
       run(() => send("patch", "/api/v1/projects/{project_id}/dataroom/requests/{request_id}", { ...params, request_id: id },
                      { wording: change.wording ?? null, status: change.status ?? null }), after),

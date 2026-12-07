@@ -67,7 +67,8 @@ DECISION_SECTION: dict[str, str] = {"analysis-set": "model_input/observed", "ana
                                     "dose-arms": "model_input/design", "population": "model_input/design",
                                     "sex": "model_input/design", "meal": "model_input/design",
                                     "release": "model_input/release", "release-model": "model_input/release",
-                                    "solubility-ref": "model_input/substance", "media-ph-convention": "supporting/other_dissolution",
+                                    "solubility-ref": "model_input/substance", "solubility-bound": "model_input/substance",
+                                    "media-ph-convention": "supporting/other_dissolution",
                                     "applications": "question/question"}
 _STATUS_RANK = {"missing": 3, "attention": 2, "ok": 1, "empty": 0}
 # where each of the room's own checks is shown (slice 5d): on what it concerns. A check no entry names is about reading

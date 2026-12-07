@@ -9,7 +9,7 @@
     reviews/<sha256>.json        the checker's issues with one file's tables, and the extraction they were found in
     writing.json                 the writer's finding lines and request wording (numbers checked against the room)
     decisions.jsonl              the modeler's decisions, append-only: the last line per decision id stands
-    entered.jsonl                values entered by a person, append-only, with the reason
+    entered.jsonl                values entered by a person, append-only, with the reason; a withdrawal is a line too
     requests.jsonl               data request edits (wording, status), append-only
     run.json                     the background run: stage, counts, per-agent model, errors; a pause (why, where, when
                                  it resumes)
@@ -170,10 +170,11 @@ class DataRoomStore:
     def runs(self) -> list[dict[str, Any]]:
         return self._rows("runs.jsonl")
 
-    def audit(self, *, actor: str, action: str, resource_id: str, after: dict[str, Any], reason: str | None = None) -> None:
+    def audit(self, *, actor: str, action: str, resource_id: str, after: dict[str, Any] | None, reason: str | None = None,
+              before: dict[str, Any] | None = None) -> None:
         self.ws.store.audit(self.ws.tenant_id).append(actor=actor, action=action, resource_type="dataroom",
-                                                      resource_id=f"{self.ws.project_id}/{resource_id}", after=after,
-                                                      reason=reason)
+                                                      resource_id=f"{self.ws.project_id}/{resource_id}", before=before,
+                                                      after=after, reason=reason)
 
     # --- uploads and files ------------------------------------------------------------------------------------------
 
@@ -354,9 +355,24 @@ class DataRoomStore:
         self.audit(actor=by, action="dataroom.enter", resource_id=value.key, after={"value": value.value, "unit": value.unit},
                    reason=reason)
 
+    def withdraw(self, key: str, *, by: str, reason: str) -> None:
+        """A person takes back a value they or another person entered (T26): a line of its own, so the entry and its
+        withdrawal both stay in the record; the input is then as the files give it. KeyError when no value stands."""
+        if not reason.strip():
+            raise ValueError("withdrawing an entered value needs its reason")
+        stands = next((v for v in self.entered() if v.key == key), None)
+        if stands is None:
+            raise KeyError(key)
+        self._append("entered.jsonl", {"withdrawn": key, "by": by, "reason": reason, "at": _now()})
+        self.audit(actor=by, action="dataroom.withdraw", resource_id=key, before={"value": stands.value, "unit": stands.unit},
+                   after=None, reason=reason)
+
     def entered(self) -> list[Value]:
         latest: dict[str, Value] = {}
         for r in self._rows("entered.jsonl"):
+            if "withdrawn" in r:
+                latest.pop(r["withdrawn"], None)
+                continue
             v = Value.model_validate(r["value"])
             latest[v.key] = v
         return list(latest.values())

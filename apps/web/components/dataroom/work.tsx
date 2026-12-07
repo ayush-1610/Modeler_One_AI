@@ -12,7 +12,7 @@ import {
   type DataRequest, type Decision, type InputRow, type Publication, type Room,
 } from "@/lib/dataroom";
 import { useMutation, useResource } from "@/lib/hooks";
-import { ENTERED_REASONS, OTHER_OPTION_REASONS, SEND_REASONS } from "@/lib/reasons";
+import { ENTERED_REASONS, OTHER_OPTION_REASONS, SEND_REASONS, WITHDRAW_REASONS } from "@/lib/reasons";
 
 import { PUBLICATION, ROOM, useRoomActs } from "./acts";
 import { Card, Nothing, Row, Sources, StatusTag, Table, usePaper } from "./kit";
@@ -286,14 +286,21 @@ export function Plan({ room }: { room: Room }) {
 
 // --- PK-Sim inputs -----------------------------------------------------------------------------------------------------
 
-// the inputs a person may enter: those a data request names (the room takes an entered value for them)
+// the inputs a person may enter: those a data request names (the room takes an entered value for them), and the
+// reference solubility and its pH, which no request asks for once the files give a solubility: their rows say the ways
+// to give them (T26)
 const EnterableContext = createContext<ReadonlySet<string>>(new Set());
+const ALWAYS_ENTERABLE = new Set(["phys.solubility.ref", "phys.solubility.ref_ph"]);
 
 function InputLine({ r }: { r: InputRow }) {
   const acts = useRoomActs();
   const paper = usePaper();
   const [entering, setEntering] = useState(false);
-  const enterable = useContext(EnterableContext).has(r.name) && !paper && acts !== null;
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const enterable = (useContext(EnterableContext).has(r.name) || ALWAYS_ENTERABLE.has(r.name)) && !paper && acts !== null;
+  // a value a person entered (not a decision's choice, which Decisions changes) is taken back here, with the reason
+  const withdrawable = r.status === "entered" && !r.decision && !paper && acts !== null;
   return (
     <>
       <Row testId={`input-${r.name}`} highlight={r.status === "missing"} cells={[
@@ -305,6 +312,9 @@ function InputLine({ r }: { r: InputRow }) {
           <Sources chips={r.sources} />
           {enterable && r.status === "missing" && !entering && (
             <button type="button" className="btn small" onClick={() => setEntering(true)} data-testid={`enter-open-${r.name}`}>Enter</button>)}
+          {withdrawable && !withdrawing && (
+            <button type="button" className="btn small ghost" onClick={() => { setProblem(null); setWithdrawing(true); }}
+                    data-testid={`withdraw-open-${r.name}`}>Withdraw</button>)}
         </span>,
       ]} details={(r.note || r.decision) ? (
         <dl className="dr-facts">
@@ -314,6 +324,20 @@ function InputLine({ r }: { r: InputRow }) {
       ) : undefined} />
       {entering && (
         <tr className="dr-detail"><td colSpan={4}><EnterValue input={r.name} label={r.label} unit={r.unit} onDone={() => setEntering(false)} /></td></tr>
+      )}
+      {withdrawing && (
+        <tr className="dr-detail"><td colSpan={4}>
+          <div className="dr-form" data-testid={`withdraw-${r.name}`}>
+            <Reasons label="Withdraw it because" reasons={WITHDRAW_REASONS} busy={acts?.busy} testId="withdraw-reason"
+                     onPick={async (why) => {
+                       const got = await acts!.withdraw(r.name, why);
+                       setProblem(got.problem);
+                       if (!got.problem) setWithdrawing(false);
+                     }} />
+            {problem && <div className="banner err" role="alert">{problem}</div>}
+            <div className="dr-actions"><button type="button" className="btn ghost" onClick={() => { setProblem(null); setWithdrawing(false); }}>Cancel</button></div>
+          </div>
+        </td></tr>
       )}
     </>
   );

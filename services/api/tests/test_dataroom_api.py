@@ -145,6 +145,17 @@ def test_the_room_is_assembled_from_the_agents_answers_and_the_modelers_word_is_
     row = next(r for r in room["inputs"] if r["name"] == "phys.logp")
     assert (row["value"], row["status"], row["note"]) == (2.4, "entered", "the client's e-mail of 2026-11-20")
     assert not any(r["title"] == logp["title"] for r in room["requests"])
+    # and the person can withdraw it again (T26): audited as theirs, the input missing and asked for again
+    assert c.post(f"{API}/entered/withdraw", headers=H, json={"key": "phys.logp", "reason": ""}).status_code == 422
+    assert c.post(f"{API}/entered/withdraw", headers=H, json={"key": "phys.mw", "reason": "a typing error"}).status_code == 404
+    withdrawn = c.post(f"{API}/entered/withdraw", headers=H, json={"key": "phys.logp", "reason": "a typing error"})
+    assert withdrawn.status_code == 200, withdrawn.text
+    row = next(r for r in withdrawn.json()["data"]["inputs"] if r["name"] == "phys.logp")
+    assert row["status"] == "missing" and any(r["input"] == "phys.logp" for r in withdrawn.json()["data"]["requests"])
+    gone = [r.event for r in store.audit("t1").records() if r.event.action == "dataroom.withdraw"]
+    assert len(gone) == 1 and gone[0].actor == "u1" and gone[0].reason == "a typing error"
+    room = c.post(f"{API}/entered", headers=H, json={"key": "phys.logp", "label": "Lipophilicity", "value": 2.4,
+                                                     "unit": "Log Units", "reason": "the client's e-mail of 2026-11-20"}).json()["data"]
 
     # a data request's wording and status
     request = room["requests"][0]["id"]

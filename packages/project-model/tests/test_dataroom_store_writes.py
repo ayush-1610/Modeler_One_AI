@@ -70,3 +70,23 @@ def test_a_review_stands_while_the_extraction_it_checked_does(tmp_path):
     assert not store.review_current(SHA)                                  # made again: checked again
     store.put_review(SHA, [], agent="A9")                                 # a review kept before reviews named theirs
     assert not store.review_current(SHA)
+
+
+def test_a_person_withdraws_an_entered_value_audited_as_theirs(tmp_path):
+    # T26 (T3-M1): entered values could not be withdrawn; the latest per key stood for good
+    from modeler_project.dataroom.model import Value
+
+    store = _store(tmp_path)
+    value = Value(key="phys.solubility.ref", label="Solubility", value=300.0, unit="mg/ml", status="entered")
+    store.enter(value, by="user:a", reason="Agreed with the client")
+    with pytest.raises(ValueError, match="reason"):
+        store.withdraw("phys.solubility.ref", by="user:a", reason=" ")
+    with pytest.raises(KeyError):
+        store.withdraw("phys.mw", by="user:a", reason="a typing error")
+    store.withdraw("phys.solubility.ref", by="user:a", reason="a typing error")
+    assert store.entered() == []
+    gone = [r.event for r in store.ws.store.audit("t1").records() if r.event.action == "dataroom.withdraw"]
+    assert len(gone) == 1 and (gone[0].actor, gone[0].reason) == ("user:a", "a typing error")
+    assert gone[0].before == {"value": 300.0, "unit": "mg/ml"}
+    store.enter(value.model_copy(update={"value": 250.0}), by="user:b", reason="Agreed with the client")
+    assert [v.value for v in store.entered()] == [250.0]        # entered again after the withdrawal, it stands

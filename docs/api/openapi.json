@@ -29006,6 +29006,30 @@
         "title": "RoomUploads",
         "type": "object"
       },
+      "RoomWithdrawn": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "description": "the input whose entered value is taken back",
+            "pattern": "^[A-Za-z0-9_.:\\-\\[\\] ]{1,120}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "reason": {
+            "description": "why it is taken back",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "reason"
+        ],
+        "title": "RoomWithdrawn",
+        "type": "object"
+      },
       "RoundRecord": {
         "additionalProperties": false,
         "properties": {
@@ -30868,6 +30892,17 @@
             ],
             "title": "Fraction In Medium"
           },
+          "lower_bound_mg_ml": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower Bound Mg Ml"
+          },
           "medium": {
             "title": "Medium",
             "type": "string"
@@ -30936,6 +30971,7 @@
           "ph_convention",
           "ph_by_convention",
           "solubility_mg_ml",
+          "lower_bound_mg_ml",
           "as_written",
           "volume_for_dose_ml",
           "fraction_in_glass",
@@ -39657,6 +39693,75 @@
           }
         },
         "summary": "Enter Dataroom Value",
+        "tags": [
+          "dataroom"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/dataroom/entered/withdraw": {
+      "post": {
+        "description": "A value a person entered, taken back (audited as the person's, with the reason): the input is then as the files\ngive it, or missing. 404 when no entered value stands for the key.",
+        "operationId": "withdraw_dataroom_value_api_v1_projects__project_id__dataroom_entered_withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomWithdrawn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DataRoomView_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw Dataroom Value",
         "tags": [
           "dataroom"
         ]

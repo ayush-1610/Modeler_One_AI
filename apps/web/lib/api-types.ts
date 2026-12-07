@@ -1381,6 +1381,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/dataroom/entered/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw Dataroom Value
+         * @description A value a person entered, taken back (audited as the person's, with the reason): the input is then as the files
+         *     give it, or missing. 404 when no entered value stands for the key.
+         */
+        post: operations["withdraw_dataroom_value_api_v1_projects__project_id__dataroom_entered_withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/dataroom/files/{sha256}": {
         parameters: {
             query?: never;
@@ -14125,6 +14146,19 @@ export interface components {
             /** Uploads */
             uploads: components["schemas"]["RoomUpload"][];
         };
+        /** RoomWithdrawn */
+        RoomWithdrawn: {
+            /**
+             * Key
+             * @description the input whose entered value is taken back
+             */
+            key: string;
+            /**
+             * Reason
+             * @description why it is taken back
+             */
+            reason: string;
+        };
         /** RoundRecord */
         RoundRecord: {
             /** Action */
@@ -14801,6 +14835,8 @@ export interface components {
             fraction_in_glass: number | null;
             /** Fraction In Medium */
             fraction_in_medium: number | null;
+            /** Lower Bound Mg Ml */
+            lower_bound_mg_ml: number | null;
             /** Medium */
             medium: string;
             /** Ph */
@@ -18897,6 +18933,43 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RoomEntered"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_DataRoomView_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_dataroom_value_api_v1_projects__project_id__dataroom_entered_withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomWithdrawn"];
             };
         };
         responses: {

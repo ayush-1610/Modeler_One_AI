@@ -653,7 +653,9 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
     for row in rows:
         if row.block != "compound":
             continue
-        if row.status == "conflict":
+        if row.status == "conflict" and row.name == "phys.solubility.ref_ph":
+            blocked.append(f"{row.label}: {row.note}")
+        elif row.status == "conflict":
             blocked.append(f"{row.label}: the sources disagree; choose one (enter it) before sending")
         elif row.value is not None and row.status != "missing":
             if not isinstance(row.value, float):
@@ -662,12 +664,20 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
             by_convention = (row.name == "phys.solubility.ref_ph" and row.status != "entered" and ref_solubility is not None
                              and ref_solubility.ph_by_convention)
             derivation = f"; {row.note}" if row.decision == elimination.DECISION and row.note else ""   # how (T1b)
+            if row.origin == "lower bound":       # a bound used as the value goes with its words (T26)
+                derivation = f"; {row.note}"
             evidence.append(_evidence(row, row.name, row.value, by=by, note=f"Data room: {row.label}{derivation}", literature=literature,
+                                      flags=("lower_bound",) if row.origin == "lower bound" else (),
                                       convention=convention_words(ref_solubility.medium, row.value, convention)
                                       if by_convention and ref_solubility is not None else ""))
     names = {r.name for r in rows if r.block == "compound" and r.value is not None}
     if "phys.solubility.ref" in names and "phys.solubility.ref_ph" not in names:
         blocked.append("the reference solubility has no pH: choose a solubility with its pH, or enter the pH")
+    elif ref_solubility is not None and "phys.solubility.ref" not in names:
+        # a chosen solubility with no value (a bound left, words that are no number) is never sent as missing (T26)
+        blocked.append(f"the reference solubility has no value ({ref_solubility.as_written!r} in "
+                       f"{ref_solubility.medium or 'its medium'}): use a bound as the value, choose another solubility, "
+                       "or enter one")
     formulations: dict[str, str] = {}
     fits: dict[str, tuple[dict[str, str], tuple[str, ...], str, tuple[Chip, ...]]] = {}
     rules = load_rules()

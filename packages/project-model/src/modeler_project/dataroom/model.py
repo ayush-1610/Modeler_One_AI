@@ -362,6 +362,9 @@ class SolubilityRow(_B):
     ph_convention: float | None = None   # as on a dissolution profile (D4)
     ph_by_convention: bool = False
     solubility_mg_ml: float | None = None
+    # a lower bound as written ("> 300 mg/mL"), in mg/mL: never the value unless a person chooses to use it, labelled
+    # (decision solubility-bound, T26)
+    lower_bound_mg_ml: float | None = None
     as_written: str = ""
     volume_for_dose_ml: float | None = None
     fraction_in_glass: float | None = None

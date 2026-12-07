@@ -430,6 +430,27 @@ def enter_dataroom_value(project_id: str, principal: Writer, store: StoreDep, bo
     return _answer(room, principal)
 
 
+class RoomWithdrawn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    key: str = Field(pattern=r"^[A-Za-z0-9_.:\-\[\] ]{1,120}$", description="the input whose entered value is taken back")
+    reason: str = Field(min_length=1, max_length=2000, description="why it is taken back")
+
+
+@router.post(f"{BASE}/entered/withdraw", **ROOM)
+def withdraw_dataroom_value(project_id: str, principal: Writer, store: StoreDep, body: RoomWithdrawn) -> dict[str, Any]:
+    """A value a person entered, taken back (audited as the person's, with the reason): the input is then as the files
+    give it, or missing. 404 when no entered value stands for the key."""
+    room = _room(project_id, principal, store)
+    if not body.reason.strip():
+        raise HTTPException(status_code=422, detail="withdrawing an entered value needs its reason")
+    try:
+        room.withdraw(body.key, by=principal.user_id, reason=body.reason.strip())
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="no value entered for this input") from exc
+    return _answer(room, principal)
+
+
 class RoomRequestEdit(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
