@@ -801,6 +801,21 @@ def _ratio(predicted: float | None, observed: float | None) -> float | None:
     return predicted / observed if predicted and observed and observed > 0 else None
 
 
+def _stage_candidates(stage: str, cpf=None) -> tuple[str, ...]:
+    """The stage's candidate tokens (MS-01 §4 `STAGE_PLAN`), and at S2 each elimination token (`S2_ELIMINATION`) the
+    signed CPF lets S2 fit: the plan's switch (T1c, the owner's decision 2026-12-06) reaches the campaign as fit policies
+    at S2, signed with the MAP; without one S2 fits no clearance."""
+    from pbpk_domain.campaign.map import S2_ELIMINATION, STAGE_PLAN
+    from pbpk_domain.fit_spec import resolve_fit_ids
+
+    base = tuple(STAGE_PLAN.get(stage, {}).get("fit_candidates", ()))
+    if stage != "S2" or cpf is None:
+        return base
+    allowed = tuple(t for t in S2_ELIMINATION if any(
+        (r := cpf.get(pid)) is not None and r.fittable_at("S2") for pid in resolve_fit_ids(cpf, t)))
+    return (*base, *(t for t in allowed if t not in base))
+
+
 def _fittable_candidates(cpf, candidates: tuple[str, ...], stage: str, system=None) -> tuple[str, ...]:
     """Keep only the stage's fit candidates this CPF can actually fit.
 
@@ -969,6 +984,8 @@ def diagnose_round(ctx: RoundContext, evaluation: RoundEvaluation) -> RoundDiagn
 
         cpf = CPF.model_validate_json(cpf_text)
         system = _round_system(ctx, cpf)
+        if ctx.stage == "S2":
+            candidates = _stage_candidates("S2", cpf)   # with the elimination the signed plan lets S2 fit (T1c)
     scenarios = {s.study_id: s for s in map_doc.scenarios}
     staged = {s.study_id: s for s in map_doc.scenarios if s.stage == ctx.stage}
     thresholds = load_diag_ruleset()["thresholds"]

@@ -346,3 +346,13 @@ def application_support(plan: ModelPlan, brief: ProjectBrief | None) -> dict[str
         rows.append({"code": code, "label": application_label(code), "status": status, "reason": reason})
     scenarios = [_scenario(item) for item in (brief.groups.get("scenarios", ()) if brief else ())]
     return {"rows": rows, "scenarios": [s for s in scenarios if s]}
+
+
+def s2_elimination_view(plan: ModelPlan) -> dict[str, Any]:
+    """The S2 elimination switch as Review & sign shows it (T1c): what applies, the default and the person's choice."""
+    from modeler_project.plan import S2_ELIMINATION, s2_elimination
+
+    roles = [p.role for p in plan.placements.values()]
+    no_iv = "S1" not in set(roles)
+    return {"allowed": s2_elimination(plan.structure, roles), "chosen": plan.structure.s2_elimination, "default": no_iv,
+            "no_iv": no_iv, "reason": plan.structure.reasons.get("s2_elimination", ""), "tokens": list(S2_ELIMINATION)}

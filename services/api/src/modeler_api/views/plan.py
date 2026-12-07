@@ -442,6 +442,18 @@ class ApplicationSupport(View):
     scenarios: list[dict[str, Any]]        # the brief's prediction scenarios, recorded; S6 does not simulate them yet
 
 
+class S2Elimination(View):
+    """Whether S2 may also fit elimination (T1c): the person's choice (None: the default), the default (on when no study
+    trains S1), what applies and the person's reason."""
+
+    allowed: bool
+    chosen: bool | None
+    default: bool
+    no_iv: bool
+    reason: str
+    tokens: list[str]
+
+
 class ReviewPage(View):
     rows: list[ReviewRow]
     counts: ReviewCounts
@@ -453,6 +465,7 @@ class ReviewPage(View):
     estimation: list[EstimationRow]
     fit_groups: list[FitGroupRow]
     bounds_rule: RuleVersion
+    s2_elimination: S2Elimination
     validation: list[ValidationStage]
     acceptance: AcceptanceView
     applications: ApplicationsView

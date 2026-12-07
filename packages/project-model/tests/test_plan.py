@@ -23,6 +23,7 @@ from modeler_project.plan import (
     rebase,
     release,
     set_fit,
+    set_structure,
     unlock,
     validate,
 )
@@ -499,3 +500,52 @@ def test_a_person_may_narrow_the_calculated_permeability_and_the_review_shows_it
                if r["id"] == "perm.intestinal")
     assert (row["value"], row["status"]) == (None, "DERIVED")
     assert row["diagnosis_may_fit"] == {"stages": ["S2"], "lower": 1e-7, "upper": 1e-2, "scale": "log"}
+
+
+ORAL_ONLY = [r for r in ROWS if r["route"] != "iv_infusion"]
+
+
+def test_s2_fits_no_clearance_after_iv_disposition_unless_a_person_switches_it_on():
+    """T1c (the owner's decision 2026-12-06): clearance is fitted on IV disposition data at S1; S2 fits none by default
+    (hepatic Km and Vmax, first-pass, stay). A person may allow it, with a reason, for calibration; the MAP says so."""
+    from pbpk_domain.campaign.map import S2_ELIMINATION, STAGE_PLAN
+
+    assert not {"elim.hepatic.{enzyme}.clspec", "elim.hepatic.{enzyme}.kcat"} & set(STAGE_PLAN["S2"]["fit_candidates"])
+    assert {"elim.hepatic.{enzyme}.km", "elim.hepatic.{enzyme}.vmax"} <= set(STAGE_PLAN["S2"]["fit_candidates"])
+    assert "elim.renal.gfr_fraction" in S2_ELIMINATION
+    cpf = _cpf()
+    plan = build_default(cpf, ROWS, Structure(model_risk="medium"))           # IV studies train S1
+    assert "elim.renal.gfr_fraction" not in plan.fit_candidates["S2"]
+    assert campaign_cpf(plan, cpf).get("elim.renal.gfr_fraction").fit_policy.stage == ("S1",)
+    on = set_structure(plan, "s2_elimination", True, by="u", reason="calibration: oral exposure off after S1")
+    on = rebase(on, build_default(cpf, ROWS, on.structure)).model_copy(update={"structure": on.structure})
+    assert "elim.renal.gfr_fraction" in on.fit_candidates["S2"]
+    assert campaign_cpf(on, cpf).get("elim.renal.gfr_fraction").fit_policy.stage == ("S1", "S2")
+    doc = map_from_plan(on, cpf, ROWS)
+    assert any(line.startswith("S2 may also fit elimination") and "calibration" in line for line in doc.split_limitations)
+
+
+def test_without_an_iv_study_s2_may_fit_elimination_by_default():
+    """T1c: with no IV study nothing at S1 identifies clearance, so S2 may fit it by default, and the MAP says why; a
+    person may switch it off."""
+    cpf = _cpf()
+    plan = build_default(cpf, ORAL_ONLY, Structure(model_risk="medium"))
+    assert "elim.renal.gfr_fraction" in plan.fit_candidates["S2"]
+    assert "S2" in campaign_cpf(plan, cpf).get("elim.renal.gfr_fraction").fit_policy.stage
+    doc = map_from_plan(plan, cpf, ORAL_ONLY)
+    assert any(line.startswith("S2 may also fit elimination") and "no IV study" in line for line in doc.split_limitations)
+    off = set_structure(plan, "s2_elimination", False, by="u", reason="clearance from the literature, held")
+    off = rebase(off, build_default(cpf, ORAL_ONLY, off.structure)).model_copy(update={"structure": off.structure})
+    assert "elim.renal.gfr_fraction" not in off.fit_candidates["S2"]
+
+
+def test_moving_the_only_iv_studies_out_of_s1_lets_s2_fit_elimination_at_once():
+    """T1c review: S2's elimination candidates follow the plan's current placements, not those it was built with."""
+    cpf = _cpf()
+    plan = build_default(cpf, ROWS, Structure(model_risk="medium"))
+    assert "elim.renal.gfr_fraction" not in plan.fit_candidates["S2"]
+    for sid in ("iv-1", "iv-2"):
+        plan = place(plan, sid, "SUPPORTIVE", by="u", reason="infusion records unreliable")
+    assert "elim.renal.gfr_fraction" in plan.fit_candidates["S2"]
+    assert "S2" in campaign_cpf(plan, cpf).get("elim.renal.gfr_fraction").fit_policy.stage
+    assert "elim.renal.gfr_fraction" not in unlock(plan, "iv-1").fit_candidates["S2"]

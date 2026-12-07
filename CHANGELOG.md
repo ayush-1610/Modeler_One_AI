@@ -13,6 +13,30 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — S2 fits no clearance after IV disposition, unless a person allows it (T1c) (2026-12-07)
+- **What:** S2's default candidates (`STAGE_PLAN["S2"]`, locked `campaign/map.py`, UNVERIFIED) no longer include the
+  hepatic clearance terms `elim.hepatic.{enzyme}.clspec` and `.kcat`; Km and Vmax (saturable first-pass), permeability,
+  solubility, EHC and transporter kcat stay. `S2_ELIMINATION` (S1's clearance tokens: hepatic clspec and kcat,
+  `elim.renal.gfr_fraction`, `elim.renal.ts_clspec`) is added to S2 only where the plan allows it: the new structure
+  choice `s2_elimination` (`PUT /plan/structure`, with a reason), or by default when no study trains S1. The plan's
+  candidates then give those parameters MS-01's default fit policy at S2 too (D-37), the MAP names the choice and why
+  among its limitations ("S2 may also fit elimination …"), and the campaign's S2 diagnosis adds each elimination token
+  the signed CPF's fit policies allow at S2 (`campaign_activities._stage_candidates`). Review & sign's estimation plan
+  shows the switch ("Clearance at S2") with its default and lets a person change it, with a reason
+  (`ReviewPage.s2_elimination`; API contract and web types regenerated), and return it to the default. S2's elimination
+  candidates follow the plan's current placements (`plan.with_s2_elimination`: moving the only IV study out of S1 lets
+  S2 fit elimination at once). No diagnostic rule changed: the `clearance` rule already covered S2 and is offered only
+  for candidate tokens; `exposure_fallback` offers no renal token (an SME question, not changed here). Locked
+  `campaign/map.py` changed with the owner's approval; generated MAPs with an S2 stage hash differently (`test_map.py`
+  pins the new hash).
+- **Why:** the owner's decision of 2026-12-06 (T1 decision 3): clearance is fitted on IV disposition data at S1 and
+  not refitted in absorption, but calibration often needs the exception, so it is an option; with no IV study (project
+  1, metformin) S1 identifies no clearance, so S2 may fit it by default. MS-01's own table already reads "S1 (S2 if no
+  IV)" for hepatic clspec; the code offered clspec and kcat at every S2.
+- **Impact:** a project with IV data no longer has hepatic clearance refitted at S2 unless a person allows it; a
+  project without IV data may now fit renal and hepatic clearance at S2. MS-01's default bounds still apply: a start
+  outside them stays fixed unless a person frees it (metformin's GFR fraction 4.25 lies outside MS-01's [0, 3]). Tests:
+  `test_plan.py` (three), `test_fittable_candidates.py`, the Data-room e2e.
 ### Science — the room derives the elimination pathways from the files' clearances (T1b) (2026-12-07)
 - **What:** `modeler_project.dataroom.elimination` reads the clearances the delivery's files state (`adme.cl` facts
   qualified as renal, CL/F or total/IV by their words; `adme.bioavailability`; fe from an excretion fact, "x % unchanged

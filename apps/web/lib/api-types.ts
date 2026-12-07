@@ -11231,6 +11231,11 @@ export interface components {
                 [key: string]: string;
             };
             /**
+             * S2 Elimination Ids
+             * @default []
+             */
+            s2_elimination_ids: string[];
+            /**
              * Schema
              * @default model-plan/1
              */
@@ -13484,6 +13489,7 @@ export interface components {
             risk: components["schemas"]["ReviewRisk"];
             /** Rows */
             rows: components["schemas"]["ReviewRow"][];
+            s2_elimination: components["schemas"]["S2Elimination"];
             /** Stages */
             stages: components["schemas"]["StageBudget"][];
             /** Studies */
@@ -14237,6 +14243,25 @@ export interface components {
             summary: {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * S2Elimination
+         * @description Whether S2 may also fit elimination (T1c): the person's choice (None: the default), the default (on when no study
+         *     trains S1), what applies and the person's reason.
+         */
+        S2Elimination: {
+            /** Allowed */
+            allowed: boolean;
+            /** Chosen */
+            chosen: boolean | null;
+            /** Default */
+            default: boolean;
+            /** No Iv */
+            no_iv: boolean;
+            /** Reason */
+            reason: string;
+            /** Tokens */
+            tokens: string[];
         };
         /**
          * Sample
@@ -15121,6 +15146,8 @@ export interface components {
             room_roles: {
                 [key: string]: string;
             };
+            /** S2 Elimination */
+            s2_elimination: boolean | null;
         };
         /** StructureRequest */
         StructureRequest: {
@@ -15128,7 +15155,7 @@ export interface components {
              * Key
              * @enum {string}
              */
-            key: "objective" | "context_of_use" | "model_risk" | "campaign_budget_seconds" | "food_effect_in_question" | "measured_fed_solubility" | "planned_applications" | "applications" | "internal_target_pe";
+            key: "objective" | "context_of_use" | "model_risk" | "campaign_budget_seconds" | "food_effect_in_question" | "measured_fed_solubility" | "planned_applications" | "applications" | "internal_target_pe" | "s2_elimination";
             /** Reason */
             reason: string;
             /** Value */

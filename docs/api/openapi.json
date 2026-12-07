@@ -21665,6 +21665,14 @@
             "title": "Rationale",
             "type": "object"
           },
+          "s2_elimination_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "S2 Elimination Ids",
+            "type": "array"
+          },
           "schema": {
             "default": "model-plan/1",
             "title": "Schema",
@@ -21697,6 +21705,7 @@
           "acknowledged",
           "layout",
           "fit_candidates",
+          "s2_elimination_ids",
           "budgets",
           "deviations"
         ],
@@ -27288,6 +27297,9 @@
             "title": "Rows",
             "type": "array"
           },
+          "s2_elimination": {
+            "$ref": "#/components/schemas/S2Elimination"
+          },
           "stages": {
             "items": {
               "$ref": "#/components/schemas/StageBudget"
@@ -27321,6 +27333,7 @@
           "estimation",
           "fit_groups",
           "bounds_rule",
+          "s2_elimination",
           "validation",
           "acceptance",
           "applications",
@@ -29301,6 +29314,56 @@
           "summary"
         ],
         "title": "RunSummary",
+        "type": "object"
+      },
+      "S2Elimination": {
+        "additionalProperties": false,
+        "description": "Whether S2 may also fit elimination (T1c): the person's choice (None: the default), the default (on when no study\ntrains S1), what applies and the person's reason.",
+        "properties": {
+          "allowed": {
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "chosen": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chosen"
+          },
+          "default": {
+            "title": "Default",
+            "type": "boolean"
+          },
+          "no_iv": {
+            "title": "No Iv",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "tokens": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tokens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "allowed",
+          "chosen",
+          "default",
+          "no_iv",
+          "reason",
+          "tokens"
+        ],
+        "title": "S2Elimination",
         "type": "object"
       },
       "Sample": {
@@ -31692,6 +31755,17 @@
             },
             "title": "Room Roles",
             "type": "object"
+          },
+          "s2_elimination": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "S2 Elimination"
           }
         },
         "required": [
@@ -31707,6 +31781,7 @@
           "assumptions",
           "internal_target_pe",
           "no_internal_target",
+          "s2_elimination",
           "risk_assessment",
           "room_applications",
           "applications_from_room",
@@ -31730,7 +31805,8 @@
               "measured_fed_solubility",
               "planned_applications",
               "applications",
-              "internal_target_pe"
+              "internal_target_pe",
+              "s2_elimination"
             ],
             "title": "Key",
             "type": "string"

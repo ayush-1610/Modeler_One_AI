@@ -55,3 +55,25 @@ def test_a_permeability_pk_sim_calculates_is_fittable_and_offered_at_s2():
     under = StudyResidual(study_id="po", role="fitting", route="oral", dose_mg=500, observed_auc=200, auc_ratio=0.15)
     found = diagnose([under], stage="S2", stage_candidates=usable)
     assert "fit perm.intestinal" in found.permitted_actions and not found.escalate
+
+
+def test_s2_offers_elimination_only_where_the_signed_cpf_lets_s2_fit_it():
+    """T1c: S2's candidates are MS-01's plus each elimination token the signed CPF's fit policies allow at S2 (the
+    plan's switch, signed with the MAP); without it S2 fits no clearance."""
+    from modeler_orchestrator.campaign_activities import _stage_candidates
+
+    prov = Provenance(source_type="measured", reference="x")
+    gfr = EngineBinding(building_block="Compound", parameter="GFR fraction", process="GlomerularFiltration", data_source="Literature")
+
+    def cpf(stages):
+        return CPF(compound="Metformin", parameters=(
+            ParameterRecord(id="phys.mw", value=129.16, unit="g/mol", status=ParameterStatus.FIXED, provenance=prov),
+            ParameterRecord(id="elim.renal.gfr_fraction", value=2.0, status=ParameterStatus.FIXED, provenance=prov,
+                            engine_binding=gfr, fit_policy=FitPolicy(stage=stages, lower=0.0, upper=3.0)),
+        ))
+
+    assert "elim.renal.gfr_fraction" not in _stage_candidates("S2", cpf(("S1",)))
+    on = _stage_candidates("S2", cpf(("S1", "S2")))
+    assert "elim.renal.gfr_fraction" in on and "perm.intestinal" in on
+    assert "elim.hepatic.{enzyme}.clspec" not in on      # no such parameter allowed at S2 in this CPF
+    assert _stage_candidates("S1", cpf(("S1",))) == _stage_candidates("S1", None)

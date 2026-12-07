@@ -19,7 +19,7 @@ EXTERNAL), ``SUPPORTIVE`` (context only).
 from __future__ import annotations
 
 import uuid
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -41,6 +41,7 @@ from pbpk_domain.acceptance import loosest_internal_target
 from pbpk_domain.campaign.map import (
     BUDGET_FRACTION,
     FIT_STAGES,
+    S2_ELIMINATION,
     S5_CLASSES,
     STAGE_PLAN,
     MapApplication,
@@ -180,6 +181,9 @@ class Structure(BaseModel):
     internal_target_pe: float | None = Field(default=None, gt=0, lt=100)
     # a person said there is no internal target (the brief's NOT_APPLICABLE): the default does not apply
     no_internal_target: bool = False
+    # S2 may also fit elimination (`S2_ELIMINATION`; T1c, the owner's decision 2026-12-06): None follows the default (on
+    # when no study trains S1, so nothing there identifies clearance); a person sets it, with a reason, for calibration
+    s2_elimination: bool | None = None
     # the ICH M15 assessment behind the tier, as Start recorded it: the MAP carries it under its hash (2026-11-02)
     risk_assessment: MapRiskAssessment | None = None
     # what the Data room's send rested on (plan 2026-11-24 §7, phase 4; `room_basis`), read again at each rebase: the
@@ -250,6 +254,9 @@ class ModelPlan(BaseModel):
     acknowledged: dict[str, str] = Field(default_factory=dict)   # violation id -> the person's reason
     layout: dict[str, dict[str, float]] = Field(default_factory=dict)  # canvas positions: a view, not the record
     fit_candidates: dict[str, tuple[str, ...]] = Field(default_factory=dict)  # stage -> concrete CPF ids (MS-01 §4)
+    # the CPF ids of S2's elimination tokens (`S2_ELIMINATION`, T1c): in S2's candidates while `s2_elimination` holds for
+    # the plan's current placements (`with_s2_elimination`)
+    s2_elimination_ids: tuple[str, ...] = ()
     budgets: dict[str, int] = Field(default_factory=dict)
     deviations: tuple[Deviation, ...] = ()   # changes after the MAP was signed (D-14), pending until signed
 
@@ -435,7 +442,7 @@ def map_limitations(plan: ModelPlan, violations: list[Violation]) -> tuple[str, 
     accepted = [f"{v.message} — acknowledged: {v.acknowledged}" for v in violations
                 if v.severity == "warning" and v.acknowledged]
     return (*plan.default_limitations, *(f"Assumption stated in the brief: {a}" for a in plan.structure.assumptions),
-            *plan.structure.room_limitations, *accepted)
+            *plan.structure.room_limitations, *s2_elimination_limitation(plan), *accepted)
 
 
 def keep_locked(previous: Structure, fresh: Structure) -> Structure:
@@ -496,11 +503,48 @@ def _calculated(record: ParameterRecord | None) -> bool:
     return record is not None and record.status is ParameterStatus.DERIVED and record.value is None
 
 
-def _candidates(cpf: CPF) -> dict[str, tuple[str, ...]]:
-    """Per fit stage, the concrete CPF parameters MS-01 lets it fit (the stage plan's templated candidates)."""
+def s2_elimination(structure: Structure, roles: Iterable[str]) -> bool:
+    """Whether S2 may also fit elimination (T1c): the person's choice, else on when no study trains S1."""
+    return structure.s2_elimination if structure.s2_elimination is not None else "S1" not in set(roles)
+
+
+def s2_elimination_limitation(plan: ModelPlan) -> tuple[str, ...]:
+    """What the MAP says of S2 and elimination when it departs from MS-01's S2 (absorption only) or when no study
+    trains S1: S2 may also fit clearance, or a person kept it from doing so; with why."""
+    roles = [p.role for p in plan.placements.values()]
+    if "S2" not in roles:
+        return ()   # no study trains S2: it does not run
+    no_iv = "S1" not in set(roles)
+    chosen = plan.structure.s2_elimination
+    why = plan.structure.reasons.get("s2_elimination", "")
+    tokens = ", ".join(S2_ELIMINATION)
+    if s2_elimination(plan.structure, roles):
+        because = (f"chosen by a person: {why}" if chosen is not None else
+                   "no IV study trains S1, so nothing there identifies clearance (oral data alone give CL/F); a person "
+                   "may switch it off")
+        return (f"S2 may also fit elimination ({tokens}) as well as absorption: {because}",)
+    if no_iv and chosen is False:
+        return (f"S2 fits no elimination although no IV study trains S1, chosen by a person: {why}",)
+    return ()
+
+
+def with_s2_elimination(plan: ModelPlan) -> ModelPlan:
+    """S2's candidates with its elimination ids exactly while the switch holds for the current placements and structure
+    (T1c): a person moving the only IV study out of S1, or setting the switch, changes what S2 may fit at once."""
+    roles = [p.role for p in plan.placements.values()]
+    base = tuple(i for i in plan.fit_candidates.get("S2", ()) if i not in plan.s2_elimination_ids)
+    s2 = (*base, *plan.s2_elimination_ids) if s2_elimination(plan.structure, roles) else base
+    return plan if s2 == plan.fit_candidates.get("S2", ()) else \
+        plan.model_copy(update={"fit_candidates": {**plan.fit_candidates, "S2": s2}})
+
+
+def _candidates(cpf: CPF, elimination: bool = False) -> dict[str, tuple[str, ...]]:
+    """Per fit stage, the concrete CPF parameters MS-01 lets it fit (the stage plan's templated candidates), and S2's
+    elimination ones where the plan allows them (`s2_elimination`)."""
     out = {}
     for stage in FIT_STAGES:
-        ids = [cid for target in STAGE_PLAN[stage]["fit_candidates"] for cid in resolve_fit_ids(cpf, target)]
+        targets = (*STAGE_PLAN[stage]["fit_candidates"], *(S2_ELIMINATION if stage == "S2" and elimination else ()))
+        ids = [cid for target in targets for cid in resolve_fit_ids(cpf, target)]
         out[stage] = tuple(dict.fromkeys(i for i in ids if isinstance(cpf.get(i).value, int | float) or _calculated(cpf.get(i))))
     return out
 
@@ -530,10 +574,13 @@ def build_default(cpf: CPF, rows: list[dict[str, Any]], structure: Structure) ->
                                  kind="profile" if r.get("profile") else "pk_parameters", purpose=str(r.get("purpose", "")),
                                  default_role=role))
         placements[s.study_id] = Placement(role=role)
-    return ModelPlan(compound=cpf.compound, studies=tuple(studies), placements=placements, structure=structure,
-                     default_rationale=split.rationale,
-                     default_limitations=(*split.limitations, *default_individuals(rows), *landing_limitations(rows)),
-                     fit_candidates=_candidates(cpf), budgets={p.stage: p.budget_seconds for p in map_doc.stage_plan})
+    base, with_elimination = _candidates(cpf), _candidates(cpf, elimination=True)
+    extra = tuple(i for i in with_elimination["S2"] if i not in base["S2"])
+    return with_s2_elimination(ModelPlan(
+        compound=cpf.compound, studies=tuple(studies), placements=placements, structure=structure,
+        default_rationale=split.rationale,
+        default_limitations=(*split.limitations, *default_individuals(rows), *landing_limitations(rows)),
+        fit_candidates=base, s2_elimination_ids=extra, budgets={p.stage: p.budget_seconds for p in map_doc.stage_plan}))
 
 
 def rebase(previous: ModelPlan | None, fresh: ModelPlan) -> ModelPlan:
@@ -546,15 +593,15 @@ def rebase(previous: ModelPlan | None, fresh: ModelPlan) -> ModelPlan:
     ids = {s.study_id for s in studies}
     placements = {sid: (previous.placements[sid] if sid in previous.placements and previous.placements[sid].userLocked else p)
                   for sid, p in fresh.placements.items()}
-    candidates = {i for ids_ in fresh.fit_candidates.values() for i in ids_}
-    return fresh.model_copy(update={
+    candidates = {i for ids_ in fresh.fit_candidates.values() for i in ids_} | set(fresh.s2_elimination_ids)
+    return with_s2_elimination(fresh.model_copy(update={
         "studies": studies, "placements": placements, "structure": keep_locked(previous.structure, fresh.structure),
         "fits": {k: v for k, v in previous.fits.items() if k in candidates or v.userLocked},
         "held_fixed": {k: v for k, v in previous.held_fixed.items() if k in candidates},
         "rationale": {k: v for k, v in previous.rationale.items() if k in ids or "." in k or k.startswith("structure")},
         "proposals": tuple(p for p in previous.proposals if p.target in ids or p.kind == "fit"),
         "acknowledged": previous.acknowledged, "layout": previous.layout,
-    })
+    }))
 
 
 # --- the live validator ----------------------------------------------------------------------------------------
@@ -749,13 +796,13 @@ def place(plan: ModelPlan, study_id: str, role: str, *, by: str, reason: str) ->
     if not reason.strip():
         raise PlanError("a manual move needs a reason (one sentence at least)")
     placements = {**plan.placements, study_id: Placement(role=role, by=by, userLocked=True, reason=reason, at=_now())}  # type: ignore[arg-type]
-    return plan.model_copy(update={"placements": placements})
+    return with_s2_elimination(plan.model_copy(update={"placements": placements}))
 
 
 def unlock(plan: ModelPlan, study_id: str) -> ModelPlan:
     """Give a study back to the default (its lock removed)."""
     view = plan.study(study_id)
-    return plan.model_copy(update={"placements": {**plan.placements, study_id: Placement(role=view.default_role)}})
+    return with_s2_elimination(plan.model_copy(update={"placements": {**plan.placements, study_id: Placement(role=view.default_role)}}))
 
 
 def set_fit(plan: ModelPlan, parameter: str, fit: dict[str, Any] | None, *, by: str, reason: str) -> ModelPlan:
@@ -837,7 +884,7 @@ def set_structure(plan: ModelPlan, key: str, value: Any, *, by: str, reason: str
     current[key] = value
     current["locked"] = tuple(dict.fromkeys([*plan.structure.locked, key]))
     current["reasons"] = {**plan.structure.reasons, key: f"{reason} ({by})"}
-    return plan.model_copy(update={"structure": Structure.model_validate(current)})
+    return with_s2_elimination(plan.model_copy(update={"structure": Structure.model_validate(current)}))
 
 
 def acknowledge(plan: ModelPlan, violation_id: str, *, by: str, reason: str) -> ModelPlan:

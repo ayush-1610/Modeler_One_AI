@@ -149,6 +149,12 @@ test("a made-up delivery goes from the Data room through Start and Inputs to a s
   await expect(page.getByTestId("add-open-perm.intestinal")).toBeVisible();
   await page.getByTestId("record-perm.intestinal").screenshot({ path: test.info().outputPath("inputs-calculated-permeability.png") });
 
+  // no IV study trains S1: S2 may also fit elimination by default, and a person may switch it off (T1c)
+  await page.goto(`/projects/${projectId}/plan?tab=estimation`);
+  await expect(page.getByTestId("s2-elimination-state")).toHaveText("S2 may also fit elimination");
+  await expect(page.getByTestId("s2-elimination-toggle")).toHaveText("Absorption only at S2");
+  await page.getByTestId("s2-elimination").screenshot({ path: test.info().outputPath("estimation-s2-elimination.png") });
+
   // --- Review & sign: the room's VBE design offered (the reformulated tablet the question asks about), taken, completed
   await page.goto(`/projects/${projectId}/plan?tab=applications`);
   const vbe = page.getByTestId("vbe-panel");

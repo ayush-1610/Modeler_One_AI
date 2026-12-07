@@ -203,6 +203,51 @@ function Groups({ projectId, groups, estimated, apply }: {
   );
 }
 
+// S2 fits absorption; clearance is fitted on IV disposition data at S1 (T1c). A person may let S2 also fit
+// elimination for calibration, with a reason; with no IV study it is on by default. Signed with the MAP.
+function S2Elimination({ projectId, review, apply }: { projectId: string; review: ReviewPage; apply: Apply }) {
+  const s = review.s2_elimination;
+  const readOnly = useReadOnly();
+  const [reason, setReason] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const next = !s.allowed;
+  return (
+    <div className="review-note mb-8" data-testid="s2-elimination">
+      <strong>Clearance at S2:</strong>{" "}
+      <span className={`chip ${s.allowed ? "brand" : "low"}`} data-testid="s2-elimination-state">
+        {s.allowed ? "S2 may also fit elimination" : "S2 fits absorption only"}</span>{" "}
+      <span className="muted">
+        {s.chosen === null || s.chosen === undefined
+          ? (s.no_iv ? "the default: no IV study trains S1, so nothing there identifies clearance."
+            : "the default: clearance is fitted on the IV disposition data at S1.")
+          : `chosen here: ${s.reason}`}
+      </span>
+      {!readOnly && <div className="row gap-6 mt-6">
+        <input value={reason} onChange={(e) => setReason(e.target.value)} className="flex-1 minw-180"
+               placeholder={next ? "why S2 may fit clearance (e.g. calibration), required" : "why S2 fits absorption only, required"}
+               aria-label="why change clearance at S2" data-testid="s2-elimination-reason" />
+        <button type="button" className="btn tiny" disabled={!reason.trim()} data-testid="s2-elimination-toggle"
+                onClick={async () => {
+                  const failed = await apply(() => planApi.structure(projectId, "s2_elimination", next, reason.trim()),
+                                             next ? "S2 may also fit elimination." : "S2 fits absorption only.");
+                  setProblem(failed);
+                  if (!failed) setReason("");
+                }}>{next ? "Allow clearance at S2" : "Absorption only at S2"}</button>
+        {s.chosen !== null && s.chosen !== undefined && (
+          <button type="button" className="btn tiny" disabled={!reason.trim()} data-testid="s2-elimination-default"
+                  onClick={async () => {
+                    const failed = await apply(() => planApi.structure(projectId, "s2_elimination", null, reason.trim()),
+                                               "Clearance at S2 follows the default.");
+                    setProblem(failed);
+                    if (!failed) setReason("");
+                  }}>Use the default</button>
+        )}
+      </div>}
+      {problem && <InlineIssue severity="error">{problem}</InlineIssue>}
+    </div>
+  );
+}
+
 export function EstimationPlan({ projectId, review, apply }: { projectId: string; review: ReviewPage; apply: Apply }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [editing, setEditing] = useState<string | null>(null);
@@ -212,6 +257,7 @@ export function EstimationPlan({ projectId, review, apply }: { projectId: string
   const rule = review.bounds_rule;
   return (
     <div className="estimation-plan" data-testid="estimation-plan">
+      <S2Elimination projectId={projectId} review={review} apply={apply} />
       <div className="review-filters" role="group" aria-label="Filter the estimation plan">
         {FILTERS.map((f) => (
           <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}

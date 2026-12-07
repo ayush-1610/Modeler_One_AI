@@ -251,6 +251,7 @@ def get_review(project_id: str, principal: Reader, store: StoreDep) -> dict[str,
         "estimation": review.estimation_rows(plan, cpf, table),
         "fit_groups": review.fit_group_rows(plan),
         "bounds_rule": review.bounds_rule_view(),
+        "s2_elimination": review.s2_elimination_view(plan),
         "validation": review.validation_plan(doc, studies),
         "acceptance": review.acceptance(plan, doc),
         # the Data room's suggestions for the VBE panel (B8), read only when a VBE crossover is pinned
@@ -403,7 +404,8 @@ def remove_group(project_id: str, name: str, body: ReasonRequest, principal: Wri
 
 class StructureRequest(BaseModel):
     key: Literal["objective", "context_of_use", "model_risk", "campaign_budget_seconds", "food_effect_in_question",
-                 "measured_fed_solubility", "planned_applications", "applications", "internal_target_pe"]
+                 "measured_fed_solubility", "planned_applications", "applications", "internal_target_pe",
+                 "s2_elimination"]
     value: Any
     reason: str = Field(min_length=1)
 
