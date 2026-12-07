@@ -25,7 +25,7 @@ from modeler_project.brief import (
     parse_path,
     set_record,
 )
-from modeler_project.identity import IdentityError, PubChemRecord, fetch_pubchem, from_smiles, mw_agrees
+from modeler_project.identity import IdentityError, PubChemRecord, fetch_pubchem, from_smiles, mw_agrees, salt_of
 from modeler_project.workspace import Workspace
 
 BRIEF_ID = "main"
@@ -164,16 +164,47 @@ def check_structure(brief: ProjectBrief, *, by: str) -> tuple[ProjectBrief, list
         identity = from_smiles(str(smiles))
     except IdentityError as exc:
         return add_question(brief, "drug.smiles", f"{exc}. Correct the structure.", raised_by=by), [str(exc)]
+    if identity.ambiguous:
+        # several fragments left once the known counterions are removed (a pamoate): the drug is not guessed (T25)
+        message = (f"the structure has more than one fragment ({', '.join(identity.counterions)} beside the largest): which is "
+                   "the drug? Enter the free base's structure")
+        return add_question(brief, "drug.smiles", message, raised_by=by), [message]
     halogens = ", ".join(f"{k} {v}" for k, v in identity.halogens.items() if v) or "none"
     note = f"from the structure (RDKit): {identity.formula}, MW {identity.mw:g} g/mol, halogens {halogens}"
+    if identity.salt_mw is not None:
+        # a salt's structure (PubChem's record of "<drug> hydrochloride"): the free base is its parent (T25)
+        note += f"; the free base of the salt in the structure (MW {identity.salt_mw:g}, without {', '.join(identity.counterions)})"
+        if brief.value("drug.mw_salt") is None and not locked(brief, "drug.mw_salt"):
+            brief = set_record(brief, "drug.mw_salt", FieldRecord(
+                value=identity.salt_mw, unit="g/mol", status=FieldStatus.COMPUTED, confidence="A",
+                note=f"the whole structure (RDKit): {smiles}", by=by, at=datetime.now(UTC)))
     stated = brief.value("drug.mw_free_base")
+    salt = None if stated is None else (
+        "the structure's salt" if identity.salt_mw is not None and mw_agrees(float(stated), identity.salt_mw)
+        else salt_of(float(stated), identity.mw))
     if stated is None and not locked(brief, "drug.mw_free_base"):
         brief = set_record(brief, "drug.mw_free_base", FieldRecord(
             value=identity.mw, unit="g/mol", status=FieldStatus.COMPUTED, confidence="A", note=note, by=by,
             at=datetime.now(UTC)))
+    elif salt is not None and not locked(brief, "drug.mw_free_base"):
+        # the free base's MW never takes a salt's (T25): an agent's or a database's "free base" value that is the
+        # salt's moves to the salt's field, and the base's comes from the structure
+        message = (f"the molecular weight {float(stated):g} g/mol given as the free base's is the salt's ({salt}); the free "
+                   f"base's is {identity.mw:g} from the structure")
+        if not locked(brief, "drug.mw_salt") and (brief.value("drug.mw_salt") is None
+                                                  or brief.get("drug.mw_salt").status is FieldStatus.COMPUTED):
+            # the cited value is kept as the salt's, its citation with it (over one computed from the structure)
+            brief = set_record(brief, "drug.mw_salt", brief.get("drug.mw_free_base").model_copy(
+                update={"note": message, "by": by, "at": datetime.now(UTC)}))
+        brief = set_record(brief, "drug.mw_free_base", FieldRecord(
+            value=identity.mw, unit="g/mol", status=FieldStatus.COMPUTED, confidence="A", note=f"{note}; {message}", by=by,
+            at=datetime.now(UTC)))
+        notes.append(message)
     elif stated is not None and not mw_agrees(float(stated), identity.mw):
         message = (f"the stated molecular weight {float(stated):g} g/mol differs from the structure's {identity.mw:g}: a salt "
                    "form, a different compound, or a typo?")
+        if salt is not None:
+            message = f"the stated molecular weight {float(stated):g} g/mol is the salt's ({salt}); the free base's is {identity.mw:g}"
         brief = add_question(brief, "drug.mw_free_base", message, raised_by=by)
         notes.append(message)
     else:

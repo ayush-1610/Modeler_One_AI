@@ -219,3 +219,51 @@ def test_edit_field_refuses_studies_whoever_writes():
         for status, value in ((FieldStatus.EDITED, ["EX-02"]), (FieldStatus.CONFIRMED, None), (FieldStatus.MISSING, None)):
             with pytest.raises(EditError, match=r"scenarios\[0\]\.studies: kept by code from the Data room"):
                 edit_field(b, "scenarios[0].studies", value=value, status=status, by=by)
+
+
+METFORMIN_HCL_SMILES = "CN(C)C(=N)N=C(N)N.Cl"
+
+
+def test_the_free_base_molecular_weight_never_takes_the_salts():
+    """T25 (T3-M6): PubChem's record of metformin hydrochloride gave the CPF's MW (free base) 165.62, the salt's."""
+    identity = from_smiles(METFORMIN_HCL_SMILES)
+    assert abs(identity.mw - 129.16) < 0.01 and abs(identity.salt_mw - 165.62) < 0.01
+    assert identity.formula == "C4H11N5" and identity.halogens["Cl"] == 0 and identity.counterions == ("Cl",)
+    brief = edit_field(empty_brief("Metformin hydrochloride", by="u"), "drug.smiles", value=METFORMIN_HCL_SMILES,
+                       status=FieldStatus.EDITED, note="PubChem", by="u")
+    computed, _ = check_structure(brief, by="system")
+    assert abs(computed.value("drug.mw_free_base") - 129.16) < 0.01
+    assert abs(computed.value("drug.mw_salt") - 165.62) < 0.01
+    # an agent's "free base" MW that is the salt's moves to the salt's field; the base's comes from the structure
+    agent = agent_set(edit_field(empty_brief("Metformin", by="u"), "drug.smiles", value="CN(C)C(=N)N=C(N)N",
+                                 status=FieldStatus.EDITED, note="label", by="u"),
+                      "drug.mw_free_base", value=165.62, unit="g/mol", citations=_cite(), status=FieldStatus.EXTRACTED,
+                      confidence="B", by="a")
+    fixed, notes = check_structure(agent, by="system")
+    assert abs(fixed.value("drug.mw_free_base") - 129.16) < 0.01 and fixed.value("drug.mw_salt") == 165.62
+    assert "hydrochloride" in notes[0] or "HCl" in notes[0]
+    # a person's value is never overwritten: asked about instead
+    person = edit_field(agent, "drug.mw_free_base", value=165.62, status=FieldStatus.EDITED, note="table 1", by="u")
+    asked, _ = check_structure(person, by="system")
+    assert asked.value("drug.mw_free_base") == 165.62 and asked.questions
+
+
+def test_a_sodium_salt_is_read_as_its_free_acid_and_a_large_counterion_is_not_guessed():
+    """T25 review: a sodium salt's parent is neutralised; a pamoate's two fragments are asked about."""
+    identity = from_smiles("O=C([O-])Cc1ccccc1Nc1c(Cl)cccc1Cl.[Na+]")
+    assert identity.formula == "C14H11Cl2NO2" and abs(identity.mw - 296.15) < 0.01 and not identity.ambiguous
+    pamoate = "CN1CCN(CC1)C(=N)c1ccccc1.OC(=O)c1cc2ccccc2c(Cc2c(O)c(C(O)=O)cc3ccccc23)c1O"
+    assert from_smiles(pamoate).ambiguous
+    brief = edit_field(empty_brief("X pamoate", by="u"), "drug.smiles", value=pamoate, status=FieldStatus.EDITED, note="x", by="u")
+    asked, _ = check_structure(brief, by="system")
+    assert asked.value("drug.mw_free_base") is None and asked.questions
+
+
+def test_an_agents_cited_salt_mw_is_kept_as_the_salts_with_its_citation():
+    brief = edit_field(empty_brief("Metformin hydrochloride", by="u"), "drug.smiles", value=METFORMIN_HCL_SMILES,
+                       status=FieldStatus.EDITED, note="PubChem", by="u")
+    brief = agent_set(brief, "drug.mw_free_base", value=165.62, unit="g/mol", citations=_cite("MW 165.62 (HCl)"),
+                      status=FieldStatus.EXTRACTED, confidence="B", by="a")
+    fixed, _ = check_structure(brief, by="system")
+    assert abs(fixed.value("drug.mw_free_base") - 129.16) < 0.01
+    assert fixed.value("drug.mw_salt") == 165.62 and fixed.get("drug.mw_salt").citations[0].quote == "MW 165.62 (HCl)"

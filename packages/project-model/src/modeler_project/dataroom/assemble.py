@@ -46,7 +46,8 @@ from modeler_project.dataroom.clinical import (
     unnamed_lines,
 )
 from modeler_project.dataroom.detectors import detect
-from modeler_project.dataroom.dosecard import dose_card
+from modeler_project.dataroom.dosecard import DECISION as DOSE_BASIS
+from modeler_project.dataroom.dosecard import basis_decision, dose_card
 from modeler_project.dataroom.extract import (
     COUNT_FIELDS,
     check_fact,
@@ -1332,7 +1333,8 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
     entered = {v.key: v for v in inputs.entered}
 
     # the dose in both bases (R14): PK-Sim's compound is the free base, so a salt dose is given as the base's
-    dose_info, found = dose_card(facts)
+    # (T25) a person's choice of the basis, decision `dose-basis`, over the files' words
+    dose_info, found = dose_card(facts, chosen=inputs.decisions.get(DOSE_BASIS))
     problems += found
     # checks across the delivery (R03 simulated data, R07 lots, a file about another drug, personal data)
     drug_names = [f.fact.subject for f in facts if f.ok and f.fact.subject and f.fact.field.startswith(("substance.", "adme."))]
@@ -1352,6 +1354,8 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
     studies: list[RoomStudy] = []
     other_analytes: list[RoomStudy] = []
     decisions: list[RoomDecision] = []
+    if (basis := basis_decision(dose_info)) is not None:
+        decisions.append(_decision(inputs.decisions, basis))     # T25: what PK-Sim is given rests on it
     # the products' release as the files write it (the vomiting rule is for immediate release)
     release = "; ".join(dict.fromkeys(f.fact.value for f in facts if f.ok and f.fact.field == "product.release"))
     infusions: dict[str, dict[str, tuple[float, str, Chip | None]]] = {}   # study -> treatment -> EX duration

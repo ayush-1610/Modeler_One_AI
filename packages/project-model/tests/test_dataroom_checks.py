@@ -147,3 +147,85 @@ def test_a_file_no_extraction_points_into_is_still_checked_for_personal_data(tmp
     files = next(s for g in view.layout for s in g.sections if s.id == "files")
     assert [view.problems[i].code for i in files.checks] == ["PERSONAL_DATA"]
     assert any(n.id == "check:PERSONAL_DATA:" and n.section == "files" for n in view.needs_you)
+
+
+# T25 (T3-M6): the line of project 1's CSR synopsis, read on real PK-Sim as 500 mg of the free base (1.28x)
+METFORMIN_LINE = "One tablet of 500 mg metformin hydrochloride (equivalent to 390 mg metformin)"
+METFORMIN_SALT_MW = _fact("substance.mw", "165.62 g/mol", number=165.62, subject="metformin hydrochloride")
+METFORMIN_BASE_MW = _fact("substance.mw", "129.16 g/mol", number=129.16, subject="metformin")
+
+
+def _metformin_dose(**kw) -> CheckedFact:
+    from modeler_project.dataroom.model import Chip
+    f = _fact("study.dose", "500 mg", number=500, quote=METFORMIN_LINE, file="csr.pdf", **kw)
+    return f.model_copy(update={"chip": Chip(file="csr.pdf", sha256="ab" * 32, part="page:1", line=16)})
+
+
+def test_a_salt_dose_equivalent_to_another_amount_of_the_base_is_the_salts():
+    """T25: "500 mg <salt> (equivalent to 390 mg <base>)" is 500 mg of the salt; PK-Sim is given 389.9 mg."""
+    card, problems = dose_card([_metformin_dose(), METFORMIN_SALT_MW, METFORMIN_BASE_MW,
+                                _fact("substance.salt", "hydrochloride")])
+    assert problems == [] and card.basis == "salt" and card.basis_by == ""
+    assert card.dose_as_salt_mg == 500 and card.dose_as_base_mg == pytest.approx(389.9, abs=0.5)
+    assert card.stated_base_mg == 390
+    assert any(c.file == "csr.pdf" and c.line == 16 for c in card.sources)          # the line it was read from
+    assert "equivalent to 390 mg" in card.rule
+    # no molecular weight given: the amount the line states is the base's
+    card, problems = dose_card([_metformin_dose()])
+    assert problems == [] and card.basis == "salt" and card.dose_as_base_mg == 390 and card.dose_as_salt_mg == 500
+    # an equivalent amount that disagrees with the molecular weights is said
+    card, problems = dose_card([_metformin_dose().model_copy(update={"fact": _metformin_dose().fact.model_copy(
+        update={"quote": "500 mg metformin hydrochloride (equivalent to 450 mg metformin)"})}), METFORMIN_SALT_MW, METFORMIN_BASE_MW])
+    assert [p.code for p in problems] == ["DOSE_EQUIVALENT_DIFFERS"] and card.dose_as_base_mg == pytest.approx(389.93, abs=0.01)
+
+
+def test_a_label_stating_only_the_salt_and_both_molecular_weights_gives_the_converted_dose():
+    card, problems = dose_card([_fact("product.strength", "500 mg", number=500, quote="Metformin hydrochloride tablets 500 mg"),
+                                METFORMIN_SALT_MW, METFORMIN_BASE_MW])
+    assert problems == [] and card.basis == "salt"
+    assert card.dose_as_base_mg == pytest.approx(500 * 129.16 / 165.62, abs=1e-3)
+    assert card.mw_base == 129.16 and card.mw_salt == 165.62
+
+
+def test_a_person_corrects_the_dose_basis_and_the_card_records_it_as_theirs():
+    from modeler_project.dataroom.dosecard import DECISION, basis_decision
+    misread = _fact("study.dose", "500 mg", number=500, quote="500 mg metformin (as the free base)")
+    facts = [misread, METFORMIN_SALT_MW, METFORMIN_BASE_MW, _fact("substance.salt", "hydrochloride")]
+    card, _ = dose_card(facts)
+    assert card.basis == "base" and card.dose_as_base_mg == 500
+    ask = basis_decision(card)
+    assert ask is not None and ask.id == DECISION and {o.id for o in ask.options} == {"salt", "base"} and ask.suggested == "base"
+    card, problems = dose_card(facts, chosen={"chosen": "salt", "by": "u1", "reason": "the label's strength is the salt's"})
+    assert problems == [] and card.basis == "salt" and card.basis_by == "u1"
+    assert card.dose_as_base_mg == pytest.approx(389.93, abs=0.01)
+    # a basis no file states, settled by a person: no longer a check
+    card, problems = dose_card([_fact("study.dose", "100 mg", number=100), _fact("substance.salt", "mesylate"), SALT_MW, BASE_MW],
+                               chosen={"chosen": "salt", "by": "u1"})
+    assert problems == [] and card.basis == "salt" and card.dose_as_base_mg == pytest.approx(100 * 357.4 / 393.9, abs=1e-4)
+    # no salt anywhere: nothing to decide
+    card, _ = dose_card([_fact("study.dose", "100 mg", number=100), BASE_MW])
+    assert basis_decision(card) is None
+
+
+def test_an_equivalent_amount_is_read_per_unit_and_only_as_an_amount():
+    """T25 review: a per-tablet equivalent, a weight-based dose and a dose in µg are not taken for a salt's base amount."""
+    two = _fact("study.dose", "1000 mg", number=1000,
+                quote="two tablets of 500 mg metformin hydrochloride (each equivalent to 390 mg metformin)")
+    card, problems = dose_card([two])
+    assert problems == [] and card.basis == "salt" and card.dose_as_base_mg == 780
+    card, problems = dose_card([two, METFORMIN_SALT_MW, METFORMIN_BASE_MW])
+    assert problems == [] and card.dose_as_base_mg == pytest.approx(779.86, abs=0.01)
+    card, _ = dose_card([_fact("study.dose", "50 mg", number=50, quote="a dose of 50 mg (equivalent to 0.7 mg/kg)")])
+    assert card.basis != "salt" and card.dose_as_base_mg == 50 and card.stated_base_mg is None
+    micro = _fact("study.dose", "200 µg", number=200, quote="200 µg drug (equivalent to 200 µg base)")
+    micro = micro.model_copy(update={"fact": micro.fact.model_copy(update={"value": "200", "unit": "µg"})})
+    card, problems = dose_card([micro, SALT_MW, BASE_MW])
+    assert problems == [] and card.basis == "base" and card.dose_as_base_mg == 200
+
+
+def test_the_decision_suggests_what_the_files_say_after_a_person_chose():
+    from modeler_project.dataroom.dosecard import basis_decision
+    misread = _fact("study.dose", "500 mg", number=500, quote="500 mg metformin (as the free base)")
+    card, _ = dose_card([misread, METFORMIN_SALT_MW, METFORMIN_BASE_MW], chosen={"chosen": "salt", "by": "u1"})
+    ask = basis_decision(card)
+    assert card.basis == "salt" and card.basis_read == "base" and ask.suggested == "base" and "u1" not in ask.why

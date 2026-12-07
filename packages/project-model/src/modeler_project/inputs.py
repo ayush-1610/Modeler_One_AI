@@ -740,6 +740,7 @@ PATHWAY_TARGETS = ("elim.fe_urine", "elim.fm.<enzyme>", "elim.renal.gfr_fraction
                    "elim.hepatic.total.plasma_clearance", "elim.hepatic.<enzyme>.clspec", "elim.hepatic.<enzyme>.cl_intrinsic",
                    "elim.hepatic.<enzyme>.km", "elim.hepatic.<enzyme>.vmax")
 _MW_IN_RECORD = re.compile(r'"MolecularWeight"\s*:\s*"?(\d+(?:\.\d+)?)"?')
+_SMILES_IN_RECORD = re.compile(r'"(IsomericSMILES|CanonicalSMILES|SMILES|ConnectivitySMILES)"\s*:\s*"([^"]+)"')
 
 
 def elimination_pathways() -> list[dict[str, Any]]:
@@ -822,8 +823,22 @@ def identity_mw(ws: Workspace) -> dict[str, Any] | None:
     match = _MW_IN_RECORD.search(text)
     if match is None:
         return None
-    return {"value": float(match.group(1)), "unit": "g/mol", "quote": match.group(0), "doc_sha256": cite.doc_sha256,
-            "cid": brief.value("drug.pubchem_cid"), "name": brief.drug_name}
+    found = {"value": float(match.group(1)), "unit": "g/mol", "quote": match.group(0), "doc_sha256": cite.doc_sha256,
+             "cid": brief.value("drug.pubchem_cid"), "name": brief.drug_name}
+    smiles = _SMILES_IN_RECORD.search(text)
+    if smiles and "." in smiles.group(2):
+        # a salt's record ("metformin hydrochloride", MW 165.62): its MW is never offered as the free base's (T25); the
+        # base's is the structure's parent, computed (RDKit) from the record's SMILES, quoted
+        from modeler_project.identity import IdentityError, from_smiles
+
+        try:
+            parent = from_smiles(smiles.group(2))
+        except IdentityError:
+            return None
+        if parent.ambiguous:
+            return None                 # which fragment is the drug is not guessed
+        found.update(value=parent.mw, quote=smiles.group(0), salt_mw=found["value"], computed=True)
+    return found
 
 
 def propose_identity_mw(ws: Workspace, *, by: str) -> EvidenceItem:
@@ -839,10 +854,12 @@ def propose_identity_mw(ws: Workspace, *, by: str) -> EvidenceItem:
     item = EvidenceItem(id=new_id(), target="phys.mw", value=found["value"], unit="g/mol", source_type=SourceType.DATABASE,
                         source=SourceRef(doc_sha256=found["doc_sha256"], page=1, locator=f"PubChem CID {found['cid']}",
                                          title=f"PubChem compound record ({found['name']})"),
-                        quote=found["quote"], extraction=Extraction.TEXT,
-                        note="from the brief's identity record; PubChem gives the molecular weight of the record's form "
-                             "(check free base vs salt)")
-    return propose(ws, item, actor=by, value_in_quote=True)
+                        quote=found["quote"], extraction=Extraction.COMPUTED if found.get("computed") else Extraction.TEXT,
+                        note=(f"the free base of the record's salt (MW {found['salt_mw']:g}): computed from its structure "
+                              "(RDKit, the largest fragment)" if found.get("computed") else
+                              "from the brief's identity record; PubChem gives the molecular weight of the record's form "
+                              "(check free base vs salt)"))
+    return propose(ws, item, actor=by, value_in_quote=not found.get("computed"))
 
 
 def dataset_warnings(observed: list[ObservedDataset], *, names: tuple[str, ...] = ()) -> list[str]:

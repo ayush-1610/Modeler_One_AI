@@ -68,6 +68,7 @@ DECISION_SECTION: dict[str, str] = {"analysis-set": "model_input/observed", "ana
                                     "sex": "model_input/design", "meal": "model_input/design",
                                     "release": "model_input/release", "release-model": "model_input/release",
                                     "solubility-ref": "model_input/substance", "solubility-bound": "model_input/substance",
+                                    "dose-basis": "model_input/substance",
                                     "media-ph-convention": "supporting/other_dissolution",
                                     "applications": "question/question"}
 _STATUS_RANK = {"missing": 3, "attention": 2, "ok": 1, "empty": 0}
@@ -75,7 +76,8 @@ _STATUS_RANK = {"missing": 3, "attention": 2, "ok": 1, "empty": 0}
 # the files (a refused fact, a line not found, a table read with a problem): shown with the files
 CHECK_SECTION: dict[str, str] = {
     "DOSE_BASIS_UNKNOWN": "model_input/substance", "DOSE_BASIS_NEEDS_MW": "model_input/substance",
-    "SALT_MW_NOT_HEAVIER": "model_input/substance", "UNIT_UNKNOWN": "model_input/substance",
+    "SALT_MW_NOT_HEAVIER": "model_input/substance", "DOSE_EQUIVALENT_DIFFERS": "model_input/substance",
+    "UNIT_UNKNOWN": "model_input/substance",
     "LOT_TWO_PRODUCTS": "model_input/products", "LOT_CONFLICT": "model_input/products",
     "LOOKS_SIMULATED": "model_input/observed", "SPECIAL_POPULATION": "model_input/design",
     "GENOTYPE_GROUPS": "model_input/design", "COUNT_NOT_ONE_NUMBER": "model_input/design",
@@ -89,6 +91,7 @@ NEEDS_YOU: dict[str, str] = {
     "DOSE_BASIS_UNKNOWN": "Is the dose the salt's or the free base's?",
     "DOSE_BASIS_NEEDS_MW": "The dose needs both molecular weights",
     "SALT_MW_NOT_HEAVIER": "The salt's molecular weight is not above the base's",
+    "DOSE_EQUIVALENT_DIFFERS": "The dose's stated equivalent differs from the molecular weights",
     "LOOKS_SIMULATED": "Concentrations that look simulated",
     "SPECIAL_POPULATION": "A special-population study the room cannot send yet",
     "GENOTYPE_GROUPS": "A genotype-group study the room cannot send yet",

@@ -41,6 +41,34 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   `test_dataroom.py` (entered pH read, water pH choices, lower bound, a choice tied to its row, the bound's unit),
   `test_dataroom_store_writes.py` (withdraw audited), `test_dataroom_api.py` (the route),
   `e2e/dataroom-solubility-ph.spec.ts` (the pH control and Withdraw).
+### Science — a salt dose reaches PK-Sim as the free base; the free base's MW never takes the salt's (T25, T3-M6) (2026-12-07)
+- **What:** `dataroom/dosecard.py` reads an "equivalent to N mg" by its amount: N the dose itself, the dose is the base's
+  (as before); N another amount, the written dose is the other form's and N is stated for the form named after it
+  ("500 mg metformin hydrochloride (equivalent to 390 mg metformin)" → 500 mg of the salt, 389.93 mg of the free base by
+  MW 129.16 / 165.62; with no molecular weights, the 390 mg the line states). N is read per the amount written before it
+  ("two tablets of 500 mg … each equivalent to 390 mg" with 1000 mg: 780), in the dose's unit, only as an amount (not
+  "mg/kg") and only when the two amounts can be a salt and its base (salt/base 1 to 5). A conversion that disagrees with the
+  stated equivalent by more than 2 % is a new check, `DOSE_EQUIVALENT_DIFFERS`. While a salt is in play the room raises
+  the decision `dose-basis` (salt / free base, code's reading suggested, placed in Drug substance): a person's choice
+  sets the card's basis and the `InputDose` rows, and the card records it as theirs (`DoseCard.basis_by`,
+  `basis_reason`; new fields also `stated_base_mg`, `stated_salt_mg`, `basis_read`; none renamed). Like every room decision it must be
+  chosen before the send; its suggestion is always code's own reading (`DoseCard.basis_read`). `identity.from_smiles`
+  reads a salt's structure as its parent (RDKit's salt list removed, the largest fragment left, neutralised: a sodium
+  salt gives the free acid): MW, formula, InChIKey and halogen counts are the free base's, the whole structure's MW is
+  `salt_mw`; more than one fragment left (a pamoate) is a question on the structure, never a guess. `check_structure` fills
+  `drug.mw_salt` from a salt structure and moves a non-person "free base" MW that is the salt's (the structure's salt, or
+  the base plus a common counterion: `identity.COUNTERIONS`) to `drug.mw_salt`; a person's value is asked about, never
+  overwritten. `inputs.identity_mw` (the gap view's "from a database" MW) offers, for a salt's PubChem record, the
+  parent's MW computed from the record's SMILES (Extraction COMPUTED), never the record's salt MW. Web: the dose card
+  shows the stated equivalent and who set the basis.
+- **Why:** T3 on real PK-Sim: project 1's dose was sent as 500 mg of the free base (1.28x the 389.9 mg dose); S2's
+  permeability fit compensated it and the owner aborted S2. The gap view showed metformin hydrochloride's 165.62 g/mol
+  as the free base's MW. No page let a person correct the dose.
+- **Impact:** projects whose dose line states an equivalent of another amount now send the converted dose; projects with
+  a salt in play wait for the `dose-basis` decision before the send (one more choice in Needs you). A salt structure's
+  halogen counts no longer count a chloride counterion. Tests: `test_dataroom_checks.py` (the metformin line, the
+  label with only the salt and MWs, a person's correction), `test_dataroom.py` (room to `InputDose`, decision recorded),
+  `test_brief.py` and `test_inputs_todo.py` (the free base's MW). API: `DoseCard` gains five fields (`openapi.json`).
 
 ### Science (locked) — the slot gate's exceptions move into the slot catalog, 0.1 → 0.2 (T11 follow-up) (2026-12-07)
 - **What:** each slot of `pbpk_domain/slots/catalog.yaml` (locked, SME-governed, UNVERIFIED) may carry a `gate`: what
@@ -14487,3 +14515,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-07 (cloud task session, branch `claude/t23-browser-tests`) | per commit trailer | T23: two stale browser specs brought up to T1a (calculated permeability) and T11 (DDI perpetrator slot gate); no behaviour change |
 | 2026-12-07 (Claude Code on the owner's Mac, Opus 5.5, branch `claude/t3-project-1-docker`) | per commit trailer | T3: Data-room e2e and validation project 1 on the Mac's Docker PK-Sim; walkthrough with 6 MUST, 17 SHOULD, 4 PARK findings; no code change |
 | 2026-12-07 (cloud task session, branch `t26-solubility-ph`) | per commit trailer | T26: reference solubility and its pH always reach the send; entered values withdrawn; a lower bound used only by a labelled choice |
+| 2026-12-07 (cloud task session, branch `t25-salt-dose`) | per commit trailer | T25: salt dose sent as the free base (equivalent-to read by its amount, `dose-basis` decision); the free base's MW never the salt's |

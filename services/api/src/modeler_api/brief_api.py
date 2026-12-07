@@ -215,7 +215,7 @@ def run_extraction(store: ProjectStore, tenant_id: str, project_id: str, *, by: 
                                                 role="retrieved_record", by="system")).sha256
 
     brief, notes = resolve_identity(start, store_record=store_record, by="system", fetch=fetch_identity or fetch_pubchem)
-    accepted_paths = [p for p in ("drug.pubchem_cid", "drug.smiles", "drug.inchikey", "drug.mw_free_base")
+    accepted_paths = [p for p in ("drug.pubchem_cid", "drug.smiles", "drug.inchikey", "drug.mw_free_base", "drug.mw_salt")
                       if brief.get(p) != start.get(p)]
     result: dict[str, Any] = {"identity_notes": notes, "run_id": None, "status": "IDENTITY_ONLY"}
     drafted: list[str] = []
