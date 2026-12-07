@@ -72,7 +72,7 @@ def _pick_up_paused_runs() -> None:
 
 def _interrupt_orphaned_campaigns() -> None:
     """A campaign left RUNNING by a stopped API has no thread: it is marked FAILED, with the next action, never stuck."""
-    from modeler_orchestrator.local_runner import interrupt_orphaned_campaigns
+    from modeler_api.execution import interrupt_orphaned_campaigns
 
     settings = get_settings()
     if not settings.read_root:

@@ -28,3 +28,10 @@ def development_engine_command() -> str:
     from modeler_orchestrator.local_runner import development_engine
 
     return development_engine()
+
+
+def interrupt_orphaned_campaigns(read_root: str) -> int:
+    """At the API's start: campaigns a stopped API left QUEUED or RUNNING are marked FAILED with the next action."""
+    from modeler_orchestrator.local_runner import interrupt_orphaned_campaigns as _interrupt
+
+    return _interrupt(read_root)
