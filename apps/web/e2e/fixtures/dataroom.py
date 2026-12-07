@@ -6,6 +6,7 @@
     uv run python dataroom.py pause <read root> <project id> <why> # after a run: the run paused at extraction
     uv run python dataroom.py fact <read root> <project id> <file name> <field> <value> <quote>
                                                                    # after seed: one more file's extraction, one fact
+    uv run python dataroom.py untie <read root> <project id> <code>  # after seed: the arm's fact names no product (T28)
 
 `seed` writes the question card (a draft, to confirm on the page), each file's triage and each used file's extraction
 straight into the project's Data room store, exactly the forms the agents submit; code reads and checks every value
@@ -72,6 +73,22 @@ elif sys.argv[1] == "fact":
     store.put_extraction(Extraction(file=f.path, facts=[Fact(field=field, value=value, quote=quote)]), f.sha256,
                          agent={"agent": "A8", "model": "recorded", "prompt": "synthetic"})
     print(json.dumps({"file": f.path}))
+elif sys.argv[1] == "untie":
+    # the arm's treatment-code fact as an agent may leave it: a word of its quote that names no product (T28: T3-M4)
+    store = _store(Path(sys.argv[2]), sys.argv[3])
+    code = sys.argv[4]
+    for f in store.files():
+        got = store.extraction(f.sha256)
+        if got is None or not any(x.field == "study.treatment_code" and x.subject == code for x in got[0].facts):
+            continue
+        extraction, agent = got
+        facts = [x.model_copy(update={"value": "Treatments", "product": ""})
+                 if x.field == "study.treatment_code" and x.subject == code else x for x in extraction.facts]
+        store.put_extraction(extraction.model_copy(update={"facts": facts}), f.sha256, agent=agent)
+        print(json.dumps({"file": f.path}))
+        break
+    else:
+        raise SystemExit(f"no fact defines arm {code}")
 elif sys.argv[1] == "pause":
     print(json.dumps(_pause(_store(Path(sys.argv[2]), sys.argv[3]), sys.argv[4])))
 else:

@@ -44,7 +44,9 @@ function DecisionCard({ d }: { d: Decision }) {
   const paper = usePaper();
   const [choice, setChoice] = useState(d.chosen ?? d.suggested);
   const [problem, setProblem] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
+  // no suggestion (T28: an arm or batch nothing ties): the options are open, and the choice needs no reason
+  const none = !d.suggested;
+  const [open, setOpen] = useState(none);
   const option = (id: string) => d.options.find((o) => o.id === id);
   const label = (id: string) => option(id)?.label ?? id;
   const name = `decision-${d.id}`;
@@ -61,7 +63,7 @@ function DecisionCard({ d }: { d: Decision }) {
       <p className="dr-lede">{d.question}</p>
       {paper ? (
         <dl className="dr-facts">
-          <div className="wide"><dt>Suggested</dt><dd>{label(d.suggested)}{d.why && ` · ${d.why}`}</dd></div>
+          <div className="wide"><dt>Suggested</dt><dd>{none ? "No suggestion" : label(d.suggested)}{d.why && ` · ${d.why}`}</dd></div>
           <div className="wide"><dt>Chosen</dt><dd>{d.chosen ? `${label(d.chosen)} · by ${d.by} · ${when(d.at)}${d.reason ? ` · ${d.reason}` : ""}` : "not yet"}</dd></div>
           <div className="wide"><dt>Other options</dt><dd>{d.options.filter((o) => o.id !== d.suggested).map((o) => o.label).join(" · ") || "none"}</dd></div>
           {d.evidence.length > 0 && <div className="wide"><dt>Evidence</dt><dd><Sources chips={d.evidence} /></dd></div>}
@@ -76,13 +78,13 @@ function DecisionCard({ d }: { d: Decision }) {
           ) : (
             <div className="dr-suggest" data-testid="decision-suggestion">
               <span className="dr-suggest-label">Suggested</span>
-              <span className="dr-suggest-choice">{suggested?.label ?? d.suggested}</span>
+              <span className="dr-suggest-choice">{none ? "No suggestion" : suggested?.label ?? d.suggested}</span>
               {suggested?.detail && <span className="dr-option-detail">{suggested.detail}</span>}
               {d.why && <span className="dr-suggest-why">{d.why}</span>}
               {d.evidence.length > 0 && <span className="dr-sources">Evidence: <Sources chips={d.evidence} max={3} /></span>}
             </div>
           )}
-          {!d.chosen && (
+          {!d.chosen && !none && (
             <div className="dr-form-row">
               <button type="button" className="btn primary" disabled={acts?.busy} onClick={() => void choose(d.suggested, "")}
                       data-testid="decision-accept">Choose the suggestion</button>
@@ -90,7 +92,7 @@ function DecisionCard({ d }: { d: Decision }) {
           )}
           {(others > 0 || d.chosen) && (
             <details className="dr-fold" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-              <summary data-testid="decision-others">{d.chosen ? "Change the choice" : `${others === 1 ? "The other option" : `The other ${others} options`}`}</summary>
+              <summary data-testid="decision-others">{d.chosen ? "Change the choice" : none ? "Choose one" : `${others === 1 ? "The other option" : `The other ${others} options`}`}</summary>
               <div className="dr-form">
                 <fieldset className="dr-options">
                   <legend className="sr-only">{d.question}</legend>
@@ -105,7 +107,12 @@ function DecisionCard({ d }: { d: Decision }) {
                     </label>
                   ))}
                 </fieldset>
-                {choice === d.suggested ? (
+                {none ? (
+                  <div className="dr-form-row">
+                    <button type="button" className="btn primary" disabled={acts?.busy || !choice || choice === d.chosen}
+                            onClick={() => void choose(choice, "")} data-testid="decision-choose">Choose it</button>
+                  </div>
+                ) : choice === d.suggested ? (
                   <div className="dr-form-row">
                     <button type="button" className="btn primary" disabled={acts?.busy || choice === d.chosen}
                             onClick={() => void choose(choice, "")} data-testid="decision-choose">Choose the suggestion</button>

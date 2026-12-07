@@ -66,6 +66,7 @@ OLD_ADDRESSES: dict[str, str] = {"requirements": "question", "formulation": "pro
 # the section each kind of decision belongs to, by its id's prefix
 DECISION_SECTION: dict[str, str] = {"analysis-set": "model_input/observed", "analyte": "model_input/observed",
                                     "dose-arms": "model_input/design", "population": "model_input/design",
+                                    "arm-product": "model_input/design", "treatment-product": "model_input/design",
                                     "sex": "model_input/design", "meal": "model_input/design",
                                     "release": "model_input/release", "release-model": "model_input/release",
                                     "solubility-ref": "model_input/substance", "solubility-bound": "model_input/substance",
@@ -217,7 +218,7 @@ def needs_you(view: DataRoomView, layout: Iterable[LayoutGroup],
     for d in view.decisions:
         if d.chosen or d.on_inputs:
             continue
-        label = next((o.label for o in d.options if o.id == d.suggested), d.suggested)
+        label = next((o.label for o in d.options if o.id == d.suggested), d.suggested) or "no suggestion"
         decisions.append(NeedItem(id=f"decision:{d.id}", kind="decision", title=d.title,
                                   detail=f"Suggested: {label}" + (f" ({d.why})" if d.why else ""),
                                   section=_decision_section(d).split("/", 1)[1], sources=d.evidence[:3]))

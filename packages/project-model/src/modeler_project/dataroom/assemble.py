@@ -10,7 +10,7 @@ import math
 import re
 import statistics
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from typing import Any
 
 from modeler_intake.room import document_text, unmarked
@@ -335,9 +335,25 @@ def _demographics(tables: Sequence[ReadTable], members: Sequence[str]) -> dict[s
 _CODE = re.compile(r"^\s*(?:treatment\s+)?([A-Z][A-Z0-9]{0,2}|\d{1,2})\s*[=:]\s*(.+?)\s*$", re.IGNORECASE)
 
 
+def _unwrap(text: str) -> str:
+    """A table cell's lines as one line where a line runs on: a line that ends no sentence and is followed by one that
+    starts no code ("USP 500\nmg (site B)"); a line ending in ".", ";", "!" or "?" and a line starting a code stay apart."""
+    out: list[str] = []
+    for line in text.split("\n"):
+        starts = _CODE.match(line)
+        code = bool(starts) and starts.group(1).upper() == starts.group(1)
+        if out and line.strip() and not code and not re.search(r"[.;!?]\s*$", out[-1]):
+            out[-1] = f"{out[-1].rstrip()} {line.strip()}"
+        else:
+            out.append(line)
+    return "\n".join(out)
+
+
 def _code_pairs(text: str) -> list[tuple[str, str]]:
     """The codes a sentence defines: "B = test product; A = reference product", "A: Refamide 100 mg (Lot R-12).
-    Treatment B: Exampleamide 100 mg"; each meaning stops at ";", at a sentence's end or at the next code."""
+    Treatment B: Exampleamide 100 mg"; each meaning stops at ";", at a sentence's end or at the next code. A line break
+    that starts no code is a wrap of the line (a PDF table cell's: "USP 500\nmg (site B)", T3-M4 of 2026-12-07)."""
+    text = _unwrap(text)
     pieces = re.split(r";|\n|\.\s+(?=\S)|,\s*(?=(?:treatment\s+)?[A-Z][A-Z0-9]{0,2}\s*[=:])", text, flags=re.IGNORECASE)
     out = []
     for piece in pieces:
@@ -592,6 +608,22 @@ def _set_apart(text: str, names: Sequence[str]) -> str | None:
     return hits[0] if len(hits) == 1 and not any(own[m] & said for m in names if m != hits[0]) else None
 
 
+#: a site as a label names it: "site A", "Site: B", "plant 2" (the site's mark upper-case or a number, not "site of")
+_SITE = re.compile(r"\b(?i:site|plant|facility)\b\s*[:#]?\s*([A-Z]{1,2}|\d{1,2})\b(?![-\w])")
+
+
+def _sites(text: str) -> set[str]:
+    return {m.lower() for m in _SITE.findall(text)}
+
+
+def _site_in(text: str, names: Sequence[str]) -> str | None:
+    """The one of `names` whose own site the text names ("(site A, commercial)" is "…, site A (commercial)"; a person
+    names products by their site, T3-M4 of 2026-12-07); None when the text names no site, two, or one no name has."""
+    said = _sites(text)
+    hits = [n for n in names if _sites(n) & said]
+    return hits[0] if len(said) == 1 and len(hits) == 1 else None
+
+
 def _product_of(code: str, meaning: str, product: str, question: QuestionCard | None,
                 batches: Mapping[str, str]) -> tuple[str, str]:
     """An arm's product on the question card, and how it was tied when no document names it (said on the page, the
@@ -608,6 +640,9 @@ def _product_of(code: str, meaning: str, product: str, question: QuestionCard | 
                 return of_role[0], f"the question card's only {role} product"
     if names and (card := named_in(meaning, names) or _set_apart(text, names)):
         return card, f"the arm's own words name it ({meaning or code})"
+    of_batch = {named_in(of, names) for batch, of in batches.items() if batch and f" {batch} " in f" {_norm(text)} "}
+    if names and (card := _site_in(meaning, names)) and of_batch <= {card, None}:     # its batch not another's
+        return card, f"the arm's own words name its site, site {min(_sites(meaning)).upper()} ({meaning})"
     for batch, of in batches.items():
         if batch and f" {batch} " in f" {_norm(text)} ":
             card = named_in(of, names) or of
@@ -630,6 +665,10 @@ def _arms(facts: Sequence[CheckedFact], question: QuestionCard | None,
         defined = _code_pairs(f.fact.value)
         single = bool(f.fact.subject.strip()) and len(defined) < 2
         pairs = [(f.fact.subject.strip(), f.fact.value.strip())] if single else defined
+        # a meaning the agent cut at a line of the quote is read whole from the quote (T3-M4 of 2026-12-07)
+        whole = dict(_code_pairs(f.fact.quote))
+        pairs = [(code, whole[code] if code in whole and len(whole[code]) > len(meaning)
+                  and _norm(meaning) in _norm(whole[code]) else meaning) for code, meaning in pairs]
         for code, meaning in pairs:
             product, tied = _product_of(code, meaning, f.fact.product if single else "", question, batches or {})
             out.setdefault(code, Arm(treatment=code, meaning=meaning, product=product, role=roles.get(product, ""),
@@ -710,6 +749,29 @@ def _tie_product(view: RoomStudy, choice: RoomDecision, question: QuestionCard) 
                  for a in view.arms)
     return view.model_copy(update={"arms": arms,
                                    "problems": tuple(p for p in view.problems if p.code != "ARM_PRODUCT_UNKNOWN")})
+
+
+def _arm_decisions(sid: str, arms: Sequence[Arm], question: QuestionCard,
+                   in_data: Collection[str] | None = None) -> list[RoomDecision]:
+    """The tie-to-product control of each arm nothing ties to a card's product, that the send needs one for (T3-M4 of
+    2026-12-07: the send blocked with no control): an arm of the data's treatments (`in_data`; None: every arm) whose
+    words give no route other than oral. No suggestion: the choice is the person's."""
+    return [RoomDecision(
+        id=f"arm-product:{sid}:{a.treatment}", title=f"Arm {a.treatment} of {sid}",
+        question=(f"No file ties arm {a.treatment} of {sid} ({a.meaning or 'no meaning given'}) to a product of the "
+                  "question card. Which product is it?"),
+        options=tuple(Option(id=p.name, label=p.name, detail=p.role) for p in question.products), suggested="",
+        why="the arm's words name none of the card's products, their site or their role: no suggestion; the choice is yours",
+        evidence=(a.source,) if a.source else ()) for a in arms
+        if not a.product and (in_data is None or a.treatment in in_data) and route_of(a.meaning) not in ("iv", "other")]
+
+
+def _tie_arms(sid: str, arms: Sequence[Arm], made: Sequence[RoomDecision], question: QuestionCard) -> tuple[Arm, ...]:
+    """Each arm the person tied to a product, as they chose; an arm not chosen stays untied (the send waits)."""
+    roles = {p.name: p.role for p in question.products}
+    chosen = {d.id: d for d in made if d.chosen}
+    return tuple(a.model_copy(update={"product": d.chosen, "role": roles.get(d.chosen, ""), "tied": f"chosen by {d.by}"})
+                 if not a.product and (d := chosen.get(f"arm-product:{sid}:{a.treatment}")) else a for a in arms)
 
 
 _TEST_ROLES = ("test", "reformulated")
@@ -840,19 +902,29 @@ def _tie_codes(view: RoomStudy, made: Sequence[RoomDecision], question: Question
 
 def _batch_decision(key: str, label: str, question: QuestionCard, chips: tuple[Chip, ...]) -> RoomDecision:
     """Which of the card's products a dissolution batch is, when its label names none: proposed first (the owner's rule
-    1): the label's own role words (reference, RLD, marketed; new, reformulated, test), quoted; else the card's first
-    product, said to be a proposal to check."""
+    1): the product of the site the label names ("site A"), quoted; the label's own role words (reference, RLD, marketed;
+    new, reformulated, test), quoted; the code's last letter (T, R); else no suggestion (T3-M5 of 2026-12-07: the card's
+    first product, proposed, was the other site's)."""
     products = list(question.products)
     card, word = _role_in(label, products)
     letter = re.search(r"[-_ ]([RT])$", key.strip(), re.IGNORECASE)
-    if card:
+    site = _site_in(label, [p.name for p in products])
+    if site and card and card != site:
+        card = ""
+        why = (f"the batch's label (“{label[:80]}”) names site {min(_sites(label))} of {site} and says “{word}”, the "
+               "role of another product: no suggestion; the choice is yours")
+    elif site:
+        card = site
+        why = f"the batch's own label names site {min(_sites(label)).upper()}, the site of {site}: “{label[:100]}”"
+    elif card:
         why = f"the batch's own label says “{word}”: “{label[:100]}”"
     elif letter and (card := _by_role(products, _TEST_ROLES if letter.group(1).upper() == "T" else _REFERENCE_ROLES)):
         why = (f"the batch's code ends in {letter.group(1).upper()}, the usual mark of the "
                f"{'test' if letter.group(1).upper() == 'T' else 'reference'} product: check it")
     else:
-        card = products[0].name
-        why = f"the batch's label (“{label[:80]}”) names no product of the card: proposed, its first product; check it"
+        card = ""
+        why = (f"the batch's label (“{label[:80]}”) names no product of the card, nor its site or role: no suggestion; "
+               "the choice is yours")
     return RoomDecision(id=f"batch-product:{key}", title=f"Product of batch {key}",
                         question=f"Dissolution batch {key} names none of the question card's products. Which product is it?",
                         options=tuple(Option(id=p.name, label=p.name, detail=p.role) for p in products),
@@ -1442,6 +1514,17 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
         view = _analyte_view(sid, modeled, named=named, concentrations=conc, pk_tables=pk, facts=sfacts, arms=arms,
                              study_values=study_values, release=release, rules=rules, question=question,
                              unnamed_pk=True, treatments=treatments)
+        # an arm of the data nothing ties to a card's product: the person ties it (no proposal, T28); the view is made
+        # again with the arms they tied, so each is its product's everywhere; the send waits for the choice
+        if question and question.products:
+            in_data = {p.treatment for p in view.profiles} | {n.treatment for n in view.nca}
+            tie_arms = [_decision(inputs.decisions, d) for d in _arm_decisions(sid, arms, question, in_data)]
+            decisions.extend(tie_arms)
+            if any(d.chosen for d in tie_arms):
+                arms = list(_tie_arms(sid, arms, tie_arms, question))
+                view = _analyte_view(sid, modeled, named=named, concentrations=conc, pk_tables=pk, facts=sfacts,
+                                     arms=arms, study_values=study_values, release=release, rules=rules,
+                                     question=question, unnamed_pk=True, treatments=treatments)
         # a study of a special population or of genotype groups: the room keeps no such groups, and one mean over them
         # sent as healthy would be fitted (MS-01 classes these studies apart: SPECIAL, PGX); held until it can say them
         if (held := population_groups(sfacts, conc)) is not None:

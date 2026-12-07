@@ -13,6 +13,29 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Data room — arms read whole and tied to the card's products by site; a batch is suggested only by its site or role (T28: T3-M4, T3-M5) (2026-12-07)
+- **What:** `dataroom/assemble.py`: `_code_pairs` joins a line that ends no sentence to the next when that one starts
+  no code (a PDF table cell's wrap, "USP 500\nmg (site B)"), so the CSR's treatment lines are read whole; a line after a
+  sentence's end stays apart. An arm whose value an agent cut at a line is read whole from its quote. An arm is tied to
+  the card's product whose site its words name (`_site_in`: "(site A, commercial)" is "Metformin HCl 500 mg tablet,
+  site A (commercial)"; a site is "site"/"plant"/"facility" and an upper-case mark or a number, so "site of" is none; a
+  text naming two sites, or whose batch is another product's, ties none). An arm of the study's data, oral or of no
+  stated route, that nothing ties gets a tie-to-product decision `arm-product:<study>:<code>` (Clinical Study Design)
+  with **no suggestion**: the person's choice ties it (the study's view is made again with it), nothing is tied until
+  then, and the send waits. A dissolution batch's product decision suggests the product of the site its label names,
+  else of its role words, else of its code's last letter, else **nothing** (before: the card's first product); a site
+  and role words that point to two products suggest nothing. "Needs you" says "no suggestion" for such a decision. `treatment-product` decisions now show under
+  Clinical Study Design too. API: a decision with no suggestion is chosen without a reason. Web: a decision with no
+  suggestion says so, opens its options and has a plain "Choose it".
+- **Why:** walkthrough 2026-12-07, T3-M4: the CSR synopsis's wrapped Treatments cell cut the arms ("Hydrochloride
+  Tablets USP 500 mg (site A,"), the card's naturally named products tied to neither, and no control could tie them, so
+  the send blocked. T3-M5: batch R-2207 (site A, reference) was suggested as the site-B test product; accepting it would
+  have sent the reference's dissolution as the test's release.
+- **Impact:** project 1's arms R and T tie to the site-A and site-B products as a user names them; no wrong batch
+  proposal; a batch or arm nothing ties waits for the person (one more decision to make where there was a wrong
+  proposal). P6's decision path is unchanged (these decisions are not projected into the brief). Tests:
+  `test_dataroom_arms_tie.py` (4), the old "first product" batch assertion updated, e2e `dataroom-arm-tie.spec.ts`.
+
 ### Science — two pKa one file states are two values; a conflict is settled on the page by picking one (T27: T3-M3) (2026-12-07)
 - **What:** `dataroom/assemble.py` groups the pKa of one type and class into the pKa they state (`_pka_clusters`): two
   facts of one file share a pKa only when they agree, and a fact of another file joins the nearest pKa that agrees with

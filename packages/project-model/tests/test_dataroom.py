@@ -1077,7 +1077,9 @@ def _send_room(room, *, drop=(), files=(), decisions=None, entered=(), question=
 
     for _ in range(3):        # a decision that appears once another is made (release model, the convention) too
         view = assembled()
-        waiting = {d.id: {"chosen": d.suggested, "reason": "as suggested", "by": "user:m"} for d in view.decisions
+        # a decision with no suggestion (T28): the person picks its first option
+        waiting = {d.id: {"chosen": d.suggested or d.options[0].id, "reason": "as suggested", "by": "user:m"}
+                   for d in view.decisions
                    if d.id not in made and (inputs_choices or not d.on_inputs)}
         if not waiting:
             return view

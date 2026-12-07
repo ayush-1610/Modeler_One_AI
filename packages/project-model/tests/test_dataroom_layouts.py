@@ -372,4 +372,4 @@ def test_a_treatment_code_and_a_batch_no_file_names_are_proposed_then_confirmed(
     rld = _batch_decision("B-2201", "RLD tablet, B-2201", card, ())
     assert rld.suggested == ref and "rld" in rld.why.lower()
     unknown = _batch_decision("B-77", "Tablet B-77", card, ())
-    assert unknown.id == "batch-product:B-77" and unknown.suggested == test and "check it" in unknown.why
+    assert unknown.id == "batch-product:B-77" and unknown.suggested == "" and "no suggestion" in unknown.why  # T28

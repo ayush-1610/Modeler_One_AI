@@ -366,7 +366,7 @@ def decide_in_dataroom(project_id: str, decision_id: str, principal: Writer, sto
         raise HTTPException(status_code=404, detail="no such decision in the room")
     if body.chosen not in {o.id for o in decision.options}:
         raise HTTPException(status_code=400, detail=f"“{decision.title}” offers no such option")
-    if body.chosen != decision.suggested and not body.reason.strip():
+    if decision.suggested and body.chosen != decision.suggested and not body.reason.strip():   # no suggestion: none to depart from
         raise HTTPException(status_code=422, detail="say why you chose another option than the one suggested")
     row = room.decide(decision_id, body.chosen, by=principal.user_id, reason=body.reason.strip())
     if projected(decision_id):
