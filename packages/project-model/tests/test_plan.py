@@ -563,6 +563,20 @@ def test_moving_the_only_iv_studies_out_of_s1_lets_s2_fit_elimination_at_once():
     assert "elim.renal.gfr_fraction" not in unlock(plan, "iv-1").fit_candidates["S2"]
 
 
+def test_a_total_hepatic_clearance_may_be_fitted_at_s2_without_an_iv_study():
+    """The owner's decision 2026-12-07 (T1): an oral-only project with PK-Sim's Total Hepatic Clearance gets it as an S2
+    candidate (S2 may fit elimination by default), with MS-01's default bounds [0.01, 30] ml/min/kg."""
+    base = _cpf()
+    liver = ParameterRecord(id="elim.hepatic.total.plasma_clearance", value=4.2, unit="ml/min/kg", status=ParameterStatus.FIXED,
+                            provenance=PROV, engine_binding=EngineBinding(building_block="Compound", process="LiverClearance",
+                                                                          parameter="Plasma clearance", data_source="Literature"))
+    cpf = CPF(compound=base.compound, parameters=(*base.parameters, liver))
+    plan = build_default(cpf, ORAL_ONLY, Structure(model_risk="medium"))
+    assert "elim.hepatic.total.plasma_clearance" in plan.fit_candidates["S2"]
+    policy = campaign_cpf(plan, cpf).get("elim.hepatic.total.plasma_clearance").fit_policy
+    assert "S2" in policy.stage and (policy.lower, policy.upper) == (0.01, 30.0)
+
+
 PERMEABILITY_EMPTY = ("Specific intestinal permeability (transcellular): not given. Choose: literature, calculated, or "
                       "to be fitted at S2")
 

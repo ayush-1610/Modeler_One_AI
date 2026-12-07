@@ -139,4 +139,4 @@ def test_assumption_is_assumed_not_matched():
         assert "an assumption, not client data" in mw.reason
     # a client value beside an assumption: the slot shows the one needing a reviewer's eye
     both = _states(_rec("phys.mw", 300.0, "g/mol"), _rec("phys.mw@alt", 300.0, "g/mol", source=by_source))
-    assert both["compound.molecular_weight"].state in {"assumed", "differs"}
+    assert both["compound.molecular_weight"].state == "assumed"

@@ -37,6 +37,17 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   changed. `test_plan.py`'s fixture CPF now carries the calculated permeability Inputs assembles. Tests:
   `test_slot_gate.py` (6), `test_plan.py::test_the_map_check_refuses_an_empty_permeability_until_it_has_a_how_filled_state`,
   `test_inputs.py::test_readiness_refuses_an_empty_required_slot_until_it_has_a_how_filled_state`.
+### Science (locked) — PK-Sim's Total Hepatic Clearance is a clearance candidate at S1 and S2 (T1) (2026-12-07)
+- **What:** `elim.hepatic.total.plasma_clearance` (PK-Sim's Total Hepatic Clearance, one plasma clearance in
+  ml/min/kg) joins S1's fit candidates and `S2_ELIMINATION` (locked `campaign/map.py`), after the enzyme clearances.
+  `diag_rules.yaml` 0.6 → 0.7 (locked, SME-governed, UNVERIFIED): the `clearance` and `exposure_fallback` rules may fit
+  it, after hepatic clspec and kcat; the SM metabolite rule is unchanged. MS-01's default bounds already cover it
+  (`fit_bounds.yaml` `elim.hepatic.total_cl`, [0.01, 30] ml/min/kg, through the alias) and its PK-Sim path is harvested.
+- **Why:** the owner's decision of 2026-12-07: the Data-room e2e (and any project that states one total hepatic
+  clearance, no enzyme) had no elimination parameter S1 or S2 could fit; T1c's switch gave S2 nothing.
+- **Impact:** a CPF with a total hepatic clearance can have it fitted at S1, and at S2 where the plan allows
+  elimination. MAPs generated from now on hash differently (S1's stage plan); `test_map.py` pins the new hash. Tests:
+  `test_diagnostics.py` (one new; the pinned action lists now include it), `test_plan.py`.
 
 ### Science — S2 fits no clearance after IV disposition, unless a person allows it (T1c) (2026-12-07)
 - **What:** S2's default candidates (`STAGE_PLAN["S2"]`, locked `campaign/map.py`, UNVERIFIED) no longer include the
