@@ -347,8 +347,15 @@ _SLOT_QUESTIONS = {"APP-03": "ddi", "APP-04": "ddi", "APP-12": "food_effect"}
 def project_slot_gate(cpf: CPF, rows: list[dict[str, Any]], codes: Iterable[str]) -> SlotGate:
     """The slot gate (T11) for a project whose studies are `rows` and whose applications are `codes`: the routes are the
     studies', the questions the applications'."""
-    routes = [str(r["route"]) for r in rows if r.get("route")]
+    routes = [str(r["route"]) for r in rows if r.get("route")] or ["any"]   # no study route: the slots every route needs
     return slot_gate(cpf, routes, [q for c in codes if (q := _SLOT_QUESTIONS.get(c))])
+
+
+def slot_limitations(plan: ModelPlan, cpf: CPF, rows: list[dict[str, Any]]) -> tuple[str, ...]:
+    """What the MAP names of the slots filled but listed (T11): each value taken from an assumption and each slot left to
+    the snapshot builder's default, so the person signing sees every value nobody chose."""
+    gate = project_slot_gate(cpf, rows, plan.structure.application_codes)
+    return tuple(f"Not chosen from the data: {line.text}" for line in gate.listed)
 
 
 def room_limitations(room: RoomBasis | None) -> tuple[str, ...]:
@@ -1053,7 +1060,8 @@ def map_from_plan(plan: ModelPlan, cpf: CPF, rows: list[dict[str, Any]], *, expl
     if blocking(violations):
         raise PlanError("the plan has open rule violations: " + "; ".join(v.message for v in blocking(violations)))
     split = plan_split(plan)
-    limits = (*map_limitations(plan, violations if acknowledged_limitations else []), *default_fit_limitation(plan, cpf))
+    limits = (*map_limitations(plan, violations if acknowledged_limitations else []), *default_fit_limitation(plan, cpf),
+              *slot_limitations(plan, cpf, rows))
     split = split.model_copy(update={"limitations": limits})
     doc, _ = default_map(campaign_cpf(plan, cpf), rows, plan.structure, split=split,
                          internal_target_pe=applied_internal_target(plan.structure)[0], grades=grades)

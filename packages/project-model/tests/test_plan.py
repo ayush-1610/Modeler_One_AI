@@ -24,6 +24,7 @@ from modeler_project.plan import (
     release,
     set_fit,
     set_structure,
+    slot_limitations,
     unlock,
     validate,
 )
@@ -88,7 +89,8 @@ def test_the_default_plan_is_ms01_and_its_map_equals_generate_map_on_its_campaig
     # with no target set, the default applies (the owner, 2026-11-06)
     expected, _ = default_map(campaign_cpf(plan, cpf), ROWS, structure, internal_target_pe=10.0)
     doc = map_from_plan(plan, cpf, ROWS)
-    assert doc.split_limitations == (*expected.split_limitations, *default_fit_limitation(plan, cpf))
+    assert doc.split_limitations == (*expected.split_limitations, *default_fit_limitation(plan, cpf),
+                                     *slot_limitations(plan, cpf, ROWS))
     assert doc.model_copy(update={"split_limitations": expected.split_limitations}).content_sha256() == expected.content_sha256()
 
 
@@ -580,3 +582,6 @@ def test_the_map_check_refuses_an_empty_permeability_until_it_has_a_how_filled_s
     plan = build_default(with_perm, ROWS, Structure(model_risk="medium"))
     assert campaign_cpf(plan, with_perm).get("perm.intestinal").fit_policy.stage == ("S2",)   # to be fitted at S2
     assert not [v for v in validate(plan, with_perm, ROWS) if v.rule == "slot"]
+    # what nobody chose (a builder default) is named among the MAP's limitations, never blocking
+    limits = map_from_plan(plan, with_perm, ROWS).split_limitations
+    assert any(lim.startswith("Not chosen from the data: ") and "pH 7" in lim for lim in limits)

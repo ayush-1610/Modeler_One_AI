@@ -556,7 +556,8 @@ def readiness(cpf: CPF, rows: list[dict[str, Any]], assembly: dict[str, Any], br
 
     gate = project_slot_gate(cpf, rows, effective_applications(brief, room)[0])
     checks.append(_check("every required slot filled (slot-first decision 3)", gate.ready,
-                         [line.text for line in (*gate.blocking, *gate.listed)]))
+                         [line.text for line in gate.blocking]
+                         + [f"listed, not blocking: {line.text}" for line in gate.listed]))
     expression = missing_expression_profiles(cpf)
     checks.append(_check("expression profiles", not expression,
                          [f"{m}: no harvested expression profile" for m in expression]))

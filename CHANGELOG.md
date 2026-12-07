@@ -23,7 +23,9 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   builder's `CompoundSpec` default 7.0; binding partner, Albumin; no GFR fraction, so no glomerular filtration; no
   halogens stated, so none counted). Inputs readiness gains the check "every required slot filled (slot-first decision
   3)" (blocking lines, then listed lines); `plan.validate` adds an error (rule `slot`, target the slot id) per blocking
-  line, so the MAP cannot be signed with one. Not gated here: the dose and the formulation (study-level, already
+  line, so the MAP cannot be signed with one; the listed lines are named among the MAP's limitations ("Not chosen from
+  the data: …") and marked "listed, not blocking" on Inputs. With no study route, the slots every route needs still
+  apply. Not gated here: the dose and the formulation (study-level, already
   checked per study), and the elimination family slot when the registry's S0 elimination requirement is met (a GFR
   fraction or hepatic clearance sits in its own slot). Questions: APP-03/APP-04 make `ddi` slots required, APP-12
   `food_effect`.

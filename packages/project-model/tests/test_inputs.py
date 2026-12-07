@@ -218,4 +218,4 @@ def test_readiness_refuses_an_empty_required_slot_until_it_has_a_how_filled_stat
     ready = readiness(CPF(compound=cpf.compound, parameters=(*without.parameters, fitted)), rows, {"problems": []}, None)
     slots = next(c for c in ready["checks"] if c["check"] == "every required slot filled (slot-first decision 3)")
     assert slots["ok"] and not any("permeability" in d for d in slots["detail"])
-    assert any("pH 7" in d for d in slots["detail"])          # a builder default: listed, not blocking
+    assert any(d.startswith("listed, not blocking: ") and "pH 7" in d for d in slots["detail"])   # a builder default
