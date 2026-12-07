@@ -65,6 +65,29 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   elimination. MAPs generated from now on hash differently (S1's stage plan); `test_map.py` pins the new hash. Tests:
   `test_diagnostics.py` (one new; the pinned action lists now include it), `test_plan.py`.
 
+### Science — the Observed slot holds mean curves keyed by the split dimensions; individuals stay in the pool (T12) (2026-12-07)
+- **What:** `modeler_project.dataroom.observed.observed_series(study)` turns a room study into the Observed slot: one
+  `ObservedSeries` per arm of the chosen analysis set (default `modeling`) in one statistic (arithmetic mean with SD, or
+  geometric mean; a median is refused, the room computes none), each with its split dimensions
+  (`pbpk_domain.slots.metadata`, T8: study, product role mapped by `maps_from` with the client's role kept, food state as
+  the arm's definition words it, data type, aggregation, N, molecule, plus what the caller states), N, SD, LLOQ, unit
+  and points. Individual rows are referenced (`IndividualsRef`: study, arm, set, subject ids, source tables), never
+  copied. Values outside the dimension list or its allowed values are refused, a dimension the data give (statistic,
+  N, study, role, food state) is confirmed by the caller, never overwritten; two arms the dimensions do not tell apart
+  are said (`SERIES_NOT_TOLD_APART`). `series_records` hands a curve to `modeler_intake.pksim.to_observed_data`: a time
+  with no sample is left out (only all-below-LLOQ times are censored values), and a dimension pksim.py cannot write
+  (another species, an organ, a dose that is not the dose given) is refused, not dropped. The intake records gain
+  `dimensions`: a differing dimension makes its own observed-data set, and each is written after the properties written
+  before (unchanged, same order) under its metadata name (harvested PK-Sim name, else its id). `to_observed_data` now
+  also splits sets by the route, formulation and food state fields (before: merged under the first record's values)
+  and refuses two sets with the same name.
+- **Why:** PK-Sim takes observed data as time vs concentration per curve; the room must hold exactly those, split by
+  T8's dimensions, without losing N, SD/CV, LLOQ or the individual data (plan 2026-12-05, decisions 5 and 6).
+- **Impact:** new API in `observed.py` (not yet on the room view or the HTTP contract); `to_observed_data` output for
+  records without dimensions is byte-identical (the golden `make_example_snapshot.py` output compared). The series rule
+  (`SERIES_RULE_VERSION` 0.1) was approved by the owner on 2026-12-07 and stays UNVERIFIED until an SME signs it off. Tests: `test_observed_series.py` (a synthetic
+  test/reference × fasted/fed crossover → 4 curves), two new tests in `test_pksim_observed_data.py`.
+
 ### Science — S2 fits no clearance after IV disposition, unless a person allows it (T1c) (2026-12-07)
 - **What:** S2's default candidates (`STAGE_PLAN["S2"]`, locked `campaign/map.py`, UNVERIFIED) no longer include the
   hepatic clearance terms `elim.hepatic.{enzyme}.clspec` and `.kcat`; Km and Vmax (saturable first-pass), permeability,
@@ -14430,4 +14453,5 @@ record it here so a reader knows which context produced which work.
 | 2026-12-06 (cloud task session, branch `t22-dissolution-landing`) | per commit trailer | T22: dissolution runs split by surfactant, pH shift, batch kind or stability time point get past landing; the template's five new columns |
 | 2026-12-06 (cloud task session, branches `claude/t1a-cpf-derived-locked`, `claude/t1a-s2-fits-calculated-perm`) | per commit trailer | T1: root cause of S2's "not fittable" permeability; T1a: PK-Sim's calculated permeability in the CPF, fittable at S2 (locked part for the owner's approval) |
 | 2026-12-07 (cloud task session, branch `claude/t11-slot-gate`) | per commit trailer | T11: Inputs readiness and the MAP check refuse an empty required slot (`slots/gate.py`); assumed values and builder defaults listed |
+| 2026-12-07 (cloud task session, branch `t12-observed-series`) | per commit trailer | T12: Observed slot as mean curves keyed by the split dimensions, individuals referenced; pksim.py writes the dimensions; the series rule for the owner's approval |
 | 2026-12-07 (cloud task session, branch `claude/t11-gate-rules-in-catalog`) | per commit trailer | T11 follow-up: the slot gate's exceptions in `catalog.yaml` 0.2 (locked, owner-confirmed) |

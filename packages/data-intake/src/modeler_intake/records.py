@@ -35,6 +35,9 @@ class ConcentrationObservation(BaseModel):
     route: str | None = None
     formulation: str | None = None
     food_state: str | None = None
+    # split dimensions pksim.py has no field for (pbpk_domain.slots.metadata id -> value, T12): a differing one splits
+    # the curve, each is written as its own extended property
+    dimensions: dict[str, str] = Field(default_factory=dict)
     source: SourceRef
 
 
