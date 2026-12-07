@@ -24,7 +24,7 @@ State = Literal["empty", "matched", "assumed", "differs", "literature", "calcula
 Value = float | str
 
 # Several records fill one slot (a family, an alternative) with different states: the slot shows the one that needs a
-# reviewer's eye first (a value still to be fitted, then one from outside the client's data).
+# reviewer's eye first (a value still to be fitted, an assumption, then one from outside the client's data).
 _PRECEDENCE: tuple[State, ...] = ("to_be_fitted", "assumed", "literature", "calculated", "matched")
 _LITERATURE_SOURCES = ("Publication", "Database")  # the OSP ValueOrigin sources a literature value is filed under
 # source labels of a computed value (the labels the code writes: cpf.models.Provenance, identifiability, inputs)
