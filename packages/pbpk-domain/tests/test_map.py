@@ -314,8 +314,8 @@ def test_the_m15_assessment_is_under_the_hash_and_a_map_without_one_hashes_as_be
     assessed = _map(risk_assessment=assessment)
     # the hash this MAP had before the assessment existed (computed with main's map.py, 2026-11-02): unchanged
     assert plain.risk_assessment is None
-    # T1c (2026-12-07): S2's stage plan no longer lists hepatic clspec and kcat, so this MAP's content changed
-    assert plain.content_sha256() == "597b1b667e7d17f10470784054dfc3457aa849b8e2ae37d07239ca06db88f6f2"
+    # T1c and T1 (2026-12-07): S2 lists no hepatic clspec/kcat, S1 lists the total hepatic clearance: this MAP changed
+    assert plain.content_sha256() == "d3a89efcc560473b7e0ff55a1f6953edcc5d118676e723b583c179b991e9b56b"
     assert assessed.content_sha256() != plain.content_sha256()
     changed = assessed.model_copy(update={"risk_assessment": assessment.model_copy(update={"influence_why": "edited"})})
     assert changed.content_sha256() != assessed.content_sha256()          # a changed reason changes what is signed
@@ -337,7 +337,7 @@ def test_a_fit_group_is_signed_under_the_hash_and_a_run_without_it_departs_from_
     signed = _map(cpf=grouped)
     [group] = signed.fit_groups
     assert group.members == tuple(ids) and group.scale == "log" and group.split_source == "in vitro fm"
-    assert plain.fit_groups == () and plain.content_sha256() == "597b1b667e7d17f10470784054dfc3457aa849b8e2ae37d07239ca06db88f6f2"
+    assert plain.fit_groups == () and plain.content_sha256() == "d3a89efcc560473b7e0ff55a1f6953edcc5d118676e723b583c179b991e9b56b"
     assert signed.content_sha256() != plain.content_sha256()
     assert cpf_differences(signed, grouped) == []
     assert cpf_differences(signed, base) == ["fit group pair: in the signed MAP, not in the campaign's CPF"]

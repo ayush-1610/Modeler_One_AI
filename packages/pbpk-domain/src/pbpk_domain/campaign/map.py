@@ -37,16 +37,19 @@ from pbpk_domain.m15 import Rating
 from pbpk_domain.system import ModelSystem
 
 # The clearance tokens S2 may also fit where the plan allows it (T1c): S1's clearance candidates.
-S2_ELIMINATION: tuple[str, ...] = ("elim.hepatic.{enzyme}.clspec", "elim.hepatic.{enzyme}.kcat", "elim.renal.gfr_fraction",
-                                   "elim.renal.ts_clspec")
+S2_ELIMINATION: tuple[str, ...] = ("elim.hepatic.{enzyme}.clspec", "elim.hepatic.{enzyme}.kcat",
+                                   "elim.hepatic.total.plasma_clearance", "elim.renal.gfr_fraction", "elim.renal.ts_clspec")
 
 # Per-stage fitting plan (MS-01 §4). Candidate ids use `{enzyme}`/`{name}` where the concrete parameter is
 # resolved from the CPF at build time. Branches are discrete method choices, compared not fitted.
 STAGE_PLAN: dict[str, dict] = {
     "S0": {"fit_candidates": (), "branches": (), "max_rounds": 1},
     "S1": {
-        "fit_candidates": ("elim.hepatic.{enzyme}.clspec", "elim.hepatic.{enzyme}.kcat", "transp.{name}.kcat",
-                           "phys.logp", "elim.renal.gfr_fraction", "elim.renal.ts_clspec", "perm.cellular", "bind.fu"),
+        # PK-Sim's Total Hepatic Clearance (one plasma clearance, no enzyme) with the other clearances (the owner's decision
+        # 2026-12-07, T1; UNVERIFIED)
+        "fit_candidates": ("elim.hepatic.{enzyme}.clspec", "elim.hepatic.{enzyme}.kcat", "elim.hepatic.total.plasma_clearance",
+                           "transp.{name}.kcat", "phys.logp", "elim.renal.gfr_fraction", "elim.renal.ts_clspec",
+                           "perm.cellular", "bind.fu"),
         "branches": ("dist.partition_method", "dist.permeability_method"),
         "max_rounds": 4,
     },

@@ -9,8 +9,11 @@
 # name a candidate/branch by the same token used in the MAP stage plan (STAGE_PLAN); an action is only
 # offered when that token is a permitted fit candidate / branch for the current stage and has not been tried.
 id: diag-rules
-version: "0.6"
+version: "0.7"
 status: UNVERIFIED
+# 0.7 (2026-12-07, the project owner's decision, T1; UNVERIFIED pending SME sign-off): the clearance and exposure_fallback
+#     rules may also fit PK-Sim's Total Hepatic Clearance (elim.hepatic.total.plasma_clearance), a candidate at S1 and
+#     in S2's elimination switch (MAP STAGE_PLAN / S2_ELIMINATION).
 # 0.6 (2026-10-09, approved by the project owner with MS-01 v1.3, D-25; still UNVERIFIED pending SME sign-off): rules
 #     for stage SM, which fits a model system's metabolites to their own data. The caller diagnoses each metabolite's
 #     studies apart and applies the actions to that metabolite (its own clearance and distribution) or, for
@@ -68,6 +71,7 @@ rules:
     actions:                       # clearance parameters first; logP (distribution) only as the last resort
       - {op: fit, target: "elim.hepatic.{enzyme}.clspec"}
       - {op: fit, target: "elim.hepatic.{enzyme}.kcat"}
+      - {op: fit, target: "elim.hepatic.total.plasma_clearance"}   # 0.7: PK-Sim's Total Hepatic Clearance (owner, 2026-12-07)
       - {op: fit, target: "transp.{name}.kcat"}
       - {op: fit, target: "elim.renal.gfr_fraction"}
       - {op: fit, target: "elim.renal.ts_clspec"}
@@ -227,6 +231,7 @@ rules:
     actions:
       - {op: fit, target: "elim.hepatic.{enzyme}.clspec"}
       - {op: fit, target: "elim.hepatic.{enzyme}.kcat"}
+      - {op: fit, target: "elim.hepatic.total.plasma_clearance"}   # 0.7: PK-Sim's Total Hepatic Clearance (owner, 2026-12-07)
       - {op: fit, target: "transp.{name}.kcat"}
       - {op: fit, target: "formation"}   # SM only (a candidate nowhere else)
       - {op: fit, target: "phys.logp"}
