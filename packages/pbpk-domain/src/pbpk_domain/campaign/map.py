@@ -36,6 +36,10 @@ from pbpk_domain.cpf.models import CPF
 from pbpk_domain.m15 import Rating
 from pbpk_domain.system import ModelSystem
 
+# The clearance tokens S2 may also fit where the plan allows it (T1c): S1's clearance candidates.
+S2_ELIMINATION: tuple[str, ...] = ("elim.hepatic.{enzyme}.clspec", "elim.hepatic.{enzyme}.kcat", "elim.renal.gfr_fraction",
+                                   "elim.renal.ts_clspec")
+
 # Per-stage fitting plan (MS-01 §4). Candidate ids use `{enzyme}`/`{name}` where the concrete parameter is
 # resolved from the CPF at build time. Branches are discrete method choices, compared not fitted.
 STAGE_PLAN: dict[str, dict] = {
@@ -46,10 +50,12 @@ STAGE_PLAN: dict[str, dict] = {
         "branches": ("dist.partition_method", "dist.permeability_method"),
         "max_rounds": 4,
     },
+    # S2 fits absorption, never the clearance S1 identified from IV disposition data (the owner's decision 2026-12-06,
+    # T1c; UNVERIFIED): hepatic Km and Vmax stay (saturable first-pass). `S2_ELIMINATION` below is added only where the
+    # plan allows it (a person's switch, with a reason; on by default when no study trains S1), signed with the MAP.
     "S2": {
         "fit_candidates": ("perm.intestinal", "phys.solubility.ref", "elim.ehc_fraction",
-                           "elim.hepatic.{enzyme}.km", "elim.hepatic.{enzyme}.vmax", "elim.hepatic.{enzyme}.clspec",
-                           "elim.hepatic.{enzyme}.kcat", "transp.{name}.kcat"),
+                           "elim.hepatic.{enzyme}.km", "elim.hepatic.{enzyme}.vmax", "transp.{name}.kcat"),
         "branches": (),
         "max_rounds": 4,
     },
