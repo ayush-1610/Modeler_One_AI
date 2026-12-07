@@ -224,6 +224,11 @@
 .dr-export { justify-content: flex-end; }
 .dr-print-requests { display: none; }
 .dr-enter { padding: 16px; background: var(--raised); border-radius: var(--radius-sm); }
+.dr-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.dr-pick-side { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; }
+.dr-pick-side.picked { border-color: var(--brand-indigo); box-shadow: 0 0 0 1px var(--brand-indigo); }
+.dr-pick-side input { align-self: flex-start; }
 .dr-blocked { background: color-mix(in srgb, var(--amber-ink) 7%, var(--surface)); border-radius: var(--radius-sm); padding: 16px 20px; }
 .dr-blocked h4 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--amber-ink); }
 .dr-blocked ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 15px; }

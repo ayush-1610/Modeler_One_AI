@@ -18475,6 +18475,43 @@
         "title": "Induction",
         "type": "object"
       },
+      "InputChoice": {
+        "additionalProperties": false,
+        "description": "One side of a conflict on a PK-Sim input: a value one source states, which a person may pick (T27).",
+        "properties": {
+          "sources": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Chip"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "unit": {
+            "default": "",
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value",
+          "unit",
+          "sources"
+        ],
+        "title": "InputChoice",
+        "type": "object"
+      },
       "InputRow": {
         "additionalProperties": false,
         "description": "One PK-Sim input: the building block, the PK-Sim (or CPF) name, the value, its source and status.",
@@ -18491,6 +18528,14 @@
             ],
             "title": "Block",
             "type": "string"
+          },
+          "choices": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/InputChoice"
+            },
+            "title": "Choices",
+            "type": "array"
           },
           "decision": {
             "default": "",
@@ -18573,7 +18618,8 @@
           "sources",
           "decision",
           "note",
-          "origin"
+          "origin",
+          "choices"
         ],
         "title": "InputRow",
         "type": "object"

@@ -4,6 +4,8 @@
     uv run python dataroom.py zip <out dir>                        # writes the delivery's zip, prints its path
     uv run python dataroom.py seed <read root> <project id>        # after the read stage ran: what A6-A8 would answer
     uv run python dataroom.py pause <read root> <project id> <why> # after a run: the run paused at extraction
+    uv run python dataroom.py fact <read root> <project id> <file name> <field> <value> <quote>
+                                                                   # after seed: one more file's extraction, one fact
 
 `seed` writes the question card (a draft, to confirm on the page), each file's triage and each used file's extraction
 straight into the project's Data room store, exactly the forms the agents submit; code reads and checks every value
@@ -21,6 +23,7 @@ import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from modeler_intake.room_specs import Extraction, Fact
 from modeler_project import FileProjectStore, Workspace
 from modeler_project.dataroom import DataRoomStore
 from modeler_project.dataroom.synthetic import delivery_zip, seed
@@ -61,6 +64,14 @@ if sys.argv[1] == "zip":
     out = Path(sys.argv[2]) / "Exampleamide delivery.zip"
     out.write_bytes(delivery_zip())
     print(json.dumps({"zip": str(out)}))
+elif sys.argv[1] == "fact":
+    # a file uploaded beside the delivery, with the one fact an agent would read in it (T27: a second source's pKa)
+    store = _store(Path(sys.argv[2]), sys.argv[3])
+    name, field, value, quote = sys.argv[4:8]
+    f = next(f for f in store.files() if f.name == name)
+    store.put_extraction(Extraction(file=f.path, facts=[Fact(field=field, value=value, quote=quote)]), f.sha256,
+                         agent={"agent": "A8", "model": "recorded", "prompt": "synthetic"})
+    print(json.dumps({"file": f.path}))
 elif sys.argv[1] == "pause":
     print(json.dumps(_pause(_store(Path(sys.argv[2]), sys.argv[3]), sys.argv[4])))
 else:

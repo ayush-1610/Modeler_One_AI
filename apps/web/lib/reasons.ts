@@ -11,6 +11,14 @@ export const OTHER_OPTION_REASONS = [
   "The suggestion's evidence does not hold",
 ] as const;
 
+/** Why a person picks one side of a conflict between sources (T27). */
+export const PICK_REASONS = [
+  "The better method or the newer measurement",
+  "The client's own measurement",
+  "Agreed with the client",
+  "The published literature",
+] as const;
+
 /** Where a value no delivered file states comes from. */
 export const ENTERED_REASONS = [
   "A document outside the delivery (protocol, label)",

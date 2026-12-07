@@ -447,6 +447,14 @@ class PlanRow(_B):
     why: str = ""
 
 
+class InputChoice(_B):
+    """One side of a conflict on a PK-Sim input: a value one source states, which a person may pick (T27)."""
+
+    value: float | str
+    unit: str = ""
+    sources: tuple[Chip, ...] = ()
+
+
 class InputRow(_B):
     """One PK-Sim input: the building block, the PK-Sim (or CPF) name, the value, its source and status."""
 
@@ -461,6 +469,7 @@ class InputRow(_B):
     decision: str = ""               # the decision it follows, when it depends on one
     note: str = ""
     origin: str = ""                 # "fitted": the files state the value was fitted to clinical PK (never "measured")
+    choices: tuple[InputChoice, ...] = ()   # a conflict: the values the sources state, side by side, for a person to pick
 
 
 class FileView(_B):
