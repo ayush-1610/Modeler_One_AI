@@ -2102,6 +2102,7 @@
     "fit_candidates": [
      "elim.hepatic.{enzyme}.clspec",
      "elim.hepatic.{enzyme}.kcat",
+     "elim.hepatic.total.plasma_clearance",
      "transp.{name}.kcat",
      "phys.logp",
      "elim.renal.gfr_fraction",
