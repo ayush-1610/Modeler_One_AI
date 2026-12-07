@@ -194,3 +194,28 @@ def test_demographics_are_never_defaulted_silently_and_a_multiple_dose_study_nam
     entered = set_study_facts(ws, ds.id, changes={"demographics": {"population": "European_ICRP_2002", "sex": "FEMALE",
                                                                    "age_years": 42}}, by="u")
     assert entered.demographics_choice == "entered" and entered.study["demographics"]["sex"] == "FEMALE"
+
+
+@pytest.mark.req("T-25")
+def test_readiness_refuses_an_empty_required_slot_until_it_has_a_how_filled_state(tmp_path):
+    """T11: an oral project with no perm.intestinal is not ready, said in plain words; marked to be fitted (S2) it is."""
+    from modeler_project.inputs import readiness
+    from pbpk_domain.cpf.models import CPF, FitPolicy, ParameterRecord, Provenance, Scale
+
+    ws = _project(tmp_path)
+    assemble(ws, by="u")
+    cpf = current_cpf(ws)
+    rows = [{**r, "route": "oral", "formulation": "solution"} for r in ws.latest(ArtifactKind.STUDY_CATALOG, "main").content["studies"]]
+    without = CPF(compound=cpf.compound, parameters=tuple(p for p in cpf.parameters if p.id != "perm.intestinal"))
+    ready = readiness(without, rows, {"problems": []}, None)
+    slots = next(c for c in ready["checks"] if c["check"] == "every required slot filled (slot-first decision 3)")
+    assert not ready["ready"] and not slots["ok"]
+    assert slots["detail"][0] == ("Specific intestinal permeability (transcellular): not given. Choose: literature, "
+                                  "calculated, or to be fitted at S2")
+    fitted = ParameterRecord(id="perm.intestinal", value=1e-5, unit="cm/min", status=ParameterStatus.FIXED,
+                             provenance=Provenance(source_type="calculated", reference="PK-Sim"),
+                             fit_policy=FitPolicy(stage=("S2",), lower=1e-7, upper=1e-2, scale=Scale.LOG))
+    ready = readiness(CPF(compound=cpf.compound, parameters=(*without.parameters, fitted)), rows, {"problems": []}, None)
+    slots = next(c for c in ready["checks"] if c["check"] == "every required slot filled (slot-first decision 3)")
+    assert slots["ok"] and not any("permeability" in d for d in slots["detail"])
+    assert any("pH 7" in d for d in slots["detail"])          # a builder default: listed, not blocking

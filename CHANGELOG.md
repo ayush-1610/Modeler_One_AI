@@ -13,6 +13,29 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — Inputs readiness and the MAP check refuse an empty required slot (T11) (2026-12-07)
+- **What:** a new pure gate, `pbpk_domain.slots.gate.slot_gate(cpf, routes, questions)`, reads the slot states (T9)
+  against the slot catalog (T7). A slot the project's study routes and question require (`required_when`) whose state
+  is `empty` blocks, with one plain line saying what to choose, e.g. "Specific intestinal permeability (transcellular):
+  not given. Choose: literature, calculated, or to be fitted at S2" (the stages come from MS-01's `STAGE_PLAN` fit
+  candidates, the label from the catalog). Filled but listed, never blocking: a value taken from an assumption
+  (`assumed`, T21) and a slot the CPF leaves to the snapshot builder (T7's parked notes: solubility reference pH, the
+  builder's `CompoundSpec` default 7.0; binding partner, Albumin; no GFR fraction, so no glomerular filtration; no
+  halogens stated, so none counted). Inputs readiness gains the check "every required slot filled (slot-first decision
+  3)" (blocking lines, then listed lines); `plan.validate` adds an error (rule `slot`, target the slot id) per blocking
+  line, so the MAP cannot be signed with one. Not gated here: the dose and the formulation (study-level, already
+  checked per study), and the elimination family slot when the registry's S0 elimination requirement is met (a GFR
+  fraction or hepatic clearance sits in its own slot). Questions: APP-03/APP-04 make `ddi` slots required, APP-12
+  `food_effect`.
+- **Why:** on 2026-12-04 Inputs said "ready" and the MAP validator was green while intestinal permeability was empty,
+  so S2 escalated with nothing to fit (slot-first plan, decision 3: "empty and unnoticed" is not a state).
+- **Impact:** an oral project whose CPF has no `perm.intestinal` record (e.g. a held value waiting on a person, or a
+  Data-room CPF without one) is now not ready and its MAP cannot be signed until the slot has a how-filled state;
+  PK-Sim's calculated permeability (T1a), a value, or a fit policy fills it. No locked file, ruleset or catalog
+  changed. `test_plan.py`'s fixture CPF now carries the calculated permeability Inputs assembles. Tests:
+  `test_slot_gate.py` (6), `test_plan.py::test_the_map_check_refuses_an_empty_permeability_until_it_has_a_how_filled_state`,
+  `test_inputs.py::test_readiness_refuses_an_empty_required_slot_until_it_has_a_how_filled_state`.
+
 ### Science — S2 fits no clearance after IV disposition, unless a person allows it (T1c) (2026-12-07)
 - **What:** S2's default candidates (`STAGE_PLAN["S2"]`, locked `campaign/map.py`, UNVERIFIED) no longer include the
   hepatic clearance terms `elim.hepatic.{enzyme}.clspec` and `.kcat`; Km and Vmax (saturable first-pass), permeability,
@@ -14377,3 +14400,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-06 (cloud task session, branch `claude/t21-assumed-state`) | per commit trailer | T21: slot state `assumed` (`slots/state.py`, SlotMap chip, openapi) |
 | 2026-12-06 (cloud task session, branch `t22-dissolution-landing`) | per commit trailer | T22: dissolution runs split by surfactant, pH shift, batch kind or stability time point get past landing; the template's five new columns |
 | 2026-12-06 (cloud task session, branches `claude/t1a-cpf-derived-locked`, `claude/t1a-s2-fits-calculated-perm`) | per commit trailer | T1: root cause of S2's "not fittable" permeability; T1a: PK-Sim's calculated permeability in the CPF, fittable at S2 (locked part for the owner's approval) |
+| 2026-12-07 (cloud task session, branch `claude/t11-slot-gate`) | per commit trailer | T11: Inputs readiness and the MAP check refuse an empty required slot (`slots/gate.py`); assumed values and builder defaults listed |

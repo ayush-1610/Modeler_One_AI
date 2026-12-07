@@ -65,6 +65,7 @@ from pbpk_domain.cpf.models import CPF, FitGroup, FitPolicy, ParameterRecord, Pa
 from pbpk_domain.data_origin import REAL_ORIGINS
 from pbpk_domain.fit_spec import resolve_fit_ids
 from pbpk_domain.m15 import Rating
+from pbpk_domain.slots.gate import SlotGate, slot_gate
 
 if TYPE_CHECKING:
     from modeler_project.room_basis import RoomBasis
@@ -336,6 +337,18 @@ def effective_applications(brief: ProjectBrief | None, room: RoomBasis | None = 
     if brief is not None and brief.get("qoi.applications").status in _PERSON_SET:
         return apps, False
     return apps | set(room.codes), True
+
+
+# The brief's application codes that make a slot's `required_when.questions` apply (DDI: APP-03 enzyme, APP-04
+# transporter; food effect: APP-12)
+_SLOT_QUESTIONS = {"APP-03": "ddi", "APP-04": "ddi", "APP-12": "food_effect"}
+
+
+def project_slot_gate(cpf: CPF, rows: list[dict[str, Any]], codes: Iterable[str]) -> SlotGate:
+    """The slot gate (T11) for a project whose studies are `rows` and whose applications are `codes`: the routes are the
+    studies', the questions the applications'."""
+    routes = [str(r["route"]) for r in rows if r.get("route")]
+    return slot_gate(cpf, routes, [q for c in codes if (q := _SLOT_QUESTIONS.get(c))])
 
 
 def room_limitations(room: RoomBasis | None) -> tuple[str, ...]:
@@ -752,6 +765,9 @@ def validate(plan: ModelPlan, cpf: CPF, rows: list[dict[str, Any]], *, explorato
         if status in ("not_supported", "partial"):
             said = "not supported yet" if status == "not_supported" else "partly supported"
             add("warning", "application-unsupported", code, f"{application_label(code)}: {said} — {reason}")
+    # every required slot has a how-filled state (slot-first plan, decision 3; T11): "empty and unnoticed" is not one
+    for line in project_slot_gate(cpf, rows, plan.structure.application_codes).blocking:
+        add("error", "slot", line.slot_id, line.text)
     # the Data room's send (plan 2026-11-24 §7, B7): its applications and its plan roles, where the plan differs;
     # acknowledged, each is a limitation of the MAP (MS-01's split itself is not changed)
     structure = plan.structure

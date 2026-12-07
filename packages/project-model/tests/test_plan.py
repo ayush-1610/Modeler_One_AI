@@ -43,7 +43,8 @@ pytestmark = pytest.mark.req("T-50")
 PROV = Provenance(source_type="Publication", reference="review")
 
 
-def _cpf() -> CPF:
+def _compound() -> CPF:
+    """The compound's own values, no intestinal permeability."""
     def r(pid, value, unit=None, binding=None):
         return ParameterRecord(id=pid, value=value, unit=unit, status=ParameterStatus.FIXED, provenance=PROV, engine_binding=binding)
 
@@ -52,6 +53,15 @@ def _cpf() -> CPF:
         r("phys.solubility.ref", 1.3, "mg/ml"), r("phys.pka.base.0", 2.3),
         r("elim.renal.gfr_fraction", 1.0, binding=EngineBinding(building_block="Compound", process="GlomerularFiltration",
                                                                 parameter="GFR fraction", data_source="Literature"))))
+
+
+def _cpf() -> CPF:
+    """With PK-Sim's calculated permeability, as Inputs assembles it when no one gives one (T1a); without it the MAP
+    check refuses an oral project (T11)."""
+    from modeler_project.inputs import calculated_permeability
+
+    base = _compound()
+    return CPF(compound=base.compound, parameters=(*base.parameters, calculated_permeability()))
 
 
 def _row(sid, route="oral", dose=10.0, food="fasted", *, profile=True, **extra):
@@ -476,7 +486,7 @@ def test_the_map_lets_s2_fit_a_permeability_pk_sim_calculates_within_ms01_bounds
     within MS-01 §2.2's default [1e-7, 1e-2] cm/min; it starts from the value PK-Sim calculates."""
     from modeler_project.inputs import calculated_permeability
 
-    base = _cpf()
+    base = _compound()
     cpf = CPF(compound=base.compound, parameters=(*base.parameters, calculated_permeability()))
     plan = build_default(cpf, ROWS, Structure(model_risk="medium"))
     assert "perm.intestinal" in plan.fit_candidates.get("S2", ())
@@ -490,7 +500,7 @@ def test_a_person_may_narrow_the_calculated_permeability_and_the_review_shows_it
     from modeler_project.inputs import calculated_permeability
     from modeler_project.review import estimation_rows
 
-    base = _cpf()
+    base = _compound()
     cpf = CPF(compound=base.compound, parameters=(*base.parameters, calculated_permeability()))
     plan = set_fit(build_default(cpf, ROWS, Structure(model_risk="medium")), "perm.intestinal",
                    {"stages": ("S2",), "lower": 1e-6, "upper": 1e-3, "scale": "log"}, by="u", reason="BCS III, narrower")
@@ -549,3 +559,24 @@ def test_moving_the_only_iv_studies_out_of_s1_lets_s2_fit_elimination_at_once():
     assert "elim.renal.gfr_fraction" in plan.fit_candidates["S2"]
     assert "S2" in campaign_cpf(plan, cpf).get("elim.renal.gfr_fraction").fit_policy.stage
     assert "elim.renal.gfr_fraction" not in unlock(plan, "iv-1").fit_candidates["S2"]
+
+
+PERMEABILITY_EMPTY = ("Specific intestinal permeability (transcellular): not given. Choose: literature, calculated, or "
+                      "to be fitted at S2")
+
+
+@pytest.mark.req("T-25")
+def test_the_map_check_refuses_an_empty_permeability_until_it_has_a_how_filled_state():
+    """T11 (decision 3 of the slot-first plan): with oral studies and no perm.intestinal, the MAP check fails with one
+    plain line; PK-Sim's calculated permeability, to be fitted at S2, makes it pass."""
+    from modeler_project.inputs import calculated_permeability
+
+    cpf = _compound()
+    plan = build_default(cpf, ROWS, Structure(model_risk="medium"))
+    errors = [v for v in validate(plan, cpf, ROWS) if v.severity == "error"]
+    assert [(v.rule, v.target, v.message) for v in errors if v.rule == "slot"] == [
+        ("slot", "compound.intestinal_permeability", PERMEABILITY_EMPTY)]
+    with_perm = CPF(compound=cpf.compound, parameters=(*cpf.parameters, calculated_permeability()))
+    plan = build_default(with_perm, ROWS, Structure(model_risk="medium"))
+    assert campaign_cpf(plan, with_perm).get("perm.intestinal").fit_policy.stage == ("S2",)   # to be fitted at S2
+    assert not [v for v in validate(plan, with_perm, ROWS) if v.rule == "slot"]
