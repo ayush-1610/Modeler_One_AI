@@ -1,0 +1,1664 @@
+{
+  "snapshot-IV.pkml": {
+    "Organism|Fraction of endosomal uptake from plasma (global)": {
+      "value": 1,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 1,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Fraction recycled to plasma (global)": {
+      "value": 1,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 1,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Hematocrit": {
+      "value": 0.47,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.47,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Acidic phospholipids [mg/g] - RR": {
+      "value": 5.03,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 5.03,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Age of aging onset": {
+      "value": 30,
+      "unit": "year(s)",
+      "display_unit": "year(s)",
+      "display_value": 30,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Aging half-time": {
+      "value": 54,
+      "unit": "year(s)",
+      "display_unit": "year(s)",
+      "display_value": 54,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Albumin ratio (tissue/plasma)": {
+      "value": 0.13,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.13,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Albumin ratio (tissue/plasma)-PT": {
+      "value": 0.5,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.5,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Allometric scale factor": {
+      "value": 0.75,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.75,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Blood flow rate": {
+      "value": 1.32712710114533,
+      "unit": "l/min",
+      "display_unit": "l/min",
+      "display_value": 1.32712710114533,
+      "is_formula": true,
+      "formula": "Qspec * Weight"
+    },
+    "Organism|Kidney|Density (tissue)": {
+      "value": 1,
+      "unit": "kg/dm³",
+      "display_unit": "g/cm³",
+      "display_value": 1,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|eGFR": {
+      "value": 0.000617304382194929,
+      "unit": "l/min/dm²",
+      "display_unit": "ml/min/1.73m²",
+      "display_value": 106.793658119723,
+      "is_formula": true,
+      "formula": "GFR / BSA"
+    },
+    "Organism|Kidney|fGFRpremat": {
+      "value": 0.258,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.258,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Flow fraction via large pores": {
+      "value": 0.05,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.05,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Fluid recirculation flow proportionality factor": {
+      "value": 0.761,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.761,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Fluid recirculation flow rate": {
+      "value": 3.32028237982018e-05,
+      "unit": "l/min",
+      "display_unit": "l/min",
+      "display_value": 3.32028237982018e-05,
+      "is_formula": true,
+      "formula": "f_Jiso * (1-alpha_l) * Q_lymph * (V/V_mouse)^(exp_Jiso_scale - 1)"
+    },
+    "Organism|Kidney|Fraction endosomal": {
+      "value": 0.2,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.2,
+      "is_formula": true,
+      "formula": "f_endo_global"
+    },
+    "Organism|Kidney|Fraction interstitial": {
+      "value": 0.2,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.2,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Fraction intracellular": {
+      "value": 0.57,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.57,
+      "is_formula": true,
+      "formula": "1 - f_int - f_vas"
+    },
+    "Organism|Kidney|Fraction of blood for sampling": {
+      "value": 1,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 1,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Fraction vascular": {
+      "value": 0.23,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.23,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|GFR": {
+      "value": 0.116620408947542,
+      "unit": "l/min",
+      "display_unit": "l/min",
+      "display_value": 0.116620408947542,
+      "is_formula": true,
+      "formula": "GFRspec * Weight_Kidney"
+    },
+    "Organism|Kidney|GFR (specific)": {
+      "value": 0.266,
+      "unit": "l/min/kg organ",
+      "display_unit": "ml/min/100g organ",
+      "display_value": 26.6,
+      "is_formula": true,
+      "formula": "((PMA*365.25/7)^Hill/(TM50^Hill+(PMA*365.25/7)^Hill)*(1-GFR_premat)+GFR_premat) * GFR_mat / V_kid_std * Renal_aging_scaling_factor"
+    },
+    "Organism|Kidney|GFRmat": {
+      "value": 0.11704,
+      "unit": "l/min",
+      "display_unit": "l/min",
+      "display_value": 0.11704,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Hill coefficient for aging GFR": {
+      "value": 1.5,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 1.5,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Hill coefficient for GFR": {
+      "value": 15,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 15,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Hydraulic conductivity": {
+      "value": 1.25e-10,
+      "unit": "l/min/(kg*dm/min²)",
+      "display_unit": "ml/min/N",
+      "display_value": 0.0045,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Lipoprotein ratio (tissue/plasma)": {
+      "value": 0.137,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.137,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Lymph flow proportionality factor": {
+      "value": 0.000709,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.000709,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Lymph flow rate": {
+      "value": 0.00049869455079738,
+      "unit": "l/min",
+      "display_unit": "l/min",
+      "display_value": 0.00049869455079738,
+      "is_formula": true,
+      "formula": "f_lymph*Q*(1-HCT)"
+    },
+    "Organism|Kidney|Maximal decreasing rate factor": {
+      "value": 0.9,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.9,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Organ volume mouse": {
+      "value": 0.00034,
+      "unit": "l",
+      "display_unit": "l",
+      "display_value": 0.00034,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Radius (large pores)": {
+      "value": 2.5e-07,
+      "unit": "dm",
+      "display_unit": "cm",
+      "display_value": 2.5e-06,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Radius (small pores)": {
+      "value": 4.5e-08,
+      "unit": "dm",
+      "display_unit": "cm",
+      "display_value": 4.5e-07,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Renal aging scaling factor": {
+      "value": 1,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 1,
+      "is_formula": true,
+      "formula": "Age <= Age_onset ? 1 : 1 - Decrease_Factor*(Age-Age_onset)^Hill/(TA50^Hill+(Age-Age_onset)^Hill)"
+    },
+    "Organism|Kidney|Specific blood flow rate": {
+      "value": 3.02705,
+      "unit": "l/min/kg organ",
+      "display_unit": "ml/min/100g organ",
+      "display_value": 302.705,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|TM50 for GFR": {
+      "value": 44.4,
+      "unit": "week(s)",
+      "display_unit": "week(s)",
+      "display_value": 44.4,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (acidic phospholipids)-WS": {
+      "value": 0.0078,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0078,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (extracellular water)-RR": {
+      "value": 0.273,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.273,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (intracellular water)-RR": {
+      "value": 0.399,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.399,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (lipid)": {
+      "value": 0.052,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.052,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (neutral lipid)-PT": {
+      "value": 0.0207,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0207,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (neutral lipid)-RR": {
+      "value": 0.0121,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0121,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (neutral lipid)-WS": {
+      "value": 0.0156,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0156,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (neutral phospholipid, plasma)-WS": {
+      "value": 0.0366,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0366,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (neutral phospholipid)-RR": {
+      "value": 0.024,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.024,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (phospholipid)-PT": {
+      "value": 0.0162,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0162,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (protein)": {
+      "value": 0.171,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.171,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (protein)-WS": {
+      "value": 0.21,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.21,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (water)": {
+      "value": 0.774,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.774,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (water)-PT": {
+      "value": 0.783,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.783,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (water)-WS": {
+      "value": 0.73,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.73,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Volume": {
+      "value": 0.438422590028354,
+      "unit": "l",
+      "display_unit": "l",
+      "display_value": 0.438422590028354,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Volume (endothelium)": {
+      "value": 0.00287386007763586,
+      "unit": "l",
+      "display_unit": "l",
+      "display_value": 0.00287386007763586,
+      "is_formula": true,
+      "formula": "SA_pls_int*d_endo"
+    },
+    "Organism|Kidney|Volume (standard kidney)": {
+      "value": 0.44,
+      "unit": "l",
+      "display_unit": "l",
+      "display_value": 0.44,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Weight (tissue)": {
+      "value": 0.438422590028354,
+      "unit": "kg",
+      "display_unit": "kg",
+      "display_value": 0.438422590028354,
+      "is_formula": true,
+      "formula": "Volume * Density"
+    },
+    "Organism|pH (plasma)": {
+      "value": 7.4,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 7.4,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Plasma protein scale factor": {
+      "value": 1,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 1,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Protein ratio (interstial/plasma)": {
+      "value": 0.37,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.37,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Scaling exponent for fluid recirculation flow rate": {
+      "value": 0.667,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.667,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (lipid, plasma)": {
+      "value": 0.007,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.007,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (neutral lipid, plasma)-PT": {
+      "value": 0.0035,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0035,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (neutral lipid, plasma)-RR": {
+      "value": 0.0032,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0032,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (neutral phospholipid, plasma)-RR": {
+      "value": 0.0021,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0021,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (phospholipid, plasma)-PT": {
+      "value": 0.00225,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.00225,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (protein,plasma)": {
+      "value": 0.067,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.067,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (water,plasma)": {
+      "value": 0.926,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.926,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (water,plasma)-PT": {
+      "value": 0.945,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.945,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Volume (plasma)": {
+      "value": 2.94972208253163,
+      "unit": "l",
+      "display_unit": "l",
+      "display_value": 2.94972208253163,
+      "is_formula": true,
+      "formula": "V_1 + V_2 + V_3 + V_4 + V_5 + V_6 + V_7 + V_8 + V_9 + V_10 + V_11 + V_12 + V_13 + V_14 + V_15 + V_16 + V_17 + V_18 + V_19 + V_20 + V_21 + V_22 + V_23 + V_24 + V_25 + V_26 + V_27 + V_28 + V_29"
+    }
+  },
+  "snapshot-PO.pkml": {
+    "Organism|Fraction of endosomal uptake from plasma (global)": {
+      "value": 1,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 1,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Fraction recycled to plasma (global)": {
+      "value": 1,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 1,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Hematocrit": {
+      "value": 0.47,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.47,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Acidic phospholipids [mg/g] - RR": {
+      "value": 5.03,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 5.03,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Age of aging onset": {
+      "value": 30,
+      "unit": "year(s)",
+      "display_unit": "year(s)",
+      "display_value": 30,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Aging half-time": {
+      "value": 54,
+      "unit": "year(s)",
+      "display_unit": "year(s)",
+      "display_value": 54,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Albumin ratio (tissue/plasma)": {
+      "value": 0.13,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.13,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Albumin ratio (tissue/plasma)-PT": {
+      "value": 0.5,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.5,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Allometric scale factor": {
+      "value": 0.75,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.75,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Blood flow rate": {
+      "value": 1.32712710114533,
+      "unit": "l/min",
+      "display_unit": "l/min",
+      "display_value": 1.32712710114533,
+      "is_formula": true,
+      "formula": "Qspec * Weight"
+    },
+    "Organism|Kidney|Density (tissue)": {
+      "value": 1,
+      "unit": "kg/dm³",
+      "display_unit": "g/cm³",
+      "display_value": 1,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|eGFR": {
+      "value": 0.000617304382194929,
+      "unit": "l/min/dm²",
+      "display_unit": "ml/min/1.73m²",
+      "display_value": 106.793658119723,
+      "is_formula": true,
+      "formula": "GFR / BSA"
+    },
+    "Organism|Kidney|fGFRpremat": {
+      "value": 0.258,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.258,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Flow fraction via large pores": {
+      "value": 0.05,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.05,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Fluid recirculation flow proportionality factor": {
+      "value": 0.761,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.761,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Fluid recirculation flow rate": {
+      "value": 3.32028237982018e-05,
+      "unit": "l/min",
+      "display_unit": "l/min",
+      "display_value": 3.32028237982018e-05,
+      "is_formula": true,
+      "formula": "f_Jiso * (1-alpha_l) * Q_lymph * (V/V_mouse)^(exp_Jiso_scale - 1)"
+    },
+    "Organism|Kidney|Fraction endosomal": {
+      "value": 0.2,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.2,
+      "is_formula": true,
+      "formula": "f_endo_global"
+    },
+    "Organism|Kidney|Fraction interstitial": {
+      "value": 0.2,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.2,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Fraction intracellular": {
+      "value": 0.57,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.57,
+      "is_formula": true,
+      "formula": "1 - f_int - f_vas"
+    },
+    "Organism|Kidney|Fraction of blood for sampling": {
+      "value": 1,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 1,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Fraction vascular": {
+      "value": 0.23,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.23,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|GFR": {
+      "value": 0.116620408947542,
+      "unit": "l/min",
+      "display_unit": "l/min",
+      "display_value": 0.116620408947542,
+      "is_formula": true,
+      "formula": "GFRspec * Weight_Kidney"
+    },
+    "Organism|Kidney|GFR (specific)": {
+      "value": 0.266,
+      "unit": "l/min/kg organ",
+      "display_unit": "ml/min/100g organ",
+      "display_value": 26.6,
+      "is_formula": true,
+      "formula": "((PMA*365.25/7)^Hill/(TM50^Hill+(PMA*365.25/7)^Hill)*(1-GFR_premat)+GFR_premat) * GFR_mat / V_kid_std * Renal_aging_scaling_factor"
+    },
+    "Organism|Kidney|GFRmat": {
+      "value": 0.11704,
+      "unit": "l/min",
+      "display_unit": "l/min",
+      "display_value": 0.11704,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Hill coefficient for aging GFR": {
+      "value": 1.5,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 1.5,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Hill coefficient for GFR": {
+      "value": 15,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 15,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Hydraulic conductivity": {
+      "value": 1.25e-10,
+      "unit": "l/min/(kg*dm/min²)",
+      "display_unit": "ml/min/N",
+      "display_value": 0.0045,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Lipoprotein ratio (tissue/plasma)": {
+      "value": 0.137,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.137,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Lymph flow proportionality factor": {
+      "value": 0.000709,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.000709,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Lymph flow rate": {
+      "value": 0.00049869455079738,
+      "unit": "l/min",
+      "display_unit": "l/min",
+      "display_value": 0.00049869455079738,
+      "is_formula": true,
+      "formula": "f_lymph*Q*(1-HCT)"
+    },
+    "Organism|Kidney|Maximal decreasing rate factor": {
+      "value": 0.9,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.9,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Organ volume mouse": {
+      "value": 0.00034,
+      "unit": "l",
+      "display_unit": "l",
+      "display_value": 0.00034,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Radius (large pores)": {
+      "value": 2.5e-07,
+      "unit": "dm",
+      "display_unit": "cm",
+      "display_value": 2.5e-06,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Radius (small pores)": {
+      "value": 4.5e-08,
+      "unit": "dm",
+      "display_unit": "cm",
+      "display_value": 4.5e-07,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Renal aging scaling factor": {
+      "value": 1,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 1,
+      "is_formula": true,
+      "formula": "Age <= Age_onset ? 1 : 1 - Decrease_Factor*(Age-Age_onset)^Hill/(TA50^Hill+(Age-Age_onset)^Hill)"
+    },
+    "Organism|Kidney|Specific blood flow rate": {
+      "value": 3.02705,
+      "unit": "l/min/kg organ",
+      "display_unit": "ml/min/100g organ",
+      "display_value": 302.705,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|TM50 for GFR": {
+      "value": 44.4,
+      "unit": "week(s)",
+      "display_unit": "week(s)",
+      "display_value": 44.4,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (acidic phospholipids)-WS": {
+      "value": 0.0078,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0078,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (extracellular water)-RR": {
+      "value": 0.273,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.273,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (intracellular water)-RR": {
+      "value": 0.399,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.399,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (lipid)": {
+      "value": 0.052,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.052,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (neutral lipid)-PT": {
+      "value": 0.0207,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0207,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (neutral lipid)-RR": {
+      "value": 0.0121,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0121,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (neutral lipid)-WS": {
+      "value": 0.0156,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0156,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (neutral phospholipid, plasma)-WS": {
+      "value": 0.0366,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0366,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (neutral phospholipid)-RR": {
+      "value": 0.024,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.024,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (phospholipid)-PT": {
+      "value": 0.0162,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0162,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (protein)": {
+      "value": 0.171,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.171,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (protein)-WS": {
+      "value": 0.21,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.21,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (water)": {
+      "value": 0.774,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.774,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (water)-PT": {
+      "value": 0.783,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.783,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (water)-WS": {
+      "value": 0.73,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.73,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Volume": {
+      "value": 0.438422590028354,
+      "unit": "l",
+      "display_unit": "l",
+      "display_value": 0.438422590028354,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Volume (endothelium)": {
+      "value": 0.00287386007763586,
+      "unit": "l",
+      "display_unit": "l",
+      "display_value": 0.00287386007763586,
+      "is_formula": true,
+      "formula": "SA_pls_int*d_endo"
+    },
+    "Organism|Kidney|Volume (standard kidney)": {
+      "value": 0.44,
+      "unit": "l",
+      "display_unit": "l",
+      "display_value": 0.44,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Weight (tissue)": {
+      "value": 0.438422590028354,
+      "unit": "kg",
+      "display_unit": "kg",
+      "display_value": 0.438422590028354,
+      "is_formula": true,
+      "formula": "Volume * Density"
+    },
+    "Organism|pH (plasma)": {
+      "value": 7.4,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 7.4,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Plasma protein scale factor": {
+      "value": 1,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 1,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Protein ratio (interstial/plasma)": {
+      "value": 0.37,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.37,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Scaling exponent for fluid recirculation flow rate": {
+      "value": 0.667,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.667,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (lipid, plasma)": {
+      "value": 0.007,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.007,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (neutral lipid, plasma)-PT": {
+      "value": 0.0035,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0035,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (neutral lipid, plasma)-RR": {
+      "value": 0.0032,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0032,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (neutral phospholipid, plasma)-RR": {
+      "value": 0.0021,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0021,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (phospholipid, plasma)-PT": {
+      "value": 0.00225,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.00225,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (protein,plasma)": {
+      "value": 0.067,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.067,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (water,plasma)": {
+      "value": 0.926,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.926,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (water,plasma)-PT": {
+      "value": 0.945,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.945,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Volume (plasma)": {
+      "value": 2.94972208253163,
+      "unit": "l",
+      "display_unit": "l",
+      "display_value": 2.94972208253163,
+      "is_formula": true,
+      "formula": "V_1 + V_2 + V_3 + V_4 + V_5 + V_6 + V_7 + V_8 + V_9 + V_10 + V_11 + V_12 + V_13 + V_14 + V_15 + V_16 + V_17 + V_18 + V_19 + V_20 + V_21 + V_22 + V_23 + V_24 + V_25 + V_26 + V_27 + V_28 + V_29"
+    }
+  },
+  "snapshot-iv 1000 mg, Sirtori 1978, n=5.pkml": {
+    "Organism|Fraction of endosomal uptake from plasma (global)": {
+      "value": 1,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 1,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Fraction recycled to plasma (global)": {
+      "value": 1,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 1,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Hematocrit": {
+      "value": 0.47,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.47,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Acidic phospholipids [mg/g] - RR": {
+      "value": 5.03,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 5.03,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Age of aging onset": {
+      "value": 30,
+      "unit": "year(s)",
+      "display_unit": "year(s)",
+      "display_value": 30,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Aging half-time": {
+      "value": 54,
+      "unit": "year(s)",
+      "display_unit": "year(s)",
+      "display_value": 54,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Albumin ratio (tissue/plasma)": {
+      "value": 0.13,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.13,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Albumin ratio (tissue/plasma)-PT": {
+      "value": 0.5,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.5,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Allometric scale factor": {
+      "value": 0.75,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.75,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Blood flow rate": {
+      "value": 1.23274118913878,
+      "unit": "l/min",
+      "display_unit": "l/min",
+      "display_value": 1.23274118913878,
+      "is_formula": true,
+      "formula": "Qspec * Weight"
+    },
+    "Organism|Kidney|Density (tissue)": {
+      "value": 1,
+      "unit": "kg/dm³",
+      "display_unit": "g/cm³",
+      "display_value": 1,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|eGFR": {
+      "value": 0.000502754523976339,
+      "unit": "l/min/dm²",
+      "display_unit": "ml/min/1.73m²",
+      "display_value": 86.9765326479067,
+      "is_formula": true,
+      "formula": "GFR / BSA"
+    },
+    "Organism|Kidney|fGFRpremat": {
+      "value": 0.258,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.258,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Flow fraction via large pores": {
+      "value": 0.05,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.05,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Fluid recirculation flow proportionality factor": {
+      "value": 0.761,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.761,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Fluid recirculation flow rate": {
+      "value": 3.00780430413528e-05,
+      "unit": "l/min",
+      "display_unit": "l/min",
+      "display_value": 3.00780430413528e-05,
+      "is_formula": true,
+      "formula": "f_Jiso * (1-alpha_l) * Q_lymph * (V/V_mouse)^(exp_Jiso_scale - 1)"
+    },
+    "Organism|Kidney|Fraction endosomal": {
+      "value": 0.2,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.2,
+      "is_formula": true,
+      "formula": "f_endo_global"
+    },
+    "Organism|Kidney|Fraction interstitial": {
+      "value": 0.2,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.2,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Fraction intracellular": {
+      "value": 0.57,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.57,
+      "is_formula": true,
+      "formula": "1 - f_int - f_vas"
+    },
+    "Organism|Kidney|Fraction of blood for sampling": {
+      "value": 1,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 1,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Fraction vascular": {
+      "value": 0.23,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.23,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|GFR": {
+      "value": 0.0939332835411359,
+      "unit": "l/min",
+      "display_unit": "l/min",
+      "display_value": 0.0939332835411359,
+      "is_formula": true,
+      "formula": "GFRspec * Weight_Kidney"
+    },
+    "Organism|Kidney|GFR (specific)": {
+      "value": 0.198719,
+      "unit": "l/min/kg organ",
+      "display_unit": "ml/min/100g organ",
+      "display_value": 19.8719,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|GFRmat": {
+      "value": 0.11704,
+      "unit": "l/min",
+      "display_unit": "l/min",
+      "display_value": 0.11704,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Hill coefficient for aging GFR": {
+      "value": 1.5,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 1.5,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Hill coefficient for GFR": {
+      "value": 15,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 15,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Hydraulic conductivity": {
+      "value": 1.25e-10,
+      "unit": "l/min/(kg*dm/min²)",
+      "display_unit": "ml/min/N",
+      "display_value": 0.0045,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Lipoprotein ratio (tissue/plasma)": {
+      "value": 0.137,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.137,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Lymph flow proportionality factor": {
+      "value": 0.000709,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.000709,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Lymph flow rate": {
+      "value": 0.000463227156642681,
+      "unit": "l/min",
+      "display_unit": "l/min",
+      "display_value": 0.000463227156642681,
+      "is_formula": true,
+      "formula": "f_lymph*Q*(1-HCT)"
+    },
+    "Organism|Kidney|Maximal decreasing rate factor": {
+      "value": 0.9,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.9,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Organ volume mouse": {
+      "value": 0.00034,
+      "unit": "l",
+      "display_unit": "l",
+      "display_value": 0.00034,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Radius (large pores)": {
+      "value": 2.5e-07,
+      "unit": "dm",
+      "display_unit": "cm",
+      "display_value": 2.5e-06,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Radius (small pores)": {
+      "value": 4.5e-08,
+      "unit": "dm",
+      "display_unit": "cm",
+      "display_value": 4.5e-07,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Renal aging scaling factor": {
+      "value": 0.887068643685533,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.887068643685533,
+      "is_formula": true,
+      "formula": "Age <= Age_onset ? 1 : 1 - Decrease_Factor*(Age-Age_onset)^Hill/(TA50^Hill+(Age-Age_onset)^Hill)"
+    },
+    "Organism|Kidney|Specific blood flow rate": {
+      "value": 2.60790517620084,
+      "unit": "l/min/kg organ",
+      "display_unit": "ml/min/100g organ",
+      "display_value": 260.790517620084,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|TM50 for GFR": {
+      "value": 44.4,
+      "unit": "week(s)",
+      "display_unit": "week(s)",
+      "display_value": 44.4,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (acidic phospholipids)-WS": {
+      "value": 0.0078,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0078,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (extracellular water)-RR": {
+      "value": 0.273,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.273,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (intracellular water)-RR": {
+      "value": 0.399,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.399,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (lipid)": {
+      "value": 0.052,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.052,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (neutral lipid)-PT": {
+      "value": 0.0207,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0207,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (neutral lipid)-RR": {
+      "value": 0.0121,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0121,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (neutral lipid)-WS": {
+      "value": 0.0156,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0156,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (neutral phospholipid, plasma)-WS": {
+      "value": 0.0366,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0366,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (neutral phospholipid)-RR": {
+      "value": 0.024,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.024,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (phospholipid)-PT": {
+      "value": 0.0162,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0162,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (protein)": {
+      "value": 0.171,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.171,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (protein)-WS": {
+      "value": 0.21,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.21,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (water)": {
+      "value": 0.774,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.774,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (water)-PT": {
+      "value": 0.783,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.783,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Vf (water)-WS": {
+      "value": 0.73,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.73,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Volume": {
+      "value": 0.472694022922498,
+      "unit": "l",
+      "display_unit": "l",
+      "display_value": 0.472694022922498,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Volume (endothelium)": {
+      "value": 0.00309850932025698,
+      "unit": "l",
+      "display_unit": "l",
+      "display_value": 0.00309850932025698,
+      "is_formula": true,
+      "formula": "SA_pls_int*d_endo"
+    },
+    "Organism|Kidney|Volume (standard kidney)": {
+      "value": 0.44,
+      "unit": "l",
+      "display_unit": "l",
+      "display_value": 0.44,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Kidney|Weight (tissue)": {
+      "value": 0.472694022922498,
+      "unit": "kg",
+      "display_unit": "kg",
+      "display_value": 0.472694022922498,
+      "is_formula": true,
+      "formula": "Volume * Density"
+    },
+    "Organism|pH (plasma)": {
+      "value": 7.4,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 7.4,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Plasma protein scale factor": {
+      "value": 1,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 1,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Protein ratio (interstial/plasma)": {
+      "value": 0.37,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.37,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Scaling exponent for fluid recirculation flow rate": {
+      "value": 0.667,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.667,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (lipid, plasma)": {
+      "value": 0.007,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.007,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (neutral lipid, plasma)-PT": {
+      "value": 0.0035,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0035,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (neutral lipid, plasma)-RR": {
+      "value": 0.0032,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0032,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (neutral phospholipid, plasma)-RR": {
+      "value": 0.0021,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.0021,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (phospholipid, plasma)-PT": {
+      "value": 0.00225,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.00225,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (protein,plasma)": {
+      "value": 0.067,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.067,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (water,plasma)": {
+      "value": 0.926,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.926,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Vf (water,plasma)-PT": {
+      "value": 0.945,
+      "unit": "",
+      "display_unit": "",
+      "display_value": 0.945,
+      "is_formula": false,
+      "formula": ""
+    },
+    "Organism|Volume (plasma)": {
+      "value": 2.85115340300521,
+      "unit": "l",
+      "display_unit": "l",
+      "display_value": 2.85115340300521,
+      "is_formula": true,
+      "formula": "V_1 + V_2 + V_3 + V_4 + V_5 + V_6 + V_7 + V_8 + V_9 + V_10 + V_11 + V_12 + V_13 + V_14 + V_15 + V_16 + V_17 + V_18 + V_19 + V_20 + V_21 + V_22 + V_23 + V_24 + V_25 + V_26 + V_27 + V_28 + V_29"
+    }
+  }
+}
