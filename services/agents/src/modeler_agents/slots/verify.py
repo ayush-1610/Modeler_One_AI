@@ -1,0 +1,301 @@
+"""The verifier (T15; plan 2026-12-05 slot-first Data room, decisions 4 and 5): a second, public source and a magnitude
+check for each Compound and ADME candidate, before a person sees it.
+
+A literature permeability was once read 10^8 off and nothing caught it. Here, per candidate with a value:
+- both values (the candidate's and each public source's) are converted by code to the slot's storage unit
+  (`pbpk_domain.parameter_units`, MS-01 §2.2) and checked against the registry's physical bounds
+  (`parameters.physical_bounds`: outside is flagged, never refused; the same test as `modeler_project.evidence`);
+- the candidate is compared with each public value by the slot's own check (`pbpk_domain.slots` catalog: relative
+  |a−b|/b with b the public value, absolute, fold max/min, or exact) and tolerance. The tolerances are the catalog's,
+  science content (UNVERIFIED, owner approval); nothing here sets one.
+
+The outcome per candidate:
+- ``matched``: at least one public value, and every comparable one within the tolerance (a slot of several values, the
+  pKa family, matches when one public value is within it: the others are the compound's other pKas);
+- ``differs``: a public value outside it; the candidate's value and source and every public value and its source are
+  kept side by side, for a person to choose (decision 3);
+- ``not_found``: no public source gave a value (or the lookup failed: its reason is kept);
+- ``not_checked``: nothing to verify (no value, a word value, a check of kind none, a product-specific slot where the
+  client wins, or a unit code cannot convert: the reason says which).
+
+The lookup is injected (`Lookup`: slot, compound name → public values) and must be given the free base's name. The
+tests script it. The one real lookup here, `pubchem_lookup`, reads the molecular weight from PubChem
+(`structured_sources.PubChem`, which takes a `public_cache` transport); every other slot is `not_found` with it. A web
+or literature lookup (a model reading pages found by `web_search` or the literature servers) is not built here; it
+would return the same `PublicValue`s, each with the page it was quoted from. Nothing here writes the CPF or the room;
+the verdicts are for the room's review (T17).
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from collections.abc import Callable, Sequence
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from modeler_agents.compound_sources import _MW
+from modeler_agents.slots.compound import SlotCandidate
+from modeler_project.dataroom.dosecard import SALT_WORDS
+from pbpk_domain import parameters
+from pbpk_domain import slots as slot_catalog
+from pbpk_domain.parameter_units import ConversionError, to_storage_unit
+from pbpk_domain.slots import Slot
+
+# the blocks whose values are the compound's own, so a public source can confirm them; product-specific blocks
+# (formulation, administration, ...) are the client's (decision 5: client wins)
+BLOCKS = ("compound", "adme")
+Outcome = Literal["matched", "differs", "not_found", "not_checked"]
+_EPS = 1e-12
+# a number as a document writes it: thousands grouped by commas allowed ("1,250.5"); a decimal comma ("0,85") is not read
+_NUMBER = re.compile(r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?(?:[eE][+-]?\d+)?|[+-]?\.\d+(?:[eE][+-]?\d+)?")
+
+
+class LookupFailed(RuntimeError):
+    """A lookup could not answer (a source unreachable or its answer unreadable)."""
+
+
+class PublicValue(BaseModel):
+    """A value a public source states for the slot: as the source writes it, with where it is written."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    value: float = Field(allow_inf_nan=False)
+    unit: str = ""
+    source: str                     # the source as a person cites it (e.g. "PubChem CID 4091", a paper's reference)
+    url: str = ""
+    quote: str = ""
+
+
+class Comparison(PublicValue):
+    """A public value checked: in the slot's storage unit, within the slot's tolerance or not, and its own flags."""
+
+    stored: float | None = None
+    within: bool | None = None      # None: not compared (a unit code cannot convert)
+    flags: tuple[str, ...] = ()
+
+
+class Verdict(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    slot_id: str
+    outcome: Outcome
+    candidate_value: float | str | None = None
+    candidate_unit: str = ""
+    candidate_source: str = ""      # the file and page the candidate is quoted from
+    candidate_stored: float | None = None
+    storage_unit: str = ""
+    check: str = ""                 # the slot's check in words, e.g. "relative, within 1%"
+    public: tuple[Comparison, ...] = ()
+    flags: tuple[str, ...] = ()     # the candidate's: outside the physical bounds, a unit code cannot convert, 10^n apart
+    reason: str
+
+
+Lookup = Callable[[Slot, str], Sequence[PublicValue]]
+
+
+def _shown(value: float | str | None) -> str:
+    return f"{value:g}" if isinstance(value, float | int) else str(value)
+
+
+def _number(value: Any) -> float | None:
+    """A finite number, or None (a word, NaN, infinity, or a decimal comma code will not guess at)."""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, float | int):
+        number = float(value)
+    elif _NUMBER.fullmatch(text := str(value).strip()):
+        number = float(text.replace(",", ""))
+    else:
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _floats(text: str) -> bool:
+    try:
+        float(text)
+    except ValueError:
+        return False
+    return True
+
+
+def _key(slot: Slot) -> str:
+    return slot.cpf_keys[0] if slot.cpf_keys else ""
+
+
+def _several(slot: Slot) -> bool:
+    """The slot holds several values of one kind (a key family such as the pKas)."""
+    return any(k.endswith((".", "[")) for k in slot.cpf_keys)
+
+
+def _stored(slot: Slot, value: float, unit: str) -> tuple[float, str]:
+    """The value in the slot's storage unit (code's conversion), and that unit's name; ConversionError when code cannot."""
+    got = to_storage_unit(_key(slot), value, unit or None)
+    return got.value, got.unit or slot.unit or ""
+
+
+def _bounds_flag(slot: Slot, stored: float, unit: str, whose: str) -> str | None:
+    bounds = parameters.physical_bounds().get(parameters.canonical(_key(slot)))
+    if bounds is None or bounds[0] < stored <= bounds[1]:
+        return None
+    return (f"{whose} {stored:g} {unit} is outside the physical bounds {bounds[0]:g}–{bounds[1]:g} {unit} of "
+            f"{_key(slot)}: check the unit and the exponent").replace("  ", " ")
+
+
+def check_words(slot: Slot) -> str:
+    c = slot.check
+    if c.kind == "relative":
+        return f"relative, within {c.tolerance * 100:g}%"  # type: ignore[operator]
+    if c.kind == "absolute":
+        return f"absolute, within ±{c.tolerance:g}" + (f" {slot.unit}" if slot.unit and slot.unit != "dimensionless" else "")
+    if c.kind == "fold":
+        return f"fold, within {c.tolerance:g}-fold"
+    return c.kind
+
+
+def within(slot: Slot, candidate: float, public: float) -> bool:
+    """The slot's check of the candidate against a public value (the catalog's kind and tolerance)."""
+    c = slot.check
+    if c.kind == "relative":
+        if abs(public) < _EPS:
+            return abs(candidate) < _EPS
+        return abs(candidate - public) / abs(public) <= c.tolerance + _EPS  # type: ignore[operator]
+    if c.kind == "absolute":
+        return abs(candidate - public) <= c.tolerance + _EPS  # type: ignore[operator]
+    if c.kind == "fold":
+        if candidate <= 0 or public <= 0:
+            return abs(candidate - public) < _EPS
+        return max(candidate, public) / min(candidate, public) <= c.tolerance + _EPS  # type: ignore[operator]
+    if c.kind == "exact":
+        return abs(candidate - public) <= _EPS * max(1.0, abs(public))
+    raise ValueError(f"{slot.id}: a check of kind {c.kind} compares nothing")
+
+
+def _decades(slot: Slot, a: float, b: float) -> str | None:
+    """Two positive values a whole power of ten (≥ 10^2) apart: a mistaken unit or exponent, said so. Not for a value
+    stored without a unit (logP, pKa: already logarithms, or counts)."""
+    if a <= 0 or b <= 0 or parameters.storage_family(_key(slot)) in (None, False):
+        return None
+    apart = abs(math.log10(a / b))
+    n = round(apart)
+    if n >= 2 and abs(apart - n) < 0.05:
+        return f"the candidate and a public value are 10^{n} apart: a unit or exponent read wrong in one of them"
+    return None
+
+
+def verifiable(slot: Slot) -> str | None:
+    """Why the slot is not verified against a public source, or None when it is."""
+    if slot.building_block not in BLOCKS:
+        return f"a {slot.building_block} slot is product-specific: the client's value stands (decision 5)"
+    if slot.check.kind == "none":
+        return "the slot's check is 'none': not compared"
+    return None
+
+
+def verify_one(candidate: SlotCandidate, slot: Slot, compound: str, lookup: Lookup) -> Verdict:
+    base: dict[str, Any] = {"slot_id": slot.id, "candidate_value": candidate.value, "candidate_unit": candidate.unit,
+                            "candidate_source": " ".join(p for p in (candidate.file, candidate.page) if p),
+                            "storage_unit": slot.unit or "", "check": check_words(slot)}
+    if why := verifiable(slot):
+        return Verdict(**base, outcome="not_checked", reason=why)
+    value = _number(candidate.value)
+    if value is None:
+        if candidate.value is None:
+            why = "no value to verify"
+        elif isinstance(candidate.value, str) and not _floats(candidate.value.replace(",", ".")):
+            why = (f"'{candidate.value}' is a word value (a method, a partner or a type): a modelling choice or the "
+                   "client's statement, not compared with a public number")
+        else:
+            why = f"the value {candidate.value!r} is not a number code reads (no NaN, infinity or decimal comma)"
+        return Verdict(**base, outcome="not_checked", reason=why)
+
+    try:
+        stored, unit = _stored(slot, value, candidate.unit)
+    except ConversionError as exc:
+        flag = f"the candidate's unit: {exc}"
+        return Verdict(**base, flags=(flag,), outcome="not_checked",
+                       reason=f"the candidate's unit cannot be converted by code, so it is not compared; {flag}")
+    base["storage_unit"] = unit
+    flags = [f] if (f := _bounds_flag(slot, stored, unit, "the candidate")) else []
+
+    try:
+        found = list(lookup(slot, compound))
+    except Exception as exc:  # noqa: BLE001 - a lookup's failure is this candidate's "not found", never the batch's stop
+        return Verdict(**base, candidate_stored=stored, flags=tuple(flags), outcome="not_found",
+                       reason=f"no public value: the lookup failed ({type(exc).__name__}: {exc})"[:500])
+
+    compared: list[Comparison] = []
+    for p in found:
+        own: list[str] = []
+        p_stored: float | None = None
+        ok: bool | None = None
+        try:
+            p_stored, p_unit = _stored(slot, p.value, p.unit)
+            if f := _bounds_flag(slot, p_stored, p_unit, f"{p.source}'s value"):
+                own.append(f)
+            ok = within(slot, stored, p_stored)
+        except ConversionError as exc:
+            own.append(f"its unit: {exc}")
+        compared.append(Comparison(**p.model_dump(), stored=p_stored, within=ok, flags=tuple(own)))
+
+    checked = [c for c in compared if c.within is not None]
+    differing = [c for c in checked if not c.within]
+    if _several(slot) and any(c.within for c in checked):
+        differing = []                       # the other public values are the compound's other values of the family
+    for c in differing:
+        if (f := _decades(slot, stored, c.stored)) and f not in flags:  # type: ignore[arg-type]
+            flags.append(f)
+    if differing and slot.salt_sensitive:
+        flags.append("the slot is the free base's: check whether a public value is a salt's")
+
+    done = {"candidate_stored": stored, "public": tuple(compared), "flags": tuple(flags)}
+    if not found:
+        return Verdict(**base, **done, outcome="not_found", reason="no public source gave a value for this slot")
+    if not checked:
+        return Verdict(**base, **done, outcome="not_found",
+                       reason="the public values' units cannot be converted by code, so none is compared")
+    mine = f"{_shown(candidate.value)} {candidate.unit} ({base['candidate_source'] or 'the candidate'})"
+    if differing:
+        theirs = "; ".join(f"{_shown(c.value)} {c.unit} ({c.source})" for c in differing)
+        return Verdict(**base, **done, outcome="differs",
+                       reason=f"{mine} differs from {theirs}: outside the slot's check ({check_words(slot)})")
+    theirs = "; ".join(f"{_shown(c.value)} {c.unit} ({c.source})" for c in checked if c.within)
+    return Verdict(**base, **done, outcome="matched", reason=f"{mine} agrees with {theirs} ({check_words(slot)})")
+
+
+def verify(candidates: Sequence[SlotCandidate], compound: str, lookup: Lookup) -> tuple[Verdict, ...]:
+    """One verdict per candidate, in order (a candidate of a slot the catalog does not know is not checked)."""
+    out = []
+    for c in candidates:
+        try:
+            slot = slot_catalog.get(c.slot_id)
+        except KeyError:
+            out.append(Verdict(slot_id=c.slot_id, outcome="not_checked", candidate_value=c.value,
+                               candidate_unit=c.unit, reason="no such slot in the catalog"))
+            continue
+        out.append(verify_one(c, slot, compound, lookup))
+    return tuple(out)
+
+
+def pubchem_lookup(pubchem: Any) -> Lookup:
+    """The molecular weight from PubChem's property table, for the free base's name (a salt's name would give the salt's
+    record, so it is refused). Other slots: none."""
+    def lookup(slot: Slot, compound: str) -> list[PublicValue]:
+        if slot.id != "compound.molecular_weight":
+            return []
+        if SALT_WORDS.search(compound):
+            raise LookupFailed(f"'{compound}' names a salt: PubChem would give the salt's molecular weight; look up the "
+                               "free base")
+        record = pubchem.properties(compound)
+        m = _MW.search(record.text)
+        if m is None:
+            return []
+        return [PublicValue(value=float(m.group(1)), unit="g/mol", source=f"PubChem CID {record.cid}",
+                            url=f"https://pubchem.ncbi.nlm.nih.gov/compound/{record.cid}", quote=m.group(0))]
+
+    return lookup
+
+
+__all__ = ["BLOCKS", "Comparison", "Lookup", "LookupFailed", "PublicValue", "Verdict", "check_words", "pubchem_lookup",
+           "verifiable", "verify", "verify_one", "within"]
