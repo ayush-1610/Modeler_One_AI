@@ -4,7 +4,7 @@ Every piece of scientific content that decides a model, a verdict or an applicat
 PBPK SME (and QA where named). Until an item is signed it stays `UNVERIFIED` / `DRAFT`, and every report built on it
 says so. Nothing in this file changes a value: it lists them, ranks them and asks the questions.
 
-**Last brought up to date:** 2026-12-08 (T32, from `origin/main` 73884c37). Before: 2026-10-29.
+**Last brought up to date:** 2026-12-08 (T32, from `main` at 7913f2c). Before: 2026-10-29.
 **Review pack for the P1 items:** [`docs/sme/2026-12-review-pack-p1.md`](sme/2026-12-review-pack-p1.md) (the question,
 the current value, a recommendation with sources, alternatives, the effect on project 1).
 
@@ -27,7 +27,7 @@ grep -rnE 'UNVERIFIED|DRAFT|\[SME\]|2026\.[0-9]+-draft' packages/pbpk-domain/src
   | grep -v '/tests\?/' | wc -l
 ```
 
-**Count on 2026-12-08: 524 markers in 101 files.** Appendix A maps every one of them, file and line, to an item below.
+**Count on 2026-12-08: 525 markers in 102 files** (`main` after T15's merge, 7913f2c). Appendix A maps every one of them, file and line, to an item below.
 58 of them are not science items (N0: the workflow status words `DRAFT` / `DRAFTED` of a MAP, an artifact or a brief
 field) and one is an engineering note (N1). Seven items carry no marker in code at all (R10–R13, R22, R28, R29: rules
 approved by the owner in T14 and T25–T27, and older decisions recorded only here); they are listed because they decide
@@ -59,7 +59,7 @@ elimination. "Hits" means the item decided something in that run or will in T30.
 | R04 | Diagnostic rules: every rule's evidence, thresholds (ratio 0.8 / 1.25, dose-norm 25 %, starts 0.5, exposure fallback 1.5-fold) and ordered actions; 0.7 adds Total Hepatic Clearance; `exposure_fallback` has no renal action | `dom/rulesets/diag_rules.yaml` (locked); `dom/diagnostics.py` | 0.7 | Which parameter each round fits, or escalation | S1–S3, SM; Campaign | **Hits:** S2 fitted `perm.intestinal`, then escalated ("no rule matched") at AUC 1.11× | **P1** |
 | R05 | Fit bounds proposed when a person frees a parameter (copy of R01a; 0.1–10× where MS-01 gives none); wider than default is a warning | `pm/fit_bounds.yaml` (not locked); `pm/estimation.py` | 0.1 | The bounds a person sees and signs | Inputs, Review & sign | **Hits:** the GFR fraction can be freed only with a bound wider than [0, 3] | **P1** |
 | R06 | Parameter registry: placement, unit and S0 requirement of every CPF id (1.3: the release model) | `dom/parameters/registry.yaml` (locked) | 1.3 | Where each CPF value lands in PK-Sim | S0 builder; every stage | Hits (every input); names harvested, round-tripped | P2 |
-| R07 | Slot catalog: one slot per PK-Sim input, its fill rule, tolerance, `if_silent`, preferred source and gate | `dom/slots/catalog.yaml` (locked) | 0.2 | What the room must fill, how two values are compared, what happens when the client is silent, what blocks | Data room (T14–T19), Inputs readiness, MAP check | **Hits:** every slot of project 1 (T15–T19 build on it) | **P1** |
+| R07 | Slot catalog: one slot per PK-Sim input, its fill rule, tolerance, `if_silent`, preferred source and gate | `dom/slots/catalog.yaml` (locked); read by `modeler_agents/slots/verify.py` (T15) | 0.2 | What the room must fill, how two values are compared, what happens when the client is silent, what blocks | Data room (T14–T19), Inputs readiness, MAP check | **Hits:** every slot of project 1 (T15–T19 build on it) | **P1** |
 | R08 | Split dimensions for observed data and dissolution; the product-role mapping (0.2) | `dom/slots/metadata.yaml` (locked) | 0.2 | Which data become separate curves or formulations | Data room (T12, T13); S0 observed data | Hits: test / reference arms, fasted | P2 |
 | R09 | The observed series rule: one mean curve per arm of the chosen analysis set, in one statistic | `pm/dataroom/observed.py` `SERIES_RULE_VERSION` (not locked) | 0.1 | The curves S2 is fitted to | Data room → S0 observed data | Hits: two mean curves (R, T) | P2 |
 | R10 | **The salt rule** (T14, T25): a salt's MW and dose become the free base's (MW salt − counterions from `identity.COUNTERIONS`; dose × MW base / MW salt); an "equivalent to N" check (2 %); salt / base ratio 1–5; unreadable counterion → a person | `pm/identity.py`, `pm/dataroom/dosecard.py`, `modeler_agents/slots/compound.py` (not locked; **no marker in code**) | owner 2026-12-07 / 2026-12-08 | MW and dose sent to PK-Sim | Data room (dose card, Compound slot agent), S0 | **Hits:** 500 mg HCl → 389.93 mg base; MW 129.16 not 165.62 (T3-M6: the 1.28× dose error) | **P1** |
@@ -184,7 +184,7 @@ Carried over from the 2026-10-29 list where it still holds, with the questions f
 
 ## Appendix A. Every marker the sweep found (2026-12-08)
 
-One row per file and item; "Lines" are the sweep's line numbers on 73884c37. Paths: `dom` =
+One row per file and item; "Lines" are the sweep's line numbers on `main` after T15's merge (7913f2c). Paths: `dom` =
 `packages/pbpk-domain/src/pbpk_domain`, `pm` = `packages/project-model/src/modeler_project`.
 
 | File | Lines | Item |
@@ -291,6 +291,7 @@ One row per file and item; "Lines" are the sweep's line numbers on 73884c37. Pat
 | `services/orchestrator/src/modeler_orchestrator/local_runner.py` | 880 | R04 |
 | `services/orchestrator/src/modeler_orchestrator/joint.py` | 1 | R04 |
 | `services/agents/src/modeler_agents/proposal_intake.py` | 15, 55, 75, 134, 135, 169, 193, 199, 211, 235, 239 | N0 |
+| `services/agents/src/modeler_agents/slots/verify.py` | 10 | R07 |
 | `services/agents/src/modeler_agents/public_cache.py` | 59 | N1 |
 | `services/agents/src/modeler_agents/evals/proposal_intake.py` | 11, 277 | N0 |
 | `services/api/src/modeler_api/plan_api.py` | 243, 555 | N0 |
@@ -311,4 +312,4 @@ One row per file and item; "Lines" are the sweep's line numbers on 73884c37. Pat
 | `docs/PBPK_MODELING_WORKFLOW.md` | 355 | R04 |
 | `docs/PBPK_MODELING_WORKFLOW.md` | 406 | R01e |
 
-Total: 524 markers in 101 files. Per item: N0 58, N1 1, R01 7, R01a 2, R01c 10, R01d 6, R01e 1, R01f 4, R01g 4, R02 8, R03 2, R04 13, R05 4, R06 7, R07 5, R08 5, R09 3, R14 2, R15 2, R16 19, R17 10, R18 3, R19 2, R20 3, R21 4, R23 20, R24 209, R24b 95, R25 5, R26 3, R27 4, R30 1, R31 1, R32 1.
+Total: 525 markers in 102 files. Per item: N0 58, N1 1, R01 7, R01a 2, R01c 10, R01d 6, R01e 1, R01f 4, R01g 4, R02 8, R03 2, R04 13, R05 4, R06 7, R07 6, R08 5, R09 3, R14 2, R15 2, R16 19, R17 10, R18 3, R19 2, R20 3, R21 4, R23 20, R24 209, R24b 95, R25 5, R26 3, R27 4, R30 1, R31 1, R32 1.
