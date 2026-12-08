@@ -298,6 +298,8 @@ def _value_in_quote(value: str, quote: str) -> bool:
     return bool(numbers) and all(x in in_quote for x in numbers)
 
 
+value_in_quote = _value_in_quote    # the slot agents' check of a value against its quote (T14)
+
 _SUBJECT_LISTS = ("study.completed_subjects", "study.statistical_set", "study.excluded_subjects")
 COUNT_FIELDS: tuple[str, ...] = ("study.n_planned", "study.n_dosed", "study.n_completed")
 _ROLE_WORDS = ("reference", "test", "reformulat", "original", "innovator", "generic", "brand", "rld", "listed drug")
