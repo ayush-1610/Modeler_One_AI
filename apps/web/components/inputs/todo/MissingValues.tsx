@@ -61,7 +61,7 @@ export function MissingValues({ projectId, items, onOpen, heading }: {
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [said, setSaid] = useState<string | null>(null);
   // what the last press found missing, the fields it is about, and the press (said again on each)
-  const [lacking, setLacking] = useState<{ text: string; on: "value" | "pathway" | "source"; press: number } | null>(null);
+  const [lacking, setLacking] = useState<{ text: string; on: "value" | "pathway" | "source" | "quote"; press: number } | null>(null);
   const compound = (inputs?.compound ?? []) as Row[];
   const rows: Line[] = items.flatMap((item) => {
     const row = compound.find((r) => r.id === item.todo?.target && r.state === "missing" && r.req_id);
@@ -76,16 +76,21 @@ export function MissingValues({ projectId, items, onOpen, heading }: {
   const filled = rows.filter((r) => entry(r.row.id).value.trim());
   const cites = type === "CLIENT_REPORT" ? file : null;   // a file in the project is offered for a client report
   const cited = type === "ASSUMPTION" || link.trim() !== "" || cites !== null;
+  const namedSource = title.trim() || cites?.name || "";
   // a message is shown while what it names is still missing; the field it is about is marked
-  const still = lacking && (lacking.on === "value" ? !filled.length : lacking.on === "pathway" ? filled.some((r) => !targetOf(r)) : !cited);
+  // a file cited: each value's sentence is checked against the page given, so none may be left out
+  const unquoted = (r: Line) => cites !== null && !entry(r.row.id).quote.trim();
+  const still = lacking && (lacking.on === "value" ? !filled.length : lacking.on === "pathway" ? filled.some((r) => !targetOf(r))
+    : lacking.on === "quote" ? filled.some(unquoted) : !cited);
   const shown = still ? lacking : null;
-  const wrong = (on: "value" | "pathway" | "source") => shown?.on === on;
+  const wrong = (on: "value" | "pathway" | "source" | "quote") => shown?.on === on;
 
   async function add() {
     const missing = !filled.length ? { text: "Type at least one value", on: "value" as const }
       : filled.some((r) => !targetOf(r)) ? { text: "Choose the elimination pathway the value is for", on: "pathway" as const }
         : !cited ? { text: "Give the source's DOI or URL, choose its file in the project, or call it an assumption", on: "source" as const }
-          : null;
+          : filled.some(unquoted) ? { text: "Copy each value's sentence from the page of the file given", on: "quote" as const }
+            : null;
     setLacking((was) => (missing ? { ...missing, press: (was?.press ?? 0) + 1 } : null));
     if (missing) return;
     const sent: string[] = [];
@@ -97,7 +102,7 @@ export function MissingValues({ projectId, items, onOpen, heading }: {
       const number = e.value.trim() !== "" && !Number.isNaN(Number(e.value));
       const { problem } = await mutation.run(() => send("post", EVIDENCE, { project_id: projectId }, {
         req_id: row.req_id as string, target: targetOf(r), value: number ? Number(e.value) : e.value.trim(), unit: e.unit.trim() || null,
-        source_type: type, title: title || cites?.name || "", quote: e.quote, ...citation(cites, link.trim()),
+        source_type: type, title: namedSource, quote: e.quote, ...citation(cites, link.trim()),
       }), {});
       if (problem) refused[row.id] = problem;
       else { sent.push(row.id); named.push(paramLabel(targetOf(r))); }
@@ -108,7 +113,7 @@ export function MissingValues({ projectId, items, onOpen, heading }: {
     // the compound's rows, the to-do and the model checks follow: what a model input changes is read again once, after
     // the last (the step bar follows the readiness: the workspace draws it again when the readiness changes)
     await valuesArrived(client, projectId);
-    const text = `${named.join(", ")}: ${plural(sent.length, "value")} added with ${title.trim() ? `“${title.trim()}”` : "the source"}.`
+    const text = `${named.join(", ")}: ${plural(sent.length, "value")} added with ${namedSource ? `“${namedSource}”` : "the source"}.`
       + `${Object.keys(refused).length ? ` ${plural(Object.keys(refused).length, "value")} not added: see its row.` : ""}`;
     setSaid(text);
     announce(text);
@@ -118,8 +123,8 @@ export function MissingValues({ projectId, items, onOpen, heading }: {
   return (
     <div className="batch missing-values" data-testid="missing-values">
       <p className="muted fs-13 m-0">The compound values no source gives yet: type each with its unit as the source states it, and give the
-        source once for all of them. A client&apos;s report is cited by its file in the project, each sentence copied exactly from the
-        page given.</p>
+        source once for all of them. A client report can be cited by its file in the project: then each sentence is copied exactly from
+        the one page given.</p>
       <div className="table-scroll mv-scroll">
         <table className="mv-table">
           <caption className="sr-only">Compound values to type in</caption>
@@ -149,7 +154,8 @@ export function MissingValues({ projectId, items, onOpen, heading }: {
                              aria-label={`Unit of ${name}`} data-testid={`mv-unit-${row.id}`} /></td>
                   <td><input value={e.quote} onChange={(x) => set(row.id, { quote: x.target.value })} className="mv-quote"
                              placeholder="the sentence that states it" aria-label={`The sentence that states ${name}`}
-                             data-testid={`mv-quote-${row.id}`} /></td>
+                             data-testid={`mv-quote-${row.id}`} aria-invalid={(wrong("quote") && unquoted({ item, row })) || undefined}
+                             aria-describedby={wrong("quote") && unquoted({ item, row }) ? "mv-lacking" : undefined} /></td>
                 </tr>
               );
             })}
@@ -167,7 +173,7 @@ export function MissingValues({ projectId, items, onOpen, heading }: {
           <input value={link} onChange={(e) => setLink(e.target.value)} className="w-170" data-testid="mv-link"
                  aria-invalid={wrong("source") || undefined} aria-describedby={wrong("source") ? "mv-lacking" : undefined} /></label>
         {type === "CLIENT_REPORT" && <FileCite projectId={projectId} file={file} onChange={setFile} label="the source's file in the project"
-                                             testId="mv-file" />}
+                                             testId="mv-file" invalid={wrong("source")} describedBy={wrong("source") ? "mv-lacking" : undefined} />}
         <button type="submit" className="btn small" aria-disabled={mutation.busy || undefined} data-testid="mv-submit"
                 aria-describedby={shown ? "mv-lacking" : undefined}
                 aria-label={filled.length ? `Add the ${plural(filled.length, "value")} typed, with this source` : undefined}>

@@ -127,7 +127,7 @@ function AddValue({ row, name, projectId, run, pathways = [] }: {
         <button className="btn primary" disabled={Boolean(lacking)} aria-describedby={lacking ? `add-lacking-${row.id}` : undefined}
                 onClick={() => void run(() => send("post", "/api/v1/projects/{project_id}/evidence", { project_id: projectId }, {
                   req_id: row.req_id as string, target, value: numeric || entry.kind === "neutral" ? Number(value) : value,
-                  unit: typed ? unit || null : null, source_type: type, title: title || cites?.name || "", quote,
+                  unit: typed ? unit || null : null, source_type: type, title: title.trim() || cites?.name || "", quote,
                   ...citation(cites, link),
                 }), done, valuesAfter(projectId))}>
           Add
