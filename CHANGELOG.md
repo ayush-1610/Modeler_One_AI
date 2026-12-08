@@ -13,7 +13,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
-### Science — the Compound slot agent, with the salt rule for MW and dose (T14) (2026-12-08; owner approval of the salt rule pending)
+### Science — the Compound slot agent, with the salt rule for MW and dose (T14) (2026-12-08; salt rule approved by the owner, 2026-12-08)
 - **What:** new `modeler_agents.slots.compound` (`fill_compound`, `run_compound`): given the Compound building block's
   slots and every other salt-sensitive one (the dose; from `slots/catalog.yaml`, unchanged) and the Data room's pool
   (the files read and used), the model reads freely and submits per slot a value, unit, quote, file and reason, plus
@@ -32,8 +32,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Why:** T4 plan decisions 1, 4, 5: agents read client files first, so MW came in as the HCl salt (1.28× bias in
   T3). One agent per block, given the slot list and the pool, with the salt factor applied to MW and dose by code.
 - **Impact:** no change to the room's run, the dose card or the CPF: the agent is not yet a stage of `run_room`; its
-  candidates are inputs for the verifier (T15) and the room's review queue (T17). The salt rule is science content and
-  waits for the owner's approval before merging to `main`.
+  candidates are inputs for the verifier (T15) and the room's review queue (T17). The salt rule is science content,
+  approved by the owner on 2026-12-08.
 
 ### Data room — arms read whole and tied to the card's products by site; a batch is suggested only by its site or role (T28: T3-M4, T3-M5) (2026-12-07)
 - **What:** `dataroom/assemble.py`: `_code_pairs` joins a line that ends no sentence to the next when that one starts
