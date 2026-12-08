@@ -53,6 +53,10 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T30 | Re-run project 1 end to end on real PK-Sim, through the slot-first room | todo (after T19) | T19 | You + Opus / integration | `validation/walkthroughs/` | campaign completes or every blocker is a MUST | Claude Code on the Mac; `docs/tasks/T30.md` |
 | T31 | Campaigns in Postgres swept on API start (T29 follow-up) | dropped | T29 | Sonnet / normal | none | the monitor store is file-only; T29 covers it. Postgres `campaigns` rows are the Temporal path, resumed by replay | chat "T31: Postgres sweep" (blocked report, no code) |
 | T32 | Science register: every UNVERIFIED item, expert review pack for the focus path (owner asked, 2026-12-08) | done: register 525 markers / 39 items / 14 P1; review pack `docs/sme/2026-12-review-pack-p1.md`; SME + owner sign next | `6ad3ad4` | Opus / science (docs only) | `docs/SME_SIGNOFF.md`, `docs/sme/` | every marker listed; each P1 item has a sourced recommendation | chat "T32: Science register"; `docs/tasks/T32.md` |
+| T33 | Local run without setup stops: data permission and model without Admin; pre-flight check (T3-S1, T3-P1) | todo | — | Sonnet / normal | `deploy/dev/local_setup.py`, `deploy/dev/preflight.sh`, GUIDE | DEV-only setup recorded and audited; each pre-flight check names its fix | `docs/tasks/T33.md` |
+| T34 | Inputs: a fraction of 0, a client file as a source, the calculated permeability's number (T3-S14, S17) | todo | — | Opus / science | `parameter_units.py` (locked, own PR), Inputs | EHC 0 accepted, client file cited, engine's permeability shown | `docs/tasks/T34.md` |
+| T35 | Slow pages: Inputs and Review & sign over 30 s (T3-S15) | todo | — | Sonnet / normal | `api/views/` read paths | main read under 3 s on the fixture, measured before/after | `docs/tasks/T35.md` |
+| T36 | VBE numbers: analysis-set counts, reference GMRs, client NCA reproduced (T3-S6, S7, S8) | todo | — | Opus / science | `pm/dataroom/bestats.py`, `reproduce.py`, `clinical.py` | project 1's counts and GMRs match the key; one "not reproduced" | `docs/tasks/T36.md` |
 
 ## Waiting on you
 - T1 follow-ups (T3, Mac Docker PK-Sim): the Data-room e2e stops at its 8-min campaign wait on this engine; metformin's calculated permeability is 1.87e-7 cm/min (inside [1e-7, 1e-2]) and S2 fits perm.intestinal on PK-Sim (project 1). Still open: the SME on MS-01's GFR-fraction bounds [0, 3] (metformin's start 4.25 lies outside, so S2 keeps it fixed unless a person frees it), a renal action in diag_rules' exposure_fallback, and the UNVERIFIED rules of T1b's derivation and diag rules 0.7.
@@ -79,7 +83,7 @@ Each line links to where the decision is recorded; do not copy the decision here
 - A "> X mg/mL" solubility is used, labelled as a lower bound, only when the dose number at the bound is ≤ 1; otherwise the send blocks until a person decides (owner approved, 2026-12-07; T26).
 - A pKa whose own words state no type takes the type its file's sentence states, flagged "check it"; a quote with no type stays Missing and is asked (owner approved, 2026-12-07; T27).
 - P6 and its follow-up decisions (`docs/plans/2026-12-04-p6-owner-decisions.md`).
-- No task row starts without the owner's approval: a finding becomes a proposed row first. Order: T14 → T15 → T16 → T17 → T18 → T19 → T30; the fitting-strategist brainstorm comes after T19 (owner, 2026-12-08).
+- No task row starts without the owner's approval: a finding becomes a proposed row first. Order: T14 → T15 → T16 → T17 → T18 → T19 → T30; T33–T36 (pre-run fixes from T3, owner 2026-12-08) run beside it, at most 3 chats at once; the fitting-strategist brainstorm comes after T19 (owner, 2026-12-08).
 - Only real PK-Sim results count; locked files need the owner's approval (`CLAUDE.md`).
 
 ## Parked (come back one at a time, after the focus is done)
