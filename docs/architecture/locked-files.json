@@ -74,6 +74,12 @@
       "reason": "PK-Sim parameter names and paths harvested from the engine"
     },
     {
+      "pattern": "packages/pbpk-domain/src/pbpk_domain/kidney.py",
+      "owner": "core",
+      "layer": "L0",
+      "reason": "the individual's kidney GFR, blood flow and hematocrit names harvested from PK-Sim, and the GFR-fraction ceiling (T37, added 2026-12-08)"
+    },
+    {
       "pattern": "packages/pbpk-domain/src/pbpk_domain/parameter_units.py",
       "owner": "core",
       "layer": "L0",

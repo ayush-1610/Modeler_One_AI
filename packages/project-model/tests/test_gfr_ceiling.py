@@ -1,0 +1,98 @@
+"""T37: the GFR fraction's upper bound is a per-compound ceiling, 1 / (FF × fu), from the simulated individuals' GFR and
+renal plasma flow read from PK-Sim (the owner's decision 2026-12-08; MS-01 v1.4 §2.2, UNVERIFIED until the SME signs).
+
+The individuals' kidneys are the recorded engine output of real PK-Sim (12.4.4, 2026-12-08; see
+services/orchestrator/tests/fixtures/engine/kidney-parameters-2026-12-08/SOURCES.md): nothing here assumes a GFR."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from modeler_project.estimation import NO_CEILING, KidneyRead, ms01_default, plan_ceiling, proposed_bounds
+from pbpk_domain.cpf.models import CPF, ParameterRecord, ParameterStatus, Provenance
+from pbpk_domain.kidney import readings
+
+pytestmark = pytest.mark.req("T-50")
+RECORDED = (Path(__file__).resolve().parents[3] / "services" / "orchestrator" / "tests" / "fixtures" / "engine"
+            / "kidney-parameters-2026-12-08" / "kidney-parameters.json")
+METFORMIN_SIM = "snapshot-iv 1000 mg, Sirtori 1978, n=5.pkml"
+PROV = Provenance(source_type="Publication", reference="review")
+
+
+def _kidney(name: str = METFORMIN_SIM):
+    (kidney,), problems = readings({name: json.loads(RECORDED.read_text(encoding="utf-8"))[name]})
+    assert not problems
+    return kidney
+
+
+def _read(studies, *, kidney=None, engine_kind="pksim", problems=()):
+    kidney = kidney or _kidney()
+    return KidneyRead(studies=tuple(studies), individuals={s: kidney for s in studies}, problems=problems,
+                      engine_kind=engine_kind, engine="modeler-engine:ospsuite-12.4.4", read_at="2026-12-08T00:00:00Z")
+
+
+def _cpf(gfr_fraction: float = 4.25, fu: float | None = 1.0) -> CPF:
+    def r(pid, value, unit=None):
+        return ParameterRecord(id=pid, value=value, unit=unit, status=ParameterStatus.FIXED, provenance=PROV)
+
+    return CPF(compound="Metformin", parameters=(
+        r("phys.mw", 129.16, "g/mol"), r("phys.logp", -1.43, "Log Units"),
+        *((r("bind.fu", fu),) if fu is not None else ()), r("elim.renal.gfr_fraction", gfr_fraction)))
+
+
+def test_metformin_s_individual_read_from_pk_sim_sets_a_ceiling_of_about_7_and_4_25_is_fittable():
+    kidney = _kidney()
+    # PK-Sim's own numbers for the OSP metformin model's individual: GFR 93.9 ml/min, kidney blood flow 1233 ml/min,
+    # hematocrit 0.47 -> renal plasma flow 653 ml/min, FF 0.144
+    assert kidney.gfr_l_min * 1000 == pytest.approx(93.933, rel=1e-4)
+    assert kidney.renal_plasma_flow_l_min * 1000 == pytest.approx(653.35, rel=1e-4)
+    assert kidney.filtration_fraction == pytest.approx(0.14377, rel=1e-4)
+    ceiling = plan_ceiling(_read(["iv-1"]), ("iv-1",), _cpf())
+    assert ceiling is not None and ceiling.upper == pytest.approx(6.9555, rel=1e-4)   # 1 / (0.144 × 1)
+    assert "GFR 93.93 ml/min" in ceiling.basis and "fu 1" in ceiling.basis
+    default = ms01_default(_cpf().get("elim.renal.gfr_fraction"), ceiling)   # the start value 4.25 lies inside
+    assert default is not None and (default.lower, default.upper) == (0.0, pytest.approx(6.9555, rel=1e-4))
+    # [0, 3] kept 4.25 fixed; without a reading nothing is proposed, so it stays fixed unless a person frees it
+    assert ms01_default(_cpf().get("elim.renal.gfr_fraction")) is None
+
+
+def test_the_ceiling_is_the_lowest_of_the_individuals_and_scales_with_fu():
+    metformin, example = _kidney(), _kidney("snapshot-IV.pkml")   # the example's "Adult male": FF 0.166
+    read = KidneyRead(studies=("a", "b"), individuals={"a": metformin, "b": example}, engine_kind="pksim")
+    ceiling = plan_ceiling(read, ("a", "b"), _cpf(fu=0.2))
+    assert ceiling.upper == pytest.approx(example.ceiling(0.2)) and ceiling.upper == pytest.approx(30.157, rel=1e-4)
+    assert "the individual of b" in ceiling.basis
+
+
+def test_no_fu_or_no_individual_means_no_ceiling_and_the_person_sets_the_bound_with_a_reason():
+    record = _cpf().get("elim.renal.gfr_fraction")
+    assert plan_ceiling(_read(["iv-1"]), ("iv-1",), _cpf(fu=None)) is None                 # no fu
+    assert plan_ceiling(None, ("iv-1",), _cpf()) is None                                   # not read
+    assert plan_ceiling(_read(["iv-1"]), ("iv-1", "po-1"), _cpf()) is None                 # the studies changed since
+    assert plan_ceiling(_read(["iv-1"], problems=("po-1: not built",)), ("iv-1",), _cpf()) is None
+    # a software fixture's numbers are never PBPK evidence (CLAUDE.md)
+    assert plan_ceiling(_read(["iv-1"], engine_kind="software-fixture"), ("iv-1",), _cpf()) is None
+    proposal = proposed_bounds(record)
+    assert proposal.lower is None and proposal.note == NO_CEILING
+
+
+def test_a_fitted_fu_takes_the_highest_fu_it_may_reach():
+    """T37 review: when fu itself may be fitted, the ceiling takes its upper bound, so renal clearance stays below renal
+    plasma flow wherever the fit leaves fu."""
+    cpf = _cpf(fu=0.4)
+    at_start = plan_ceiling(_read(["iv-1"]), ("iv-1",), cpf)
+    fitted = plan_ceiling(_read(["iv-1"]), ("iv-1",), cpf, fu_upper=0.8)
+    assert fitted.upper == pytest.approx(at_start.upper / 2, rel=1e-5) and "fu 0.8" in fitted.basis
+    assert plan_ceiling(_read(["iv-1"]), ("iv-1",), cpf, fu_upper=3.0).upper == pytest.approx(at_start.upper * 0.4, rel=1e-5)  # fu ≤ 1
+
+
+def test_a_gfr_fraction_in_another_unit_gets_no_ceiling():
+    record = ParameterRecord(id="elim.renal.gfr_fraction", value=425.0, unit="%", status=ParameterStatus.FIXED,
+                             provenance=PROV)
+    from modeler_project.estimation import Ceiling
+
+    proposal = proposed_bounds(record, Ceiling(6.96, "x"))
+    assert proposal.lower is None and "this value is in %" in proposal.note

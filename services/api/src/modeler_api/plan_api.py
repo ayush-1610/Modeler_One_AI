@@ -25,12 +25,15 @@ from modeler_api.auth import Principal, ensure_step_up, require_role
 from modeler_api.compliance.signatures import SignatureMeaning, Signer, sign_after_step_up
 from modeler_api.config import SettingsDep, get_settings
 from modeler_api.deps import Reader, StoreDep, Writer, blinded_sources, version_view, workspace_for
+from modeler_api.execution import RunnerDep
 from modeler_api.part11 import record_signature
 from modeler_api.responses import answers, envelope
-from modeler_api.views.plan import DraftStart, PlacementPreview, PlanPage, PlanSigned, ReviewPage
+from modeler_api.views.plan import DraftStart, KidneyStart, PlacementPreview, PlanPage, PlanSigned, ReviewPage
+from modeler_contracts.ports import CampaignRunner
 from modeler_project import ArtifactKind, ProjectStore, Workspace
 from modeler_project.brief import ProjectBrief, rating_disagreements
 from modeler_project.dissolution_register import profiles as dissolution_profiles
+from modeler_project.estimation import KidneyRead
 from modeler_project.inputs import MAIN as INPUTS_MAIN
 from modeler_project.inputs import catalog_rows, current_cpf, inputs_ready
 from modeler_project.inputs_view import study_rows
@@ -46,6 +49,7 @@ from modeler_project.plan import (
     current,
     decide_proposal,
     diff,
+    gfr_ceiling,
     hold_fixed,
     keep_locked,
     map_from_plan,
@@ -59,10 +63,12 @@ from modeler_project.plan import (
     structure_from_brief,
     unlock,
     validate,
+    with_kidney,
 )
 from modeler_project.room_basis import room_basis
 from pbpk_domain.campaign.map import MapDocument, MapStatus
 from pbpk_domain.cpf.models import CPF
+from pbpk_domain.kidney import KidneyReading
 
 router = APIRouter(prefix="/api/v1", tags=["plan"])
 MiddLead = Annotated[Principal, Depends(require_role("modeler-reviewer"))]
@@ -183,6 +189,8 @@ def _view(ws: Workspace, version, plan: ModelPlan, cpf: CPF, rows: list[dict[str
         # with the project: the company's data permissions apply, as when A5 starts (P21)
         "agents": agent_jobs.agents_status("A5", ws=ws),
         "running": jobs.running(ws.store, ws.tenant_id, ws.project_id, "planning"),
+        "kidney_running": jobs.running(ws.store, ws.tenant_id, ws.project_id, "kidney"),
+        "gfr_ceiling": asdict(ceiling) if (ceiling := gfr_ceiling(plan, cpf)) else None,
     }
 
 
@@ -252,6 +260,9 @@ def get_review(project_id: str, principal: Reader, store: StoreDep) -> dict[str,
         "fit_groups": review.fit_group_rows(plan),
         "bounds_rule": review.bounds_rule_view(),
         "s2_elimination": review.s2_elimination_view(plan),
+        "kidney": {"running": jobs.running(ws.store, ws.tenant_id, ws.project_id, "kidney"),
+                   "ceiling": asdict(ceiling) if (ceiling := gfr_ceiling(plan, cpf)) else None,
+                   "read": plan.kidney.model_dump(mode="json") if plan.kidney else None},
         "validation": review.validation_plan(doc, studies),
         "acceptance": review.acceptance(plan, doc),
         # the Data room's suggestions for the VBE panel (B8), read only when a VBE crossover is pinned
@@ -514,6 +525,57 @@ def start_draft(project_id: str, principal: Writer, store: StoreDep) -> dict[str
 
     jobs.start(store, principal.tenant_id, project_id, "planning", job, by=principal.user_id, busy="A5 is already drafting",
                name=f"plan-{project_id}")
+    return envelope({"status": "RUNNING"})
+
+
+# --- the individuals' kidneys, read from PK-Sim before signing (T37) -------------------------------------------
+
+
+def run_kidney_read(store: ProjectStore, tenant_id: str, project_id: str, runner: CampaignRunner, *, by: str,
+                    exploratory: bool = False) -> KidneyRead:
+    """Build every study's simulated individual of the draft MAP on the engine, read back its GFR, kidney blood flow and
+    hematocrit, and keep them with the plan (its latest version): the GFR fraction's ceiling (MS-01 v1.4 §2.2). A study
+    not read, or an engine that is not real PK-Sim, leaves the plan without a ceiling, and the reading says why."""
+    ws = Workspace(store, tenant_id, project_id)
+    _version, plan, cpf, rows = _ensure(ws, by)
+    studies = tuple(s.study_id for s in plan.studies)
+    try:
+        doc = map_from_plan(plan, cpf, rows, exploratory=exploratory)
+        answer = runner.read_kidneys(cpf_json=campaign_cpf(plan, cpf).model_dump_json(), map_json=doc.model_dump_json(),
+                                     tenant_id=tenant_id, job_id=f"kidney-{project_id}-{_version.version}")
+    except Exception as exc:  # noqa: BLE001 - kept with the plan, so the page says why there is no ceiling
+        answer = {"individuals": {}, "problems": [f"not read: {exc}"], "engine_kind": "unknown", "engine": "",
+                  "read_at": datetime.now(UTC).isoformat(timespec="seconds")}
+    read = KidneyRead(studies=studies, individuals={sid: KidneyReading(**k) for sid, k in answer["individuals"].items()},
+                      problems=tuple(answer["problems"]), engine_kind=answer["engine_kind"], engine=answer["engine"],
+                      read_at=answer["read_at"], by=by)
+    _v, latest = current(ws)
+    # after the MAP is signed the reading changes the GFR fraction's bounds: a deviation, signed like any other (D-14)
+    kept = _deviation(ws, with_kidney(latest, read), kind="kidney", target="elim.renal.gfr_fraction", by=by,
+                      change=f"the simulated individuals' kidneys read from {read.engine_kind}: the GFR fraction's ceiling",
+                      reason="the individuals were read from PK-Sim after the MAP was signed")
+    save(ws, kept, by=by,
+         reason=f"the simulated individuals' kidneys read from {read.engine_kind} ({len(read.individuals)} of {len(studies)})")
+    return read
+
+
+@router.post("/projects/{project_id}/plan:read-kidneys", status_code=202, **answers(KidneyStart))
+def start_kidney_read(project_id: str, principal: Writer, store: StoreDep, runner: RunnerDep) -> dict[str, Any]:
+    """Read the simulated individuals' GFR and renal plasma flow from PK-Sim, for the GFR fraction's ceiling (T37): one
+    engine job builds every study's individual. Refused while the plan has a blocking violation (no MAP to read from)."""
+    ws = workspace_for(project_id, principal, store)
+    _version, plan, cpf, rows = _ensure(ws, principal.user_id)
+    exploratory = _exploratory(ws)
+    try:
+        map_from_plan(plan, cpf, rows, exploratory=exploratory)
+    except PlanError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    def job() -> None:
+        run_kidney_read(store, principal.tenant_id, project_id, runner, by=principal.user_id, exploratory=exploratory)
+
+    jobs.start(store, principal.tenant_id, project_id, "kidney", job, by=principal.user_id,
+               busy="the individuals are already being read from PK-Sim", name=f"kidney-{project_id}")
     return envelope({"status": "RUNNING"})
 
 

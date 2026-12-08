@@ -13,10 +13,11 @@
 #   relative: [lo, hi]  lo× to hi× the start value
 #   additive: d         the start value ± d (linear)
 #   absolute: [lo, hi]  as written, in `unit` (used only when the parameter is stored in that unit)
+#   ceiling: lo         from lo to the ceiling the simulated individuals set (`estimation.Ceiling`); none without one
 # `row` names the MS-01 row when one row there covers several ids here (e.g. `km/vmax`).
-version: "0.1"
+version: "0.2"
 status: UNVERIFIED
-source: MS-01 v1.3 §2.2 "Default bounds"
+source: MS-01 v1.4 §2.2 "Default bounds"
 
 # A parameter MS-01 gives no default for: the redesign's rule (§6 item 2), 0.1–10× the start value on a log scale.
 fallback: {relative: [0.1, 10]}
@@ -57,10 +58,13 @@ bounds:
     unit: ml/min/kg
     ms01: "[0.01, 30]"
     any: {absolute: [0.01, 30]}
+  # The owner's decision 2026-12-08 (T37; UNVERIFIED until the SME confirms it): a per-compound ceiling, not a fixed
+  # range. `ceiling` is GFR fraction ≤ 1 / (FF × fu), from the simulated individuals' GFR and renal plasma flow read from
+  # PK-Sim (`pbpk_domain.kidney`) and the compound's bind.fu; without them no bounds are proposed (a person sets them).
   - id: elim.renal.gfr_fraction
     unit: "–"
-    ms01: "[0, 3]"
-    any: {absolute: [0, 3]}
+    ms01: "[0, 1 / (FF × fu)]"
+    any: {ceiling: 0}
   - id: elim.renal.ts_clspec
     unit: 1/min
     ms01: "[0, 10]"

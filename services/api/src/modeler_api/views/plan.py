@@ -13,6 +13,7 @@ from pydantic import Field
 from modeler_api.views.brief import RatingDisagreementView
 from modeler_api.views.common import AgentsStatus, Number, StoredContent, VersionView, View
 from modeler_api.views.escalations import SignatureView
+from modeler_project.estimation import KidneyRead
 from modeler_project.plan import Deviation, FitChoice, ModelPlan, Role, StudyView, Violation
 
 
@@ -121,6 +122,25 @@ class MapVersion(VersionView):
     supersedes: str | None
 
 
+class GfrCeilingView(View):
+    """The GFR fraction's ceiling 1 / (FF × fu) the simulated individuals read from PK-Sim set (MS-01 v1.4 §2.2, T37)."""
+
+    upper: Number
+    basis: str
+
+
+class KidneyView(View):
+    """Whether the simulated individuals' kidneys are being read from PK-Sim, what was read, and the ceiling it sets."""
+
+    running: bool
+    ceiling: GfrCeilingView | None
+    read: KidneyRead | None
+
+
+class KidneyStart(View):
+    status: Literal["RUNNING"]
+
+
 class PlanPage(View):
     plan: ModelPlan
     artifact: VersionView
@@ -136,6 +156,8 @@ class PlanPage(View):
     deviations_pending: int
     agents: AgentsStatus
     running: bool
+    kidney_running: bool                   # the individuals' kidneys are being read from PK-Sim (T37)
+    gfr_ceiling: GfrCeilingView | None     # the GFR fraction's ceiling those readings set, None until read (T37)
 
 
 class PlacementPreview(View):
@@ -466,6 +488,7 @@ class ReviewPage(View):
     fit_groups: list[FitGroupRow]
     bounds_rule: RuleVersion
     s2_elimination: S2Elimination
+    kidney: KidneyView                     # the individuals' kidneys read from PK-Sim, the GFR fraction's ceiling (T37)
     validation: list[ValidationStage]
     acceptance: AcceptanceView
     applications: ApplicationsView

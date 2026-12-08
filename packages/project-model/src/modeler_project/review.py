@@ -29,7 +29,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Literal
 
 from modeler_project.brief import VALUED, ProjectBrief
-from modeler_project.estimation import fit_findings, proposed_bounds
+from modeler_project.estimation import ceiling_for, fit_findings, proposed_bounds
 from modeler_project.estimation import rule as bounds_rule
 from modeler_project.inputs import todo
 from modeler_project.inputs_view import compound_rows
@@ -43,6 +43,8 @@ from modeler_project.plan import (
     default_fit_limitation,
     default_fits,
     default_map,
+    gfr_ceiling,
+    kidney_lines,
     map_limitations,
     plan_split,
     slot_limitations,
@@ -138,7 +140,8 @@ def stage_budgets(plan: ModelPlan, doc: MapDocument) -> list[dict[str, Any]]:
 
 
 def limitations(plan: ModelPlan, cpf: CPF, violations: list[Violation], rows: list[dict[str, Any]]) -> list[str]:
-    return [*map_limitations(plan, violations), *default_fit_limitation(plan, cpf), *slot_limitations(plan, cpf, rows)]
+    return [*map_limitations(plan, violations), *default_fit_limitation(plan, cpf), *kidney_lines(plan, cpf),
+            *slot_limitations(plan, cpf, rows)]
 
 
 # --- the estimation plan (R4b) ------------------------------------------------------------------------------------
@@ -163,6 +166,7 @@ def estimation_rows(plan: ModelPlan, cpf: CPF, table: list[dict[str, Any]]) -> l
     fit's bounds. The estimated first, then those the diagnosis may fit, then the other candidates, then the rest."""
     by_id = {r["id"]: r for r in table}
     defaults = default_fits(plan, cpf)
+    gfr = gfr_ceiling(plan, cpf)
     candidates: dict[str, list[str]] = {}
     for stage, ids in plan.fit_candidates.items():
         for pid in ids:
@@ -177,7 +181,8 @@ def estimation_rows(plan: ModelPlan, cpf: CPF, table: list[dict[str, Any]]) -> l
         default = defaults.get(record.id)
         hold = plan.held_fixed.get(record.id)
         source, grade = _source(by_id.get(record.id), record)
-        findings = fit_findings(record, fit.lower, fit.upper) if fit else []
+        ceiling = ceiling_for(record.id, gfr)
+        findings = fit_findings(record, fit.lower, fit.upper, ceiling) if fit else []
         out.append({
             "id": record.id, "value": record.value, "unit": record.unit, "status": record.status.value,
             "source": source, "grade": grade,
@@ -188,7 +193,7 @@ def estimation_rows(plan: ModelPlan, cpf: CPF, table: list[dict[str, Any]]) -> l
                                    "scale": default.scale.value} if default else None),
             "held_fixed": {"by": hold.by, "reason": hold.reason} if hold else None,
             "group": next((name for name, g in plan.fit_groups.items() if record.id in g.members), None),
-            "proposal": proposed_bounds(record).to_content(),
+            "proposal": proposed_bounds(record, ceiling).to_content(),
             "findings": [{"severity": sev, "rule": rule, "message": message} for sev, rule, message in findings],
         })
     return sorted(out, key=lambda r: (r["estimated"] is None, r["diagnosis_may_fit"] is None, not r["candidate_at"], r["id"]))

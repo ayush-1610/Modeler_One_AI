@@ -3104,6 +3104,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/plan:read-kidneys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Kidney Read
+         * @description Read the simulated individuals' GFR and renal plasma flow from PK-Sim, for the GFR fraction's ceiling (T37): one
+         *     engine job builds every study's individual. Refused while the plan has a blocking violation (no MAP to read from).
+         */
+        post: operations["start_kidney_read_api_v1_projects__project_id__plan_read_kidneys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/plan:rebase": {
         parameters: {
             query?: never;
@@ -8575,6 +8596,13 @@ export interface components {
             errors: components["schemas"]["ErrorItem"][];
             meta: components["schemas"]["Meta"];
         };
+        /** Envelope[KidneyStart] */
+        Envelope_KidneyStart_: {
+            data: components["schemas"]["KidneyStart"];
+            /** Errors */
+            errors: components["schemas"]["ErrorItem"][];
+            meta: components["schemas"]["Meta"];
+        };
         /** Envelope[LibraryEntryView] */
         Envelope_LibraryEntryView_: {
             data: components["schemas"]["LibraryEntryView"];
@@ -9837,6 +9865,16 @@ export interface components {
             way: "use_profile" | "add_dissolution" | "add_product" | "choose";
         };
         /**
+         * GfrCeilingView
+         * @description The GFR fraction's ceiling 1 / (FF × fu) the simulated individuals read from PK-Sim set (MS-01 v1.4 §2.2, T37).
+         */
+        GfrCeilingView: {
+            /** Basis */
+            basis: string;
+            /** Upper */
+            upper: number;
+        };
+        /**
          * GiveProjects
          * @description `to`: who receives them (someone who has signed in to the company); `from_`: whose projects they are, or empty
          *     for every project of the company (those made before memberships were kept, or outside the web, included).
@@ -10409,6 +10447,73 @@ export interface components {
             providers: components["schemas"]["KeyProvider"][];
             /** Rotate After Days */
             rotate_after_days: number;
+        };
+        /**
+         * KidneyRead
+         * @description The simulated individuals' kidneys, read from PK-Sim for a plan (T37): one per study the MAP simulates, by study
+         *     id, with what could not be read and which engine read them. Only real PK-Sim's reading sets a ceiling.
+         */
+        KidneyRead: {
+            /**
+             * By
+             * @default
+             */
+            by?: string;
+            /**
+             * Engine
+             * @default
+             */
+            engine?: string;
+            /** Engine Kind */
+            engine_kind: string;
+            /** Individuals */
+            individuals: {
+                [key: string]: components["schemas"]["KidneyReading"];
+            };
+            /**
+             * Problems
+             * @default []
+             */
+            problems?: string[];
+            /**
+             * Read At
+             * @default
+             */
+            read_at?: string;
+            /** Studies */
+            studies: string[];
+        };
+        /**
+         * KidneyReading
+         * @description One simulated individual's kidney as PK-Sim built it: total GFR and kidney blood flow in l/min, hematocrit.
+         */
+        KidneyReading: {
+            /** Blood Flow L Min */
+            blood_flow_l_min: number;
+            /** Gfr L Min */
+            gfr_l_min: number;
+            /** Hematocrit */
+            hematocrit: number;
+            /** Simulation */
+            simulation: string;
+        };
+        /** KidneyStart */
+        KidneyStart: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "RUNNING";
+        };
+        /**
+         * KidneyView
+         * @description Whether the simulated individuals' kidneys are being read from PK-Sim, what was read, and the ceiling it sets.
+         */
+        KidneyView: {
+            ceiling: components["schemas"]["GfrCeilingView"] | null;
+            read: components["schemas"]["KidneyRead"] | null;
+            /** Running */
+            running: boolean;
         };
         /** Lane */
         Lane: {
@@ -11318,6 +11423,7 @@ export interface components {
             held_fixed: {
                 [key: string]: components["schemas"]["Hold"];
             };
+            kidney: components["schemas"]["KidneyRead"] | null;
             /** Layout */
             layout: {
                 [key: string]: {
@@ -12273,6 +12379,9 @@ export interface components {
             deviations_pending: number;
             /** Diff */
             diff: components["schemas"]["DiffRow"][];
+            gfr_ceiling: components["schemas"]["GfrCeilingView"] | null;
+            /** Kidney Running */
+            kidney_running: boolean;
             map: components["schemas"]["MapVersion"] | null;
             overall_data: components["schemas"]["OverallData"];
             plan: components["schemas"]["ModelPlan"];
@@ -12319,6 +12428,9 @@ export interface components {
             deviations_pending: number;
             /** Diff */
             diff: components["schemas"]["DiffRow"][];
+            gfr_ceiling: components["schemas"]["GfrCeilingView"] | null;
+            /** Kidney Running */
+            kidney_running: boolean;
             map: components["schemas"]["MapVersion"] | null;
             overall_data: components["schemas"]["OverallData"];
             plan: components["schemas"]["ModelPlan"];
@@ -13591,6 +13703,7 @@ export interface components {
             estimation: components["schemas"]["EstimationRow"][];
             /** Fit Groups */
             fit_groups: components["schemas"]["FitGroupRow"][];
+            kidney: components["schemas"]["KidneyView"];
             /** Limitations */
             limitations: string[];
             risk: components["schemas"]["ReviewRisk"];
@@ -22252,6 +22365,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_DraftStart_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_kidney_read_api_v1_projects__project_id__plan_read_kidneys_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_KidneyStart_"];
                 };
             };
             /** @description Validation Error */

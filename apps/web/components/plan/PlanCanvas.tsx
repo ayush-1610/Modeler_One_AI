@@ -236,11 +236,12 @@ export function PlanCanvas({ projectId, steps }: { projectId: string; steps?: Re
   const me = useResource("/api/v1/me", {}, { select: (d) => d.roles });
   const writer = me.data ? me.data.some((r) => WRITE_ROLES.includes(r)) : me.problem ? true : null;
   const edit = useResource("/api/v1/projects/{project_id}/plan", { project_id: projectId },
-                           { poll: (d) => d.running, enabled: writer === true });
+                           { poll: (d) => d.running || d.kidney_running, enabled: writer === true });
   const read = useResource("/api/v1/projects/{project_id}/plan:view", { project_id: projectId },
-                           { poll: (d) => d.running, enabled: writer === false });
+                           { poll: (d) => d.running || d.kidney_running, enabled: writer === false });
   const page = writer === false ? read : edit;
-  const review = useResource("/api/v1/projects/{project_id}/plan/review", { project_id: projectId }, { enabled: page.data !== null });
+  const review = useResource("/api/v1/projects/{project_id}/plan/review", { project_id: projectId },
+                             { enabled: page.data !== null, poll: (d) => d.kidney.running });
   const mutation = useMutation();
   const pathname = usePathname();
   const search = useSearchParams();

@@ -37,6 +37,11 @@ class CampaignRunner(Protocol):
                 payload: dict[str, Any] | None, signature_id: str, printed_name: str, note: str) -> dict[str, Any]:
         """Apply a signed review-inbox decision (LookupError: no such escalation; ValueError: not allowed)."""
 
+    def read_kidneys(self, *, cpf_json: str, map_json: str, tenant_id: str, job_id: str) -> dict[str, Any]:
+        """Each study's simulated individual's kidney, built and read back by the engine before the MAP is signed (T37):
+        {individuals: {study_id: {simulation, gfr_l_min, blood_flow_l_min, hematocrit}}, problems, engine_kind, engine,
+        read_at}."""
+
 
 class EngineFactory(Protocol):
     def __call__(self, *, command: Sequence[str], engine_id: str, image_digest: str) -> EngineRun:

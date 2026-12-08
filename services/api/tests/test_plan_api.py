@@ -460,7 +460,7 @@ def test_the_review_shows_the_estimation_plan_the_validation_plan_and_the_tiers_
     fu, logp = estimation["bind.fu"], estimation["phys.logp"]
     assert fu["estimated"] is None and fu["proposal"]["fixed"] and fu["grade"] and fu["source"]   # measured: MS-01 keeps it
     assert logp["proposal"]["basis"] == "MS-01 §2.2, measured: the start value ± 1.5" and logp["proposal"]["scale"] == "linear"
-    assert data["bounds_rule"] == {"version": "0.1", "status": "UNVERIFIED", "source": 'MS-01 v1.3 §2.2 "Default bounds"'}
+    assert data["bounds_rule"] == {"version": "0.2", "status": "UNVERIFIED", "source": 'MS-01 v1.4 §2.2 "Default bounds"'}
 
     # the validation plan and the criteria are the MAP's own
     plan = ModelPlan.from_content(ws.latest(ArtifactKind.MODEL_PLAN, "main").content)
@@ -643,3 +643,84 @@ def test_the_plan_reads_the_data_rooms_send_and_the_vbe_panel_is_offered_its_sug
     auc = suggested["observed_be"]["metrics"]["AUC_inf"]
     assert auc["n"] == 6 and 0.8 < auc["gmr"] < 1.25 and auc["between_subject_cv_percent"] > 0
     assert {i["id"]: i["value"] for i in vbe["inputs"]}["observed_be"] is None   # a suggestion, never saved
+
+
+RECORDED_KIDNEYS = (Path(__file__).resolve().parents[2] / "orchestrator" / "tests" / "fixtures" / "engine"
+                    / "kidney-parameters-2026-12-08" / "kidney-parameters.json")
+
+
+class _KidneyRunner:
+    """Answers `read_kidneys` with the kidney real PK-Sim built for the OSP metformin model's individual (the recorded
+    engine output), for every study the draft MAP simulates."""
+
+    def __init__(self, engine_kind: str = "pksim"):
+        self.engine_kind, self.asked = engine_kind, []
+
+    def read_kidneys(self, *, cpf_json, map_json, tenant_id, job_id):
+        self.asked.append(job_id)
+        raw = json.loads(RECORDED_KIDNEYS.read_text(encoding="utf-8"))["snapshot-iv 1000 mg, Sirtori 1978, n=5.pkml"]
+        kidney = {"simulation": "x", "gfr_l_min": raw["Organism|Kidney|GFR"]["value"],
+                  "blood_flow_l_min": raw["Organism|Kidney|Blood flow rate"]["value"],
+                  "hematocrit": raw["Organism|Hematocrit"]["value"]}
+        studies = {s["study_id"] for s in json.loads(map_json)["scenarios"]}
+        return {"individuals": {sid: kidney for sid in studies}, "problems": [], "engine_kind": self.engine_kind,
+                "engine": "modeler-engine:ospsuite-12.4.4", "read_at": "2026-12-08T12:00:00+00:00"}
+
+
+def _read_kidneys(c, monkeypatch, runner):
+    from modeler_api import plan_api
+    from modeler_api.execution import get_campaign_runner
+
+    app.dependency_overrides[get_campaign_runner] = lambda: runner
+    monkeypatch.setattr(plan_api.jobs, "start", lambda _store, _t, _p, _kind, target, **_k: target())   # at once
+    return c.post("/api/v1/projects/p1/plan:read-kidneys", headers=H)
+
+
+def test_the_individuals_read_from_pk_sim_set_the_gfr_fraction_ceiling_before_signing(setup, monkeypatch):
+    """T37 (MS-01 v1.4 §2.2): one engine read of every study's individual; the review shows the ceiling 1 / (FF × fu)
+    (fu 0.85: 6.96 / 0.85 = 8.18) and proposes [0, ceiling]; an upper bound above it blocks the signature."""
+    c, _ws, _root = setup
+    c.get("/api/v1/projects/p1/plan", headers=H)
+    review = c.get("/api/v1/projects/p1/plan/review", headers=H).json()["data"]
+    assert review["kidney"] == {"running": False, "ceiling": None, "read": None}
+    gfr = next(r for r in review["estimation"] if r["id"] == "elim.renal.gfr_fraction")
+    assert gfr["proposal"]["lower"] is None and "no ceiling" in gfr["proposal"]["note"]
+
+    runner = _KidneyRunner()
+    started = _read_kidneys(c, monkeypatch, runner)
+    assert started.status_code == 202 and started.json()["data"] == {"status": "RUNNING"} and len(runner.asked) == 1
+    review = c.get("/api/v1/projects/p1/plan/review", headers=H).json()["data"]
+    assert review["kidney"]["ceiling"]["upper"] == pytest.approx(8.18294, rel=1e-4)
+    assert set(review["kidney"]["read"]["individuals"]) >= {"iv-250", "iv-500"}
+    gfr = next(r for r in review["estimation"] if r["id"] == "elim.renal.gfr_fraction")
+    assert (gfr["proposal"]["lower"], gfr["proposal"]["upper"]) == (0.0, pytest.approx(8.18294, rel=1e-4))
+    page = c.get("/api/v1/projects/p1/plan", headers=H).json()["data"]
+    assert page["gfr_ceiling"]["upper"] == pytest.approx(8.18294, rel=1e-4) and page["kidney_running"] is False
+
+    over = c.put("/api/v1/projects/p1/plan/fits/elim.renal.gfr_fraction", headers=H,
+                 json={"stages": ["S1"], "lower": 0.0, "upper": 9.0, "scale": "linear", "reason": "secretion"})
+    assert over.status_code == 200, over.text
+    assert any(v["rule"] == "fit-ceiling" and v["severity"] == "error" for v in over.json()["data"]["violations"])
+
+
+def test_a_software_fixture_s_reading_sets_no_ceiling(setup, monkeypatch):
+    """CLAUDE.md: a fixture engine's numbers are never PBPK evidence; the page says why there is no ceiling."""
+    c, _ws, _root = setup
+    c.get("/api/v1/projects/p1/plan", headers=H)
+    _read_kidneys(c, monkeypatch, _KidneyRunner(engine_kind="software-fixture"))
+    review = c.get("/api/v1/projects/p1/plan/review", headers=H).json()["data"]
+    assert review["kidney"]["ceiling"] is None and review["kidney"]["read"]["engine_kind"] == "software-fixture"
+
+
+def test_a_reading_after_the_signature_is_a_deviation(setup, monkeypatch):
+    """D-14 (T37 review): the reading changes the GFR fraction's bounds, so after the MAP is signed it waits for the MIDD
+    lead's signature like any other change."""
+    c, _ws, _root = setup
+    view = c.get("/api/v1/projects/p1/plan", headers=H).json()["data"]
+    for v in [v for v in view["violations"] if v["severity"] == "warning" and not v["acknowledged"]]:
+        c.post(f"/api/v1/projects/p1/plan/violations/{v['id']}:acknowledge", headers=H, json={"reason": "accepted"})
+    assert c.post("/api/v1/projects/p1/plan:sign", headers=H, json={"note": "reviewed"}).status_code == 200
+    _read_kidneys(c, monkeypatch, _KidneyRunner())
+    view = c.get("/api/v1/projects/p1/plan", headers=H).json()["data"]
+    assert view["deviations_pending"] == 1 and view["deviations"][0]["kind"] == "kidney"
+    assert view["gfr_ceiling"]["upper"] == pytest.approx(8.18294, rel=1e-4)

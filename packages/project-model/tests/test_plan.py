@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from modeler_project.brief import FieldRecord
@@ -18,6 +20,7 @@ from modeler_project.plan import (
     default_map,
     diff,
     hold_fixed,
+    kidney_lines,
     map_from_plan,
     place,
     rebase,
@@ -27,6 +30,7 @@ from modeler_project.plan import (
     slot_limitations,
     unlock,
     validate,
+    with_kidney,
 )
 from pbpk_domain.campaign.map import MapRiskAssessment
 from pbpk_domain.cpf.models import (
@@ -54,6 +58,26 @@ def _compound() -> CPF:
         r("phys.solubility.ref", 1.3, "mg/ml"), r("phys.pka.base.0", 2.3),
         r("elim.renal.gfr_fraction", 1.0, binding=EngineBinding(building_block="Compound", process="GlomerularFiltration",
                                                                 parameter="GFR fraction", data_source="Literature"))))
+
+
+RECORDED_KIDNEYS = (Path(__file__).resolve().parents[3] / "services" / "orchestrator" / "tests" / "fixtures" / "engine"
+                    / "kidney-parameters-2026-12-08" / "kidney-parameters.json")
+
+
+def _read(plan, engine_kind: str = "pksim"):
+    """The plan with every study's simulated individual read from PK-Sim (T37): the OSP metformin model's individual as
+    PK-Sim built it (the recorded engine output), for each study."""
+    import json
+
+    from modeler_project.estimation import KidneyRead
+    from pbpk_domain.kidney import readings
+
+    raw = json.loads(RECORDED_KIDNEYS.read_text(encoding="utf-8"))
+    (metformin,), problems = readings({"m": raw["snapshot-iv 1000 mg, Sirtori 1978, n=5.pkml"]})
+    assert not problems
+    ids = tuple(s.study_id for s in plan.studies)
+    return with_kidney(plan, KidneyRead(studies=ids, individuals={sid: metformin for sid in ids}, engine_kind=engine_kind,
+                                        engine="modeler-engine:ospsuite-12.4.4", read_at="2026-12-08T00:00:00Z"))
 
 
 def _cpf() -> CPF:
@@ -90,7 +114,7 @@ def test_the_default_plan_is_ms01_and_its_map_equals_generate_map_on_its_campaig
     expected, _ = default_map(campaign_cpf(plan, cpf), ROWS, structure, internal_target_pe=10.0)
     doc = map_from_plan(plan, cpf, ROWS)
     assert doc.split_limitations == (*expected.split_limitations, *default_fit_limitation(plan, cpf),
-                                     *slot_limitations(plan, cpf, ROWS))
+                                     *kidney_lines(plan, cpf), *slot_limitations(plan, cpf, ROWS))
     assert doc.model_copy(update={"split_limitations": expected.split_limitations}).content_sha256() == expected.content_sha256()
 
 
@@ -200,8 +224,10 @@ def test_fit_choices_become_fit_policies_of_the_campaign_cpf():
                    {"stages": ("S1",), "lower": 0.1, "upper": 3.0, "scale": "log"}, by="u", reason="renal clearance uncertain")
     assert not blocking(validate(plan, cpf, ROWS))
     wider = set_fit(plan, "elim.renal.gfr_fraction", {"stages": ("S1",), "lower": 0.1, "upper": 10.0, "scale": "log"},
-                    by="u", reason="wider")      # beyond MS-01 §2.2's default [0, 3]: said, and acknowledged to sign
-    assert [v.rule for v in blocking(validate(wider, cpf, ROWS))] == ["fit-default"]
+                    by="u", reason="wider")      # no ceiling read (T37): a person's bounds, with their reason
+    assert not blocking(validate(wider, cpf, ROWS))
+    # read from PK-Sim, the ceiling 1 / (FF × fu) = 6.96 / 0.85 = 8.18 refuses an upper bound of 10 (MS-01 v1.4 §2.2)
+    assert [v.rule for v in blocking(validate(_read(wider), cpf, ROWS))] == ["fit-ceiling"]
     doc = map_from_plan(plan, cpf, ROWS)
     gfr = next(p for p in doc.cpf_parameters if p.id == "elim.renal.gfr_fraction")
     assert gfr.fittable_stages == ("S1",)
@@ -311,7 +337,9 @@ def test_a_fit_s_bounds_are_checked_against_ms01_and_plausibility_and_inverted_b
     on_bound = set_fit(plan, "elim.renal.gfr_fraction", {**fit, "lower": 0.0, "upper": 1.0}, by="u", reason="r")
     assert not [v for v in validate(on_bound, cpf, ROWS) if v.target == "elim.renal.gfr_fraction"]
     beyond = set_fit(plan, "elim.renal.gfr_fraction", {**fit, "lower": 0.0, "upper": 12.0}, by="u", reason="r")
-    assert {v.rule for v in validate(beyond, cpf, ROWS) if v.target == "elim.renal.gfr_fraction"} == {"fit-plausible", "fit-default"}
+    assert {v.rule for v in validate(beyond, cpf, ROWS) if v.target == "elim.renal.gfr_fraction"} == {"fit-plausible"}
+    assert {v.rule for v in validate(_read(beyond), cpf, ROWS)
+            if v.target == "elim.renal.gfr_fraction"} == {"fit-plausible", "fit-ceiling"}
     fu = set_fit(plan, "bind.fu", {**fit, "lower": 0.5, "upper": 1.0}, by="u", reason="r")
     assert [v.rule for v in validate(fu, cpf, ROWS) if v.target == "bind.fu"] == ["fit-fixed"]
 
@@ -526,11 +554,11 @@ def test_s2_fits_no_clearance_after_iv_disposition_unless_a_person_switches_it_o
     assert {"elim.hepatic.{enzyme}.km", "elim.hepatic.{enzyme}.vmax"} <= set(STAGE_PLAN["S2"]["fit_candidates"])
     assert "elim.renal.gfr_fraction" in S2_ELIMINATION
     cpf = _cpf()
-    plan = build_default(cpf, ROWS, Structure(model_risk="medium"))           # IV studies train S1
+    plan = _read(build_default(cpf, ROWS, Structure(model_risk="medium")))    # IV studies train S1
     assert "elim.renal.gfr_fraction" not in plan.fit_candidates["S2"]
     assert campaign_cpf(plan, cpf).get("elim.renal.gfr_fraction").fit_policy.stage == ("S1",)
     on = set_structure(plan, "s2_elimination", True, by="u", reason="calibration: oral exposure off after S1")
-    on = rebase(on, build_default(cpf, ROWS, on.structure)).model_copy(update={"structure": on.structure})
+    on = _read(rebase(on, build_default(cpf, ROWS, on.structure)).model_copy(update={"structure": on.structure}))
     assert "elim.renal.gfr_fraction" in on.fit_candidates["S2"]
     assert campaign_cpf(on, cpf).get("elim.renal.gfr_fraction").fit_policy.stage == ("S1", "S2")
     doc = map_from_plan(on, cpf, ROWS)
@@ -541,7 +569,7 @@ def test_without_an_iv_study_s2_may_fit_elimination_by_default():
     """T1c: with no IV study nothing at S1 identifies clearance, so S2 may fit it by default, and the MAP says why; a
     person may switch it off."""
     cpf = _cpf()
-    plan = build_default(cpf, ORAL_ONLY, Structure(model_risk="medium"))
+    plan = _read(build_default(cpf, ORAL_ONLY, Structure(model_risk="medium")))
     assert "elim.renal.gfr_fraction" in plan.fit_candidates["S2"]
     assert "S2" in campaign_cpf(plan, cpf).get("elim.renal.gfr_fraction").fit_policy.stage
     doc = map_from_plan(plan, cpf, ORAL_ONLY)
@@ -554,7 +582,7 @@ def test_without_an_iv_study_s2_may_fit_elimination_by_default():
 def test_moving_the_only_iv_studies_out_of_s1_lets_s2_fit_elimination_at_once():
     """T1c review: S2's elimination candidates follow the plan's current placements, not those it was built with."""
     cpf = _cpf()
-    plan = build_default(cpf, ROWS, Structure(model_risk="medium"))
+    plan = _read(build_default(cpf, ROWS, Structure(model_risk="medium")))
     assert "elim.renal.gfr_fraction" not in plan.fit_candidates["S2"]
     for sid in ("iv-1", "iv-2"):
         plan = place(plan, sid, "SUPPORTIVE", by="u", reason="infusion records unreliable")
@@ -599,3 +627,34 @@ def test_the_map_check_refuses_an_empty_permeability_until_it_has_a_how_filled_s
     # what nobody chose (a builder default) is named among the MAP's limitations, never blocking
     limits = map_from_plan(plan, with_perm, ROWS).split_limitations
     assert any(lim.startswith("Not chosen from the data: ") and "pH 7" in lim for lim in limits)
+
+
+def test_a_fit_cannot_exceed_the_gfr_fraction_ceiling():
+    """T37 (MS-01 v1.4 §2.2): with the individuals read from PK-Sim, an upper bound above 1 / (FF × fu) blocks the MAP."""
+    cpf = _cpf()
+    plan = _read(build_default(cpf, ROWS, Structure(model_risk="medium")))
+    fit = {"stages": ("S1",), "scale": "linear", "lower": 0.0}
+    over = set_fit(plan, "elim.renal.gfr_fraction", {**fit, "upper": 9.0}, by="u", reason="secretion")   # ceiling 8.18
+    errors = [v for v in validate(over, cpf, ROWS) if v.rule == "fit-ceiling"]
+    assert errors and errors[0].severity == "error" and "8.18" in errors[0].message
+    with pytest.raises(PlanError, match="above the ceiling"):
+        map_from_plan(over, cpf, ROWS)
+    within = set_fit(plan, "elim.renal.gfr_fraction", {**fit, "upper": 8.0}, by="u", reason="secretion")
+    assert not [v for v in validate(within, cpf, ROWS) if v.target == "elim.renal.gfr_fraction"]
+    doc = map_from_plan(within, cpf, ROWS)
+    line = next(x for x in doc.split_limitations if x.startswith("GFR fraction ceiling"))
+    assert "8.18" in line and "fu 0.85" in line and "GFR 93.93 ml/min" in line and "pksim" in line
+
+
+def test_a_predicted_fu_the_diagnosis_may_fit_lowers_the_ceiling():
+    """T37 review: a predicted fu is an S1 candidate fitted within [0.5×, 2×]; the ceiling takes the highest fu."""
+    from modeler_project.plan import gfr_ceiling
+
+    base = _cpf()
+    predicted = CPF(compound=base.compound, parameters=tuple(
+        r.model_copy(update={"status": ParameterStatus.PREDICTED, "value": 0.4}) if r.id == "bind.fu" else r
+        for r in base.parameters))
+    plan = _read(build_default(predicted, ROWS, Structure(model_risk="medium")))
+    assert gfr_ceiling(plan, predicted).upper == pytest.approx(6.9555 / 0.8, rel=1e-4)
+    held = hold_fixed(plan, "bind.fu", by="u", reason="measured after all")
+    assert gfr_ceiling(held, predicted).upper == pytest.approx(6.9555 / 0.4, rel=1e-4)
