@@ -13,6 +13,28 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Engine — a simulate job reads back parameters of the model PK-Sim built (T34: T3-S17) (2026-12-08; locked file, the owner asked for it, awaiting approval to merge)
+- **What:** `services/engine-worker/r/run_job.R`'s `simulate` task takes `options.read_parameters`
+  (`[{path, unit}]`, each path relative to the simulation, e.g. `"<Compound>|Specific intestinal permeability
+  (transcellular)"`, the name the PI spec already fits). It exports each simulation's pkml, loads it, reads each
+  parameter and writes `parameters.json`: `{<simulation>: {<path>: {value, unit, base_value, base_unit}}}`. The value
+  is converted by ospsuite's `toUnit`, as `run_pi.R` converts its estimates. A path a simulation lacks is listed
+  under that simulation's `missing` and said in a WARNING. An error while reading is a WARNING too: the simulation's
+  profiles stand.
+  The pkml exported only for reading is deleted, so a job that did not ask for `export_pkml` gets none (the fit
+  takes every pkml it finds). A job without `read_parameters` runs as before. New: `deploy/dev/check_read_parameters.sh`
+  runs two simulate jobs on the OSP example snapshot on real PK-Sim. It checks that the given 0.0002 cm/min is read
+  back unchanged, and prints PK-Sim's calculated permeability once the given one is removed, with the
+  [1e-7, 1e-2] cm/min check.
+- **Why:** in T3 the calculated intestinal permeability showed "–" on Inputs. PK-Sim calculates it from
+  lipophilicity and molecular weight only when it builds the model. The snapshot keeps the formula, and every fit start
+  sets its own drawn value, so no engine output held the number. Nothing on the platform may compute it.
+- **Impact:** no change for existing jobs. Not yet run on PK-Sim: this container has no engine. It needs the engine
+  image rebuilt and the check script run on the Mac or the server before merge. The platform side (asking for the
+  permeability on the first simulation, and the Inputs row showing the number with its check, or "not yet run")
+  follows after merge, tested against the recorded `parameters.json`. The R logic was checked here only with ospsuite
+  mocked (parse, the JSON shape, a missing path); no numbers from that check are results.
+
 ### Inputs — a client report is cited by its file in the project, not a DOI or URL (T34: T3-S14) (2026-12-08)
 - **What:** on Inputs (a row's "Add a value" and To do's missing values), a value whose source is a client report can
   be cited by its file in the project: a picker lists the project's stored documents by name and id (withdrawn,

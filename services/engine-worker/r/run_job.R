@@ -137,6 +137,38 @@ write_profiles <- function(snapshot_path, out_dir) {
   profiles
 }
 
+# Read back parameters of the simulations PK-Sim built from the snapshot (T34, T3-S17): a value PK-Sim calculates
+# rather than takes from the snapshot (the transcellular intestinal permeability, from lipophilicity and molecular
+# weight, when the CPF gives none) exists only in the built model. options$read_parameters: [{path, unit}], each path
+# relative to the simulation ("<Compound>|Specific intestinal permeability (transcellular)", the name the PI spec fits)
+# and unit the one to report it in (empty: the base unit). Each exported pkml is loaded and every path read; written to
+# parameters.json as {<SimulationName>: {<path>: {value, unit, base_value, base_unit}}}; a path a simulation does not
+# have is listed under its "missing" and said in a WARNING. The conversion is ospsuite's (toUnit, as run_pi.R converts
+# its estimates). Reading is never why a simulation fails: an error here is a WARNING and the profiles stand.
+write_parameters <- function(pkml_files, wanted, out_dir) {
+  has_unit <- function(u) is.character(u) && length(u) == 1 && nzchar(u)
+  read <- setNames(list(), character(0))   # an object in JSON, also when empty
+  for (pkml in pkml_files) {
+    sim <- loadSimulation(pkml, loadFromCache = FALSE)
+    values <- setNames(list(), character(0))
+    missing <- list()
+    for (w in wanted) {
+      parameter <- getParameter(w$path, sim, stopIfNotFound = FALSE)
+      if (is.null(parameter)) {
+        cat("WARNING ", sprintf("simulation '%s' has no parameter '%s'", sim$name, w$path), "\n", sep = "")
+        missing[[length(missing) + 1]] <- w$path
+        next
+      }
+      unit <- if (has_unit(w$unit)) w$unit else parameter$unit
+      values[[w$path]] <- list(value = toUnit(parameter, parameter$value, unit), unit = unit,
+                               base_value = parameter$value, base_unit = parameter$unit)
+    }
+    if (length(missing)) values$missing <- missing
+    read[[sim$name]] <- values
+  }
+  write_json(read, file.path(out_dir, "parameters.json"), auto_unbox = TRUE, digits = NA)
+}
+
 run_task <- function() {
   task <- job$task
   # PK-Sim is only needed to build models/populations from scratch; loading a pkml and running
@@ -146,14 +178,25 @@ run_task <- function() {
 
   if (identical(task, "simulate")) {
     snapshot <- input_path("snapshot.json")
+    wanted <- job$options$read_parameters
+    pkml_asked <- isTRUE(job$options$export_pkml)
+    started <- Sys.time()
     runSimulationsFromSnapshot(
       snapshot,
       output = out_dir,
       exportCSV = TRUE,
-      exportPKML = isTRUE(job$options$export_pkml)
+      exportPKML = pkml_asked || length(wanted) > 0
     )
     progress(0.9)
     profiles <- write_profiles(snapshot, out_dir)  # canonical bundle the campaign's evaluate_round reads
+    if (length(wanted) > 0) {
+      # the pkml this run wrote (one overwritten in place counts: its time is this run's)
+      pkml <- list.files(out_dir, pattern = "\\.pkml$", full.names = TRUE)
+      exported <- pkml[file.mtime(pkml) >= started - 1]
+      tryCatch(write_parameters(exported, wanted, out_dir),
+               error = function(e) cat("WARNING ", "parameters not read back: ", conditionMessage(e), "\n", sep = ""),
+               finally = if (!pkml_asked) unlink(exported))   # exported only to be read: the fit takes every pkml
+    }
     return(list(profiles = as.list(names(profiles))))
   }
   if (task %in% c("dry_run", "convert_to_project")) {
