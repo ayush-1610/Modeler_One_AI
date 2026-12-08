@@ -13,6 +13,26 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — the verifier: a public second source and a magnitude check per Compound/ADME candidate (T15) (2026-12-08)
+- **What:** new `modeler_agents.slots.verify` (`verify`, `verify_one`, `pubchem_lookup`). Per Compound or ADME slot
+  candidate with a value, code converts the candidate and each public value (`PublicValue`: value, unit, source, url,
+  quote, from an injected `Lookup(slot, compound)`) to the slot's storage unit (`parameter_units`), flags any value
+  outside the registry's `physical_bounds` (the same test as `evidence.py`, flagged never refused), and compares them by
+  the slot catalog's own check and tolerance (relative |a−b|/b with b the public value, absolute, fold, exact). Outcome:
+  `matched`, `differs` (the candidate's value and file/page beside every public value and its source), `not_found` (no
+  value, or the lookup failed: its reason kept, the batch goes on), or `not_checked` (no value, a word value, check
+  `none`, a product-specific slot where the client wins, a unit code cannot convert). Two positive values a whole
+  10^n (n ≥ 2) apart are flagged as a unit or exponent misread (not for log-unit slots); a pKa candidate matches when
+  one of the compound's public pKas is within the tolerance; a differing MW says to check salt against base.
+  `pubchem_lookup` reads PubChem's MW for a free-base name (a salt's name is refused). NaN, infinity and decimal commas
+  are not read as numbers. Nothing writes the CPF or the room; the verdicts are for T17's review.
+- **Why:** a literature permeability read 10^8 off was caught by nothing; values need a second source and a magnitude
+  check before a person sees them (plan 2026-12-05 decisions 4, 5; the catalog's tolerances are used from T15).
+- **Impact:** catalog and registry unchanged (tolerances and bounds read, not set). The brief's "MW off by > 0.1" is
+  read as the catalog's relative 1 % (0.5 g/mol on 129 g/mol matches; 2 g/mol differs): the catalog is the governed
+  rule. Only the MW has a real lookup; a web/literature lookup returning `PublicValue`s is not built (parked). Tests:
+  `services/agents/tests/test_slot_verify.py` (scripted lookups, synthetic values; no simulation result).
+
 ### Science — the Compound slot agent, with the salt rule for MW and dose (T14) (2026-12-08; salt rule approved by the owner, 2026-12-08)
 - **What:** new `modeler_agents.slots.compound` (`fill_compound`, `run_compound`): given the Compound building block's
   slots and every other salt-sensitive one (the dose; from `slots/catalog.yaml`, unchanged) and the Data room's pool
@@ -14615,3 +14635,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-07 (cloud task session, branch `t25-salt-dose`) | per commit trailer | T25: salt dose sent as the free base (equivalent-to read by its amount, `dose-basis` decision); the free base's MW never the salt's |
 | 2026-12-07 (cloud task session, branch `t27-pka-values`) | per commit trailer | T27: two pKa one file states are two values, one row per pKa; a conflict settled on the page by Pick one (value-matched); `InputRow.choices` |
 | 2026-12-08 (cloud task session, branch `t14-compound-slot-agent`) | per commit trailer | T14: Compound slot agent with the salt rule (MW and dose as the free base, T25's counterion table and dose rule); candidates stored, no CPF write |
+| 2026-12-08 (cloud task session, branch `claude/t15-verifier`) | per commit trailer | T15: verifier, a public second source and a physical-bounds check per Compound/ADME candidate within the slot catalog's tolerance; MW lookup from PubChem |
