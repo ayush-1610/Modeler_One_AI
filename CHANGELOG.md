@@ -13,6 +13,26 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — public lookups for the verifier: a sourced second value for each Compound/ADME slot (T38) (2026-12-08)
+- **What:** new `modeler_agents.slots.public_lookup` (`public_lookup(model, web=, literature=, cache_root=)`, a
+  `verify.Lookup`). For log P, pKa, solubility, fraction unbound and intestinal permeability a model reads the web
+  search and Europe PMC (abstracts, open-access full texts) through the public cache and submits values in a fixed
+  shape; code keeps a value only when its page was read and has a URL or DOI, the quote is on the page word for word,
+  the compound is named in the page's title, the quote or its sentence, the value is in the quote (exponent kept, not a
+  test condition), and its unit converts with `parameter_units`. A pKa needs its type, a solubility its pH, a protein
+  binding its species and bound/unbound share ("10 % bound" is stored as "% bound", so code gives fu 0.9). HTML
+  superscripts in abstracts become powers of ten. `PublicValue` gains `doi` and `conditions` (ph, form, species,
+  pka_type, share). `verify` gains the outcome `unavailable` (`LookupUnavailable`: model down or none configured; the
+  reason starts "lookup unavailable", no value given), `combined(*lookups)` (PubChem's MW plus the agent), a public
+  value measured in a non-human species is shown but not compared, and a differing value's conditions are flagged.
+  Completed lookups are cached under `<cache root>/public_lookup` (sha256 key, a month; "nothing found" a day and only
+  after a search ran); outages are never cached.
+- **Why:** T15's verifier had a real lookup for the molecular weight only; every other slot came back `not_found`
+  (plan 2026-12-05 Decision 4: web and literature cross-check; owner, 2026-12-08).
+- **Impact:** catalog, tolerances and registry unchanged. The blood-to-plasma ratio and renal clearance / fe have no
+  catalog slot (locked SME content), so they are not looked up. The verifier is not yet called from the room (T17).
+  Tests use scripted models and pages; one live smoke test runs only with `MODELER_LLM_PROVIDER` and `OLLAMA_API_KEY`.
+
 ### Inputs — the calculated permeability shows PK-Sim's number and MS-01's bounds check (T34: T3-S17) (2026-12-08)
 - **What:** a campaign round asks the engine to read back the values PK-Sim calculates (`read_back_parameters`: today
   `perm.intestinal` while it is DERIVED with no value, by its harvested path `pksim_parameter_path`). The local runner
@@ -14783,3 +14803,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-08 (cloud task session, branch `t32-science-register`) | per commit trailer | T32: SME sign-off register rebuilt (525 markers mapped, 39 items, 14 P1) and the P1 review pack with sourced recommendations; docs only |
 | 2026-12-08 (cloud task session, branch `t16-block-agents`) | per commit trailer | T16 part 1: ADME / elimination slot agent with the elimination scenario rule (owner approved 2026-12-08) and the slot agents' misreading checks (T3-S9, S11, P2, P4); Administration, Events, Population split out |
 | 2026-12-08 (cloud task session, branch `t37-gfr-ceiling`) | per commit trailer | T37 part 1: harvest job for the individual's kidney blood flow, GFR and hematocrit names on PK-Sim (`deploy/dev/harvest_kidney_parameters.sh`); no engine here, waits on the owner's run |
+| 2026-12-08 (cloud task session, branch `t38-public-lookups`) | per commit trailer | T38: public lookups for the verifier (web search + Europe PMC through the public cache), sourced values with conditions; `unavailable` outcome on a model outage |

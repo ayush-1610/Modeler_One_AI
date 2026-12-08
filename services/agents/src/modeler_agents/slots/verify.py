@@ -18,12 +18,14 @@ The outcome per candidate:
 - ``not_checked``: nothing to verify (no value, a word value, a check of kind none, a product-specific slot where the
   client wins, or a unit code cannot convert: the reason says which).
 
+- ``unavailable``: the lookup could not run (`LookupUnavailable`: the model is down or none is configured); no public
+  value is given in its place, and the reason starts "lookup unavailable".
+
 The lookup is injected (`Lookup`: slot, compound name → public values) and must be given the free base's name. The
-tests script it. The one real lookup here, `pubchem_lookup`, reads the molecular weight from PubChem
-(`structured_sources.PubChem`, which takes a `public_cache` transport); every other slot is `not_found` with it. A web
-or literature lookup (a model reading pages found by `web_search` or the literature servers) is not built here; it
-would return the same `PublicValue`s, each with the page it was quoted from. Nothing here writes the CPF or the room;
-the verdicts are for the room's review (T17).
+tests script it. `pubchem_lookup` reads the molecular weight from PubChem (`structured_sources.PubChem`, which takes a
+`public_cache` transport); `slots.public_lookup` (T38) has a model read the web search and Europe PMC for the other
+Compound/ADME slots and returns the same `PublicValue`s, each with its URL or DOI and the quote it read. `combined`
+asks several lookups. Nothing here writes the CPF or the room; the verdicts are for the room's review (T17).
 """
 
 from __future__ import annotations
@@ -46,7 +48,7 @@ from pbpk_domain.slots import Slot
 # the blocks whose values are the compound's own, so a public source can confirm them; product-specific blocks
 # (formulation, administration, ...) are the client's (decision 5: client wins)
 BLOCKS = ("compound", "adme")
-Outcome = Literal["matched", "differs", "not_found", "not_checked"]
+Outcome = Literal["matched", "differs", "not_found", "not_checked", "unavailable"]
 _EPS = 1e-12
 # a number as a document writes it: thousands grouped by commas allowed ("1,250.5"); a decimal comma ("0,85") is not read
 _NUMBER = re.compile(r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?(?:[eE][+-]?\d+)?|[+-]?\.\d+(?:[eE][+-]?\d+)?")
@@ -54,6 +56,11 @@ _NUMBER = re.compile(r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?(?:[eE][+-]?\d+)
 
 class LookupFailed(RuntimeError):
     """A lookup could not answer (a source unreachable or its answer unreadable)."""
+
+
+class LookupUnavailable(LookupFailed):
+    """The lookup could not run at all (its model down or not configured): the slot is "lookup unavailable", never a
+    value."""
 
 
 class PublicValue(BaseModel):
@@ -66,6 +73,9 @@ class PublicValue(BaseModel):
     source: str                     # the source as a person cites it (e.g. "PubChem CID 4091", a paper's reference)
     url: str = ""
     quote: str = ""
+    doi: str = ""
+    # what qualifies the value, as the source states it: ph, form (salt or base), species, pka_type (acid or base)
+    conditions: dict[str, str] = Field(default_factory=dict)
 
 
 class Comparison(PublicValue):
@@ -93,6 +103,14 @@ class Verdict(BaseModel):
 
 
 Lookup = Callable[[Slot, str], Sequence[PublicValue]]
+
+
+HUMAN = ("human", "humans", "man", "healthy volunteers", "homo sapiens")
+
+
+def _conditions(conditions: dict[str, str]) -> str:
+    words = {"ph": "pH {}", "form": "form {}", "species": "species {}", "pka_type": "pKa type {}", "share": "{} share"}
+    return ", ".join(words.get(k, k + " {}").format(v) for k, v in conditions.items())
 
 
 def _shown(value: float | str | None) -> str:
@@ -221,6 +239,9 @@ def verify_one(candidate: SlotCandidate, slot: Slot, compound: str, lookup: Look
 
     try:
         found = list(lookup(slot, compound))
+    except LookupUnavailable as exc:
+        why = str(exc) if str(exc).startswith("lookup unavailable") else f"lookup unavailable: {exc}"
+        return Verdict(**base, candidate_stored=stored, flags=tuple(flags), outcome="unavailable", reason=why[:500])
     except Exception as exc:  # noqa: BLE001 - a lookup's failure is this candidate's "not found", never the batch's stop
         return Verdict(**base, candidate_stored=stored, flags=tuple(flags), outcome="not_found",
                        reason=f"no public value: the lookup failed ({type(exc).__name__}: {exc})"[:500])
@@ -234,7 +255,10 @@ def verify_one(candidate: SlotCandidate, slot: Slot, compound: str, lookup: Look
             p_stored, p_unit = _stored(slot, p.value, p.unit)
             if f := _bounds_flag(slot, p_stored, p_unit, f"{p.source}'s value"):
                 own.append(f)
-            ok = within(slot, stored, p_stored)
+            if (species := p.conditions.get("species", "")) and species.strip().lower() not in HUMAN:
+                own.append(f"measured in {species}, not in humans: not compared with the candidate")
+            else:
+                ok = within(slot, stored, p_stored)
         except ConversionError as exc:
             own.append(f"its unit: {exc}")
         compared.append(Comparison(**p.model_dump(), stored=p_stored, within=ok, flags=tuple(own)))
@@ -245,6 +269,9 @@ def verify_one(candidate: SlotCandidate, slot: Slot, compound: str, lookup: Look
         differing = []                       # the other public values are the compound's other values of the family
     for c in differing:
         if (f := _decades(slot, stored, c.stored)) and f not in flags:  # type: ignore[arg-type]
+            flags.append(f)
+        if c.conditions and (f := f"{c.source}'s value is stated with {_conditions(c.conditions)}: check that the "
+                                  "candidate's are the same") not in flags:
             flags.append(f)
     if differing and slot.salt_sensitive:
         flags.append("the slot is the free base's: check whether a public value is a salt's")
@@ -297,5 +324,23 @@ def pubchem_lookup(pubchem: Any) -> Lookup:
     return lookup
 
 
-__all__ = ["BLOCKS", "Comparison", "Lookup", "LookupFailed", "PublicValue", "Verdict", "check_words", "pubchem_lookup",
-           "verifiable", "verify", "verify_one", "within"]
+def combined(*lookups: Lookup) -> Lookup:
+    """Every lookup's values for the slot, in order. A lookup that fails is passed over while another gives values;
+    when none gives any, the first failure stands (an unavailable model stays "lookup unavailable", not "not found")."""
+    def lookup(slot: Slot, compound: str) -> list[PublicValue]:
+        found: list[PublicValue] = []
+        failed: list[Exception] = []
+        for one in lookups:
+            try:
+                found += list(one(slot, compound))
+            except Exception as exc:  # noqa: BLE001 - kept, raised below when nothing else answered
+                failed.append(exc)
+        if not found and failed:
+            raise next((e for e in failed if isinstance(e, LookupUnavailable)), failed[0])
+        return found
+
+    return lookup
+
+
+__all__ = ["BLOCKS", "Comparison", "Lookup", "LookupFailed", "LookupUnavailable", "PublicValue", "Verdict",
+           "check_words", "combined", "pubchem_lookup", "verifiable", "verify", "verify_one", "within"]
