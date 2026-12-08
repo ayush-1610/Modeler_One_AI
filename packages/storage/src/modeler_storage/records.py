@@ -139,6 +139,8 @@ class CampaignRecord(Record):
     stages: list[StageRecord]
     gof: list[dict[str, Any]] = Field(default_factory=list)
     gofByStage: dict[str, list[dict[str, Any]]] = Field(default_factory=dict)
+    # PK-Sim's calculated values read back from the model it built (T34: the intestinal permeability), by CPF id
+    engineValues: dict[str, dict[str, Any]] = Field(default_factory=dict)
     prediction: dict[str, Any] | None = None
     package: dict[str, Any] | None = None
     engine: EngineIdentity | None = None

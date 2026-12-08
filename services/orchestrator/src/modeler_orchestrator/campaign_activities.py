@@ -498,6 +498,62 @@ def build_round_snapshot(ctx: RoundContext) -> RoundBuild:
     )
 
 
+# The values PK-Sim calculates when it builds the model and the platform shows (T34, T3-S17), read back by the engine
+# (run_job.R `read_parameters` -> parameters.json): today the intestinal permeability PK-Sim calculates from
+# lipophilicity and molecular weight when the CPF gives none (a DERIVED record with no value, T1a).
+READ_BACK_IDS = ("perm.intestinal",)
+PARAMETERS_NAME = "parameters.json"
+
+
+def read_back_parameters(cpf_text: str | None) -> list[dict]:
+    """The engine's `read_parameters` for this CPF: each calculated value (DERIVED, no value of ours) by its harvested
+    PK-Sim path in the simulation and the CPF's unit, with its CPF id. Empty when the CPF is not loadable or gives every
+    value; a parameter with no harvested path is never asked for (`pksim_parameter_path` raises)."""
+    if not cpf_text:
+        return []
+    from pbpk_domain.cpf import CPF, ParameterStatus
+    from pbpk_domain.pksim_paths import ParameterPathError, pksim_parameter_path
+
+    cpf = CPF.model_validate_json(cpf_text)
+    asked = []
+    for cpf_id in READ_BACK_IDS:
+        record = cpf.get(cpf_id)
+        if record is None or record.status is not ParameterStatus.DERIVED or record.value is not None:
+            continue
+        try:
+            path = pksim_parameter_path(record, compound=cpf.compound)
+        except ParameterPathError:
+            continue
+        asked.append({"cpf_id": cpf_id, "path": path, "unit": record.unit or ""})
+    return asked
+
+
+def read_back_values(manifest: EngineManifest | None, asked: list[dict]) -> dict[str, dict]:
+    """PK-Sim's values the engine read back (`parameters.json`), by CPF id: {value, unit, simulations: {name: value}}
+    with `value` the one every simulation gives (None when they differ), and `missing`: the simulations without it.
+    Nothing is computed here: every number is the engine's."""
+    if manifest is None or manifest.status != "SUCCEEDED" or not asked:
+        return {}
+    output = next((o for o in manifest.outputs if Path(o.name).name == PARAMETERS_NAME), None)
+    read = _load_local_json(output.uri) if output is not None else None
+    if not read:
+        return {}
+    values: dict[str, dict] = {}
+    for a in asked:
+        by_sim = {sim: v[a["path"]] for sim, v in sorted(read.items()) if isinstance(v, dict) and a["path"] in v}
+        if not by_sim:
+            continue
+        numbers = {sim: float(v["value"]) for sim, v in by_sim.items()}
+        units = {v["unit"] for v in by_sim.values()}
+        values[a["cpf_id"]] = {
+            "value": next(iter(numbers.values())) if len(set(numbers.values())) == 1 else None,
+            "unit": units.pop() if len(units) == 1 else None,
+            "simulations": numbers, "path": a["path"],
+            "missing": sorted(sim for sim, v in read.items() if a["path"] not in (v or {})),
+        }
+    return values
+
+
 @activity.defn(name="prepare_round_job")
 def prepare_round_job(ctx: RoundContext, build: RoundBuild) -> EngineJob:
     """Build the engine job that simulates the round's snapshot. The engine writes the canonical profile
@@ -512,9 +568,11 @@ def prepare_round_job(ctx: RoundContext, build: RoundBuild) -> EngineJob:
         task="simulate",
         inputs=[EngineInput(name=ROUND_SNAPSHOT_INPUT, uri=build.snapshot_uri, sha256=build.snapshot_sha256)],
         outputs_uri=f"{root}/tenants/{ctx.tenant_id}/campaigns/{ctx.campaign_id}/{ctx.stage}/{round_dir}",
-        # pkml per simulation: the fit's models on a fit round, and the VPC's models on a stage the VPC gates.
-        options={"export_pkml": True} if ((build.needs_fit and build.fit_request is not None) or _vpc_stage(ctx.stage)
-                                          or ctx.stage == "S6") else {},
+        # pkml per simulation: the fit's models on a fit round, and the VPC's models on a stage the VPC gates; and the
+        # values PK-Sim calculates, read back from the model it built (T34)
+        options={**({"export_pkml": True} if ((build.needs_fit and build.fit_request is not None) or _vpc_stage(ctx.stage)
+                                              or ctx.stage == "S6") else {}),
+                 **({"read_parameters": asked} if (asked := read_back_parameters(_load_local_text(ctx.cpf_uri))) else {})},
         timeout_s=int(max(60.0, ctx.deadline_seconds)) if ctx.deadline_seconds else 600,
     )
 

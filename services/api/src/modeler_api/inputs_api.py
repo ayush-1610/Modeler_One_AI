@@ -91,13 +91,45 @@ def _view(ws: Workspace) -> dict[str, Any]:
         "readiness": version_view(ws, ready) if ready else None,
         "choices": choices(ws).model_dump(),
         "todo": open_items,
-        "compound": compound_rows(ws, open_items, empty=True),
+        "compound": _with_calculated(ws, compound_rows(ws, open_items, empty=True)),
         "studies": study_rows(ws, hidden.withholds, hidden.study_why),
         "study_options": _study_options(ws),
         "selection_rule": f"source selection {rule().version} ({rule().status})",
         "published_models": [{"id": tid, "name": spec["name"]} for tid, spec in published_models(_drug(ws))],
         "release_models": [{"formulation": name, **state} for name, state in sorted(release_states(ws).items())],
     }
+
+
+def _with_calculated(ws: Workspace, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Each row PK-Sim calculates (DERIVED, no value of ours) with the number the engine read back from the model PK-Sim
+    built in the project's latest campaign round that read it (T34, T3-S17), and MS-01's default bounds for it."""
+    from modeler_api.deps import project_campaigns
+    from modeler_project.estimation import proposed_bounds
+    from pbpk_domain.cpf import ParameterRecord, ParameterStatus, Provenance
+
+    calculated = [r for r in rows if r.get("status") == "DERIVED" and r.get("value") is None]
+    if not calculated:
+        return rows
+    read = [(c["id"], c.get("engineValues") or {}) for c in project_campaigns(ws)]
+    for row in calculated:
+        found = next(((cid, v[row["id"]]) for cid, v in reversed(read) if row["id"] in v), None)
+        if found is None:
+            continue
+        campaign_id, value = found
+        record = ParameterRecord(id=row["id"], unit=row.get("unit"), status=ParameterStatus.DERIVED,
+                                 provenance=Provenance(source_type="calculated", reference="PK-Sim"))
+        bounds = proposed_bounds(record)
+        numbers = [float(x) for x in (value.get("simulations") or {}).values()]
+        same_unit = (value.get("unit") or "") == (row.get("unit") or "")
+        within = (all(bounds.lower <= x <= bounds.upper for x in numbers)
+                  if bounds.lower is not None and bounds.upper is not None and numbers and same_unit else None)
+        row["calculated"] = {
+            "value": value.get("value"), "unit": value.get("unit"), "simulations": value.get("simulations") or {},
+            "lower": bounds.lower, "upper": bounds.upper, "bounds_basis": bounds.basis, "within": within,
+            "campaign_id": campaign_id, "stage": value.get("stage", ""), "round": int(value.get("round", 0)),
+            "engine": value.get("engine"),
+        }
+    return rows
 
 
 @router.get("/projects/{project_id}/inputs", **answers(InputsPage))

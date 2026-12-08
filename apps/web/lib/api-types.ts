@@ -4567,6 +4567,38 @@ export interface components {
             version?: number;
         };
         /**
+         * CalculatedValue
+         * @description The value PK-Sim calculated for an input the CPF leaves to it (T34: the intestinal permeability), read back by
+         *     the engine from the model it built in a campaign round, with MS-01 §2.2's default bounds for it. Never computed by
+         *     the platform.
+         */
+        CalculatedValue: {
+            /** Bounds Basis */
+            bounds_basis: string;
+            /** Campaign Id */
+            campaign_id: string;
+            /** Engine */
+            engine: string | null;
+            /** Lower */
+            lower: number | null;
+            /** Round */
+            round: number;
+            /** Simulations */
+            simulations: {
+                [key: string]: number;
+            };
+            /** Stage */
+            stage: string;
+            /** Unit */
+            unit: string | null;
+            /** Upper */
+            upper: number | null;
+            /** Value */
+            value: number | null;
+            /** Within */
+            within: boolean | null;
+        };
+        /**
          * CampaignInputs
          * @description `campaign:prepare`: the staged CPF, MAP and observed PK a campaign starts from; a model system adds its own.
          */
@@ -4655,6 +4687,12 @@ export interface components {
             /** Elapsedseconds */
             elapsedSeconds: number;
             engine?: components["schemas"]["EngineIdentity"] | null;
+            /** Enginevalues */
+            engineValues?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
             /** Feedback */
             feedback?: {
                 [key: string]: unknown;
@@ -5207,6 +5245,7 @@ export interface components {
             binding: {
                 [key: string]: string | null;
             } | null;
+            calculated?: components["schemas"]["CalculatedValue"] | null;
             /** Candidates */
             candidates: string[];
             /** Id */

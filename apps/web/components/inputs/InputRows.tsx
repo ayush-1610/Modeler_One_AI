@@ -195,6 +195,44 @@ function ChooseProcess({ row, projectId, run }: { row: Row; projectId: string; r
   );
 }
 
+const num = (x: number) => +x.toPrecision(6);
+
+/** The number PK-Sim calculated for an input the CPF leaves to it (T34, T3-S17), as the engine read it back from the
+ *  model PK-Sim built in a campaign round; "not yet run" before the first simulation. A value from a software fixture
+ *  is never shown as PK-Sim's. Nothing here is computed: the number and the bounds come from the API. */
+function CalculatedNumber({ row }: { row: Row }) {
+  const c = row.calculated;
+  if (!c) return <span className="muted" data-testid={`calculated-value-${row.id}`}>not yet run</span>;
+  if (c.engine !== "pksim") return <span className="muted" data-testid={`calculated-value-${row.id}`}>no PK-Sim value</span>;
+  const values = Object.values(c.simulations);
+  return (
+    <span data-testid={`calculated-value-${row.id}`}>
+      <strong>{c.value !== null ? num(c.value) : `${num(Math.min(...values))}–${num(Math.max(...values))}`}</strong> {unitText(c.unit)}
+    </span>
+  );
+}
+
+/** Where the calculated number comes from, and MS-01's default bounds check for it, under the row. */
+function CalculatedCheck({ row }: { row: Row }) {
+  const c = row.calculated;
+  if (!c) return <p className="muted fs-12 m-0" data-testid={`calculated-check-${row.id}`}>PK-Sim calculates it when it builds the
+    model: its number shows here after the first simulation.</p>;
+  if (c.engine !== "pksim") return <p className="muted fs-12 m-0" data-testid={`calculated-check-${row.id}`}>The last simulation ran
+    on a software fixture, not PK-Sim: it gives no value for this input.</p>;
+  const range = c.lower !== null && c.upper !== null ? `[${num(c.lower)}, ${num(c.upper)}] ${unitText(row.unit)}` : null;
+  return (
+    <p className="fs-12 m-0" data-testid={`calculated-check-${row.id}`}>
+      {c.within === true ? <span className="chip low">within {range}</span>
+        : c.within === false ? <span className="chip high">outside {range}</span>
+          : <span className="chip neutral">no bounds to check against</span>}
+      <span className="muted"> PK-Sim&apos;s value in campaign {c.campaign_id}, {c.stage} round {c.round}
+        {Object.keys(c.simulations).length > 1 && c.value === null
+          ? ` (by simulation: ${Object.entries(c.simulations).map(([s, v]) => `${s} ${num(v)}`).join(", ")})` : ""}
+        {range ? `; bounds: ${c.bounds_basis}` : ""}.</span>
+    </p>
+  );
+}
+
 /** One model input: its value in the PK-Sim unit, the source kept and the sources that agree (D-32), the alternatives
  *  beneath, and what settles it in place when it waits on a person. */
 function InputRow({ row, name, items, projectId, run }: { row: Row; name: string; items: TodoItem[]; projectId: string; run: Run }) {
@@ -207,6 +245,8 @@ function InputRow({ row, name, items, projectId, run }: { row: Row; name: string
   const entry = entryOf(row);
   const kept = row.sources.length ? ev(row.sources[0]) : undefined;
   const agree = row.sources.length - 1;
+  // a value PK-Sim calculates (DERIVED, no value of ours: the intestinal permeability the client does not give)
+  const calculated = row.status === "DERIVED" && row.value === null;
   return (
     <div className={`input-row ${row.state}`} data-testid={`record-${row.id}`} id={`row-${row.id}`}>
       <div className="input-head">
@@ -215,7 +255,8 @@ function InputRow({ row, name, items, projectId, run }: { row: Row; name: string
           <strong>{name}</strong>
         </div>
         <div className="input-value">
-          {row.value === null ? (row.state === "empty" ? null : <span className="muted">—</span>)
+          {calculated ? <CalculatedNumber row={row} />
+            : row.value === null ? (row.state === "empty" ? null : <span className="muted">—</span>)
             : entry.kind === "neutral" ? <strong>neutral</strong> : <><strong>{typeof row.value === "number" ? +row.value.toPrecision(5) : row.value}</strong> {unitText(row.unit)}</>}
         </div>
         <div className="input-source">
@@ -226,7 +267,7 @@ function InputRow({ row, name, items, projectId, run }: { row: Row; name: string
           </> : row.state === "conflict" ? <span className="muted">{row.alternatives.length} sources disagree</span>
             : row.state === "empty" ? null
             // a value PK-Sim calculates (DERIVED, no value of ours: the intestinal permeability the client does not give)
-            : row.status === "DERIVED" && row.value === null ? <span className="muted" data-testid={`calculated-${row.id}`}>calculated by PK-Sim</span>
+            : calculated ? <span className="muted" data-testid={`calculated-${row.id}`}>calculated by PK-Sim</span>
             : <span className="muted">no source yet</span>}
         </div>
         <div className="input-state">
@@ -238,6 +279,7 @@ function InputRow({ row, name, items, projectId, run }: { row: Row; name: string
                                testId={`peek-${row.id}`} />}
         </div>
       </div>
+      {calculated && <CalculatedCheck row={row} />}
       {refused && (
         <p className="fs-13 m-2-0" data-testid={`record-refused-${row.id}`}>
           {row.allowed.length

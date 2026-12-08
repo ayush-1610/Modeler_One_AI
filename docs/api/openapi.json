@@ -2565,6 +2565,132 @@
         "title": "CPF",
         "type": "object"
       },
+      "CalculatedValue": {
+        "additionalProperties": false,
+        "description": "The value PK-Sim calculated for an input the CPF leaves to it (T34: the intestinal permeability), read back by\nthe engine from the model it built in a campaign round, with MS-01 §2.2's default bounds for it. Never computed by\nthe platform.",
+        "properties": {
+          "bounds_basis": {
+            "title": "Bounds Basis",
+            "type": "string"
+          },
+          "campaign_id": {
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "engine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine"
+          },
+          "lower": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "simulations": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Simulations",
+            "type": "object"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "upper": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "within": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Within"
+          }
+        },
+        "required": [
+          "value",
+          "unit",
+          "simulations",
+          "lower",
+          "upper",
+          "bounds_basis",
+          "within",
+          "campaign_id",
+          "stage",
+          "round",
+          "engine"
+        ],
+        "title": "CalculatedValue",
+        "type": "object"
+      },
       "CampaignInputs": {
         "additionalProperties": false,
         "description": "`campaign:prepare`: the staged CPF, MAP and observed PK a campaign starts from; a model system adds its own.",
@@ -2863,6 +2989,14 @@
                 "type": "null"
               }
             ]
+          },
+          "engineValues": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Enginevalues",
+            "type": "object"
           },
           "feedback": {
             "items": {
@@ -4257,6 +4391,16 @@
               }
             ],
             "title": "Binding"
+          },
+          "calculated": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalculatedValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "candidates": {
             "items": {

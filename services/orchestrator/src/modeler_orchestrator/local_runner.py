@@ -51,6 +51,7 @@ from modeler_contracts.runs import (
 )
 from modeler_contracts.runtime import engine_kind, runtime_env
 from modeler_orchestrator.campaign_activities import (
+    _load_local_text,
     build_round_snapshot,
     choose_action,
     collect_pkml_inputs,
@@ -61,6 +62,8 @@ from modeler_orchestrator.campaign_activities import (
     plan_stage,
     prepare_round_job,
     prepare_vpc_jobs,
+    read_back_parameters,
+    read_back_values,
     run_round,
 )
 from modeler_orchestrator.fitting_activities import assess_round as assess_fit_round
@@ -261,6 +264,7 @@ class CampaignArtifactWriter:
     _gof: list[dict] = field(default_factory=list)
     _notes: dict[str, list[str]] = field(default_factory=dict)
     _gof_by_stage: dict[str, list[dict]] = field(default_factory=dict)
+    engine_values: dict[str, dict] = field(default_factory=dict)  # PK-Sim's calculated values, read back (T34)
 
     def __post_init__(self) -> None:
         for stage in self.stages:
@@ -284,6 +288,7 @@ class CampaignArtifactWriter:
         writer._gof = list(campaign.get("gof", []))
         writer._gof_by_stage = {k: list(v) for k, v in (campaign.get("gofByStage") or {}).items()}
         writer.prediction = campaign.get("prediction")
+        writer.engine_values = dict(campaign.get("engineValues") or {})
         writer.engine = campaign.get("engine")
         # a campaign resumed under another deployment says so: its later decisions were signed there (PQ-02)
         recorded, now = campaign.get("deployment"), runtime_env().deployment_kind
@@ -369,6 +374,7 @@ class CampaignArtifactWriter:
             ],
             "gof": self._gof,
             "gofByStage": self._gof_by_stage,
+            **({"engineValues": self.engine_values} if self.engine_values else {}),
             "prediction": self.prediction,
             "package": self.package,
             "engine": self.engine,
@@ -996,6 +1002,7 @@ class LocalExecutor:
     def _run_round(self, ctx: RoundContext, *, judge_only: bool = False) -> _RoundOutcome:
         build, manifest = self._simulate(ctx)
         notes = list(getattr(build, "notes", []) or [])
+        self._read_back(ctx, manifest)
 
         fit_outcome = None
         if build.needs_fit and build.fit_request is not None and manifest is not None:
@@ -1046,6 +1053,16 @@ class LocalExecutor:
                 choice = choose_action(judged_ctx, diagnosis)
         return _RoundOutcome(run_result=run_result, evaluation=evaluation, diagnosis=diagnosis, choice=choice,
                              notes=notes, fitted=fitted, **judged)
+
+    def _read_back(self, ctx: RoundContext, manifest: EngineManifest | None) -> None:
+        """Keep PK-Sim's calculated values this round's simulation read back (T34), with where they came from: the
+        Inputs page shows them. The latest round's stand (the value is PK-Sim's for the CPF as it was)."""
+        if self.writer is None:
+            return
+        values = read_back_values(manifest, read_back_parameters(_load_local_text(ctx.cpf_uri)))
+        for cpf_id, value in values.items():
+            self.writer.engine_values[cpf_id] = {**value, "stage": ctx.stage, "round": ctx.round_index,
+                                                 "engine": (self.writer.engine or {}).get("kind")}
 
     def _run_fit(self, fit_request) -> object:
         """Reproduce FitRoundWorkflow without Temporal: plan the multistart, run the starts on the engine in

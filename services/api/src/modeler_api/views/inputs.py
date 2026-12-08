@@ -45,6 +45,24 @@ class AlternativeView(EvidenceView):
     differs_pct: Number | None
 
 
+class CalculatedValue(View):
+    """The value PK-Sim calculated for an input the CPF leaves to it (T34: the intestinal permeability), read back by
+    the engine from the model it built in a campaign round, with MS-01 §2.2's default bounds for it. Never computed by
+    the platform."""
+
+    value: Number | None                          # the one every simulation gave; None when they differ
+    unit: str | None
+    simulations: dict[str, Number]                # each simulation's value
+    lower: Number | None                          # MS-01 §2.2's default bounds (`fit_bounds.yaml`, UNVERIFIED)
+    upper: Number | None
+    bounds_basis: str
+    within: bool | None                           # every simulation's value within [lower, upper]; None: no bounds
+    campaign_id: str
+    stage: str
+    round: int
+    engine: str | None                            # "pksim", or "software-fixture": then it is no PK-Sim value
+
+
 class CompoundRow(View):
     """One model input (`inputs_view.compound_rows`): kept, in conflict, held for a check, missing (S0 needs it), or
     empty (a model input the data plan owns with no value yet: a row to fill, not counted as missing)."""
@@ -64,6 +82,9 @@ class CompoundRow(View):
     message: str | None
     allowed: list[str]                            # the only values PK-Sim takes for it, by its names (the binding
                                                   # partner's, `inputs.allowed_values`); empty: any value its kind takes
+    # a value PK-Sim calculates (DERIVED, no value of ours): its number from the latest campaign round that read it
+    # back (T34); None before the first simulation, and for every other row
+    calculated: CalculatedValue | None = None
 
 
 class InputStudyRow(View):
