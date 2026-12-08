@@ -13,6 +13,25 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Docs — the SME sign-off register rebuilt, and a review pack for its P1 items (T32) (2026-12-08)
+- **What:** `docs/SME_SIGNOFF.md` rebuilt as the complete register: 39 items (R01–R32 with sub-items; plus N0 status words and N1
+  an engineering note), each with its file, locked or not, version, what it decides, the stage and page that use it,
+  whether project 1 (metformin, S0–S2) hits it, and a priority (14 P1). The sweep command and its count are in the
+  file (524 markers in 101 files on 73884c37), and Appendix A maps every marker, file and line, to an item. Added the
+  items the 2026-10-29 list missed: the slot catalog and split dimensions, the series rule, T1's derivation and S2
+  switch, the T14 / T25–T27 rules (which carry no marker in code), and MS-01's GFR-fraction bounds.
+  New `docs/sme/2026-12-review-pack-p1.md`: for each P1 item the question, today's value, a recommendation with
+  checkable sources (PubMed DOIs, agency guidances, PubChem, the OSP snapshots in `golden/`), alternatives and the
+  effect on project 1. Main recommendations: widen the GFR fraction to [0, 10] (metformin's CLr is 4.3 × CLcr; the OSP
+  Dabigatran glucuronide uses 6.36; OSP's own metformin model keeps 1.0 and adds OCT/MATE transport); derive it with
+  the simulated individual's GFR, not 120 ml/min; add renal actions to `exposure_fallback` and let it fire at the
+  applied acceptance limit (project 1's S2 escalated at AUC 1.11× with no rule able to fire); read the 10 % internal
+  target as FDA's IVIVC internal-predictability rule (mean ≤ 10 %, each formulation ≤ 15 %).
+- **Why:** the owner asked (2026-12-08) to find and resolve every unverified scientific item; the old list was six
+  weeks behind.
+- **Impact:** none on behaviour. No locked or SME-governed value changed, no `UNVERIFIED` marker removed. Each
+  recommendation waits for the SME and the owner, then its own PR per locked file.
+
 ### Science — the verifier: a public second source and a magnitude check per Compound/ADME candidate (T15) (2026-12-08)
 - **What:** new `modeler_agents.slots.verify` (`verify`, `verify_one`, `pubchem_lookup`). Per Compound or ADME slot
   candidate with a value, code converts the candidate and each public value (`PublicValue`: value, unit, source, url,
@@ -14636,3 +14655,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-07 (cloud task session, branch `t27-pka-values`) | per commit trailer | T27: two pKa one file states are two values, one row per pKa; a conflict settled on the page by Pick one (value-matched); `InputRow.choices` |
 | 2026-12-08 (cloud task session, branch `t14-compound-slot-agent`) | per commit trailer | T14: Compound slot agent with the salt rule (MW and dose as the free base, T25's counterion table and dose rule); candidates stored, no CPF write |
 | 2026-12-08 (cloud task session, branch `claude/t15-verifier`) | per commit trailer | T15: verifier, a public second source and a physical-bounds check per Compound/ADME candidate within the slot catalog's tolerance; MW lookup from PubChem |
+| 2026-12-08 (cloud task session, branch `t32-science-register`) | per commit trailer | T32: SME sign-off register rebuilt (524 markers mapped, 39 items, 14 P1) and the P1 review pack with sourced recommendations; docs only |
