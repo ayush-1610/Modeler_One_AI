@@ -39,9 +39,19 @@ NN-name/
    bash deploy/dev/deploy_to_server.sh
    ```
 
-2. Choose the agents' models in Admin → Models: the in-house model, the free preset (made-up data may go to NVIDIA and
+2. **On a local run** (the DEV sign-in, no Admin), check the machine, then record the permission and models:
+
+   ```bash
+   bash deploy/dev/preflight.sh          # names the exact fix for anything that would stop the run
+   MODELER_DEV_AUTH=1 MODELER_READ_ROOT=<the API's store> uv run python deploy/dev/local_setup.py \
+       --service groq --service nvidia --reference "synthetic demo data, no client" --chain qwen-coder
+   ```
+
+   `local_setup.py` refuses unless `MODELER_DEV_AUTH` is set and the API is local; it makes the calls Admin makes and
+   audits them. Without it every local company is in-house only and the room pauses at A6. On the server, use Admin.
+3. Choose the agents' models in Admin → Models: the in-house model, the free preset (made-up data may go to NVIDIA and
    GroqCloud: these projects are synthetic), or Claude (paid: only after the calibration, decision D2).
-3. Have the project's `expected/EXPECTED_RESULTS.md` open beside the platform.
+4. Have the project's `expected/EXPECTED_RESULTS.md` open beside the platform.
 
 ## Running one project
 

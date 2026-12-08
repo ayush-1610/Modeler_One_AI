@@ -13,6 +13,18 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Added — a local run that does not stop on setup: `local_setup.py` and `preflight.sh` (T33) (2026-12-08)
+- **What:** `deploy/dev/local_setup.py` records a company's data permission (`DataPermissions.set`) and the model
+  choice (`platform_settings.set_chain`) for a local DEV run, with the audit events Admin writes
+  (`company.data_permissions.set`, `admin.agent.chain`, actor `dev-user`); it refuses unless `MODELER_DEV_AUTH` is set
+  and the API address is local. `deploy/dev/preflight.sh` (read-only, prints no secret values) checks node_modules
+  against the lock, a stale `apps/web/.next`, the Playwright browser, Docker and the engine image, the agents' LLM
+  (`llm_check`) and `E2E_CAMPAIGN_WAIT_MIN`, and names the exact fix for each. `validation/GUIDE.md` runs them before a
+  walkthrough. Tests: `services/api/tests/test_local_setup.py`.
+- **Why:** T3 stopped on setup, not science: the DEV sign-in cannot open Admin, so the room paused at A6 (T3-S1), and
+  a stale `.next`, an old node_modules and no Playwright browser broke the Mac build (T3-P1).
+- **Impact:** none on the product; auth.py and DevVerifier are unchanged. Admin under DEV sign-in stays out of scope.
+
 ### Docs — the GFR-fraction bound: the owner's decision (a per-compound ceiling) and a clarification for the SME (T32 follow-up) (2026-12-08)
 - **What:** `docs/sme/2026-12-review-pack-p1.md` item 1 now records the owner's decision: MS-01's GFR-fraction bounds
   [0, 3] are to be replaced by a per-compound ceiling, 1 / (FF × fu), computed from the simulated individual's GFR and
