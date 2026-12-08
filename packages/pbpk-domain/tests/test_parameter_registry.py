@@ -180,3 +180,25 @@ def test_a_particle_formulations_inputs_are_stored_in_the_builders_units():
     assert (thickness.value, thickness.unit) == (pytest.approx(0.03), "mm")
     with pytest.raises(parameter_units.ConversionError, match="cannot convert 'min'"):
         parameter_units.to_storage_unit("form.tablet.particles.radius", 3, "min")
+
+
+@pytest.mark.parametrize("target", ["elim.ehc_fraction", "elim.fe_urine", "elim.fm"])
+def test_a_fraction_of_0_is_taken_where_0_is_physically_valid(target):
+    """T34 (T3-S14): no enterohepatic circulation, no unchanged drug in urine, no share by a pathway are real values."""
+    assert parameters.storage_family(target) == "fraction"
+    zero = parameter_units.to_storage_unit(target, 0, None)
+    assert (zero.value, zero.unit) == (0.0, None)
+    assert parameter_units.to_storage_unit(target, 0, "%").value == 0.0
+    with pytest.raises(parameter_units.ConversionError, match="looks like a percentage"):
+        parameter_units.to_storage_unit(target, 30, None)
+
+
+def test_a_fraction_unbound_of_0_is_refused():
+    with pytest.raises(parameter_units.ConversionError, match=r"must be in \(0, 1\]"):
+        parameter_units.to_storage_unit("bind.fu", 0, None)
+    for unit in ("%", "% unbound", "% free"):
+        with pytest.raises(parameter_units.ConversionError, match=r"must be in \(0, 1\]"):
+            parameter_units.to_storage_unit("bind.fu", 0, unit)
+    assert parameter_units.to_storage_unit("bind.fu", 1, None).value == 1.0
+    assert parameter_units.to_storage_unit("bind.fu", 9, "%").value == pytest.approx(0.09)
+

@@ -35,6 +35,9 @@ _UNITLESS = {"", "-", "none", "unitless", "dimensionless", "logunits", "log unit
 # protein binding stated as the bound share ("30 % bound"), and the unbound share stated in percent (keys without spaces)
 _BOUND = {"%bound", "percentbound", "%proteinbound", "%protein-bound", "bound%", "fractionbound"}
 _UNBOUND = {"%unbound", "percentunbound", "%free", "unbound%"}
+# the fractions that may not be 0: an unbound fraction of 0 leaves no free drug to distribute or clear. Every other
+# fraction of the registry (EHC fraction, fe in urine, fm) may be 0, which is physically valid (T34, T3-S14)
+_ZERO_REFUSED = ("bind.fu",)
 # target unit, then alias -> factor to the target unit
 _FAMILIES: dict[str, tuple[str, dict[str, float]]] = {
     "g/mol": ("g/mol", {"g/mol": 1.0, "da": 1.0, "kda": 1000.0, "gmol-1": 1.0, "g·mol-1": 1.0}),
@@ -78,13 +81,22 @@ def to_storage_unit(target: str, value: float, unit: str | None) -> Converted:
             if not 0 <= bound < 1:
                 raise ConversionError(f"a bound share must be in [0, 1); {value} {unit} is not")
             return Converted(1.0 - bound, None, f"{value} {unit} → fu = 1 − {bound:g} = {1.0 - bound:g}")
-        if key in _UNBOUND:
-            return Converted(float(value) / 100.0, None, f"{value} {unit} → fraction {float(value) / 100.0:g}")
-        if key in ("%", "percent", "per cent"):
-            return Converted(float(value) / 100.0, None, f"{value} % → fraction {float(value) / 100.0:g}")
+        open_at_0 = any(target == z or target.startswith(z + ".") for z in _ZERO_REFUSED)
+        interval = "(0, 1]" if open_at_0 else "[0, 1]"
+
+        def within(fraction: float) -> bool:
+            return 0 < fraction <= 1 if open_at_0 else 0 <= fraction <= 1
+
+        if key in _UNBOUND or key in ("%", "percent", "per cent"):
+            fraction = float(value) / 100.0
+            # a fraction unbound of 0 % is refused here; one above 100 % is flagged by the registry's physical bounds
+            if open_at_0 and fraction <= 0:
+                raise ConversionError(f"a fraction must be in {interval}; {value} {unit} is {fraction:g}")
+            return Converted(fraction, None, f"{value} {unit} → fraction {fraction:g}")
         if key in _UNITLESS:
-            if not 0 < float(value) <= 1:
-                raise ConversionError(f"a fraction must be in (0, 1]; {value} looks like a percentage: state the unit %")
+            if not within(float(value)):
+                hint = "looks like a percentage: state the unit %" if float(value) > 1 else "is outside it"
+                raise ConversionError(f"a fraction must be in {interval}; {value} {hint}")
             return Converted(float(value), None, "fraction, unchanged")
         raise ConversionError(f"{unit!r} is not a fraction or a percentage")
     storage, aliases = _FAMILIES[family]
