@@ -13,6 +13,20 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — a fraction of 0 is taken where 0 is physically valid; fraction unbound stays (0, 1] (T34: T3-S14) (2026-12-08; locked file, awaiting the owner's approval)
+- **What:** `pbpk_domain.parameter_units.to_storage_unit` now takes a dimensionless fraction in [0, 1] for every
+  registry id of the "fraction" family except `bind.fu`, which stays (0, 1]. The ids that now take 0:
+  `elim.ehc_fraction` (EHC continuous fraction), `elim.fe_urine` and `elim.fm`. No "fraction absorbed" id exists in
+  the registry (1.3), so none is changed for it. A value above 1 is still refused as a likely percentage; a 0 for
+  `bind.fu` is refused with "is outside it" instead of the misleading percentage hint.
+- **Why:** in T3 (validation project 1) Inputs refused EHC = 0 ("a fraction must be in (0, 1]"), yet no enterohepatic
+  circulation, no unchanged drug in urine, or no share by a pathway are real, stated values. An unbound fraction of 0
+  would leave no free drug to distribute or clear, so it stays refused.
+- **Impact:** a stated 0 for these fractions reaches the CPF instead of waiting on a person. The registry and its
+  bounds are unchanged (`elim.ehc_fraction` and `elim.fe_urine` were already [0, 1]). Tests:
+  `test_a_fraction_of_0_is_taken_where_0_is_physically_valid`, `test_a_fraction_unbound_of_0_is_refused`.
+  `parameter_units.py` is locked: its hash is refreshed in this change, merged only on the owner's approval.
+
 ### Inputs — a client report is cited by its file in the project, not a DOI or URL (T34: T3-S14) (2026-12-08)
 - **What:** on Inputs (a row's "Add a value" and To do's missing values), a value whose source is a client report can
   be cited by its file in the project: a picker lists the project's stored documents by name and id (withdrawn,
