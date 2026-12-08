@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -239,3 +240,55 @@ def test_a_held_formulations_particle_inputs_are_posted_all_or_none(setup):
     assert kept["form.Tab_100_mg.type"].value == "Particles"
     assert (kept["form.Tab_100_mg.particles.thickness"].value_pksim, kept["form.Tab_100_mg.particles.thickness"].unit_pksim) \
         == (0.03, "mm")
+
+
+ENGINE_OUTPUT = (Path(__file__).resolve().parents[2] / "orchestrator" / "tests" / "fixtures" / "engine"
+                 / "read-parameters-2026-12-08")
+
+
+def _campaign(read_root, campaign_id: str, values: dict, engine: str) -> None:
+    """A campaign record of project p1 holding the values a round read back (the runner's `engineValues`)."""
+    FileWriteStore(str(read_root)).upsert_campaign("t1", {
+        "id": campaign_id, "project": "p1", "compound": "Renaldrug", "question": "q", "modelRisk": "medium",
+        "budgetSeconds": 3600, "elapsedSeconds": 60, "currentStage": "S1", "status": "RUNNING", "stages": [],
+        "engineValues": {cpf_id: {**v, "stage": "S1", "round": 1, "engine": engine} for cpf_id, v in values.items()}})
+
+
+@pytest.mark.req("T-13")
+def test_the_calculated_permeability_shows_pk_sims_number_and_the_ms01_check(setup):
+    """T34 (T3-S17): the row of a permeability PK-Sim calculates says "not yet run" before a simulation, then carries the
+    number the engine read back from the model PK-Sim built (recorded on PK-Sim 12.3.173, 2026-12-08), with MS-01 §2.2's
+    default bounds; a software fixture's number is marked as such. Nothing is computed here."""
+    from modeler_contracts.runs import EngineManifest, OutputFile
+    from modeler_orchestrator.campaign_activities import read_back_values
+
+    c, _ws, read_root = setup
+    row = lambda view: next(r for r in view["compound"] if r["id"] == "perm.intestinal")
+    before = row(c.post("/api/v1/projects/p1/inputs:assemble", headers=H).json()["data"])
+    assert (before["status"], before["value"], before["calculated"]) == ("DERIVED", None, None)
+
+    out = ENGINE_OUTPUT / "calculated.parameters.json"
+    manifest = EngineManifest(job_id="j", status="SUCCEEDED", engine_id="pksim", image_digest="", started_at="", finished_at="",
+                              inputs={}, outputs=[OutputFile(name="parameters.json", uri=out.as_uri(), sha256="", size_bytes=0)],
+                              warnings=[], engine_info={}, stderr_tail="")
+    # the basis it was calculated from is the project's own lipophilicity and molecular weight
+    asked = [{"cpf_id": "perm.intestinal", "path": "Example-A|Specific intestinal permeability (transcellular)", "unit": "cm/min",
+              "basis": {"phys.logp": -1.56, "phys.mw": 225.2}}]
+    _campaign(read_root, "c-1", read_back_values(manifest, asked), "pksim")
+    shown = row(c.get("/api/v1/projects/p1/inputs", headers=H).json()["data"])["calculated"]
+    assert shown["value"] == 0.000175358461086914 and shown["unit"] == "cm/min"
+    assert shown["simulations"] == {"IV": 0.000175358461086914, "PO": 0.000175358461086914}
+    assert (shown["lower"], shown["upper"], shown["within"]) == (1e-7, 1e-2, True)
+    assert (shown["campaign_id"], shown["stage"], shown["round"], shown["engine"]) == ("c-1", "S1", 1, "pksim")
+    assert (shown["changed_since"], shown["not_checked"]) == ([], None)
+
+    # calculated from another lipophilicity than the project's now: said, so the number is not taken for today's model
+    stale = read_back_values(manifest, [{**asked[0], "basis": {"phys.logp": 2.3, "phys.mw": 225.2}}])
+    _campaign(read_root, "c-1", stale, "pksim")
+    assert row(c.get("/api/v1/projects/p1/inputs", headers=H).json()["data"])["calculated"]["changed_since"] == ["phys.logp"]
+
+    # a later campaign on a software fixture: its number is no PK-Sim value, and is marked so
+    _campaign(read_root, "c-2", {"perm.intestinal": {"value": 0.05, "unit": "cm/min", "simulations": {"PO": 0.05}}},
+              "software-fixture")
+    later = row(c.get("/api/v1/projects/p1/inputs", headers=H).json()["data"])["calculated"]
+    assert (later["campaign_id"], later["engine"], later["within"]) == ("c-2", "software-fixture", False)

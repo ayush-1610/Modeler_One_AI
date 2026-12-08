@@ -4577,10 +4577,14 @@ export interface components {
             bounds_basis: string;
             /** Campaign Id */
             campaign_id: string;
+            /** Changed Since */
+            changed_since: string[];
             /** Engine */
             engine: string | null;
             /** Lower */
             lower: number | null;
+            /** Not Checked */
+            not_checked: string | null;
             /** Round */
             round: number;
             /** Simulations */

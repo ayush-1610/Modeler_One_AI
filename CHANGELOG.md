@@ -13,20 +13,26 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
-### Inputs — the calculated permeability shows PK-Sim's number and MS-01's bounds check (T34: T3-S17) (2026-12-08; in progress, branch `claude/t34-permeability-row`)
+### Inputs — the calculated permeability shows PK-Sim's number and MS-01's bounds check (T34: T3-S17) (2026-12-08)
 - **What:** a campaign round asks the engine to read back the values PK-Sim calculates (`read_back_parameters`: today
-  `perm.intestinal` while it is DERIVED with no value, by its harvested path `pksim_parameter_path`). The runner keeps
-  them on the campaign record (`engineValues`, by CPF id, with stage, round and engine kind). `GET /inputs` gives the
-  row `calculated`: the value, unit, each simulation's value, MS-01 §2.2's default bounds (`fit_bounds.yaml`,
-  UNVERIFIED) and whether the value lies within them. The row shows the number, or "not yet run" before the first
-  simulation. A software fixture's run shows "no PK-Sim value". API contract: `CompoundRow.calculated`
+  `perm.intestinal` while it is DERIVED with no value, by its harvested path `pksim_parameter_path`). The local runner
+  keeps them on the campaign record (`engineValues`, by CPF id), with the stage, the round, the engine kind and the
+  round CPF's lipophilicity and molecular weight they were calculated from. `GET /inputs` gives the row `calculated`:
+  the value and unit, each simulation's value, MS-01 §2.2's default bounds (`fit_bounds.yaml`, UNVERIFIED), whether
+  the value lies within them (or why it was not compared), and the basis inputs that have changed since. The row shows
+  the number with a "within" or "outside" chip, or "not yet run" before the first simulation. A run on a software
+  fixture or an unidentified engine shows no number. A value calculated from another lipophilicity or molecular
+  weight than Inputs holds now is marked "from an earlier model … run again". API contract: `CompoundRow.calculated`
   (`CalculatedValue`); `openapi.json` and `api-types.ts` are updated.
-- **Why:** in T3 the calculated intestinal permeability showed "–", so no one could check it against [1e-7, 1e-2] cm/min.
-  The engine reads it back since PR #230, verified on PK-Sim 12.3.173 on 2026-12-08: the example snapshot's
-  calculated value is 0.000175358 cm/min, within the bounds.
-- **Impact:** nothing is computed by the platform. The number is the latest campaign's that read it, so it stays until
-  the next campaign if lipophilicity or molecular weight change. Tests against the recorded `parameters.json` follow
-  with the owner's file.
+- **Why:** in T3 the calculated intestinal permeability showed "–", so no one could check it against [1e-7, 1e-2]
+  cm/min. The engine reads it back since PR #230, verified on PK-Sim 12.3.173 on 2026-12-08: the OSP example
+  snapshot's calculated value is 0.000175358461086914 cm/min, within the bounds.
+- **Impact:** nothing is computed by the platform: every number is the engine's. A read-back that cannot be read is
+  logged and never fails a round. Only the local runner records it (the deployments' backend); a Temporal campaign
+  reads it but does not keep it yet. Tests use the recorded engine output
+  (`services/orchestrator/tests/fixtures/engine/read-parameters-2026-12-08/`, with its `SOURCES.md`):
+  `test_read_back.py` (5), `test_the_calculated_permeability_shows_pk_sims_number_and_the_ms01_check`, and e2e
+  `inputs-calculated-permeability.spec.ts`.
 
 ### Engine — a simulate job reads back parameters of the model PK-Sim built (T34: T3-S17) (2026-12-08; locked file, the owner asked for it, awaiting approval to merge)
 - **What:** `services/engine-worker/r/run_job.R`'s `simulate` task takes `options.read_parameters`

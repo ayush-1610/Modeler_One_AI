@@ -2577,6 +2577,13 @@
             "title": "Campaign Id",
             "type": "string"
           },
+          "changed_since": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed Since",
+            "type": "array"
+          },
           "engine": {
             "anyOf": [
               {
@@ -2601,6 +2608,17 @@
               }
             ],
             "title": "Lower"
+          },
+          "not_checked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Checked"
           },
           "round": {
             "title": "Round",
@@ -2683,6 +2701,8 @@
           "upper",
           "bounds_basis",
           "within",
+          "not_checked",
+          "changed_since",
           "campaign_id",
           "stage",
           "round",

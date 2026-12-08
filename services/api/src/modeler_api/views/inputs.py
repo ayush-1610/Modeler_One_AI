@@ -56,7 +56,10 @@ class CalculatedValue(View):
     lower: Number | None                          # MS-01 §2.2's default bounds (`fit_bounds.yaml`, UNVERIFIED)
     upper: Number | None
     bounds_basis: str
-    within: bool | None                           # every simulation's value within [lower, upper]; None: no bounds
+    within: bool | None                           # every simulation's value within [lower, upper]; None: not checked
+    not_checked: str | None                       # why `within` is None: "no bounds", "unit" (read in another unit)
+    # the inputs it was calculated from (lipophilicity, molecular weight) that differ now: the value is an earlier model's
+    changed_since: list[str]
     campaign_id: str
     stage: str
     round: int

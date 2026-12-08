@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -503,12 +504,17 @@ def build_round_snapshot(ctx: RoundContext) -> RoundBuild:
 # lipophilicity and molecular weight when the CPF gives none (a DERIVED record with no value, T1a).
 READ_BACK_IDS = ("perm.intestinal",)
 PARAMETERS_NAME = "parameters.json"
+# what PK-Sim calculates it from (`modeler_project.inputs.CALCULATED_PERMEABILITY`): kept with the value, so a page can
+# tell a value calculated from other inputs than the current ones
+READ_BACK_BASIS = ("phys.logp", "phys.mw")
 
 
-def read_back_parameters(cpf_text: str | None) -> list[dict]:
+def read_back_parameters(cpf_uri: str) -> list[dict]:
     """The engine's `read_parameters` for this CPF: each calculated value (DERIVED, no value of ours) by its harvested
-    PK-Sim path in the simulation and the CPF's unit, with its CPF id. Empty when the CPF is not loadable or gives every
-    value; a parameter with no harvested path is never asked for (`pksim_parameter_path` raises)."""
+    PK-Sim path in the simulation and the CPF's unit, with its CPF id and the CPF's values it is calculated from (`basis`).
+    Empty when the CPF is not loadable or gives every value; a parameter with no harvested path is never asked for
+    (`pksim_parameter_path` raises)."""
+    cpf_text = _load_local_text(cpf_uri) if cpf_uri else None
     if not cpf_text:
         return []
     from pbpk_domain.cpf import CPF, ParameterStatus
@@ -524,7 +530,8 @@ def read_back_parameters(cpf_text: str | None) -> list[dict]:
             path = pksim_parameter_path(record, compound=cpf.compound)
         except ParameterPathError:
             continue
-        asked.append({"cpf_id": cpf_id, "path": path, "unit": record.unit or ""})
+        basis = {b: r.value for b in READ_BACK_BASIS if (r := cpf.get(b)) is not None}
+        asked.append({"cpf_id": cpf_id, "path": path, "unit": record.unit or "", "basis": basis})
     return asked
 
 
@@ -541,15 +548,16 @@ def read_back_values(manifest: EngineManifest | None, asked: list[dict]) -> dict
     values: dict[str, dict] = {}
     for a in asked:
         by_sim = {sim: v[a["path"]] for sim, v in sorted(read.items()) if isinstance(v, dict) and a["path"] in v}
-        if not by_sim:
+        numbers = {sim: x for sim, v in by_sim.items() if isinstance(x := v.get("value"), int | float) and not isinstance(x, bool)
+                   and math.isfinite(x)}
+        if not numbers:
             continue
-        numbers = {sim: float(v["value"]) for sim, v in by_sim.items()}
         units = {v["unit"] for v in by_sim.values()}
         values[a["cpf_id"]] = {
             "value": next(iter(numbers.values())) if len(set(numbers.values())) == 1 else None,
             "unit": units.pop() if len(units) == 1 else None,
-            "simulations": numbers, "path": a["path"],
-            "missing": sorted(sim for sim, v in read.items() if a["path"] not in (v or {})),
+            "simulations": numbers, "path": a["path"], "basis": a.get("basis", {}),
+            "missing": sorted(sim for sim, v in read.items() if not isinstance(v, dict) or sim not in numbers),
         }
     return values
 
@@ -572,7 +580,8 @@ def prepare_round_job(ctx: RoundContext, build: RoundBuild) -> EngineJob:
         # values PK-Sim calculates, read back from the model it built (T34)
         options={**({"export_pkml": True} if ((build.needs_fit and build.fit_request is not None) or _vpc_stage(ctx.stage)
                                               or ctx.stage == "S6") else {}),
-                 **({"read_parameters": asked} if (asked := read_back_parameters(_load_local_text(ctx.cpf_uri))) else {})},
+                 **({"read_parameters": [{"path": a["path"], "unit": a["unit"]} for a in asked]}
+                    if (asked := read_back_parameters(ctx.cpf_uri)) else {})},
         timeout_s=int(max(60.0, ctx.deadline_seconds)) if ctx.deadline_seconds else 600,
     )
 

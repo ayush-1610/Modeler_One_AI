@@ -107,6 +107,8 @@ def _with_calculated(ws: Workspace, rows: list[dict[str, Any]]) -> list[dict[str
     from modeler_project.estimation import proposed_bounds
     from pbpk_domain.cpf import ParameterRecord, ParameterStatus, Provenance
 
+    for row in rows:
+        row.setdefault("calculated", None)   # always present in the answer (the contract's default)
     calculated = [r for r in rows if r.get("status") == "DERIVED" and r.get("value") is None]
     if not calculated:
         return rows
@@ -121,11 +123,16 @@ def _with_calculated(ws: Workspace, rows: list[dict[str, Any]]) -> list[dict[str
         bounds = proposed_bounds(record)
         numbers = [float(x) for x in (value.get("simulations") or {}).values()]
         same_unit = (value.get("unit") or "") == (row.get("unit") or "")
-        within = (all(bounds.lower <= x <= bounds.upper for x in numbers)
-                  if bounds.lower is not None and bounds.upper is not None and numbers and same_unit else None)
+        has_bounds = bounds.lower is not None and bounds.upper is not None
+        within = all(bounds.lower <= x <= bounds.upper for x in numbers) if has_bounds and numbers and same_unit else None
+        not_checked = None if within is not None else "unit" if has_bounds and numbers else "no bounds"
+        # the values it was calculated from, then and now (the CPF's lipophilicity and molecular weight)
+        now = {r["id"]: r.get("value") for r in rows}
+        changed = sorted(k for k, then in (value.get("basis") or {}).items() if now.get(k) != then)
         row["calculated"] = {
             "value": value.get("value"), "unit": value.get("unit"), "simulations": value.get("simulations") or {},
             "lower": bounds.lower, "upper": bounds.upper, "bounds_basis": bounds.basis, "within": within,
+            "not_checked": not_checked, "changed_since": changed,
             "campaign_id": campaign_id, "stage": value.get("stage", ""), "round": int(value.get("round", 0)),
             "engine": value.get("engine"),
         }

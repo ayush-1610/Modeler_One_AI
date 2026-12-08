@@ -205,6 +205,7 @@ function CalculatedNumber({ row }: { row: Row }) {
   if (!c) return <span className="muted" data-testid={`calculated-value-${row.id}`}>not yet run</span>;
   if (c.engine !== "pksim") return <span className="muted" data-testid={`calculated-value-${row.id}`}>no PK-Sim value</span>;
   const values = Object.values(c.simulations);
+  if (c.value === null && !values.length) return <span className="muted" data-testid={`calculated-value-${row.id}`}>no value</span>;
   return (
     <span data-testid={`calculated-value-${row.id}`}>
       <strong>{c.value !== null ? num(c.value) : `${num(Math.min(...values))}–${num(Math.max(...values))}`}</strong> {unitText(c.unit)}
@@ -217,18 +218,22 @@ function CalculatedCheck({ row }: { row: Row }) {
   const c = row.calculated;
   if (!c) return <p className="muted fs-12 m-0" data-testid={`calculated-check-${row.id}`}>PK-Sim calculates it when it builds the
     model: its number shows here after the first simulation.</p>;
-  if (c.engine !== "pksim") return <p className="muted fs-12 m-0" data-testid={`calculated-check-${row.id}`}>The last simulation ran
-    on a software fixture, not PK-Sim: it gives no value for this input.</p>;
+  if (c.engine !== "pksim") return <p className="muted fs-12 m-0" data-testid={`calculated-check-${row.id}`}>
+    {c.engine === "software-fixture" ? "The last simulation ran on a software fixture, not PK-Sim"
+      : "The engine of the last simulation is not identified as PK-Sim"}: no PK-Sim value is shown for this input.</p>;
   const range = c.lower !== null && c.upper !== null ? `[${num(c.lower)}, ${num(c.upper)}] ${unitText(row.unit)}` : null;
   return (
     <p className="fs-12 m-0" data-testid={`calculated-check-${row.id}`}>
+      {c.changed_since.length > 0 && <span className="chip medium" data-testid={`calculated-changed-${row.id}`}>
+        from an earlier model: {c.changed_since.map((id) => paramLabel(id).toLowerCase()).join(" and ")} changed since; run again</span>}{" "}
       {c.within === true ? <span className="chip low">within {range}</span>
         : c.within === false ? <span className="chip high">outside {range}</span>
-          : <span className="chip neutral">no bounds to check against</span>}
+          : c.not_checked === "unit" ? <span className="chip neutral">read in {unitText(c.unit)}: not compared with {range}</span>
+            : <span className="chip neutral">no bounds to check against</span>}
       <span className="muted"> PK-Sim&apos;s value in campaign {c.campaign_id}, {c.stage} round {c.round}
         {Object.keys(c.simulations).length > 1 && c.value === null
           ? ` (by simulation: ${Object.entries(c.simulations).map(([s, v]) => `${s} ${num(v)}`).join(", ")})` : ""}
-        {range ? `; bounds: ${c.bounds_basis}` : ""}.</span>
+        {range ? `; bounds: ${c.bounds_basis.split(":")[0]}` : ""}.</span>
     </p>
   );
 }

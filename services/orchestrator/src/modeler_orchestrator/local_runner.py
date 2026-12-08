@@ -25,6 +25,7 @@ implement the same ``WriteStore`` later.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import shlex
 import sys
@@ -51,7 +52,6 @@ from modeler_contracts.runs import (
 )
 from modeler_contracts.runtime import engine_kind, runtime_env
 from modeler_orchestrator.campaign_activities import (
-    _load_local_text,
     build_round_snapshot,
     choose_action,
     collect_pkml_inputs,
@@ -1059,7 +1059,11 @@ class LocalExecutor:
         Inputs page shows them. The latest round's stand (the value is PK-Sim's for the CPF as it was)."""
         if self.writer is None:
             return
-        values = read_back_values(manifest, read_back_parameters(_load_local_text(ctx.cpf_uri)))
+        try:   # shown on a page, never why a round fails
+            values = read_back_values(manifest, read_back_parameters(ctx.cpf_uri))
+        except Exception as exc:  # noqa: BLE001
+            logging.getLogger(__name__).warning("read-back of %s round %d not kept: %s", ctx.stage, ctx.round_index, exc)
+            return
         for cpf_id, value in values.items():
             self.writer.engine_values[cpf_id] = {**value, "stage": ctx.stage, "round": ctx.round_index,
                                                  "engine": (self.writer.engine or {}).get("kind")}
