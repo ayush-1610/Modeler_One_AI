@@ -5,12 +5,14 @@ The single source of truth for open work. Every chat reads this first (see `CLAU
 chat works: `docs/tasks/README.md`. Long history stays where it is (`docs/CONTINUATION_PACKAGE.md` §4, `CHANGELOG.md`);
 this file only points to it.
 
-**Last updated:** 2026-12-07 (T3 done: project 1 on the Mac's Docker PK-Sim, 6 MUST found); 2026-12-06 (T7 done: PR #220 merged; T8 done: PR #222 merged; T9 done: PR #223; T20 done: PR #224; T21 done: `d763e4b6`).
+**Last updated:** 2026-12-08 (rule: no new task without the owner; T30 moved after T19; T31 dropped); 2026-12-07 (T3 done: project 1 on the Mac's Docker PK-Sim, 6 MUST found); 2026-12-06 (T7 done: PR #220 merged; T8 done: PR #222 merged; T9 done: PR #223; T20 done: PR #224; T21 done: `d763e4b6`).
 
 ## Current focus
 **One project end to end in the web app, as a user:** upload → Data room → Send → Inputs → MAP signed → PK-Sim
 snapshots → campaign runs on real PK-Sim → results shown. It has never been done once from the user's side.
 Work that does not move this forward is parked (below) until it is done.
+**Order (owner, 2026-12-08):** finish the slot-first Data room first: T14 → T15 → T16 → T17 → T18 → T19, one at a time.
+Then T30, the end-to-end check on real PK-Sim, runs through the finished room.
 
 ## Tasks
 Status: `todo` · `ready` (dependencies done) · `running` · `blocked` (on whom) · `review` (PR open) · `done` · `parked`.
@@ -48,11 +50,10 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T27 | Two stated pKa are two values; conflicts settle on the page (T3-M3) | done, to verify; owner to confirm the unlabelled-pKa rule | T26 | Opus / science | `assemble.py`, web | 12.4 and 2.8 give two values, no conflict; Pick one settles a conflict (e2e) | chat "T27: pKa values"; `docs/tasks/T27.md`; branch `t27-pka-values` |
 | T28 | Arms tie to products; batch suggestions respect site/role (T3-M4, M5) | done | T27 | Opus / normal | `assemble.py`, batch drafter, web | site-A arm ties to the site-A product | merged to main 2026-12-07 (`3e6eed4`): wrapped CSR lines read whole, arms tie by site, untied arm gets a no-suggestion tie control, batch suggests by site/role or nothing; 4 tests + e2e `dataroom-arm-tie.spec.ts` green; chat "T28: Arms and batches"; `docs/tasks/T28.md` |
 | T29 | e2e campaign wait configurable; a campaign left RUNNING by a stopped API is marked interrupted (T3-S16) | done | — | Sonnet / normal | e2e spec, config, campaign pickup | never stuck RUNNING | `docs/tasks/T29.md`; marked FAILED with the next action at API start (not resumed: a stopped fit cannot continue), `E2E_CAMPAIGN_WAIT_MIN` (default 8); code-review fixes in; Postgres sweep is T31 |
-| T30 | Re-run project 1 on real PK-Sim after the T3 fixes | ready (you: start it on the Mac) | T25, T26, T27, T28 | You + Opus / integration | `validation/walkthroughs/` | campaign completes or every blocker is a MUST | Claude Code on the Mac; `docs/tasks/T30.md` |
-| T31 | Campaigns in Postgres swept on API start (T29 follow-up) | running | T29 | Sonnet / normal | campaign store (Postgres), sweep | Postgres campaign never stuck RUNNING | chat "T31: Postgres sweep"; `docs/tasks/T31.md` |
+| T30 | Re-run project 1 end to end on real PK-Sim, through the slot-first room | todo (after T19) | T19 | You + Opus / integration | `validation/walkthroughs/` | campaign completes or every blocker is a MUST | Claude Code on the Mac; `docs/tasks/T30.md` |
+| T31 | Campaigns in Postgres swept on API start (T29 follow-up) | dropped | T29 | Sonnet / normal | none | the monitor store is file-only; T29 covers it. Postgres `campaigns` rows are the Temporal path, resumed by replay | chat "T31: Postgres sweep" (blocked report, no code) |
 
 ## Waiting on you
-- T30: start it in Claude Code on your Mac (prompt in the coordinator chat).
 - T1 follow-ups (T3, Mac Docker PK-Sim): the Data-room e2e stops at its 8-min campaign wait on this engine; metformin's calculated permeability is 1.87e-7 cm/min (inside [1e-7, 1e-2]) and S2 fits perm.intestinal on PK-Sim (project 1). Still open: the SME on MS-01's GFR-fraction bounds [0, 3] (metformin's start 4.25 lies outside, so S2 keeps it fixed unless a person frees it), a renal action in diag_rules' exposure_fallback, and the UNVERIFIED rules of T1b's derivation and diag rules 0.7.
 - T2: `ssh adt-server 'bash ~/Modeler_One_AI/deploy/server/postgres.sh verify'` (the deploy is done).
 - T3 done: the coordinator turns T3-M1 to T3-M6 into task rows (`validation/walkthroughs/2026-12-07-project-1-docker.md`); Next.js on the Mac was behind its lock (16.4.0 vs 16.4.6, a security advisory): `npm ci` fixed it here.
@@ -76,6 +77,7 @@ Each line links to where the decision is recorded; do not copy the decision here
 - A "> X mg/mL" solubility is used, labelled as a lower bound, only when the dose number at the bound is ≤ 1; otherwise the send blocks until a person decides (owner approved, 2026-12-07; T26).
 - A pKa whose own words state no type takes the type its file's sentence states, flagged "check it"; a quote with no type stays Missing and is asked (owner approved, 2026-12-07; T27).
 - P6 and its follow-up decisions (`docs/plans/2026-12-04-p6-owner-decisions.md`).
+- No task row starts without the owner's approval: a finding becomes a proposed row first. Order: T14 → T15 → T16 → T17 → T18 → T19 → T30; the fitting-strategist brainstorm comes after T19 (owner, 2026-12-08).
 - Only real PK-Sim results count; locked files need the owner's approval (`CLAUDE.md`).
 
 ## Parked (come back one at a time, after the focus is done)
