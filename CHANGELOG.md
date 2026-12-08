@@ -13,6 +13,21 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Docs — the GFR-fraction bound: the owner's decision (a per-compound ceiling) and a clarification for the SME (T32 follow-up) (2026-12-08)
+- **What:** `docs/sme/2026-12-review-pack-p1.md` item 1 now records the owner's decision: MS-01's GFR-fraction bounds
+  [0, 3] are to be replaced by a per-compound ceiling, 1 / (FF × fu), computed from the simulated individual's GFR and
+  renal plasma flow read from PK-Sim (chosen over the pack's first draft, a fixed [0, 10], and a fixed [0, 7]). The
+  item explains that PK-Sim's GFR fraction (CL_renal = GFR fraction × fu × GFR) is not the filtration fraction (GFR /
+  RPF, at most 1): above 1 it lumps net tubular secretion, and the filtration fraction gives its ceiling through
+  CL_renal ≤ RPF. Metformin (fu ≈ 1, FF 0.15–0.20): ceiling about 5–6.7, so its 4.25 is inside and a fixed 10 would
+  allow impossible values; a bound, secreted drug (fu 0.2): about 25–33. It asks the SME whether to use the blood-flow
+  form Q_kidney × B:P / (fu × GFR), and lists the PK-Sim names to harvest before the build. Register rows R01a / R05,
+  the tracker's Decisions and a proposed row T37 (the build, own PR for the locked MS-01) say the same.
+- **Why:** the owner's review of item 1 (2026-12-08): a filtration fraction cannot exceed 1, so the pack's [0, 10]
+  needed explaining, and a fixed cap is wrong for either unbound or bound drugs.
+- **Impact:** none on behaviour; no locked value changed. MS-01 still reads [0, 3] and stays UNVERIFIED until the SME
+  confirms and T37 is built.
+
 ### Docs — the SME sign-off register rebuilt, and a review pack for its P1 items (T32) (2026-12-08)
 - **What:** `docs/SME_SIGNOFF.md` rebuilt as the complete register: 39 items (R01–R32 with sub-items; plus N0 status words and N1
   an engineering note), each with its file, locked or not, version, what it decides, the stage and page that use it,

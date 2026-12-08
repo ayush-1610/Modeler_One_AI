@@ -57,6 +57,7 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T34 | Inputs: a fraction of 0, a client file as a source, the calculated permeability's number (T3-S14, S17) | todo | — | Opus / science | `parameter_units.py` (locked, own PR), Inputs | EHC 0 accepted, client file cited, engine's permeability shown | `docs/tasks/T34.md` |
 | T35 | Slow pages: Inputs and Review & sign over 30 s (T3-S15) | todo | — | Sonnet / normal | `api/views/` read paths | main read under 3 s on the fixture, measured before/after | `docs/tasks/T35.md` |
 | T36 | VBE numbers: analysis-set counts, reference GMRs, client NCA reproduced (T3-S6, S7, S8) | todo | — | Opus / science | `pm/dataroom/bestats.py`, `reproduce.py`, `clinical.py` | project 1's counts and GMRs match the key; one "not reproduced" | `docs/tasks/T36.md` |
+| T37 | GFR-fraction ceiling per compound, 1 / (FF × fu), from the individual's GFR and renal plasma flow read from PK-Sim (owner's decision 2026-12-08; T32 review pack item 1) | proposed (needs the owner's go to start) | — | Opus / science | `docs/PBPK_MODELING_WORKFLOW.md` §2.2 and `campaign/map.py` (locked, own PR), `pm/fit_bounds.yaml`, `pm/estimation.py`; engine harvest of the kidney flow and GFR names | metformin's 4.25 fittable under a ceiling of about 5–6.7 computed on PK-Sim; a fit cannot exceed it; stays UNVERIFIED | `docs/sme/2026-12-review-pack-p1.md` §1 |
 
 ## Waiting on you
 - T1 follow-ups (T3, Mac Docker PK-Sim): the Data-room e2e stops at its 8-min campaign wait on this engine; metformin's calculated permeability is 1.87e-7 cm/min (inside [1e-7, 1e-2]) and S2 fits perm.intestinal on PK-Sim (project 1). Still open: the SME on MS-01's GFR-fraction bounds [0, 3] (metformin's start 4.25 lies outside, so S2 keeps it fixed unless a person frees it), a renal action in diag_rules' exposure_fallback, and the UNVERIFIED rules of T1b's derivation and diag rules 0.7.
@@ -84,6 +85,7 @@ Each line links to where the decision is recorded; do not copy the decision here
 - A pKa whose own words state no type takes the type its file's sentence states, flagged "check it"; a quote with no type stays Missing and is asked (owner approved, 2026-12-07; T27).
 - P6 and its follow-up decisions (`docs/plans/2026-12-04-p6-owner-decisions.md`).
 - No task row starts without the owner's approval: a finding becomes a proposed row first. Order: T14 → T15 → T16 → T17 → T18 → T19 → T30; T33–T36 (pre-run fixes from T3, owner 2026-12-08) run beside it, at most 3 chats at once; the fitting-strategist brainstorm comes after T19 (owner, 2026-12-08).
+- The GFR-fraction bound is a per-compound ceiling, 1 / (FF × fu), from the simulated individual's GFR and renal plasma flow read from PK-Sim, not a fixed range; the GFR fraction is not the filtration fraction and may exceed 1 (owner, 2026-12-08; UNVERIFIED until the SME confirms; `docs/sme/2026-12-review-pack-p1.md` §1; build T37).
 - Only real PK-Sim results count; locked files need the owner's approval (`CLAUDE.md`).
 
 ## Parked (come back one at a time, after the focus is done)

@@ -15,7 +15,7 @@ DOI or URL. Where no source was found, the text says "source needed" and the rec
 
 | # | Item (register ID) | Recommendation in one line | Locked file to change |
 |---|---|---|---|
-| 1 | GFR-fraction bounds (R01a, R05) | Widen to [0, 10] with a physiological ceiling note; long term, model active secretion as transport | `PBPK_MODELING_WORKFLOW.md`, then `fit_bounds.yaml` |
+| 1 | GFR-fraction bounds (R01a, R05) | **Owner's decision (2026-12-08):** a per-compound ceiling 1 / (FF × fu) in place of [0, 3]; the SME confirms. Long term, model active secretion as transport | `PBPK_MODELING_WORKFLOW.md`, then `fit_bounds.yaml` |
 | 2 | Elimination derivation (R14) | Keep the formula; use the simulated individual's GFR, not a fixed 120 ml/min | none (`elimination.py`, not locked) |
 | 3 | Exposure fallback and the escalation gap (R04) | Add the renal actions; let the fallback fire at the applied acceptance limit | `diag_rules.yaml` |
 | 4 | Acceptance tiers (R02) | Keep the numbers; correct two sources; say which metric the high tier binds | `pbpk_acceptance_criteria.yaml` |
@@ -32,6 +32,11 @@ DOI or URL. Where no source was found, the text says "source needed" and the rec
 
 ## 1. The GFR fraction's default bounds [0, 3] (R01a, R05)
 
+**Owner's decision (2026-12-08): replace [0, 3] with a per-compound physiological ceiling, 1 / (FF × fu), computed
+from the simulated individual's own GFR and renal plasma flow read from PK-Sim.** It chose this over a fixed [0, 10]
+(this pack's first draft) and a fixed [0, 7]. It stays `UNVERIFIED` until the SME confirms it; the change goes in its
+own PR (MS-01 is locked), proposed as task T37 in `docs/plans/TRACKER.md`.
+
 **Question.** PK-Sim's Glomerular Filtration process scales filtration by a "GFR fraction". When a drug's renal
 clearance is higher than filtration (active tubular secretion), the room puts that secretion into the GFR fraction
 (item 2). How high may the fit go?
@@ -40,33 +45,68 @@ clearance is higher than filtration (active tubular secretion), the room puts th
 `fit_bounds.yaml` copies them. Since D-37 these bounds decide what the diagnosis may fit. A start value outside the
 bounds stays fixed unless a person frees it.
 
-**Why it matters for a known drug.** Metformin is cleared unchanged by the kidney; its renal clearance is 510 ± 130
-ml/min in healthy subjects and about 4.3 ± 1.5 times creatinine clearance [1]. With GFR 120 ml/min and fu ≈ 1, the
-GFR fraction that reproduces it is 510 / 120 = **4.25**, outside [0, 3]. In the OSP reference models in this
-repository, the Dabigatran model's glucuronide carries a GFR fraction of **6.36** (`services/engine-worker/golden/
-fixtures/Dabigatran-Model.json`, compound `DabiGluc`) [15]. So [0, 3] is too narrow for drugs with net secretion.
+### Clarification for the SME: the GFR fraction is not the filtration fraction
 
-**Recommendation.**
-- **Now:** widen the default bounds to **[0, 10]**. 10 covers metformin's mean plus two SD (4.3 + 3.0 = 7.3 × CLcr)
-  [1] and the OSP Dabigatran glucuronide's 6.36 [15]. Physiologically, renal clearance cannot exceed renal plasma flow,
-  so the ceiling is RPF / (fu × GFR); the SME confirms 10 against the simulated individual's renal plasma flow
-  (read from the engine, not assumed here; source needed for a published RPF value to quote).
-- **Long term (for a regulatory model):** follow OSP practice and model active secretion as transport. The OSP
-  metformin model in this repository keeps the GFR fraction at **1.0** and adds OCT1, OCT2, MATE1 and PMAT transport
-  processes (`Metformin-Model.json`) [2, 15]. A lumped GFR fraction above 1 fits plasma data but cannot predict a
-  transporter DDI (cimetidine) or the effect of renal impairment on secretion, which Hanke et al. model explicitly [2].
+The owner asked (2026-12-08) why a value above 1 is allowed, since the filtration fraction cannot exceed 1. The two
+quantities differ:
 
-**Alternatives.**
-- A. Keep [0, 3]; the person frees the GFR fraction with a wider bound, a warning and a reason (today's path). Works
-  for one project, repeats for every secreted drug.
-- B. Relative bounds around the derived start, for example [0.25×, 4×] of the room's derived value (judgement; no
-  source).
-- C. Keep the GFR fraction at 1 and fit `elim.renal.ts_clspec` (MS-01 [0, 10] 1/min) for the excess. Needs item 2's
+| | Filtration fraction (FF) | PK-Sim's "GFR fraction" |
+|---|---|---|
+| Definition | GFR / renal plasma flow (RPF) | A multiplier on the individual's GFR for this compound |
+| Describes | The kidney: the share of renal plasma filtered | The drug: its renal clearance relative to filtration of the unbound drug |
+| Relation | FF = GFR / RPF | CL_renal = GFR fraction × fu × GFR |
+| Healthy value | about 0.15–0.20 | 1 for a drug that is only filtered |
+| Range | 0 to 1 (a part of a whole) | 0 to above 1: below 1 net reabsorption, 1 filtration only, above 1 net secretion |
+
+So a GFR fraction above 1 is not a filtration fraction above 1: it lumps active tubular secretion into the filtration
+process. Metformin's renal clearance is 510 ± 130 ml/min, about 4.3 ± 1.5 times creatinine clearance [1]; with
+fu ≈ 1 and GFR 120 ml/min its GFR fraction is 510 / 120 = **4.25**. The OSP Dabigatran model in this repository gives
+its glucuronide **6.36** (`services/engine-worker/golden/fixtures/Dabigatran-Model.json`, compound `DabiGluc`) [15].
+[0, 3] is too narrow for drugs with net secretion.
+
+**The filtration fraction still sets the ceiling.** The kidney cannot clear more drug than the plasma that flows
+through it: CL_renal ≤ RPF. With CL_renal = GFR fraction × fu × GFR and RPF = GFR / FF:
+
+  **GFR fraction ≤ RPF / (fu × GFR) = 1 / (FF × fu)**
+
+- Metformin (fu ≈ 1, FF 0.15–0.20): ceiling about **5 to 6.7**. Its 4.25 is possible and near the maximum: a drug the
+  kidney clears almost completely in one pass. A fixed [0, 10] would allow non-physiological values for it.
+- A secreted drug bound to plasma proteins (fu = 0.2, FF 0.15–0.20): ceiling about **25 to 33**. A fixed 7 or 10
+  would cut off valid fits.
+- The ceiling follows the individual: in renal impairment GFR and RPF change, and so does the ceiling.
+
+**A refinement for the SME (a derivation from clearance theory, not taken from a cited paper: source needed).** The
+ceiling above assumes the drug stays in plasma. The strict limit is on blood clearance: CL_renal,blood ≤ renal blood
+flow (Q_kidney). In plasma terms, CL_renal ≤ Q_kidney × (B:P), where B:P is the blood-to-plasma ratio
+(`dist.bp_ratio`). For a drug that stays in plasma, B:P = 1 − haematocrit and Q_kidney × (1 − Hct) = RPF, which gives
+1 / (FF × fu). For a drug that enters red cells (B:P above 1 − Hct) the ceiling is higher. **Question for the SME:**
+use the general form Q_kidney × B:P / (fu × GFR), falling back to RPF / (fu × GFR) when B:P is unknown? Metformin's
+B:P: source needed.
+
+**What the build needs (task T37, not done here).** The individual's GFR and kidney blood flow (or plasma flow) and
+its haematocrit, read from PK-Sim for the simulated individual, never assumed. Names already harvested in
+`services/engine-worker/golden/`: `Organism|Kidney|GFR (specific)` and `Organism|Hematocrit`. The kidney's blood flow
+and the individual's total GFR have no harvested name yet: they are harvested from the engine first (CLAUDE.md: never
+invent PK-Sim names). fu is the compound's `bind.fu`. When fu or the individual is not known, the ceiling is not
+computed and a person sets the bound, with a reason.
+
+**Long term (for a regulatory model):** follow OSP practice and model active secretion as transport. The OSP metformin
+model in this repository keeps the GFR fraction at **1.0** and adds OCT1, OCT2, MATE1 and PMAT transport processes
+(`Metformin-Model.json`) [2, 15]. A lumped GFR fraction above 1 fits plasma data but cannot predict a transporter DDI
+(cimetidine) or the effect of renal impairment on secretion, which Hanke et al. model explicitly [2].
+
+**Alternatives (not chosen).**
+- A fixed [0, 10] (this pack's first draft): simple; allows non-physiological values when fu is near 1 (metformin).
+- A fixed [0, 7]: covers metformin; too tight for bound, secreted drugs.
+- Keep [0, 3]; the person frees the GFR fraction with a wider bound and a reason (today's path).
+- Keep the GFR fraction at 1 and fit `elim.renal.ts_clspec` (MS-01 [0, 10] 1/min) for the excess: needs item 2's
   derivation to write the secretion there instead (owner's rule T1b changes).
 
-**Effect on project 1.** With [0, 10], the key's 4.25 is inside the bounds: S2 may fit it (S2's elimination switch is
-on, item 6) instead of keeping it fixed. The fit then moves renal clearance and permeability together; the
-non-identifiable-pair rule (R30) watches the pair.
+**Effect on project 1.** With the ceiling, the key's 4.25 is inside the bounds (about 5 to 6.7 for the individual,
+computed by PK-Sim): S2 may fit it (S2's elimination switch is on, item 6) instead of keeping it fixed. A fit above the
+ceiling is impossible, so the optimizer cannot push renal clearance past the kidney's plasma flow. The fit then moves
+renal clearance and permeability together; the non-identifiable-pair rule (R30) watches the pair. Item 2 (deriving
+4.25 with the individual's GFR) and this item use the same harvested values.
 
 ## 2. The elimination derivation, GFR 120 ml/min (R14)
 

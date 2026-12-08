@@ -48,7 +48,7 @@ elimination. "Hits" means the item decided something in that run or will in T30.
 | ID | Item | File (locked?) | Version | What it decides | Used at | Project 1 | P |
 |---|---|---|---|---|---|---|---|
 | R01 | MS-01 modelling standard, its [SME] defaults | `docs/PBPK_MODELING_WORKFLOW.md`; `MS01_VERSION` in `dom/campaign/map.py` (both locked) | 1.3 | The whole pipeline's defaults; each [SME] value below | S0–S7; MAP (Review & sign) | Hits: every stage it runs | P1 |
-| R01a | MS-01 §2.2 default bounds, above all `elim.renal.gfr_fraction` [0, 3] and `elim.hepatic.clspec` [1e-4, 1e2] | `PBPK_MODELING_WORKFLOW.md` §2.2 (locked) | 1.3 | What the diagnosis may fit, and the bounds proposed when a person frees a parameter (D-37) | S1–S3, SM; Inputs, Review & sign | **Hits:** its GFR fraction 4.25 (CLr 510 / 120) lies outside [0, 3], so S2 keeps it fixed | **P1** |
+| R01a | MS-01 §2.2 default bounds, above all `elim.renal.gfr_fraction` [0, 3] and `elim.hepatic.clspec` [1e-4, 1e2] | `PBPK_MODELING_WORKFLOW.md` §2.2 (locked) | 1.3 | What the diagnosis may fit, and the bounds proposed when a person frees a parameter (D-37) | S1–S3, SM; Inputs, Review & sign | **Hits:** its GFR fraction 4.25 (CLr 510 / 120) lies outside [0, 3], so S2 keeps it fixed. **Owner's decision 2026-12-08:** a per-compound ceiling 1 / (FF × fu) replaces [0, 3] (review pack item 1; SME to confirm; build: T37, proposed) | **P1** |
 | R01c | MS-01 v1.3: stage SM, per-analyte split rule 7, metabolite gating (D-25) | `PBPK_MODELING_WORKFLOW.md` §3.3, §4 SM, §6.5; `dom/campaign/split.py`, `dom/system.py` (locked) | 1.3 | Model systems and metabolites | SM, split | No (one analyte) | P3 |
 | R01d | MS-01 v1.1: stage SJ, equal weight per study, §7 budget split (S1 20 %, S2 20 %, S3 7 %, SJ 15 %; SM 10 %) | §4 SJ, §7; `map.py`; `joint.py`, `local_runner.py`, `campaign_activities.py` | 1.1 | The joint refit and how the 60-min budget is shared | SJ; every stage's rounds | Budget: yes (S2's share); SJ: not reached | P2 |
 | R01e | MS-01 v1.2: the feedback cycle (D-05, D-06) | §5 / v1.2 note | 1.2 | An S5 failure stops for a signed decision | S5 | Not reached | P2 |
@@ -99,7 +99,10 @@ Carried over from the 2026-10-29 list where it still holds, with the questions f
 - **R01 MS-01.** The [SME] defaults from v1.0; stage SJ and the §7 budget split (v1.1); feedback cycles (v1.2); stage
   SM, per-analyte split rule 7 and metabolite gating (v1.3, D-25). **Open:** §9 (what the MAP contains) does not list
   the MAP's applications yet (B6 PR 2).
-- **R01a / R05 bounds.** The values, above all the GFR fraction's [0, 3] and the six-decade clearance range
+- **R01a / R05 bounds.** The owner chose (2026-12-08) a per-compound GFR-fraction ceiling, 1 / (FF × fu), from the
+  individual's GFR and renal plasma flow read from PK-Sim; the SME confirms it, and whether to use the blood-flow form
+  Q_kidney × B:P / (fu × GFR) (review pack item 1). The GFR fraction is not the filtration fraction: it may exceed 1.
+  The other values, above all the GFR fraction's [0, 3] and the six-decade clearance range
   [1e-4, 1e2] l/µmol/min; whether bounds wider than the default stay a warning (today) or are refused; whether every
   candidate is fittable by default (D-37).
 - **R02 acceptance.** The tier limits. **Open (2026-10-09):** should S1 judge the Cmax of a short IV infusion, or only
