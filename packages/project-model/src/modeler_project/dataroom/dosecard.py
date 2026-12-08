@@ -27,6 +27,7 @@ import re
 from collections.abc import Mapping, Sequence
 
 from modeler_project.dataroom.model import CheckedFact, Chip, DoseCard, Option, Problem, RoomDecision
+from modeler_project.identity import SALT_PER_BASE
 
 DECISION = "dose-basis"
 # "equivalent to 390 mg metformin", "equiv. 90 mg base": the amount, its unit (an amount, not "mg/kg") and the words after
@@ -35,9 +36,9 @@ _AMOUNT = r"(\d+(?:\.\d+)?)\s*(mg|g|µg|mcg|ug)(?![/\w])"
 _EQUIVALENT = re.compile(r"(?i)\bequiv(?:alent|\.)?\s+(?:to\s+)?" + _AMOUNT + r"([^);\]]{0,60})")
 _BEFORE = re.compile(r"(?i)" + _AMOUNT)
 _MG = {"mg": 1.0, "g": 1000.0, "µg": 0.001, "mcg": 0.001, "ug": 0.001}
-# a salt weighs more than its base, within reason (a dihydrochloride hydrate, a mesylate of a small base): an equivalent
-# amount outside these ratios is not read as the other form's
-_SALT_PER_BASE = (1.0, 5.0)
+# a salt weighs more than its base, within reason: an equivalent amount outside these ratios is not read as the other
+# form's (one bound for the room's dose card and the slot agents, T14)
+_SALT_PER_BASE = SALT_PER_BASE
 # an equivalent amount and the conversion agree within this (rounding on a label: 390 for 389.9)
 _EQUIVALENT_TOLERANCE = 0.02
 
@@ -46,6 +47,9 @@ _SALT = re.compile(r"\bsalt\b|hydrochloride|\bHCl\b|mesylate|mesilate|besylate|b
                    r"potassium|calcium|magnesium|meglumine|tromethamine|hydrate", re.IGNORECASE)
 _BASE = re.compile(r"\bfree\s+(?:base|acid|form)\b|\bas\s+(?:the\s+)?base\b|\bbase\b|equivalent\s+to|\bequiv\.?\b",
                    re.IGNORECASE)
+
+# the words that say a salt or the free base, for the slot agents' checks too (T14)
+SALT_WORDS, BASE_WORDS, EQUIVALENT_WORDS = _SALT, _BASE, _EQUIVALENT
 
 
 def _form(f: CheckedFact) -> str:

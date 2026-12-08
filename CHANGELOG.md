@@ -13,6 +13,28 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — the Compound slot agent, with the salt rule for MW and dose (T14) (2026-12-08; salt rule approved by the owner, 2026-12-08)
+- **What:** new `modeler_agents.slots.compound` (`fill_compound`, `run_compound`): given the Compound building block's
+  slots and every other salt-sensitive one (the dose; from `slots/catalog.yaml`, unchanged) and the Data room's pool
+  (the files read and used), the model reads freely and submits per slot a value, unit, quote, file and reason, plus
+  its form (salt or free base) and counterion for a salt-sensitive slot. Code checks each answer (slot exists, quote in
+  the file, value in the quote, the form fits the quote's words: an "equivalent to N" decides whose amount it is as the
+  dose card reads it; a "salt" value whose quote says free base, or a "base" value whose quote names only a salt, is
+  sent back) and applies the salt rule itself: a salt's MW becomes the free base's (MW salt − its counterions, from
+  T25's `identity.COUNTERIONS`: 165.62 as HCl → 129.16 g/mol), a salt's dose the free base's by the same factor (T25's
+  dose × MW base / MW salt: 500 mg as HCl → 389.929 mg). A counterion code cannot read (a pamoate, "1/2 H2O", "2:1"),
+  no MW pair, or two different MW pairs leave the value out with the reason, never guessed. Each slot gets a
+  `SlotCandidate` (also "not answered" or "refused by code's checks: …"), stored as the agent's with
+  `DataRoomStore.put_slot_candidates` (new; `dataroom/slots/<block>.json`); nothing writes the CPF. Shared salt helpers
+  in `identity.py` (`counterions_named`, `base_of`, `salt_mw_of`, `to_base`, `SALT_PER_BASE`); `dosecard.py` takes
+  its salt/base bound from there and exposes its salt, base and "equivalent to" word patterns (no behaviour change);
+  `extract.value_in_quote` is public.
+- **Why:** T4 plan decisions 1, 4, 5: agents read client files first, so MW came in as the HCl salt (1.28× bias in
+  T3). One agent per block, given the slot list and the pool, with the salt factor applied to MW and dose by code.
+- **Impact:** no change to the room's run, the dose card or the CPF: the agent is not yet a stage of `run_room`; its
+  candidates are inputs for the verifier (T15) and the room's review queue (T17). The salt rule is science content,
+  approved by the owner on 2026-12-08.
+
 ### Data room — arms read whole and tied to the card's products by site; a batch is suggested only by its site or role (T28: T3-M4, T3-M5) (2026-12-07)
 - **What:** `dataroom/assemble.py`: `_code_pairs` joins a line that ends no sentence to the next when that one starts
   no code (a PDF table cell's wrap, "USP 500\nmg (site B)"), so the CSR's treatment lines are read whole; a line after a
@@ -14592,3 +14614,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-07 (cloud task session, branch `t26-solubility-ph`) | per commit trailer | T26: reference solubility and its pH always reach the send; entered values withdrawn; a lower bound used only by a labelled choice |
 | 2026-12-07 (cloud task session, branch `t25-salt-dose`) | per commit trailer | T25: salt dose sent as the free base (equivalent-to read by its amount, `dose-basis` decision); the free base's MW never the salt's |
 | 2026-12-07 (cloud task session, branch `t27-pka-values`) | per commit trailer | T27: two pKa one file states are two values, one row per pKa; a conflict settled on the page by Pick one (value-matched); `InputRow.choices` |
+| 2026-12-08 (cloud task session, branch `t14-compound-slot-agent`) | per commit trailer | T14: Compound slot agent with the salt rule (MW and dose as the free base, T25's counterion table and dose rule); candidates stored, no CPF write |

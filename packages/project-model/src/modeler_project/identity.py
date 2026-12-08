@@ -10,6 +10,7 @@ outbound access: the build container blocks PubChem; the server must allow it, d
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from urllib.parse import quote
 
@@ -53,6 +54,80 @@ def salt_of(stated: float, base: float, *, rel_tol: float = 0.002) -> str | None
             if mw_agrees(stated, base + k * mass, rel_tol=rel_tol):
                 return name if k == 1 else f"di-{name}"
     return None
+
+
+# a salt weighs more than its base, within reason (a dihydrochloride hydrate, a mesylate of a small base): a salt/base
+# ratio outside these is no salt and its base (T25's dose card reads an "equivalent to" amount by it)
+SALT_PER_BASE = (1.0, 5.0)
+_SALT_FILLER = frozenset({"as", "the", "salt", "form", "of", "and", "anhydrous"})
+
+
+def counterions_named(salt: str) -> tuple[tuple[str, int], ...] | None:
+    """The counterions (`COUNTERIONS` keys) a salt form's words state, each with how many ("dihydrochloride", "2HCl":
+    2): "HCl", "as HCl", "hydrochloride", "hydrochloride monohydrate". None when any word is not read here: a count
+    ("hemihydrate", "sesquihydrate"), a counterion not listed (a pamoate), the drug's name. The base's molecular weight
+    is then not computed, never guessed (T14)."""
+    names = {key.split(" (", 1)[0].lower(): key for key in COUNTERIONS}
+    formulas = {key.split("(", 1)[1].rstrip(")"): key for key in COUNTERIONS if " " not in key.split("(", 1)[1]}
+    if re.search(r"[/:.,]\s*\d|\d\s*[/:.,]", salt):
+        return None                                  # "1/2 H2O", "sulfate (2:1)", "0.5 H2O": a ratio not read here
+    found: dict[str, int] = {}
+    pending: int | None = None                       # "2 HCl": a count written before the formula
+    for word in re.findall(r"[A-Za-z0-9]+", salt):
+        if word.isdigit():
+            if pending is not None:
+                return None
+            pending = int(word)
+            continue
+        if (m := re.fullmatch(r"(\d*)([A-Z][A-Za-z0-9]*)", word)) and m.group(2) in formulas:
+            if m.group(1) and pending is not None:
+                return None
+            key, count = formulas[m.group(2)], int(m.group(1) or pending or 1)
+        elif (name := next((n for n in names if word.lower().endswith(n)), None)) is not None:
+            prefix = word.lower()[: -len(name)]
+            if prefix not in ("", "mono", "di") or (prefix and pending is not None):
+                return None
+            key, count = names[name], 2 if prefix == "di" else pending or 1
+        elif word.lower() in _SALT_FILLER and pending is None:
+            continue
+        else:
+            return None                              # a word not read here (a pamoate, a drug's name): not guessed
+        if count not in (1, 2):
+            return None
+        if found.get(key, count) != count:
+            return None                              # named twice with two counts: not read here
+        found[key] = count
+        pending = None
+    if pending is not None:
+        return None                                  # a count after the last counterion ("HCl 2")
+    return tuple(sorted(found.items())) or None
+
+
+def base_of(salt_mw: float, salt: str) -> tuple[float, str] | None:
+    """The free base's molecular weight from the salt's and the salt's name (`salt_of`'s inverse), with the arithmetic
+    in words ("165.62 − 36.461 (hydrochloride (HCl))"); None when the counterions are not known or the base left is not
+    the salt's base (`SALT_PER_BASE`)."""
+    named = counterions_named(salt)
+    if not named:
+        return None
+    base = salt_mw - sum(k * COUNTERIONS[key] for key, k in named)
+    if base <= 0 or not SALT_PER_BASE[0] < salt_mw / base <= SALT_PER_BASE[1]:
+        return None
+    return base, f"{salt_mw:g} − " + " − ".join(f"{k} × " * (k > 1) + f"{COUNTERIONS[key]:g} ({key})" for key, k in named)
+
+
+def salt_mw_of(base_mw: float, salt: str) -> float | None:
+    """The salt's molecular weight from the base's and the salt's name; None when the counterions are not known."""
+    named = counterions_named(salt)
+    return base_mw + sum(k * COUNTERIONS[key] for key, k in named) if named else None
+
+
+def to_base(amount: float, *, mw_base: float, mw_salt: float) -> float | None:
+    """An amount of the salt as the free base's: amount × MW(base) / MW(salt) (T25's dose rule); None when the two
+    molecular weights cannot be a salt and its base (the salt not heavier, or beyond `SALT_PER_BASE`)."""
+    if mw_base <= 0 or not SALT_PER_BASE[0] < mw_salt / mw_base <= SALT_PER_BASE[1]:
+        return None
+    return amount * mw_base / mw_salt
 
 
 class IdentityError(ValueError):

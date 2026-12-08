@@ -103,6 +103,12 @@ def _sha(value: str) -> str:
     return value
 
 
+def _block(value: str) -> str:
+    if not re.fullmatch(r"[a-z_]{1,40}", value):
+        raise KeyError(f"not a building block: {value!r}")
+    return value
+
+
 def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
@@ -285,6 +291,15 @@ class DataRoomStore:
     def put_extraction(self, extraction: Extraction, sha256: str, *, agent: dict[str, str]) -> None:
         atomic_write_text(self._path("extractions", f"{_sha(sha256)}.json"), json.dumps(
             {"extraction": extraction.model_dump(mode="json"), "agent": agent, "at": _now()}, indent=1, ensure_ascii=False))
+
+    def put_slot_candidates(self, block: str, candidates: list[dict[str, Any]], *, agent: dict[str, str]) -> None:
+        """A slot agent's candidates for one building block (T14): proposals for the room's review (T17), never the
+        CPF's values. The last run's replace the block's earlier ones."""
+        atomic_write_text(self._path("slots", f"{_block(block)}.json"), json.dumps(
+            {"block": block, "candidates": candidates, "agent": agent, "at": _now()}, indent=1, ensure_ascii=False))
+
+    def slot_candidates(self, block: str) -> dict[str, Any] | None:
+        return self._read_json("slots", f"{_block(block)}.json")
 
     def extraction(self, sha256: str) -> tuple[Extraction, dict[str, str]] | None:
         row = self._read_json("extractions", f"{_sha(sha256)}.json")
