@@ -31,13 +31,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from modeler_agents.dataroom.stages import _doc_tools, _loop, _used_files
 from modeler_agents.llm import ChatModel, LoopOutcome, Tool, run_tool_loop
+from modeler_agents.slots import misread
 from modeler_intake.room import find_quote
 from modeler_intake.source_model import SourceDocument
 from modeler_project.dataroom.dosecard import EQUIVALENT_WORDS, SALT_WORDS
-from modeler_project.dataroom.extract import value_in_quote
 from modeler_project.dataroom.model import FileView
 from modeler_project.dataroom.store import DataRoomStore
 from modeler_project.identity import base_of, counterions_named, salt_mw_of, to_base
+from modeler_project.inputs import current_cpf
 from pbpk_domain import slots as slot_catalog
 from pbpk_domain.slots import Slot
 
@@ -102,22 +103,13 @@ def compound_slots() -> tuple[Slot, ...]:
     return tuple(s for s in slot_catalog.catalog().slots if s.building_block == BLOCK or s.salt_sensitive)
 
 
-def _shown(value: float | str) -> str:
-    return f"{value:g}" if isinstance(value, float | int) else str(value)
+_shown = misread.shown
+_number = misread.number
 
 
 def _decimals(value: float) -> int:
     text = f"{value:g}"
     return len(text.split(".", 1)[1]) if "." in text and "e" not in text else 0
-
-
-def _number(value: float | str) -> float | None:
-    if isinstance(value, float | int):
-        return float(value)
-    try:
-        return float(value.replace(",", "").strip())
-    except ValueError:
-        return None
 
 
 def _names_salt(quote: str, salt: str) -> bool:
@@ -170,8 +162,12 @@ def _checked(answer: SlotAnswer, slot: Slot | None, pool: Pool) -> tuple[SlotCan
     found = find_quote(pool[answer.file][1], answer.quote)
     if found is None:
         problems.append(f"{where}: the quote is not in {answer.file}; copy the file's words exactly")
-    elif not value_in_quote(_shown(value), answer.quote):
+    elif why := misread.exponent_lost(value, answer.quote):
+        problems.append(f"{where}: {why}")
+    elif not misread.stated_in(value, answer.quote):
         problems.append(f"{where}: the value {_shown(value)!r} is not in its quote")
+    elif why := misread.condition_read(value, answer.unit, answer.quote, slot):
+        problems.append(f"{where}: {why}")
     if slot.unit and not answer.unit.strip():
         problems.append(f"{where}: give the unit as the file writes it (the slot is in {slot.unit})")
     if slot.salt_sensitive:
@@ -252,11 +248,12 @@ def _as_base_dose(c: SlotCandidate, mws: Sequence[SlotCandidate]) -> SlotCandida
         f"{salt_mw:g} = {dose:g} {c.unit} of the free base")})
 
 
-def candidates(answer: CompoundAnswer, pool: Pool, slots: Sequence[Slot] | None = None
-               ) -> tuple[tuple[SlotCandidate, ...], list[str]]:
+def candidates(answer: CompoundAnswer, pool: Pool, slots: Sequence[Slot] | None = None,
+               known: misread.Known | None = None) -> tuple[tuple[SlotCandidate, ...], list[str]]:
     """Code's reading of the model's answer: one candidate or more per slot, the salt rule applied, and a candidate
     with no value for each slot the answer left out or that code refused, saying which and why (decision 3: no slot
-    ends empty and unnoticed)."""
+    ends empty and unnoticed). One value stated twice is one candidate; a value the model already holds for its slot
+    (`known`, `misread.known_values`) is not offered again (T16)."""
     slots = tuple(slots if slots is not None else compound_slots())
     by_id = {s.id: s for s in slots}
     checked: list[SlotCandidate] = []
@@ -271,15 +268,26 @@ def candidates(answer: CompoundAnswer, pool: Pool, slots: Sequence[Slot] | None 
     checked = [_as_base_mw(c) if c.slot_id == MW_SLOT else c for c in checked]
     mws = [c for c in checked if c.slot_id == MW_SLOT]
     checked = [_as_base_dose(c, mws) if c.slot_id == DOSE_SLOT else c for c in checked]
+    return per_slot(slots, checked, refused, known), problems
+
+
+def per_slot(slots: Sequence[Slot], checked: Sequence[SlotCandidate], refused: Mapping[str, Sequence[str]],
+             known: misread.Known | None = None) -> tuple[SlotCandidate, ...]:
+    """The candidates in the slots' order: one value stated twice is one candidate, a value the model already holds
+    is not offered again, and a slot with no candidate gets one with no value that says why (refused, or not answered)."""
+    checked = misread.merge_duplicates(checked)
     out: list[SlotCandidate] = []
     for s in slots:
         mine = [c for c in checked if c.slot_id == s.id]
+        mine, held = (list(x) for x in misread.split_known(mine, known))
+        if held and not mine:  # every value stated is the model's already: said, not asked again
+            mine = [SlotCandidate(slot_id=s.id, value=None, reason=misread.in_model_note(held))]
         if not mine and refused.get(s.id):
             mine = [SlotCandidate(slot_id=s.id, value=None, reason=(
                 "the agent's answer was refused by code's checks: " + "; ".join(refused[s.id])))]
         out += mine or [SlotCandidate(slot_id=s.id, value=None, reason="the agent did not answer this slot; "
                                       f"if silent: {s.if_silent.replace('_', ' ')}")]
-    return tuple(out), problems
+    return tuple(out)
 
 
 _SYSTEM = """You fill the Compound building block of a PBPK model (PK-Sim) from a client's files.
@@ -301,7 +309,8 @@ def _task(slots: Sequence[Slot], pool: Pool) -> str:
 
 
 def fill_compound(model: ChatModel, pool: Pool, *, slots: Sequence[Slot] | None = None,
-                  loop: Callable[..., LoopOutcome] | None = None) -> tuple[tuple[SlotCandidate, ...], LoopOutcome]:
+                  loop: Callable[..., LoopOutcome] | None = None, known: misread.Known | None = None
+                  ) -> tuple[tuple[SlotCandidate, ...], LoopOutcome]:
     """Ask the model for the Compound slots from the pool; the candidates are code's reading of its last answer.
     `loop(saved, **kw)` runs the conversation (the room's, with its step log); default `run_tool_loop`."""
     slots = tuple(slots if slots is not None else compound_slots())
@@ -325,7 +334,13 @@ def fill_compound(model: ChatModel, pool: Pool, *, slots: Sequence[Slot] | None 
     kw: dict[str, Any] = {"system": _SYSTEM, "user": _task(slots, pool), "tools": tools}
     outcome = loop(saved, **kw) if loop else run_tool_loop(model, on_restart=saved.clear, **kw)
     answer = saved[0] if saved else CompoundAnswer(slots=[])
-    return candidates(answer, pool, slots)[0], outcome
+    return candidates(answer, pool, slots, known)[0], outcome
+
+
+def model_values(store: DataRoomStore) -> dict[str, list[tuple[Any, str | None]]]:
+    """The values the project's model (its current CPF) holds, by slot: a slot agent does not ask for them again."""
+    cpf = current_cpf(store.ws)
+    return misread.known_values(cpf.parameters) if cpf is not None else {}
 
 
 def run_compound(store: DataRoomStore, model: ChatModel, *, actor: str) -> tuple[SlotCandidate, ...]:
@@ -335,7 +350,7 @@ def run_compound(store: DataRoomStore, model: ChatModel, *, actor: str) -> tuple
     def loop(saved: list[BaseModel], **kw: Any) -> LoopOutcome:
         return _loop(store, STAGE, "", model, saved, **kw)
 
-    got, outcome = fill_compound(model, pool, loop=loop)
+    got, outcome = fill_compound(model, pool, loop=loop, known=model_values(store))
     who = outcome.answered_by or getattr(model, "label", "") or f"{model.provider}/{model.model}"
     ident = outcome.answered_on or f"{model.provider}/{model.model}"
     store.put_slot_candidates(BLOCK, [c.model_dump(mode="json") for c in got],
