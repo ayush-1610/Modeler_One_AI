@@ -38,6 +38,33 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   a stale `.next`, an old node_modules and no Playwright browser broke the Mac build (T3-P1).
 - **Impact:** none on the product; auth.py and DevVerifier are unchanged. Admin under DEV sign-in stays out of scope.
 
+### Science — ADME / elimination slot agent with elimination scenarios, and the slot agents' misreading checks (T16, part 1) (2026-12-08)
+- **What:** `ag/slots/adme.py` (new): the ADME block's slot agent. Numeric and named ADME slots come back as T14's
+  candidates; elimination comes back as **scenarios**, each a set of pathways (metabolism by a named enzyme, hepatic with
+  no enzyme named, renal unchanged, biliary) with the share of elimination each takes, its quote and its reason, stored
+  as the elimination slot's candidate (`ScenarioCandidate`: T14's fields plus `pathways`, `metabolised`, `rule`). The
+  **elimination scenario rule** (`elimination-scenarios-0.1`, approved by the owner 2026-12-08, UNVERIFIED until the
+  SME signs it off) is
+  code's: a stated share is in its quote (fraction or %) and in [0, 1]; at most one pathway is the remainder, computed
+  by code as 1 − the others; shares sum to 1 within 0.02; a metabolic pathway names its enzyme and no pathway appears
+  twice; a drug the files plainly state is not metabolised keeps no metabolic pathway (a qualified statement, "not
+  extensively metabolised", "not metabolised by CYP3A4", is refused as a basis). `ag/slots/misread.py` (new), applied to
+  the Compound agent too: an exponent or decimal lost is refused (Caco-2 "6 cm/s" for "0.6 x 10^-6 cm/s", T3-S9), and a
+  value stated as a power of ten is now accepted (6e-07); a value written only as a temperature or a stirring speed is
+  refused ("37 C in Medium" as a solubility, T3-S11); one value read twice for a slot is one candidate naming both places
+  (T3-P2); a value the model already holds as measured (CPF status FIXED, not an alternative) gets a no-value candidate
+  "already in the model, not asked again" instead of a second question (pKa 12.4, T3-P4). `compound.per_slot` (the
+  per-slot finishing step) is shared by both agents; `compound.model_values` reads the current CPF's measured values.
+- **Why:** T16 (plan 2026-12-05 slot-first Data room, decisions 1, 3, 4) and the owner's T3 follow-ups (2026-12-08):
+  elimination is proposed with reasons and alternatives, never as one unsupported split, and the four misreadings seen
+  in T3's run are refused before a person sees them.
+- **Impact:** proposals only (stored with `DataRoomStore.put_slot_candidates`); nothing writes the CPF, and no stage or
+  page calls the ADME agent yet (T17 reviews the candidates). The Compound agent now refuses the misreadings above and
+  accepts power-of-ten values it refused before. The scenario rule is the owner's (approved 2026-12-08) and stays
+  UNVERIFIED for the SME. Administration, Events and Population are not built here: the brief's half-day limit
+  splits them into their own rows (T39–T41); Events and Administration beyond the dose have no slots in the locked catalog.
+  Tests: `services/agents/tests/test_slot_adme.py`, `test_slot_misread.py` (scripted answers, no paid model).
+
 ### Docs — the GFR-fraction bound: the owner's decision (a per-compound ceiling) and a clarification for the SME (T32 follow-up) (2026-12-08)
 - **What:** `docs/sme/2026-12-review-pack-p1.md` item 1 now records the owner's decision: MS-01's GFR-fraction bounds
   [0, 3] are to be replaced by a per-compound ceiling, 1 / (FF × fu), computed from the simulated individual's GFR and
@@ -14696,3 +14723,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-08 (cloud task session, branch `t14-compound-slot-agent`) | per commit trailer | T14: Compound slot agent with the salt rule (MW and dose as the free base, T25's counterion table and dose rule); candidates stored, no CPF write |
 | 2026-12-08 (cloud task session, branch `claude/t15-verifier`) | per commit trailer | T15: verifier, a public second source and a physical-bounds check per Compound/ADME candidate within the slot catalog's tolerance; MW lookup from PubChem |
 | 2026-12-08 (cloud task session, branch `t32-science-register`) | per commit trailer | T32: SME sign-off register rebuilt (525 markers mapped, 39 items, 14 P1) and the P1 review pack with sourced recommendations; docs only |
+| 2026-12-08 (cloud task session, branch `t16-block-agents`) | per commit trailer | T16 part 1: ADME / elimination slot agent with the elimination scenario rule (owner approved 2026-12-08) and the slot agents' misreading checks (T3-S9, S11, P2, P4); Administration, Events, Population split out |
