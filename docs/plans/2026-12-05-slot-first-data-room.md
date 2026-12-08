@@ -39,3 +39,22 @@ IVIVC, PBBM tools, virtual-BE design changes, MAP/campaign UI findings of the 20
 
 ## Tasks
 T7 to T19 in `docs/plans/TRACKER.md`, under T4.
+
+## Progress against this plan (coordinator, 2026-12-08)
+| Decision | Built by | State |
+|---|---|---|
+| 1 Slot catalog per building block | T7, T20 (lock), T11 follow-up (catalog 0.2) | built |
+| 3 Four honest states (+ `assumed`, owner 2026-12-06) | T9, T21; shown in the room's gap view T10; enforced by T11 | built |
+| 5 Individuals kept, tolerance per slot, salt factor, how-filled state | T12, T7, T25, T9 | built (tolerances used only from T15) |
+| 6 Observed and dissolution split dimensions | T8, T12, T13, T22 | built |
+| 8 UNVERIFIED, locked, owner approval | T7, T20, T11 | in force |
+| 4 Agents read freely, fixed output | T14 (running), T15, T16 | not built |
+| 2 Data pool vs Data room | T14–T17 | not built: the room still holds every fact the client-first readers find |
+| 7 The room as the review queue; Start, Inputs, Data plan redirect | T17, T18 | not built |
+| Proof | T19 | not started |
+
+**Tasks outside this plan.** T23–T31 come from the tracker's focus (one project end to end), not from this plan: T23 (red
+browser tests after T1), T24 (`llm_check`), T25–T29 (the T3 walkthrough's MUSTs), T30 (re-run), T31 (T29 follow-up).
+T25–T28 fixed today's client-first room code (`assemble.py`, `dosecard.py`) so the focus could move. What carries into
+the slot model: T25's salt rule, T26's pH and lower-bound rules, T27's multi-pKa rule (each becomes a slot rule). What
+the slot model may replace: T28's arm-to-product matching inside `assemble.py`.
