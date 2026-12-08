@@ -34,7 +34,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   `test_read_back.py` (5), `test_the_calculated_permeability_shows_pk_sims_number_and_the_ms01_check`, and e2e
   `inputs-calculated-permeability.spec.ts`.
 
-### Engine — a simulate job reads back parameters of the model PK-Sim built (T34: T3-S17) (2026-12-08; locked file, the owner asked for it, awaiting approval to merge)
+### Engine — a simulate job reads back parameters of the model PK-Sim built (T34: T3-S17) (2026-12-08; locked file, approved and merged by the owner, PR #230)
 - **What:** `services/engine-worker/r/run_job.R`'s `simulate` task takes `options.read_parameters`
   (`[{path, unit}]`, each path relative to the simulation, e.g. `"<Compound>|Specific intestinal permeability
   (transcellular)"`, the name the PI spec already fits). It exports each simulation's pkml, loads it, reads each
@@ -56,7 +56,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   follows after merge, tested against the recorded `parameters.json`. The R logic was checked here only with ospsuite
   mocked (parse, the JSON shape, a missing path); no numbers from that check are results.
 
-### Science — a fraction of 0 is taken where 0 is physically valid; fraction unbound stays (0, 1] (T34: T3-S14) (2026-12-08; locked file, awaiting the owner's approval)
+### Science — a fraction of 0 is taken where 0 is physically valid; fraction unbound stays (0, 1] (T34: T3-S14) (2026-12-08; locked file, approved and merged by the owner, PR #229)
 - **What:** `pbpk_domain.parameter_units.to_storage_unit` now takes a dimensionless fraction in [0, 1] for every
   registry id of the "fraction" family except `bind.fu`, which stays (0, 1]. The ids that now take 0:
   `elim.ehc_fraction` (EHC continuous fraction), `elim.fe_urine` and `elim.fm`. No "fraction absorbed" id exists in
