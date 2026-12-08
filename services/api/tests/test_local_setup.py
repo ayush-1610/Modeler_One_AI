@@ -122,3 +122,18 @@ def test_preflight_names_the_missing_engine_image_and_never_prints_a_secret(tmp_
     assert result.returncode == 1
     assert "docker build --platform linux/amd64" in result.stdout and "x:1" in result.stdout
     assert secret not in result.stdout + result.stderr
+
+
+def test_a_second_run_keeps_the_services_an_earlier_run_allowed(tmp_path):
+    from modeler_project import FileProjectStore
+    from modeler_project.data_permissions import DataPermissions
+
+    for service in ("groq", "nvidia"):
+        assert _setup().run(["--service", service, "--reference", "demo", "--read-root", str(tmp_path)], env=DEV) == 0
+    perms = DataPermissions(FileProjectStore(str(tmp_path)), "dev")
+    assert perms.allows("groq") and perms.allows("nvidia")
+
+
+def test_refuses_a_remote_store(capsys):
+    code = _setup().run(["--service", "groq", "--reference", "demo", "--read-root", "s3://bucket/store"], env=DEV)
+    assert code == 2 and "not a local path" in capsys.readouterr().err

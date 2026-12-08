@@ -58,6 +58,8 @@ def run(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None)
             raise Refused("nothing to record: give --service (with --reference) and/or --chain")
         if not args.read_root:
             raise Refused("refused: set MODELER_READ_ROOT (or --read-root) to the API's project store.")
+        if "://" in args.read_root and not args.read_root.startswith("file://"):
+            raise Refused(f"refused: the project store {args.read_root!r} is not a local path.")
     except Refused as exc:
         print(exc, file=sys.stderr)
         return 2
@@ -72,10 +74,12 @@ def run(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None)
     try:
         if args.service:
             ends = args.expires or (datetime.now(UTC).date() + timedelta(days=30)).isoformat()
-            DataPermissions(store, args.tenant).set(
-                in_house_only=False, by=ACTOR, reason=args.reason,
-                services={s: {"basis": "local DEV run", "reference": args.reference, "expires": ends} for s in args.service})
-            print(f"data permission recorded for {args.tenant!r}: {', '.join(args.service)} until {ends}")
+            permissions = DataPermissions(store, args.tenant)
+            # `set` replaces the whole record: keep the services an earlier run allowed
+            services = dict(permissions.doc().get("services", {}))
+            services |= {s: {"basis": "local DEV run", "reference": args.reference, "expires": ends} for s in args.service}
+            permissions.set(in_house_only=False, by=ACTOR, reason=args.reason, services=services)
+            print(f"data permission recorded for {args.tenant!r}: {', '.join(services)} (new ones until {ends})")
         if args.chain:
             before = ps.chain_doc(args.read_root)["choices"]
             entry = ps.set_chain(args.read_root, args.chain, by=ACTOR, reason=args.reason)
