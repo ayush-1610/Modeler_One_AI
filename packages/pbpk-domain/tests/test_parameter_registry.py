@@ -196,4 +196,9 @@ def test_a_fraction_of_0_is_taken_where_0_is_physically_valid(target):
 def test_a_fraction_unbound_of_0_is_refused():
     with pytest.raises(parameter_units.ConversionError, match=r"must be in \(0, 1\]"):
         parameter_units.to_storage_unit("bind.fu", 0, None)
+    for unit in ("%", "% unbound", "% free"):
+        with pytest.raises(parameter_units.ConversionError, match=r"must be in \(0, 1\]"):
+            parameter_units.to_storage_unit("bind.fu", 0, unit)
     assert parameter_units.to_storage_unit("bind.fu", 1, None).value == 1.0
+    assert parameter_units.to_storage_unit("bind.fu", 9, "%").value == pytest.approx(0.09)
+

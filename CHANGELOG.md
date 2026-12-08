@@ -18,7 +18,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   registry id of the "fraction" family except `bind.fu`, which stays (0, 1]. The ids that now take 0:
   `elim.ehc_fraction` (EHC continuous fraction), `elim.fe_urine` and `elim.fm`. No "fraction absorbed" id exists in
   the registry (1.3), so none is changed for it. A value above 1 is still refused as a likely percentage; a 0 for
-  `bind.fu` is refused with "is outside it" instead of the misleading percentage hint.
+  `bind.fu` is refused with "is outside it" instead of the misleading percentage hint, and a 0 stated in percent
+  ("0 %", "0 % unbound", "0 % free") is now refused for `bind.fu` too (before, it became fu = 0 unchecked).
 - **Why:** in T3 (validation project 1) Inputs refused EHC = 0 ("a fraction must be in (0, 1]"), yet no enterohepatic
   circulation, no unchanged drug in urine, or no share by a pathway are real, stated values. An unbound fraction of 0
   would leave no free drug to distribute or clear, so it stays refused.
