@@ -13,6 +13,17 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Inputs — a client report is cited by its file in the project, not a DOI or URL (T34: T3-S14) (2026-12-08)
+- **What:** on Inputs (a row's "Add a value" and To do's missing values), a value whose source is a client report can
+  be cited by its file in the project: a picker lists the project's stored documents by name and id (withdrawn ones
+  left out), with a page field for a file of several pages. The value is sent to `POST /evidence` with `doc_sha256`
+  and `page`, and the title defaults to the file's name; the API checks the sentence given against that page, word
+  for word, as before. The form says what is missing: "Give the source's DOI or URL, choose its file in the project,
+  or call it an assumption", then "Copy the sentence that states it from the file". New: `components/inputs/FileCite.tsx`.
+- **Why:** in T3 (validation project 1) a client's PDF had neither a DOI nor a URL, so the form refused it and the
+  file path was typed as a URL. The API already took a stored document as the source; the form never offered one.
+- **Impact:** no API contract change. A client report's value is traceable to its stored file and page. e2e:
+  `inputs-cite-client-file.spec.ts` (new); `inputs-a11y` and `inputs-task-first` updated for the new wording.
 ### Added — a local run that does not stop on setup: `local_setup.py` and `preflight.sh` (T33) (2026-12-08)
 - **What:** `deploy/dev/local_setup.py` records a company's data permission (`DataPermissions.set`) and the model
   choice (`platform_settings.set_chain`) for a local DEV run, with the audit events Admin writes

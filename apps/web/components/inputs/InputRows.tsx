@@ -11,6 +11,7 @@ import { PeekButton } from "@/components/kit/SourcePeek";
 import { formulationLine, paramLabel, unitText } from "@/lib/words";
 
 import { evidenceAfter, inputsAfter, valuesAfter } from "./after";
+import { citation, FileCite, type FileRef } from "./FileCite";
 import { Decide, type Ev, fmt, PathwayPick, type Pathway, type Run, Source, TodoAction, TodoCard, type TodoItem, Value } from "./InputsTodo";
 
 export type Row = Schema<"CompoundRow">;
@@ -61,12 +62,16 @@ function AddValue({ row, name, projectId, run, pathways = [] }: {
   const [type, setType] = useState<(typeof SOURCE_TYPES)[number][0]>("PUBLICATION");
   const [title, setTitle] = useState("");
   const [link, setLink] = useState("");
+  // a client's own file, cited by its stored document and page instead of a DOI or URL (T34, T3-S14)
+  const [file, setFile] = useState<FileRef | null>(null);
   const [quote, setQuote] = useState("");
   const typed = entry.kind === "typed";
   const numeric = typed && value.trim() !== "" && !Number.isNaN(Number(value));
-  const cited = type === "ASSUMPTION" || link.trim() !== "";
+  const cites = type === "CLIENT_REPORT" ? file : null;   // a file in the project is offered for a client report
+  const cited = type === "ASSUMPTION" || link.trim() !== "" || cites !== null;
   const lacking = !target ? "Choose the elimination pathway first" : !value.trim() ? (typed ? "Type the value first" : "Choose the value first")
-    : !cited ? "Give the source's DOI or URL, or call it an assumption" : null;
+    : !cited ? "Give the source's DOI or URL, choose its file in the project, or call it an assumption"
+    : cites && !quote.trim() ? "Copy the sentence that states it from the file" : null;
   if (!row.req_id) return <p className="muted fs-13 m-0">This input has no item on the data checklist to file a value under.</p>;
   if (entry.kind === "elsewhere") return null;
   const done = entry.kind === "neutral" ? `${name}: stated with its source.`
@@ -80,7 +85,8 @@ function AddValue({ row, name, projectId, run, pathways = [] }: {
           where the unit allows; otherwise it is held for you to check.</>
           : entry.kind === "choice" ? <>{CHOICE_HELP[row.id] ?? "One of PK-Sim's names for it, as the model builder takes it."}</>
             : <>The source states that the compound is neutral: it has no pKa.</>}
-        {" "}Cite the source by its DOI or URL, or call it an assumption.</p>
+        {" "}Cite the source by its DOI or URL, or by its file in the project (a client report) with the sentence copied exactly
+        from the page that states it, or call it an assumption.</p>
       {pathways.length > 0 && (
         <div className="row gap-6" data-testid={`add-pathway-${row.id}`}>
           <label className="add-field">Elimination pathway
@@ -112,6 +118,8 @@ function AddValue({ row, name, projectId, run, pathways = [] }: {
           <input value={title} onChange={(e) => setTitle(e.target.value)} aria-label={`title for ${row.id}`} /></label>
         <label className="add-field">DOI or URL
           <input value={link} onChange={(e) => setLink(e.target.value)} className="w-170" aria-label={`link for ${row.id}`} /></label>
+        {type === "CLIENT_REPORT" && <FileCite projectId={projectId} file={file} onChange={setFile} label={`file for ${row.id}`}
+                                             testId={`add-file-${row.id}`} />}
       </div>
       <div className="row gap-6 mt-4">
         <label className="add-field flex-1 minw-220">The sentence that states it
@@ -119,8 +127,8 @@ function AddValue({ row, name, projectId, run, pathways = [] }: {
         <button className="btn primary" disabled={Boolean(lacking)} aria-describedby={lacking ? `add-lacking-${row.id}` : undefined}
                 onClick={() => void run(() => send("post", "/api/v1/projects/{project_id}/evidence", { project_id: projectId }, {
                   req_id: row.req_id as string, target, value: numeric || entry.kind === "neutral" ? Number(value) : value,
-                  unit: typed ? unit || null : null, source_type: type, title, quote,
-                  ...(link.startsWith("10.") ? { doi: link } : link ? { url: link } : {}),
+                  unit: typed ? unit || null : null, source_type: type, title: title || cites?.name || "", quote,
+                  ...citation(cites, link),
                 }), done, valuesAfter(projectId))}>
           Add
         </button>

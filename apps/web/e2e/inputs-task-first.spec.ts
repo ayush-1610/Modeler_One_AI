@@ -297,7 +297,7 @@ test("the compound values no source gives: entered together with one citation", 
   await pathway.selectOption("elim.hepatic.total.plasma_clearance");
   await expect(mv.getByTestId("mv-unit-elim")).toHaveValue("ml/min/kg");      // the unit the model stores it in
   await mv.getByTestId("mv-submit").click();
-  await expect(mv.getByRole("alert")).toHaveText("Give the source's DOI or URL, or call it an assumption");
+  await expect(mv.getByRole("alert")).toHaveText("Give the source's DOI or URL, choose its file in the project, or call it an assumption");
   await mv.getByTestId("mv-title").fill("Exampleamide physico-chemistry");
   await mv.getByTestId("mv-link").fill("10.1000/exampleamide");
   const posted: string[] = [];

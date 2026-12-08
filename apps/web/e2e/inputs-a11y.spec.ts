@@ -261,7 +261,7 @@ test("a refusal is said beside what it is about, again on each press; the reason
   await expect(mv.getByRole("alert")).toHaveCount(0);
   await expect(mv.getByTestId("mv-value-phys.mw")).not.toHaveAttribute("aria-invalid", "true");
   await mv.getByTestId("mv-submit").click();
-  await expect(mv.getByRole("alert")).toHaveText("Give the source's DOI or URL, or call it an assumption");
+  await expect(mv.getByRole("alert")).toHaveText("Give the source's DOI or URL, choose its file in the project, or call it an assumption");
   await expect(mv.getByTestId("mv-link")).toHaveAttribute("aria-invalid", "true");
   await expect(mv.getByTestId("mv-value-phys.mw")).not.toHaveAttribute("aria-invalid", "true");
   await mv.getByTestId("mv-link").fill("10.1000/exampleamide");

@@ -4,7 +4,7 @@
 // compound data still missing, entered together with one citation. One row per value, named as its row on Compound
 // names it (the parameter's id from the API, in words); the value and its unit are typed as the source states them
 // (the row's unit stands in the field when the API gives one: a missing row gives none, and the web never supplies a
-// unit), with the sentence that states it. The source (its kind, title, DOI or URL) is given once for all of them. Each
+// unit), with the sentence that states it. The source (its kind, title, DOI or URL, or its file in the project) is given once for all of them. Each
 // value goes in through the same `POST /evidence` its row on Compound uses, one by one; a refusal is said on its row in
 // the server's words, and the values sent stay sent. A pKa is then called acidic or basic under "Settle disagreements".
 // The data plan's "an elimination pathway" asks for the pathway first (final review OWN-5): one of the pathways the API
@@ -26,6 +26,7 @@ import type { WorkItem } from "@/lib/inputsWork";
 import { paramLabel, plural } from "@/lib/words";
 
 import { valuesArrived } from "../after";
+import { citation, FileCite, type FileRef } from "../FileCite";
 import { PathwayPick, type TodoItem } from "../InputsTodo";
 
 const INPUTS = "/api/v1/projects/{project_id}/inputs" as const;
@@ -55,6 +56,8 @@ export function MissingValues({ projectId, items, onOpen, heading }: {
   const [type, setType] = useState<(typeof SOURCE_TYPES)[number][0]>("PUBLICATION");
   const [title, setTitle] = useState("");
   const [link, setLink] = useState("");
+  // a client's own file, cited by its stored document and page instead of a DOI or URL (T34, T3-S14)
+  const [file, setFile] = useState<FileRef | null>(null);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [said, setSaid] = useState<string | null>(null);
   // what the last press found missing, the fields it is about, and the press (said again on each)
@@ -71,7 +74,8 @@ export function MissingValues({ projectId, items, onOpen, heading }: {
   // the parameter a row's value is filed under: its own, or the pathway chosen for the data plan's "elim"
   const targetOf = (r: Line) => (pathwaysOf(r.item).length ? entry(r.row.id).pathway : r.row.id);
   const filled = rows.filter((r) => entry(r.row.id).value.trim());
-  const cited = type === "ASSUMPTION" || link.trim() !== "";
+  const cites = type === "CLIENT_REPORT" ? file : null;   // a file in the project is offered for a client report
+  const cited = type === "ASSUMPTION" || link.trim() !== "" || cites !== null;
   // a message is shown while what it names is still missing; the field it is about is marked
   const still = lacking && (lacking.on === "value" ? !filled.length : lacking.on === "pathway" ? filled.some((r) => !targetOf(r)) : !cited);
   const shown = still ? lacking : null;
@@ -80,7 +84,8 @@ export function MissingValues({ projectId, items, onOpen, heading }: {
   async function add() {
     const missing = !filled.length ? { text: "Type at least one value", on: "value" as const }
       : filled.some((r) => !targetOf(r)) ? { text: "Choose the elimination pathway the value is for", on: "pathway" as const }
-        : !cited ? { text: "Give the source's DOI or URL, or call it an assumption", on: "source" as const } : null;
+        : !cited ? { text: "Give the source's DOI or URL, choose its file in the project, or call it an assumption", on: "source" as const }
+          : null;
     setLacking((was) => (missing ? { ...missing, press: (was?.press ?? 0) + 1 } : null));
     if (missing) return;
     const sent: string[] = [];
@@ -92,7 +97,7 @@ export function MissingValues({ projectId, items, onOpen, heading }: {
       const number = e.value.trim() !== "" && !Number.isNaN(Number(e.value));
       const { problem } = await mutation.run(() => send("post", EVIDENCE, { project_id: projectId }, {
         req_id: row.req_id as string, target: targetOf(r), value: number ? Number(e.value) : e.value.trim(), unit: e.unit.trim() || null,
-        source_type: type, title, quote: e.quote, ...(link.startsWith("10.") ? { doi: link.trim() } : link.trim() ? { url: link.trim() } : {}),
+        source_type: type, title: title || cites?.name || "", quote: e.quote, ...citation(cites, link.trim()),
       }), {});
       if (problem) refused[row.id] = problem;
       else { sent.push(row.id); named.push(paramLabel(targetOf(r))); }
@@ -113,7 +118,8 @@ export function MissingValues({ projectId, items, onOpen, heading }: {
   return (
     <div className="batch missing-values" data-testid="missing-values">
       <p className="muted fs-13 m-0">The compound values no source gives yet: type each with its unit as the source states it, and give the
-        source once for all of them.</p>
+        source once for all of them. A client&apos;s report is cited by its file in the project, each sentence copied exactly from the
+        page given.</p>
       <div className="table-scroll mv-scroll">
         <table className="mv-table">
           <caption className="sr-only">Compound values to type in</caption>
@@ -160,6 +166,8 @@ export function MissingValues({ projectId, items, onOpen, heading }: {
         <label className="add-field">DOI or URL
           <input value={link} onChange={(e) => setLink(e.target.value)} className="w-170" data-testid="mv-link"
                  aria-invalid={wrong("source") || undefined} aria-describedby={wrong("source") ? "mv-lacking" : undefined} /></label>
+        {type === "CLIENT_REPORT" && <FileCite projectId={projectId} file={file} onChange={setFile} label="the source's file in the project"
+                                             testId="mv-file" />}
         <button type="submit" className="btn small" aria-disabled={mutation.busy || undefined} data-testid="mv-submit"
                 aria-describedby={shown ? "mv-lacking" : undefined}
                 aria-label={filled.length ? `Add the ${plural(filled.length, "value")} typed, with this source` : undefined}>
