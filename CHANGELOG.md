@@ -13,6 +13,20 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Data room — the model risk (ICH M15) in the question section (T18b-3; parity v2 S4a to S4d) (2026-12-09)
+- **What:** the room's question section gains `ModelRisk` (`apps/web/components/dataroom/ModelRisk.tsx`), which mounts
+  Start's own `RiskPicker` (now with `numbered={false}` for the room, and `riskKey` exported so Start and the room re-read it
+  alike): the influence and consequence ratings, the tier among the admitted tiers and "Why this tier" (S4a), the suggested
+  rating taken or kept with a reason (S4b), the rationales `m15.influence` and `m15.consequence` (S4c) and the internal
+  target with "Use the default (10 %)" (S4d). Open questions on `m15.*` and `acceptance.*` fields the picker has no row for
+  are answered under it (T18b-2 left them out of its "other questions").
+- **Why:** the signed parity list v2 moves Start's model-risk block into the room; the owner (2026-12-09) chose to move it
+  exactly as it is.
+- **Impact:** UI only. The same brief, the same `PUT /brief` and question calls as Start (no second write path); no rule,
+  ruleset, wording, tier or target changed, no ruleset version bump; the content stays UNVERIFIED and is shown so in the room
+  as on Start. Spec `apps/web/e2e/dataroom-model-risk.spec.ts` (S4a to S4d, 4 passed); `m15-suggestion.spec.ts` and the
+  Start specs pass. `/start` still serves (no redirect; T18c).
+
 ### Data room — the brief's question fields in the question section (T18b-2; parity v2 S1b, S2b to S2d, S7a, S8, S12) (2026-12-09)
 - **What:** the room's question section gains `BriefQuestions` (`apps/web/components/dataroom/BriefQuestions.tsx`): the drug's
   identity (PubChem CID, SMILES), the BCS class, each field's Confirm with its source chip, the open questions (Answer,
@@ -15259,3 +15273,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (Claude Code on the owner's Mac, Opus 5.5, branch `t19-project1-slot-room-server`) | per commit trailer | T19: validation project 1 through the slot room on the server (`main` 70cd0bf0) to S2 on the server's PK-Sim; GFR-fraction ceiling 6.185 read before signing; S2 escalated; walkthrough with 4 MUST, 13 SHOULD, 7 PARK; no code change |
 | 2026-12-09 (cloud task session, branch `claude/t51-readiness`) | per commit trailer | T51: the slot map is the single source of readiness (the gate's verdict per slot, routes from the room's products, study records per arm, the fed default meal listed); Inputs' readiness is the same gate (no locked file changed) |
 | 2026-12-09 (cloud task session, branch `t54-unit-invariant`) | per commit trailer | T54: no unitless value reaches the send (invariant at `plan_publication`); a conflict side keeps its line's unit; conflict rows offer Enter (no locked file changed) |
+| 2026-12-09 (cloud task session, branch `t18b-3-model-risk-room`) | per commit trailer | T18b-3: the model risk (ICH M15) in the Data room's question section, moved as it is (Start's own picker, same API, no ruleset or content change, UNVERIFIED) |

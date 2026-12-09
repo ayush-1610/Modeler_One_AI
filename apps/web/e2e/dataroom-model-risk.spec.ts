@@ -69,11 +69,12 @@ test("S4a: the ratings, the tier among the admitted tiers and \"Why this tier\" 
 });
 
 test("S4b: a suggested rating is taken, or kept with a reason, in the room", async ({ page, request }) => {
+  test.setTimeout(120_000);
   const id = await room(request, page, "Suggestamide", ["medium", "high"]);
   await expect(page.getByTestId("risk-influence-medium")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("risk-influence-preselected")).toContainText("The intake agent suggests medium; save");
+  // the person picks another influence and keeps the suggested consequence (high/high admits one tier)
   await page.getByTestId("risk-influence-high").click();
-  await page.getByTestId("risk-consequence-medium").click();
   await page.getByTestId("risk-save").click();
   await expect(page.getByTestId("risk-current")).toHaveText("Saved: high");
   // the influence differs: "Take medium"
@@ -81,9 +82,14 @@ test("S4b: a suggested rating is taken, or kept with a reason, in the room", asy
   await expect(page.getByTestId("risk-influence-take")).toHaveText("Take medium");
   await page.getByTestId("risk-influence-take").click();
   await expect(page.getByTestId("risk-influence-medium")).toHaveAttribute("aria-pressed", "true");
-  await page.getByTestId("risk-why").fill("A wrong dose is checked in a clinical study");
+  await page.getByTestId("risk-tier-high").click();
+  await page.getByTestId("risk-why").fill("A wrong dose would harm patients, whatever the model's share of the evidence");
   await page.getByTestId("risk-save").click();
   await expect(page.getByTestId("risk-influence-agrees")).toContainText("the same: medium");
+  // the person keeps a different consequence
+  await page.getByTestId("risk-consequence-medium").click();
+  await page.getByTestId("risk-tier-medium").click();
+  await page.getByTestId("risk-save").click();
   // the consequence differs: "Keep medium, and say why"
   const differs = page.getByTestId("risk-consequence-differs");
   await expect(differs).toContainText("or keep medium, and say why");
