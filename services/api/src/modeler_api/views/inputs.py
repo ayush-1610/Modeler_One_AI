@@ -146,6 +146,16 @@ class ReleaseModelRow(View):
     by: str = ""
 
 
+class SlotReadinessView(View):
+    """The slot gate's answer now, the one the Data room's slot map shows (T51): shown before any assembly too."""
+
+    ready: bool
+    routes: list[str]
+    routes_from: str
+    blocking: list[str]                    # each required slot left empty: what to choose
+    listed: list[str]                      # each value nobody chose from the data (assumed, a builder or PK-Sim default)
+
+
 class InputsPage(View):
     cpf: CpfVersion | None
     records: list[dict[str, Any]]          # each CPF parameter record, with its block, placement and binding candidates
@@ -162,6 +172,7 @@ class InputsPage(View):
     selection_rule: str                    # the source-selection rule that picked the values (D-32), with its status
     published_models: list[PublishedModel]  # the published OSP models of the drug, a source like any other
     release_models: list[ReleaseModelRow] = Field(default_factory=list)  # chosen here (D1): Formulations shows them
+    slot_readiness: SlotReadinessView      # the slot gate now, as the room's slot map shows it (T51)
 
 
 class IdentityProposal(InputsPage):

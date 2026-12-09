@@ -12,6 +12,7 @@ the catalog (science content, versioned; the owner's confirmation 2026-12-07). P
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -83,23 +84,62 @@ def _value(state: SlotState) -> str:
     return f"{value}{f' {state.unit}' if state.unit else ''}"
 
 
-def slot_gate(cpf: CPF, routes: Iterable[str], questions: Iterable[str] = ("any",),
-              slot_catalog: SlotCatalog | None = None) -> SlotGate:
-    """Every slot of the catalog against the CPF, for a project whose studies take `routes` (oral, iv_bolus,
-    iv_infusion, other) and whose question is one of `questions` (``any`` always counts)."""
+Verdict = Literal["blocks", "listed", "study_level", "met", "filled", "not_required"]
+
+
+class SlotVerdict(BaseModel):
+    """One slot's answer for a project (T51: the room's slot map and Inputs' readiness both read it). `required`: the
+    project's routes and question require it and an empty one would block (a ``block`` slot with a CPF key). `verdict`:
+    ``blocks`` (required and empty), ``listed`` (assumed, or left to the builder's default: `line` says which),
+    ``study_level`` (the study records carry it), ``met`` (its S0 requirement is met by other values), ``filled`` or
+    ``not_required``."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    slot_id: str
+    required: bool
+    verdict: Verdict
+    line: str = ""
+
+
+def slot_verdicts(cpf: CPF, routes: Iterable[str], questions: Iterable[str] = ("any",),
+                  slot_catalog: SlotCatalog | None = None) -> tuple[SlotVerdict, ...]:
+    """Every slot of the catalog against the CPF, in its order, for a project whose studies take `routes` (oral,
+    iv_bolus, iv_infusion, other, or ``any``) and whose question is one of `questions` (``any`` always counts)."""
     cat = slot_catalog or catalog()
     routes_, questions_ = tuple(dict.fromkeys(routes)), tuple(dict.fromkeys(("any", *questions)))
     by_id = {s.id: s for s in cat.slots}
-    blocking, listed = [], []
+    out = []
     for state in slot_states(cpf, cat):
         slot = by_id[state.slot_id]
+        required = bool(slot.cpf_keys) and slot.gate.when_empty == "block" and _required(slot, routes_, questions_)
         if state.state == "assumed":
-            listed.append(GateLine(slot_id=slot.id, text=f"{slot.label}: assumed ({_value(state)}), not client data"))
-        elif (state.state != "empty" or slot.gate.when_empty == "study_level" or not slot.cpf_keys
-              or (slot.gate.s0_requirement is not None and _s0_met(cpf, slot.gate.s0_requirement))):
-            continue
+            verdict, line = "listed", f"{slot.label}: assumed ({_value(state)}), not client data"
+        elif state.state != "empty":
+            verdict, line = "filled", ""
+        elif slot.gate.when_empty == "study_level" or not slot.cpf_keys:
+            verdict, line = "study_level", ""
+        elif slot.gate.s0_requirement is not None and _s0_met(cpf, slot.gate.s0_requirement):
+            verdict, line = "met", f"{slot.label}: met by the values the S0 requirement '{slot.gate.s0_requirement}' counts"
         elif slot.gate.when_empty == "listed":
-            listed.append(GateLine(slot_id=slot.id, text=f"{slot.label}: {_listed_line(slot)}"))
-        elif _required(slot, routes_, questions_):
-            blocking.append(GateLine(slot_id=slot.id, text=f"{slot.label}: not given. Choose: {_choices(slot)}"))
-    return SlotGate(blocking=tuple(blocking), listed=tuple(listed))
+            verdict, line = "listed", f"{slot.label}: {_listed_line(slot)}"
+        elif required:
+            verdict, line = "blocks", f"{slot.label}: not given. Choose: {_choices(slot)}"
+        else:
+            verdict, line = "not_required", ""
+        out.append(SlotVerdict(slot_id=slot.id, required=required, verdict=verdict, line=line))
+    return tuple(out)
+
+
+def gate_of(verdicts: Iterable[SlotVerdict]) -> SlotGate:
+    """The gate the verdicts make: the blocking lines and the listed ones, in the catalog's order."""
+    verdicts = tuple(verdicts)
+    return SlotGate(blocking=tuple(GateLine(slot_id=v.slot_id, text=v.line) for v in verdicts if v.verdict == "blocks"),
+                    listed=tuple(GateLine(slot_id=v.slot_id, text=v.line) for v in verdicts if v.verdict == "listed"))
+
+
+def slot_gate(cpf: CPF, routes: Iterable[str], questions: Iterable[str] = ("any",),
+              slot_catalog: SlotCatalog | None = None) -> SlotGate:
+    """Every slot of the catalog against the CPF, for a project whose studies take `routes` (oral, iv_bolus,
+    iv_infusion, other) and whose question is one of `questions` (``any`` always counts): `slot_verdicts`' gate."""
+    return gate_of(slot_verdicts(cpf, routes, questions, slot_catalog))

@@ -2,8 +2,13 @@
 
 ``GET /projects/{id}/slots``: one row per slot of the catalog, in its order and grouped by building block, with how the
 project's CPF fills it (``pbpk_domain.slots.state.slot_states``): its state, value, source and reason. Read-only; a
-project with no CPF yet answers every slot as it stands against an empty one. ``required`` is the slot being required
-on some route (``required_routes``): which route this project sends is the readiness check's (T11), not this view's.
+project with no CPF yet answers every slot as it stands against an empty one.
+
+The single source of readiness (T51, the owner's decision 2026-12-09): ``required`` and ``gate`` are the T11 gate's own
+answer for this project (`modeler_project.slot_readiness`, the function Inputs' readiness calls): its routes (the study
+records', else the room's products', else any), its question, the study-level, listed and S0 rules. A study-level slot
+(Administration, Events, Individual, a formulation's release) is read from each arm's study record (``arms``), and a fed
+arm with no meal named shows the PK-Sim default meal the MAP gives it.
 
 The review (T17): a slot a slot agent filled carries ``review``: the candidate and the verifier's public values side by
 side, the outcome (matched / differs / not found / not checked / unavailable) and the person's choice
@@ -20,7 +25,7 @@ send until the person keeps the study record's value (option `study`) or changes
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -46,9 +51,9 @@ from modeler_project.dataroom.withheld import withheld_of, withhold_review
 from modeler_project.evidence_register import EvidenceError
 from modeler_project.inputs import current_cpf
 from modeler_project.plan import workspace_gfr_ceiling
+from modeler_project.slot_readiness import workspace_slots
 from pbpk_domain import slots
-from pbpk_domain.cpf.models import CPF
-from pbpk_domain.slots.state import State, slot_states
+from pbpk_domain.slots.state import State
 
 router = APIRouter(prefix="/api/v1", tags=["slots"])
 
@@ -92,14 +97,24 @@ class SlotReviewView(View):
     study_differs: bool = Field(description="an arm's study record holds another value: the send waits until it is settled")
 
 
+class ArmValueView(View):
+    arm: str
+    value: str
+    default: bool = Field(description="a default nobody chose from the data (the PK-Sim default meal, the healthy adult)")
+
+
 class SlotRow(View):
     slot_id: str
     building_block: str
     label: str
     pksim_name: str | None = None
     unit: str | None = None
-    required: bool
+    required: bool = Field(description="this project's routes and question require it (the T11 gate's rule, as Inputs')")
     required_routes: list[str]
+    gate: Literal["blocks", "listed", "study_level", "met", "filled", "not_required"] = Field(
+        description="the gate's verdict for this project: `blocks` is the red gap, `listed` a value nobody chose")
+    gate_line: str = Field(description="the gate's line: what to choose (blocks), or what is used instead (listed, met)")
+    arms: list[ArmValueView] = Field(description="a study-level slot: each arm's study record (read only)")
     state: State
     value: float | str | list[float | str | None] | None = None
     source_ref: str | None = None
@@ -113,13 +128,19 @@ class SlotsPage(View):
     catalog_status: str
     has_cpf: bool
     verifying: bool
+    ready: bool = Field(description="no slot blocks: Inputs' readiness check 'every required slot filled' says the same")
+    routes: list[str] = Field(description="the routes the gate reads for this project")
+    routes_from: str = Field(description="where the routes come from: the study records, the room's products, or any")
+    questions: list[str] = Field(description="the questions the gate reads (ddi, food_effect) from the applications")
     slots: list[SlotRow]
 
 
 def _page(ws: Workspace) -> dict[str, Any]:
     cpf = current_cpf(ws)
     catalog = slots.catalog()
-    states = slot_states(cpf or CPF(compound="none", version=1, parameters=()), catalog)
+    hidden = blinded_sources(ws)
+    # the gate's answer for this project, as Inputs' readiness reads it (T51); a blinded study's arms are not shown (D-15)
+    project = workspace_slots(ws, hidden.withholds if hidden else lambda _sid: False)
     room = DataRoomStore(ws)
     # the study records the send would write, read only when a study slot's choice stands (T43)
     made = {k for k in room.decisions() if k.startswith(PREFIX)}
@@ -127,21 +148,25 @@ def _page(ws: Workspace) -> dict[str, Any]:
     review = reviews_with_files(room, study_records(room) if study else None)
     # D-15 (T47): a candidate read from a file that holds a blinded study's values, and a blinded study's arms, are not
     # shown (`dataroom.withheld`, the rule Inputs follows); the CPF's values stand as Inputs shows them
-    hidden = blinded_sources(ws)
     withheld = withheld_of(room_of(room), hidden) if hidden and review else None
     rows = []
-    for slot, st in zip(catalog.slots, states, strict=True):
+    for slot, readiness in zip(catalog.slots, project.slots, strict=True):
+        st, verdict = readiness.state, readiness.verdict
         value = list(st.value) if isinstance(st.value, tuple) else st.value
         got, sha = review.get(slot.id, (None, None))
         if got is not None and withheld:
             got = withhold_review(got, sha, withheld)
         rows.append({"slot_id": slot.id, "building_block": slot.building_block, "label": slot.label,
                      "pksim_name": slot.pksim_name, "unit": st.unit or slot.unit,
-                     "required": bool(slot.required_when.routes), "required_routes": list(slot.required_when.routes),
-                     "state": st.state, "value": value, "source_ref": st.source_ref, "reason": st.reason,
+                     "required": verdict.required, "required_routes": list(slot.required_when.routes),
+                     "gate": verdict.verdict, "gate_line": verdict.line,
+                     "arms": [a.model_dump() for a in readiness.arms], "state": st.state, "value": value,
+                     "source_ref": st.source_ref, "reason": st.reason,
                      "ids": list(st.ids), "review": got.model_dump(mode="json", exclude={"slot_id"}) if got else None})
     return {"catalog_version": catalog.version, "catalog_status": catalog.status, "has_cpf": cpf is not None,
-            "verifying": jobs.running(ws.store, ws.tenant_id, ws.project_id, "slots"), "slots": rows}
+            "verifying": jobs.running(ws.store, ws.tenant_id, ws.project_id, "slots"), "ready": project.gate.ready,
+            "routes": list(project.routes), "routes_from": project.routes_from, "questions": list(project.questions),
+            "slots": rows}
 
 
 @router.get("/projects/{project_id}/slots", **answers(SlotsPage))

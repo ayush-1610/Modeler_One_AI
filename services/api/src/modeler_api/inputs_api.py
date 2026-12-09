@@ -97,7 +97,20 @@ def _view(ws: Workspace) -> dict[str, Any]:
         "selection_rule": f"source selection {rule().version} ({rule().status})",
         "published_models": [{"id": tid, "name": spec["name"]} for tid, spec in published_models(_drug(ws))],
         "release_models": [{"formulation": name, **state} for name, state in sorted(release_states(ws).items())],
+        "slot_readiness": _slot_readiness(ws),
     }
+
+
+def _slot_readiness(ws: Workspace) -> dict[str, Any]:
+    """The slot gate now (`slot_readiness.workspace_slots`, T51): the answer the room's slot map shows, before any
+    assembly too; the assembled readiness's check "every required slot filled" is the same gate on the same inputs."""
+    from modeler_project.slot_readiness import workspace_slots
+
+    project = workspace_slots(ws)
+    gate = project.gate
+    return {"ready": gate.ready, "routes": list(project.routes), "routes_from": project.routes_from,
+            "blocking": [line.text for line in gate.blocking],
+            "listed": [line.text for line in gate.listed] + list(project.meal_lines)}
 
 
 def _with_calculated(ws: Workspace, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:

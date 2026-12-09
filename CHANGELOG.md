@@ -45,6 +45,34 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   (`docs/api/openapi.json`, `apps/web/lib/api-types.ts`). Inputs' behaviour and masking specs unchanged. No locked file
   changed. Tests: `services/api/tests/test_dataroom_blinding_api.py`, `apps/web/e2e/dataroom-blinded.spec.ts`.
 
+### Science — the slot map is the single source of readiness; Inputs' readiness is the same gate (T51) (2026-12-09)
+- **What:** (1) `pbpk_domain.slots.gate.slot_verdicts` gives each slot's verdict for a project (blocks, listed,
+  study_level, met, filled, not_required, and whether the project requires it); `slot_gate` is now built from it, with
+  the same output as before. (2) `modeler_project.slot_readiness` says what the project gives the gate: the routes are
+  the study records', else the routes the room's products are given by (their name and dosage-form words,
+  `administration.route_of`), else `any`; the questions are the effective applications; study-level slots
+  (administration, events, individual, a formulation's release) are read from each arm's study record and shown per
+  arm, a blinded study's arms withheld (D-15). `plan.project_slot_gate`, Inputs' readiness check "every required slot
+  filled" and `GET /projects/{id}/slots` all call it. (3) The slot map's `required` and red gap (`gate == "blocks"`) are
+  the gate's answer for the project; new fields `gate`, `gate_line`, `arms` per row and `ready`, `routes`,
+  `routes_from`, `questions` per page. (4) A fed oral arm with no meal named shows "PK-Sim default: Meal: High-fat
+  breakfast (Human)" (read from `generate_map`'s signature, never restated) in the map, is listed on Inputs and in the
+  MAP's limitations ("Not chosen from the data: Meal kind: …"). (5) `GET /projects/{id}/inputs` answers
+  `slot_readiness` live, so Inputs shows the slot gate before any assembly; the web To do tab shows it then.
+- **Why:** the owner's rulings of 2026-12-09 on `docs/tasks/T18-readiness-disagreements.md`: (1) the 8 'required'
+  rows, the gate is right and the map adopts its rules; (2) the study-record rows, the map reads each arm's record;
+  (3) solubility required when the room's products include an oral one, any route when no product is known; (4) the
+  fed default meal shown and listed; (5) projects a and f, the map's gaps stand with no brief or assembly.
+- **Impact:** the map no longer draws halogens, reference pH, release, dose, route or infusion time red, nor the DDI
+  perpetrator without a DDI question, nor elimination when the S0 requirement is met; an oral-only slot is no longer
+  required for a project with no route known (it was on the map; the old T10 test now checks both cases). Before the
+  send, a room whose products are named oral now blocks Inputs' readiness on solubility and permeability where it did
+  not (routes were `any`). The MAP names the default meal for a fed study with no meal (a new limitation line, same
+  simulations). Ethnicity and the sex share are not on the study record and stay as the CPF says (the share is T50).
+  No locked file, catalog or ruleset changed; OpenAPI and `apps/web/lib/api-types.ts` regenerated. Tests:
+  `packages/project-model/tests/test_slot_readiness.py` (one per ruled row, map and Inputs agree),
+  `services/api/tests/test_room_decisions_api.py::test_t51_*` (projects h and f), `test_slots_api.py`.
+
 ### Data room — the review covers every block; a combination product caught by its brand; literature refused on product-specific ids (T43) (2026-12-09)
 - **What:** (1) the slot review (`modeler_project.dataroom.slot_review`) now lists the Administration, Events and
   Individual candidates (T39–T41) beside the Compound and ADME ones. Their slots have no CPF id (the CPF holds compound
@@ -15158,3 +15186,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branch `claude/t18-audit`) | per commit trailer | T18-audit: the parity list audited against the code, the slot catalog, the golden snapshots and the running app; PK-Sim input coverage matrix; docs only |
 | 2026-12-09 (cloud task session, branch `claude/t47-room-blinding`) | per commit trailer | T47: D-15 in the Data room: blinded files refused (file, pages, parts), their studies' values left out of the room and the slot review, with why (no locked file changed) |
 | 2026-12-09 (Claude Code on the owner's Mac, Opus 5.5, branch `t19-project1-slot-room-server`) | per commit trailer | T19: validation project 1 through the slot room on the server (`main` 70cd0bf0) to S2 on the server's PK-Sim; GFR-fraction ceiling 6.185 read before signing; S2 escalated; walkthrough with 4 MUST, 13 SHOULD, 7 PARK; no code change |
+| 2026-12-09 (cloud task session, branch `claude/t51-readiness`) | per commit trailer | T51: the slot map is the single source of readiness (the gate's verdict per slot, routes from the room's products, study records per arm, the fed default meal listed); Inputs' readiness is the same gate (no locked file changed) |
