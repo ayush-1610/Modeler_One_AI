@@ -350,6 +350,10 @@ function InputLine({ r }: { r: InputRow }) {
   // a conflict blocks the send: its sides are picked here (T27), whatever a data request names
   const [picking, setPicking] = useState(false);
   const pickable = r.status === "conflict" && r.choices.length > 1 && !paper && acts !== null;
+  // a conflict, or a number read with no unit, can be entered with its unit: the send blocks a value its parameter needs
+  // a unit for until it has one (T54; the server names the input), and the row must offer the way out
+  const unitless = r.block === "compound" && typeof r.value === "number" && !r.unit && r.status !== "entered";
+  const enterHere = (r.status === "conflict" || unitless) && !paper && acts !== null;
   return (
     <>
       <Row testId={`input-${r.name}`} highlight={r.status === "missing"} cells={[
@@ -359,12 +363,12 @@ function InputLine({ r }: { r: InputRow }) {
         <StatusTag key="s" status={r.status} />,
         <span key="o" className="dr-sources">
           <Sources chips={r.sources} />
-          {enterable && r.status === "missing" && !entering && (
+          {((enterable && r.status === "missing") || enterHere) && !entering && !picking && (
             <button type="button" className="btn small" onClick={() => setEntering(true)} data-testid={`enter-open-${r.name}`}>Enter</button>)}
           {withdrawable && !withdrawing && (
             <button type="button" className="btn small ghost" onClick={() => { setProblem(null); setWithdrawing(true); }}
                     data-testid={`withdraw-open-${r.name}`}>Withdraw</button>)}
-          {pickable && !picking && (
+          {pickable && !picking && !entering && (
             <button type="button" className="btn small" onClick={() => setPicking(true)} data-testid={`pick-open-${r.name}`}
                     aria-label={`Pick one: ${r.label}`}>Pick one</button>)}
         </span>,
@@ -375,7 +379,7 @@ function InputLine({ r }: { r: InputRow }) {
         </dl>
       ) : undefined} />
       {entering && (
-        <tr className="dr-detail"><td colSpan={4}><EnterValue input={r.name} label={r.label} unit={r.unit} onDone={() => setEntering(false)} /></td></tr>
+        <tr className="dr-detail"><td colSpan={4}><EnterValue input={r.name} label={r.label} unit={r.unit || r.choices.find((c) => c.unit)?.unit || ""} onDone={() => setEntering(false)} /></td></tr>
       )}
       {picking && (
         <tr className="dr-detail"><td colSpan={4}><PickOne r={r} onDone={() => setPicking(false)} /></td></tr>
