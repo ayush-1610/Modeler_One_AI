@@ -1,0 +1,10 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Kurata 2002 - T/T2677T/T3435_Digoxin day 1 - Digoxin - PO - 0.5 mg - serum - agg. (n=5),0.0,h,5.00000024e-05,mg/l,Concentration (mass),ArithmeticMean,6.197928e-05,ArithmeticStdDev,mg/l,1e-10,780.93
+Kurata 2002 - T/T2677T/T3435_Digoxin day 1 - Digoxin - PO - 0.5 mg - serum - agg. (n=5),0.25,h,0.001734622,mg/l,Concentration (mass),ArithmeticMean,0.00123923609,ArithmeticStdDev,mg/l,1e-10,780.93
+Kurata 2002 - T/T2677T/T3435_Digoxin day 1 - Digoxin - PO - 0.5 mg - serum - agg. (n=5),0.5,h,0.003324647,mg/l,Concentration (mass),ArithmeticMean,0.00123925309,ArithmeticStdDev,mg/l,1e-10,780.93
+Kurata 2002 - T/T2677T/T3435_Digoxin day 1 - Digoxin - PO - 0.5 mg - serum - agg. (n=5),0.75,h,0.003406965,mg/l,Concentration (mass),ArithmeticMean,0.0009500768,ArithmeticStdDev,mg/l,1e-10,780.93
+Kurata 2002 - T/T2677T/T3435_Digoxin day 1 - Digoxin - PO - 0.5 mg - serum - agg. (n=5),1.0,h,0.0029626,mg/l,Concentration (mass),ArithmeticMean,0.0006608846,ArithmeticStdDev,mg/l,1e-10,780.93
+Kurata 2002 - T/T2677T/T3435_Digoxin day 1 - Digoxin - PO - 0.5 mg - serum - agg. (n=5),2.0,h,0.001412236,mg/l,Concentration (mass),ArithmeticMean,0.0001445793,ArithmeticStdDev,mg/l,1e-10,780.93
+Kurata 2002 - T/T2677T/T3435_Digoxin day 1 - Digoxin - PO - 0.5 mg - serum - agg. (n=5),4.0,h,0.0007177257,mg/l,Concentration (mass),ArithmeticMean,0.000154906607,ArithmeticStdDev,mg/l,1e-10,780.93
+Kurata 2002 - T/T2677T/T3435_Digoxin day 1 - Digoxin - PO - 0.5 mg - serum - agg. (n=5),6.0,h,0.0004775913,mg/l,Concentration (mass),ArithmeticMean,0.0001652837,ArithmeticStdDev,mg/l,1e-10,780.93
+Kurata 2002 - T/T2677T/T3435_Digoxin day 1 - Digoxin - PO - 0.5 mg - serum - agg. (n=5),8.0,h,0.0004027572,mg/l,Concentration (mass),ArithmeticMean,9.289411e-05,ArithmeticStdDev,mg/l,1e-10,780.93

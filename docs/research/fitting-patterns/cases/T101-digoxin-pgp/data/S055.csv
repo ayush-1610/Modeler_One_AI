@@ -1,0 +1,2 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Verstuyft 2003 - 0.5mg with dipyridamole - Digoxin - PO - 0.5 mg - Urine - agg. (n=12),48.0,h,0.36,,Fraction,ArithmeticMean,0.02,ArithmeticStdDev,,,780.93

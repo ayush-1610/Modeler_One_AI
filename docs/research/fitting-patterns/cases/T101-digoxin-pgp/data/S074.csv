@@ -1,0 +1,18 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Wiebe 2020 - Control digoxin - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),1.333,h,0.0003072222,µmol/l,Concentration (molar),ArithmeticMean,0.0001153481,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - Control digoxin - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),1.667,h,0.0009063333,µmol/l,Concentration (molar),ArithmeticMean,0.00038282,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - Control digoxin - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),2.0,h,0.00108825,µmol/l,Concentration (molar),ArithmeticMean,0.0002985471,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - Control digoxin - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),2.5,h,0.00101375,µmol/l,Concentration (molar),ArithmeticMean,0.0003736552,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - Control digoxin - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),3.0,h,0.0007511667,µmol/l,Concentration (molar),ArithmeticMean,0.0002069896,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - Control digoxin - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),3.5,h,0.0006393333,µmol/l,Concentration (molar),ArithmeticMean,0.0001878773,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - Control digoxin - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),4.0,h,0.0006048334,µmol/l,Concentration (molar),ArithmeticMean,0.000170369,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - Control digoxin - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),5.0,h,0.0004838333,µmol/l,Concentration (molar),ArithmeticMean,0.0001118789,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - Control digoxin - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),6.0,h,0.00042,µmol/l,Concentration (molar),ArithmeticMean,0.0001246136,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - Control digoxin - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),7.0,h,0.00035425,µmol/l,Concentration (molar),ArithmeticMean,0.0001051087,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - Control digoxin - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),9.0,h,0.000283,µmol/l,Concentration (molar),ArithmeticMean,6.337192e-05,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - Control digoxin - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),11.0,h,0.0002431667,µmol/l,Concentration (molar),ArithmeticMean,5.253542e-05,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - Control digoxin - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),13.0,h,0.0001983333,µmol/l,Concentration (molar),ArithmeticMean,3.84219e-05,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - Control digoxin - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),25.0,h,0.00021325,µmol/l,Concentration (molar),ArithmeticMean,5.502913e-05,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - Control digoxin - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),37.0,h,0.0001338833,µmol/l,Concentration (molar),ArithmeticMean,3.764962e-05,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - Control digoxin - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),48.0,h,0.0001278833,µmol/l,Concentration (molar),ArithmeticMean,4.164425e-05,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - Control digoxin - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),72.0,h,0.00011285,µmol/l,Concentration (molar),ArithmeticMean,3.960649e-05,ArithmeticStdDev,µmol/l,,780.93

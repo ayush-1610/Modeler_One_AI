@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=10),312.0,h,1.000609,µg/l,Concentration (mass),ArithmeticMean,0.000133804308,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=10),312.5,h,1.705404,µg/l,Concentration (mass),ArithmeticMean,0.000697156356,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=10),312.75,h,2.071895,µg/l,Concentration (mass),ArithmeticMean,0.0006337931,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=10),313.0,h,2.234158,µg/l,Concentration (mass),ArithmeticMean,0.00069013203,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=10),313.25,h,2.037297,µg/l,Concentration (mass),ArithmeticMean,0.000450728083,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=10),314.0,h,1.918426,µg/l,Concentration (mass),ArithmeticMean,0.0003239479,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=10),315.0,h,1.652009,µg/l,Concentration (mass),ArithmeticMean,0.000288736715,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=10),316.0,h,1.49119,µg/l,Concentration (mass),ArithmeticMean,0.000190124993,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=10),318.0,h,1.148463,µg/l,Concentration (mass),ArithmeticMean,0.000140829288,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=10),320.0,h,0.953642368,µg/l,Concentration (mass),ArithmeticMean,0.000140847,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=10),324.0,h,0.8808715,µg/l,Concentration (mass),ArithmeticMean,0.0001689984,ArithmeticStdDev,mg/l,1e-10,780.93

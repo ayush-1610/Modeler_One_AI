@@ -1,0 +1,15 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Oosterhuis 1991 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=10),0.25,h,0.4242778,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Oosterhuis 1991 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=10),0.5,h,2.428127,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Oosterhuis 1991 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=10),0.75,h,3.339635,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Oosterhuis 1991 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=10),1.0,h,3.543882,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Oosterhuis 1991 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=10),1.5,h,3.009331,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Oosterhuis 1991 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=10),2.0,h,2.521939,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Oosterhuis 1991 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=10),3.0,h,1.900782,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Oosterhuis 1991 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=10),4.0,h,1.334645,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Oosterhuis 1991 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=10),5.0,h,1.012114,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Oosterhuis 1991 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=10),6.0,h,0.8546124,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Oosterhuis 1991 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=10),8.0,h,0.8146682,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Oosterhuis 1991 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=10),12.0,h,0.68762,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Oosterhuis 1991 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=10),16.0,h,0.709893,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Oosterhuis 1991 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=10),24.0,h,0.6129679,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93

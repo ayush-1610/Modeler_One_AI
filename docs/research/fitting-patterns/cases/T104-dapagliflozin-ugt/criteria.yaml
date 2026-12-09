@@ -1,0 +1,341 @@
+# PROPOSED criteria (FS-05), not frozen: freezing waits for the owner's approval of this case's criteria.
+# Exposure: 2-fold AUC / Cmax and GMFE <= 2 per concentration profile is a placeholder for the owner to set
+# (the plan scores acceptance for the case's context of use and M15 risk). Fraction and mass datasets (e.g.
+# urinary excretion) have no AUC / Cmax criterion here. Mechanism: the library's processes. UNVERIFIED.
+# Exposure depends on an SME answer: the published model as-is escalates at S1 on a short IV infusion's
+# Cmax with AUC in band (docs/CONTINUATION_PACKAGE.md §4.1 S1; docs/SME_SIGNOFF.md §1).
+case_id: T104-dapagliflozin-ugt
+exposure:
+- study_id: S006
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S007
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S008
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S009
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S010
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S011
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S012
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S013
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S014
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S015
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S016
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S017
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S018
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S019
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S020
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S021
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S022
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S023
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S024
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S025
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S028
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S029
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S030
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S031
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S032
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S033
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S034
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S035
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S044
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S045
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S046
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S047
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S048
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S049
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S050
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S051
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S052
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S053
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S054
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S055
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+mechanism:
+- statement: 'The OSP library model''s processes, as named in its snapshot: Dapagliflozin: MetabolizationSpecific_FirstOrder
+    | UGT1A9 | DataSource Optimized; Dapagliflozin: MetabolizationSpecific_FirstOrder | UGT2B7 | DataSource Optimized; Dapagliflozin:
+    GlomerularFiltration | DataSource assumed; Dapagliflozin: MetabolizationSpecific_FirstOrder | Hepatic-CYP | DataSource
+    Optimized'
+  defensible_alternatives: []
+plausibility:
+  ranges:
+  - 'PROPOSED: each fitted value within the bounds the library''s own parameter identification used, where the snapshot holds
+    them; otherwise set by the owner'
+  unexplained_bound_hits_allowed: 0
+evaluation_predicted_not_fitted: true
+decision_record_required: true

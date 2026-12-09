@@ -1,0 +1,2 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Komoroski 2009 - SAD 250 mg fasted (Urine) - Dapagliflozin - PO - 250 mg - Urine - agg. (n=6),120.0,h,0.0154,,Fraction,ArithmeticMean,0.004,ArithmeticStdDev,,,408.87

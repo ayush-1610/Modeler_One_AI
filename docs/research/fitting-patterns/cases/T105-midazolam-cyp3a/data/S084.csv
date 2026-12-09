@@ -1,0 +1,10 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Olkkola 1996 - day 1 (po) Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=12),0.5,h,0.01757065,mg/l,Concentration (mass),ArithmeticMean,0.01282656,ArithmeticStdDev,mg/l,,325.77
+Olkkola 1996 - day 1 (po) Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=12),1.0,h,0.02588229,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77
+Olkkola 1996 - day 1 (po) Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=12),1.5,h,0.02197114,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77
+Olkkola 1996 - day 1 (po) Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=12),2.0,h,0.01694891,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77
+Olkkola 1996 - day 1 (po) Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=12),3.0,h,0.01172271,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77
+Olkkola 1996 - day 1 (po) Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=12),4.0,h,0.008344739,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77
+Olkkola 1996 - day 1 (po) Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=12),5.0,h,0.00496766,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77
+Olkkola 1996 - day 1 (po) Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=12),6.0,h,0.00418221,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77
+Olkkola 1996 - day 1 (po) Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=12),7.0,h,0.003400338,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77

@@ -1,0 +1,17 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Kasichayanula 2013b - T2DM with mild renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),0.25,h,0.19123888,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with mild renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),0.5,h,0.524326861,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with mild renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),1.0,h,0.772752345,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with mild renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),2.0,h,0.5359441,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with mild renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),3.0,h,0.380057633,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with mild renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),4.0,h,0.257822454,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with mild renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),5.0,h,0.213513315,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with mild renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),6.0,h,0.16545026,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with mild renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),8.0,h,0.108556405,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with mild renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),12.0,h,0.0609720647,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with mild renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),18.0,h,0.0361855775,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with mild renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),24.0,h,0.02710395,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with mild renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),36.0,h,0.0179579742,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with mild renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),48.0,h,0.0101876613,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with mild renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),60.0,h,0.008905044,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with mild renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),72.0,h,0.008989975,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87

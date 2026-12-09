@@ -1,0 +1,15 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Wiebe 2020 - Digoxin (Cocktail) + Rifampin - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),0.33,h,0.00063649856,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin (Cocktail) + Rifampin - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),0.67,h,0.002397435,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin (Cocktail) + Rifampin - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),1.0,h,0.001983665,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin (Cocktail) + Rifampin - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),1.5,h,0.001503887,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin (Cocktail) + Rifampin - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),2.0,h,0.001075587,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin (Cocktail) + Rifampin - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),2.5,h,0.000803643255,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin (Cocktail) + Rifampin - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),3.0,h,0.00063649856,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin (Cocktail) + Rifampin - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),4.0,h,0.000496824,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin (Cocktail) + Rifampin - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),5.0,h,0.0004232357,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin (Cocktail) + Rifampin - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),6.0,h,0.0003821893,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin (Cocktail) + Rifampin - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),8.0,h,0.000345123583,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin (Cocktail) + Rifampin - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),10.0,h,0.000285559217,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin (Cocktail) + Rifampin - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),12.0,h,0.000257865,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin (Cocktail) + Rifampin - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),24.0,h,0.0002468341,µmol/l,Concentration (molar),GeometricMean,,,,,780.93

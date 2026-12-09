@@ -1,0 +1,15 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Schwagmeier 1998 - iv administration - Midazolam - IV - 5 mg - Plasma - agg. (n=8),0.05,h,0.116827205,mg/l,Concentration (mass),ArithmeticMean,0.02716936,ArithmeticStdDev,mg/l,,325.77
+Schwagmeier 1998 - iv administration - Midazolam - IV - 5 mg - Plasma - agg. (n=8),0.1,h,0.1041465,mg/l,Concentration (mass),ArithmeticMean,0.02747169,ArithmeticStdDev,mg/l,,325.77
+Schwagmeier 1998 - iv administration - Midazolam - IV - 5 mg - Plasma - agg. (n=8),0.15,h,0.102031596,mg/l,Concentration (mass),ArithmeticMean,0.0223392285,ArithmeticStdDev,mg/l,,325.77
+Schwagmeier 1998 - iv administration - Midazolam - IV - 5 mg - Plasma - agg. (n=8),0.2,h,0.0896514952,mg/l,Concentration (mass),ArithmeticMean,0.01750905,ArithmeticStdDev,mg/l,,325.77
+Schwagmeier 1998 - iv administration - Midazolam - IV - 5 mg - Plasma - agg. (n=8),0.25,h,0.08693279,mg/l,Concentration (mass),ArithmeticMean,0.01781162,ArithmeticStdDev,mg/l,,325.77
+Schwagmeier 1998 - iv administration - Midazolam - IV - 5 mg - Plasma - agg. (n=8),0.333333343,h,0.07998593,mg/l,Concentration (mass),ArithmeticMean,0.01811282,ArithmeticStdDev,mg/l,,325.77
+Schwagmeier 1998 - iv administration - Midazolam - IV - 5 mg - Plasma - agg. (n=8),0.5,h,0.07514915,mg/l,Concentration (mass),ArithmeticMean,0.01509431,ArithmeticStdDev,mg/l,,325.77
+Schwagmeier 1998 - iv administration - Midazolam - IV - 5 mg - Plasma - agg. (n=8),0.75,h,0.06185713,mg/l,Concentration (mass),ArithmeticMean,0.0126799094,ArithmeticStdDev,mg/l,,325.77
+Schwagmeier 1998 - iv administration - Midazolam - IV - 5 mg - Plasma - agg. (n=8),1.0,h,0.0539987125,mg/l,Concentration (mass),ArithmeticMean,0.01690527,ArithmeticStdDev,mg/l,,325.77
+Schwagmeier 1998 - iv administration - Midazolam - IV - 5 mg - Plasma - agg. (n=8),1.5,h,0.04160297,mg/l,Concentration (mass),ArithmeticMean,0.006037373,ArithmeticStdDev,mg/l,,325.77
+Schwagmeier 1998 - iv administration - Midazolam - IV - 5 mg - Plasma - agg. (n=8),2.0,h,0.0331307,mg/l,Concentration (mass),ArithmeticMean,0.0072452696,ArithmeticStdDev,mg/l,,325.77
+Schwagmeier 1998 - iv administration - Midazolam - IV - 5 mg - Plasma - agg. (n=8),3.0,h,0.0249426011,mg/l,Concentration (mass),ArithmeticMean,0.006943384,ArithmeticStdDev,mg/l,,325.77
+Schwagmeier 1998 - iv administration - Midazolam - IV - 5 mg - Plasma - agg. (n=8),4.0,h,0.01343272,mg/l,Concentration (mass),ArithmeticMean,0.004528637,ArithmeticStdDev,mg/l,,325.77
+Schwagmeier 1998 - iv administration - Midazolam - IV - 5 mg - Plasma - agg. (n=8),8.0,h,0.00422605826,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77

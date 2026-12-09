@@ -1,0 +1,2 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Ochs 1975 - 0.5mg Patients with normal colon mucosa - Digoxin - Intracolonic - 0.5 mg - Urine - agg. (n=8),24.0,h,0.1696,,Fraction,ArithmeticMean,,,,,780.93

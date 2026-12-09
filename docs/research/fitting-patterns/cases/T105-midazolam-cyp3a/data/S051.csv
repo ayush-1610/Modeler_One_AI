@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Hohmann 2015 - po 3 mg - Midazolam - PO - 3 mg - Plasma - agg. (n=16),0.25,h,0.005147309,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 3 mg - Midazolam - PO - 3 mg - Plasma - agg. (n=16),0.5,h,0.008555996,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 3 mg - Midazolam - PO - 3 mg - Plasma - agg. (n=16),0.75,h,0.007098001,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 3 mg - Midazolam - PO - 3 mg - Plasma - agg. (n=16),1.0,h,0.006912567,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 3 mg - Midazolam - PO - 3 mg - Plasma - agg. (n=16),1.5,h,0.00501849828,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 3 mg - Midazolam - PO - 3 mg - Plasma - agg. (n=16),2.0,h,0.00384361041,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 3 mg - Midazolam - PO - 3 mg - Plasma - agg. (n=16),2.5,h,0.002943682,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 3 mg - Midazolam - PO - 3 mg - Plasma - agg. (n=16),3.0,h,0.002378262,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 3 mg - Midazolam - PO - 3 mg - Plasma - agg. (n=16),4.0,h,0.00168199,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 3 mg - Midazolam - PO - 3 mg - Plasma - agg. (n=16),6.0,h,0.000776520639,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 3 mg - Midazolam - PO - 3 mg - Plasma - agg. (n=16),8.0,h,0.0005352838,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 3 mg - Midazolam - PO - 3 mg - Plasma - agg. (n=16),10.0,h,0.0003998114,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 3 mg - Midazolam - PO - 3 mg - Plasma - agg. (n=16),24.0,h,5.048453e-05,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77

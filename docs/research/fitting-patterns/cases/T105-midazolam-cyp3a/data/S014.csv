@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+"Greenblat 1984 - iv - m, 70kg, 32y (young male) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",0.08,h,0.09758067,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - m, 70kg, 32y (young male) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",0.25,h,0.03907629,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - m, 70kg, 32y (young male) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",0.5,h,0.05068097,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - m, 70kg, 32y (young male) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",0.75,h,0.03636054,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - m, 70kg, 32y (young male) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",1.0,h,0.0355256125,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - m, 70kg, 32y (young male) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",2.0,h,0.0219095089,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - m, 70kg, 32y (young male) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",2.5,h,0.01560594,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - m, 70kg, 32y (young male) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",3.0,h,0.01297092,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - m, 70kg, 32y (young male) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",4.0,h,0.007318588,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - m, 70kg, 32y (young male) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",6.0,h,0.002545309,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - m, 70kg, 32y (young male) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",8.0,h,0.00120531709,mg/l,Concentration (mass),Individual,,,,,325.77

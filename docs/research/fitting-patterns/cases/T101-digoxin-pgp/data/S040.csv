@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+"Sanofi-Aventis 2009 - 0.25mg md QD - Digoxin - PO - 0,25 / 0,5 mg - Plasma - agg. (n=20)",216.0,h,0.000285714283,mg/l,Concentration (mass),ArithmeticMean,0.0001321962,ArithmeticStdDev,mg/l,2e-10,780.93
+"Sanofi-Aventis 2009 - 0.25mg md QD - Digoxin - PO - 0,25 / 0,5 mg - Plasma - agg. (n=20)",216.5,h,0.000379530917,mg/l,Concentration (mass),ArithmeticMean,0.000285714283,ArithmeticStdDev,mg/l,2e-10,780.93
+"Sanofi-Aventis 2009 - 0.25mg md QD - Digoxin - PO - 0,25 / 0,5 mg - Plasma - agg. (n=20)",217.0,h,0.0005884861,mg/l,Concentration (mass),ArithmeticMean,0.0004179105,ArithmeticStdDev,mg/l,2e-10,780.93
+"Sanofi-Aventis 2009 - 0.25mg md QD - Digoxin - PO - 0,25 / 0,5 mg - Plasma - agg. (n=20)",217.5,h,0.000699360331,mg/l,Concentration (mass),ArithmeticMean,0.0003624734,ArithmeticStdDev,mg/l,2e-10,780.93
+"Sanofi-Aventis 2009 - 0.25mg md QD - Digoxin - PO - 0,25 / 0,5 mg - Plasma - agg. (n=20)",218.0,h,0.0008571429,mg/l,Concentration (mass),ArithmeticMean,0.0002643923,ArithmeticStdDev,mg/l,2e-10,780.93
+"Sanofi-Aventis 2009 - 0.25mg md QD - Digoxin - PO - 0,25 / 0,5 mg - Plasma - agg. (n=20)",219.0,h,0.000848614145,mg/l,Concentration (mass),ArithmeticMean,0.0002515991,ArithmeticStdDev,mg/l,2e-10,780.93
+"Sanofi-Aventis 2009 - 0.25mg md QD - Digoxin - PO - 0,25 / 0,5 mg - Plasma - agg. (n=20)",220.0,h,0.000643923238,mg/l,Concentration (mass),ArithmeticMean,0.00015778259,ArithmeticStdDev,mg/l,2e-10,780.93
+"Sanofi-Aventis 2009 - 0.25mg md QD - Digoxin - PO - 0,25 / 0,5 mg - Plasma - agg. (n=20)",222.0,h,0.0004179105,mg/l,Concentration (mass),ArithmeticMean,0.0001108741,ArithmeticStdDev,mg/l,2e-10,780.93
+"Sanofi-Aventis 2009 - 0.25mg md QD - Digoxin - PO - 0,25 / 0,5 mg - Plasma - agg. (n=20)",224.0,h,0.0003667378,mg/l,Concentration (mass),ArithmeticMean,0.000102345308,ArithmeticStdDev,mg/l,2e-10,780.93
+"Sanofi-Aventis 2009 - 0.25mg md QD - Digoxin - PO - 0,25 / 0,5 mg - Plasma - agg. (n=20)",228.0,h,0.0002771855,mg/l,Concentration (mass),ArithmeticMean,0.0001535181,ArithmeticStdDev,mg/l,2e-10,780.93

@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Gurley 2008a - Control pre-Kava kava (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),0.25,h,0.03534636,mg/l,Concentration (mass),ArithmeticMean,0.0177619886,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Kava kava (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),0.5,h,0.03268206,mg/l,Concentration (mass),ArithmeticMean,0.01296625,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Kava kava (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),0.75,h,0.03197158,mg/l,Concentration (mass),ArithmeticMean,0.01154529,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Kava kava (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),1.0,h,0.02841918,mg/l,Concentration (mass),ArithmeticMean,0.0115453,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Kava kava (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),1.5,h,0.02575488,mg/l,Concentration (mass),ArithmeticMean,0.00746003864,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Kava kava (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),2.0,h,0.02095915,mg/l,Concentration (mass),ArithmeticMean,0.007992893,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Kava kava (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),3.0,h,0.01385435,mg/l,Concentration (mass),ArithmeticMean,0.00479573943,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Kava kava (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),4.0,h,0.008525755,mg/l,Concentration (mass),ArithmeticMean,0.00444049668,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Kava kava (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),5.0,h,0.006039076,mg/l,Concentration (mass),ArithmeticMean,0.002309059,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Kava kava (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),6.0,h,0.00479573663,mg/l,Concentration (mass),ArithmeticMean,0.002841918,ArithmeticStdDev,mg/l,,325.77

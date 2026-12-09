@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Gorski 1998 - po Control (Perpetrator Placebo) - Midazolam - PO - 4 mg - Whole Blood - agg. (n=16),0.25,h,0.01106758,mg/l,Concentration (mass),ArithmeticMean,0.01054974,ArithmeticStdDev,mg/l,,325.77
+Gorski 1998 - po Control (Perpetrator Placebo) - Midazolam - PO - 4 mg - Whole Blood - agg. (n=16),0.5,h,0.0125001809,mg/l,Concentration (mass),ArithmeticMean,0.00625527976,ArithmeticStdDev,mg/l,,325.77
+Gorski 1998 - po Control (Perpetrator Placebo) - Midazolam - PO - 4 mg - Whole Blood - agg. (n=16),0.75,h,0.01106758,mg/l,Concentration (mass),ArithmeticMean,0.00694212364,ArithmeticStdDev,mg/l,,325.77
+Gorski 1998 - po Control (Perpetrator Placebo) - Midazolam - PO - 4 mg - Whole Blood - agg. (n=16),1.0,h,0.008853939,mg/l,Concentration (mass),ArithmeticMean,0.005121788,ArithmeticStdDev,mg/l,,325.77
+Gorski 1998 - po Control (Perpetrator Placebo) - Midazolam - PO - 4 mg - Whole Blood - agg. (n=16),1.5,h,0.008501889,mg/l,Concentration (mass),ArithmeticMean,0.00491813524,ArithmeticStdDev,mg/l,,325.77
+Gorski 1998 - po Control (Perpetrator Placebo) - Midazolam - PO - 4 mg - Whole Blood - agg. (n=16),2.0,h,0.007919147,mg/l,Concentration (mass),ArithmeticMean,0.003962862,ArithmeticStdDev,mg/l,,325.77
+Gorski 1998 - po Control (Perpetrator Placebo) - Midazolam - PO - 4 mg - Whole Blood - agg. (n=16),2.5,h,0.00584143866,mg/l,Concentration (mass),ArithmeticMean,0.00232239813,ArithmeticStdDev,mg/l,,325.77
+Gorski 1998 - po Control (Perpetrator Placebo) - Midazolam - PO - 4 mg - Whole Blood - agg. (n=16),3.0,h,0.004487272,mg/l,Concentration (mass),ArithmeticMean,0.001847954,ArithmeticStdDev,mg/l,,325.77
+Gorski 1998 - po Control (Perpetrator Placebo) - Midazolam - PO - 4 mg - Whole Blood - agg. (n=16),4.0,h,0.00355353672,mg/l,Concentration (mass),ArithmeticMean,0.00102569791,ArithmeticStdDev,mg/l,,325.77
+Gorski 1998 - po Control (Perpetrator Placebo) - Midazolam - PO - 4 mg - Whole Blood - agg. (n=16),6.0,h,0.002930626,mg/l,Concentration (mass),ArithmeticMean,0.001165137,ArithmeticStdDev,mg/l,,325.77
+Gorski 1998 - po Control (Perpetrator Placebo) - Midazolam - PO - 4 mg - Whole Blood - agg. (n=16),8.0,h,0.001875546,mg/l,Concentration (mass),ArithmeticMean,0.001145631,ArithmeticStdDev,mg/l,,325.77

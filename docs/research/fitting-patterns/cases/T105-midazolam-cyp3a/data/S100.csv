@@ -1,0 +1,15 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Quinney 2008 - Control iv Midazolam All - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=16),0.08,h,0.02070937,mg/l,Concentration (mass),ArithmeticMean,0.0144191394,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control iv Midazolam All - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=16),0.25,h,0.03830143,mg/l,Concentration (mass),ArithmeticMean,0.01520694,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control iv Midazolam All - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=16),0.5,h,0.05527966,mg/l,Concentration (mass),ArithmeticMean,0.0202972386,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control iv Midazolam All - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=16),0.75,h,0.0325954519,mg/l,Concentration (mass),ArithmeticMean,0.01054942,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control iv Midazolam All - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=16),1.0,h,0.02599538,mg/l,Concentration (mass),ArithmeticMean,0.006257259,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control iv Midazolam All - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=16),1.5,h,0.01841642,mg/l,Concentration (mass),ArithmeticMean,0.00703594228,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control iv Midazolam All - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=16),2.0,h,0.01485005,mg/l,Concentration (mass),ArithmeticMean,0.005673063,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control iv Midazolam All - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=16),2.5,h,0.0123678595,mg/l,Concentration (mass),ArithmeticMean,0.0047248113,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control iv Midazolam All - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=16),3.0,h,0.01087128,mg/l,Concentration (mass),ArithmeticMean,0.004153073,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control iv Midazolam All - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=16),4.0,h,0.009058303,mg/l,Concentration (mass),ArithmeticMean,0.00429735,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control iv Midazolam All - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=16),6.0,h,0.005123824,mg/l,Concentration (mass),ArithmeticMean,0.002935671,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control iv Midazolam All - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=16),8.0,h,0.003407151,mg/l,Concentration (mass),ArithmeticMean,0.002562531,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control iv Midazolam All - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=16),10.0,h,0.002934951,mg/l,Concentration (mass),ArithmeticMean,0.002152225,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control iv Midazolam All - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=16),12.0,h,0.002395514,mg/l,Concentration (mass),ArithmeticMean,0.001847111,ArithmeticStdDev,mg/l,1e-09,325.77

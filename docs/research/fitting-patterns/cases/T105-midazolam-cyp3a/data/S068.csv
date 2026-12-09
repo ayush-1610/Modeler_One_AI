@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Saari 2006 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=10),0.0,h,0.0009999999,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-09,325.77
+Saari 2006 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=10),0.25,h,0.05919643,mg/l,Concentration (mass),ArithmeticMean,0.0128571391,ArithmeticStdDev,mg/l,2e-09,325.77
+Saari 2006 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=10),0.5,h,0.04901786,mg/l,Concentration (mass),ArithmeticMean,0.008303574,ArithmeticStdDev,mg/l,2e-09,325.77
+Saari 2006 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=10),1.0,h,0.03642857,mg/l,Concentration (mass),ArithmeticMean,0.005892855,ArithmeticStdDev,mg/l,2e-09,325.77
+Saari 2006 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=10),1.5,h,0.0275892783,mg/l,Concentration (mass),ArithmeticMean,0.004017851,ArithmeticStdDev,mg/l,2e-09,325.77
+Saari 2006 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=10),2.0,h,0.0214285683,mg/l,Concentration (mass),ArithmeticMean,0.004285713,ArithmeticStdDev,mg/l,2e-09,325.77
+Saari 2006 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=10),3.0,h,0.0155357094,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-09,325.77
+Saari 2006 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=10),4.0,h,0.01125,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-09,325.77
+Saari 2006 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=10),6.0,h,0.00669642864,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-09,325.77
+Saari 2006 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=10),8.0,h,0.003482143,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-09,325.77
+Saari 2006 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=10),12.0,h,0.001339286,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-09,325.77

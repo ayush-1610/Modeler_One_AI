@@ -1,0 +1,19 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12),288.4167,h,0.01979,mg/l,Concentration (mass),ArithmeticMean,0.0031,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12),288.5833,h,0.0149300005,mg/l,Concentration (mass),ArithmeticMean,0.00203,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12),288.9167,h,0.00985,mg/l,Concentration (mass),ArithmeticMean,0.00251,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12),289.25,h,0.00770999957,mg/l,Concentration (mass),ArithmeticMean,0.00263,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12),289.75,h,0.00542,mg/l,Concentration (mass),ArithmeticMean,0.0024,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12),290.25,h,0.00364,mg/l,Concentration (mass),ArithmeticMean,0.00144,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12),291.25,h,0.00232,mg/l,Concentration (mass),ArithmeticMean,0.00082,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12),292.25,h,0.00178,mg/l,Concentration (mass),ArithmeticMean,0.00053,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12),293.25,h,0.00155,mg/l,Concentration (mass),ArithmeticMean,0.00036,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12),294.25,h,0.00146,mg/l,Concentration (mass),ArithmeticMean,0.00038,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12),295.25,h,0.0013,mg/l,Concentration (mass),ArithmeticMean,0.00024,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12),296.25,h,0.00121,mg/l,Concentration (mass),ArithmeticMean,0.00026,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12),298.25,h,0.0009999999,mg/l,Concentration (mass),ArithmeticMean,0.00023,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12),312.25,h,0.00081,mg/l,Concentration (mass),ArithmeticMean,0.0002,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12),318.25,h,0.00064,mg/l,Concentration (mass),ArithmeticMean,0.00014,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12),336.25,h,0.00045,mg/l,Concentration (mass),ArithmeticMean,0.00013,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12),342.25,h,0.00034,mg/l,Concentration (mass),ArithmeticMean,0.00013,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12),360.25,h,0.00023,mg/l,Concentration (mass),ArithmeticMean,9e-05,ArithmeticStdDev,mg/l,,780.93

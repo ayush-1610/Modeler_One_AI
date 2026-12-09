@@ -1,0 +1,1969 @@
+# BLINDED answer key (FS-05): values exactly as in the snapshot. Never given to the strategist. UNVERIFIED.
+status: UNVERIFIED
+snapshot: Dapagliflozin-Model.json
+rule: fitted = value origin Source/Method ParameterIdentification, or a value-origin description naming fitting; not_determinable
+  = no value origin inside a process / alternative the library names as fitted
+fitted:
+- location:
+  - Compounds
+  - Dapagliflozin
+  - Optimized
+  - Lipophilicity
+  value: 2.6719093089
+  unit: Log Units
+  value_origin:
+    Source: ParameterIdentification
+    Method: ParameterIdentification
+    Description: Value updated from 'PI full  (perm)' on 2019-08-23 15:34
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Compounds
+  - Dapagliflozin
+  - Water solubility
+  - Solubility at reference pH
+  value: 0.2210041453
+  unit: mg/ml
+  value_origin:
+    Source: ParameterIdentification
+    Method: ParameterIdentification
+    Description: Value updated from 'PI full  (perm)' on 2019-08-23 15:34
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Compounds
+  - Dapagliflozin
+  - Optimized
+  - Specific intestinal permeability (transcellular)
+  value: 3.9684694792e-05
+  unit: cm/min
+  value_origin:
+    Source: ParameterIdentification
+    Method: ParameterIdentification
+    Description: Value updated from 'PI full  (perm)' on 2019-08-23 15:34
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Compounds
+  - Dapagliflozin
+  - Optimized
+  - Permeability
+  value: 0.00037527645658
+  unit: cm/min
+  value_origin:
+    Source: ParameterIdentification
+    Method: ParameterIdentification
+    Description: Value updated from 'PI full  (perm)' on 2019-08-23 15:34
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Compounds
+  - Dapagliflozin
+  - MetabolizationSpecific_FirstOrder | UGT1A9 | DataSource Optimized
+  - CLspec/[Enzyme]
+  value: 0.399443557
+  unit: l/µmol/min
+  value_origin:
+    Source: ParameterIdentification
+    Method: ParameterIdentification
+    Description: Value updated from 'PI full  (perm)' on 2019-08-23 15:34
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Compounds
+  - Dapagliflozin
+  - MetabolizationSpecific_FirstOrder | UGT2B7 | DataSource Optimized
+  - CLspec/[Enzyme]
+  value: 0.0066043366201
+  unit: l/µmol/min
+  value_origin:
+    Source: ParameterIdentification
+    Method: ParameterIdentification
+    Description: Value updated from 'PI full  (perm)' on 2019-08-23 15:34
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Compounds
+  - Dapagliflozin
+  - GlomerularFiltration | DataSource assumed
+  - GFR fraction
+  value: 0.7899801465
+  unit: null
+  value_origin:
+    Source: ParameterIdentification
+    Method: ParameterIdentification
+    Description: Value updated from 'PI full  (perm)' on 2019-08-23 15:34
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Compounds
+  - Dapagliflozin
+  - MetabolizationSpecific_FirstOrder | Hepatic-CYP | DataSource Optimized
+  - CLspec/[Enzyme]
+  value: 0.1432967727
+  unit: l/µmol/min
+  value_origin:
+    Source: ParameterIdentification
+    Method: ParameterIdentification
+    Description: Value updated from 'PI full  (perm)' on 2019-08-23 15:34
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Individuals
+  - Standard_Adult_UGT
+  - Organism|Lumen|Caecum|Effective surface area enhancement factor
+  value: 0.3067717772
+  unit: null
+  value_origin:
+    Source: ParameterIdentification
+    Method: ParameterIdentification
+    Description: Value updated from 'Parameter Identification-17457' on 2019-08-02 13:57
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Individuals
+  - Standard_Adult_UGT
+  - Organism|Lumen|ColonAscendens|Effective surface area enhancement factor
+  value: 0.4260719128
+  unit: null
+  value_origin:
+    Source: ParameterIdentification
+    Method: ParameterIdentification
+    Description: Value updated from 'Parameter Identification-17457' on 2019-08-02 13:57
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Individuals
+  - Standard_Adult_UGT
+  - Organism|Lumen|ColonDescendens|Effective surface area enhancement factor
+  value: 0.4260719128
+  unit: null
+  value_origin:
+    Source: ParameterIdentification
+    Method: ParameterIdentification
+    Description: Value updated from 'Parameter Identification-17457' on 2019-08-02 13:57
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Individuals
+  - Standard_Adult_UGT
+  - Organism|Lumen|ColonSigmoid|Effective surface area enhancement factor
+  value: 0.4260719128
+  unit: null
+  value_origin:
+    Source: ParameterIdentification
+    Method: ParameterIdentification
+    Description: Value updated from 'Parameter Identification-17457' on 2019-08-02 13:57
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Individuals
+  - Standard_Adult_UGT
+  - Organism|Lumen|ColonTransversum|Effective surface area enhancement factor
+  value: 0.4260719128
+  unit: null
+  value_origin:
+    Source: ParameterIdentification
+    Method: ParameterIdentification
+    Description: Value updated from 'Parameter Identification-17457' on 2019-08-02 13:57
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Individuals
+  - Standard_Adult_UGT
+  - Organism|Lumen|Rectum|Effective surface area enhancement factor
+  value: 0.6067264038
+  unit: null
+  value_origin:
+    Source: ParameterIdentification
+    Method: ParameterIdentification
+    Description: Value updated from 'Parameter Identification-17457' on 2019-08-02 13:57
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Simulations
+  - IV 0.08 mg (perm)
+  - Dapagliflozin|Blood/Plasma concentration ratio
+  value: 0.88
+  unit: null
+  value_origin:
+    Source: ParameterIdentification
+    Method: ParameterIdentification
+    Description: Value updated from 'PI full  (perm)' on 2019-08-23 15:34
+  evidence: 'value origin: ParameterIdentification'
+  simulations:
+  - IV 0.08 mg (perm)
+  - PO SD 10 mg (perm)
+  - PO SD 50 mg (perm)
+  - PO SD 2.5 mg (perm)
+  - PO SD 5 mg (perm)
+  - PO SD 20 mg (perm)
+  - PO SD 100 mg (perm)
+  - PO SD 250 mg (perm)
+  - PO SD 500 mg (perm)
+- location:
+  - Simulations
+  - IV 0.08 mg (perm)
+  - Dapagliflozin|logP (veg.oil/water)
+  value: 2.0831076805
+  unit: Log Units
+  value_origin:
+    Source: ParameterIdentification
+    Method: ParameterIdentification
+    Description: Value updated from 'PI full  (perm)' on 2019-08-23 15:34
+  evidence: 'value origin: ParameterIdentification'
+  simulations:
+  - IV 0.08 mg (perm)
+  - PO SD 10 mg (perm)
+  - PO SD 50 mg (perm)
+  - PO SD 2.5 mg (perm)
+  - PO SD 5 mg (perm)
+  - PO SD 20 mg (perm)
+  - PO SD 100 mg (perm)
+  - PO SD 250 mg (perm)
+  - PO SD 500 mg (perm)
+not_determinable:
+- location:
+  - Compounds
+  - Dapagliflozin
+  - MetabolizationSpecific_FirstOrder | UGT1A9 | DataSource Optimized
+  - Enzyme concentration
+  value: 1.0
+  unit: µmol/l
+  reason: inside 'MetabolizationSpecific_FirstOrder | UGT1A9 | DataSource Optimized', which the library names as fitted; this
+    parameter has no value origin, so the snapshot does not say whether it was fitted
+- location:
+  - Compounds
+  - Dapagliflozin
+  - MetabolizationSpecific_FirstOrder | UGT1A9 | DataSource Optimized
+  - Specific clearance
+  value: 0.0
+  unit: 1/min
+  reason: inside 'MetabolizationSpecific_FirstOrder | UGT1A9 | DataSource Optimized', which the library names as fitted; this
+    parameter has no value origin, so the snapshot does not say whether it was fitted
+- location:
+  - Compounds
+  - Dapagliflozin
+  - MetabolizationSpecific_FirstOrder | UGT2B7 | DataSource Optimized
+  - Enzyme concentration
+  value: 1.0
+  unit: µmol/l
+  reason: inside 'MetabolizationSpecific_FirstOrder | UGT2B7 | DataSource Optimized', which the library names as fitted; this
+    parameter has no value origin, so the snapshot does not say whether it was fitted
+- location:
+  - Compounds
+  - Dapagliflozin
+  - MetabolizationSpecific_FirstOrder | UGT2B7 | DataSource Optimized
+  - Specific clearance
+  value: 0.0
+  unit: 1/min
+  reason: inside 'MetabolizationSpecific_FirstOrder | UGT2B7 | DataSource Optimized', which the library names as fitted; this
+    parameter has no value origin, so the snapshot does not say whether it was fitted
+- location:
+  - Compounds
+  - Dapagliflozin
+  - MetabolizationSpecific_FirstOrder | Hepatic-CYP | DataSource Optimized
+  - Enzyme concentration
+  value: 1.0
+  unit: µmol/l
+  reason: inside 'MetabolizationSpecific_FirstOrder | Hepatic-CYP | DataSource Optimized', which the library names as fitted;
+    this parameter has no value origin, so the snapshot does not say whether it was fitted
+- location:
+  - Compounds
+  - Dapagliflozin
+  - MetabolizationSpecific_FirstOrder | Hepatic-CYP | DataSource Optimized
+  - Specific clearance
+  value: 0.0
+  unit: 1/min
+  reason: inside 'MetabolizationSpecific_FirstOrder | Hepatic-CYP | DataSource Optimized', which the library names as fitted;
+    this parameter has no value origin, so the snapshot does not say whether it was fitted
+parameter_identifications:
+- name: PI full  (perm)
+  simulations:
+  - IV 0.08 mg (perm)
+  - PO SD 10 mg (perm)
+  - PO SD 50 mg (perm)
+  - PO SD 100 mg (perm)
+  - PO SD 2.5 mg (perm)
+  - PO SD 20 mg (perm)
+  - PO SD 250 mg (perm)
+  - PO SD 5 mg (perm)
+  - PO SD 500 mg (perm)
+  output_mappings:
+  - Scaling: Log
+    Path: PO SD 50 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma
+      - agg. (n=8)
+  - Scaling: Log
+    Path: PO SD 50 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2011b - Study 1: 50 mg Control (Perpetrator Placebo) - Dapagliflozin - PO - 50 mg - Plasma
+      - agg. (n=24)'
+  - Scaling: Linear
+    Weight: 0.0
+    Path: PO SD 50 mg (perm)|Organism|Lumen|Feces|Dapagliflozin|Fraction excreted to feces
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin Feces - Dapagliflozin - PO - 50 mg - Feces - agg.
+      (n=6)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin Urine - Dapagliflozin - PO - 50 mg - Urine - agg.
+      (n=6)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Vakkalagadda 2016 - Dapagliflozin - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=42)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2013a - Study 2: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg.
+      (n=16)'
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2013a - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg.
+      (n=14)'
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Kasichayanula 2011a - fasted - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Imamura 2013 - Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=22)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7)
+  - Scaling: Log
+    Path: IV 0.08 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Boulton 2013 - 14C-dapagliflozin iv - Dapagliflozin - IV - 0.08 mg - Plasma - agg. (n=7)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Dapagliflozin-UGT1A9-Optimized Metabolite|Total fraction of dose-Dapagliflozin
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin 3OG Gluc (incl. unchanged feces exret.) - Dapagliflozin-3-O-glucuronide
+      - PO - 50 mg - Fraction - agg. (n=6)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Dapagliflozin-UGT2B7-Optimized Metabolite|Total fraction of dose-Dapagliflozin
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin 2OG Gluc (incl. unchanged feces exret.) - Dapagliflozin-2-O-glucuronide
+      - PO - 50 mg - Fraction - agg. (n=6)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Dapagliflozin-Hepatic-CYP-Optimized Metabolite|Total fraction of dose-Dapagliflozin
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin oxid Metab - Dapagliflozin oxidative metabolites
+      - PO - 50 mg - Fraction - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 100 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 100 mg - Dapagliflozin - PO - 100 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 2.5 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 2.5 mg - Dapagliflozin - PO - 2.5 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 20 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2012 - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg.
+      (n=24)'
+  - Scaling: Log
+    Path: PO SD 20 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 20 mg - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 250 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 250 mg fasted - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 5 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 5 mg - Dapagliflozin - PO - 5 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 500 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 2.5 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 2.5 mg (Urine) - Dapagliflozin - PO - 2.5 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 5 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 5 mg (Urine) - Dapagliflozin - PO - 5 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 10 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 10 mg (Urine) - Dapagliflozin - PO - 10 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 20 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 20 mg (Urine) - Dapagliflozin - PO - 20 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 50 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 50 mg (Urine) - Dapagliflozin - PO - 50 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 100 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 100 mg (Urine) - Dapagliflozin - PO - 100 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 250 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 250 mg fasted (Urine) - Dapagliflozin - PO - 250 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 500 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 500 mg (Urine) - Dapagliflozin - PO - 500 mg - Urine - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 2.5 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - MAD 2.5 mg (day 1) - Dapagliflozin - PO - 2.5 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - MAD 10 mg (day 1) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 20 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - MAD 20 mg (day 1) - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 50 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - MAD 50 mg (day 1) - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 100 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - MAD 100 mg (day 1) - Dapagliflozin - PO - 100 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 20 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2011b - Study 2: 20 mg Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma
+      - agg. (n=18)'
+  - Scaling: Log
+    Path: PO SD 20 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2011b - Study 3: 20 mg Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma
+      - agg. (n=18)'
+  identification_parameters:
+  - Name: Lipophilicity
+    Scaling: Linear
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 10 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 50 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 100 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 20 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 250 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 5 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 500 mg (perm)|Dapagliflozin|Lipophilicity
+    Parameters:
+    - Name: Start value
+      Value: 2.546
+      Unit: Log Units
+    - Name: MinValue
+      Value: 1.0
+      Unit: Log Units
+    - Name: MaxValue
+      Value: 4.0
+      Unit: Log Units
+  - Name: P int
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 10 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 50 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 100 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 20 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 250 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 5 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 500 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    Parameters:
+    - Name: Start value
+      Value: 4.0e-05
+      Unit: cm/min
+    - Name: MinValue
+      Value: 1.0e-06
+      Unit: cm/min
+    - Name: MaxValue
+      Value: 0.01
+      Unit: cm/min
+  - Name: UGT1A9
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 10 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 50 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 100 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 2.5 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 20 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 250 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 5 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 500 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    Parameters:
+    - Name: Start value
+      Value: 0.4
+      Unit: l/µmol/min
+    - Name: MinValue
+      Value: 0.001
+      Unit: l/µmol/min
+    - Name: MaxValue
+      Value: 100.0
+      Unit: l/µmol/min
+  - Name: UGT2B7
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 10 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 50 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 100 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 2.5 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 20 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 250 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 5 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 500 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    Parameters:
+    - Name: Start value
+      Value: 0.02
+      Unit: l/µmol/min
+    - Name: MinValue
+      Value: 0.001
+      Unit: l/µmol/min
+    - Name: MaxValue
+      Value: 100.0
+      Unit: l/µmol/min
+  - Name: Hep-CYP
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 10 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 50 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 100 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 2.5 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 20 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 250 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 5 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 500 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    Parameters:
+    - Name: Start value
+      Value: 0.15
+      Unit: l/µmol/min
+    - Name: MinValue
+      Value: 0.001
+      Unit: l/µmol/min
+    - Name: MaxValue
+      Value: 100.0
+      Unit: l/µmol/min
+  - Name: Solubility
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 10 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 50 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 100 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 20 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 250 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 5 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 500 mg (perm)|Dapagliflozin|Solubility at reference pH
+    Parameters:
+    - Name: Start value
+      Value: 0.173
+      Unit: mg/ml
+    - Name: MinValue
+      Value: 0.01
+      Unit: mg/ml
+    - Name: MaxValue
+      Value: 100.0
+      Unit: mg/ml
+  - Name: Permeability
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 10 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 50 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 100 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 20 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 250 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 5 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 500 mg (perm)|Dapagliflozin|Permeability
+    Parameters:
+    - Name: Start value
+      Value: 0.0004257
+      Unit: cm/min
+    - Name: MinValue
+      Value: 1.0e-06
+      Unit: cm/min
+    - Name: MaxValue
+      Value: 0.01
+      Unit: cm/min
+  - Name: logP (veg.oil/water)
+    Scaling: Linear
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 10 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 50 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 100 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 2.5 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 20 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 250 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 5 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 500 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    Parameters:
+    - Name: Start value
+      Value: 2.053
+      Unit: Log Units
+    - Name: MinValue
+      Value: 0.0
+      Unit: Log Units
+    - Name: MaxValue
+      Value: 4.0
+      Unit: Log Units
+  - Name: GFR fraction
+    Scaling: Linear
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR fraction
+    - PO SD 10 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 50 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 100 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 2.5 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 20 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 250 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 5 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR fraction
+    - PO SD 500 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    Parameters:
+    - Name: Start value
+      Value: 1.0
+    - Name: MinValue
+      Value: 0.1
+    - Name: MaxValue
+      Value: 10.0
+  - Name: Blood/Plasma concentration ratio
+    Scaling: Linear
+    IsFixed: true
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 10 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 50 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 100 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 20 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 250 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 5 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 500 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    Parameters:
+    - Name: Start value
+      Value: 0.88
+    - Name: MinValue
+      Value: 0.0
+    - Name: MaxValue
+      Value: 6.1244936725
+- name: PI full  (perm) (fe unchanged)
+  simulations:
+  - IV 0.08 mg (perm)
+  - PO SD 10 mg (perm)
+  - PO SD 50 mg (perm)
+  - PO SD 100 mg (perm)
+  - PO SD 2.5 mg (perm)
+  - PO SD 20 mg (perm)
+  - PO SD 250 mg (perm)
+  - PO SD 5 mg (perm)
+  - PO SD 500 mg (perm)
+  output_mappings:
+  - Scaling: Log
+    Path: PO SD 50 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma
+      - agg. (n=8)
+  - Scaling: Log
+    Path: PO SD 50 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2011b - Study 1: 50 mg Control (Perpetrator Placebo) - Dapagliflozin - PO - 50 mg - Plasma
+      - agg. (n=24)'
+  - Scaling: Linear
+    Weight: 100.0
+    Path: PO SD 50 mg (perm)|Organism|Lumen|Feces|Dapagliflozin|Fraction excreted to feces
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin Feces - Dapagliflozin - PO - 50 mg - Feces - agg.
+      (n=6)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin Urine - Dapagliflozin - PO - 50 mg - Urine - agg.
+      (n=6)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Vakkalagadda 2016 - Dapagliflozin - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=42)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2013a - Study 2: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg.
+      (n=16)'
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2013a - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg.
+      (n=14)'
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Kasichayanula 2011a - fasted - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Imamura 2013 - Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=22)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7)
+  - Scaling: Log
+    Path: IV 0.08 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Boulton 2013 - 14C-dapagliflozin iv - Dapagliflozin - IV - 0.08 mg - Plasma - agg. (n=7)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Dapagliflozin-UGT1A9-Optimized Metabolite|Total fraction of dose-Dapagliflozin
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin 3OG Gluc - Dapagliflozin-3-O-glucuronide - PO - 50
+      mg - Fraction - agg. (n=6)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Dapagliflozin-UGT2B7-Optimized Metabolite|Total fraction of dose-Dapagliflozin
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin 2OG Gluc - Dapagliflozin-2-O-glucuronide - PO - 50
+      mg - Fraction - agg. (n=6)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Dapagliflozin-Hepatic-CYP-Optimized Metabolite|Total fraction of dose-Dapagliflozin
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin oxid Metab - Dapagliflozin oxidative metabolites
+      - PO - 50 mg - Fraction - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 100 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 100 mg - Dapagliflozin - PO - 100 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 2.5 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 2.5 mg - Dapagliflozin - PO - 2.5 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 20 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2012 - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg.
+      (n=24)'
+  - Scaling: Log
+    Path: PO SD 20 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 20 mg - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 250 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 250 mg fasted - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 5 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 5 mg - Dapagliflozin - PO - 5 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 500 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 2.5 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 2.5 mg (Urine) - Dapagliflozin - PO - 2.5 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 5 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 5 mg (Urine) - Dapagliflozin - PO - 5 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 10 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 10 mg (Urine) - Dapagliflozin - PO - 10 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 20 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 20 mg (Urine) - Dapagliflozin - PO - 20 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 50 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 50 mg (Urine) - Dapagliflozin - PO - 50 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 100 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 100 mg (Urine) - Dapagliflozin - PO - 100 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 250 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 250 mg fasted (Urine) - Dapagliflozin - PO - 250 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 500 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 500 mg (Urine) - Dapagliflozin - PO - 500 mg - Urine - agg. (n=6)
+  identification_parameters:
+  - Name: Lipophilicity
+    Scaling: Linear
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 10 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 50 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 100 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 20 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 250 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 5 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 500 mg (perm)|Dapagliflozin|Lipophilicity
+    Parameters:
+    - Name: Start value
+      Value: 2.546
+      Unit: Log Units
+    - Name: MinValue
+      Value: 1.0
+      Unit: Log Units
+    - Name: MaxValue
+      Value: 4.0
+      Unit: Log Units
+  - Name: P int
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 10 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 50 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 100 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 20 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 250 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 5 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 500 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    Parameters:
+    - Name: Start value
+      Value: 4.0e-05
+      Unit: cm/min
+    - Name: MinValue
+      Value: 1.0e-06
+      Unit: cm/min
+    - Name: MaxValue
+      Value: 0.01
+      Unit: cm/min
+  - Name: UGT1A9
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 10 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 50 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 100 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 2.5 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 20 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 250 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 5 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 500 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    Parameters:
+    - Name: Start value
+      Value: 0.4
+      Unit: l/µmol/min
+    - Name: MinValue
+      Value: 0.001
+      Unit: l/µmol/min
+    - Name: MaxValue
+      Value: 100.0
+      Unit: l/µmol/min
+  - Name: UGT2B7
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 10 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 50 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 100 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 2.5 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 20 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 250 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 5 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 500 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    Parameters:
+    - Name: Start value
+      Value: 0.02
+      Unit: l/µmol/min
+    - Name: MinValue
+      Value: 0.001
+      Unit: l/µmol/min
+    - Name: MaxValue
+      Value: 100.0
+      Unit: l/µmol/min
+  - Name: Hep-CYP
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 10 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 50 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 100 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 2.5 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 20 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 250 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 5 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 500 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    Parameters:
+    - Name: Start value
+      Value: 0.15
+      Unit: l/µmol/min
+    - Name: MinValue
+      Value: 0.001
+      Unit: l/µmol/min
+    - Name: MaxValue
+      Value: 100.0
+      Unit: l/µmol/min
+  - Name: Solubility
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 10 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 50 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 100 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 20 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 250 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 5 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 500 mg (perm)|Dapagliflozin|Solubility at reference pH
+    Parameters:
+    - Name: Start value
+      Value: 0.173
+      Unit: mg/ml
+    - Name: MinValue
+      Value: 0.01
+      Unit: mg/ml
+    - Name: MaxValue
+      Value: 100.0
+      Unit: mg/ml
+  - Name: Permeability
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 10 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 50 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 100 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 20 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 250 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 5 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 500 mg (perm)|Dapagliflozin|Permeability
+    Parameters:
+    - Name: Start value
+      Value: 0.0004257
+      Unit: cm/min
+    - Name: MinValue
+      Value: 1.0e-06
+      Unit: cm/min
+    - Name: MaxValue
+      Value: 0.01
+      Unit: cm/min
+  - Name: logP (veg.oil/water)
+    Scaling: Linear
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 10 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 50 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 100 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 2.5 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 20 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 250 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 5 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 500 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    Parameters:
+    - Name: Start value
+      Value: 2.053
+      Unit: Log Units
+    - Name: MinValue
+      Value: 0.0
+      Unit: Log Units
+    - Name: MaxValue
+      Value: 4.0
+      Unit: Log Units
+  - Name: GFR fraction
+    Scaling: Linear
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR fraction
+    - PO SD 10 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 50 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 100 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 2.5 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 20 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 250 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 5 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR fraction
+    - PO SD 500 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    Parameters:
+    - Name: Start value
+      Value: 1.0
+    - Name: MinValue
+      Value: 0.1
+    - Name: MaxValue
+      Value: 10.0
+  - Name: Blood/Plasma concentration ratio
+    Scaling: Linear
+    IsFixed: true
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 10 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 50 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 100 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 20 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 250 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 5 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 500 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    Parameters:
+    - Name: Start value
+      Value: 0.88
+    - Name: MinValue
+      Value: 0.0
+    - Name: MaxValue
+      Value: 6.1244936725
+- name: PI [-logP]  (perm)
+  simulations:
+  - IV 0.08 mg (perm)
+  - PO SD 10 mg (perm)
+  - PO SD 50 mg (perm)
+  - PO SD 100 mg (perm)
+  - PO SD 2.5 mg (perm)
+  - PO SD 20 mg (perm)
+  - PO SD 250 mg (perm)
+  - PO SD 5 mg (perm)
+  - PO SD 500 mg (perm)
+  output_mappings:
+  - Scaling: Log
+    Path: PO SD 50 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma
+      - agg. (n=8)
+  - Scaling: Log
+    Path: PO SD 50 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2011b - Study 1: 50 mg Control (Perpetrator Placebo) - Dapagliflozin - PO - 50 mg - Plasma
+      - agg. (n=24)'
+  - Scaling: Linear
+    Weight: 0.0
+    Path: PO SD 50 mg (perm)|Organism|Lumen|Feces|Dapagliflozin|Fraction excreted to feces
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin Feces - Dapagliflozin - PO - 50 mg - Feces - agg.
+      (n=6)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin Urine - Dapagliflozin - PO - 50 mg - Urine - agg.
+      (n=6)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Vakkalagadda 2016 - Dapagliflozin - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=42)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2013a - Study 2: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg.
+      (n=16)'
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2013a - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg.
+      (n=14)'
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Kasichayanula 2011a - fasted - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Imamura 2013 - Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=22)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7)
+  - Scaling: Log
+    Path: IV 0.08 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Boulton 2013 - 14C-dapagliflozin iv - Dapagliflozin - IV - 0.08 mg - Plasma - agg. (n=7)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Dapagliflozin-UGT1A9-Optimized Metabolite|Total fraction of dose-Dapagliflozin
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin 3OG Gluc (incl. unchanged feces exret.) - Dapagliflozin-3-O-glucuronide
+      - PO - 50 mg - Fraction - agg. (n=6)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Dapagliflozin-UGT2B7-Optimized Metabolite|Total fraction of dose-Dapagliflozin
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin 2OG Gluc (incl. unchanged feces exret.) - Dapagliflozin-2-O-glucuronide
+      - PO - 50 mg - Fraction - agg. (n=6)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Dapagliflozin-Hepatic-CYP-Optimized Metabolite|Total fraction of dose-Dapagliflozin
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin oxid Metab - Dapagliflozin oxidative metabolites
+      - PO - 50 mg - Fraction - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 100 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 100 mg - Dapagliflozin - PO - 100 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 2.5 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 2.5 mg - Dapagliflozin - PO - 2.5 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 20 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2012 - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg.
+      (n=24)'
+  - Scaling: Log
+    Path: PO SD 20 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 20 mg - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 250 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 250 mg fasted - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 5 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 5 mg - Dapagliflozin - PO - 5 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 500 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 2.5 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 2.5 mg (Urine) - Dapagliflozin - PO - 2.5 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 5 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 5 mg (Urine) - Dapagliflozin - PO - 5 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 10 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 10 mg (Urine) - Dapagliflozin - PO - 10 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 20 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 20 mg (Urine) - Dapagliflozin - PO - 20 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 50 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 50 mg (Urine) - Dapagliflozin - PO - 50 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 100 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 100 mg (Urine) - Dapagliflozin - PO - 100 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 250 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 250 mg fasted (Urine) - Dapagliflozin - PO - 250 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 500 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 500 mg (Urine) - Dapagliflozin - PO - 500 mg - Urine - agg. (n=6)
+  identification_parameters:
+  - Name: Lipophilicity
+    Scaling: Linear
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 10 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 50 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 100 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 20 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 250 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 5 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 500 mg (perm)|Dapagliflozin|Lipophilicity
+    Parameters:
+    - Name: Start value
+      Value: 2.546
+      Unit: Log Units
+    - Name: MinValue
+      Value: 1.0
+      Unit: Log Units
+    - Name: MaxValue
+      Value: 4.0
+      Unit: Log Units
+  - Name: P int
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 10 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 50 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 100 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 20 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 250 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 5 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 500 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    Parameters:
+    - Name: Start value
+      Value: 4.0e-05
+      Unit: cm/min
+    - Name: MinValue
+      Value: 1.0e-06
+      Unit: cm/min
+    - Name: MaxValue
+      Value: 0.01
+      Unit: cm/min
+  - Name: UGT1A9
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 10 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 50 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 100 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 2.5 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 20 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 250 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 5 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 500 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    Parameters:
+    - Name: Start value
+      Value: 0.4
+      Unit: l/µmol/min
+    - Name: MinValue
+      Value: 0.001
+      Unit: l/µmol/min
+    - Name: MaxValue
+      Value: 100.0
+      Unit: l/µmol/min
+  - Name: UGT2B7
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 10 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 50 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 100 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 2.5 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 20 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 250 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 5 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 500 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    Parameters:
+    - Name: Start value
+      Value: 0.02
+      Unit: l/µmol/min
+    - Name: MinValue
+      Value: 0.001
+      Unit: l/µmol/min
+    - Name: MaxValue
+      Value: 100.0
+      Unit: l/µmol/min
+  - Name: Hep-CYP
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 10 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 50 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 100 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 2.5 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 20 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 250 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 5 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 500 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    Parameters:
+    - Name: Start value
+      Value: 0.15
+      Unit: l/µmol/min
+    - Name: MinValue
+      Value: 0.001
+      Unit: l/µmol/min
+    - Name: MaxValue
+      Value: 100.0
+      Unit: l/µmol/min
+  - Name: Solubility
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 10 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 50 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 100 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 20 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 250 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 5 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 500 mg (perm)|Dapagliflozin|Solubility at reference pH
+    Parameters:
+    - Name: Start value
+      Value: 0.173
+      Unit: mg/ml
+    - Name: MinValue
+      Value: 0.01
+      Unit: mg/ml
+    - Name: MaxValue
+      Value: 100.0
+      Unit: mg/ml
+  - Name: Permeability
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 10 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 50 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 100 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 20 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 250 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 5 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 500 mg (perm)|Dapagliflozin|Permeability
+    Parameters:
+    - Name: Start value
+      Value: 0.0004257
+      Unit: cm/min
+    - Name: MinValue
+      Value: 1.0e-06
+      Unit: cm/min
+    - Name: MaxValue
+      Value: 0.01
+      Unit: cm/min
+  - Name: GFR fraction
+    Scaling: Linear
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR fraction
+    - PO SD 10 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 50 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 100 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 2.5 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 20 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 250 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 5 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR fraction
+    - PO SD 500 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    Parameters:
+    - Name: Start value
+      Value: 1.0
+    - Name: MinValue
+      Value: 0.1
+    - Name: MaxValue
+      Value: 10.0
+  - Name: Blood/Plasma concentration ratio
+    Scaling: Linear
+    IsFixed: true
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 10 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 50 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 100 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 20 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 250 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 5 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 500 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    Parameters:
+    - Name: Start value
+      Value: 0.88
+    - Name: MinValue
+      Value: 0.0
+    - Name: MaxValue
+      Value: 6.1244936725
+- name: PI [-Solub]  (perm)
+  simulations:
+  - IV 0.08 mg (perm)
+  - PO SD 10 mg (perm)
+  - PO SD 50 mg (perm)
+  - PO SD 100 mg (perm)
+  - PO SD 2.5 mg (perm)
+  - PO SD 20 mg (perm)
+  - PO SD 250 mg (perm)
+  - PO SD 5 mg (perm)
+  - PO SD 500 mg (perm)
+  output_mappings:
+  - Scaling: Log
+    Path: PO SD 50 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma
+      - agg. (n=8)
+  - Scaling: Log
+    Path: PO SD 50 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2011b - Study 1: 50 mg Control (Perpetrator Placebo) - Dapagliflozin - PO - 50 mg - Plasma
+      - agg. (n=24)'
+  - Scaling: Linear
+    Weight: 0.0
+    Path: PO SD 50 mg (perm)|Organism|Lumen|Feces|Dapagliflozin|Fraction excreted to feces
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin Feces - Dapagliflozin - PO - 50 mg - Feces - agg.
+      (n=6)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin Urine - Dapagliflozin - PO - 50 mg - Urine - agg.
+      (n=6)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Vakkalagadda 2016 - Dapagliflozin - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=42)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2013a - Study 2: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg.
+      (n=16)'
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2013a - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg.
+      (n=14)'
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Kasichayanula 2011a - fasted - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Imamura 2013 - Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=22)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7)
+  - Scaling: Log
+    Path: IV 0.08 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Boulton 2013 - 14C-dapagliflozin iv - Dapagliflozin - IV - 0.08 mg - Plasma - agg. (n=7)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Dapagliflozin-UGT1A9-Optimized Metabolite|Total fraction of dose-Dapagliflozin
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin 3OG Gluc (incl. unchanged feces exret.) - Dapagliflozin-3-O-glucuronide
+      - PO - 50 mg - Fraction - agg. (n=6)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Dapagliflozin-UGT2B7-Optimized Metabolite|Total fraction of dose-Dapagliflozin
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin 2OG Gluc (incl. unchanged feces exret.) - Dapagliflozin-2-O-glucuronide
+      - PO - 50 mg - Fraction - agg. (n=6)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Dapagliflozin-Hepatic-CYP-Optimized Metabolite|Total fraction of dose-Dapagliflozin
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin oxid Metab - Dapagliflozin oxidative metabolites
+      - PO - 50 mg - Fraction - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 100 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 100 mg - Dapagliflozin - PO - 100 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 2.5 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 2.5 mg - Dapagliflozin - PO - 2.5 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 20 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2012 - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg.
+      (n=24)'
+  - Scaling: Log
+    Path: PO SD 20 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 20 mg - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 250 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 250 mg fasted - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 5 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 5 mg - Dapagliflozin - PO - 5 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 500 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 2.5 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 2.5 mg (Urine) - Dapagliflozin - PO - 2.5 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 5 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 5 mg (Urine) - Dapagliflozin - PO - 5 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 10 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 10 mg (Urine) - Dapagliflozin - PO - 10 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 20 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 20 mg (Urine) - Dapagliflozin - PO - 20 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 50 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 50 mg (Urine) - Dapagliflozin - PO - 50 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 100 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 100 mg (Urine) - Dapagliflozin - PO - 100 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 250 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 250 mg fasted (Urine) - Dapagliflozin - PO - 250 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 500 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 500 mg (Urine) - Dapagliflozin - PO - 500 mg - Urine - agg. (n=6)
+  identification_parameters:
+  - Name: Lipophilicity
+    Scaling: Linear
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 10 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 50 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 100 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 20 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 250 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 5 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 500 mg (perm)|Dapagliflozin|Lipophilicity
+    Parameters:
+    - Name: Start value
+      Value: 2.546
+      Unit: Log Units
+    - Name: MinValue
+      Value: 1.0
+      Unit: Log Units
+    - Name: MaxValue
+      Value: 4.0
+      Unit: Log Units
+  - Name: P int
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 10 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 50 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 100 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 20 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 250 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 5 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 500 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    Parameters:
+    - Name: Start value
+      Value: 4.0e-05
+      Unit: cm/min
+    - Name: MinValue
+      Value: 1.0e-06
+      Unit: cm/min
+    - Name: MaxValue
+      Value: 0.01
+      Unit: cm/min
+  - Name: UGT1A9
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 10 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 50 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 100 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 2.5 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 20 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 250 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 5 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 500 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    Parameters:
+    - Name: Start value
+      Value: 0.4
+      Unit: l/µmol/min
+    - Name: MinValue
+      Value: 0.001
+      Unit: l/µmol/min
+    - Name: MaxValue
+      Value: 100.0
+      Unit: l/µmol/min
+  - Name: UGT2B7
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 10 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 50 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 100 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 2.5 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 20 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 250 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 5 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 500 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    Parameters:
+    - Name: Start value
+      Value: 0.02
+      Unit: l/µmol/min
+    - Name: MinValue
+      Value: 0.001
+      Unit: l/µmol/min
+    - Name: MaxValue
+      Value: 100.0
+      Unit: l/µmol/min
+  - Name: Hep-CYP
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 10 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 50 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 100 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 2.5 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 20 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 250 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 5 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 500 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    Parameters:
+    - Name: Start value
+      Value: 0.15
+      Unit: l/µmol/min
+    - Name: MinValue
+      Value: 0.001
+      Unit: l/µmol/min
+    - Name: MaxValue
+      Value: 100.0
+      Unit: l/µmol/min
+  - Name: Solubility
+    Scaling: Log
+    IsFixed: true
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 10 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 50 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 100 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 20 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 250 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 5 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 500 mg (perm)|Dapagliflozin|Solubility at reference pH
+    Parameters:
+    - Name: Start value
+      Value: 100.0
+      Unit: mg/ml
+    - Name: MinValue
+      Value: 0.01
+      Unit: mg/ml
+    - Name: MaxValue
+      Value: 100.0
+      Unit: mg/ml
+  - Name: Permeability
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 10 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 50 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 100 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 20 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 250 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 5 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 500 mg (perm)|Dapagliflozin|Permeability
+    Parameters:
+    - Name: Start value
+      Value: 0.0004257
+      Unit: cm/min
+    - Name: MinValue
+      Value: 1.0e-06
+      Unit: cm/min
+    - Name: MaxValue
+      Value: 0.01
+      Unit: cm/min
+  - Name: logP (veg.oil/water)
+    Scaling: Linear
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 10 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 50 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 100 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 2.5 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 20 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 250 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 5 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 500 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    Parameters:
+    - Name: Start value
+      Value: 2.053
+      Unit: Log Units
+    - Name: MinValue
+      Value: 0.0
+      Unit: Log Units
+    - Name: MaxValue
+      Value: 4.0
+      Unit: Log Units
+  - Name: GFR fraction
+    Scaling: Linear
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR fraction
+    - PO SD 10 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 50 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 100 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 2.5 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 20 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 250 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 5 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR fraction
+    - PO SD 500 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    Parameters:
+    - Name: Start value
+      Value: 1.0
+    - Name: MinValue
+      Value: 0.1
+    - Name: MaxValue
+      Value: 10.0
+  - Name: Blood/Plasma concentration ratio
+    Scaling: Linear
+    IsFixed: true
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 10 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 50 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 100 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 20 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 250 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 5 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 500 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    Parameters:
+    - Name: Start value
+      Value: 0.88
+    - Name: MinValue
+      Value: 0.0
+    - Name: MaxValue
+      Value: 6.1244936725
+- name: PI full  (perm) MSV
+  simulations:
+  - IV 0.08 mg (perm)
+  - PO SD 10 mg (perm)
+  - PO SD 50 mg (perm)
+  - PO SD 100 mg (perm)
+  - PO SD 2.5 mg (perm)
+  - PO SD 20 mg (perm)
+  - PO SD 250 mg (perm)
+  - PO SD 5 mg (perm)
+  - PO SD 500 mg (perm)
+  output_mappings:
+  - Scaling: Log
+    Path: PO SD 50 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma
+      - agg. (n=8)
+  - Scaling: Log
+    Path: PO SD 50 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2011b - Study 1: 50 mg Control (Perpetrator Placebo) - Dapagliflozin - PO - 50 mg - Plasma
+      - agg. (n=24)'
+  - Scaling: Linear
+    Weight: 0.0
+    Path: PO SD 50 mg (perm)|Organism|Lumen|Feces|Dapagliflozin|Fraction excreted to feces
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin Feces - Dapagliflozin - PO - 50 mg - Feces - agg.
+      (n=6)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin Urine - Dapagliflozin - PO - 50 mg - Urine - agg.
+      (n=6)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Vakkalagadda 2016 - Dapagliflozin - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=42)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2013a - Study 2: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg.
+      (n=16)'
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2013a - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg.
+      (n=14)'
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Kasichayanula 2011a - fasted - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Imamura 2013 - Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=22)
+  - Scaling: Log
+    Path: PO SD 10 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7)
+  - Scaling: Log
+    Path: IV 0.08 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Boulton 2013 - 14C-dapagliflozin iv - Dapagliflozin - IV - 0.08 mg - Plasma - agg. (n=7)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Dapagliflozin-UGT1A9-Optimized Metabolite|Total fraction of dose-Dapagliflozin
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin 3OG Gluc (incl. unchanged feces exret.) - Dapagliflozin-3-O-glucuronide
+      - PO - 50 mg - Fraction - agg. (n=6)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Dapagliflozin-UGT2B7-Optimized Metabolite|Total fraction of dose-Dapagliflozin
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin 2OG Gluc (incl. unchanged feces exret.) - Dapagliflozin-2-O-glucuronide
+      - PO - 50 mg - Fraction - agg. (n=6)
+  - Scaling: Linear
+    Weight: 10.0
+    Path: PO SD 50 mg (perm)|Organism|Dapagliflozin-Hepatic-CYP-Optimized Metabolite|Total fraction of dose-Dapagliflozin
+    ObservedData: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin oxid Metab - Dapagliflozin oxidative metabolites
+      - PO - 50 mg - Fraction - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 100 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 100 mg - Dapagliflozin - PO - 100 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 2.5 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 2.5 mg - Dapagliflozin - PO - 2.5 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 20 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: 'Kasichayanula 2012 - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg.
+      (n=24)'
+  - Scaling: Log
+    Path: PO SD 20 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 20 mg - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 250 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 250 mg fasted - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 5 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 5 mg - Dapagliflozin - PO - 5 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: PO SD 500 mg (perm)|Organism|PeripheralVenousBlood|Dapagliflozin|Plasma (Peripheral Venous Blood)
+    ObservedData: Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 2.5 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 2.5 mg (Urine) - Dapagliflozin - PO - 2.5 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 5 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 5 mg (Urine) - Dapagliflozin - PO - 5 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 10 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 10 mg (Urine) - Dapagliflozin - PO - 10 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 20 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 20 mg (Urine) - Dapagliflozin - PO - 20 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 50 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 50 mg (Urine) - Dapagliflozin - PO - 50 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 100 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 100 mg (Urine) - Dapagliflozin - PO - 100 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 250 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 250 mg fasted (Urine) - Dapagliflozin - PO - 250 mg - Urine - agg. (n=6)
+  - Scaling: Linear
+    Path: PO SD 500 mg (perm)|Organism|Kidney|Urine|Dapagliflozin|Fraction excreted to urine
+    ObservedData: Komoroski 2009 - SAD 500 mg (Urine) - Dapagliflozin - PO - 500 mg - Urine - agg. (n=6)
+  identification_parameters:
+  - Name: Lipophilicity
+    Scaling: Linear
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 10 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 50 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 100 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 20 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 250 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 5 mg (perm)|Dapagliflozin|Lipophilicity
+    - PO SD 500 mg (perm)|Dapagliflozin|Lipophilicity
+    Parameters:
+    - Name: Start value
+      Value: 2.546
+      Unit: Log Units
+    - Name: MinValue
+      Value: 1.0
+      Unit: Log Units
+    - Name: MaxValue
+      Value: 4.0
+      Unit: Log Units
+  - Name: P int
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 10 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 50 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 100 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 20 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 250 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 5 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    - PO SD 500 mg (perm)|Dapagliflozin|Specific intestinal permeability (transcellular)
+    Parameters:
+    - Name: Start value
+      Value: 4.0e-05
+      Unit: cm/min
+    - Name: MinValue
+      Value: 1.0e-06
+      Unit: cm/min
+    - Name: MaxValue
+      Value: 0.01
+      Unit: cm/min
+  - Name: UGT1A9
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 10 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 50 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 100 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 2.5 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 20 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 250 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 5 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    - PO SD 500 mg (perm)|Dapagliflozin-UGT1A9-Optimized|CLspec/[Enzyme]
+    Parameters:
+    - Name: Start value
+      Value: 0.4
+      Unit: l/µmol/min
+    - Name: MinValue
+      Value: 0.001
+      Unit: l/µmol/min
+    - Name: MaxValue
+      Value: 100.0
+      Unit: l/µmol/min
+  - Name: UGT2B7
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 10 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 50 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 100 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 2.5 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 20 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 250 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 5 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    - PO SD 500 mg (perm)|Dapagliflozin-UGT2B7-Optimized|CLspec/[Enzyme]
+    Parameters:
+    - Name: Start value
+      Value: 0.02
+      Unit: l/µmol/min
+    - Name: MinValue
+      Value: 0.001
+      Unit: l/µmol/min
+    - Name: MaxValue
+      Value: 100.0
+      Unit: l/µmol/min
+  - Name: Hep-CYP
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 10 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 50 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 100 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 2.5 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 20 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 250 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 5 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    - PO SD 500 mg (perm)|Dapagliflozin-Hepatic-CYP-Optimized|CLspec/[Enzyme]
+    Parameters:
+    - Name: Start value
+      Value: 0.15
+      Unit: l/µmol/min
+    - Name: MinValue
+      Value: 0.001
+      Unit: l/µmol/min
+    - Name: MaxValue
+      Value: 100.0
+      Unit: l/µmol/min
+  - Name: Solubility
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 10 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 50 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 100 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 20 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 250 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 5 mg (perm)|Dapagliflozin|Solubility at reference pH
+    - PO SD 500 mg (perm)|Dapagliflozin|Solubility at reference pH
+    Parameters:
+    - Name: Start value
+      Value: 0.173
+      Unit: mg/ml
+    - Name: MinValue
+      Value: 0.01
+      Unit: mg/ml
+    - Name: MaxValue
+      Value: 100.0
+      Unit: mg/ml
+  - Name: Permeability
+    Scaling: Log
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 10 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 50 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 100 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 20 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 250 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 5 mg (perm)|Dapagliflozin|Permeability
+    - PO SD 500 mg (perm)|Dapagliflozin|Permeability
+    Parameters:
+    - Name: Start value
+      Value: 0.0004257
+      Unit: cm/min
+    - Name: MinValue
+      Value: 1.0e-06
+      Unit: cm/min
+    - Name: MaxValue
+      Value: 0.01
+      Unit: cm/min
+  - Name: logP (veg.oil/water)
+    Scaling: Linear
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 10 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 50 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 100 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 2.5 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 20 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 250 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 5 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    - PO SD 500 mg (perm)|Dapagliflozin|logP (veg.oil/water)
+    Parameters:
+    - Name: Start value
+      Value: 2.053
+      Unit: Log Units
+    - Name: MinValue
+      Value: 0.0
+      Unit: Log Units
+    - Name: MaxValue
+      Value: 4.0
+      Unit: Log Units
+  - Name: GFR fraction
+    Scaling: Linear
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR fraction
+    - PO SD 10 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 50 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 100 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 2.5 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 20 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 250 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    - PO SD 5 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR fraction
+    - PO SD 500 mg (perm)|Neighborhoods|Kidney_pls_Kidney_ur|Dapagliflozin|Glomerular Filtration-assumed-Dapagliflozin|GFR
+      fraction
+    Parameters:
+    - Name: Start value
+      Value: 1.0
+    - Name: MinValue
+      Value: 0.1
+    - Name: MaxValue
+      Value: 10.0
+  - Name: Blood/Plasma concentration ratio
+    Scaling: Linear
+    IsFixed: true
+    LinkedParameters:
+    - IV 0.08 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 10 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 50 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 100 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 2.5 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 20 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 250 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 5 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    - PO SD 500 mg (perm)|Dapagliflozin|Blood/Plasma concentration ratio
+    Parameters:
+    - Name: Start value
+      Value: 0.88
+    - Name: MinValue
+      Value: 0.0
+    - Name: MaxValue
+      Value: 6.1244936725
+excluded_datasets: []

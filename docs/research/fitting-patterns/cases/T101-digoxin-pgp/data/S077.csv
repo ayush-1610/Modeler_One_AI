@@ -1,0 +1,6 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Wiebe 2020 - DDI digoxin + verapamil - urine - Digoxin - PO - 0.25 mg - Urine - agg. (n=12),5.0,h,0.0989316,,Fraction,ArithmeticMean,,,,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - urine - Digoxin - PO - 0.25 mg - Urine - agg. (n=12),9.0,h,0.1405078,,Fraction,ArithmeticMean,,,,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - urine - Digoxin - PO - 0.25 mg - Urine - agg. (n=12),13.0,h,0.1674298,,Fraction,ArithmeticMean,,,,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - urine - Digoxin - PO - 0.25 mg - Urine - agg. (n=12),25.0,h,0.2339887,,Fraction,ArithmeticMean,,,,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - urine - Digoxin - PO - 0.25 mg - Urine - agg. (n=12),37.0,h,0.2839791,,Fraction,ArithmeticMean,,,,,780.93

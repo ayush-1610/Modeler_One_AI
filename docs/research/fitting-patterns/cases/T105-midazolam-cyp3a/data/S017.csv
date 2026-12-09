@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+"Greenblat 1984 - po - f, 61kg, 37y (normal female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",0.25,h,0.02494919,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 61kg, 37y (normal female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",0.5,h,0.06810079,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 61kg, 37y (normal female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",0.75,h,0.06073264,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 61kg, 37y (normal female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",1.0,h,0.03812619,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 61kg, 37y (normal female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",1.5,h,0.02354397,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 61kg, 37y (normal female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",2.0,h,0.027039431,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 61kg, 37y (normal female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",2.5,h,0.0173919,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 61kg, 37y (normal female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",3.0,h,0.0138326306,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 61kg, 37y (normal female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",4.0,h,0.00833227,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 61kg, 37y (normal female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",6.0,h,0.004156865,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 61kg, 37y (normal female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",8.0,h,0.00304370513,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 61kg, 37y (normal female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",12.0,h,0.00131994707,mg/l,Concentration (mass),Individual,,,,,325.77

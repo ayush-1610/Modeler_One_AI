@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Imamura 2013 - Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=22),0.25,h,0.0448430479,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Imamura 2013 - Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=22),0.5,h,0.1676009,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Imamura 2013 - Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=22),1.0,h,0.1373318,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Imamura 2013 - Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=22),1.5,h,0.08576233,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Imamura 2013 - Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=22),2.0,h,0.06390134,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Imamura 2013 - Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=22),4.0,h,0.03307175,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Imamura 2013 - Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=22),6.0,h,0.0190583,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Imamura 2013 - Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=22),8.0,h,0.0117713008,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Imamura 2013 - Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=22),10.0,h,0.009529148,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Imamura 2013 - Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=22),12.0,h,0.00784753449,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Imamura 2013 - Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=22),14.0,h,0.005605381,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Imamura 2013 - Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=22),24.0,h,0.00392376725,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87

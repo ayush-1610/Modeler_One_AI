@@ -1,0 +1,7 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Schwartz et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 0.46 mg - Serum - agg. (n=10),345.0,h,0.00159957,mg/l,Concentration (mass),ArithmeticMean,0.00035,ArithmeticStdDev,mg/l,,780.93
+Schwartz et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 0.46 mg - Serum - agg. (n=10),513.0,h,0.00218916,mg/l,Concentration (mass),ArithmeticMean,0.0006,ArithmeticStdDev,mg/l,,780.93
+Schwartz et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 0.46 mg - Serum - agg. (n=10),681.0,h,0.00211296,mg/l,Concentration (mass),ArithmeticMean,0.0009534583,ArithmeticStdDev,mg/l,,780.93
+Schwartz et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 0.46 mg - Serum - agg. (n=10),1017.0,h,0.00269263,mg/l,Concentration (mass),ArithmeticMean,0.0009,ArithmeticStdDev,mg/l,,780.93
+Schwartz et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 0.46 mg - Serum - agg. (n=10),1353.0,h,0.00249423,mg/l,Concentration (mass),ArithmeticMean,0.000946343236,ArithmeticStdDev,mg/l,,780.93
+Schwartz et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 0.46 mg - Serum - agg. (n=10),2025.0,h,0.00268351,mg/l,Concentration (mass),ArithmeticMean,0.001306084,ArithmeticStdDev,mg/l,,780.93

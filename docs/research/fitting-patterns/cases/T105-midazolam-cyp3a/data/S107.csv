@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Mikus 2017 - Midazolam control PO - Midazolam - PO - 4 mg - Plasma - agg. (n=12),0.1666667,h,0.008663854,mg/l,Concentration (mass),ArithmeticMean,0.0104360105,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control PO - Midazolam - PO - 4 mg - Plasma - agg. (n=12),0.3333333,h,0.02579465,mg/l,Concentration (mass),ArithmeticMean,0.0154571114,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control PO - Midazolam - PO - 4 mg - Plasma - agg. (n=12),0.5,h,0.0247116685,mg/l,Concentration (mass),ArithmeticMean,0.007088612,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control PO - Midazolam - PO - 4 mg - Plasma - agg. (n=12),0.75,h,0.0199859422,mg/l,Concentration (mass),ArithmeticMean,0.00393811,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control PO - Midazolam - PO - 4 mg - Plasma - agg. (n=12),1.0,h,0.01624473,mg/l,Concentration (mass),ArithmeticMean,0.004036564,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control PO - Midazolam - PO - 4 mg - Plasma - agg. (n=12),1.5,h,0.01151899,mg/l,Concentration (mass),ArithmeticMean,0.003052037,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control PO - Midazolam - PO - 4 mg - Plasma - agg. (n=12),2.0,h,0.008073136,mg/l,Concentration (mass),ArithmeticMean,0.002067511,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control PO - Midazolam - PO - 4 mg - Plasma - agg. (n=12),3.0,h,0.00511955,mg/l,Concentration (mass),ArithmeticMean,0.001575246,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control PO - Midazolam - PO - 4 mg - Plasma - agg. (n=12),4.0,h,0.003642757,mg/l,Concentration (mass),ArithmeticMean,0.001181434,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control PO - Midazolam - PO - 4 mg - Plasma - agg. (n=12),5.0,h,0.00246132212,mg/l,Concentration (mass),ArithmeticMean,0.0007876232,ArithmeticStdDev,mg/l,,325.77

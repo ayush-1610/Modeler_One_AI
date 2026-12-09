@@ -1,0 +1,17 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Rengelshausen 2003 - 0.01mg/kg iv with placebo - Digoxin - IV - 0.01 mg/kg - Plasma - agg. (n=3),0.06666667,h,31.32979,µg/l,Concentration (mass),ArithmeticMean,0.0045212796,ArithmeticStdDev,mg/l,1e-10,780.93
+Rengelshausen 2003 - 0.01mg/kg iv with placebo - Digoxin - IV - 0.01 mg/kg - Plasma - agg. (n=3),0.0833333358,h,18.03192,µg/l,Concentration (mass),ArithmeticMean,0.0017021331,ArithmeticStdDev,mg/l,1e-10,780.93
+Rengelshausen 2003 - 0.01mg/kg iv with placebo - Digoxin - IV - 0.01 mg/kg - Plasma - agg. (n=3),0.166666672,h,12.92553,µg/l,Concentration (mass),ArithmeticMean,0.001914892,ArithmeticStdDev,mg/l,1e-10,780.93
+Rengelshausen 2003 - 0.01mg/kg iv with placebo - Digoxin - IV - 0.01 mg/kg - Plasma - agg. (n=3),0.25,h,13.1383,µg/l,Concentration (mass),ArithmeticMean,0.002712768,ArithmeticStdDev,mg/l,1e-10,780.93
+Rengelshausen 2003 - 0.01mg/kg iv with placebo - Digoxin - IV - 0.01 mg/kg - Plasma - agg. (n=3),0.333333343,h,10.0,µg/l,Concentration (mass),ArithmeticMean,0.00138297793,ArithmeticStdDev,mg/l,1e-10,780.93
+Rengelshausen 2003 - 0.01mg/kg iv with placebo - Digoxin - IV - 0.01 mg/kg - Plasma - agg. (n=3),0.5,h,7.92553234,µg/l,Concentration (mass),ArithmeticMean,5.3191663e-05,ArithmeticStdDev,mg/l,1e-10,780.93
+Rengelshausen 2003 - 0.01mg/kg iv with placebo - Digoxin - IV - 0.01 mg/kg - Plasma - agg. (n=3),0.75,h,5.053192,µg/l,Concentration (mass),ArithmeticMean,0.000425532315,ArithmeticStdDev,mg/l,1e-10,780.93
+Rengelshausen 2003 - 0.01mg/kg iv with placebo - Digoxin - IV - 0.01 mg/kg - Plasma - agg. (n=3),1.0,h,4.255319,µg/l,Concentration (mass),ArithmeticMean,0.0003723404,ArithmeticStdDev,mg/l,1e-10,780.93
+Rengelshausen 2003 - 0.01mg/kg iv with placebo - Digoxin - IV - 0.01 mg/kg - Plasma - agg. (n=3),1.25,h,3.191489,µg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,780.93
+Rengelshausen 2003 - 0.01mg/kg iv with placebo - Digoxin - IV - 0.01 mg/kg - Plasma - agg. (n=3),1.5,h,2.819149,µg/l,Concentration (mass),ArithmeticMean,0.000106383093,ArithmeticStdDev,mg/l,1e-10,780.93
+Rengelshausen 2003 - 0.01mg/kg iv with placebo - Digoxin - IV - 0.01 mg/kg - Plasma - agg. (n=3),2.0,h,1.968085,µg/l,Concentration (mass),ArithmeticMean,5.3191663e-05,ArithmeticStdDev,mg/l,1e-10,780.93
+Rengelshausen 2003 - 0.01mg/kg iv with placebo - Digoxin - IV - 0.01 mg/kg - Plasma - agg. (n=3),3.0,h,1.43617,µg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,780.93
+Rengelshausen 2003 - 0.01mg/kg iv with placebo - Digoxin - IV - 0.01 mg/kg - Plasma - agg. (n=3),4.0,h,1.010638,µg/l,Concentration (mass),ArithmeticMean,5.319118e-05,ArithmeticStdDev,mg/l,1e-10,780.93
+Rengelshausen 2003 - 0.01mg/kg iv with placebo - Digoxin - IV - 0.01 mg/kg - Plasma - agg. (n=3),6.0,h,0.7446808,µg/l,Concentration (mass),ArithmeticMean,5.31914775e-05,ArithmeticStdDev,mg/l,1e-10,780.93
+Rengelshausen 2003 - 0.01mg/kg iv with placebo - Digoxin - IV - 0.01 mg/kg - Plasma - agg. (n=3),8.0,h,0.7978724,µg/l,Concentration (mass),ArithmeticMean,0.000106383093,ArithmeticStdDev,mg/l,1e-10,780.93
+Rengelshausen 2003 - 0.01mg/kg iv with placebo - Digoxin - IV - 0.01 mg/kg - Plasma - agg. (n=3),10.0,h,0.5319149,µg/l,Concentration (mass),ArithmeticMean,5.31914775e-05,ArithmeticStdDev,mg/l,1e-10,780.93

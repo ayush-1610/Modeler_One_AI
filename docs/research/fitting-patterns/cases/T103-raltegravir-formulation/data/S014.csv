@@ -1,0 +1,15 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Iwamoto 2008 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=24),0.25,h,1.66007912,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=24),0.5,h,5.61264849,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=24),1.0,h,8.458498,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=24),1.5,h,8.142292,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=24),2.0,h,6.798419,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=24),3.0,h,3.79446626,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=24),4.0,h,2.055336,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=24),6.0,h,0.536995232,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=24),8.0,h,0.3024908,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=24),12.0,h,0.0884275362,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=24),15.0,h,0.04344925,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=24),24.0,h,0.03397483,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=24),32.0,h,0.01715621,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=24),48.0,h,0.00966414,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163

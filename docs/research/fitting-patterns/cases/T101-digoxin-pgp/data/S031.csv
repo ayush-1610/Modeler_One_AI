@@ -1,0 +1,6 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Tsutsumi 2002 - 0.5mg iv with clarithromycin - Digoxin - IV - 0.5 mg - Urine - agg. (n=9),36.0,h,0.2979757,,Fraction,ArithmeticMean,0.04048584,ArithmeticStdDev,,,780.93
+Tsutsumi 2002 - 0.5mg iv with clarithromycin - Digoxin - IV - 0.5 mg - Urine - agg. (n=9),48.0,h,0.3757085,,Fraction,ArithmeticMean,0.0615384728,ArithmeticStdDev,,,780.93
+Tsutsumi 2002 - 0.5mg iv with clarithromycin - Digoxin - IV - 0.5 mg - Urine - agg. (n=9),72.0,h,0.508502,,Fraction,ArithmeticMean,0.0761134,ArithmeticStdDev,,,780.93
+Tsutsumi 2002 - 0.5mg iv with clarithromycin - Digoxin - IV - 0.5 mg - Urine - agg. (n=9),96.0,h,0.594332,,Fraction,ArithmeticMean,0.1068826,ArithmeticStdDev,,,780.93
+Tsutsumi 2002 - 0.5mg iv with clarithromycin - Digoxin - IV - 0.5 mg - Urine - agg. (n=9),120.0,h,0.658000052,,Fraction,ArithmeticMean,0.121000007,ArithmeticStdDev,,,780.93

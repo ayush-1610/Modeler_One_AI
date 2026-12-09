@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+"Chu 1991, 250 mg iv",0.363967,h,2.53346,µmol/l,Concentration (molar),Concentration,,,,,747.9534
+"Chu 1991, 250 mg iv",0.746723,h,3.7098434,µmol/l,Concentration (molar),Concentration,,,,,747.9534
+"Chu 1991, 250 mg iv",1.05564,h,2.337873,µmol/l,Concentration (molar),Concentration,,,,,747.9534
+"Chu 1991, 250 mg iv",1.50918,h,1.94611049,µmol/l,Concentration (molar),Concentration,,,,,747.9534
+"Chu 1991, 250 mg iv",2.54164982,h,1.47931671,µmol/l,Concentration (molar),Concentration,,,,,747.9534
+"Chu 1991, 250 mg iv",3.98091984,h,1.012777,µmol/l,Concentration (molar),Concentration,,,,,747.9534
+"Chu 1991, 250 mg iv",6.00218,h,0.5767632,µmol/l,Concentration (molar),Concentration,,,,,747.9534
+"Chu 1991, 250 mg iv",7.97145,h,0.3518187,µmol/l,Concentration (molar),Concentration,,,,,747.9534
+"Chu 1991, 250 mg iv",10.0604,h,0.247580931,µmol/l,Concentration (molar),Concentration,,,,,747.9534
+"Chu 1991, 250 mg iv",12.0332,h,0.143268287,µmol/l,Concentration (molar),Concentration,,,,,747.9534
+"Chu 1991, 250 mg iv",14.0650005,h,0.06915177,µmol/l,Concentration (molar),Concentration,,,,,747.9534

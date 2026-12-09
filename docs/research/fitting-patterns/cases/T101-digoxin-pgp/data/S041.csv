@@ -1,0 +1,15 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Friedrich 2011 - 0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=20),240.0,h,1.285383,µg/l,Concentration (mass),ArithmeticMean,0.000330626179,ArithmeticStdDev,mg/l,2e-10,780.93
+Friedrich 2011 - 0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=20),240.5,h,2.564385,µg/l,Concentration (mass),ArithmeticMean,0.0004437356,ArithmeticStdDev,mg/l,2e-10,780.93
+Friedrich 2011 - 0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=20),241.0,h,2.87761,µg/l,Concentration (mass),ArithmeticMean,0.000339327322,ArithmeticStdDev,mg/l,2e-10,780.93
+Friedrich 2011 - 0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=20),241.25,h,2.816705,µg/l,Concentration (mass),ArithmeticMean,0.000287123228,ArithmeticStdDev,mg/l,2e-10,780.93
+Friedrich 2011 - 0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=20),241.5,h,2.686195,µg/l,Concentration (mass),ArithmeticMean,0.000391531183,ArithmeticStdDev,mg/l,2e-10,780.93
+Friedrich 2011 - 0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=20),242.0,h,2.451276,µg/l,Concentration (mass),ArithmeticMean,0.000391531183,ArithmeticStdDev,mg/l,2e-10,780.93
+Friedrich 2011 - 0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=20),243.0,h,2.103248,µg/l,Concentration (mass),ArithmeticMean,0.0004350344,ArithmeticStdDev,mg/l,2e-10,780.93
+Friedrich 2011 - 0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=20),244.0,h,1.798724,µg/l,Concentration (mass),ArithmeticMean,0.0004437356,ArithmeticStdDev,mg/l,2e-10,780.93
+Friedrich 2011 - 0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=20),246.0,h,1.598608,µg/l,Concentration (mass),ArithmeticMean,0.0004437356,ArithmeticStdDev,mg/l,2e-10,780.93
+Friedrich 2011 - 0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=20),248.0,h,1.415893,µg/l,Concentration (mass),ArithmeticMean,0.000443735218,ArithmeticStdDev,mg/l,2e-10,780.93
+Friedrich 2011 - 0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=20),250.0,h,1.433295,µg/l,Concentration (mass),ArithmeticMean,0.0003480282,ArithmeticStdDev,mg/l,2e-10,780.93
+Friedrich 2011 - 0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=20),252.0,h,1.180974,µg/l,Concentration (mass),ArithmeticMean,0.0004089323,ArithmeticStdDev,mg/l,2e-10,780.93
+Friedrich 2011 - 0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=20),264.0,h,1.241879,µg/l,Concentration (mass),ArithmeticMean,0.0004611365,ArithmeticStdDev,mg/l,2e-10,780.93
+Friedrich 2011 - 0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=20),288.0,h,0.62413,µg/l,Concentration (mass),ArithmeticMean,0.0004002321,ArithmeticStdDev,mg/l,2e-10,780.93

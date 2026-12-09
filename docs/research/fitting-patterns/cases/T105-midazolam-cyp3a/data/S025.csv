@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Gurley 2006 - Control pre-Milk thistle (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),0.0,h,5.00000024e-05,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Milk thistle (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),0.25,h,0.02739353,mg/l,Concentration (mass),ArithmeticMean,0.009471895,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Milk thistle (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),0.5,h,0.0290971,mg/l,Concentration (mass),ArithmeticMean,0.009063029,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Milk thistle (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),0.75,h,0.02487223,mg/l,Concentration (mass),ArithmeticMean,0.008722315,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Milk thistle (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),1.0,h,0.021328792,mg/l,Concentration (mass),ArithmeticMean,0.008926746,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Milk thistle (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),1.5,h,0.01662692,mg/l,Concentration (mass),ArithmeticMean,0.004770021,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Milk thistle (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),2.0,h,0.01458262,mg/l,Concentration (mass),ArithmeticMean,0.0044974396,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Milk thistle (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),3.0,h,0.00967632048,mg/l,Concentration (mass),ArithmeticMean,0.004020443,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Milk thistle (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),4.0,h,0.0066098813,mg/l,Concentration (mass),ArithmeticMean,0.00286201,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Milk thistle (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),5.0,h,0.00463373074,mg/l,Concentration (mass),ArithmeticMean,0.002521295,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Milk thistle (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),6.0,h,0.003884157,mg/l,Concentration (mass),ArithmeticMean,0.00245315186,ArithmeticStdDev,mg/l,1e-10,325.77

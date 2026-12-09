@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Gurley 2007 - control to Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),0.0,h,0.05,µg/l,Concentration (mass),ArithmeticMean,3.58209036e-05,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - control to Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),0.33,h,0.2746269,µg/l,Concentration (mass),ArithmeticMean,0.0001910448,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - control to Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),0.67,h,1.265672,µg/l,Concentration (mass),ArithmeticMean,0.0006447765,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - control to Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),1.0,h,1.707463,µg/l,Concentration (mass),ArithmeticMean,0.0005253735,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - control to Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),1.5,h,1.802985,µg/l,Concentration (mass),ArithmeticMean,0.00045373122,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - control to Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),2.0,h,1.659701,µg/l,Concentration (mass),ArithmeticMean,0.000441790617,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - control to Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),2.5,h,1.480597,µg/l,Concentration (mass),ArithmeticMean,0.0003223881,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - control to Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),3.0,h,1.21791,µg/l,Concentration (mass),ArithmeticMean,0.0003701488,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - control to Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),4.0,h,0.8955224,µg/l,Concentration (mass),ArithmeticMean,0.000238806009,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - control to Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),6.0,h,0.5850746,µg/l,Concentration (mass),ArithmeticMean,0.0001313432,ArithmeticStdDev,mg/l,1e-10,780.93

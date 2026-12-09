@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+"Chu 1993, 250 mg po",0.296394,h,0.101116,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 250 mg po",0.730074,h,0.491345972,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 250 mg po",0.987747,h,0.664763,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 250 mg po",1.49012,h,0.700756,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 250 mg po",2.49245,h,0.714912,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 250 mg po",4.02773,h,0.497582,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 250 mg po",6.02273,h,0.294571,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 250 mg po",8.02105,h,0.171078,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 250 mg po",10.0220995,h,0.112644,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 250 mg po",12.024,h,0.0758964047,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 250 mg po",14.0263,h,0.0463776,mg/l,Concentration (mass),Concentration  ,,,,,747.9534

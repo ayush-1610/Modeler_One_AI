@@ -1,0 +1,15 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Wiebe 2020 - Digoxin + Placebo - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),0.33,h,0.0002897513,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin + Placebo - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),0.67,h,0.0008274114,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin + Placebo - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),1.0,h,0.001029576,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin + Placebo - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),1.5,h,0.000971274043,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin + Placebo - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),2.0,h,0.000725704,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin + Placebo - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),2.5,h,0.0006182145,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin + Placebo - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),3.0,h,0.00058320706,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin + Placebo - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),4.0,h,0.000468690385,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin + Placebo - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),5.0,h,0.0003992692,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin + Placebo - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),6.0,h,0.0003352096,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin + Placebo - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),8.0,h,0.000285559217,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin + Placebo - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),10.0,h,0.0002328566,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin + Placebo - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),12.0,h,0.0001926682,µmol/l,Concentration (molar),GeometricMean,,,,,780.93
+Wiebe 2020 - Digoxin + Placebo - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),24.0,h,0.0002042333,µmol/l,Concentration (molar),GeometricMean,,,,,780.93

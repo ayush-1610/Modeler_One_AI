@@ -1,0 +1,6 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Komoroski 2009 - SAD 2.5 mg - Dapagliflozin - PO - 2.5 mg - Plasma - agg. (n=6),0.5,h,0.0317,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 2.5 mg - Dapagliflozin - PO - 2.5 mg - Plasma - agg. (n=6),1.0,h,0.0282999985,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 2.5 mg - Dapagliflozin - PO - 2.5 mg - Plasma - agg. (n=6),1.5,h,0.0213,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 2.5 mg - Dapagliflozin - PO - 2.5 mg - Plasma - agg. (n=6),2.0,h,0.01731236,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 2.5 mg - Dapagliflozin - PO - 2.5 mg - Plasma - agg. (n=6),4.0,h,0.01254961,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87

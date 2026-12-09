@@ -1,0 +1,16 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Iwamoto 2008 - 1600mg - Raltegravir - PO - 1600 mg - Plasma - agg. (n=24),0.25,h,10.592886,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 1600mg - Raltegravir - PO - 1600 mg - Plasma - agg. (n=24),0.5,h,27.50988,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 1600mg - Raltegravir - PO - 1600 mg - Plasma - agg. (n=24),1.0,h,35.25692,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 1600mg - Raltegravir - PO - 1600 mg - Plasma - agg. (n=24),1.5,h,31.4624519,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 1600mg - Raltegravir - PO - 1600 mg - Plasma - agg. (n=24),2.0,h,24.0316219,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 1600mg - Raltegravir - PO - 1600 mg - Plasma - agg. (n=24),3.0,h,13.517787,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 1600mg - Raltegravir - PO - 1600 mg - Plasma - agg. (n=24),4.0,h,7.351779,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 1600mg - Raltegravir - PO - 1600 mg - Plasma - agg. (n=24),6.0,h,1.83694053,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 1600mg - Raltegravir - PO - 1600 mg - Plasma - agg. (n=24),8.0,h,0.599029541,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 1600mg - Raltegravir - PO - 1600 mg - Plasma - agg. (n=24),12.0,h,0.2638548,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 1600mg - Raltegravir - PO - 1600 mg - Plasma - agg. (n=24),15.0,h,0.19007802,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 1600mg - Raltegravir - PO - 1600 mg - Plasma - agg. (n=24),24.0,h,0.122749813,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 1600mg - Raltegravir - PO - 1600 mg - Plasma - agg. (n=24),32.0,h,0.09598334,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 1600mg - Raltegravir - PO - 1600 mg - Plasma - agg. (n=24),48.0,h,0.0571053363,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 1600mg - Raltegravir - PO - 1600 mg - Plasma - agg. (n=24),72.0,h,0.009150068,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163

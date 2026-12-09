@@ -1,0 +1,2 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Thummel 1996 - po - male - Midazolam - PO - 2 mg - Urine - agg. (n=10),24.0,h,0.0047,,Fraction,ArithmeticMean,0.0017,ArithmeticStdDev,,,325.77

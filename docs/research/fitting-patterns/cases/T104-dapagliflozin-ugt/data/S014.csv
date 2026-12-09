@@ -1,0 +1,9 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Kasichayanula 2013a - Study 2: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=16),0.5,h,0.107454196,mg/l,Concentration (mass),ArithmeticMean,0.06428597,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2013a - Study 2: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=16),0.75,h,0.137642309,mg/l,Concentration (mass),ArithmeticMean,0.05097495,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2013a - Study 2: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=16),1.0,h,0.120751806,mg/l,Concentration (mass),ArithmeticMean,0.0285730883,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2013a - Study 2: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=16),1.5,h,0.09021965,mg/l,Concentration (mass),ArithmeticMean,0.0194805916,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2013a - Study 2: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=16),2.0,h,0.06975128,mg/l,Concentration (mass),ArithmeticMean,0.02045463,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2013a - Study 2: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=16),4.0,h,0.03203501,mg/l,Concentration (mass),ArithmeticMean,0.009741821,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2013a - Study 2: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=16),8.0,h,0.01276998,mg/l,Concentration (mass),ArithmeticMean,0.00681858463,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2013a - Study 2: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=16),12.0,h,0.007467561,mg/l,Concentration (mass),ArithmeticMean,0.003895738,ArithmeticStdDev,mg/l,,408.87

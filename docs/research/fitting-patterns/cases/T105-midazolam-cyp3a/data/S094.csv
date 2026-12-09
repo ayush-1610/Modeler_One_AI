@@ -1,0 +1,9 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Lam 2003 - Midazolam before Fluvoxamine - Midazolam - PO - 10 mg - Plasma - agg. (n=10),0.25,h,0.06319037,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Lam 2003 - Midazolam before Fluvoxamine - Midazolam - PO - 10 mg - Plasma - agg. (n=10),0.5,h,0.0637651458,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Lam 2003 - Midazolam before Fluvoxamine - Midazolam - PO - 10 mg - Plasma - agg. (n=10),1.0,h,0.0360710174,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Lam 2003 - Midazolam before Fluvoxamine - Midazolam - PO - 10 mg - Plasma - agg. (n=10),1.5,h,0.029060049,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Lam 2003 - Midazolam before Fluvoxamine - Midazolam - PO - 10 mg - Plasma - agg. (n=10),2.0,h,0.02223811,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Lam 2003 - Midazolam before Fluvoxamine - Midazolam - PO - 10 mg - Plasma - agg. (n=10),4.0,h,0.007474914,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Lam 2003 - Midazolam before Fluvoxamine - Midazolam - PO - 10 mg - Plasma - agg. (n=10),8.0,h,0.00223767571,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Lam 2003 - Midazolam before Fluvoxamine - Midazolam - PO - 10 mg - Plasma - agg. (n=10),10.0,h,0.001516093,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77

@@ -1,0 +1,15 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Greiner 1999 - iv Control (Perpetrator Placebo) - Digoxin - IV - 1 mg - Plasma - agg. (n=8),0.0,h,0.05,µg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - iv Control (Perpetrator Placebo) - Digoxin - IV - 1 mg - Plasma - agg. (n=8),0.17,h,12.24057,µg/l,Concentration (mass),ArithmeticMean,0.00113207893,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - iv Control (Perpetrator Placebo) - Digoxin - IV - 1 mg - Plasma - agg. (n=8),0.33,h,18.53773,µg/l,Concentration (mass),ArithmeticMean,0.0014151,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - iv Control (Perpetrator Placebo) - Digoxin - IV - 1 mg - Plasma - agg. (n=8),0.5,h,24.55189,µg/l,Concentration (mass),ArithmeticMean,0.005306601,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - iv Control (Perpetrator Placebo) - Digoxin - IV - 1 mg - Plasma - agg. (n=8),0.58,h,16.48585,µg/l,Concentration (mass),ArithmeticMean,0.001839622,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - iv Control (Perpetrator Placebo) - Digoxin - IV - 1 mg - Plasma - agg. (n=8),0.67,h,14.08019,µg/l,Concentration (mass),ArithmeticMean,0.00134433806,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - iv Control (Perpetrator Placebo) - Digoxin - IV - 1 mg - Plasma - agg. (n=8),0.75,h,12.09906,µg/l,Concentration (mass),ArithmeticMean,0.00106131693,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - iv Control (Perpetrator Placebo) - Digoxin - IV - 1 mg - Plasma - agg. (n=8),1.0,h,8.278302,µg/l,Concentration (mass),ArithmeticMean,0.0009905653,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - iv Control (Perpetrator Placebo) - Digoxin - IV - 1 mg - Plasma - agg. (n=8),1.25,h,6.438679,µg/l,Concentration (mass),ArithmeticMean,0.0007783017,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - iv Control (Perpetrator Placebo) - Digoxin - IV - 1 mg - Plasma - agg. (n=8),1.5,h,5.165094,µg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - iv Control (Perpetrator Placebo) - Digoxin - IV - 1 mg - Plasma - agg. (n=8),2.0,h,3.60849,µg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - iv Control (Perpetrator Placebo) - Digoxin - IV - 1 mg - Plasma - agg. (n=8),3.0,h,1.910377,µg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - iv Control (Perpetrator Placebo) - Digoxin - IV - 1 mg - Plasma - agg. (n=8),5.0,h,1.20283,µg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - iv Control (Perpetrator Placebo) - Digoxin - IV - 1 mg - Plasma - agg. (n=8),7.0,h,1.061321,µg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,780.93

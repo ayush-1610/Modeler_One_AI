@@ -1,0 +1,8 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Kirch 1986 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=7),42.0,day(s),0.6056988,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kirch 1986 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=7),42.0416679,day(s),2.046441,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kirch 1986 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=7),42.0833321,day(s),1.074361,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kirch 1986 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=7),42.125,day(s),0.9508886,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kirch 1986 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=7),42.1666679,day(s),0.7723703,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kirch 1986 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=7),42.25,day(s),0.6584669,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kirch 1986 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=7),42.5,day(s),0.6148776,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93

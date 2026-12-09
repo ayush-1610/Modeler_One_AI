@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Kasichayanula 2013b - T2DM with severe renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=4),0.25,h,0.07210761,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with severe renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=4),0.5,h,0.314893275,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with severe renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=4),4.0,h,0.332690269,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with severe renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=4),6.0,h,0.2816559,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with severe renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=4),8.0,h,0.143209949,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with severe renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=4),12.0,h,0.07867486,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with severe renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=4),18.0,h,0.0395406038,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with severe renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=4),24.0,h,0.0386436358,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with severe renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=4),36.0,h,0.0216801651,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with severe renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=4),48.0,h,0.0173430666,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with severe renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=4),60.0,h,0.0146628534,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87

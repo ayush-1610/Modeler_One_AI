@@ -1,0 +1,8 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Jalava 1997 - po Control (Perpetrator Placebo) - Digoxin - PO - 0.5 mg - Serum - agg. (n=10),1.0,h,0.003049211,µmol/l,Concentration (molar),ArithmeticMean,0.00194535253,ArithmeticStdDev,µmol/l,0.0002,780.93
+Jalava 1997 - po Control (Perpetrator Placebo) - Digoxin - PO - 0.5 mg - Serum - agg. (n=10),2.0,h,0.0020171362,µmol/l,Concentration (molar),ArithmeticMean,0.0006079242,ArithmeticStdDev,µmol/l,0.0002,780.93
+Jalava 1997 - po Control (Perpetrator Placebo) - Digoxin - PO - 0.5 mg - Serum - agg. (n=10),4.0,h,0.0009942314,µmol/l,Concentration (molar),ArithmeticMean,0.000190788065,ArithmeticStdDev,µmol/l,0.0002,780.93
+Jalava 1997 - po Control (Perpetrator Placebo) - Digoxin - PO - 0.5 mg - Serum - agg. (n=10),8.0,h,0.0006453096,µmol/l,Concentration (molar),ArithmeticMean,0.00017120938,ArithmeticStdDev,µmol/l,0.0002,780.93
+Jalava 1997 - po Control (Perpetrator Placebo) - Digoxin - PO - 0.5 mg - Serum - agg. (n=10),12.0,h,0.0004990758,µmol/l,Concentration (molar),ArithmeticMean,0.000114212329,ArithmeticStdDev,µmol/l,0.0002,780.93
+Jalava 1997 - po Control (Perpetrator Placebo) - Digoxin - PO - 0.5 mg - Serum - agg. (n=10),24.0,h,0.000456727721,µmol/l,Concentration (molar),ArithmeticMean,0.000112855581,ArithmeticStdDev,µmol/l,0.0002,780.93
+Jalava 1997 - po Control (Perpetrator Placebo) - Digoxin - PO - 0.5 mg - Serum - agg. (n=10),48.0,h,0.0001533756,µmol/l,Concentration (molar),ArithmeticMean,7.541516e-05,ArithmeticStdDev,µmol/l,0.0002,780.93

@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Backman 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=10),0.5,h,0.00858715549,mg/l,Concentration (mass),ArithmeticMean,0.0100960769,ArithmeticStdDev,mg/l,,325.77
+Backman 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=10),1.0,h,0.04656881,mg/l,Concentration (mass),ArithmeticMean,0.0240217019,ArithmeticStdDev,mg/l,,325.77
+Backman 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=10),1.5,h,0.04348624,mg/l,Concentration (mass),ArithmeticMean,0.0146219041,ArithmeticStdDev,mg/l,,325.77
+Backman 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=10),2.0,h,0.0374311879,mg/l,Concentration (mass),ArithmeticMean,0.00939981,ArithmeticStdDev,mg/l,,325.77
+Backman 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=10),3.0,h,0.023669729,mg/l,Concentration (mass),ArithmeticMean,0.00974792,ArithmeticStdDev,mg/l,,325.77
+Backman 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=10),4.0,h,0.01706422,mg/l,Concentration (mass),ArithmeticMean,0.008355376,ArithmeticStdDev,mg/l,,325.77
+Backman 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=10),5.0,h,0.01045872,mg/l,Concentration (mass),ArithmeticMean,0.005222097,ArithmeticStdDev,mg/l,,325.77
+Backman 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=10),6.0,h,0.007486238,mg/l,Concentration (mass),ArithmeticMean,0.00348140835,ArithmeticStdDev,mg/l,,325.77
+Backman 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=10),8.0,h,0.00506422,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77
+Backman 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=10),10.0,h,0.003302752,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77

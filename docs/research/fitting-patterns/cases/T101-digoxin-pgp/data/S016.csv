@@ -1,0 +1,7 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Wagner 1981 - 0.5mg po - Digoxin - PO - 0.5 mg - Urine - agg. (n=6),24.0,h,0.1884,,Fraction,ArithmeticMean,,,,,780.93
+Wagner 1981 - 0.5mg po - Digoxin - PO - 0.5 mg - Urine - agg. (n=6),48.0,h,0.2804,,Fraction,ArithmeticMean,,,,,780.93
+Wagner 1981 - 0.5mg po - Digoxin - PO - 0.5 mg - Urine - agg. (n=6),72.0,h,0.3366,,Fraction,ArithmeticMean,,,,,780.93
+Wagner 1981 - 0.5mg po - Digoxin - PO - 0.5 mg - Urine - agg. (n=6),96.0,h,0.3648,,Fraction,ArithmeticMean,,,,,780.93
+Wagner 1981 - 0.5mg po - Digoxin - PO - 0.5 mg - Urine - agg. (n=6),120.0,h,0.38084,,Fraction,ArithmeticMean,,,,,780.93
+Wagner 1981 - 0.5mg po - Digoxin - PO - 0.5 mg - Urine - agg. (n=6),144.0,h,0.39118,,Fraction,ArithmeticMean,,,,,780.93

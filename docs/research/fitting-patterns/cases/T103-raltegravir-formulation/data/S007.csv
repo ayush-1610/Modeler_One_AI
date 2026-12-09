@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Rhee 2014 - granules suspension - Raltegravir - po - 400 mg - Plasma - agg. (n=12),0.5,h,18.9776611,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - granules suspension - Raltegravir - po - 400 mg - Plasma - agg. (n=12),1.0,h,19.4403019,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - granules suspension - Raltegravir - po - 400 mg - Plasma - agg. (n=12),1.5,h,16.8244724,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - granules suspension - Raltegravir - po - 400 mg - Plasma - agg. (n=12),2.0,h,11.1716461,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - granules suspension - Raltegravir - po - 400 mg - Plasma - agg. (n=12),3.0,h,5.972424,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - granules suspension - Raltegravir - po - 400 mg - Plasma - agg. (n=12),4.0,h,3.19289112,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - granules suspension - Raltegravir - po - 400 mg - Plasma - agg. (n=12),5.0,h,1.62666118,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - granules suspension - Raltegravir - po - 400 mg - Plasma - agg. (n=12),6.0,h,1.02932453,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - granules suspension - Raltegravir - po - 400 mg - Plasma - agg. (n=12),8.0,h,0.432497174,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - granules suspension - Raltegravir - po - 400 mg - Plasma - agg. (n=12),10.0,h,0.260806262,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - granules suspension - Raltegravir - po - 400 mg - Plasma - agg. (n=12),12.0,h,0.177400157,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - granules suspension - Raltegravir - po - 400 mg - Plasma - agg. (n=12),16.0,h,0.10443075,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - granules suspension - Raltegravir - po - 400 mg - Plasma - agg. (n=12),24.0,h,0.069343254,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163

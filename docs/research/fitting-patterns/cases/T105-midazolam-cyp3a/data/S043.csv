@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Heizmann 1983 - po 20 mg - Indiv. O.A. - Midazolam - PO - 20 mg - Plasma - indiv.,0.25,h,0.162,mg/l,Concentration (mass),Individual,,,,,325.77
+Heizmann 1983 - po 20 mg - Indiv. O.A. - Midazolam - PO - 20 mg - Plasma - indiv.,0.5,h,0.139,mg/l,Concentration (mass),Individual,,,,,325.77
+Heizmann 1983 - po 20 mg - Indiv. O.A. - Midazolam - PO - 20 mg - Plasma - indiv.,0.75,h,0.11,mg/l,Concentration (mass),Individual,,,,,325.77
+Heizmann 1983 - po 20 mg - Indiv. O.A. - Midazolam - PO - 20 mg - Plasma - indiv.,1.0,h,0.099,mg/l,Concentration (mass),Individual,,,,,325.77
+Heizmann 1983 - po 20 mg - Indiv. O.A. - Midazolam - PO - 20 mg - Plasma - indiv.,1.5,h,0.079,mg/l,Concentration (mass),Individual,,,,,325.77
+Heizmann 1983 - po 20 mg - Indiv. O.A. - Midazolam - PO - 20 mg - Plasma - indiv.,2.0,h,0.075,mg/l,Concentration (mass),Individual,,,,,325.77
+Heizmann 1983 - po 20 mg - Indiv. O.A. - Midazolam - PO - 20 mg - Plasma - indiv.,3.0,h,0.059,mg/l,Concentration (mass),Individual,,,,,325.77
+Heizmann 1983 - po 20 mg - Indiv. O.A. - Midazolam - PO - 20 mg - Plasma - indiv.,4.0,h,0.046,mg/l,Concentration (mass),Individual,,,,,325.77
+Heizmann 1983 - po 20 mg - Indiv. O.A. - Midazolam - PO - 20 mg - Plasma - indiv.,5.0,h,0.036,mg/l,Concentration (mass),Individual,,,,,325.77
+Heizmann 1983 - po 20 mg - Indiv. O.A. - Midazolam - PO - 20 mg - Plasma - indiv.,6.0,h,0.026,mg/l,Concentration (mass),Individual,,,,,325.77
+Heizmann 1983 - po 20 mg - Indiv. O.A. - Midazolam - PO - 20 mg - Plasma - indiv.,8.0,h,0.014,mg/l,Concentration (mass),Individual,,,,,325.77
+Heizmann 1983 - po 20 mg - Indiv. O.A. - Midazolam - PO - 20 mg - Plasma - indiv.,10.0,h,0.007999999,mg/l,Concentration (mass),Individual,,,,,325.77
+Heizmann 1983 - po 20 mg - Indiv. O.A. - Midazolam - PO - 20 mg - Plasma - indiv.,12.0,h,0.00399999972,mg/l,Concentration (mass),Individual,,,,,325.77

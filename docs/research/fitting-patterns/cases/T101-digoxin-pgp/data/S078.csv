@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Klein et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 0.25 mg - Serum - agg. (n=7),343.9999,h,0.00067797,mg/l,Concentration (mass),ArithmeticMean,0.00030965,ArithmeticStdDev,mg/l,,780.93
+Klein et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 0.25 mg - Serum - agg. (n=7),415.9999,h,0.00087544,mg/l,Concentration (mass),ArithmeticMean,0.00030491,ArithmeticStdDev,mg/l,,780.93
+Klein et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 0.25 mg - Serum - agg. (n=7),463.9999,h,0.00105864,mg/l,Concentration (mass),ArithmeticMean,0.00033145,ArithmeticStdDev,mg/l,,780.93
+Klein et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 0.25 mg - Serum - agg. (n=7),511.9999,h,0.00120339007,mg/l,Concentration (mass),ArithmeticMean,0.00043319,ArithmeticStdDev,mg/l,,780.93
+Klein et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 0.25 mg - Serum - agg. (n=7),647.983337,h,0.00105999992,mg/l,Concentration (mass),ArithmeticMean,0.00034,ArithmeticStdDev,mg/l,,780.93
+Klein et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 0.25 mg - Serum - agg. (n=7),650.0,h,0.00108000007,mg/l,Concentration (mass),ArithmeticMean,0.0003,ArithmeticStdDev,mg/l,,780.93
+Klein et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 0.25 mg - Serum - agg. (n=7),652.0,h,0.00102,mg/l,Concentration (mass),ArithmeticMean,0.00035,ArithmeticStdDev,mg/l,,780.93
+Klein et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 0.25 mg - Serum - agg. (n=7),654.0,h,0.00102,mg/l,Concentration (mass),ArithmeticMean,0.00032,ArithmeticStdDev,mg/l,,780.93
+Klein et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 0.25 mg - Serum - agg. (n=7),679.999939,h,0.00133935991,mg/l,Concentration (mass),ArithmeticMean,0.00043911,ArithmeticStdDev,mg/l,,780.93
+Klein et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 0.25 mg - Serum - agg. (n=7),984.0,h,0.00075,mg/l,Concentration (mass),ArithmeticMean,0.0003,ArithmeticStdDev,mg/l,,780.93

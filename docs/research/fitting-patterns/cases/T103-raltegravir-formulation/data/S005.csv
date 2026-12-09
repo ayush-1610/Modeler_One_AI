@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Rhee 2014 - Chewable tablet fasted - Raltegravir - po - 400 mg - Plasma - agg. (n=12),0.5,h,16.033226,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fasted - Raltegravir - po - 400 mg - Plasma - agg. (n=12),1.0,h,12.3015041,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fasted - Raltegravir - po - 400 mg - Plasma - agg. (n=12),1.5,h,8.780407,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fasted - Raltegravir - po - 400 mg - Plasma - agg. (n=12),2.0,h,6.41994667,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fasted - Raltegravir - po - 400 mg - Plasma - agg. (n=12),3.0,h,3.68931413,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fasted - Raltegravir - po - 400 mg - Plasma - agg. (n=12),4.0,h,2.12011719,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fasted - Raltegravir - po - 400 mg - Plasma - agg. (n=12),5.0,h,1.21835566,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fasted - Raltegravir - po - 400 mg - Plasma - agg. (n=12),6.0,h,0.7346979,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fasted - Raltegravir - po - 400 mg - Plasma - agg. (n=12),8.0,h,0.3087022,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fasted - Raltegravir - po - 400 mg - Plasma - agg. (n=12),10.0,h,0.190692991,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fasted - Raltegravir - po - 400 mg - Plasma - agg. (n=12),12.0,h,0.149876043,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fasted - Raltegravir - po - 400 mg - Plasma - agg. (n=12),16.0,h,0.09037888,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fasted - Raltegravir - po - 400 mg - Plasma - agg. (n=12),24.0,h,0.069343254,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163

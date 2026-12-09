@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Rhee 2014 - Chewable tablet fed - Raltegravir - po - 400 mg - Plasma - agg. (n=12),0.5,h,5.556098,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fed - Raltegravir - po - 400 mg - Plasma - agg. (n=12),1.0,h,5.972424,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fed - Raltegravir - po - 400 mg - Plasma - agg. (n=12),1.5,h,5.423875,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fed - Raltegravir - po - 400 mg - Plasma - agg. (n=12),2.0,h,5.16879272,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fed - Raltegravir - po - 400 mg - Plasma - agg. (n=12),3.0,h,4.161471,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fed - Raltegravir - po - 400 mg - Plasma - agg. (n=12),4.0,h,3.87138319,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fed - Raltegravir - po - 400 mg - Plasma - agg. (n=12),5.0,h,2.76326537,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fed - Raltegravir - po - 400 mg - Plasma - agg. (n=12),6.0,h,1.7485491,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fed - Raltegravir - po - 400 mg - Plasma - agg. (n=12),8.0,h,0.91253823,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fed - Raltegravir - po - 400 mg - Plasma - agg. (n=12),10.0,h,0.7709555,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fed - Raltegravir - po - 400 mg - Plasma - agg. (n=12),12.0,h,0.5502826,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fed - Raltegravir - po - 400 mg - Plasma - agg. (n=12),16.0,h,0.2736771,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - Chewable tablet fed - Raltegravir - po - 400 mg - Plasma - agg. (n=12),24.0,h,0.0710337,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163

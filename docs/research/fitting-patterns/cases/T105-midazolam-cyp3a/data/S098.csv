@@ -1,0 +1,5 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Markert 2013 - Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=11),2.0,h,0.00507270172,mg/l,Concentration (mass),ArithmeticMean,0.00170265161,ArithmeticStdDev,mg/l,,325.77
+Markert 2013 - Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=11),2.5,h,0.00407387363,mg/l,Concentration (mass),ArithmeticMean,0.00141185545,ArithmeticStdDev,mg/l,,325.77
+Markert 2013 - Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=11),3.0,h,0.00336817279,mg/l,Concentration (mass),ArithmeticMean,0.00117907755,ArithmeticStdDev,mg/l,,325.77
+Markert 2013 - Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=11),4.0,h,0.002392267,mg/l,Concentration (mass),ArithmeticMean,0.0009026386,ArithmeticStdDev,mg/l,,325.77

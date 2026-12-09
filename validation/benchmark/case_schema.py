@@ -12,7 +12,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
-CASE_ID = re.compile(r"^C\d{3}-[a-z0-9]+(-[a-z0-9]+)*$")
+# C001-drug-theme: a published-paper case; T101-drug-theme: a tier-1 OSP library re-fit case (FS-05)
+CASE_ID = re.compile(r"^(C\d{3}|T1\d{2})-[a-z0-9]+(-[a-z0-9]+)*$")
 
 
 class _Frozen(BaseModel):
@@ -40,12 +41,13 @@ class Citation(_Frozen):
     title: str
     doi: str | None = None
     pmid: str | None = None
+    url: str | None = Field(default=None, description="a model repository (tier 1: the OSP library model), when no doi / pmid")
     supplement_refs: list[str] = []
 
     @model_validator(mode="after")
     def _identified(self) -> Citation:
-        if not (self.doi or self.pmid):
-            raise ValueError("citation needs a doi or a pmid")
+        if not (self.doi or self.pmid or self.url):
+            raise ValueError("citation needs a doi, a pmid or a url")
         return self
 
 
@@ -114,6 +116,7 @@ class DataFile(_Frozen):
 class EvidenceRoles(_Frozen):
     development: list[str]
     evaluation: list[str]
+    not_determinable: list[str] = Field(default=[], description="studies whose role the source does not state (tier 1)")
 
 
 class ModelInput(_Frozen):
@@ -175,7 +178,9 @@ class Case(_Frozen):
     @model_validator(mode="after")
     def _consistent(self) -> Case:
         if not CASE_ID.match(self.id):
-            raise ValueError(f"id {self.id!r} must look like C001-drug-theme")
+            raise ValueError(f"id {self.id!r} must look like C001-drug-theme (or T101-drug-theme for tier 1)")
+        if self.id.startswith("T") and self.tier != 1:
+            raise ValueError(f"id {self.id!r} is a tier-1 id (T1nn) but tier is {self.tier}; a T1nn case must be tier 1")
         ids = [s.id for s in self.studies]
         if len(set(ids)) != len(ids):
             raise ValueError("duplicate study id")
@@ -189,14 +194,16 @@ class Case(_Frozen):
                 raise ValueError(f"data file {f!r} must be a bare *.csv name under data/")
         if len(set(files)) != len(files):
             raise ValueError("a data file is listed twice")
-        for role in ("development", "evaluation"):
-            for sid in getattr(self.evidence_roles, role):
+        roles = self.evidence_roles
+        for role in ("development", "evaluation", "not_determinable"):
+            for sid in getattr(roles, role):
                 if sid not in known:
                     raise ValueError(f"evidence_roles.{role}: unknown study {sid}")
-        if known - set(self.evidence_roles.development) - set(self.evidence_roles.evaluation):
-            raise ValueError("every study needs an evidence role (development or evaluation)")
-        if set(self.evidence_roles.development) & set(self.evidence_roles.evaluation):
-            raise ValueError("a study cannot be both development and evaluation evidence")
+        if known - set(roles.development) - set(roles.evaluation) - set(roles.not_determinable):
+            raise ValueError("every study needs an evidence role (development, evaluation or not_determinable)")
+        lists = (set(roles.development), set(roles.evaluation), set(roles.not_determinable))
+        if any(a & b for i, a in enumerate(lists) for b in lists[i + 1:]):
+            raise ValueError("a study can have only one evidence role (development, evaluation or not_determinable)")
         return self
 
 

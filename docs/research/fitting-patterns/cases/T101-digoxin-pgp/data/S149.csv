@@ -1,0 +1,10 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Gurley 2008b - Control to Perpetrator Echinacea - Digoxin - PO - 0.25 mg - Serum - agg. (n=18),0.33,h,0.2244461,µg/l,Concentration (mass),ArithmeticMean,0.0001138461,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2008b - Control to Perpetrator Echinacea - Digoxin - PO - 0.25 mg - Serum - agg. (n=18),0.67,h,0.9411999,µg/l,Concentration (mass),ArithmeticMean,0.0004584615,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2008b - Control to Perpetrator Echinacea - Digoxin - PO - 0.25 mg - Serum - agg. (n=18),1.0,h,1.079492,µg/l,Concentration (mass),ArithmeticMean,0.0004276882,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2008b - Control to Perpetrator Echinacea - Digoxin - PO - 0.25 mg - Serum - agg. (n=18),1.5,h,0.9623109,µg/l,Concentration (mass),ArithmeticMean,0.000326153822,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2008b - Control to Perpetrator Echinacea - Digoxin - PO - 0.25 mg - Serum - agg. (n=18),2.0,h,0.8143604,µg/l,Concentration (mass),ArithmeticMean,0.0001938504,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2008b - Control to Perpetrator Echinacea - Digoxin - PO - 0.25 mg - Serum - agg. (n=18),2.5,h,0.7094911,µg/l,Concentration (mass),ArithmeticMean,0.000190769191,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2008b - Control to Perpetrator Echinacea - Digoxin - PO - 0.25 mg - Serum - agg. (n=18),3.0,h,0.5861602,µg/l,Concentration (mass),ArithmeticMean,0.0001415343,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2008b - Control to Perpetrator Echinacea - Digoxin - PO - 0.25 mg - Serum - agg. (n=18),4.0,h,0.4348746,µg/l,Concentration (mass),ArithmeticMean,8.308119e-05,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2008b - Control to Perpetrator Echinacea - Digoxin - PO - 0.25 mg - Serum - agg. (n=18),6.0,h,0.2646154,µg/l,Concentration (mass),ArithmeticMean,7.077768e-05,ArithmeticStdDev,mg/l,1e-10,780.93

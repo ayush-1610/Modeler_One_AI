@@ -1,0 +1,7 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Lam 2003 - Midazolam before Ketoconazole - Midazolam - PO - 10 mg - Plasma - agg. (n=10),0.5,h,0.0538356043,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Lam 2003 - Midazolam before Ketoconazole - Midazolam - PO - 10 mg - Plasma - agg. (n=10),1.0,h,0.0338256,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Lam 2003 - Midazolam before Ketoconazole - Midazolam - PO - 10 mg - Plasma - agg. (n=10),1.5,h,0.0286835581,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Lam 2003 - Midazolam before Ketoconazole - Midazolam - PO - 10 mg - Plasma - agg. (n=10),2.0,h,0.02149377,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Lam 2003 - Midazolam before Ketoconazole - Midazolam - PO - 10 mg - Plasma - agg. (n=10),4.0,h,0.009658476,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Lam 2003 - Midazolam before Ketoconazole - Midazolam - PO - 10 mg - Plasma - agg. (n=10),8.0,h,0.005472284,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77

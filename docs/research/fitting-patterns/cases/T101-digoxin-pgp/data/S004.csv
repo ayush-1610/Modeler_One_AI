@@ -1,0 +1,2 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Jalava 1997 - po Control (Perpetrator Placebo) - Digoxin - PO - 0.5 mg - Urine - agg. (n=10),72.0,h,1.74e-07,kg,Mass,ArithmeticMean,3.794733e-08,ArithmeticStdDev,kg,,780.93

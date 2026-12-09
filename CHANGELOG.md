@@ -13,6 +13,22 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### FS benchmark: tier-1 OSP re-fit cases (FS-05)
+- **What:** new `validation/benchmark/osp_to_case.py` turns an OSP library snapshot into a tier-1 case folder:
+  `sources/` (snapshot copied unedited, its golden `SOURCES.md` line), `data/` (one CSV per observed dataset, values and
+  units exactly as in the snapshot, dataset name on every row), `case.yaml` (tier 1, origin published, scenarios from
+  FS-08, evidence roles from the snapshot's parameter identifications), `answer/fitted_parameters.yaml` (only values whose
+  value origin marks them fitted; parameters without a value origin in a process the library names "fitted" are listed
+  as not determinable, never as fitted) and a **proposed, unfrozen** `criteria.yaml`. Five cases committed under
+  `docs/research/fitting-patterns/cases/`: `T101-digoxin-pgp`, `T102-clarithromycin-mbi`, `T103-raltegravir-formulation`,
+  `T104-dapagliflozin-ugt`, `T105-midazolam-cyp3a`, all validating, all UNVERIFIED. Schema additions (additive):
+  `T1nn-` ids (tier 1 only), `citation.url`, `evidence_roles.not_determinable`. The converter never overwrites a frozen
+  case (`criteria.lock`) and regenerates an unfrozen one only with `--overwrite`. Record and owner questions:
+  `docs/research/fitting-patterns/2026-12-osp-tier1-cases.md`. Tests: `tests/validation/test_osp_to_case.py`.
+- **Why:** tier 1 gives benchmark cases with known-good published data; the library's fitted values are the answer key.
+- **Impact:** tooling and case data only; no product package, locked or SME-governed file, engine run or frozen
+  criterion. No case has a dataset-level hold-out yet (the snapshots do not say which datasets were for evaluation); the
+  OSP evaluation reports would. `sources/` contains the fitted values (the unedited snapshot): FS-03 must blind it.
 ### Tests — room spec stage count and root-safe vault test (T60; no product change)
 - **What:** `e2e/dataroom.spec.ts` ("agents off") now counts the skipped stages in the run's own stage list and expects
   that number in the summary, instead of the literal "5" (T53's slots stage made it 6). The vault test
@@ -15364,4 +15380,5 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branch `t54-unit-invariant`) | per commit trailer | T54: no unitless value reaches the send (invariant at `plan_publication`); a conflict side keeps its line's unit; conflict rows offer Enter (no locked file changed) |
 | 2026-12-09 (cloud task session, branch `t18b-3-model-risk-room`) | per commit trailer | T18b-3: the model risk (ICH M15) in the Data room's question section, moved as it is (Start's own picker, same API, no ruleset or content change, UNVERIFIED) |
 | 2026-12-09 (cloud task session, branch `claude/t52-write-blinding`) | per commit trailer | T52: D-15 at write time: the send writes no blinded study's arms, its open decisions block unnamed, study ids matched by the blinding key (no locked file changed) |
+| 2026-12-09 (cloud task session, branch `fs/05-osp-tier1`) | per commit trailer | FS-05: tier-1 OSP re-fit cases (converter, five cases, proposed criteria, UNVERIFIED; no locked file changed) |
 | 2026-12-09 (cloud task session, branch `t50-sex-share`) | per commit trailer | T50: the individual's sex (majority, with its reason; a person chooses at 50 %) and the study's share of women carried into the VPC and virtual BE; locked `split.py` and `map.py` in their own PR for the owner's approval |

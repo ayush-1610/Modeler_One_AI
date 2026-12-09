@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Markowitz 2006 - 400mg FCT MD - Raltegravir - PO - 400 mg - Plasma - agg. (n=6),216.0,h,0.360360384,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Markowitz 2006 - 400mg FCT MD - Raltegravir - PO - 400 mg - Plasma - agg. (n=6),216.5,h,3.62162185,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Markowitz 2006 - 400mg FCT MD - Raltegravir - PO - 400 mg - Plasma - agg. (n=6),217.0,h,5.04504538,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Markowitz 2006 - 400mg FCT MD - Raltegravir - PO - 400 mg - Plasma - agg. (n=6),217.5,h,4.486487,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Markowitz 2006 - 400mg FCT MD - Raltegravir - PO - 400 mg - Plasma - agg. (n=6),218.0,h,4.14414454,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Markowitz 2006 - 400mg FCT MD - Raltegravir - PO - 400 mg - Plasma - agg. (n=6),219.0,h,2.57657671,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Markowitz 2006 - 400mg FCT MD - Raltegravir - PO - 400 mg - Plasma - agg. (n=6),220.0,h,2.036036,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Markowitz 2006 - 400mg FCT MD - Raltegravir - PO - 400 mg - Plasma - agg. (n=6),222.0,h,0.6306307,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Markowitz 2006 - 400mg FCT MD - Raltegravir - PO - 400 mg - Plasma - agg. (n=6),224.0,h,0.3063063,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Markowitz 2006 - 400mg FCT MD - Raltegravir - PO - 400 mg - Plasma - agg. (n=6),228.0,h,0.16216217,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163

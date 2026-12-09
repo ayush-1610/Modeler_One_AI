@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Qiu 2010 - 0.125mg md QD placebo - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12),0.0,h,0.2396825,µg/l,Concentration (mass),Median,,,,5e-11,780.93
+Qiu 2010 - 0.125mg md QD placebo - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12),0.5,h,0.2396825,µg/l,Concentration (mass),Median,,,,5e-11,780.93
+Qiu 2010 - 0.125mg md QD placebo - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12),1.0,h,0.480952382,µg/l,Concentration (mass),Median,,,,5e-11,780.93
+Qiu 2010 - 0.125mg md QD placebo - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12),1.5,h,0.5793651,µg/l,Concentration (mass),Median,,,,5e-11,780.93
+Qiu 2010 - 0.125mg md QD placebo - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12),2.0,h,0.5222222,µg/l,Concentration (mass),Median,,,,5e-11,780.93
+Qiu 2010 - 0.125mg md QD placebo - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12),3.0,h,0.4396825,µg/l,Concentration (mass),Median,,,,5e-11,780.93
+Qiu 2010 - 0.125mg md QD placebo - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12),4.0,h,0.3904762,µg/l,Concentration (mass),Median,,,,5e-11,780.93
+Qiu 2010 - 0.125mg md QD placebo - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12),5.0,h,0.3095238,µg/l,Concentration (mass),Median,,,,5e-11,780.93
+Qiu 2010 - 0.125mg md QD placebo - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12),6.0,h,0.2809524,µg/l,Concentration (mass),Median,,,,5e-11,780.93
+Qiu 2010 - 0.125mg md QD placebo - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12),8.0,h,0.2904762,µg/l,Concentration (mass),Median,,,,5e-11,780.93
+Qiu 2010 - 0.125mg md QD placebo - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12),12.0,h,0.2714286,µg/l,Concentration (mass),Median,,,,5e-11,780.93
+Qiu 2010 - 0.125mg md QD placebo - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12),16.0,h,0.2698413,µg/l,Concentration (mass),Median,,,,5e-11,780.93
+Qiu 2010 - 0.125mg md QD placebo - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12),24.0,h,0.2301587,µg/l,Concentration (mass),Median,,,,5e-11,780.93

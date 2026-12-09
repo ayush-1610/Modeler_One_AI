@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+"Greenblat 1984 - po - m, 70kg, 32y (young male) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",0.17,h,0.021964822,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 70kg, 32y (young male) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",0.25,h,0.09609839,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 70kg, 32y (young male) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",0.5,h,0.058166597,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 70kg, 32y (young male) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",0.75,h,0.04491255,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 70kg, 32y (young male) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",1.0,h,0.03249592,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 70kg, 32y (young male) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",1.5,h,0.03151618,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 70kg, 32y (young male) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",2.0,h,0.02300525,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 70kg, 32y (young male) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",2.5,h,0.0205675215,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 70kg, 32y (young male) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",3.0,h,0.01576695,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 70kg, 32y (young male) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",4.0,h,0.008134579,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 70kg, 32y (young male) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",6.0,h,0.003067903,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 70kg, 32y (young male) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",8.0,h,0.00151258893,mg/l,Concentration (mass),Individual,,,,,325.77

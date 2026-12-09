@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Vakkalagadda 2016 - Dapagliflozin - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=42),0.5,h,0.103561305,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Vakkalagadda 2016 - Dapagliflozin - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=42),1.0,h,0.1158323,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Vakkalagadda 2016 - Dapagliflozin - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=42),1.5,h,0.08513168,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Vakkalagadda 2016 - Dapagliflozin - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=42),2.0,h,0.06617115,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Vakkalagadda 2016 - Dapagliflozin - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=42),3.0,h,0.0447152779,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Vakkalagadda 2016 - Dapagliflozin - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=42),5.0,h,0.0241534319,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Vakkalagadda 2016 - Dapagliflozin - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=42),8.0,h,0.01379805,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Vakkalagadda 2016 - Dapagliflozin - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=42),12.0,h,0.00906665,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Vakkalagadda 2016 - Dapagliflozin - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=42),24.0,h,0.00370159582,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Vakkalagadda 2016 - Dapagliflozin - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=42),36.0,h,0.0015541371,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Vakkalagadda 2016 - Dapagliflozin - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=42),48.0,h,0.00111069,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Vakkalagadda 2016 - Dapagliflozin - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=42),60.0,h,0.0006900901,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87

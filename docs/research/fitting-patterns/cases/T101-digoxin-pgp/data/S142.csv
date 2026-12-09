@@ -1,0 +1,2 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Belz 1981 - Digoxin + Placebo - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12),340.0,h,0.000499999966,mg/l,Concentration (mass),ArithmeticMean,0.00016,ArithmeticStdDev,mg/l,,780.93

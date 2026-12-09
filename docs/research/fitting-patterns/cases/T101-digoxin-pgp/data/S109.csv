@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+"Mueller 2004 - study part 1 - Placebo -  before - Digoxin - PO - unknown, see comment  - Plasma - agg. (n=5)",143.983337,h,0.001005272,mg/l,Concentration (mass),ArithmeticMean,7.02991456e-05,ArithmeticStdDev,mg/l,3e-10,780.93
+"Mueller 2004 - study part 1 - Placebo -  before - Digoxin - PO - unknown, see comment  - Plasma - agg. (n=5)",144.25,h,0.002214411,mg/l,Concentration (mass),ArithmeticMean,0.0005061514,ArithmeticStdDev,mg/l,3e-10,780.93
+"Mueller 2004 - study part 1 - Placebo -  before - Digoxin - PO - unknown, see comment  - Plasma - agg. (n=5)",144.5,h,0.002924429,mg/l,Concentration (mass),ArithmeticMean,0.0004920912,ArithmeticStdDev,mg/l,3e-10,780.93
+"Mueller 2004 - study part 1 - Placebo -  before - Digoxin - PO - unknown, see comment  - Plasma - agg. (n=5)",145.0,h,0.00287522,mg/l,Concentration (mass),ArithmeticMean,0.0003444636,ArithmeticStdDev,mg/l,3e-10,780.93
+"Mueller 2004 - study part 1 - Placebo -  before - Digoxin - PO - unknown, see comment  - Plasma - agg. (n=5)",145.5,h,0.002594025,mg/l,Concentration (mass),ArithmeticMean,0.00023901611,ArithmeticStdDev,mg/l,3e-10,780.93
+"Mueller 2004 - study part 1 - Placebo -  before - Digoxin - PO - unknown, see comment  - Plasma - agg. (n=5)",146.0,h,0.002453427,mg/l,Concentration (mass),ArithmeticMean,0.000400703022,ArithmeticStdDev,mg/l,3e-10,780.93
+"Mueller 2004 - study part 1 - Placebo -  before - Digoxin - PO - unknown, see comment  - Plasma - agg. (n=5)",148.0,h,0.001764499,mg/l,Concentration (mass),ArithmeticMean,0.0001405977,ArithmeticStdDev,mg/l,3e-10,780.93
+"Mueller 2004 - study part 1 - Placebo -  before - Digoxin - PO - unknown, see comment  - Plasma - agg. (n=5)",150.0,h,0.001265378,mg/l,Concentration (mass),ArithmeticMean,0.0001124779,ArithmeticStdDev,mg/l,3e-10,780.93
+"Mueller 2004 - study part 1 - Placebo -  before - Digoxin - PO - unknown, see comment  - Plasma - agg. (n=5)",152.0,h,0.001321617,mg/l,Concentration (mass),ArithmeticMean,0.0001546575,ArithmeticStdDev,mg/l,3e-10,780.93
+"Mueller 2004 - study part 1 - Placebo -  before - Digoxin - PO - unknown, see comment  - Plasma - agg. (n=5)",156.0,h,0.00114587,mg/l,Concentration (mass),ArithmeticMean,0.0001546572,ArithmeticStdDev,mg/l,3e-10,780.93
+"Mueller 2004 - study part 1 - Placebo -  before - Digoxin - PO - unknown, see comment  - Plasma - agg. (n=5)",167.983337,h,0.0009537511,mg/l,Concentration (mass),ArithmeticMean,0.0001159503,ArithmeticStdDev,mg/l,3e-10,780.93
+"Mueller 2004 - study part 1 - Placebo -  before - Digoxin - PO - unknown, see comment  - Plasma - agg. (n=5)",168.0,h,0.0009490334,mg/l,Concentration (mass),ArithmeticMean,0.0001195079,ArithmeticStdDev,mg/l,3e-10,780.93

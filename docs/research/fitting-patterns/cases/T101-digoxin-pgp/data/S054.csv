@@ -1,0 +1,7 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Ochs 1978 - 1.5mg - Digoxin - IV - 1.5 mg - Urine - agg. (n=9),24.0,h,0.328789115,,Fraction,ArithmeticMean,,,,,780.93
+Ochs 1978 - 1.5mg - Digoxin - IV - 1.5 mg - Urine - agg. (n=9),48.0,h,0.4692643,,Fraction,ArithmeticMean,,,,,780.93
+Ochs 1978 - 1.5mg - Digoxin - IV - 1.5 mg - Urine - agg. (n=9),72.0,h,0.5396099,,Fraction,ArithmeticMean,,,,,780.93
+Ochs 1978 - 1.5mg - Digoxin - IV - 1.5 mg - Urine - agg. (n=9),96.0,h,0.586579,,Fraction,ArithmeticMean,,,,,780.93
+Ochs 1978 - 1.5mg - Digoxin - IV - 1.5 mg - Urine - agg. (n=9),120.0,h,0.6153691,,Fraction,ArithmeticMean,,,,,780.93
+Ochs 1978 - 1.5mg - Digoxin - IV - 1.5 mg - Urine - agg. (n=9),144.0,h,0.6350655,,Fraction,ArithmeticMean,,,,,780.93

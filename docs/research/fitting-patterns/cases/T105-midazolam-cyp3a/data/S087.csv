@@ -1,0 +1,8 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Eap 2004 - 0.075 mg Control (Perpetrator Placebo) - Midazolam - PO - 0.075 mg - Plasma - agg. (n=21),0.5,h,0.000243664617,mg/l,Concentration (mass),GeometricMean,1.598724,GeometricStdDev,,,325.77
+Eap 2004 - 0.075 mg Control (Perpetrator Placebo) - Midazolam - PO - 0.075 mg - Plasma - agg. (n=21),1.0,h,0.0002282919,mg/l,Concentration (mass),GeometricMean,1.332074,GeometricStdDev,,,325.77
+Eap 2004 - 0.075 mg Control (Perpetrator Placebo) - Midazolam - PO - 0.075 mg - Plasma - agg. (n=21),1.5,h,0.00016056851,mg/l,Concentration (mass),GeometricMean,1.497862,GeometricStdDev,,,325.77
+Eap 2004 - 0.075 mg Control (Perpetrator Placebo) - Midazolam - PO - 0.075 mg - Plasma - agg. (n=21),2.0,h,0.000105810395,mg/l,Concentration (mass),GeometricMean,1.557589,GeometricStdDev,,,325.77
+Eap 2004 - 0.075 mg Control (Perpetrator Placebo) - Midazolam - PO - 0.075 mg - Plasma - agg. (n=21),3.0,h,6.53272436e-05,mg/l,Concentration (mass),GeometricMean,1.821283,GeometricStdDev,,,325.77
+Eap 2004 - 0.075 mg Control (Perpetrator Placebo) - Midazolam - PO - 0.075 mg - Plasma - agg. (n=21),4.0,h,5.09972961e-05,mg/l,Concentration (mass),GeometricMean,1.728765,GeometricStdDev,,,325.77
+Eap 2004 - 0.075 mg Control (Perpetrator Placebo) - Midazolam - PO - 0.075 mg - Plasma - agg. (n=21),6.0,h,3.82841426e-05,mg/l,Concentration (mass),GeometricMean,1.640946,GeometricStdDev,,,325.77

@@ -1,0 +1,15 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Majumdar 2007 - po with Perpetrator (Aprepitant) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),1.03,h,0.0959241,mg/l,Concentration (mass),ArithmeticMean,0.130616412,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po with Perpetrator (Aprepitant) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),1.25,h,0.03683537,mg/l,Concentration (mass),ArithmeticMean,0.00727993436,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po with Perpetrator (Aprepitant) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),1.5,h,0.02752701,mg/l,Concentration (mass),ArithmeticMean,0.00684816856,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po with Perpetrator (Aprepitant) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),1.75,h,0.02204822,mg/l,Concentration (mass),ArithmeticMean,0.006628579,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po with Perpetrator (Aprepitant) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),2.0,h,0.0181566682,mg/l,Concentration (mass),ArithmeticMean,0.005458621,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po with Perpetrator (Aprepitant) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),2.5,h,0.0149519788,mg/l,Concentration (mass),ArithmeticMean,0.002111112,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po with Perpetrator (Aprepitant) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),3.0,h,0.0113296611,mg/l,Concentration (mass),ArithmeticMean,0.00166764343,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po with Perpetrator (Aprepitant) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),4.0,h,0.008466635,mg/l,Concentration (mass),ArithmeticMean,0.00167329924,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po with Perpetrator (Aprepitant) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),5.0,h,0.006595946,mg/l,Concentration (mass),ArithmeticMean,0.00130358548,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po with Perpetrator (Aprepitant) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),7.0,h,0.00447303569,mg/l,Concentration (mass),ArithmeticMean,0.00143378659,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po with Perpetrator (Aprepitant) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),9.0,h,0.00343672279,mg/l,Concentration (mass),ArithmeticMean,0.0012504278,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po with Perpetrator (Aprepitant) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),13.0,h,0.00200080476,mg/l,Concentration (mass),ArithmeticMean,0.0009808078,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po with Perpetrator (Aprepitant) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),17.0,h,0.001214332,mg/l,Concentration (mass),ArithmeticMean,0.0007424678,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po with Perpetrator (Aprepitant) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),25.0,h,0.0004997988,mg/l,Concentration (mass),ArithmeticMean,0.000437516021,ArithmeticStdDev,mg/l,,325.77

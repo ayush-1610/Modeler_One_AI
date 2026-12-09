@@ -1,0 +1,93 @@
+# BLINDED answer key (FS-05): values exactly as in the snapshot. Never given to the strategist. UNVERIFIED.
+status: UNVERIFIED
+snapshot: Clarithromycin-Model.json
+rule: fitted = value origin Source/Method ParameterIdentification, or a value-origin description naming fitting; not_determinable
+  = no value origin inside a process / alternative the library names as fitted
+fitted:
+- location:
+  - Compounds
+  - Clarithromycin
+  - fit
+  - Specific intestinal permeability (transcellular)
+  value: 1.23e-06
+  unit: dm/min
+  value_origin:
+    Source: ParameterIdentification
+    Description: optimized
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Compounds
+  - Clarithromycin
+  - MetabolizationLiverMicrosomes_MM | CYP3A4 | DataSource fit
+  - kcat
+  value: 76.5
+  unit: 1/min
+  value_origin:
+    Source: ParameterIdentification
+  evidence: 'value origin: ParameterIdentification'
+not_determinable:
+- location:
+  - Compounds
+  - Clarithromycin
+  - MetabolizationLiverMicrosomes_MM | CYP3A4 | DataSource fit
+  - In vitro Vmax for liver microsomes
+  value: 0.0
+  unit: pmol/min/mg mic. protein
+  reason: inside 'MetabolizationLiverMicrosomes_MM | CYP3A4 | DataSource fit', which the library names as fitted; this parameter
+    has no value origin, so the snapshot does not say whether it was fitted
+- location:
+  - Compounds
+  - Clarithromycin
+  - KidneyClearance | DataSource fitted
+  - Body weight
+  value: 71.5
+  unit: kg
+  reason: inside 'KidneyClearance | DataSource fitted', which the library names as fitted; this parameter has no value origin,
+    so the snapshot does not say whether it was fitted
+- location:
+  - Compounds
+  - Clarithromycin
+  - KidneyClearance | DataSource fitted
+  - Blood flow rate (kidney)
+  value: 1.31
+  unit: l/min
+  reason: inside 'KidneyClearance | DataSource fitted', which the library names as fitted; this parameter has no value origin,
+    so the snapshot does not say whether it was fitted
+- location:
+  - Compounds
+  - Clarithromycin
+  - KidneyClearance | DataSource fitted
+  - Fraction unbound (experiment)
+  value: 0.4
+  unit: null
+  reason: inside 'KidneyClearance | DataSource fitted', which the library names as fitted; this parameter has no value origin,
+    so the snapshot does not say whether it was fitted
+- location:
+  - Compounds
+  - Clarithromycin
+  - KidneyClearance | DataSource fitted
+  - Plasma clearance
+  value: 1.75
+  unit: ml/min/kg
+  reason: inside 'KidneyClearance | DataSource fitted', which the library names as fitted; this parameter has no value origin,
+    so the snapshot does not say whether it was fitted
+- location:
+  - Compounds
+  - Clarithromycin
+  - IrreversibleInhibition | CYP3A4 | DataSource fitted
+  - kinact
+  value: 0.04
+  unit: 1/min
+  reason: inside 'IrreversibleInhibition | CYP3A4 | DataSource fitted', which the library names as fitted; this parameter
+    has no value origin, so the snapshot does not say whether it was fitted
+- location:
+  - Compounds
+  - Clarithromycin
+  - IrreversibleInhibition | CYP3A4 | DataSource fitted
+  - K_kinact_half
+  value: 6.04
+  unit: µmol/l
+  reason: inside 'IrreversibleInhibition | CYP3A4 | DataSource fitted', which the library names as fitted; this parameter
+    has no value origin, so the snapshot does not say whether it was fitted
+parameter_identifications: []
+excluded_datasets: []

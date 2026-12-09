@@ -1,0 +1,10 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Swart 2002 - day 5 Control (Perpetrator Placebo) - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=8),0.08,h,0.428252816,mg/l,Concentration (mass),ArithmeticMean,0.1171004,ArithmeticStdDev,mg/l,,325.77
+Swart 2002 - day 5 Control (Perpetrator Placebo) - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=8),0.17,h,0.2063197,mg/l,Concentration (mass),ArithmeticMean,0.02788104,ArithmeticStdDev,mg/l,,325.77
+Swart 2002 - day 5 Control (Perpetrator Placebo) - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=8),0.25,h,0.1605948,mg/l,Concentration (mass),ArithmeticMean,0.0245353188,ArithmeticStdDev,mg/l,,325.77
+Swart 2002 - day 5 Control (Perpetrator Placebo) - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=8),0.33,h,0.1215613,mg/l,Concentration (mass),ArithmeticMean,0.01784383,ArithmeticStdDev,mg/l,,325.77
+Swart 2002 - day 5 Control (Perpetrator Placebo) - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=8),0.42,h,0.101486996,mg/l,Concentration (mass),ArithmeticMean,0.01003719,ArithmeticStdDev,mg/l,,325.77
+Swart 2002 - day 5 Control (Perpetrator Placebo) - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=8),0.5,h,0.09033457,mg/l,Concentration (mass),ArithmeticMean,0.008921936,ArithmeticStdDev,mg/l,,325.77
+Swart 2002 - day 5 Control (Perpetrator Placebo) - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=8),1.0,h,0.07360595,mg/l,Concentration (mass),ArithmeticMean,0.0122676594,ArithmeticStdDev,mg/l,,325.77
+Swart 2002 - day 5 Control (Perpetrator Placebo) - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=8),2.0,h,0.041263938,mg/l,Concentration (mass),ArithmeticMean,0.008921932,ArithmeticStdDev,mg/l,,325.77
+Swart 2002 - day 5 Control (Perpetrator Placebo) - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=8),4.0,h,0.02230483,mg/l,Concentration (mass),ArithmeticMean,0.0089219315,ArithmeticStdDev,mg/l,,325.77

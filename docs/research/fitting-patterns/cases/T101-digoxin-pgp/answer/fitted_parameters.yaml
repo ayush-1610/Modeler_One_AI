@@ -1,0 +1,112 @@
+# BLINDED answer key (FS-05): values exactly as in the snapshot. Never given to the strategist. UNVERIFIED.
+status: UNVERIFIED
+snapshot: Digoxin-Model.json
+rule: fitted = value origin Source/Method ParameterIdentification, or a value-origin description naming fitting; not_determinable
+  = no value origin inside a process / alternative the library names as fitted
+fitted:
+- location:
+  - Compounds
+  - Digoxin
+  - fitted
+  - Lipophilicity
+  value: 1.40017663
+  unit: Log Units
+  value_origin:
+    Source: ParameterIdentification
+    Method: ParameterIdentification
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Compounds
+  - Digoxin
+  - SpecificBinding | ATP1A2 | DataSource Katz (2010)
+  - Kd
+  value: 25.6
+  unit: nmol/l
+  value_origin:
+    Source: ParameterIdentification
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Compounds
+  - Digoxin
+  - LiverClearance | DataSource Fitted
+  - Specific clearance
+  value: 0.03758077
+  unit: 1/min
+  value_origin:
+    Source: ParameterIdentification
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Compounds
+  - Digoxin
+  - ActiveTransportSpecific_MM | P-gp | DataSource Stephens (2001)
+  - kcat
+  value: 71.163
+  unit: 1/min
+  value_origin:
+    Source: ParameterIdentification
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - ExpressionProfiles
+  - P-gp|Reference concentration
+  value: 1.41
+  unit: µmol/l
+  value_origin:
+    Source: ParameterIdentification
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - ExpressionProfiles
+  - ATP1A2|Reference concentration
+  value: 0.39140774
+  unit: µmol/l
+  value_origin:
+    Source: ParameterIdentification
+    Description: Due to OSP v9 -> v10 switch reported value of 0.48 was recalculated to 0.39
+  evidence: 'value origin: ParameterIdentification'
+not_determinable:
+- location:
+  - Compounds
+  - Digoxin
+  - fitted
+  - Specific intestinal permeability (transcellular)
+  value: 2.7627e-07
+  unit: dm/min
+  reason: inside 'fitted', which the library names as fitted; this parameter has no value origin, so the snapshot does not
+    say whether it was fitted
+- location:
+  - Compounds
+  - Digoxin
+  - fitted
+  - Permeability
+  value: 1.0115e-05
+  unit: dm/min
+  reason: inside 'fitted', which the library names as fitted; this parameter has no value origin, so the snapshot does not
+    say whether it was fitted
+- location:
+  - Compounds
+  - Digoxin
+  - LiverClearance | DataSource Fitted
+  - Fraction unbound (experiment)
+  value: 0.71
+  unit: null
+  reason: inside 'LiverClearance | DataSource Fitted', which the library names as fitted; this parameter has no value origin,
+    so the snapshot does not say whether it was fitted
+- location:
+  - Compounds
+  - Digoxin
+  - LiverClearance | DataSource Fitted
+  - Lipophilicity (experiment)
+  value: 1.40017663
+  unit: Log Units
+  reason: inside 'LiverClearance | DataSource Fitted', which the library names as fitted; this parameter has no value origin,
+    so the snapshot does not say whether it was fitted
+- location:
+  - Compounds
+  - Digoxin
+  - LiverClearance | DataSource Fitted
+  - Plasma clearance
+  value: 0.0
+  unit: ml/min/kg
+  reason: inside 'LiverClearance | DataSource Fitted', which the library names as fitted; this parameter has no value origin,
+    so the snapshot does not say whether it was fitted
+parameter_identifications: []
+excluded_datasets: []

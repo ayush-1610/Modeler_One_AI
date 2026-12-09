@@ -46,7 +46,13 @@ carries `ref: {source?, page | figure | table | supplement}`; at least one locat
 `why_pbpk` (`{text, ref}` as the source states them; `text: not stated` needs no ref) and `scenarios` (only the 16 scenario
 columns of `FS_FITTING_STRATEGIST.md` "Owner direction"; any other tag fails). Top-level keys: `id`
 (`C001-drug-theme`, equals the folder name), `split`, `tier`, `origin`, `objective`, `why_pbpk`, `scenarios`, `citation`, `question`, `drugs`, `hard_case_tags`,
-`studies`, `data`, `evidence_roles {development, evaluation}`, `model_inputs`, `extraction`, `criteria_changes`.
+`studies`, `data`, `evidence_roles {development, evaluation, not_determinable}`, `model_inputs`, `extraction`, `criteria_changes`.
+
+**Tier 1 (FS-05).** An OSP library model as a re-fit case: id `T1nn-drug-theme` (a T-id must be `tier: 1`), built by
+`validation/benchmark/osp_to_case.py` from a golden snapshot (copied unedited into `sources/`). `citation.url` names the
+model repository when there is no DOI / PMID; `evidence_roles.not_determinable` holds studies whose fitting / evaluation
+role the snapshot does not state. `answer/fitted_parameters.yaml` holds only values the snapshot marks as fitted. The
+five cases and their open points: `../2026-12-osp-tier1-cases.md`.
 `data[].file` names a CSV in `data/`; every CSV there must be named, and vice versa.
 
 `criteria.yaml`: `case_id`, `exposure[]` (per study: `auc_ratio`, `cmax_ratio` as `[low, high]`, `gmfe_max`),

@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Wenning 2009 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=10),0.5,h,5.31237745,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Wenning 2009 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=10),1.0,h,7.465619,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Wenning 2009 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=10),1.5,h,8.094303,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Wenning 2009 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=10),2.0,h,7.54420471,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Wenning 2009 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=10),3.0,h,4.80943,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Wenning 2009 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=10),4.0,h,2.89194512,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Wenning 2009 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=10),5.0,h,1.44597256,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Wenning 2009 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=10),6.0,h,0.848723,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Wenning 2009 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=10),8.0,h,0.282907665,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Wenning 2009 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=10),10.0,h,0.172888011,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Wenning 2009 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=10),12.0,h,0.141453832,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163

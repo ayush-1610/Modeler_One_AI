@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Gorski 2003 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=52),0.08,h,0.016341269,mg/l,Concentration (mass),ArithmeticMean,0.003681938,ArithmeticStdDev,mg/l,,325.77
+Gorski 2003 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=52),0.25,h,0.03163564,mg/l,Concentration (mass),ArithmeticMean,0.012005399,ArithmeticStdDev,mg/l,,325.77
+Gorski 2003 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=52),0.5,h,0.04292583,mg/l,Concentration (mass),ArithmeticMean,0.01431668,ArithmeticStdDev,mg/l,,325.77
+Gorski 2003 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=52),0.75,h,0.02673086,mg/l,Concentration (mass),ArithmeticMean,0.008916349,ArithmeticStdDev,mg/l,,325.77
+Gorski 2003 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=52),1.0,h,0.02257734,mg/l,Concentration (mass),ArithmeticMean,0.007024572,ArithmeticStdDev,mg/l,,325.77
+Gorski 2003 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=52),1.5,h,0.0181321912,mg/l,Concentration (mass),ArithmeticMean,0.01357058,ArithmeticStdDev,mg/l,,325.77
+Gorski 2003 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=52),2.0,h,0.01558304,mg/l,Concentration (mass),ArithmeticMean,0.009450476,ArithmeticStdDev,mg/l,,325.77
+Gorski 2003 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=52),2.5,h,0.0125149693,mg/l,Concentration (mass),ArithmeticMean,0.007590396,ArithmeticStdDev,mg/l,,325.77
+Gorski 2003 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=52),3.0,h,0.01112563,mg/l,Concentration (mass),ArithmeticMean,0.00529699,ArithmeticStdDev,mg/l,,325.77
+Gorski 2003 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=52),4.0,h,0.008644944,mg/l,Concentration (mass),ArithmeticMean,0.005010053,ArithmeticStdDev,mg/l,,325.77
+Gorski 2003 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=52),6.0,h,0.006288098,mg/l,Concentration (mass),ArithmeticMean,0.005476529,ArithmeticStdDev,mg/l,,325.77
+Gorski 2003 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=52),8.0,h,0.00399441272,mg/l,Concentration (mass),ArithmeticMean,0.002105015,ArithmeticStdDev,mg/l,,325.77
+Gorski 2003 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=52),10.0,h,0.00305699115,mg/l,Concentration (mass),ArithmeticMean,0.001690433,ArithmeticStdDev,mg/l,,325.77

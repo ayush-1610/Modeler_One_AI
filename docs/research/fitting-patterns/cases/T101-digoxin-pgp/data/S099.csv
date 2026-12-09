@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Gurley 2007 - Digoxin + Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),144.0,h,5.00000024e-05,mg/l,Concentration (mass),ArithmeticMean,8.358208e-05,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - Digoxin + Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),144.33,h,0.00101492507,mg/l,Concentration (mass),ArithmeticMean,0.000740298943,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - Digoxin + Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),144.67,h,0.002949254,mg/l,Concentration (mass),ArithmeticMean,0.0008955221,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - Digoxin + Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),145.0,h,0.00358209,mg/l,Concentration (mass),ArithmeticMean,0.0007761192,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - Digoxin + Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),145.5,h,0.003331343,mg/l,Concentration (mass),ArithmeticMean,0.000764179567,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - Digoxin + Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),146.0,h,0.00279403,mg/l,Concentration (mass),ArithmeticMean,0.000668656547,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - Digoxin + Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),146.5,h,0.00223283586,mg/l,Concentration (mass),ArithmeticMean,0.0006805968,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - Digoxin + Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),147.0,h,0.001767164,mg/l,Concentration (mass),ArithmeticMean,0.0005970151,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - Digoxin + Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),148.0,h,0.00118209014,mg/l,Concentration (mass),ArithmeticMean,0.0003701488,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - Digoxin + Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),150.0,h,0.0007761194,mg/l,Concentration (mass),ArithmeticMean,0.00015522381,ArithmeticStdDev,mg/l,1e-10,780.93

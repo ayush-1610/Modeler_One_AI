@@ -1,0 +1,1050 @@
+# PROPOSED criteria (FS-05), not frozen: freezing waits for the owner's approval of this case's criteria.
+# Exposure: 2-fold AUC / Cmax and GMFE <= 2 per concentration profile is a placeholder for the owner to set
+# (the plan scores acceptance for the case's context of use and M15 risk). Fraction and mass datasets (e.g.
+# urinary excretion) have no AUC / Cmax criterion here. Mechanism: the library's processes. UNVERIFIED.
+case_id: T101-digoxin-pgp
+exposure:
+- study_id: S001
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S002
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S003
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S005
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S006
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S007
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S008
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S009
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S010
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S011
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S017
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S018
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S019
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S020
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S021
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S022
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S023
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S024
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S025
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S026
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S027
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S028
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S032
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S033
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S034
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S035
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S036
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S037
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S038
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S039
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S040
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S041
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S042
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S043
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S044
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S045
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S046
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S047
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S048
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S051
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S053
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S056
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S057
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S058
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S059
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S060
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S061
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S062
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S063
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S065
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S067
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S068
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S069
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S070
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S071
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S072
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S073
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S074
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S076
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S078
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S079
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S080
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S082
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S084
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S085
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S086
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S087
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S088
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S089
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S090
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S091
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S092
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S093
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S094
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S095
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S096
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S097
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S098
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S099
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S100
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S101
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S102
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S103
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S104
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S105
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S106
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S107
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S108
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S109
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S110
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S111
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S112
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S113
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S114
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S115
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S116
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S117
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S118
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S119
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S120
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S121
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S122
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S123
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S124
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S125
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S126
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S127
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S128
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S129
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S130
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S131
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S132
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S133
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S134
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S135
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S136
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S137
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S142
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S143
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S146
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S147
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S148
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S149
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S150
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S151
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S152
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S153
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S154
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+- study_id: S155
+  auc_ratio:
+  - 0.5
+  - 2.0
+  cmax_ratio:
+  - 0.5
+  - 2.0
+  gmfe_max: 2.0
+mechanism:
+- statement: 'The OSP library model''s processes, as named in its snapshot: Digoxin: SpecificBinding | ATP1A2 | DataSource
+    Katz (2010); Digoxin: LiverClearance | DataSource Fitted; Digoxin: ActiveTransportSpecific_MM | P-gp | DataSource Stephens
+    (2001); Digoxin: GlomerularFiltration | DataSource Steiness (1982)'
+  defensible_alternatives: []
+plausibility:
+  ranges:
+  - 'PROPOSED: each fitted value within the bounds the library''s own parameter identification used, where the snapshot holds
+    them; otherwise set by the owner'
+  unexplained_bound_hits_allowed: 0
+evaluation_predicted_not_fitted: true
+decision_record_required: true

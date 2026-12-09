@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Iwamoto 2008 - 100mg - Raltegravir - PO - 100 mg - Plasma - agg. (n=24),0.5,h,2.450593,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 100mg - Raltegravir - PO - 100 mg - Plasma - agg. (n=24),1.0,h,2.13438749,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 100mg - Raltegravir - PO - 100 mg - Plasma - agg. (n=24),1.5,h,1.58102775,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 100mg - Raltegravir - PO - 100 mg - Plasma - agg. (n=24),2.0,h,1.18577075,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 100mg - Raltegravir - PO - 100 mg - Plasma - agg. (n=24),3.0,h,0.766078,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 100mg - Raltegravir - PO - 100 mg - Plasma - agg. (n=24),4.0,h,0.4315339,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 100mg - Raltegravir - PO - 100 mg - Plasma - agg. (n=24),6.0,h,0.129646182,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 100mg - Raltegravir - PO - 100 mg - Plasma - agg. (n=24),8.0,h,0.07303003,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 100mg - Raltegravir - PO - 100 mg - Plasma - agg. (n=24),12.0,h,0.0265663769,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 100mg - Raltegravir - PO - 100 mg - Plasma - agg. (n=24),15.0,h,0.0176315624,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 100mg - Raltegravir - PO - 100 mg - Plasma - agg. (n=24),24.0,h,0.0113862278,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 100mg - Raltegravir - PO - 100 mg - Plasma - agg. (n=24),32.0,h,0.006961935,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163

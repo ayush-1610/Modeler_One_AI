@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Westphal 2000 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=10),0.25,h,0.3669125,µg/l,Concentration (mass),ArithmeticMean,0.000443418074,ArithmeticStdDev,mg/l,1e-10,780.93
+Westphal 2000 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=10),0.5,h,1.114897,µg/l,Concentration (mass),ArithmeticMean,0.0006928405,ArithmeticStdDev,mg/l,1e-10,780.93
+Westphal 2000 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=10),0.75,h,1.488738,µg/l,Concentration (mass),ArithmeticMean,0.0005404156,ArithmeticStdDev,mg/l,1e-10,780.93
+Westphal 2000 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=10),1.0,h,1.744796,µg/l,Concentration (mass),ArithmeticMean,0.0006443415,ArithmeticStdDev,mg/l,1e-10,780.93
+Westphal 2000 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=10),1.25,h,1.661362,µg/l,Concentration (mass),ArithmeticMean,0.0005404156,ArithmeticStdDev,mg/l,1e-10,780.93
+Westphal 2000 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=10),1.5,h,1.487868,µg/l,Concentration (mass),ArithmeticMean,0.000498836045,ArithmeticStdDev,mg/l,1e-10,780.93
+Westphal 2000 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=10),1.75,h,1.397506,µg/l,Concentration (mass),ArithmeticMean,0.000471131585,ArithmeticStdDev,mg/l,1e-10,780.93
+Westphal 2000 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=10),2.0,h,1.258654,µg/l,Concentration (mass),ArithmeticMean,0.0003741246,ArithmeticStdDev,mg/l,1e-10,780.93
+Westphal 2000 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=10),2.5,h,1.084867,µg/l,Concentration (mass),ArithmeticMean,0.0003117692,ArithmeticStdDev,mg/l,1e-10,780.93
+Westphal 2000 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=10),3.0,h,0.9595701,µg/l,Concentration (mass),ArithmeticMean,0.000242494309,ArithmeticStdDev,mg/l,1e-10,780.93
+Westphal 2000 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=10),3.5,h,0.9312799,µg/l,Concentration (mass),ArithmeticMean,0.000256351,ArithmeticStdDev,mg/l,1e-10,780.93
+Westphal 2000 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=10),4.0,h,0.7782784,µg/l,Concentration (mass),ArithmeticMean,0.000277136278,ArithmeticStdDev,mg/l,1e-10,780.93
+Westphal 2000 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=10),6.0,h,0.6027524,µg/l,Concentration (mass),ArithmeticMean,8.314096e-05,ArithmeticStdDev,mg/l,1e-10,780.93

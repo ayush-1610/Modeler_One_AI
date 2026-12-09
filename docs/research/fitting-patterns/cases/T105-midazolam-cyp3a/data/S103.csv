@@ -1,0 +1,10 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Shin 2013 - Control phase (Midazolam alone) - Midazolam - IV - 1 mg - Plasma - agg. (n=24),0.166666672,h,18.43485,ng/ml,Concentration (mass),ArithmeticMean,,,,1e-10,325.77
+Shin 2013 - Control phase (Midazolam alone) - Midazolam - IV - 1 mg - Plasma - agg. (n=24),1.0,h,8.15789,ng/ml,Concentration (mass),ArithmeticMean,,,,1e-10,325.77
+Shin 2013 - Control phase (Midazolam alone) - Midazolam - IV - 1 mg - Plasma - agg. (n=24),2.0,h,5.050596,ng/ml,Concentration (mass),ArithmeticMean,,,,1e-10,325.77
+Shin 2013 - Control phase (Midazolam alone) - Midazolam - IV - 1 mg - Plasma - agg. (n=24),3.0,h,3.483336,ng/ml,Concentration (mass),ArithmeticMean,,,,1e-10,325.77
+Shin 2013 - Control phase (Midazolam alone) - Midazolam - IV - 1 mg - Plasma - agg. (n=24),4.0,h,2.64432383,ng/ml,Concentration (mass),ArithmeticMean,,,,1e-10,325.77
+Shin 2013 - Control phase (Midazolam alone) - Midazolam - IV - 1 mg - Plasma - agg. (n=24),6.0,h,1.351647,ng/ml,Concentration (mass),ArithmeticMean,,,,1e-10,325.77
+Shin 2013 - Control phase (Midazolam alone) - Midazolam - IV - 1 mg - Plasma - agg. (n=24),8.0,h,0.8887652,ng/ml,Concentration (mass),ArithmeticMean,,,,1e-10,325.77
+Shin 2013 - Control phase (Midazolam alone) - Midazolam - IV - 1 mg - Plasma - agg. (n=24),12.0,h,0.4129435,ng/ml,Concentration (mass),ArithmeticMean,,,,1e-10,325.77
+Shin 2013 - Control phase (Midazolam alone) - Midazolam - IV - 1 mg - Plasma - agg. (n=24),24.0,h,0.2090828,ng/ml,Concentration (mass),ArithmeticMean,,,,1e-10,325.77

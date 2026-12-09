@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Komoroski 2009 - SAD 20 mg - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6),0.5,h,0.08018802,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 20 mg - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6),1.0,h,0.2543779,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 20 mg - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6),1.5,h,0.195169091,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 20 mg - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6),2.0,h,0.164603189,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 20 mg - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6),4.0,h,0.08172008,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 20 mg - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6),6.0,h,0.0405713171,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 20 mg - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6),8.0,h,0.0311279614,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 20 mg - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6),10.0,h,0.02256445,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 20 mg - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6),12.0,h,0.01731236,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 20 mg - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6),14.0,h,0.01231433,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 20 mg - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6),18.0,h,0.01141653,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 20 mg - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6),22.0,h,0.010385761,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87

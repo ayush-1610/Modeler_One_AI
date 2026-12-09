@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Link 2008 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=8),0.166666672,h,0.01205609,mg/l,Concentration (mass),ArithmeticMean,0.01752388,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=8),0.333333343,h,0.0483564921,mg/l,Concentration (mass),ArithmeticMean,0.0226843618,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=8),0.5,h,0.04535368,mg/l,Concentration (mass),ArithmeticMean,0.0212757215,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=8),0.6666667,h,0.03822668,mg/l,Concentration (mass),ArithmeticMean,0.01674503,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=8),1.0,h,0.0271565616,mg/l,Concentration (mass),ArithmeticMean,0.009470755,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=8),1.5,h,0.02240516,mg/l,Concentration (mass),ArithmeticMean,0.007813723,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=8),2.0,h,0.01697065,mg/l,Concentration (mass),ArithmeticMean,0.00691792648,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=8),3.0,h,0.0108343493,mg/l,Concentration (mass),ArithmeticMean,0.003469483,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=8),4.0,h,0.00753407925,mg/l,Concentration (mass),ArithmeticMean,0.002202336,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=8),6.0,h,0.003968331,mg/l,Concentration (mass),ArithmeticMean,0.001160009,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=8),8.0,h,0.002045996,mg/l,Concentration (mass),ArithmeticMean,0.000896239944,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=8),10.0,h,0.001278582,mg/l,Concentration (mass),ArithmeticMean,0.0006403636,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=8),24.0,h,0.0001142891,mg/l,Concentration (mass),ArithmeticMean,9.3616145e-05,ArithmeticStdDev,mg/l,,325.77

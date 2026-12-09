@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Komoroski 2009 - SAD 50 mg - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),0.5,h,0.2796246,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 50 mg - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),1.0,h,0.6075215,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 50 mg - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),1.5,h,0.466115117,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 50 mg - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),2.0,h,0.2904114,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 50 mg - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),4.0,h,0.1441797,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 50 mg - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),6.0,h,0.07868472,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 50 mg - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),8.0,h,0.05491943,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 50 mg - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),10.0,h,0.04376187,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 50 mg - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),12.0,h,0.03232876,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 50 mg - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),14.0,h,0.02343489,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 50 mg - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),18.0,h,0.01731236,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 50 mg - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),22.0,h,0.0148799894,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 50 mg - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),24.0,h,0.0118569406,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87

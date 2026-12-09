@@ -1,0 +1,17 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9),24.33,h,0.005893922,mg/l,Concentration (mass),ArithmeticMean,0.001238331,ArithmeticStdDev,mg/l,2e-10,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9),24.67,h,0.008008358,mg/l,Concentration (mass),ArithmeticMean,0.000854151731,ArithmeticStdDev,mg/l,2e-10,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9),25.0,h,0.008991282,mg/l,Concentration (mass),ArithmeticMean,0.00128114293,ArithmeticStdDev,mg/l,2e-10,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9),25.5,h,0.00316300383,mg/l,Concentration (mass),ArithmeticMean,0.000683331746,ArithmeticStdDev,mg/l,2e-10,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9),26.0,h,0.001733214,mg/l,Concentration (mass),ArithmeticMean,0.000427102379,ArithmeticStdDev,mg/l,2e-10,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9),26.5,h,0.00120033394,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-10,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9),27.0,h,0.001009038,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-10,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9),28.0,h,0.000840135268,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-10,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9),29.0,h,0.000670903653,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-10,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9),30.0,h,0.0005875198,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-10,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9),32.0,h,0.000569452241,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-10,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9),36.0,h,0.000448619627,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-10,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9),48.0,h,0.000499168,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-10,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9),72.0,h,0.0002995008,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-10,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9),96.0,h,0.0002396007,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-10,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9),120.0,h,0.0002196339,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-10,780.93
