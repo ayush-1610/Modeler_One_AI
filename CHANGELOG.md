@@ -13,6 +13,22 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — slot catalog 0.3: route, time between doses, number of doses, infusion time (T39; locked, owner approval pending) (2026-12-09)
+- **What:** `pbpk_domain/slots/catalog.yaml` 0.2 → 0.3 (UNVERIFIED) adds four Administration slots beside the dose:
+  `administration.route` (name source none: the protocol's ApplicationType, harvested values Oral / Intravenous /
+  IntravenousBolus from the OSP golden snapshots; the value is the study record's route), `administration.dosing_interval`
+  (golden `TimeBetweenRepetitions`, h, Dapagliflozin-Model.json), `administration.number_of_doses` (golden
+  `NumberOfRepetitions`, no unit, Dapagliflozin-Model.json) and `administration.infusion_time` (golden `Infusion time`,
+  min, Midazolam-Model.json; required for an IV infusion). Route and infusion time gate as study-level, like the dose.
+  `test_slot_catalog.py`: version 0.3, the gate exceptions, and a test that the route's ApplicationType values occur in
+  the cited fixtures. Locked-file hashes refreshed.
+- **Why:** T39 (T16 part 2): the Administration slot agent fills these from the files with quotes and reasons; the
+  catalog had no administration slot beyond the dose (0.1: "no harvested names gathered for them here").
+- **Impact:** the slot map, readiness and the slot gate see four more Administration slots; the two optional ones
+  (interval, number of doses) never block; route and infusion time are study-level, so the per-study checks gate them,
+  not the slot gate. The check tolerances (interval 1 % relative, infusion time 5 %) are new proposals for the SME. No
+  PK-Sim name or unit was typed from memory: each is proven in the cited golden file by the catalog test.
+
 ### Science — the GFR fraction's ceiling 1 / (FF × fu), read from PK-Sim before signing; MS-01 v1.4 (T37) (2026-12-08)
 - **What:** MS-01 §2.2's `elim.renal.gfr_fraction` bound [0, 3] becomes a per-compound ceiling [0, 1 / (FF × fu)]
   (MS-01 v1.4, `MS01_VERSION` 1.4; `fit_bounds.yaml` 0.2, row `ceiling`). FF = GFR / renal plasma flow of the simulated

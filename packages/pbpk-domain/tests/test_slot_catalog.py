@@ -25,7 +25,7 @@ def _model_keys() -> set[str]:
 def test_header_is_unverified_and_versioned():
     catalog = slots.catalog()
     assert catalog.status == "UNVERIFIED"
-    assert catalog.version == "0.2"
+    assert catalog.version == "0.3"
 
 
 def test_every_model_key_maps_to_exactly_one_slot():
@@ -94,7 +94,8 @@ def test_gate_exceptions_are_the_owners():
     assert {k: g.when_empty for k, g in gates.items()} == {
         "compound.halogens": "listed", "compound.binding_partner": "listed", "compound.solubility_reference_ph": "listed",
         "adme.elimination_processes": "block", "adme.gfr_fraction": "listed", "formulation.release": "study_level",
-        "administration.dose": "study_level"}
+        "administration.dose": "study_level", "administration.route": "study_level",
+        "administration.infusion_time": "study_level"}
     assert gates["adme.elimination_processes"].s0_requirement == "elim"
     assert {r.requirement for r in parameters.s0_requirements()} >= {"elim"}
 
@@ -152,3 +153,15 @@ def test_slot_rejects_an_unknown_if_silent_rule():
     raw["if_silent"] = "guess"
     with pytest.raises(ValidationError):
         slots.Slot.model_validate(raw)
+
+
+def test_administration_route_names_the_harvested_application_types():
+    # T39: the route slot's PK-Sim names are the protocols' ApplicationType values the OSP reference snapshots use
+    route = slots.get("administration.route")
+    assert route.name_source == "none" and route.gate.when_empty == "study_level"
+    for name, file in (("Oral", "Midazolam-Model.json"), ("Intravenous", "Midazolam-Model.json"),
+                       ("IntravenousBolus", "Alfentanil-Model.json")):
+        assert name in route.names_from and file in route.names_from, name
+        assert f'"ApplicationType": "{name}"' in (_GOLDEN / "fixtures" / file).read_text(encoding="utf-8"), name
+    assert slots.get("administration.infusion_time").required_when.applies("iv_infusion")
+    assert not slots.get("administration.infusion_time").required_when.applies("iv_bolus")
