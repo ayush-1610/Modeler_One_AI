@@ -5,6 +5,8 @@ Task FS-08, 2026-12-09. Read-only: tags come from the snapshots in `services/eng
 compound-process names. Nothing was run on an engine, nothing was edited. Column names are the plan's
 (`docs/plans/FS_FITTING_STRATEGIST.md`, "Owner direction").
 
+**Column meanings (owner, 2026-12-09, `docs/plans/FS_FITTING_STRATEGIST.md` "Column meanings"; re-tagged under them).** `hepatic` = hepatic impairment only; `IR/XR` = a modified-release form or a comparison between formulations, not any oral dose.
+
 **How to read the marks.** `x` = present, with the evidence in the notes below. `p` = the process is in the model's own
 compounds (e.g. an `Induction` or `*Inhibition` process). `d` = only observed datasets named for it (e.g. control arms of
 DDI studies, or a patient group), no such process in the model's compounds. Blank = not seen in any name or process.
@@ -13,21 +15,21 @@ owner or FS-01 decides the final tag per case.
 
 | Model | no-IV | IR/XR | particle-size/ dissolution | food | DDI-inhibition | DDI-induction | PGx | renal | hepatic | paediatric | other-special-pop. | prodrug | metabolite | transporter | nonlinear | EHC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Alfentanil | | x | | | d | | | | d | | | | | | | |
-| Alprazolam | | x | | x | d | | | | | | x | | | | | |
-| Clarithromycin | | x | | | p | | | | | | | | | | p | |
-| Dabigatran | | x | | | p, d | p | | | | | | x | x | x | | |
-| Dapagliflozin | | x | x | x | d | | | d | | | | | x | | | |
-| Digoxin | | x | | | d | d | | | | | | | | x | | |
-| Itraconazole | | x | x | x | p | | | | | x | x | | x | | | |
-| Ketoconazole | x | x | x | x | p | | | | | | | | x | x | | |
-| Metformin | | x | x | x | d | | | d | | | | | | x | | |
-| Midazolam | | x | | x | d | d | d | | | | x | | x | | | |
-| Omeprazole | | x | | | p, d | | x | | | | x | | | | | |
-| Raltegravir | x | x | x | x | | | | | | | | | | | | |
-| Rifampicin | | x | | x | p | p | | | d | | | | | x | | x |
-| Verapamil | | x | | x | p, d | | | | | | | | x | x | | |
-| Voriconazole | | x | | | p, d | | | | | | | | | | p | |
+| Alfentanil |  |  |  |  | d |  |  |  | d |  |  |  |  |  |  |  |
+| Alprazolam |  |  |  | x | d |  |  |  |  |  | x |  |  |  |  |  |
+| Clarithromycin |  |  |  |  | p |  |  |  |  |  |  |  |  |  | p |  |
+| Dabigatran |  | x |  |  | p, d | p |  |  |  |  |  | x | x | x |  |  |
+| Dapagliflozin |  | x | x | x | d |  |  | d |  |  |  |  | x |  |  |  |
+| Digoxin |  |  |  |  | d | d |  |  |  |  |  |  |  | x |  |  |
+| Itraconazole |  | x | x | x | p |  |  |  |  | x | x |  | x |  |  |  |
+| Ketoconazole | x | x | x | x | p |  |  |  |  |  |  |  | x | x |  |  |
+| Metformin |  | x | x | x | d |  |  | d |  |  |  |  |  | x |  |  |
+| Midazolam |  |  |  | x | d | d | d |  |  |  | x |  | x |  |  |  |
+| Omeprazole |  |  |  |  | p, d |  | x |  |  |  | x |  |  |  |  |  |
+| Raltegravir | x | x | x | x |  |  |  |  |  |  |  |  |  |  |  |  |
+| Rifampicin |  |  |  | x | p | p |  |  | d |  |  |  |  | x |  | x |
+| Verapamil |  | x |  | x | p, d |  |  |  |  |  |  |  | x | x |  |  |
+| Voriconazole |  |  |  |  | p, d |  |  |  |  |  |  |  |  |  | p |  |
 
 ## Evidence per model (names as in the snapshot)
 - **Alfentanil** (12 sims, 19 observed): IV and PO protocols (`0.05 mgperkg IV bolus`, `60 µg/kg PO`); `Solution` only.
@@ -90,6 +92,25 @@ owner or FS-01 decides the final tag per case.
   saturable CYP2C19 / CYP3A4 kinetics make it `nonlinear` p). **No genotype dataset by name, so `PGx` is blank here**; the
   p4 generator takes only its kinetics from this model (`p4:80-82`). Pre-PK-Sim-10 individuals (expression handling fixed
   after Run 26).
+
+## Evidence for every `IR/XR` and `hepatic` mark (snapshot names)
+`IR/XR` marked (formulation comparison or modified release):
+- **Dabigatran:** `1160-0194 - 150 mg Capsule` vs `150 mg Solution` (same study; observed `1160-0194_Capsule_DAB_Mean` and `_Solution_`).
+- **Dapagliflozin:** formulation `IC tablet (Chang 2015)` with sims `PO SD 5 mg / 10 mg IC tablet (Chang 2015)` beside the plain doses.
+- **Itraconazole:** capsule vs solution within studies ("Barone 1998b - Solution" vs "F05 Capsule"; "Van Peer 1989 - 100 mg Solution" vs "Capsules").
+- **Ketoconazole:** "Huang 1986 - solution 200 mg" vs "tablet 200 mg"; also the `PD_tablet_3Bins` vs `PD_solution` formulations.
+- **Metformin:** "Sambol 1996b, n=24, sol, fast" vs "tab, fast" vs "tab, fed" (same study).
+- **Raltegravir:** `lactose formulation`, `filmcoated tablet`, `chewable`, `granules in suspension` compared (Iwamoto 2008, Markowitz 2006).
+- **Verapamil:** `po_Verapamil 240 mg QD (SR), Blume, Mutschler 1994` (modified release) beside IR sims.
+
+`IR/XR` blank (single formulation, or several formulations but no same-study comparison seen by name; datasets not opened):
+Alfentanil (`Solution`), Alprazolam (`Xanax_IR`, `Solanax`: two IR brands), Clarithromycin (one tablet), Digoxin (`Solution`),
+Midazolam (solution and tablet sims at different doses, no same-study pair by name), Omeprazole (`Oral Solution`, `capsule`:
+no same-study pair by name), Rifampicin (`Oral solution`), Voriconazole (`Weibul`, `Dissolved`: no comparison by name).
+
+`hepatic` (impairment) marked: **Alfentanil** "Ferrier 1985 - cirrhosis patients - Alfentanil - IV" (observed; `d`) and
+**Rifampicin** "Acocella 1972b - patients with liver disease" (observed, two sets; `d`). No other snapshot name mentions
+cirrhosis, liver disease or hepatic impairment. Hepatic metabolism (e.g. CYP3A4 clearance) is no longer tagged.
 
 ### no-IV set
 `no-IV` = Ketoconazole and Raltegravir: none of their protocols has an intravenous route and no simulation or protocol
