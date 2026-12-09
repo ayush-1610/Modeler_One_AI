@@ -23,6 +23,21 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   as is; the send, its signature and `work.tsx` are untouched (T54). No API change. New spec `dataroom-brief-questions.spec.ts`.
   Not covered: S3b pathways stay with T18b-1's list; S2a and S3a already present.
 
+### Data room — no unitless value reaches the send; Pick one keeps the value's unit (T54; walkthrough T19-M2) (2026-12-09)
+- **What:** (1) a conflict's side read with no unit from the line that states another side's unit keeps that unit
+  (`assemble._value_sides`: "165.6 g/mol (salt); 129.16 (base)" gives 129.16 g/mol), and the row shows it; only a line
+  (and cell) stating exactly one unit lends it, so a side with no such line, or a line with two units, stays without one. (2) The owner's invariant at the send (`publish.plan_publication`): every numeric value whose parameter has
+  a harvested storage unit (`parameters.storage_family`, MS-01 §2.2) and carries no unit blocks the send, naming the
+  input (e.g. `phys.mw (Molecular weight)`), the unit PK-Sim needs and "Enter it with its unit on its row", whatever wrote
+  it (pick, enter, decision, file, paper), checked on what is actually sent (after the slot review's choices and refused
+  literature are left out); a dimensionless parameter or a fraction is not blocked. (3) Every conflict row, and a compound
+  row holding a number with no unit, offers Enter (`work.tsx`), pre-filled with the unit a choice carries.
+- **Why:** on the server, Pick one on the MW conflict sent 129.16 with no unit; Inputs could not build the model ("every
+  pathway placeable": "Molecular weight must be given in 'g/mol' (got None)"), and the row had no Enter to fix it.
+- **Impact:** the picked MW reaches the CPF as 129.16 g/mol; a unitless unit-bearing value can no longer be sent. No unit
+  is invented: the unit is the one the file wrote on that line, converted at the send by the harvested units only. No
+  locked file changed. Tests: `packages/project-model/tests/test_dataroom_units.py`.
+
 ### Data room — the slot agents run in the room's run, so the review queue has candidates (T53; T19-M1) (2026-12-09)
 - **What:** the room's run gains a stage, `slots` ("Proposing the model's inputs", on A8's model), after the check and
   before the writing (`modeler_agents/slots/stage.py`, `fill_slots`; `dataroom/run.py` `RUN_STAGES`). It runs the
@@ -15243,3 +15258,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branch `claude/t47-room-blinding`) | per commit trailer | T47: D-15 in the Data room: blinded files refused (file, pages, parts), their studies' values left out of the room and the slot review, with why (no locked file changed) |
 | 2026-12-09 (Claude Code on the owner's Mac, Opus 5.5, branch `t19-project1-slot-room-server`) | per commit trailer | T19: validation project 1 through the slot room on the server (`main` 70cd0bf0) to S2 on the server's PK-Sim; GFR-fraction ceiling 6.185 read before signing; S2 escalated; walkthrough with 4 MUST, 13 SHOULD, 7 PARK; no code change |
 | 2026-12-09 (cloud task session, branch `claude/t51-readiness`) | per commit trailer | T51: the slot map is the single source of readiness (the gate's verdict per slot, routes from the room's products, study records per arm, the fed default meal listed); Inputs' readiness is the same gate (no locked file changed) |
+| 2026-12-09 (cloud task session, branch `t54-unit-invariant`) | per commit trailer | T54: no unitless value reaches the send (invariant at `plan_publication`); a conflict side keeps its line's unit; conflict rows offer Enter (no locked file changed) |

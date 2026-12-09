@@ -880,6 +880,17 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
     refused = [e for e in evidence if refused_literature(e)]
     notes += [f"{e.target}: not sent, a literature value ({refused_literature(e)})" for e in refused]
     evidence = [e for e in evidence if e not in refused]
+    # the owner's invariant (2026-12-09, T54): no value without the unit its parameter needs reaches the send, whatever
+    # wrote it (a pick, an entered value, a decision, a file or a paper). The unit a parameter needs is the harvested
+    # storage unit (MS-01 §2.2 via `parameters.storage_family`); a dimensionless parameter or a fraction needs none.
+    # Checked on what is sent, after the slot review's choices and the refused literature are left out
+    labels = {r.name: r.label for r in rows}
+    for item in evidence:
+        family = parameters.storage_family(item.target)
+        if (isinstance(item.value, int | float) and not item.unit and isinstance(family, str) and family != "fraction"):
+            label = labels.get(item.target, "")
+            blocked.append(f"{item.target}{f' ({label})' if label else ''}: {item.value} has no unit; PK-Sim needs it in "
+                           f"{family}. Enter it with its unit on its row (Enter) before sending")
     if ws is not None and study_guard and datasets:
         from modeler_project.dataroom.slot_review import study_differences
         from modeler_project.dataroom.store import DataRoomStore

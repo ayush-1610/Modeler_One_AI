@@ -1913,6 +1913,8 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                             re.DOTALL)
         sides = _value_sides(got, rules.conflicts.relative_tolerance_percent) \
             if status == "conflict" and key not in ("bind.fu", "perm.intestinal") else ()
+        if not row_unit:   # the row's own side lent its line's unit shows it too (T54)
+            row_unit = next((c.unit for c in sides if c.value == value), row_unit)
         inputs_rows.append(InputRow(block="compound", name=key, label=label, value=value, unit=row_unit, status=status,
                                     sources=got.sources, note="; ".join(([note] if note else []) + papers), origin=origin,
                                     choices=sides))
@@ -2410,6 +2412,20 @@ def _value_sides(got: Value, tolerance: float) -> tuple[InputChoice, ...]:
             out.append(InputChoice(value=v.value, unit=v.unit, sources=chips))
         else:
             out[same] = out[same].model_copy(update={"sources": tuple(dict.fromkeys(out[same].sources + chips))})
+    # a side read with no unit from the line that states another side's unit keeps that unit ("165.6 g/mol (salt); 129.16
+    # (base)": the base was picked and sent with no unit, and the model could not be built, T19-M2); a side with no unit
+    # and no such line stays without one, and the send blocks until a person enters it with its unit (T54). Only a line
+    # (and cell) that states one unit lends it: two units on it leave the side without one, never a guess between them
+    lines: dict[tuple[str, str, int, int | None], set[str]] = defaultdict(set)
+    for side in out:
+        for c in side.sources if side.unit else ():
+            lines[(c.file, c.part, c.line, c.cell)].add(side.unit)
+
+    def lent(side: InputChoice) -> str:
+        units = {u for c in side.sources for u in lines.get((c.file, c.part, c.line, c.cell), ())}
+        return units.pop() if len(units) == 1 else ""
+
+    out = [side if side.unit else side.model_copy(update={"unit": lent(side)}) for side in out]
     return tuple(out) if len(out) > 1 else ()
 
 
