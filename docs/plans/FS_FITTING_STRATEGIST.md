@@ -1,7 +1,7 @@
 # Fitting strategist (FS): plan
 
 Status: **set up; waiting for the owner's papers and data** (owner, 2026-12-09). Parts A–J of FS-00 are written only
-after the case benchmark is in place. Tracker: section "Fitting strategist (FS)" in `docs/plans/TRACKER.md`.
+after the case benchmark is in place. Tracker: `docs/plans/FS_TRACKER.md`.
 
 ## How FS runs
 - Its own tracker section, IDs `FS-00`, `FS-01`… Rows go in `proposed`; none starts before the owner approves it.

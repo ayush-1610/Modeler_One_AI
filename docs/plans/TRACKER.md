@@ -89,22 +89,9 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T58 | The Population agent takes a study's ethnicity / race from the study's demographics (majority or the stated mix), never from one subject's record (T53 live run; general bug) | todo (general bug: build task directly, owner's rule 2026-12-09) | T41, T53 | Sonnet / normal | `ag/slots/` population agent prompt and its tests | on project 1 the ethnicity candidate quotes the study-level demographics; a one-subject row is not offered as the study's | from T53's live run |
 | T59 | The room run's estimate counts the slot stage (time and cost of the five A8 agents and A2's lookups), measured on a calibration run; the verifier's public checks finish in a stated time or report which are pending (T53; plan gap) | todo (plan gap: build task directly, owner's rule 2026-12-09) | T53 | Sonnet / normal | `api/agent_jobs.py` estimate, the slots stage | the estimate shown before a run includes the slot stage with its basis; a calibration run is recorded | from T53's live run (agents 27 min; the public check did not finish in 30 min) |
 
-## Fitting strategist (FS)
+## Fitting strategist
 
-Separate workstream (owner, 2026-12-09): Modeler One does a modeller's parameter-identification loop, within biology,
-physiology, regulatory, project, model and applicant context, with guardrails and the owner's approval at each step.
-Planning first; it does not change the Data room rows or queue. T30 waits for FS. Plan: `docs/plans/FS_FITTING_STRATEGIST.md`.
-Inputs: `docs/research/fitting-patterns/`. Held until FS decides: T56, T57, and project 1's S2 (left escalated, not aborted).
-
-| ID | What | Status | Needs | Who / model | Touches | Done when | Notes |
-|---|---|---|---|---|---|---|---|
-| FS-00 | Brainstorm: how a modeller does PI and fitting, parts A–J; propose the FS build rows | waiting for the owner's papers (set-up done; parts A–J after the benchmark is set up) | — | coordinator / Opus | `docs/plans/FS_FITTING_STRATEGIST.md`, `docs/research/fitting-patterns/` | parts A–J written and shown; every build row `FS-01…` proposed | `docs/tasks/FS-00.md` |
-| FS-01 | Case folder layout, case record and pass-criteria schema with a validator; criteria frozen by hash before any run | proposed | — | Sonnet / normal | `docs/research/fitting-patterns/cases/`, a small schema + validator, tests | a sample case validates; a changed `criteria.yaml` after freezing fails the check | layout in `cases/README.md` |
-| FS-02 | Case extraction, one row per batch of the owner's papers: each case into `case.yaml` with page / figure refs, data CSVs, a blinded `answer/`; UNVERIFIED until the owner or SME confirms | proposed (starts when the first batch arrives) | FS-01 | Opus / science | `cases/<case-id>/` | every case in the batch validates and the owner has confirmed its question and criteria | |
-| FS-03 | A case becomes a test project through the normal intake (Data room, slots, send), never a direct CPF write; `answer/` never reaches the project | proposed | FS-01, T53 | Opus / normal | a case loader using the public API, tests | one case builds a project whose send passes, with no blinded value reachable | |
-| FS-04 | Benchmark runner and report: freezes case set, criteria hashes, image digest, strategist version; runs every case on the server's PK-Sim; pass / fail per criterion; `validation/benchmark/<date>-<run>/` | proposed | FS-03 | Opus / normal | runner script, report, docs | a run over 2 cases on real PK-Sim gives the table; a stub engine is refused | |
-| FS-05 | Tier 1: OSP library models (`services/engine-worker/golden/fixtures/`) that pass the tier-0 round trip become re-fit cases (fitted values reset and hidden; the library's values and evaluation are the answer key) | proposed | FS-01, tier-0 round trip per model | Opus / science | case folders, a converter | at least 3 library models as cases that validate | |
-| FS-06 | Baseline: run today's fixed-rule pipeline over all cases and record the score the strategist must beat | proposed | FS-04, cases | coordinator + server run | `validation/benchmark/` | baseline report on `main` | |
+Fitting strategist: see docs/plans/FS_TRACKER.md
 
 ## Waiting on you
 - T18-audit science questions, before any build: (i) the room's slot map vs Inputs' readiness, which is right (audit §9.1.1); (ii) the individual's sex vs the slot's ProportionOfFemales (§3.7); (iii) multiple-dose studies blocked at the send (§3.5).
@@ -143,7 +130,7 @@ Each line links to where the decision is recorded; do not copy the decision here
 - T18 parity list v2 signed by the owner (Ayush, 2026-12-09; `docs/tasks/T18-parity-v2.md`). S7b: "Fill from the Data room" stays until the room can retry a failed redraft, then it is dropped and T5's message updated in the same task. S4 (T18b-3) waits for the owner's separate review.
 - S4 (model risk, ICH M15) moves into the Data room exactly as it is: same questions, fields, ratings, tier logic, rationales, internal target, and answer/approval flow; no content or rule change in T18b-3. The content stays UNVERIFIED; its review is an SME register item (owner, 2026-12-09).
 - Every run finding is labelled plan gap / general bug / science. Plan gaps and general bugs become build-task rows directly; science findings go to the fitting-strategist brainstorm or the SME register, not straight to a build (owner, 2026-12-09).
-- The fitting-strategist brainstorm comes before T30 (owner, 2026-12-09): diagnosis by all curve metrics and sensitivity, and model-structure choices (partition methods, transporters). T56 waits for it. It is now its own workstream, FS (section above; IDs FS-00, FS-01…), alongside the Data room; T57 held and S2 left escalated until FS decides (owner, 2026-12-09).
+- T30 waits for the fitting strategist (FS), which has its own tracker and coordinator chat (docs/plans/FS_TRACKER.md; owner, 2026-12-09). T56, T57 and project 1's S2 (escalated) are held until FS decides. This chat does no FS work.
 - Sex: keep both. The Individual's sex = the study's majority sex, stated with its reason (a person chooses at 50 %); the Population's ProportionOfFemales = from the study's demographics. Never derive one from the other silently. UNVERIFIED until the SME confirms (owner, 2026-12-09).
 - Multiple dose: the block at the room's send stays, shown as a stated limitation in the MAP; multiple-dose support is its own task (owner, 2026-12-09).
 - T18-audit merged into main (docs only, owner, 2026-12-09).

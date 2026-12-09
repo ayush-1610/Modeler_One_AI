@@ -1,6 +1,6 @@
 # Fitting patterns: inputs to the fitting-strategist workstream (FS)
 
-Inputs only. Nothing here is a design decision; decisions are recorded in `docs/plans/TRACKER.md` (FS section) and
+Inputs only. Nothing here is a design decision; decisions are recorded in `docs/plans/FS_TRACKER.md` and
 `docs/plans/FS_FITTING_STRATEGIST.md`.
 
 | # | File | What it is | Added |
