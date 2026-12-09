@@ -42,13 +42,13 @@ export default function StartProjectPage() {
       return;
     }
     const projectId = env.data.project_id;
-    router.push(env.data.dataroom ? `/projects/${projectId}/dataroom` : `/projects/${projectId}/start`);
+    router.push(env.data.dataroom ? `/projects/${projectId}/dataroom` : `/projects/${projectId}/dataroom?section=question`);
   }
 
   const ready = drug.trim().length > 0 && (proposal.length > 0 || context.trim().length > 0) && !busy;
   const where = client.length > 0 ? "You go to the Data room and watch the agents read the client's files."
-    : proposal.length > 0 ? "You go to Start, where the brief is drafted from the proposal."
-    : "You go to Start, where the brief is drafted from the context.";
+    : proposal.length > 0 ? "You go to the Data room's question section, where the brief is drafted from the proposal."
+    : "You go to the Data room's question section, where the brief is drafted from the context.";
 
   return (
     <main>
