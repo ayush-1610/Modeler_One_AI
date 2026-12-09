@@ -196,8 +196,10 @@ def _verdicts(store: DataRoomStore, block: str, candidates_at: str) -> dict[str,
 
 def compound_name(store: DataRoomStore) -> str:
     """The drug's name as the brief gives it ("" before Start)."""
+    from modeler_project.brief import ProjectBrief
+
     version = store.ws.latest(ArtifactKind.BRIEF, "main")
-    return str(version.content.get("drug_name") or "") if version else ""
+    return ProjectBrief.from_content(version.content).drug_name or "" if version else ""
 
 
 def _item_id(slot_id: str, target: str, option: SlotOption) -> str:

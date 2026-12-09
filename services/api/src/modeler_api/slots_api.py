@@ -140,11 +140,9 @@ def choose_slot_value(project_id: str, slot_id: str, principal: Writer, store: S
 
 def run_verify(store: ProjectStore, tenant_id: str, project_id: str) -> None:
     """The verifier over the room's stored candidates, its verdicts stored beside them (a job's body; tests call it)."""
-    from modeler_agents.slots.verify import verify_room
-
     ws = Workspace(store, tenant_id, project_id)
     room = DataRoomStore(ws)
-    verify_room(room, agent_jobs.slot_lookup(ws), compound=compound_name(room))
+    agent_jobs.verify_slots(room, agent_jobs.slot_lookup(ws), compound=compound_name(room))
 
 
 @router.post("/projects/{project_id}/slots:verify", status_code=202, **answers(SlotsPage))
