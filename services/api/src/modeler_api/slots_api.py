@@ -145,7 +145,7 @@ def _page(ws: Workspace) -> dict[str, Any]:
     # the study records the send would write, read only when a study slot's choice stands (T43)
     made = {k for k in room.decisions() if k.startswith(PREFIX)}
     study = any(PREFIX + s.id in made for s in catalog.slots if s.building_block in STUDY_BLOCKS)
-    review = reviews_with_files(room, study_records(room) if study else None)
+    review = reviews_with_files(room, study_records(room, hidden=hidden) if study else None)   # no blinded arm (T61)
     # D-15 (T47): a candidate read from a file that holds a blinded study's values, and a blinded study's arms, are not
     # shown (`dataroom.withheld`, the rule Inputs follows); the CPF's values stand as Inputs shows them
     withheld = withheld_of(room_of(room), hidden) if hidden and review else None
@@ -209,7 +209,7 @@ def choose_slot_value(project_id: str, slot_id: str, principal: Writer, store: S
             # the page showed no suggestion (the file's value is withheld): another value needs no reason of its own
             reason = "the file's value is withheld until the MAP is signed (D-15)"
     try:
-        choose(room, slot_id, body.option, by=principal.user_id, reason=reason)
+        choose(room, slot_id, body.option, by=principal.user_id, reason=reason, hidden=hidden)
     except (ReviewError, EvidenceError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return envelope(_page(ws))

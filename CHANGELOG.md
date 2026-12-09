@@ -13,6 +13,43 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Data room — D-15 write side, the remainders: values from a withheld file are not sent (T61; owner, 2026-12-09) (2026-12-09)
+- **What:** (1) "Send to the model" (`dataroom.publish.plan_publication`) sends no value read from a file D-15 withholds,
+  whatever it is: a compound value only such a file gives is not sent and said "available only in a withheld file
+  (withheld until the MAP is signed (D-15)): not sent; use a value from a file you can see, or Reveal for this check",
+  without its value or quote; a value (or a release profile) a visible file gives too is sent from that file, its source
+  and quote; the reference solubility and its pH go together or not at all; a release whose chosen dissolution profile
+  only a withheld file gives is not fitted or sent, and its arms block with the same words. The slot review says the same
+  on a candidate read from a withheld file (`withheld.withhold_review`: "available only in a withheld file" when no
+  visible value is offered beside it, no value, no quote; taking it stays refused 409 `BLINDED`, T47). (2) The signed
+  publication basis (`publish.publication_basis`, `hidden` now required; format `dataroom-publication-basis/3`) records
+  that blinded studies exist (`blinded_studies`, a count) and nothing more: no NCA not reproduced, NCA reproduction, BLQ
+  line, BE summary or decision of a study the send holds (on the rule's list, or its values resting on a withheld file),
+  nor an open data request naming one; in its `room_basis` such a study's decisions keep what was chosen (the brief's
+  scenarios read it) without reason or why, its multiple-dose block carries neither id nor reason, no cite quotes a
+  withheld file (the card's, the arms', the products'), and a product whose release was not sent is not marked sent; its
+  arms stay (the split's metadata, which D-15 keeps). (3) `slot_review.study_records` takes `hidden` and passes it to the
+  send's plan (the slot page and a "keep the study record's value" choice pass `deps.blinded_sources`): a blinded study's
+  arms are not among the records, so no study slot shows "differs" for one. (4) At the next send, an accepted dataset an
+  earlier send wrote for a study blinded since (its id or record names a withheld study, by the one rule, or its
+  concentrations are from a withheld file) is rejected "superseded by publication <id>: blinded after it was sent", and
+  an accepted value an earlier send wrote from a file withheld since "…: its file was withheld after it was sent", both
+  through the registers (audited); the plan's notes count them; a send after the MAP is signed accepts them again.
+  (5) Short ids in words (`RoomWithheld.names`): a lower-case one-letter run counts only when joined to the id's next or
+  previous run without a space, so the words "a 1 h infusion" no longer name the study A-1, while "A 1", "a-1", "A/1"
+  and "a1" do; "a1b", "EX-A-12" and "A-11" never did (whole tokens). A study id field is still compared by the blinding
+  key (`blinding.study_key`, unchanged, so the delivery, client review and room keep one rule and nothing blinded today
+  is unblinded).
+- **Why:** the owner decided (2026-12-09) that the model must not rest on a file the modeller cannot see; T52 parked the
+  other four: the signed basis kept a blinded study's NCA, BLQ and decision reasons, the slot review compared a blinded
+  arm's record, a dataset sent before blinding stayed accepted, and a short id caught ordinary words.
+- **Impact:** with nothing withheld, the plan, the writes and the basis are unchanged (the basis gains
+  `blinded_studies: 0` and its format reads /3). A project with a withheld file may now see a compound value or a release
+  missing from the send, said on the send and the slot. No API contract change; no locked file changed. Deviation from
+  the brief: item 5 keeps the key's separator-free form ('23025' is '230-25', T52's tested rule) rather than a key with
+  token boundaries, which would have unblinded a study whose label is written without separators (code review); the
+  owner confirms the rule. Tests: `packages/project-model/tests/test_dataroom.py` (T61 section, F-402).
+
 ### Tests — room spec stage count and root-safe vault test (T60; no product change)
 - **What:** `e2e/dataroom.spec.ts` ("agents off") now counts the skipped stages in the run's own stage list and expects
   that number in the summary, instead of the literal "5" (T53's slots stage made it 6). The vault test
@@ -15365,3 +15402,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branch `t18b-3-model-risk-room`) | per commit trailer | T18b-3: the model risk (ICH M15) in the Data room's question section, moved as it is (Start's own picker, same API, no ruleset or content change, UNVERIFIED) |
 | 2026-12-09 (cloud task session, branch `claude/t52-write-blinding`) | per commit trailer | T52: D-15 at write time: the send writes no blinded study's arms, its open decisions block unnamed, study ids matched by the blinding key (no locked file changed) |
 | 2026-12-09 (cloud task session, branch `t50-sex-share`) | per commit trailer | T50: the individual's sex (majority, with its reason; a person chooses at 50 %) and the study's share of women carried into the VPC and virtual BE; locked `split.py` and `map.py` in their own PR for the owner's approval |
+| 2026-12-09 (cloud task session, branch `t61-withheld-write-side`) | per commit trailer | T61: D-15 write side: values from a withheld file not sent; the signed basis records no blinded study's NCA, BLQ, BE, decision reasons or withheld quotes; study records under `hidden`; datasets and values withheld since superseded; short ids not matched in ordinary words (no locked file changed) |

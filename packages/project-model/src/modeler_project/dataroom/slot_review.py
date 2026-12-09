@@ -38,7 +38,7 @@ import hashlib
 import json
 import re
 from collections.abc import Iterable
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -49,6 +49,9 @@ from modeler_project.evidence import EvidenceItem, EvidenceState, Extraction, So
 from pbpk_domain import parameters
 from pbpk_domain import slots as slot_catalog
 from pbpk_domain.slots import Slot
+
+if TYPE_CHECKING:
+    from modeler_project.blinded_sources import BlindedSources
 
 BLOCKS = ("compound", "adme", "administration", "events", "individual")   # the blocks slot agents fill (T14, T16, T39–T41)
 STUDY_BLOCKS = ("administration", "events", "individual")                   # their values are the study record's, per arm
@@ -563,12 +566,14 @@ def _differs(study: tuple[StudyValue, ...]) -> bool:
     return any(v.differs for v in study)
 
 
-def study_records(store: DataRoomStore) -> list[dict[str, Any]]:
-    """The study records the send would write now, one per arm (none for a study the send is blocked on)."""
+def study_records(store: DataRoomStore, *, hidden: BlindedSources | None) -> list[dict[str, Any]]:
+    """The study records the send would write now, one per arm (none for a study the send is blocked on). `hidden`: what
+    D-15 withholds now (`deps.blinded_sources`), passed to the send's plan, so a blinded study's arms are not among them
+    and no study slot shows "differs" for one (T61)."""
     from modeler_project.dataroom import room_view
     from modeler_project.dataroom.publish import plan_publication
 
-    plan = plan_publication(room_view(store), by="slot-review", ws=store.ws, study_guard=False)
+    plan = plan_publication(room_view(store), by="slot-review", ws=store.ws, study_guard=False, hidden=hidden)
     return [dict(d.study) for d in plan.datasets]
 
 
@@ -632,13 +637,13 @@ def _evidence(slot: Slot, target: str, option: SlotOption, candidate: dict[str, 
 
 
 def _choose_study(store: DataRoomStore, review: SlotReview, option_id: str, *, by: str, why: str,
-                  records: list[dict[str, Any]] | None) -> dict[str, str]:
+                  records: list[dict[str, Any]] | None, hidden: BlindedSources | None) -> dict[str, str]:
     """A study slot's choice (T43): the person's room decision only, never the CPF. `STUDY` keeps the study record's
     value (the send's guard is then settled), with the person's reason."""
     if option_id == STUDY:
         if not why:
             raise ReviewError("say why the study record's value stands")
-        differing = _rows(store, study_records(store) if records is None else records).get(review.slot_id)
+        differing = _rows(store, study_records(store, hidden=hidden) if records is None else records).get(review.slot_id)
         if differing is None or not differing[0].study_differs:
             raise ReviewError("no accepted value differs from the study record: nothing to keep")
         option = next(o for o in differing[0].options if o.id == differing[0].chosen)
@@ -654,11 +659,12 @@ def _choose_study(store: DataRoomStore, review: SlotReview, option_id: str, *, b
 
 
 def choose(store: DataRoomStore, slot_id: str, option_id: str, *, by: str, reason: str = "",
-           records: list[dict[str, Any]] | None = None) -> EvidenceItem | dict[str, str]:
+           records: list[dict[str, Any]] | None = None, hidden: BlindedSources | None = None) -> EvidenceItem | dict[str, str]:
     """A person's choice for a slot, written to the CPF as theirs and recorded as their room decision (see the module
     docstring); a study slot's is the room decision only (its row). ReviewError when the choice cannot be taken; nothing
     is written then. One choice at a time per project: two at once would each reject the other's value. `records`: the
-    study records to keep a study slot's against (default: what the send would write now, `study_records`)."""
+    study records to keep a study slot's against (default: what the send would write now, `study_records`, under
+    `hidden`, what D-15 withholds now)."""
     from modeler_project import evidence_register
     from modeler_project.evidence import assess
     from modeler_project.inputs import refresh_inputs
@@ -672,7 +678,7 @@ def choose(store: DataRoomStore, slot_id: str, option_id: str, *, by: str, reaso
         if not review.settle_here:
             raise ReviewError(review.settle_note)
         if review.lands == "decision":
-            return _choose_study(store, review, option_id, by=by, why=why, records=records)
+            return _choose_study(store, review, option_id, by=by, why=why, records=records, hidden=hidden)
         option = next((o for o in review.options if o.id == option_id), None)
         if option is None:
             raise ReviewError("the slot offers no such value")

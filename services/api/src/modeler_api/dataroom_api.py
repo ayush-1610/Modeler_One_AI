@@ -512,7 +512,7 @@ def publish_dataroom(project_id: str, principal: Writer, store: StoreDep, settin
         raise HTTPException(status_code=409, detail={"code": "NOT_READY", "message": "not sent to the model: "
                                                      + " · ".join(blocked), "blocked": blocked})
     ensure_step_up(principal)       # the signature comes from the token's recent step-up, never a password
-    basis = publication_basis(view, plan, question=room.question_record())
+    basis = publication_basis(view, plan, hidden=hidden, question=room.question_record())   # no blinded study's details (T61)
     digest = basis_sha256(basis)
     pub_id = publication_id()
     record = json.dumps({"evidence": [e.id for e in plan.evidence], "datasets": [d.id for d in plan.datasets],
