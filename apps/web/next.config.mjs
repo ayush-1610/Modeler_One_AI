@@ -12,6 +12,10 @@ const nextConfig = {
     proxyClientMaxBodySize: `${Number(process.env.MODELER_UPLOAD_MAX_MB || 500)}mb`,
     proxyTimeout: Number(process.env.MODELER_PROXY_TIMEOUT_S || 600) * 1000,
   },
+  // T18a: the Data plan lives in the room (parity rows D1 to D4 pass in e2e/data-plan.spec.ts); the old address answers 308
+  async redirects() {
+    return [{ source: "/projects/:projectId/data-plan", destination: "/projects/:projectId/dataroom?section=needs", permanent: true }];
+  },
   async rewrites() {
     const api = (process.env.MODELER_API_BASE || "http://127.0.0.1:8000").replace(/\/$/, "");
     return [{ source: "/api/:path*", destination: `${api}/api/:path*` }];

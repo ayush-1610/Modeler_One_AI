@@ -13,6 +13,14 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Web — the Data plan moves into the Data room; `/data-plan` answers 308 (T18a) (2026-12-09)
+- **What:** a "Data requests / Data plan" section in the room (`?section=needs`, `DataNeeds.tsx`) shows the requirements
+  table the old page showed (items, needed for, who provides it, purpose, status, where each is settled, status filter,
+  search). With no plan derived it says so and links to Start. `/projects/:id/data-plan` now answers 308 to
+  `/projects/:id/dataroom?section=needs` (`next.config.mjs`); the page, its sidebar link and its breadcrumb are gone.
+- **Why:** owner, 2026-12-09, option A staged (`docs/tasks/T18-parity.md` rows D1 to D4); one place for the plan.
+- **Impact:** no API change; step ids unchanged; no route deleted. `e2e/data-plan.spec.ts` covers D1 to D4 and the 308.
+
 ### Science — GFR-fraction checks use the compound's own fu, and are re-checked after the kidney reading (T45) (2026-12-09)
 - **What:** `plan.workspace_gfr_ceiling` (the evidence check and the slot cross-check) computes 1 / (FF × fu) with the
   compound's own fu (its CPF value); the fit keeps its own rule (`plan.gfr_ceiling`, the highest fu it may reach). When

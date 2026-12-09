@@ -60,5 +60,15 @@ Missing: S4, S8, S13, I7, I8, D1 to D4. Partial: S2, S3, S5, S6, S7, I1, I2, I5,
 I4, I6. Every row needs a Playwright test in the room before its old route redirects (54 existing specs mention
 `/inputs`, `start-*.spec.ts` and `data-plan.spec.ts` move with it).
 
-## Sign-off
-Owner choice (A or B above), and per row: agree / change / drop. No redirect, nav change or code until signed.
+## Sign-off (owner, 2026-12-09)
+Option A, staged: build the missing room sections, redirect each old page only after all its rows pass a Playwright test
+in the room. Order: T18a Data plan, T18b Start, T18c Inputs. All rows agreed as written except S9 (dropped) and I13
+(dropped). I11: check first and report; it must not regress. S4 (model risk, ICH M15) changes only with the owner's
+explicit approval, stays UNVERIFIED, bumps the ruleset version (locked files).
+
+## Progress
+| Task | Rows | Status |
+|---|---|---|
+| T18a | D1 to D4 | Present in the room, tested in `e2e/data-plan.spec.ts`; `/data-plan` answers 308 (review) |
+| T18b | S2 to S8, S12, S13 | ready |
+| T18c | I1, I2, I5, I7 to I12 | ready |
