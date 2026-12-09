@@ -7,6 +7,7 @@ from __future__ import annotations
 import pytest
 
 from modeler_intake.room_specs import Extraction, Fact
+from modeler_project.blinded_sources import BlindedSources
 from modeler_project.dataroom.assemble import Inputs, assemble
 from modeler_project.dataroom.model import Value
 from modeler_project.dataroom.publish import plan_publication, publish
@@ -57,7 +58,7 @@ def test_picking_the_unitless_side_of_the_mw_conflict_sends_it_in_g_per_mol_and_
     sent = next(e for e in plan.evidence if e.target == "phys.mw")
     assert (sent.value, sent.unit) == (129.16, "g/mol")
     ws = Workspace(FileProjectStore(tmp_path), "t1", "p1")
-    publish(ws, view, by="user:m", reason="a first model")
+    publish(ws, view, hidden=BlindedSources(), by="user:m", reason="a first model")
     cpf, report, _used = assemble_cpf(ws, "Exampleamide", choices(ws))
     record = next(p for p in cpf.parameters if p.id == "phys.mw")
     assert (record.value, record.unit) == (129.16, "g/mol") and not report["problems"]
@@ -84,7 +85,7 @@ def test_a_unitless_mw_from_any_path_blocks_the_send_naming_phys_mw(room, path):
     said = [b for b in blocked if "phys.mw" in b]
     assert said and "g/mol" in said[0] and "Enter" in said[0], blocked
     with pytest.raises(ValueError, match="phys.mw"):
-        publish(None, view, by="user:m", reason="x")  # type: ignore[arg-type]
+        publish(None, view, hidden=BlindedSources(), by="user:m", reason="x")  # type: ignore[arg-type]
 
 
 def test_a_dimensionless_parameter_with_no_unit_is_not_blocked(room):  # noqa: F811

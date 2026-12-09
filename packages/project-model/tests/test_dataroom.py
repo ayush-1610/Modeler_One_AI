@@ -9,12 +9,16 @@ import pytest
 
 from modeler_intake.room import document_parts
 from modeler_intake.room_specs import ColumnSpec as C
-from modeler_intake.room_specs import Extraction, Fact, ProductRef, QuestionCard, TableDescription
+from modeler_intake.room_specs import Extraction, Fact, FileTriage, ProductRef, QuestionCard, TableDescription
 from modeler_intake.source import parse_document
+from modeler_project import dataset_register, evidence_register
+from modeler_project.blinded_sources import BlindedSources
 from modeler_project.dataroom.assemble import Inputs, assemble
 from modeler_project.dataroom.clinical import subjects_in
 from modeler_project.dataroom.extract import check_fact, parse_number, read_table
-from modeler_project.dataroom.model import FileView
+from modeler_project.dataroom.model import DataRoomView, FileView
+from modeler_project.dataroom.publish import plan_publication, publish
+from modeler_project.dataroom.withheld import RoomWithheld, withheld_of
 
 pytestmark = pytest.mark.req("T-47")
 
@@ -262,9 +266,9 @@ def test_send_to_the_model_lands_the_arms_profiles_and_the_release_once(room, tm
     plan = plan_publication(view, by="user:m")
     assert plan.blocked == ()
     ws = Workspace(FileProjectStore(tmp_path), "t1", "p1")
-    first = publish(ws, view, by="user:m", reason="inputs confirmed")
+    first = publish(ws, view, hidden=BlindedSources(), by="user:m", reason="inputs confirmed")
     assert first["datasets"] == 2 and first["evidence"] >= 8 and first["skipped"] == 0
-    again = publish(ws, view, by="user:m", reason="again")                 # the same content: nothing new, nothing replaced
+    again = publish(ws, view, hidden=BlindedSources(), by="user:m", reason="again")                 # the same content: nothing new, nothing replaced
     assert (again["evidence"], again["datasets"], again["skipped"], again["superseded"]) == (0, 0, first["evidence"] + 2, 0)
     landed = {d.study["study_id"]: d for d in dataset_register.datasets(ws)}
     arm_a = landed["EX-01-A"]
@@ -1201,11 +1205,11 @@ def test_sending_again_replaces_the_rooms_earlier_items_and_inputs_reads_the_lat
                      status="entered", note="the client's e-mail of 2026-11-20")
 
     modeling = _send_room(room, entered=[mw(412.5)])
-    first = publish(ws, modeling, by="u", reason="first", publication="pub-20261124T100000Z-aaaaaa")
+    first = publish(ws, modeling, hidden=BlindedSources(), by="u", reason="first", publication="pub-20261124T100000Z-aaaaaa")
     assert first["datasets"] == 2 and first["superseded"] == 0
     completed = _send_room(room, entered=[mw(412.6)], decisions={
         "analysis-set:EX-01": {"chosen": "completed", "by": "u", "reason": "all completers"}})
-    second = publish(ws, completed, by="u", reason="the completers", publication="pub-20261124T110000Z-bbbbbb")
+    second = publish(ws, completed, hidden=BlindedSources(), by="u", reason="the completers", publication="pub-20261124T110000Z-bbbbbb")
     assert (second["datasets"], second["evidence"], second["superseded"]) == (2, 1, 3)
     # the latest send is what Inputs reads: one dataset per study id, the completers' N, no second dataset named
     rows, notes, _versions = study_catalog(ws, InputChoices())
@@ -1218,11 +1222,11 @@ def test_sending_again_replaces_the_rooms_earlier_items_and_inputs_reads_the_lat
     assert weights[412.5].state == "REJECTED" and weights[412.5].decision_reason.startswith(SUPERSEDED)
     assert weights[412.6].state == "ACCEPTED"
     # going back accepts the first send's items again and replaces the second's; the same content again changes nothing
-    back = publish(ws, modeling, by="u", reason="back", publication="pub-20261124T120000Z-cccccc")
+    back = publish(ws, modeling, hidden=BlindedSources(), by="u", reason="back", publication="pub-20261124T120000Z-cccccc")
     assert (back["datasets"], back["evidence"], back["superseded"]) == (2, 1, 3)
     rows, _notes, _versions = study_catalog(ws, InputChoices())
     assert {r["dataset_id"] for r in rows} == {d.id for d in plan_publication(modeling, by="u").datasets}
-    same = publish(ws, modeling, by="u", reason="same", publication="pub-20261124T130000Z-dddddd")
+    same = publish(ws, modeling, hidden=BlindedSources(), by="u", reason="same", publication="pub-20261124T130000Z-dddddd")
     assert (same["datasets"], same["evidence"], same["superseded"]) == (0, 0, 0)
 
 
@@ -1249,7 +1253,7 @@ def test_a_study_already_in_the_project_through_inputs_or_delivery_is_not_sent_t
     assert why.startswith("EX-01: its concentrations (D/conc.tsv) are already in the project as dataset ds-inputs0001")
     assert "read on Inputs" in why and "nothing is loaded twice" in why
     with pytest.raises(ValueError, match="nothing is loaded twice"):
-        publish(ws, view, by="u", reason="again")
+        publish(ws, view, hidden=BlindedSources(), by="u", reason="again")
     dataset_register.decide_dataset(ws, "ds-inputs0001", state=EvidenceState.REJECTED, reason="sent from the Data room",
                                     by="u")
     assert plan_publication(view, by="u", ws=ws).blocked == ()
@@ -1577,7 +1581,7 @@ def test_the_population_and_meal_are_proposals_for_inputs_and_a_persons_answer_t
     assert [d.id for d in taken.datasets] == [d.id for d in plan.datasets] and all(d.proposed is None for d in taken.datasets)
 
     ws = Workspace(FileProjectStore(tmp_path), "t1", "p1")
-    publish(ws, view, by="u", reason="sent")
+    publish(ws, view, hidden=BlindedSources(), by="u", reason="sent")
     landed = {d.study["study_id"]: d for d in dataset_register.datasets(ws)}
     rows = [{"study_id": sid, "proposed": d.proposed} for sid, d in landed.items()]
     assert waiting_proposals(rows) == {"EX-01-A": ["population", "meal template"], "EX-01-B": ["population", "meal template"]}
@@ -1592,7 +1596,7 @@ def test_the_population_and_meal_are_proposals_for_inputs_and_a_persons_answer_t
                                                meal_template=MEAL_STANDARD)
     assert changed.proposed is None
     assert {(m["template"], m["name"]) for m in changed.study["meals"]} == {(MEAL_STANDARD, MEAL_STANDARD.split(": ", 1)[1])}
-    again = publish(ws, view, by="u", reason="again")
+    again = publish(ws, view, hidden=BlindedSources(), by="u", reason="again")
     assert again["datasets"] == 0 and again["superseded"] == 0       # the same data: what a person chose stays
     kept = {d.study["study_id"]: d for d in dataset_register.datasets(ws)}
     assert kept["EX-01-A"].proposed is None and kept["EX-01-B"].study["meals"] == changed.study["meals"]
@@ -1657,7 +1661,7 @@ def test_a_renal_clearance_in_the_files_reaches_the_cpf_as_a_gfr_fraction_once_a
     assert (row.value, row.status) == (4.25, "calculated")
     assert plan_publication(view, by="user:m").blocked == ()
     ws = Workspace(FileProjectStore(tmp_path), "t1", "p1")
-    publish(ws, view, by="user:m", reason="inputs confirmed")
+    publish(ws, view, hidden=BlindedSources(), by="user:m", reason="inputs confirmed")
     cpf, _report, _used = assemble_cpf(ws, "Exampleamide", InputChoices())
     gfr = cpf.get("elim.renal.gfr_fraction")
     assert gfr.value == pytest.approx(4.25) and gfr.engine_binding.process == "GlomerularFiltration"
@@ -1921,3 +1925,105 @@ def test_a_study_blocked_for_multiple_dose_is_a_map_limitation_with_the_sends_re
 
     hidden = [x for x in room_limitations(basis_from_view(md_view, blinded=["ex 01"])) if "multiple-dose" in x]
     assert len(hidden) == 1 and "EX-01" not in hidden[0] and "once daily" not in hidden[0] and "D-15" in hidden[0]
+
+
+
+# --- T52: D-15 at write time ------------------------------------------------------------------------------------------
+# The send (`dataroom.publish`, by the one rule `BlindedSources`) writes no arm profile of a blinded study as an accepted
+# dataset; a blinded study's open decision still blocks the send, but the message names nothing of it; a study id is
+# matched by the blinding key's normal form (case, separators, spaces), so '230/25' and '230 25' are the study '230-25'.
+
+
+def _listed(spelling: str) -> BlindedSources:
+    """The project's blinding list holding the room's study EX-01 under another spelling (as `blinded_sources` builds it)."""
+    return BlindedSources(names=frozenset({"study:EX01"}), listed={spelling: "kept for external validation"})
+
+
+def _t52_ws(tmp_path):
+    from modeler_project.store import FileProjectStore
+    from modeler_project.workspace import Workspace
+
+    return Workspace(FileProjectStore(tmp_path), "t1", "p1")
+
+
+@pytest.mark.req("T-52")
+def test_a_blinded_arms_profiles_are_not_written_at_the_send(room, tmp_path):
+    view = _published_room(room)
+    hidden = _listed("EX/01")
+    plan = plan_publication(view, by="u", hidden=hidden)
+    assert plan.blocked == () and plan.datasets == ()
+    assert plan.evidence                                                  # the compound and release values still go
+    assert not any("EX" in n and "01" in n for n in plan.notes)
+    assert any("withheld until the MAP is signed (D-15)" in n for n in plan.notes)
+    ws = _t52_ws(tmp_path)
+    written = publish(ws, view, by="u", reason="sent", hidden=hidden)
+    assert written["datasets"] == 0 and written["evidence"] > 0
+    assert dataset_register.datasets(ws) == []
+    assert all(e.state == "ACCEPTED" for e in evidence_register.items(ws))
+
+
+@pytest.mark.req("T-52")
+def test_a_study_read_from_a_withheld_file_is_not_written(room):
+    view = _published_room(room)
+    conc = next(f for f in view.files if f.name == "conc.tsv")
+    hidden = BlindedSources(files=frozenset({conc.sha256}), by={conc.sha256: frozenset({"another study"})})
+    assert plan_publication(view, by="u", hidden=hidden).datasets == ()
+
+
+@pytest.mark.req("T-52")
+@pytest.mark.parametrize("spelling", ["EX-01", "ex 01", "EX/01", "EX_01", "EX01"])
+def test_the_blinding_key_catches_every_spelling_of_the_study(room, spelling):
+    assert plan_publication(_published_room(room), by="u", hidden=_listed(spelling)).datasets == ()
+
+
+@pytest.mark.req("T-52")
+def test_230_slash_25_and_230_space_25_are_caught_for_230_dash_25():
+    w = RoomWithheld({"230-25": "why"}, {})
+    for text in ("230/25", "230 25", "study 230 / 25 arm A", "analysis-set:230_25", "23025", "230-25-REF"):
+        assert w.names(text), text
+    assert w.study("230/25") and w.study("230 25") and w.study("230-25")
+    for text in ("230-251", "1230-25", "230-2", "230 - - - - 25", "doses of 230, 25 and 50 mg", ""):
+        assert not w.names(text), text
+    assert not w.study("230-251")
+    # a separator only where the id has one, and never a comma (review, T52): "EX-01" is not "E X 0 1"
+    assert not RoomWithheld({"EX-01": "why"}, {}).names("E X 0 1")
+    # a room study whose id names a blinded one is held, as the room leaves it out
+    assert RoomWithheld({"EX-01": "why"}, {}).held("EX-01 fed") and not RoomWithheld({"EX-01": "why"}, {}).held("EX-02")
+
+
+@pytest.mark.req("T-52")
+def test_a_file_sorted_to_another_spelling_of_a_blinded_study_is_withheld():
+    view = DataRoomView(rules="t", files=(
+        FileView(path="d/a.pdf", name="a.pdf", sha256="a" * 64, kind="pdf", triage=FileTriage(path="d/x.pdf", purpose="used", reason="r", study="230/25")),
+        FileView(path="d/b.pdf", name="b.pdf", sha256="b" * 64, kind="pdf", triage=FileTriage(path="d/x.pdf", purpose="used", reason="r", study="230-26"))))
+    w = withheld_of(view, BlindedSources(names=frozenset({"study:23025"}), listed={"230 25": "external"}))
+    assert w.file("a" * 64) and not w.file("b" * 64)
+
+
+@pytest.mark.req("T-52")
+def test_a_blinded_studys_open_decision_blocks_the_send_without_naming_it(room):
+    view = _published_room(room)
+    opened = [d.id for d in view.decisions if d.id.endswith(":EX-01") and not d.on_inputs]
+    assert opened
+    view = view.model_copy(update={"decisions": tuple(d.model_copy(update={"chosen": None}) if d.id in opened else d
+                                                      for d in view.decisions)})
+    titles = [d.title for d in view.decisions if d.id in opened]
+    plan = plan_publication(view, by="u", hidden=_listed("EX 01"))
+    (line,) = [b for b in plan.blocked if b.startswith("decisions waiting")]
+    assert f"{len(opened)} open decision" in line and "withheld until the MAP is signed (D-15)" in line
+    assert "EX" not in line and not any(t in line for t in titles)
+    # unblinded, the same decisions block by their titles, as before
+    (line,) = [b for b in plan_publication(view, by="u").blocked if b.startswith("decisions waiting")]
+    assert all(t in line for t in titles)
+
+
+@pytest.mark.req("T-52")
+def test_unblinded_behaviour_is_unchanged(room, tmp_path):
+    view = _published_room(room)
+    before = plan_publication(view, by="u")
+    for hidden in (None, BlindedSources(), BlindedSources(names=frozenset({"study:ZZ99"}), listed={"ZZ-99": "external"})):
+        plan = plan_publication(view, by="u", hidden=hidden)
+        assert (plan.blocked, plan.notes) == (before.blocked, before.notes)
+        assert [d.id for d in plan.datasets] == [d.id for d in before.datasets] and len(plan.datasets) == 2
+    written = publish(_t52_ws(tmp_path), view, by="u", reason="sent", hidden=BlindedSources())
+    assert written["datasets"] == 2

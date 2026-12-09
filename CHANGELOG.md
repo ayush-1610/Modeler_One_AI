@@ -36,6 +36,32 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   as on Start. Spec `apps/web/e2e/dataroom-model-risk.spec.ts` (S4a to S4d, 4 passed); `m15-suggestion.spec.ts` and the
   Start specs pass. `/start` still serves (no redirect; T18c).
 
+### Data room — D-15 at write time: the send writes no blinded study's arms, and its lines name no blinded study (T52) (2026-12-09)
+- **What:** (1) "Send to the model" (`dataroom.publish.plan_publication` / `publish`) now reads the one D-15 rule
+  (`BlindedSources`, `deps.blinded_sources`; no second list): the arms of a study whose values D-15 withholds, or whose
+  values rest on a withheld file, are not written as accepted datasets (nor shown in the send's preview); the send says
+  so in one note that names nothing of the study ("1 study withheld until the MAP is signed (D-15): its arms' profiles
+  are not sent"); the compound and release values still go. `publish` takes `hidden` as a required argument, so no
+  caller can write without the rule. (2) A blinded study's open decisions still block the send, counted, not named
+  ("decisions waiting: …; 1 open decision about a study withheld until the MAP is signed (D-15)"); the brief's open
+  items name it the same way. Which decisions are about a blinded study is the room's own rule
+  (`dataroom.withheld.held_decisions`, what `withhold_room` leaves out). (3) The room's rule matches a study id by the
+  blinding key's normal form (`blinding.study_key`: case, separators, spaces): `RoomWithheld.study` and `names` catch
+  '230/25', '230 25', '230_25' and '23025' for '230-25' (any case; up to three spaces, '-', '/', '_' or '.' where the id
+  has a separator, as a whole token; never "230, 25"), for a file sorted to the study, its chips, the room's lines and
+  the send's; a room study whose id names a blinded one ("EX-01 fed") is held as `withhold_room` holds it. The send's
+  409 when the room changed between plan and write is said under D-15 too, and the D-15 phrase stays legible in masked
+  lines.
+- **Why:** T47 closed the read-side leaks and parked three write-side gaps: the send accepted a blinded study's arm
+  profiles as datasets (stored under "<study>-<arm>", which the read-side rule does not match), a blinded study's open
+  decision blocked the send by its title, and a study id written another way ('230/25') slipped past a blinding key
+  '230-25' in the room's words.
+- **Impact:** a blinded study's profiles reach the model only after the MAP is signed (send again then). Unblinded
+  behaviour unchanged (same plan, lines and writes). No API contract change; no locked file changed. An earlier send's
+  dataset of a study blinded later is not touched, compound values read from a withheld file are still sent, and the
+  publication's signed basis still records every study (all parked). Tests: `packages/project-model/tests/test_dataroom.py`
+  (T-52), `services/api/tests/test_dataroom_blinding_api.py`.
+
 ### Data room — the brief's question fields in the question section (T18b-2; parity v2 S1b, S2b to S2d, S7a, S8, S12) (2026-12-09)
 - **What:** the room's question section gains `BriefQuestions` (`apps/web/components/dataroom/BriefQuestions.tsx`): the drug's
   identity (PubChem CID, SMILES), the BCS class, each field's Confirm with its source chip, the open questions (Answer,
@@ -15283,3 +15309,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branch `claude/t51-readiness`) | per commit trailer | T51: the slot map is the single source of readiness (the gate's verdict per slot, routes from the room's products, study records per arm, the fed default meal listed); Inputs' readiness is the same gate (no locked file changed) |
 | 2026-12-09 (cloud task session, branch `t54-unit-invariant`) | per commit trailer | T54: no unitless value reaches the send (invariant at `plan_publication`); a conflict side keeps its line's unit; conflict rows offer Enter (no locked file changed) |
 | 2026-12-09 (cloud task session, branch `t18b-3-model-risk-room`) | per commit trailer | T18b-3: the model risk (ICH M15) in the Data room's question section, moved as it is (Start's own picker, same API, no ruleset or content change, UNVERIFIED) |
+| 2026-12-09 (cloud task session, branch `claude/t52-write-blinding`) | per commit trailer | T52: D-15 at write time: the send writes no blinded study's arms, its open decisions block unnamed, study ids matched by the blinding key (no locked file changed) |
