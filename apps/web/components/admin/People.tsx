@@ -8,6 +8,7 @@
 
 import { useMemo, useState } from "react";
 
+import { ConfirmAction } from "@/components/admin/Confirm";
 import { Panel } from "@/components/kit/Panel";
 import { send, type Schema } from "@/lib/api";
 import { when } from "@/lib/admin";
@@ -133,14 +134,24 @@ function PersonEditor({ person, page, onDone }: { person: Person; page: Page; on
                        data-testid={`person-${person.username}-reason`} /></label>
       <button type="button" className="btn primary" disabled={!why || !changed} onClick={() => void act("/api/v1/admin/people/{user_id}:change", changes)}
               data-testid={`person-${person.username}-save`}>Save</button>
-      <button type="button" className="btn" disabled={!why} data-testid={`person-${person.username}-enable`}
-              onClick={() => void act("/api/v1/admin/people/{user_id}:change", { enabled: !person.enabled })}>
-        {person.enabled ? "Disable" : "Enable"}
-      </button>
-      <button type="button" className="btn" disabled={!why} data-testid={`person-${person.username}-reset-totp`}
-              onClick={() => void act("/api/v1/admin/people/{user_id}:reset", { authenticator: true })}>Reset authenticator</button>
-      <button type="button" className="btn" disabled={!why} data-testid={`person-${person.username}-reset-password`}
-              onClick={() => void act("/api/v1/admin/people/{user_id}:reset", { password: true })}>New password</button>
+      {/* enabling gives nothing away and is not confirmed; the other three end or change how this person signs in */}
+      {person.enabled ? (
+        <ConfirmAction disabled={!why} testId={`person-${person.username}-enable`} label="Disable"
+                       title={`Disable ${person.name}?`} confirmLabel="Disable"
+                       consequence="They cannot sign in, and their open session ends within minutes. Nothing of theirs is erased; they can be enabled again."
+                       onConfirm={() => act("/api/v1/admin/people/{user_id}:change", { enabled: false })} />
+      ) : (
+        <button type="button" className="btn" disabled={!why} data-testid={`person-${person.username}-enable`}
+                onClick={() => void act("/api/v1/admin/people/{user_id}:change", { enabled: true })}>Enable</button>
+      )}
+      <ConfirmAction disabled={!why} testId={`person-${person.username}-reset-totp`} label="Reset authenticator"
+                     title={`Reset ${person.name}'s authenticator?`} confirmLabel="Reset it"
+                     consequence="Their authenticator app stops working here; they set up a new one at their next sign-in."
+                     onConfirm={() => act("/api/v1/admin/people/{user_id}:reset", { authenticator: true })} />
+      <ConfirmAction disabled={!why} testId={`person-${person.username}-reset-password`} label="New password"
+                     title={`Give ${person.name} a new password?`} confirmLabel="Give a new password"
+                     consequence="Keycloak emails them a link to set a new password. Without a mail server, a temporary password replaces their current one and is shown here once, for you to hand over."
+                     onConfirm={() => act("/api/v1/admin/people/{user_id}:reset", { password: true })} />
       <Problem text={problem} />
     </div>
   );

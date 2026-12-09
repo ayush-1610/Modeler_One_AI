@@ -7,6 +7,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { ConfirmAction } from "@/components/admin/Confirm";
 import { Panel } from "@/components/kit/Panel";
 import { send } from "@/lib/api";
 
@@ -73,10 +74,13 @@ export function CompanyState({ tenantId, disabledReason }: { tenantId: string; d
       <div className="admin-filter">
         <label>Why<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="kept on its audit trail"
                          data-testid="company-state-reason" /></label>
-        <button type="button" className={`btn ${disabled ? "primary" : ""}`} disabled={busy || !reason.trim()}
-                onClick={() => void toggle()} data-testid="company-state-submit">
-          {disabled ? "Enable the company" : "Disable the company"}
-        </button>
+        <ConfirmAction className={`btn ${disabled ? "primary" : ""}`} disabled={busy || !reason.trim()} onConfirm={toggle}
+                       testId="company-state-submit" label={disabled ? "Enable the company" : "Disable the company"}
+                       title={disabled ? `Enable ${tenantId}?` : `Disable ${tenantId}?`}
+                       confirmLabel={disabled ? "Enable it" : "Disable it"}
+                       consequence={disabled
+                         ? "Its people can sign in again (not those disabled on their own). The reason is kept on its audit trail."
+                         : "None of its people can sign in, and their open sessions end within minutes. Its projects, records and people are kept, and it can be enabled again. The reason is kept on its audit trail."} />
       </div>
       {problem && <div className="banner err mt-10">{problem}</div>}
     </Panel>
