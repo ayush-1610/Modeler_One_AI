@@ -256,12 +256,11 @@ def workspace_slots(ws: Any, withheld: Callable[[str], bool] = lambda _sid: Fals
     of the room's products. A project with no brief and no assembly still has its gaps."""
     from modeler_project.artifacts import ArtifactKind
     from modeler_project.brief import ProjectBrief
-    from modeler_project.inputs import MAIN, current_cpf
+    from modeler_project.inputs import catalog_rows, current_cpf
     from modeler_project.plan import effective_applications
     from modeler_project.room_basis import room_basis
 
-    catalog = ws.latest(ArtifactKind.STUDY_CATALOG, MAIN)
-    rows = list(catalog.content.get("studies") or []) if catalog else []
+    rows = catalog_rows(ws)
     brief_version = ws.latest(ArtifactKind.BRIEF, "main")
     brief = ProjectBrief.from_content(brief_version.content) if brief_version else None
     codes = effective_applications(brief, room_basis(ws, full=False))[0]
