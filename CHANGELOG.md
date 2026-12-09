@@ -40,7 +40,9 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   or repeated; the inputs still refresh.
 - **Why:** any redraft failure answered 500 after the signature, so the person believed the send failed and sent again
   (deferred item 1, 2026-12-04).
-- **Impact:** no new field, so no OpenAPI change (the hint rides in the existing `notes` list). Tests:
+- **Review fixes:** the inputs refresh after the send is guarded the same way (own note, logged); the route docstring
+  (so `docs/api/openapi.json`'s description) names the notes. Tests added for both.
+- **Impact:** no new field (the hint rides in the existing `notes` list; only the description text changed). Tests:
   `test_a_redraft_failure_after_the_send_is_stored_answers_200_...`, `test_a_failure_before_the_send_is_stored_still_answers_an_error`.
 
 ### Science — the Administration slot agent: route, regimen, infusion time with their quotes (T39) (2026-12-09)

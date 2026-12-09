@@ -349,6 +349,10 @@ REDRAFT_FAILED_NOTE = ("The inputs were sent and signed, but Start's brief could
                        "Use \"Fill from Data room\" on Start to retry; do not send again.")
 
 
+REFRESH_FAILED_NOTE = ("The inputs were sent and signed, but the inputs page could not be refreshed. Reload it; "
+                       "do not send again.")
+
+
 class RoomChoice(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -516,7 +520,8 @@ def publish_dataroom(project_id: str, principal: Writer, store: StoreDep, settin
     adds only what changed, and what it replaces is rejected, superseded by this publication. What the send rested on
     (the confirmed question, the applications, every decision with its reason, the open data requests, the NCA values
     the data do not reproduce, the means' BLQ convention) is kept as the publication's record
-    (`dataroom/publications/<id>.json`), and the signature covers its sha256."""
+    (`dataroom/publications/<id>.json`), and the signature covers its sha256. Once the send is stored, a failure of the brief redraft or the inputs refresh
+    still answers 200 with the stored result and says so in `notes` (use "Fill from Data room" to retry); it is logged."""
     room = _room(project_id, principal, store)
     if not body.reason.strip():
         raise HTTPException(status_code=422, detail="say why the inputs are sent now")
@@ -547,12 +552,17 @@ def publish_dataroom(project_id: str, principal: Writer, store: StoreDep, settin
                after={**counts, "superseded_ids": written["superseded_evidence"] + written["superseded_datasets"],
                       "basis_sha256": digest, "signature_id": signature.signature_id}, reason=reason)
     notes = list(plan.notes)
+    # the send is stored and signed from here: a failure below must not answer an error, which invites a duplicate send
     try:
         _draft_brief(room, principal)  # before the inputs are refreshed, so their readiness reads the new brief
-    except Exception:  # the send is stored and signed: answering an error would invite a duplicate send
+    except Exception:
         log.exception("brief redraft failed after the send was stored (project %s, publication %s)", project_id, pub_id)
         notes.append(REDRAFT_FAILED_NOTE)
-    refresh_inputs(room.ws, by=by)  # the inputs follow every change (redesign §3.2)
+    try:
+        refresh_inputs(room.ws, by=by)  # the inputs follow every change (redesign §3.2)
+    except Exception:
+        log.exception("inputs refresh failed after the send was stored (project %s, publication %s)", project_id, pub_id)
+        notes.append(REFRESH_FAILED_NOTE)
     return envelope({**counts, "publication": pub_id, "basis_sha256": digest, "notes": notes,
                      "signature_id": signature.signature_id, "manifestation": signature.manifestation()})
 
