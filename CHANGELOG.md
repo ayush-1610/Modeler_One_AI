@@ -13,6 +13,22 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — the Events slot agent: a meal and a co-administered drug from the files, with quotes (T40) (2026-12-09)
+- **What:** `modeler_agents/slots/events.py` (prompt `slots-events-1`): T14's candidate shape (value, unit, quote,
+  file, page, reason) for catalog 0.4's five Events slots. Checked in code: no event invented (a quote stating only
+  fasting or food withheld is no meal; a meal time needs a meal, a co-administered dose or time a co-administered drug
+  its quote names); the meal kind is high-fat only when the quote says it; the drug modelled (the brief's name) is never
+  the co-administered drug, and an amount sitting by it is its own dose, not the co-administered one; a time's or a
+  dose's number must be in its quote with a time or mass unit ("40 mg" is not 40 min, "day 4" not 4 mg); times are
+  relative to the dose, negative before it: where the quote's words tie the event to the dose ("given 30 min after the
+  start of a high-fat breakfast", "4 h post-dose", "itraconazole given 1 h before exampliprazole") the sign must agree,
+  otherwise the value is kept with "check the sign" in its reason; 0 only for "with a meal / with food / together" and
+  no other time or order in the quote. T16's misreading checks and the model's known values apply.
+  `test_slot_events.py`: 26 scripted tests.
+- **Why:** T40 (T16 part 3): the Events block filled from the files with reasons, as T14, T16 and T39 did for theirs.
+- **Impact:** candidates stored in the Data room as block `events`; nothing writes the CPF or the snapshot (wiring into
+  the room's review is T43, proposed). Depends on catalog 0.4 (PR, locked, owner approval).
+
 ### Science — slot catalog 0.4: the first Events slots, a meal and a co-administered drug (T40; locked, owner approval pending) (2026-12-09)
 - **What:** `pbpk_domain/slots/catalog.yaml` 0.3 → 0.4 (UNVERIFIED) adds five optional Events slots:
   `events.meal_kind` (name source none: the event Template, harvested values "Meal: High-fat breakfast (Human)" and
@@ -14949,3 +14965,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branches `t39-catalog-administration-slots`, `t39-administration-slots`) | per commit trailer | T39: slot catalog 0.3 administration slots (PR #232, locked, owner approval) and the Administration slot agent (PR #233, stacked) |
 | 2026-12-09 (cloud task session, branch `t17-review-queue`) | per commit trailer | T17: the room as the review queue (accept / pick one per slot → CPF as the person's), verifier and public lookups wired into the room; T3-S5 link to the applications card |
 | 2026-12-09 (cloud task session, branch `t36-vbe-numbers`) | per commit trailer | T36: VBE numbers on project 1 match the key: counts read as counts (22 / 23), vomiting on its own period, actual-times sheet joined (one NCA not reproduced, 011 P1 AUC0–inf), BE from the client-reproducing NCA, Review & sign takes the room's BE |
+| 2026-12-09 (cloud task session, branches `t40-events-catalog`, `t40-events-agent`) | per commit trailer | T40: slot catalog 0.4 Events slots (PR #234, locked, owner approval) and the Events slot agent (PR, stacked) |
