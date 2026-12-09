@@ -96,7 +96,7 @@ import re
 import uuid
 from collections.abc import Iterable
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict
 
@@ -138,6 +138,9 @@ from modeler_project.datasets import ObservedDataset, Origin, Series, check_data
 from modeler_project.evidence import EvidenceItem, EvidenceState, Extraction, SourceRef, SourceType
 from modeler_project.workspace import Workspace
 from pbpk_domain import parameters
+
+if TYPE_CHECKING:
+    from modeler_project.blinded_sources import BlindedSources
 
 SUPERSEDED = "superseded by publication"
 FORMAT = "dataroom-publication/1"
@@ -589,6 +592,7 @@ def _dataset(study: RoomStudy, arm: Arm, set_name: str, *, view: DataRoomView, r
     return checked.model_copy(update={"id": _dataset_id(checked)}), ""
 
 
+HELD = "withheld until the MAP is signed (D-15)"     # `dataroom.withheld.LINE`: what the send says of a blinded study
 _BLOCKING_STUDY = ("TIME_UNIT_NOT_STATED", "UNIT_NOT_STATED", "SAMPLE_CONFLICT", "NO_CONCENTRATIONS", "SPECIAL_POPULATION",
                    "GENOTYPE_GROUPS")
 
@@ -631,9 +635,9 @@ def _start_waiting(ws: Workspace) -> list[str]:
     return start_problems(ProjectBrief.from_content(version.content)) if version is not None else []
 
 
-def _brief_apart(ws: Workspace, view: DataRoomView) -> list[str]:
+def _brief_apart(ws: Workspace, view: DataRoomView, held: set[str] | frozenset[str] = frozenset()) -> list[str]:
     """The P6 brief items still open (J-02): a room decision not in the brief yet, or a field where Start and the room
-    differ. Read only. A project with no brief has none."""
+    differ. Read only. A project with no brief has none. A decision about a study D-15 withholds (`held`) is not named."""
     from modeler_project.artifacts import ArtifactKind
     from modeler_project.brief import ProjectBrief
     from modeler_project.brief_ops import BRIEF_ID
@@ -644,7 +648,7 @@ def _brief_apart(ws: Workspace, view: DataRoomView) -> list[str]:
     if version is None:
         return []
     brief = ProjectBrief.from_content(version.content)
-    titles = {d.id: d.title for d in view.decisions}
+    titles = {d.id: (f"a decision about a study {HELD}" if d.id in held else d.title) for d in view.decisions}
     apart: list[str] = []
     for item in need_items(pending(brief, view), brief, view):
         if item.kind == "not_in_brief":
@@ -656,20 +660,30 @@ def _brief_apart(ws: Workspace, view: DataRoomView) -> list[str]:
     return apart
 
 
-def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None, study_guard: bool = True) -> Publication:
+def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None, study_guard: bool = True,
+                     hidden: BlindedSources | None = None) -> Publication:
     """What would be sent and what blocks it; nothing is written. With the project's workspace (`ws`), a study already
-    in the project through Delivery or Inputs blocks too."""
+    in the project through Delivery or Inputs blocks too. `hidden`: what D-15 withholds now (the one rule,
+    `BlindedSources`; T52): a withheld study's arms are not sent, said in a note that names nothing of it, and its open
+    decisions still block, counted, not named; its id is matched by the blinding key (`dataroom.withheld`)."""
+    from modeler_project.dataroom.withheld import RoomWithheld, held_decisions, held_studies, withheld_of
+
+    withheld = withheld_of(view, hidden) if hidden else RoomWithheld({}, {})
+    held, held_ids = held_studies(view, withheld), held_decisions(view, withheld)
     blocked: list[str] = []
     notes: list[str] = []
     # the population, sex and meal template are chosen on Inputs (D1): their suggestions go there as proposals
-    waiting = [d.title for d in view.decisions if not d.chosen and not d.on_inputs]
+    open_ = [d for d in view.decisions if not d.chosen and not d.on_inputs]
+    waiting = [d.title for d in open_ if d.id not in held_ids]
+    if unnamed := sum(d.id in held_ids for d in open_):
+        waiting.append(f"{unnamed} open decision{'s' if unnamed > 1 else ''} about a study {HELD}")
     if waiting:
         blocked.append("decisions waiting: " + "; ".join(waiting))
     if not view.question_confirmed:
         blocked.append("the question card is not confirmed")
     if ws is not None and (start := _start_waiting(ws)):
         blocked.append("Start is not finished: " + "; ".join(start))
-    if ws is not None and (apart := _brief_apart(ws, view)):
+    if ws is not None and (apart := _brief_apart(ws, view, held_ids)):
         blocked.append("the brief and the room's decisions differ: " + "; ".join(apart))
     rows = list(view.inputs)
     literature = literature_files(view)
@@ -763,6 +777,8 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
     datasets: list[ObservedDataset] = []
     for study in view.studies:
         sid = study.study_id
+        if sid in held:          # D-15 (T52): nothing blinded is written as an accepted dataset; its problems block nothing
+            continue
         bad = [p.message for p in study.problems if p.code in _BLOCKING_STUDY]
         if bad:
             blocked.append(f"{sid}: " + "; ".join(bad))
@@ -875,6 +891,9 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
             blocked.append(why)
             continue
         datasets += found
+    if count := sum(s.study_id in held for s in view.studies):
+        notes.append(f"{count} stud{'ies' if count > 1 else 'y'} {HELD}: {'their' if count > 1 else 'its'} arms' profiles "
+                     "are not sent")
     if ws is not None and (chosen := _slot_choices(ws)):
         # a value a person chose in the slot review (T17) stands: the send does not add a second one beside it
         kept = [e for e in evidence if parameters.canonical(e.target) not in chosen]
@@ -992,14 +1011,16 @@ def publication_record(pub_id: str, *, basis: dict[str, Any], plan: Publication,
 # --- sending ---------------------------------------------------------------------------------------------------------------
 
 
-def publish(ws: Workspace, view: DataRoomView, *, by: str, reason: str, publication: str = "") -> dict[str, Any]:
+def publish(ws: Workspace, view: DataRoomView, *, by: str, reason: str, hidden: BlindedSources,
+            publication: str = "") -> dict[str, Any]:
     """Write the publication (refused while anything blocks it): each new item proposed and accepted; the same content
     skipped; an earlier Data room item of a target or study sent again rejected, superseded by this publication.
-    Returns the counts and the ids superseded (`superseded_evidence`, `superseded_datasets`)."""
+    `hidden` (required: the send never writes without the rule): what D-15 withholds now, whose studies are not written
+    (`plan_publication`). Returns the counts and the ids superseded (`superseded_evidence`, `superseded_datasets`)."""
     from modeler_project import dataset_register, evidence_register
     from modeler_project.artifacts import ArtifactKind
 
-    plan = plan_publication(view, by=by, ws=ws)
+    plan = plan_publication(view, by=by, ws=ws, hidden=hidden)
     if plan.blocked:
         raise ValueError("not sent to the model: " + " · ".join(plan.blocked))
     pub = publication or "(no id)"

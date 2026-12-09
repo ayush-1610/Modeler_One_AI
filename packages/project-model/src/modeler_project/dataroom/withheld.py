@@ -14,6 +14,11 @@ view follows (`modeler_project.blinded_sources.BlindedSources`, read through `de
 - The plan's rows stay: a study's metadata (its arms, N, condition) is what the split is decided on (D-15 keeps it).
 
 A room the rule withholds nothing of is returned as it is.
+
+A study is matched by the blinding key's normal form (`blinding.study_key`: case, separators and spaces make no other
+study), wherever the room or its words name it: '230/25', '230 25' and '230_25' are the study '230-25' (T52). The send
+follows the same rule at write time (`dataroom.publish`): a withheld study's arms are not written, and its open decisions
+block the send without being named (`held_decisions`).
 """
 
 from __future__ import annotations
@@ -25,11 +30,13 @@ from functools import cached_property
 from typing import Any
 
 from modeler_project.blinded_sources import BlindedSources
+from modeler_project.blinding import study_key
 from modeler_project.dataroom.model import DataRoomView, Withheld
 from modeler_project.dataroom.slot_review import SlotReview
 
 WHY = "blinded until the MAP is signed (D-15)"
 LINE = "withheld until the MAP is signed (D-15)"
+_SEPARATORS = r"[\s\-/_.]{0,3}"
 
 
 @dataclass(frozen=True)
@@ -50,14 +57,32 @@ class RoomWithheld:
         return self.files.get(sha256 or "", ())
 
     @cached_property
+    def _keys(self) -> frozenset[str]:
+        return frozenset(k for s in self.studies if (k := study_key(s)))
+
+    def study(self, study_id: Any) -> bool:
+        """Whether the study of this id is withheld, by the blinding key's normal form ('230/25' is '230-25')."""
+        return bool(study_id) and study_key(study_id) in self._keys
+
+    def held(self, study_id: Any) -> bool:
+        """Whether a room study (or a file's triage study) is withheld: its key is a withheld study's, or its id names one
+        ("EX-01 fed", "230-25 Part A"), as `withhold_room` leaves it out."""
+        return self.study(study_id) or self.names(study_id)
+
+    @cached_property
     def _pattern(self) -> re.Pattern[str] | None:
-        ids = sorted({s for s in self.studies if s.strip()}, key=len, reverse=True)
-        if not ids:
+        # each id's letter and digit runs, in its order, with any separator (or none) where the id has one: "230-25" is
+        # "230/25", "230 25", "230_25" and "23025"; never "230, 25" or "2 3 0 2 5" (a separator only where the id has one)
+        spelled = {_SEPARATORS.join(re.escape(run) for run in runs)
+                   for s in self.studies if (runs := re.findall(r"[A-Za-z0-9]+", s))}
+        if not spelled:
             return None
-        return re.compile(r"(?<![A-Za-z0-9])(?:" + "|".join(re.escape(s) for s in ids) + r")(?![A-Za-z0-9])", re.IGNORECASE)
+        ordered = sorted(spelled, key=len, reverse=True)
+        return re.compile(r"(?<![A-Za-z0-9])(?:" + "|".join(ordered) + r")(?![A-Za-z0-9])", re.IGNORECASE)
 
     def names(self, text: Any) -> bool:
-        """Whether the words name a withheld study (its id as a whole token: "EX-01 arm A", never "EX-011")."""
+        """Whether the words name a withheld study: its id as a whole token, in any case, with any separator where the id
+        has one ("EX-01 arm A", "ex 01", "230/25" for 230-25; never "EX-011")."""
         return bool(text) and self._pattern is not None and self._pattern.search(str(text)) is not None
 
 
@@ -86,16 +111,17 @@ def withheld_of(view: DataRoomView, hidden: BlindedSources) -> RoomWithheld:
     for f in view.files:     # a file the rule withholds names its studies; the room says why for each
         for s in hidden.studies(f.sha256):
             studies.setdefault(s, hidden.study_why(s) or WHY)
+    keyed = RoomWithheld(studies, {})
     files: dict[str, set[str]] = {}
     for f in view.files:
         if hidden.file(f.sha256):
             files.setdefault(f.sha256, set()).update(hidden.studies(f.sha256))
-        if f.triage is not None and f.triage.study in studies:
+        if f.triage is not None and keyed.held(f.triage.study):
             files.setdefault(f.sha256, set()).add(f.triage.study)
     by_path = {f.path: f.sha256 for f in view.files}
     by_path |= {f.name: f.sha256 for f in view.files if f.name not in by_path}
     for study in (*view.studies, *view.other_analytes):
-        if study.study_id in studies:
+        if keyed.held(study.study_id):
             for chip in _chips(study.model_dump(mode="python")):
                 sha = chip.get("sha256") or by_path.get(str(chip.get("file")))
                 if sha:
@@ -149,6 +175,26 @@ class _Filter:
                 out.append(self.strip(value))
             return out
         return item
+
+
+def held_studies(view: DataRoomView, withheld: RoomWithheld) -> set[str]:
+    """The room's studies the send must not write (T52): a withheld study (by its key), and a study whose values rest on a
+    withheld file (a chip into it, at any depth: its concentrations were read from a file D-15 withholds)."""
+    if not withheld:
+        return set()
+    f = _Filter(view, withheld)
+    return {s.study_id for s in (*view.studies, *view.other_analytes)
+            if withheld.held(s.study_id) or f.touches(s.model_dump(mode="python"))}
+
+
+def held_decisions(view: DataRoomView, withheld: RoomWithheld) -> set[str]:
+    """The room's decisions about a withheld study (T52), by the room's own rule (`withhold_room` leaves them out): one that
+    names such a study (its id, title, question or why) or rests on a withheld file."""
+    if not withheld:
+        return set()
+    f = _Filter(view, withheld)
+    kept = f.keep([d.model_dump(mode="python") for d in view.decisions], "id", "title", "question", "why")
+    return {d.id for d in view.decisions} - {d["id"] for d in kept}
 
 
 def withhold_room(view: DataRoomView, hidden: BlindedSources) -> DataRoomView:

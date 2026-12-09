@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import pytest
 
+from modeler_project.blinded_sources import BlindedSources
 from modeler_project.dataroom import DataRoomStore, room_inputs
 from modeler_project.dataroom.assemble import assemble
 from modeler_project.dataroom.publish import plan_publication, publish
@@ -55,11 +56,11 @@ def test_the_release_model_is_a_proposal_sent_with_the_weibull_fit_and_not_waite
     assert (kind.value, model["value"], model["other"]["value"]) == ("Weibull", "weibull", "particles")
     assert "levels off" in model["detail"] or "highest mean is 87 %" in model["why"]
     assert all(e.proposed is None for e in plan.evidence if e.target != kind.target)
-    publish(ws, view, by="u", reason="sent")
+    publish(ws, view, hidden=BlindedSources(), by="u", reason="sent")
     states = release_states(ws)
     assert list(states) == [REFORMULATED] and states[REFORMULATED]["state"] == "proposed"
     # a second send of the same data keeps the proposal as it stands (the evidence id leaves it out)
-    again = publish(ws, view, by="u", reason="again")
+    again = publish(ws, view, hidden=BlindedSources(), by="u", reason="again")
     assert again["evidence"] == 0 and release_states(ws)[REFORMULATED]["state"] == "proposed"
 
 
@@ -75,7 +76,7 @@ def test_a_person_confirms_holds_or_takes_back_the_release_model_on_inputs(tmp_p
     from modeler_project.evidence_register import items
 
     ws, view = _sent(tmp_path)
-    publish(ws, view, by="u", reason="sent")
+    publish(ws, view, hidden=BlindedSources(), by="u", reason="sent")
     with pytest.raises(ReleaseChoiceError, match="say why particle dissolution"):
         set_release_model(ws, REFORMULATED, model="particles", reason=" ", by="u")
     with pytest.raises(ReleaseChoiceError, match="no release model waits"):
@@ -119,7 +120,7 @@ def test_a_held_formulations_particle_inputs_are_entered_and_it_is_built_as_part
     from pbpk_domain.cpf.formulations import PARTICLES, cpf_formulation
 
     ws, view = _sent(tmp_path)
-    publish(ws, view, by="u", reason="sent")
+    publish(ws, view, hidden=BlindedSources(), by="u", reason="sent")
     with pytest.raises(ReleaseChoiceError, match="not held for particle dissolution"):
         enter_particles(ws, REFORMULATED, radius=(50, "µm"), thickness=(0.03, "mm"), source_type=SourceType.PUBLICATION,
                         by="u")

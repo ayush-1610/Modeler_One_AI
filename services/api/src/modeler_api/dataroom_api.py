@@ -454,13 +454,13 @@ def _said(withheld: RoomWithheld) -> Callable[[str], str]:
             return text
         if withheld.names(text):
             return f"a line about a study {WITHHELD_LINE}"
-        return mask(text)
+        return mask(text).replace(mask(WITHHELD_LINE), WITHHELD_LINE)     # the D-15 phrase itself stays legible (T52)
     return said
 
 
 def _publication(plan: Publication, withheld: RoomWithheld) -> dict[str, Any]:
     """What the send would write, as the reader may see it: a value read from a file D-15 withholds is not shown, and
-    its lines are said as `_said` says them (T47; security review); the send itself is unchanged."""
+    its lines are said as `_said` says them (T47; security review); a blinded study's arms are not in the plan (T52)."""
     line = _said(withheld)
 
     return {"evidence": [{"target": e.target, "value": "withheld until the MAP is signed (D-15)"
@@ -476,9 +476,9 @@ def get_dataroom_publication(project_id: str, principal: Reader, store: StoreDep
     in the project through Delivery or Inputs too), and what is sent otherwise than the files might suggest; nothing is
     written."""
     room = _room(project_id, principal, store)
-    view = room_of(room)
-    return envelope(_publication(plan_publication(view, by=principal.user_id, ws=room.ws),
-                                 withheld_of(view, blinded_sources(room.ws))))
+    view, hidden = room_of(room), blinded_sources(room.ws)
+    return envelope(_publication(plan_publication(view, by=principal.user_id, ws=room.ws, hidden=hidden),
+                                 withheld_of(view, hidden)))
 
 
 class RoomPublish(BaseModel):
@@ -502,9 +502,11 @@ def publish_dataroom(project_id: str, principal: Writer, store: StoreDep, settin
     if not body.reason.strip():
         raise HTTPException(status_code=422, detail="say why the inputs are sent now")
     view, by, reason = room_of(room), principal.user_id, body.reason.strip()
-    plan = plan_publication(view, by=by, ws=room.ws)
-    # D-15: the lines are written from the whole room; while anything is withheld, their digits are masked (T47)
-    said = _said(withheld_of(view, blinded_sources(room.ws)))
+    # D-15: a blinded study's arms are not written (T52); the lines are written from the whole room, and while anything
+    # is withheld, their digits are masked (T47)
+    hidden = blinded_sources(room.ws)
+    plan = plan_publication(view, by=by, ws=room.ws, hidden=hidden)
+    said = _said(withheld_of(view, hidden))
     if plan.blocked:
         blocked = [said(b) for b in plan.blocked]
         raise HTTPException(status_code=409, detail={"code": "NOT_READY", "message": "not sent to the model: "
@@ -521,9 +523,9 @@ def publish_dataroom(project_id: str, principal: Writer, store: StoreDep, settin
                                    record_sha256=hashlib.sha256(record.encode()).hexdigest(), acr=principal.acr or "")
     record_signature(settings, principal.tenant_id, signature)
     try:
-        written = publish(room.ws, view, by=by, reason=reason, publication=pub_id)
+        written = publish(room.ws, view, by=by, reason=reason, hidden=hidden, publication=pub_id)
     except ValueError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+        raise HTTPException(status_code=409, detail=said(str(exc))) from exc      # said under D-15, as the plan's lines
     room.put_publication(pub_id, publication_record(pub_id, basis=basis, plan=plan, written=written, by=by, reason=reason,
                                                     signature_id=signature.signature_id, signed_record=record))
     counts = {k: written[k] for k in ("evidence", "datasets", "skipped", "superseded")}
