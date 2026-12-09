@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Kasichayanula 2013b - T2DM with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=12),0.5,h,0.340307862,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=12),1.0,h,0.5071295,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=12),3.0,h,0.235979825,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=12),4.0,h,0.154851452,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=12),5.0,h,0.129669473,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=12),6.0,h,0.102726713,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=12),8.0,h,0.06740252,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=12),12.0,h,0.03661859,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=12),18.0,h,0.0232274439,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=12),24.0,h,0.0172067676,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=12),36.0,h,0.008545652,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=12),48.0,h,0.00458684424,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - T2DM with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=12),60.0,h,0.0026020573,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87

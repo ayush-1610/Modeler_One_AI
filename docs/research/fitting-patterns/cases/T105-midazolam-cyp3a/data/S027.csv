@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Gurley 2008a - Control pre-Clarithromycin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),0.25,h,0.05504765,mg/l,Concentration (mass),ArithmeticMean,0.0401428,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Clarithromycin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),0.5,h,0.04686184,mg/l,Concentration (mass),ArithmeticMean,0.0234458912,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Clarithromycin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),0.75,h,0.0361899436,mg/l,Concentration (mass),ArithmeticMean,0.01882777,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Clarithromycin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),1.0,h,0.0287152,mg/l,Concentration (mass),ArithmeticMean,0.01456546,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Clarithromycin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),1.5,h,0.0247776117,mg/l,Concentration (mass),ArithmeticMean,0.0124334292,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Clarithromycin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),2.0,h,0.01870915,mg/l,Concentration (mass),ArithmeticMean,0.007815294,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Clarithromycin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),3.0,h,0.0111897895,mg/l,Concentration (mass),ArithmeticMean,0.004973369,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Clarithromycin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),4.0,h,0.008289148,mg/l,Concentration (mass),ArithmeticMean,0.00426347647,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Clarithromycin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),5.0,h,0.005743158,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Clarithromycin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),6.0,h,0.00426289,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77

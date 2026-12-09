@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Quinney 2008 - Control po Midazolam All - Midazolam - PO - 3.0 - 4.0 mg - Whole Blood - agg. (n=16),0.25,h,0.006068511,mg/l,Concentration (mass),ArithmeticMean,0.005884427,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control po Midazolam All - Midazolam - PO - 3.0 - 4.0 mg - Whole Blood - agg. (n=16),0.5,h,0.007286541,mg/l,Concentration (mass),ArithmeticMean,0.004286726,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control po Midazolam All - Midazolam - PO - 3.0 - 4.0 mg - Whole Blood - agg. (n=16),0.75,h,0.006335396,mg/l,Concentration (mass),ArithmeticMean,0.00320011214,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control po Midazolam All - Midazolam - PO - 3.0 - 4.0 mg - Whole Blood - agg. (n=16),1.0,h,0.00620051846,mg/l,Concentration (mass),ArithmeticMean,0.002933298,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control po Midazolam All - Midazolam - PO - 3.0 - 4.0 mg - Whole Blood - agg. (n=16),1.5,h,0.00562823145,mg/l,Concentration (mass),ArithmeticMean,0.002313306,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control po Midazolam All - Midazolam - PO - 3.0 - 4.0 mg - Whole Blood - agg. (n=16),2.0,h,0.005449456,mg/l,Concentration (mass),ArithmeticMean,0.00284133921,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control po Midazolam All - Midazolam - PO - 3.0 - 4.0 mg - Whole Blood - agg. (n=16),2.5,h,0.00430080248,mg/l,Concentration (mass),ArithmeticMean,0.00238476484,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control po Midazolam All - Midazolam - PO - 3.0 - 4.0 mg - Whole Blood - agg. (n=16),3.0,h,0.003468099,mg/l,Concentration (mass),ArithmeticMean,0.002099898,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control po Midazolam All - Midazolam - PO - 3.0 - 4.0 mg - Whole Blood - agg. (n=16),4.0,h,0.002707789,mg/l,Concentration (mass),ArithmeticMean,0.00203032512,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control po Midazolam All - Midazolam - PO - 3.0 - 4.0 mg - Whole Blood - agg. (n=16),6.0,h,0.001389617,mg/l,Concentration (mass),ArithmeticMean,0.00196832186,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control po Midazolam All - Midazolam - PO - 3.0 - 4.0 mg - Whole Blood - agg. (n=16),8.0,h,0.00130274007,mg/l,Concentration (mass),ArithmeticMean,0.00161687192,ArithmeticStdDev,mg/l,1e-09,325.77
+Quinney 2008 - Control po Midazolam All - Midazolam - PO - 3.0 - 4.0 mg - Whole Blood - agg. (n=16),10.0,h,0.000874904566,mg/l,Concentration (mass),ArithmeticMean,0.00138024706,ArithmeticStdDev,mg/l,1e-09,325.77

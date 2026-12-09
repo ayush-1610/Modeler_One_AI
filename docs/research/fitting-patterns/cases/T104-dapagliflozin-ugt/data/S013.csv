@@ -1,0 +1,17 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),0.25,h,0.09188711,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),0.5,h,0.3825403,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),1.0,h,0.5631916,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),2.0,h,0.421378046,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),3.0,h,0.279379278,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),4.0,h,0.19440791,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),5.0,h,0.160222843,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),6.0,h,0.132048935,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),8.0,h,0.08142564,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),12.0,h,0.0466972552,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),18.0,h,0.0249072313,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),23.0,h,0.0195586365,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),36.0,h,0.0129676377,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),48.0,h,0.008392368,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),60.0,h,0.00436938135,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8),72.0,h,0.00343109737,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87

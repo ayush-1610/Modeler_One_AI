@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Smith 1981 - oral solution 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),0.08,h,0.00140416308,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral solution 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),0.16,h,0.01885978,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral solution 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),0.25,h,0.0418989845,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral solution 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),0.33,h,0.0611005723,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral solution 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),0.5,h,0.05135668,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral solution 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),0.75,h,0.0461532138,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral solution 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),1.0,h,0.04200329,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral solution 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),1.5,h,0.0319677778,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral solution 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),2.0,h,0.02575769,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral solution 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),3.0,h,0.0171646271,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral solution 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),4.0,h,0.012082871,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral solution 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),6.0,h,0.005715175,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral solution 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),8.0,h,0.003191968,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77

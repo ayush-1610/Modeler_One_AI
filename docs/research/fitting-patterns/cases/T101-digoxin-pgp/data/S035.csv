@@ -1,0 +1,16 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Martin 1997 - 0.6mg po - Digoxin - PO - 0.6 mg - Plasma - agg. (n=12),0.25,h,0.5751392,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Martin 1997 - 0.6mg po - Digoxin - PO - 0.6 mg - Plasma - agg. (n=12),0.5,h,1.266234,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Martin 1997 - 0.6mg po - Digoxin - PO - 0.6 mg - Plasma - agg. (n=12),1.0,h,1.785714,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Martin 1997 - 0.6mg po - Digoxin - PO - 0.6 mg - Plasma - agg. (n=12),1.5,h,1.850649,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Martin 1997 - 0.6mg po - Digoxin - PO - 0.6 mg - Plasma - agg. (n=12),2.0,h,1.95269,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Martin 1997 - 0.6mg po - Digoxin - PO - 0.6 mg - Plasma - agg. (n=12),4.0,h,0.9554731,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Martin 1997 - 0.6mg po - Digoxin - PO - 0.6 mg - Plasma - agg. (n=12),6.0,h,0.5426716,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Martin 1997 - 0.6mg po - Digoxin - PO - 0.6 mg - Plasma - agg. (n=12),8.0,h,0.482374817,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Martin 1997 - 0.6mg po - Digoxin - PO - 0.6 mg - Plasma - agg. (n=12),12.0,h,0.3942486,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Martin 1997 - 0.6mg po - Digoxin - PO - 0.6 mg - Plasma - agg. (n=12),24.0,h,0.3339518,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Martin 1997 - 0.6mg po - Digoxin - PO - 0.6 mg - Plasma - agg. (n=12),36.0,h,0.2504638,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Martin 1997 - 0.6mg po - Digoxin - PO - 0.6 mg - Plasma - agg. (n=12),48.0,h,0.2179963,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Martin 1997 - 0.6mg po - Digoxin - PO - 0.6 mg - Plasma - agg. (n=12),60.0,h,0.1623377,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Martin 1997 - 0.6mg po - Digoxin - PO - 0.6 mg - Plasma - agg. (n=12),72.0,h,0.1391466,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Martin 1997 - 0.6mg po - Digoxin - PO - 0.6 mg - Plasma - agg. (n=12),84.0,h,0.1159555,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93

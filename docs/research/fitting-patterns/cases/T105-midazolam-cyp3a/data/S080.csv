@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Yeates 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=12),0.5,h,0.0689598,mg/l,Concentration (mass),ArithmeticMean,0.12915121,ArithmeticStdDev,mg/l,,325.77
+Yeates 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=12),1.0,h,0.0579323024,mg/l,Concentration (mass),ArithmeticMean,0.09421921,ArithmeticStdDev,mg/l,,325.77
+Yeates 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=12),2.0,h,0.0376251,mg/l,Concentration (mass),ArithmeticMean,0.0558576025,ArithmeticStdDev,mg/l,,325.77
+Yeates 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=12),3.0,h,0.0260418989,mg/l,Concentration (mass),ArithmeticMean,0.066279605,ArithmeticStdDev,mg/l,,325.77
+Yeates 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=12),4.0,h,0.0162026,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77
+Yeates 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=12),5.0,h,0.0115996,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77
+Yeates 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=12),6.0,h,0.0090313,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77
+Yeates 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=12),8.0,h,0.00505984,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77
+Yeates 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=12),12.0,h,0.00263218,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77
+Yeates 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=12),24.0,h,0.000304767978,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,325.77

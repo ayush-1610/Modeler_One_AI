@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Katzenmaier 2010 - Midazolam control - Midazolam - PO - 3 mg - Plasma - agg. (n=12),0.25,h,0.03702128,µmol/l,Concentration (molar),ArithmeticMean,0.02411347,ArithmeticStdDev,µmol/l,0.0002,325.77
+Katzenmaier 2010 - Midazolam control - Midazolam - PO - 3 mg - Plasma - agg. (n=12),0.5,h,0.0510638319,µmol/l,Concentration (molar),ArithmeticMean,0.01829787,ArithmeticStdDev,µmol/l,0.0002,325.77
+Katzenmaier 2010 - Midazolam control - Midazolam - PO - 3 mg - Plasma - agg. (n=12),0.75,h,0.04241135,µmol/l,Concentration (molar),ArithmeticMean,0.01687943,ArithmeticStdDev,µmol/l,0.0002,325.77
+Katzenmaier 2010 - Midazolam control - Midazolam - PO - 3 mg - Plasma - agg. (n=12),1.0,h,0.03503546,µmol/l,Concentration (molar),ArithmeticMean,0.016595751,ArithmeticStdDev,µmol/l,0.0002,325.77
+Katzenmaier 2010 - Midazolam control - Midazolam - PO - 3 mg - Plasma - agg. (n=12),1.5,h,0.02539007,µmol/l,Concentration (molar),ArithmeticMean,0.01333333,ArithmeticStdDev,µmol/l,0.0002,325.77
+Katzenmaier 2010 - Midazolam control - Midazolam - PO - 3 mg - Plasma - agg. (n=12),2.0,h,0.01858156,µmol/l,Concentration (molar),ArithmeticMean,0.009503546,ArithmeticStdDev,µmol/l,0.0002,325.77
+Katzenmaier 2010 - Midazolam control - Midazolam - PO - 3 mg - Plasma - agg. (n=12),2.5,h,0.01517731,µmol/l,Concentration (molar),ArithmeticMean,0.00765957031,ArithmeticStdDev,µmol/l,0.0002,325.77
+Katzenmaier 2010 - Midazolam control - Midazolam - PO - 3 mg - Plasma - agg. (n=12),3.0,h,0.009929078,µmol/l,Concentration (molar),ArithmeticMean,0.0043971627,ArithmeticStdDev,µmol/l,0.0002,325.77
+Katzenmaier 2010 - Midazolam control - Midazolam - PO - 3 mg - Plasma - agg. (n=12),4.0,h,0.006666667,µmol/l,Concentration (molar),ArithmeticMean,0.003829787,ArithmeticStdDev,µmol/l,0.0002,325.77
+Katzenmaier 2010 - Midazolam control - Midazolam - PO - 3 mg - Plasma - agg. (n=12),6.0,h,0.00368794287,µmol/l,Concentration (molar),ArithmeticMean,0.00283688,ArithmeticStdDev,µmol/l,0.0002,325.77
+Katzenmaier 2010 - Midazolam control - Midazolam - PO - 3 mg - Plasma - agg. (n=12),8.0,h,0.002411348,µmol/l,Concentration (molar),ArithmeticMean,'NaN',ArithmeticStdDev,µmol/l,0.0002,325.77
+Katzenmaier 2010 - Midazolam control - Midazolam - PO - 3 mg - Plasma - agg. (n=12),10.0,h,0.001985816,µmol/l,Concentration (molar),ArithmeticMean,'NaN',ArithmeticStdDev,µmol/l,0.0002,325.77

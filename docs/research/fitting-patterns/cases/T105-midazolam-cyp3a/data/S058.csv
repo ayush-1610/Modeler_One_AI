@@ -1,0 +1,21 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),0.0,h,61.62133,ng/ml,Concentration (mass),ArithmeticMean,0.02874158,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),0.08,h,26.18743,ng/ml,Concentration (mass),ArithmeticMean,0.00661397446,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),0.17,h,20.44153,ng/ml,Concentration (mass),ArithmeticMean,0.003490145,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),0.33,h,14.41864,ng/ml,Concentration (mass),ArithmeticMean,0.002461803,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),0.5,h,11.38242,ng/ml,Concentration (mass),ArithmeticMean,0.00194341387,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),0.75,h,9.399508,ng/ml,Concentration (mass),ArithmeticMean,0.001855472,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),1.0,h,7.849926,ng/ml,Concentration (mass),ArithmeticMean,0.001549582,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),1.17,h,7.337121,ng/ml,Concentration (mass),ArithmeticMean,0.001349989,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),1.25,h,6.630036,ng/ml,Concentration (mass),ArithmeticMean,0.00113199791,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),1.5,h,5.537023,ng/ml,Concentration (mass),ArithmeticMean,0.0008010316,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),1.75,h,4.892001,ng/ml,Concentration (mass),ArithmeticMean,0.000900100742,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),2.0,h,4.273728,ng/ml,Concentration (mass),ArithmeticMean,0.0006736665,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),2.5,h,3.733594,ng/ml,Concentration (mass),ArithmeticMean,0.00089060684,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),3.0,h,3.225206,ng/ml,Concentration (mass),ArithmeticMean,0.0005934198,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),4.0,h,2.406679,ng/ml,Concentration (mass),ArithmeticMean,0.00047508048,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),5.0,h,1.92140388,ng/ml,Concentration (mass),ArithmeticMean,0.0005961453,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),6.0,h,1.450004,ng/ml,Concentration (mass),ArithmeticMean,0.000407580927,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),7.0,h,1.355281,ng/ml,Concentration (mass),ArithmeticMean,0.00052333757,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),8.0,h,1.10664892,ng/ml,Concentration (mass),ArithmeticMean,0.0004446983,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12),9.0,h,0.9036291,ng/ml,Concentration (mass),ArithmeticMean,0.0004364775,ArithmeticStdDev,mg/l,,325.77

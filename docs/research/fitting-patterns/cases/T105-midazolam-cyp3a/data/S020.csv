@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Greenblat 2003 - Control (Perpetrator Placebo) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),0.0,h,0.000499999966,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - Control (Perpetrator Placebo) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),0.5,h,0.011059029,mg/l,Concentration (mass),ArithmeticMean,0.001701387,ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - Control (Perpetrator Placebo) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),1.0,h,0.01585938,mg/l,Concentration (mass),ArithmeticMean,0.00194444,ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - Control (Perpetrator Placebo) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),1.5,h,0.015494789,mg/l,Concentration (mass),ArithmeticMean,0.00121528015,ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - Control (Perpetrator Placebo) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),2.0,h,0.01367188,mg/l,Concentration (mass),ArithmeticMean,0.00115451007,ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - Control (Perpetrator Placebo) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),2.5,h,0.0117274309,mg/l,Concentration (mass),ArithmeticMean,0.000911459036,ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - Control (Perpetrator Placebo) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),3.0,h,0.009600694,mg/l,Concentration (mass),ArithmeticMean,0.0009722223,ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - Control (Perpetrator Placebo) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),4.0,h,0.006623264,mg/l,Concentration (mass),ArithmeticMean,0.001032986,ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - Control (Perpetrator Placebo) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),5.0,h,0.003585069,mg/l,Concentration (mass),ArithmeticMean,0.0005468757,ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - Control (Perpetrator Placebo) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),6.0,h,0.002795139,mg/l,Concentration (mass),ArithmeticMean,0.0004253471,ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - Control (Perpetrator Placebo) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),8.0,h,0.001762153,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-09,325.77

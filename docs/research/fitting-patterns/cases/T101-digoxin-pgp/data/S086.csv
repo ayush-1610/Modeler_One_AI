@@ -1,0 +1,9 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Kurata 2002 - G/G2677C/C3435_Digoxin day 16 + Clarithromycin - Digoxin - IV - 0.25 mg - serum - agg. (n=5),120.25,h,0.003141414,mg/l,Concentration (mass),ArithmeticMean,0.000272727484,ArithmeticStdDev,mg/l,,780.93
+Kurata 2002 - G/G2677C/C3435_Digoxin day 16 + Clarithromycin - Digoxin - IV - 0.25 mg - serum - agg. (n=5),120.5,h,0.002242424,mg/l,Concentration (mass),ArithmeticMean,0.0008383842,ArithmeticStdDev,mg/l,,780.93
+Kurata 2002 - G/G2677C/C3435_Digoxin day 16 + Clarithromycin - Digoxin - IV - 0.25 mg - serum - agg. (n=5),120.75,h,0.0017171721,mg/l,Concentration (mass),ArithmeticMean,0.0005353533,ArithmeticStdDev,mg/l,,780.93
+Kurata 2002 - G/G2677C/C3435_Digoxin day 16 + Clarithromycin - Digoxin - IV - 0.25 mg - serum - agg. (n=5),121.0,h,0.001333333,mg/l,Concentration (mass),ArithmeticMean,0.0004343437,ArithmeticStdDev,mg/l,,780.93
+Kurata 2002 - G/G2677C/C3435_Digoxin day 16 + Clarithromycin - Digoxin - IV - 0.25 mg - serum - agg. (n=5),122.0,h,0.000707070751,mg/l,Concentration (mass),ArithmeticMean,0.0002323232,ArithmeticStdDev,mg/l,,780.93
+Kurata 2002 - G/G2677C/C3435_Digoxin day 16 + Clarithromycin - Digoxin - IV - 0.25 mg - serum - agg. (n=5),124.0,h,0.000424242433,mg/l,Concentration (mass),ArithmeticMean,8.080807e-05,ArithmeticStdDev,mg/l,,780.93
+Kurata 2002 - G/G2677C/C3435_Digoxin day 16 + Clarithromycin - Digoxin - IV - 0.25 mg - serum - agg. (n=5),126.0,h,0.0003434343,mg/l,Concentration (mass),ArithmeticMean,9.090912e-05,ArithmeticStdDev,mg/l,,780.93
+Kurata 2002 - G/G2677C/C3435_Digoxin day 16 + Clarithromycin - Digoxin - IV - 0.25 mg - serum - agg. (n=5),128.0,h,0.0003434343,mg/l,Concentration (mass),ArithmeticMean,1.010105e-05,ArithmeticStdDev,mg/l,,780.93

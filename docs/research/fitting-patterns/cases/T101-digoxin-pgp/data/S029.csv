@@ -1,0 +1,6 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Tsutsumi 2002 - 0.5mg iv - Digoxin - IV - 0.5 mg - Urine - agg. (n=9),12.0,h,0.205667987,,Fraction,ArithmeticMean,0.07773277,ArithmeticStdDev,,,780.93
+Tsutsumi 2002 - 0.5mg iv - Digoxin - IV - 0.5 mg - Urine - agg. (n=9),24.0,h,0.2688259,,Fraction,ArithmeticMean,0.0987854,ArithmeticStdDev,,,780.93
+Tsutsumi 2002 - 0.5mg iv - Digoxin - IV - 0.5 mg - Urine - agg. (n=9),48.0,h,0.3643725,,Fraction,ArithmeticMean,0.1149798,ArithmeticStdDev,,,780.93
+Tsutsumi 2002 - 0.5mg iv - Digoxin - IV - 0.5 mg - Urine - agg. (n=9),72.0,h,0.4291498,,Fraction,ArithmeticMean,0.1198381,ArithmeticStdDev,,,780.93
+Tsutsumi 2002 - 0.5mg iv - Digoxin - IV - 0.5 mg - Urine - agg. (n=9),96.0,h,0.478,,Fraction,ArithmeticMean,0.127,ArithmeticStdDev,,,780.93

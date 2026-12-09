@@ -1,0 +1,8 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Chung 2006 - Control (Perpetrator Placebo) - Midazolam - PO - 0.075 mg/kg - Plasma - agg. (n=18),0.5,h,0.0223580711,mg/l,Concentration (mass),ArithmeticMean,0.01244534,ArithmeticStdDev,mg/l,,325.77
+Chung 2006 - Control (Perpetrator Placebo) - Midazolam - PO - 0.075 mg/kg - Plasma - agg. (n=18),1.0,h,0.0184655786,mg/l,Concentration (mass),ArithmeticMean,0.005113894,ArithmeticStdDev,mg/l,,325.77
+Chung 2006 - Control (Perpetrator Placebo) - Midazolam - PO - 0.075 mg/kg - Plasma - agg. (n=18),1.5,h,0.0145730795,mg/l,Concentration (mass),ArithmeticMean,0.004263865,ArithmeticStdDev,mg/l,,325.77
+Chung 2006 - Control (Perpetrator Placebo) - Midazolam - PO - 0.075 mg/kg - Plasma - agg. (n=18),2.0,h,0.0110222707,mg/l,Concentration (mass),ArithmeticMean,0.00511541869,ArithmeticStdDev,mg/l,,325.77
+Chung 2006 - Control (Perpetrator Placebo) - Midazolam - PO - 0.075 mg/kg - Plasma - agg. (n=18),3.0,h,0.006135914,mg/l,Concentration (mass),ArithmeticMean,0.00324032316,ArithmeticStdDev,mg/l,,325.77
+Chung 2006 - Control (Perpetrator Placebo) - Midazolam - PO - 0.075 mg/kg - Plasma - agg. (n=18),4.0,h,0.003977728,mg/l,Concentration (mass),ArithmeticMean,0.00204784214,ArithmeticStdDev,mg/l,,325.77
+Chung 2006 - Control (Perpetrator Placebo) - Midazolam - PO - 0.075 mg/kg - Plasma - agg. (n=18),6.0,h,0.002044797,mg/l,Concentration (mass),ArithmeticMean,0.00102354,ArithmeticStdDev,mg/l,,325.77

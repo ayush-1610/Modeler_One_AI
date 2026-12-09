@@ -1,0 +1,2 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Thummel 1996 - iv - female - Midazolam - IV - 1 mg - Urine - agg. (n=10),24.0,h,0.0027,,Fraction,ArithmeticMean,0.00059999997,ArithmeticStdDev,,,325.77

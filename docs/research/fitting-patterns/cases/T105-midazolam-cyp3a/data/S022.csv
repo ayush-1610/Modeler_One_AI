@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Gurley 2006 - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),0.0,h,5.00000024e-05,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),0.25,h,0.02200745,mg/l,Concentration (mass),ArithmeticMean,0.009608088,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),0.5,h,0.02336745,mg/l,Concentration (mass),ArithmeticMean,0.01022137,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),0.75,h,0.02459116,mg/l,Concentration (mass),ArithmeticMean,0.009539949,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),1.0,h,0.02084052,mg/l,Concentration (mass),ArithmeticMean,0.00701865,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),1.5,h,0.0172913615,mg/l,Concentration (mass),ArithmeticMean,0.00572401658,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),2.0,h,0.0139467092,mg/l,Concentration (mass),ArithmeticMean,0.00490630371,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),3.0,h,0.008279475,mg/l,Concentration (mass),ArithmeticMean,0.002589349,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),4.0,h,0.005474252,mg/l,Concentration (mass),ArithmeticMean,0.001908006,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),5.0,h,0.003895693,mg/l,Concentration (mass),ArithmeticMean,0.001839774,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),6.0,h,0.002930243,mg/l,Concentration (mass),ArithmeticMean,0.00136286207,ArithmeticStdDev,mg/l,1e-10,325.77

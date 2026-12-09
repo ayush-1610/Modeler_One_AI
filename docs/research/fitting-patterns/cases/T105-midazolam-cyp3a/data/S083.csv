@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Olkkola 1996 - day 4 (iv) Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=12),0.25,h,0.0541352332,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Olkkola 1996 - day 4 (iv) Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=12),0.5,h,0.04252526,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Olkkola 1996 - day 4 (iv) Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=12),1.0,h,0.02869672,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Olkkola 1996 - day 4 (iv) Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=12),1.5,h,0.020577088,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Olkkola 1996 - day 4 (iv) Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=12),2.0,h,0.01595714,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Olkkola 1996 - day 4 (iv) Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=12),3.0,h,0.0107687106,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Olkkola 1996 - day 4 (iv) Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=12),4.0,h,0.008157839,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Olkkola 1996 - day 4 (iv) Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=12),5.0,h,0.005731124,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Olkkola 1996 - day 4 (iv) Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=12),6.0,h,0.00496183475,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Olkkola 1996 - day 4 (iv) Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=12),7.0,h,0.00456153043,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77

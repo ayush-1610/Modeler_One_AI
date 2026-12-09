@@ -1,0 +1,16 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),1.0,h,2.21,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),2.0,h,2.87,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),3.0,h,2.63,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),3.25,h,1.84,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),3.5,h,1.45,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),3.75,h,1.19,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),4.0,h,0.979999959,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),5.0,h,0.6,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),6.0,h,0.48999998,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),7.0,h,0.45,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),11.0,h,0.34,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),27.0,h,0.23,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),51.0,h,0.13,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),75.0,h,0.0875,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),99.0,h,0.0375,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93

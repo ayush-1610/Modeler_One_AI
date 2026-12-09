@@ -1,0 +1,15 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Hohmann 2015 - iv 0.001 mg - Midazolam - IV - 0.001 mg - Plasma - agg. (n=16),0.08,h,4.187355e-05,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 0.001 mg - Midazolam - IV - 0.001 mg - Plasma - agg. (n=16),0.25,h,1.92918087e-05,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 0.001 mg - Midazolam - IV - 0.001 mg - Plasma - agg. (n=16),0.5,h,1.438149e-05,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 0.001 mg - Midazolam - IV - 0.001 mg - Plasma - agg. (n=16),0.75,h,1.10110705e-05,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 0.001 mg - Midazolam - IV - 0.001 mg - Plasma - agg. (n=16),1.0,h,9.13471649e-06,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 0.001 mg - Midazolam - IV - 0.001 mg - Plasma - agg. (n=16),1.5,h,6.811425e-06,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 0.001 mg - Midazolam - IV - 0.001 mg - Plasma - agg. (n=16),2.0,h,5.079031e-06,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 0.001 mg - Midazolam - IV - 0.001 mg - Plasma - agg. (n=16),2.5,h,3.889972e-06,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 0.001 mg - Midazolam - IV - 0.001 mg - Plasma - agg. (n=16),3.0,h,3.31537512e-06,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 0.001 mg - Midazolam - IV - 0.001 mg - Plasma - agg. (n=16),4.0,h,2.222763e-06,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 0.001 mg - Midazolam - IV - 0.001 mg - Plasma - agg. (n=16),6.0,h,1.11182e-06,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 0.001 mg - Midazolam - IV - 0.001 mg - Plasma - agg. (n=16),8.0,h,8.085315e-07,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 0.001 mg - Midazolam - IV - 0.001 mg - Plasma - agg. (n=16),10.0,h,5.008498e-07,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 0.001 mg - Midazolam - IV - 0.001 mg - Plasma - agg. (n=16),24.0,h,1.050899e-07,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77

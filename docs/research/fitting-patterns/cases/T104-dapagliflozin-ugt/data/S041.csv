@@ -1,0 +1,2 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Komoroski 2009 - SAD 100 mg (Urine) - Dapagliflozin - PO - 100 mg - Urine - agg. (n=6),120.0,h,0.0104,,Fraction,ArithmeticMean,0.0021,ArithmeticStdDev,,,408.87

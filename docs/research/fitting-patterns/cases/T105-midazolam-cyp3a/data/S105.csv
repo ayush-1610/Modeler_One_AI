@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Backman 1994 - Midazolam with placebo - Midazolam - PO - 15 mg - Plasma - agg. (n=9),0.5,h,0.04997086,mg/l,Concentration (mass),ArithmeticMean,,,,1e-09,325.77
+Backman 1994 - Midazolam with placebo - Midazolam - PO - 15 mg - Plasma - agg. (n=9),1.0,h,0.04285479,mg/l,Concentration (mass),ArithmeticMean,,,,1e-09,325.77
+Backman 1994 - Midazolam with placebo - Midazolam - PO - 15 mg - Plasma - agg. (n=9),1.5,h,0.0387980379,mg/l,Concentration (mass),ArithmeticMean,,,,1e-09,325.77
+Backman 1994 - Midazolam with placebo - Midazolam - PO - 15 mg - Plasma - agg. (n=9),2.0,h,0.03338099,mg/l,Concentration (mass),ArithmeticMean,,,,1e-09,325.77
+Backman 1994 - Midazolam with placebo - Midazolam - PO - 15 mg - Plasma - agg. (n=9),3.0,h,0.02356628,mg/l,Concentration (mass),ArithmeticMean,,,,1e-09,325.77
+Backman 1994 - Midazolam with placebo - Midazolam - PO - 15 mg - Plasma - agg. (n=9),4.0,h,0.0154517,mg/l,Concentration (mass),ArithmeticMean,,,,1e-09,325.77
+Backman 1994 - Midazolam with placebo - Midazolam - PO - 15 mg - Plasma - agg. (n=9),5.0,h,0.01073514,mg/l,Concentration (mass),ArithmeticMean,,,,1e-09,325.77
+Backman 1994 - Midazolam with placebo - Midazolam - PO - 15 mg - Plasma - agg. (n=9),6.0,h,0.009074614,mg/l,Concentration (mass),ArithmeticMean,,,,1e-09,325.77
+Backman 1994 - Midazolam with placebo - Midazolam - PO - 15 mg - Plasma - agg. (n=9),7.0,h,0.007416286,mg/l,Concentration (mass),ArithmeticMean,,,,1e-09,325.77
+Backman 1994 - Midazolam with placebo - Midazolam - PO - 15 mg - Plasma - agg. (n=9),17.0,h,0.00203771912,mg/l,Concentration (mass),ArithmeticMean,,,,1e-09,325.77

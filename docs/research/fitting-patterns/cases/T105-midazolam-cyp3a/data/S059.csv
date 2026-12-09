@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Link 2008 - iv Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=8),0.0833333358,h,0.1773568,mg/l,Concentration (mass),ArithmeticMean,0.0880812258,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - iv Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=8),0.166666672,h,0.04757944,mg/l,Concentration (mass),ArithmeticMean,0.0125105111,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - iv Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=8),0.333333343,h,0.03316938,mg/l,Concentration (mass),ArithmeticMean,0.006980721,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - iv Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=8),0.5,h,0.02859046,mg/l,Concentration (mass),ArithmeticMean,0.00457891729,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - iv Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=8),0.6666667,h,0.02571214,mg/l,Concentration (mass),ArithmeticMean,0.00287832483,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - iv Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=8),1.0,h,0.019512929,mg/l,Concentration (mass),ArithmeticMean,0.003610662,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - iv Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=8),1.5,h,0.01578181,mg/l,Concentration (mass),ArithmeticMean,0.002920249,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - iv Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=8),2.0,h,0.0119768111,mg/l,Concentration (mass),ArithmeticMean,0.00191814406,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - iv Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=8),4.0,h,0.006336411,mg/l,Concentration (mass),ArithmeticMean,0.001333541,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - iv Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=8),6.0,h,0.00342422375,mg/l,Concentration (mass),ArithmeticMean,0.0007206521,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - iv Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=8),8.0,h,0.001850466,mg/l,Concentration (mass),ArithmeticMean,0.000587888,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - iv Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=8),10.0,h,0.00131769711,mg/l,Concentration (mass),ArithmeticMean,0.000418629177,ArithmeticStdDev,mg/l,,325.77
+Link 2008 - iv Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=8),24.0,h,8.528557e-05,mg/l,Concentration (mass),ArithmeticMean,3.448249e-05,ArithmeticStdDev,mg/l,,325.77

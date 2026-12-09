@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Partanen 1995 - Digoxin + Itraconazol in Part 2 - Digoxin - PO - 0.25 mg - serum - agg. (n=10),0.0,h,0.000100000005,µmol/l,Concentration (molar),ArithmeticMean,3.908399e-06,ArithmeticStdDev,µmol/l,0.0002,780.93
+Partanen 1995 - Digoxin + Itraconazol in Part 2 - Digoxin - PO - 0.25 mg - serum - agg. (n=10),24.0,h,0.000428243919,µmol/l,Concentration (molar),ArithmeticMean,2.980232e-11,ArithmeticStdDev,µmol/l,0.0002,780.93
+Partanen 1995 - Digoxin + Itraconazol in Part 2 - Digoxin - PO - 0.25 mg - serum - agg. (n=10),48.0,h,0.0005331787,µmol/l,Concentration (molar),ArithmeticMean,7.921219e-06,ArithmeticStdDev,µmol/l,0.0002,780.93
+Partanen 1995 - Digoxin + Itraconazol in Part 2 - Digoxin - PO - 0.25 mg - serum - agg. (n=10),96.0,h,0.0007863194,µmol/l,Concentration (molar),ArithmeticMean,0.000102523605,ArithmeticStdDev,µmol/l,0.0002,780.93
+Partanen 1995 - Digoxin + Itraconazol in Part 2 - Digoxin - PO - 0.25 mg - serum - agg. (n=10),144.0,h,0.00091728993,µmol/l,Concentration (molar),ArithmeticMean,8.287722e-05,ArithmeticStdDev,µmol/l,0.0002,780.93
+Partanen 1995 - Digoxin + Itraconazol in Part 2 - Digoxin - PO - 0.25 mg - serum - agg. (n=10),192.0,h,0.0009377459,µmol/l,Concentration (molar),ArithmeticMean,7.88992e-05,ArithmeticStdDev,µmol/l,0.0002,780.93
+Partanen 1995 - Digoxin + Itraconazol in Part 2 - Digoxin - PO - 0.25 mg - serum - agg. (n=10),240.0,h,0.000930669,µmol/l,Concentration (molar),ArithmeticMean,3.90839568e-06,ArithmeticStdDev,µmol/l,0.0002,780.93
+Partanen 1995 - Digoxin + Itraconazol in Part 2 - Digoxin - PO - 0.25 mg - serum - agg. (n=10),264.0,h,0.0009764208,µmol/l,Concentration (molar),ArithmeticMean,9.463727e-05,ArithmeticStdDev,µmol/l,0.0002,780.93
+Partanen 1995 - Digoxin + Itraconazol in Part 2 - Digoxin - PO - 0.25 mg - serum - agg. (n=10),288.0,h,0.001227185,µmol/l,Concentration (molar),ArithmeticMean,0.000118261705,ArithmeticStdDev,µmol/l,0.0002,780.93
+Partanen 1995 - Digoxin + Itraconazol in Part 2 - Digoxin - PO - 0.25 mg - serum - agg. (n=10),336.0,h,0.00142519,µmol/l,Concentration (molar),ArithmeticMean,0.0002128644,ArithmeticStdDev,µmol/l,0.0002,780.93
+Partanen 1995 - Digoxin + Itraconazol in Part 2 - Digoxin - PO - 0.25 mg - serum - agg. (n=10),384.0,h,0.00154824,µmol/l,Concentration (molar),ArithmeticMean,0.000149807092,ArithmeticStdDev,µmol/l,0.0002,780.93
+Partanen 1995 - Digoxin + Itraconazol in Part 2 - Digoxin - PO - 0.25 mg - serum - agg. (n=10),432.0,h,0.00174219708,µmol/l,Concentration (molar),ArithmeticMean,0.0001774449,ArithmeticStdDev,µmol/l,0.0002,780.93
+Partanen 1995 - Digoxin + Itraconazol in Part 2 - Digoxin - PO - 0.25 mg - serum - agg. (n=10),480.0,h,0.001829723,µmol/l,Concentration (molar),ArithmeticMean,0.0001025233,ArithmeticStdDev,µmol/l,0.0002,780.93

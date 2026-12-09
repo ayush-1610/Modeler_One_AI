@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Koup 1975 - 0.75mg iv h - Digoxin - IV - 0.75 mg - Plasma - indiv.,0.17,h,4.722863,µg/l,Concentration (mass),Individual,,,,,780.93
+Koup 1975 - 0.75mg iv h - Digoxin - IV - 0.75 mg - Plasma - indiv.,0.33,h,5.59142,µg/l,Concentration (mass),Individual,,,,,780.93
+Koup 1975 - 0.75mg iv h - Digoxin - IV - 0.75 mg - Plasma - indiv.,0.5,h,6.408367,µg/l,Concentration (mass),Individual,,,,,780.93
+Koup 1975 - 0.75mg iv h - Digoxin - IV - 0.75 mg - Plasma - indiv.,0.75,h,8.417402,µg/l,Concentration (mass),Individual,,,,,780.93
+Koup 1975 - 0.75mg iv h - Digoxin - IV - 0.75 mg - Plasma - indiv.,1.0,h,10.16156,µg/l,Concentration (mass),Individual,,,,,780.93
+Koup 1975 - 0.75mg iv h - Digoxin - IV - 0.75 mg - Plasma - indiv.,1.5,h,3.414212,µg/l,Concentration (mass),Individual,,,,,780.93
+Koup 1975 - 0.75mg iv h - Digoxin - IV - 0.75 mg - Plasma - indiv.,2.0,h,2.25345,µg/l,Concentration (mass),Individual,,,,,780.93
+Koup 1975 - 0.75mg iv h - Digoxin - IV - 0.75 mg - Plasma - indiv.,3.0,h,1.323382,µg/l,Concentration (mass),Individual,,,,,780.93
+Koup 1975 - 0.75mg iv h - Digoxin - IV - 0.75 mg - Plasma - indiv.,4.0,h,0.8185901,µg/l,Concentration (mass),Individual,,,,,780.93
+Koup 1975 - 0.75mg iv h - Digoxin - IV - 0.75 mg - Plasma - indiv.,8.0,h,0.7145726,µg/l,Concentration (mass),Individual,,,,,780.93
+Koup 1975 - 0.75mg iv h - Digoxin - IV - 0.75 mg - Plasma - indiv.,24.0,h,0.4068934,µg/l,Concentration (mass),Individual,,,,,780.93
+Koup 1975 - 0.75mg iv h - Digoxin - IV - 0.75 mg - Plasma - indiv.,48.0,h,0.3046044,µg/l,Concentration (mass),Individual,,,,,780.93

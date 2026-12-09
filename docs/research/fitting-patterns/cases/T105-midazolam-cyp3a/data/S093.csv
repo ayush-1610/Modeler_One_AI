@@ -1,0 +1,16 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Darwish 2008 - oral - Midazolam - PO - 5 mg - Plasma - agg. (n=24),0.0,h,0.000499999966,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - oral - Midazolam - PO - 5 mg - Plasma - agg. (n=24),0.17,h,0.00368580385,mg/l,Concentration (mass),ArithmeticMean,0.004195047,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - oral - Midazolam - PO - 5 mg - Plasma - agg. (n=24),0.33,h,0.0134596005,mg/l,Concentration (mass),ArithmeticMean,0.007771452,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - oral - Midazolam - PO - 5 mg - Plasma - agg. (n=24),0.5,h,0.0152569516,mg/l,Concentration (mass),ArithmeticMean,0.009980979,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - oral - Midazolam - PO - 5 mg - Plasma - agg. (n=24),0.75,h,0.01483785,mg/l,Concentration (mass),ArithmeticMean,0.00633512,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - oral - Midazolam - PO - 5 mg - Plasma - agg. (n=24),1.0,h,0.01383978,mg/l,Concentration (mass),ArithmeticMean,0.00590895768,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - oral - Midazolam - PO - 5 mg - Plasma - agg. (n=24),1.5,h,0.01138811,mg/l,Concentration (mass),ArithmeticMean,0.00486222,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - oral - Midazolam - PO - 5 mg - Plasma - agg. (n=24),2.0,h,0.008619536,mg/l,Concentration (mass),ArithmeticMean,0.00368016819,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - oral - Midazolam - PO - 5 mg - Plasma - agg. (n=24),2.5,h,0.007092616,mg/l,Concentration (mass),ArithmeticMean,0.00302823982,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - oral - Midazolam - PO - 5 mg - Plasma - agg. (n=24),3.0,h,0.00575546827,mg/l,Concentration (mass),ArithmeticMean,0.00245733629,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - oral - Midazolam - PO - 5 mg - Plasma - agg. (n=24),4.0,h,0.004236587,mg/l,Concentration (mass),ArithmeticMean,0.0008855273,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - oral - Midazolam - PO - 5 mg - Plasma - agg. (n=24),6.0,h,0.002082325,mg/l,Concentration (mass),ArithmeticMean,0.000889059447,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - oral - Midazolam - PO - 5 mg - Plasma - agg. (n=24),9.0,h,0.00117642607,mg/l,Concentration (mass),ArithmeticMean,0.000502281066,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - oral - Midazolam - PO - 5 mg - Plasma - agg. (n=24),12.0,h,0.0006929882,mg/l,Concentration (mass),ArithmeticMean,0.0004533473,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - oral - Midazolam - PO - 5 mg - Plasma - agg. (n=24),24.0,h,0.0001436343,mg/l,Concentration (mass),ArithmeticMean,0.000200476323,ArithmeticStdDev,mg/l,1e-09,325.77

@@ -1,0 +1,10 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Chang 2015 - Study 2 Treatment A (single oral doses) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=36),1.0,h,0.06898955,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Chang 2015 - Study 2 Treatment A (single oral doses) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=36),2.0,h,0.08027875,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Chang 2015 - Study 2 Treatment A (single oral doses) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=36),3.0,h,0.0614634119,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Chang 2015 - Study 2 Treatment A (single oral doses) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=36),4.0,h,0.0451568,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Chang 2015 - Study 2 Treatment A (single oral doses) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=36),6.0,h,0.02947735,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Chang 2015 - Study 2 Treatment A (single oral doses) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=36),8.0,h,0.02069686,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Chang 2015 - Study 2 Treatment A (single oral doses) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=36),12.0,h,0.0131707294,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Chang 2015 - Study 2 Treatment A (single oral doses) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=36),16.0,h,0.008780489,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Chang 2015 - Study 2 Treatment A (single oral doses) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=36),24.0,h,0.00689895451,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87

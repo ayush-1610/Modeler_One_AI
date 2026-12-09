@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Eckermann 2012 - 0.25mg po - Digoxin - PO - 250 µg - Plasma - agg. (n=16),0.5,h,0.912217259,µg/l,Concentration (mass),GeometricMean,,,,2e-11,780.93
+Eckermann 2012 - 0.25mg po - Digoxin - PO - 250 µg - Plasma - agg. (n=16),1.0,h,1.27046,µg/l,Concentration (mass),GeometricMean,,,,2e-11,780.93
+Eckermann 2012 - 0.25mg po - Digoxin - PO - 250 µg - Plasma - agg. (n=16),1.5,h,1.030102,µg/l,Concentration (mass),GeometricMean,,,,2e-11,780.93
+Eckermann 2012 - 0.25mg po - Digoxin - PO - 250 µg - Plasma - agg. (n=16),2.0,h,0.8344988,µg/l,Concentration (mass),GeometricMean,,,,2e-11,780.93
+Eckermann 2012 - 0.25mg po - Digoxin - PO - 250 µg - Plasma - agg. (n=16),2.5,h,0.700424969,µg/l,Concentration (mass),GeometricMean,,,,2e-11,780.93
+Eckermann 2012 - 0.25mg po - Digoxin - PO - 250 µg - Plasma - agg. (n=16),3.0,h,0.5663604,µg/l,Concentration (mass),GeometricMean,,,,2e-11,780.93
+Eckermann 2012 - 0.25mg po - Digoxin - PO - 250 µg - Plasma - agg. (n=16),3.5,h,0.4602587,µg/l,Concentration (mass),GeometricMean,,,,2e-11,780.93
+Eckermann 2012 - 0.25mg po - Digoxin - PO - 250 µg - Plasma - agg. (n=16),4.0,h,0.3765437,µg/l,Concentration (mass),GeometricMean,,,,2e-11,780.93
+Eckermann 2012 - 0.25mg po - Digoxin - PO - 250 µg - Plasma - agg. (n=16),5.0,h,0.293039024,µg/l,Concentration (mass),GeometricMean,,,,2e-11,780.93
+Eckermann 2012 - 0.25mg po - Digoxin - PO - 250 µg - Plasma - agg. (n=16),6.0,h,0.2318936,µg/l,Concentration (mass),GeometricMean,,,,2e-11,780.93
+Eckermann 2012 - 0.25mg po - Digoxin - PO - 250 µg - Plasma - agg. (n=16),8.0,h,0.227103621,µg/l,Concentration (mass),GeometricMean,,,,2e-11,780.93
+Eckermann 2012 - 0.25mg po - Digoxin - PO - 250 µg - Plasma - agg. (n=16),10.0,h,0.205512092,µg/l,Concentration (mass),GeometricMean,,,,2e-11,780.93
+Eckermann 2012 - 0.25mg po - Digoxin - PO - 250 µg - Plasma - agg. (n=16),14.0,h,0.1735546,µg/l,Concentration (mass),GeometricMean,,,,2e-11,780.93

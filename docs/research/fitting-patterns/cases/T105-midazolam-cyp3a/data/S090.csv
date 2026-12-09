@@ -1,0 +1,15 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Bornemann 1986 - fasting condition - Midazolam - PO - 15 mg - Plasma - agg. (n=18),0.25,h,0.0113584995,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Bornemann 1986 - fasting condition - Midazolam - PO - 15 mg - Plasma - agg. (n=18),0.5,h,0.05099948,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Bornemann 1986 - fasting condition - Midazolam - PO - 15 mg - Plasma - agg. (n=18),0.75,h,0.05396478,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Bornemann 1986 - fasting condition - Midazolam - PO - 15 mg - Plasma - agg. (n=18),1.0,h,0.05207867,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Bornemann 1986 - fasting condition - Midazolam - PO - 15 mg - Plasma - agg. (n=18),1.25,h,0.0492015332,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Bornemann 1986 - fasting condition - Midazolam - PO - 15 mg - Plasma - agg. (n=18),1.5,h,0.0426961221,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Bornemann 1986 - fasting condition - Midazolam - PO - 15 mg - Plasma - agg. (n=18),2.0,h,0.0411976,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Bornemann 1986 - fasting condition - Midazolam - PO - 15 mg - Plasma - agg. (n=18),3.0,h,0.0307935122,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Bornemann 1986 - fasting condition - Midazolam - PO - 15 mg - Plasma - agg. (n=18),4.0,h,0.02144283,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Bornemann 1986 - fasting condition - Midazolam - PO - 15 mg - Plasma - agg. (n=18),5.0,h,0.01420879,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Bornemann 1986 - fasting condition - Midazolam - PO - 15 mg - Plasma - agg. (n=18),6.0,h,0.009087861,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Bornemann 1986 - fasting condition - Midazolam - PO - 15 mg - Plasma - agg. (n=18),7.0,h,0.007501276,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Bornemann 1986 - fasting condition - Midazolam - PO - 15 mg - Plasma - agg. (n=18),8.0,h,0.00466361549,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Bornemann 1986 - fasting condition - Midazolam - PO - 15 mg - Plasma - agg. (n=18),10.0,h,0.00260556513,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77

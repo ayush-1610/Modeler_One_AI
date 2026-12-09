@@ -1,0 +1,24 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),0.03,h,63.8000031,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),0.07,h,35.5,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),0.1,h,30.2000027,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),0.13,h,21.0,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),0.17,h,16.4,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),0.23,h,17.3,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),0.3,h,13.9,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),0.37,h,11.4,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),0.5,h,8.57,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),0.75,h,7.06,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),1.0,h,5.74,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),2.0,h,2.79,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),3.0,h,1.94999993,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),4.0,h,1.64,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),5.0,h,1.07,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),8.0,h,0.86,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),12.0,h,0.6,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),16.0,h,0.59,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),24.0,h,0.58,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),36.0,h,0.38,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),48.0,h,0.29,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),72.0,h,0.23,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12),96.0,h,0.22,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93

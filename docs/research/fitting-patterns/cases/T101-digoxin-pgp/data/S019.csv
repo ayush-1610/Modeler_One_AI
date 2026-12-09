@@ -1,0 +1,15 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Wagner 1981 - 0.5mg iv bolus - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),0.17,h,25.9,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv bolus - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),0.33,h,9.68,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv bolus - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),0.5,h,5.52,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv bolus - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),0.75,h,3.77,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv bolus - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),1.0,h,2.84,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv bolus - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),1.5,h,1.79,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv bolus - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),2.0,h,1.3,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv bolus - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),3.0,h,0.96,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv bolus - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),4.0,h,0.75,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv bolus - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),8.0,h,0.45,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv bolus - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),24.0,h,0.25,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv bolus - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),48.0,h,0.14,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv bolus - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),72.0,h,0.088,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93
+Wagner 1981 - 0.5mg iv bolus - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6),96.0,h,0.052,µg/l,Concentration (mass),ArithmeticMean,,,,5e-11,780.93

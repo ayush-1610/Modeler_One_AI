@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Smith 1981 - oral tablet 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),0.25,h,0.00662233355,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral tablet 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),0.33,h,0.033620134,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral tablet 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),0.5,h,0.03712994,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral tablet 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),0.75,h,0.0413257666,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral tablet 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),1.0,h,0.0434608348,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral tablet 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),1.5,h,0.0494660176,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral tablet 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),2.0,h,0.03194598,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral tablet 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),3.0,h,0.0232520122,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral tablet 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),4.0,h,0.0137434211,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral tablet 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),6.0,h,0.006558781,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - oral tablet 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6),8.0,h,0.0032040982,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77

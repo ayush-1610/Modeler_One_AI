@@ -1,0 +1,15 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Iwamoto 2008 - 800mg - Raltegravir - PO - 800 mg - Plasma - agg. (n=24),0.25,h,2.13438749,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 800mg - Raltegravir - PO - 800 mg - Plasma - agg. (n=24),0.5,h,12.094861,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 800mg - Raltegravir - PO - 800 mg - Plasma - agg. (n=24),1.0,h,20.237154,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 800mg - Raltegravir - PO - 800 mg - Plasma - agg. (n=24),1.5,h,23.0039539,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 800mg - Raltegravir - PO - 800 mg - Plasma - agg. (n=24),2.0,h,16.679842,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 800mg - Raltegravir - PO - 800 mg - Plasma - agg. (n=24),3.0,h,9.090909,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 800mg - Raltegravir - PO - 800 mg - Plasma - agg. (n=24),4.0,h,5.296443,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 800mg - Raltegravir - PO - 800 mg - Plasma - agg. (n=24),6.0,h,1.47618091,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 800mg - Raltegravir - PO - 800 mg - Plasma - agg. (n=24),8.0,h,0.5225177,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 800mg - Raltegravir - PO - 800 mg - Plasma - agg. (n=24),12.0,h,0.206319377,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 800mg - Raltegravir - PO - 800 mg - Plasma - agg. (n=24),15.0,h,0.129646182,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 800mg - Raltegravir - PO - 800 mg - Plasma - agg. (n=24),24.0,h,0.113086954,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 800mg - Raltegravir - PO - 800 mg - Plasma - agg. (n=24),32.0,h,0.0837237462,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 800mg - Raltegravir - PO - 800 mg - Plasma - agg. (n=24),48.0,h,0.04113802,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163

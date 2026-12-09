@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Shin 2016 - Midazolam alone - Midazolam - IV - 1 mg - Plasma - agg. (n=12),0.17,h,27.32583,ng/ml,Concentration (mass),ArithmeticMean,0.003215254,ArithmeticStdDev,mg/l,1e-10,325.77
+Shin 2016 - Midazolam alone - Midazolam - IV - 1 mg - Plasma - agg. (n=12),0.33,h,20.09695,ng/ml,Concentration (mass),ArithmeticMean,0.002364677,ArithmeticStdDev,mg/l,1e-10,325.77
+Shin 2016 - Midazolam alone - Midazolam - IV - 1 mg - Plasma - agg. (n=12),0.5,h,15.6458292,ng/ml,Concentration (mass),ArithmeticMean,0.00184094,ArithmeticStdDev,mg/l,1e-10,325.77
+Shin 2016 - Midazolam alone - Midazolam - IV - 1 mg - Plasma - agg. (n=12),0.75,h,12.18056,ng/ml,Concentration (mass),ArithmeticMean,0.001554821,ArithmeticStdDev,mg/l,1e-10,325.77
+Shin 2016 - Midazolam alone - Midazolam - IV - 1 mg - Plasma - agg. (n=12),1.0,h,9.924419,ng/ml,Concentration (mass),ArithmeticMean,0.001652093,ArithmeticStdDev,mg/l,1e-10,325.77
+Shin 2016 - Midazolam alone - Midazolam - IV - 1 mg - Plasma - agg. (n=12),2.0,h,5.307334,ng/ml,Concentration (mass),ArithmeticMean,0.00112819,ArithmeticStdDev,mg/l,1e-10,325.77
+Shin 2016 - Midazolam alone - Midazolam - IV - 1 mg - Plasma - agg. (n=12),3.0,h,3.604433,ng/ml,Concentration (mass),ArithmeticMean,0.000861464941,ArithmeticStdDev,mg/l,1e-10,325.77
+Shin 2016 - Midazolam alone - Midazolam - IV - 1 mg - Plasma - agg. (n=12),4.0,h,2.71193,ng/ml,Concentration (mass),ArithmeticMean,0.000576480641,ArithmeticStdDev,mg/l,1e-10,325.77
+Shin 2016 - Midazolam alone - Midazolam - IV - 1 mg - Plasma - agg. (n=12),6.0,h,1.417637,ng/ml,Concentration (mass),ArithmeticMean,0.000398489,ArithmeticStdDev,mg/l,1e-10,325.77
+Shin 2016 - Midazolam alone - Midazolam - IV - 1 mg - Plasma - agg. (n=12),8.0,h,1.111866,ng/ml,Concentration (mass),ArithmeticMean,0.0003708317,ArithmeticStdDev,mg/l,1e-10,325.77
+Shin 2016 - Midazolam alone - Midazolam - IV - 1 mg - Plasma - agg. (n=12),12.0,h,0.5455595,ng/ml,Concentration (mass),ArithmeticMean,0.0002043347,ArithmeticStdDev,mg/l,1e-10,325.77
+Shin 2016 - Midazolam alone - Midazolam - IV - 1 mg - Plasma - agg. (n=12),24.0,h,0.1395523,ng/ml,Concentration (mass),ArithmeticMean,4.099e-05,ArithmeticStdDev,mg/l,1e-10,325.77

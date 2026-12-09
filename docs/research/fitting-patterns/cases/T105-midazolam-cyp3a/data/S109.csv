@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Yu 2004 - Control CYP3A5*1/*1 - Midazolam - IV - 1 mg - Plasma - agg. (n=6),0.167,h,0.0372217223,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,325.77
+Yu 2004 - Control CYP3A5*1/*1 - Midazolam - IV - 1 mg - Plasma - agg. (n=6),0.333,h,0.01399644,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,325.77
+Yu 2004 - Control CYP3A5*1/*1 - Midazolam - IV - 1 mg - Plasma - agg. (n=6),0.5,h,0.01107255,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,325.77
+Yu 2004 - Control CYP3A5*1/*1 - Midazolam - IV - 1 mg - Plasma - agg. (n=6),0.75,h,0.00807383,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,325.77
+Yu 2004 - Control CYP3A5*1/*1 - Midazolam - IV - 1 mg - Plasma - agg. (n=6),1.0,h,0.006789822,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,325.77
+Yu 2004 - Control CYP3A5*1/*1 - Midazolam - IV - 1 mg - Plasma - agg. (n=6),2.0,h,0.004038264,mg/l,Concentration (mass),ArithmeticMean,0.00163649593,ArithmeticStdDev,mg/l,1e-10,325.77
+Yu 2004 - Control CYP3A5*1/*1 - Midazolam - IV - 1 mg - Plasma - agg. (n=6),4.0,h,0.002798354,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,325.77
+Yu 2004 - Control CYP3A5*1/*1 - Midazolam - IV - 1 mg - Plasma - agg. (n=6),6.0,h,0.001010241,mg/l,Concentration (mass),ArithmeticMean,0.0004333923,ArithmeticStdDev,mg/l,1e-10,325.77
+Yu 2004 - Control CYP3A5*1/*1 - Midazolam - IV - 1 mg - Plasma - agg. (n=6),8.0,h,0.0006789823,mg/l,Concentration (mass),ArithmeticMean,0.00042366542,ArithmeticStdDev,mg/l,1e-10,325.77
+Yu 2004 - Control CYP3A5*1/*1 - Midazolam - IV - 1 mg - Plasma - agg. (n=6),12.0,h,0.0003647093,mg/l,Concentration (mass),ArithmeticMean,0.0001455762,ArithmeticStdDev,mg/l,1e-10,325.77

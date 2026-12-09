@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),0.5,h,0.09277456,mg/l,Concentration (mass),ArithmeticMean,0.0650289,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),1.0,h,0.118786126,mg/l,Concentration (mass),ArithmeticMean,0.0346820764,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),1.5,h,0.08410405,mg/l,Concentration (mass),ArithmeticMean,0.02601156,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),2.0,h,0.06936415,mg/l,Concentration (mass),ArithmeticMean,0.0294797681,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),3.0,h,0.04682081,mg/l,Concentration (mass),ArithmeticMean,0.0147398841,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),4.0,h,0.0329479761,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),6.0,h,0.0190751441,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),8.0,h,0.0125187505,mg/l,Concentration (mass),ArithmeticMean,0.00353494124,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),12.0,h,0.007673923,mg/l,Concentration (mass),ArithmeticMean,0.00140821643,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),16.0,h,0.00434140861,mg/l,Concentration (mass),ArithmeticMean,0.000105760293,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),24.0,h,0.002792499,mg/l,Concentration (mass),ArithmeticMean,0.000592953467,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),36.0,h,0.0019619274,mg/l,Concentration (mass),ArithmeticMean,0.000594688638,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),48.0,h,0.00138949556,mg/l,Concentration (mass),ArithmeticMean,3.38492573e-05,ArithmeticStdDev,mg/l,,408.87

@@ -1,0 +1,20 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),0.0333333351,h,88.43993,ng/ml,Concentration (mass),ArithmeticMean,0.0326392762,ArithmeticStdDev,mg/l,,325.77
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),0.0833333358,h,43.64608,ng/ml,Concentration (mass),ArithmeticMean,0.01466147,ArithmeticStdDev,mg/l,,325.77
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),0.166666672,h,24.10632,ng/ml,Concentration (mass),ArithmeticMean,0.00405513169,ArithmeticStdDev,mg/l,,325.77
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),0.25,h,21.10122,ng/ml,Concentration (mass),ArithmeticMean,0.00665137731,ArithmeticStdDev,mg/l,,325.77
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),0.5,h,14.15264,ng/ml,Concentration (mass),ArithmeticMean,0.004753922,ArithmeticStdDev,mg/l,,325.77
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),1.0,h,9.78465,ng/ml,Concentration (mass),ArithmeticMean,0.00341860787,ArithmeticStdDev,mg/l,,325.77
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),1.08333337,h,9.488017,ng/ml,Concentration (mass),ArithmeticMean,0.00337769184,ArithmeticStdDev,mg/l,,325.77
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),1.16666663,h,9.106511,ng/ml,Concentration (mass),ArithmeticMean,0.003866261,ArithmeticStdDev,mg/l,,325.77
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),1.25,h,8.563272,ng/ml,Concentration (mass),ArithmeticMean,0.003685795,ArithmeticStdDev,mg/l,,325.77
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),1.33333337,h,7.970453,ng/ml,Concentration (mass),ArithmeticMean,0.003240941,ArithmeticStdDev,mg/l,,325.77
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),1.5,h,7.80733633,ng/ml,Concentration (mass),ArithmeticMean,0.00358224381,ArithmeticStdDev,mg/l,,325.77
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),1.83333337,h,6.831773,ng/ml,Concentration (mass),ArithmeticMean,0.00290049776,ArithmeticStdDev,mg/l,,325.77
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),2.0,h,6.165917,ng/ml,Concentration (mass),ArithmeticMean,0.002275486,ArithmeticStdDev,mg/l,,325.77
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),2.5,h,4.970392,ng/ml,Concentration (mass),ArithmeticMean,0.001601458,ArithmeticStdDev,mg/l,,325.77
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),3.0,h,4.767931,ng/ml,Concentration (mass),ArithmeticMean,0.001909692,ArithmeticStdDev,mg/l,,325.77
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),4.0,h,2.913667,ng/ml,Concentration (mass),ArithmeticMean,0.00138455292,ArithmeticStdDev,mg/l,,325.77
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),5.0,h,2.075948,ng/ml,Concentration (mass),ArithmeticMean,0.000564341433,ArithmeticStdDev,mg/l,,325.77
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),6.0,h,1.89086187,ng/ml,Concentration (mass),ArithmeticMean,0.0006479579,ArithmeticStdDev,mg/l,,325.77
+Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6),8.0,h,1.417972,ng/ml,Concentration (mass),ArithmeticMean,0.0006103216,ArithmeticStdDev,mg/l,,325.77

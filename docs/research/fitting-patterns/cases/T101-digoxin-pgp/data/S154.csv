@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Gurley 2007 - control to Rifampicin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),0.0,h,0.05,µg/l,Concentration (mass),ArithmeticMean,9.52380942e-05,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - control to Rifampicin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),0.33,h,0.4054358,µg/l,Concentration (mass),ArithmeticMean,0.0003095238,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - control to Rifampicin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),0.6,h,1.548939,µg/l,Concentration (mass),ArithmeticMean,0.000619047438,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - control to Rifampicin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),1.0,h,2.180565,µg/l,Concentration (mass),ArithmeticMean,0.000547618954,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - control to Rifampicin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),1.5,h,2.181548,µg/l,Concentration (mass),ArithmeticMean,0.0005714562,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - control to Rifampicin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),2.0,h,1.896844,µg/l,Concentration (mass),ArithmeticMean,0.0005356864,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - control to Rifampicin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),2.5,h,1.659732,µg/l,Concentration (mass),ArithmeticMean,0.0004404758,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - control to Rifampicin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),3.0,h,1.315476,µg/l,Concentration (mass),ArithmeticMean,0.0004047903,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - control to Rifampicin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),4.0,h,0.948422134,µg/l,Concentration (mass),ArithmeticMean,0.000190476188,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2007 - control to Rifampicin - Digoxin - PO - 0.5 mg - serum - agg. (n=20),6.0,h,0.6309804,µg/l,Concentration (mass),ArithmeticMean,0.0001071149,ArithmeticStdDev,mg/l,1e-10,780.93

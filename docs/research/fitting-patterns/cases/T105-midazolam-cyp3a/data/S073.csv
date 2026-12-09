@@ -1,0 +1,9 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Szalat 2007 - Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=3),0.0833333358,h,0.06826481,mg/l,Concentration (mass),ArithmeticMean,0.0354878381,ArithmeticStdDev,mg/l,,325.77
+Szalat 2007 - Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=3),0.25,h,0.06508359,mg/l,Concentration (mass),ArithmeticMean,0.0189124513,ArithmeticStdDev,mg/l,,325.77
+Szalat 2007 - Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=3),0.5,h,0.03850279,mg/l,Concentration (mass),ArithmeticMean,0.0102648316,ArithmeticStdDev,mg/l,,325.77
+Szalat 2007 - Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=3),1.0,h,0.02691856,mg/l,Concentration (mass),ArithmeticMean,0.007822184,ArithmeticStdDev,mg/l,,325.77
+Szalat 2007 - Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=3),1.5,h,0.0163092986,mg/l,Concentration (mass),ArithmeticMean,0.005941331,ArithmeticStdDev,mg/l,,325.77
+Szalat 2007 - Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=3),2.0,h,0.0155492593,mg/l,Concentration (mass),ArithmeticMean,0.00305279158,ArithmeticStdDev,mg/l,,325.77
+Szalat 2007 - Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=3),2.5,h,0.01,mg/l,Concentration (mass),ArithmeticMean,0.00493148668,ArithmeticStdDev,mg/l,,325.77
+Szalat 2007 - Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=3),3.0,h,0.008666103,mg/l,Concentration (mass),ArithmeticMean,0.003595687,ArithmeticStdDev,mg/l,,325.77

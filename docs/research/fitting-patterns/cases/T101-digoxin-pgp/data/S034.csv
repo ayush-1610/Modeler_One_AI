@@ -1,0 +1,17 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Hawyard 1978 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=5),0.25,h,1.239077,µg/l,Concentration (mass),ArithmeticMean,0.000870174961,ArithmeticStdDev,mg/l,,780.93
+Hawyard 1978 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=5),0.5,h,3.74165487,µg/l,Concentration (mass),ArithmeticMean,0.00137543911,ArithmeticStdDev,mg/l,,780.93
+Hawyard 1978 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=5),0.75,h,4.531495,µg/l,Concentration (mass),ArithmeticMean,0.001543746,ArithmeticStdDev,mg/l,,780.93
+Hawyard 1978 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=5),1.0,h,4.731976,µg/l,Concentration (mass),ArithmeticMean,0.001880702,ArithmeticStdDev,mg/l,,780.93
+Hawyard 1978 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=5),1.25,h,4.342869,µg/l,Concentration (mass),ArithmeticMean,0.00171228,ArithmeticStdDev,mg/l,,780.93
+Hawyard 1978 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=5),1.5,h,3.589078,µg/l,Concentration (mass),ArithmeticMean,0.001235087,ArithmeticStdDev,mg/l,,780.93
+Hawyard 1978 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=5),1.75,h,3.368392,µg/l,Concentration (mass),ArithmeticMean,0.00117883307,ArithmeticStdDev,mg/l,,780.93
+Hawyard 1978 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=5),2.0,h,2.979286,µg/l,Concentration (mass),ArithmeticMean,0.0005892458,ArithmeticStdDev,mg/l,,780.93
+Hawyard 1978 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=5),2.5,h,2.566326,µg/l,Concentration (mass),ArithmeticMean,0.0003088865,ArithmeticStdDev,mg/l,,780.93
+Hawyard 1978 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=5),3.0,h,2.237578,µg/l,Concentration (mass),ArithmeticMean,0.0003368418,ArithmeticStdDev,mg/l,,780.93
+Hawyard 1978 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=5),3.5,h,1.908715,µg/l,Concentration (mass),ArithmeticMean,0.0002246754,ArithmeticStdDev,mg/l,,780.93
+Hawyard 1978 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=5),4.0,h,1.636106,µg/l,Concentration (mass),ArithmeticMean,0.0001403514,ArithmeticStdDev,mg/l,,780.93
+Hawyard 1978 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=5),5.0,h,1.174644,µg/l,Concentration (mass),ArithmeticMean,0.0001121665,ArithmeticStdDev,mg/l,,780.93
+Hawyard 1978 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=5),5.5,h,0.958518,µg/l,Concentration (mass),ArithmeticMean,0.000196605208,ArithmeticStdDev,mg/l,,780.93
+Hawyard 1978 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=5),6.0,h,0.9101291,µg/l,Concentration (mass),ArithmeticMean,0.000112166592,ArithmeticStdDev,mg/l,,780.93
+Hawyard 1978 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=5),7.0,h,0.8138071,µg/l,Concentration (mass),ArithmeticMean,8.432448e-05,ArithmeticStdDev,mg/l,,780.93

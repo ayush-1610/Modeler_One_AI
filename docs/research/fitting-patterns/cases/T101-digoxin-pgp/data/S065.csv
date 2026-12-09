@@ -1,0 +1,19 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12),288.4167,h,0.0193,mg/l,Concentration (mass),ArithmeticMean,0.00385,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12),288.5833,h,0.01444,mg/l,Concentration (mass),ArithmeticMean,0.0023,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12),288.9167,h,0.00956,mg/l,Concentration (mass),ArithmeticMean,0.00177,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12),289.25,h,0.00655,mg/l,Concentration (mass),ArithmeticMean,0.00123,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12),289.75,h,0.00426,mg/l,Concentration (mass),ArithmeticMean,0.00086,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12),290.25,h,0.00324,mg/l,Concentration (mass),ArithmeticMean,0.00058,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12),291.25,h,0.00217,mg/l,Concentration (mass),ArithmeticMean,0.0005,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12),292.25,h,0.00168,mg/l,Concentration (mass),ArithmeticMean,0.00039,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12),293.25,h,0.00143,mg/l,Concentration (mass),ArithmeticMean,0.00046,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12),294.25,h,0.00127,mg/l,Concentration (mass),ArithmeticMean,0.00031,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12),295.25,h,0.00123,mg/l,Concentration (mass),ArithmeticMean,0.00033,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12),296.25,h,0.00116,mg/l,Concentration (mass),ArithmeticMean,0.00026,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12),298.25,h,0.0011,mg/l,Concentration (mass),ArithmeticMean,0.00029,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12),312.25,h,0.00089,mg/l,Concentration (mass),ArithmeticMean,0.00028,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12),318.25,h,0.00073,mg/l,Concentration (mass),ArithmeticMean,0.00019,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12),336.25,h,0.0006,mg/l,Concentration (mass),ArithmeticMean,0.00017,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12),342.25,h,0.00045,mg/l,Concentration (mass),ArithmeticMean,0.00016,ArithmeticStdDev,mg/l,,780.93
+Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12),360.25,h,0.00037,mg/l,Concentration (mass),ArithmeticMean,0.00012,ArithmeticStdDev,mg/l,,780.93

@@ -1,0 +1,16 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Darwish 2008 - iv - Midazolam - IV - 2 mg - Plasma - agg. (n=24),0.0,h,0.000499999966,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - iv - Midazolam - IV - 2 mg - Plasma - agg. (n=24),0.17,h,0.03825684,mg/l,Concentration (mass),ArithmeticMean,0.0079892315,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - iv - Midazolam - IV - 2 mg - Plasma - agg. (n=24),0.33,h,0.02978061,mg/l,Concentration (mass),ArithmeticMean,0.008363749,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - iv - Midazolam - IV - 2 mg - Plasma - agg. (n=24),0.5,h,0.0241723713,mg/l,Concentration (mass),ArithmeticMean,0.00677951146,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - iv - Midazolam - IV - 2 mg - Plasma - agg. (n=24),0.75,h,0.0201737,mg/l,Concentration (mass),ArithmeticMean,0.00422048848,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - iv - Midazolam - IV - 2 mg - Plasma - agg. (n=24),1.0,h,0.01614934,mg/l,Concentration (mass),ArithmeticMean,0.00453239353,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - iv - Midazolam - IV - 2 mg - Plasma - agg. (n=24),1.5,h,0.01240241,mg/l,Concentration (mass),ArithmeticMean,0.00347843464,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - iv - Midazolam - IV - 2 mg - Plasma - agg. (n=24),2.0,h,0.009792784,mg/l,Concentration (mass),ArithmeticMean,0.0027484016,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - iv - Midazolam - IV - 2 mg - Plasma - agg. (n=24),2.5,h,0.008290795,mg/l,Concentration (mass),ArithmeticMean,0.00232843263,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - iv - Midazolam - IV - 2 mg - Plasma - agg. (n=24),3.0,h,0.00654654671,mg/l,Concentration (mass),ArithmeticMean,0.0004485921,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - iv - Midazolam - IV - 2 mg - Plasma - agg. (n=24),4.0,h,0.00469202641,mg/l,Concentration (mass),ArithmeticMean,0.0009798415,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - iv - Midazolam - IV - 2 mg - Plasma - agg. (n=24),6.0,h,0.002620178,mg/l,Concentration (mass),ArithmeticMean,0.0007348729,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - iv - Midazolam - IV - 2 mg - Plasma - agg. (n=24),9.0,h,0.001548889,mg/l,Concentration (mass),ArithmeticMean,0.000661305443,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - iv - Midazolam - IV - 2 mg - Plasma - agg. (n=24),12.0,h,0.0009029115,mg/l,Concentration (mass),ArithmeticMean,0.0005211505,ArithmeticStdDev,mg/l,1e-09,325.77
+Darwish 2008 - iv - Midazolam - IV - 2 mg - Plasma - agg. (n=24),24.0,h,0.000212143088,mg/l,Concentration (mass),ArithmeticMean,0.000172057145,ArithmeticStdDev,mg/l,1e-09,325.77

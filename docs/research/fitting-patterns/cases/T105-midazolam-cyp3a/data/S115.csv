@@ -1,0 +1,10 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+"Lutz 2018 - Cohort 2, Control - Midazolam - PO - 2 mg - Plasma - agg. (n=20)",0.25,h,0.003635646,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,325.77
+"Lutz 2018 - Cohort 2, Control - Midazolam - PO - 2 mg - Plasma - agg. (n=20)",0.5,h,0.01037899,mg/l,Concentration (mass),ArithmeticMean,0.004789313,ArithmeticStdDev,mg/l,1e-10,325.77
+"Lutz 2018 - Cohort 2, Control - Midazolam - PO - 2 mg - Plasma - agg. (n=20)",0.75,h,0.01434513,mg/l,Concentration (mass),ArithmeticMean,0.003991857,ArithmeticStdDev,mg/l,1e-10,325.77
+"Lutz 2018 - Cohort 2, Control - Midazolam - PO - 2 mg - Plasma - agg. (n=20)",1.0,h,0.01240794,mg/l,Concentration (mass),ArithmeticMean,0.003276773,ArithmeticStdDev,mg/l,1e-10,325.77
+"Lutz 2018 - Cohort 2, Control - Midazolam - PO - 2 mg - Plasma - agg. (n=20)",1.5,h,0.00839597452,mg/l,Concentration (mass),ArithmeticMean,0.00257860078,ArithmeticStdDev,mg/l,1e-10,325.77
+"Lutz 2018 - Cohort 2, Control - Midazolam - PO - 2 mg - Plasma - agg. (n=20)",2.0,h,0.00568123348,mg/l,Concentration (mass),ArithmeticMean,0.00217097718,ArithmeticStdDev,mg/l,1e-10,325.77
+"Lutz 2018 - Cohort 2, Control - Midazolam - PO - 2 mg - Plasma - agg. (n=20)",4.0,h,0.002225023,mg/l,Concentration (mass),ArithmeticMean,0.000954948657,ArithmeticStdDev,mg/l,1e-10,325.77
+"Lutz 2018 - Cohort 2, Control - Midazolam - PO - 2 mg - Plasma - agg. (n=20)",8.0,h,0.0008617467,mg/l,Concentration (mass),ArithmeticMean,0.000440523581,ArithmeticStdDev,mg/l,1e-10,325.77
+"Lutz 2018 - Cohort 2, Control - Midazolam - PO - 2 mg - Plasma - agg. (n=20)",12.0,h,0.000441151817,mg/l,Concentration (mass),ArithmeticMean,0.000263772,ArithmeticStdDev,mg/l,1e-10,325.77

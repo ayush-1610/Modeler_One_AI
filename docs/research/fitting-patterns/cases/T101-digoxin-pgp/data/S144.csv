@@ -1,0 +1,2 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Pedersen 1981 - Digoxin without Verapamil - Digoxin - IV - 1 mg - Urine - agg. (n=7),96.0,h,0.6777143,,Fraction,ArithmeticMean,0.0468320176,ArithmeticStdDev,,,780.93

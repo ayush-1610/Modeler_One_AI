@@ -1,0 +1,18 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Wiebe 2020 - DDI digoxin + verapamil - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),1.333,h,0.0006783333,µmol/l,Concentration (molar),ArithmeticMean,0.0004139417,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),1.667,h,0.001310417,µmol/l,Concentration (molar),ArithmeticMean,0.0005052156,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),2.0,h,0.001261167,µmol/l,Concentration (molar),ArithmeticMean,0.0004040083,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),2.5,h,0.001030667,µmol/l,Concentration (molar),ArithmeticMean,0.0002580072,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),3.0,h,0.0008176666,µmol/l,Concentration (molar),ArithmeticMean,0.0001422401,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),3.5,h,0.0006579167,µmol/l,Concentration (molar),ArithmeticMean,0.0001380266,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),4.0,h,0.0005575833,µmol/l,Concentration (molar),ArithmeticMean,0.000112739,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),5.0,h,0.0004420833,µmol/l,Concentration (molar),ArithmeticMean,9.584121e-05,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),6.0,h,0.0003818333,µmol/l,Concentration (molar),ArithmeticMean,9.280755e-05,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),7.0,h,0.0003229167,µmol/l,Concentration (molar),ArithmeticMean,8.425228e-05,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),9.0,h,0.0002784167,µmol/l,Concentration (molar),ArithmeticMean,6.774613e-05,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),11.0,h,0.0002346667,µmol/l,Concentration (molar),ArithmeticMean,5.983968e-05,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),13.0,h,0.000217,µmol/l,Concentration (molar),ArithmeticMean,5.57527e-05,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),25.0,h,0.0002113333,µmol/l,Concentration (molar),ArithmeticMean,5.927491e-05,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),37.0,h,0.0001326083,µmol/l,Concentration (molar),ArithmeticMean,4.389476e-05,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),48.0,h,0.0001295583,µmol/l,Concentration (molar),ArithmeticMean,4.704357e-05,ArithmeticStdDev,µmol/l,,780.93
+Wiebe 2020 - DDI digoxin + verapamil - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),72.0,h,0.000105875,µmol/l,Concentration (molar),ArithmeticMean,2.467733e-05,ArithmeticStdDev,µmol/l,,780.93

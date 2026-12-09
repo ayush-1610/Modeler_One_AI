@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+"Kees 1995, 250 mg po",0.225221,h,0.20823,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Kees 1995, 250 mg po",0.675188,h,0.613727033,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Kees 1995, 250 mg po",0.895193,h,0.701345,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Kees 1995, 250 mg po",1.43857,h,0.766887,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Kees 1995, 250 mg po",1.98052,h,0.799534,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Kees 1995, 250 mg po",2.95441985,h,0.821019,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Kees 1995, 250 mg po",4.02884,h,0.667019,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Kees 1995, 250 mg po",6.07148,h,0.402928,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Kees 1995, 250 mg po",8.0117,h,0.270462,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Kees 1995, 250 mg po",10.1705,h,0.192722,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Kees 1995, 250 mg po",11.8973,h,0.126143,mg/l,Concentration (mass),Concentration  ,,,,,747.9534

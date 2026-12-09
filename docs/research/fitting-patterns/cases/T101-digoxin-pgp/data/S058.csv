@@ -1,0 +1,9 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Ochs 1975 - 0.5mg Patient 4 with normal colon mucosa - Digoxin - Intracolonic - 0.5 mg - Plasma - indiv.,1.0,h,0.1005306,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1975 - 0.5mg Patient 4 with normal colon mucosa - Digoxin - Intracolonic - 0.5 mg - Plasma - indiv.,2.0,h,0.1205764,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1975 - 0.5mg Patient 4 with normal colon mucosa - Digoxin - Intracolonic - 0.5 mg - Plasma - indiv.,4.0,h,0.1092244,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1975 - 0.5mg Patient 4 with normal colon mucosa - Digoxin - Intracolonic - 0.5 mg - Plasma - indiv.,6.0,h,0.5993254,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1975 - 0.5mg Patient 4 with normal colon mucosa - Digoxin - Intracolonic - 0.5 mg - Plasma - indiv.,8.0,h,0.6320839,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1975 - 0.5mg Patient 4 with normal colon mucosa - Digoxin - Intracolonic - 0.5 mg - Plasma - indiv.,12.0,h,0.2019421,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1975 - 0.5mg Patient 4 with normal colon mucosa - Digoxin - Intracolonic - 0.5 mg - Plasma - indiv.,18.0,h,0.08167702,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1975 - 0.5mg Patient 4 with normal colon mucosa - Digoxin - Intracolonic - 0.5 mg - Plasma - indiv.,24.0,h,0.07068621,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93

@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Becquemont 2001 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),0.25,h,0.7742805,µg/l,Concentration (mass),ArithmeticMean,0.0001384891,ArithmeticStdDev,mg/l,1e-10,780.93
+Becquemont 2001 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),0.5,h,1.554856,µg/l,Concentration (mass),ArithmeticMean,0.0003273383,ArithmeticStdDev,mg/l,1e-10,780.93
+Becquemont 2001 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),0.75,h,1.806655,µg/l,Concentration (mass),ArithmeticMean,0.0006924465,ArithmeticStdDev,mg/l,1e-10,780.93
+Becquemont 2001 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),1.0,h,1.93255413,µg/l,Concentration (mass),ArithmeticMean,0.0006043166,ArithmeticStdDev,mg/l,1e-10,780.93
+Becquemont 2001 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),1.5,h,1.718525,µg/l,Concentration (mass),ArithmeticMean,0.000415467483,ArithmeticStdDev,mg/l,1e-10,780.93
+Becquemont 2001 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),2.0,h,1.542266,µg/l,Concentration (mass),ArithmeticMean,0.00028327317,ArithmeticStdDev,mg/l,1e-10,780.93
+Becquemont 2001 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),4.0,h,0.9946043,µg/l,Concentration (mass),ArithmeticMean,0.0001510791,ArithmeticStdDev,mg/l,1e-10,780.93
+Becquemont 2001 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),6.0,h,0.5877036,µg/l,Concentration (mass),ArithmeticMean,0.0001513382,ArithmeticStdDev,mg/l,1e-10,780.93
+Becquemont 2001 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),8.0,h,0.46759668,µg/l,Concentration (mass),ArithmeticMean,0.000119833909,ArithmeticStdDev,mg/l,1e-10,780.93
+Becquemont 2001 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),12.0,h,0.3597748,µg/l,Concentration (mass),ArithmeticMean,8.827497e-05,ArithmeticStdDev,mg/l,1e-10,780.93
+Becquemont 2001 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),24.0,h,0.3327477,µg/l,Concentration (mass),ArithmeticMean,8.82886452e-05,ArithmeticStdDev,mg/l,1e-10,780.93
+Becquemont 2001 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),48.0,h,0.1904048,µg/l,Concentration (mass),ArithmeticMean,7.56759837e-05,ArithmeticStdDev,mg/l,1e-10,780.93

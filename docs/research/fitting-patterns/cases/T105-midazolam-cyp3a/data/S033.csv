@@ -1,0 +1,16 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Heizmann 1983 - iv 0.15 mg/kg - Indiv. R.H. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.,0.08333333,h,0.290999979,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - iv 0.15 mg/kg - Indiv. R.H. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.,0.166666672,h,0.24,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - iv 0.15 mg/kg - Indiv. R.H. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.,0.25,h,0.226,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - iv 0.15 mg/kg - Indiv. R.H. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.,0.5,h,0.172,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - iv 0.15 mg/kg - Indiv. R.H. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.,0.75,h,0.142,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - iv 0.15 mg/kg - Indiv. R.H. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.,1.0,h,0.119,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - iv 0.15 mg/kg - Indiv. R.H. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.,1.5,h,0.0830000043,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - iv 0.15 mg/kg - Indiv. R.H. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.,2.0,h,0.055,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - iv 0.15 mg/kg - Indiv. R.H. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.,3.0,h,0.035,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - iv 0.15 mg/kg - Indiv. R.H. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.,4.0,h,0.024,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - iv 0.15 mg/kg - Indiv. R.H. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.,5.0,h,0.0159999989,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - iv 0.15 mg/kg - Indiv. R.H. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.,6.0,h,0.009,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - iv 0.15 mg/kg - Indiv. R.H. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.,8.0,h,0.00399999972,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - iv 0.15 mg/kg - Indiv. R.H. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.,10.0,h,0.00199999986,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - iv 0.15 mg/kg - Indiv. R.H. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.,12.0,h,0.00199999986,mg/l,Concentration (mass),Individual,,,,4e-09,325.77

@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Verstuyft 2003 - 0.5mg with Placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),0.0,h,0.00894587,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Verstuyft 2003 - 0.5mg with Placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),0.25,h,0.6167557,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Verstuyft 2003 - 0.5mg with Placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),0.5,h,1.823875,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Verstuyft 2003 - 0.5mg with Placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),0.75,h,2.495611,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Verstuyft 2003 - 0.5mg with Placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),1.0,h,2.472148,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Verstuyft 2003 - 0.5mg with Placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),1.5,h,2.249393,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Verstuyft 2003 - 0.5mg with Placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),2.0,h,1.89079392,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Verstuyft 2003 - 0.5mg with Placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),4.0,h,1.175602,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Verstuyft 2003 - 0.5mg with Placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),6.0,h,0.7542386,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Verstuyft 2003 - 0.5mg with Placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),8.0,h,0.611407,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Verstuyft 2003 - 0.5mg with Placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),12.0,h,0.5484905,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Verstuyft 2003 - 0.5mg with Placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),24.0,h,0.4870332,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93
+Verstuyft 2003 - 0.5mg with Placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12),48.0,h,0.244780689,µg/l,Concentration (mass),ArithmeticMean,,,,1e-10,780.93

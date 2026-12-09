@@ -1,0 +1,10 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Lalonde 1985 - 0.01mg/kg charcoal - Digoxin - IV - 10 (250 µg/ml) µg/kg - Plasma - agg. (n=11),0.1,h,8.556727,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Lalonde 1985 - 0.01mg/kg charcoal - Digoxin - IV - 10 (250 µg/ml) µg/kg - Plasma - agg. (n=11),0.41,h,4.619717,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Lalonde 1985 - 0.01mg/kg charcoal - Digoxin - IV - 10 (250 µg/ml) µg/kg - Plasma - agg. (n=11),1.41,h,2.32356,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Lalonde 1985 - 0.01mg/kg charcoal - Digoxin - IV - 10 (250 µg/ml) µg/kg - Plasma - agg. (n=11),2.08,h,1.677318,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Lalonde 1985 - 0.01mg/kg charcoal - Digoxin - IV - 10 (250 µg/ml) µg/kg - Plasma - agg. (n=11),4.08,h,0.9651957,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Lalonde 1985 - 0.01mg/kg charcoal - Digoxin - IV - 10 (250 µg/ml) µg/kg - Plasma - agg. (n=11),8.08,h,0.6354434,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Lalonde 1985 - 0.01mg/kg charcoal - Digoxin - IV - 10 (250 µg/ml) µg/kg - Plasma - agg. (n=11),12.08,h,0.5673436,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Lalonde 1985 - 0.01mg/kg charcoal - Digoxin - IV - 10 (250 µg/ml) µg/kg - Plasma - agg. (n=11),24.08,h,0.3735147,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Lalonde 1985 - 0.01mg/kg charcoal - Digoxin - IV - 10 (250 µg/ml) µg/kg - Plasma - agg. (n=11),32.08,h,0.2754229,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93

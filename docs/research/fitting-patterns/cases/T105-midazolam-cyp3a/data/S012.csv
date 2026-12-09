@@ -1,0 +1,15 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+"Greenblat 1984 - iv - f, 136kg, 36y (obese female) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",0.08,h,0.0767379552,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - f, 136kg, 36y (obese female) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",0.25,h,0.0491974764,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - f, 136kg, 36y (obese female) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",0.5,h,0.03043449,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - f, 136kg, 36y (obese female) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",0.75,h,0.02037424,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - f, 136kg, 36y (obese female) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",1.0,h,0.02036083,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - f, 136kg, 36y (obese female) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",1.5,h,0.01421686,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - f, 136kg, 36y (obese female) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",2.0,h,0.01145977,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - f, 136kg, 36y (obese female) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",2.5,h,0.009168862,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - f, 136kg, 36y (obese female) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",3.0,h,0.007442451,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - f, 136kg, 36y (obese female) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",4.0,h,0.006437223,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - f, 136kg, 36y (obese female) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",6.0,h,0.004714279,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - f, 136kg, 36y (obese female) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",8.0,h,0.00449906,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - f, 136kg, 36y (obese female) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",12.0,h,0.00323704281,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - iv - f, 136kg, 36y (obese female) - Midazolam - IV - 5 mg - Plasma - typical (n=10)",24.0,h,0.00106657192,mg/l,Concentration (mass),Individual,,,,,325.77

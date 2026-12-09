@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Prueksaritanont 2017 - Midazolam in microdosecocktail alone - Midazolam - PO - 10 µg - Plasma - agg. (n=12),0.0,h,5.179475e-05,mg/l,Concentration (mass),ArithmeticMean,1.05397e-06,ArithmeticStdDev,mg/l,5e-13,325.77
+Prueksaritanont 2017 - Midazolam in microdosecocktail alone - Midazolam - PO - 10 µg - Plasma - agg. (n=12),1.5,h,4.04709026e-05,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,5e-13,325.77
+Prueksaritanont 2017 - Midazolam in microdosecocktail alone - Midazolam - PO - 10 µg - Plasma - agg. (n=12),2.0,h,2.912633e-05,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,5e-13,325.77
+Prueksaritanont 2017 - Midazolam in microdosecocktail alone - Midazolam - PO - 10 µg - Plasma - agg. (n=12),3.0,h,1.8914101e-05,mg/l,Concentration (mass),ArithmeticMean,3.84880082e-07,ArithmeticStdDev,mg/l,5e-13,325.77
+Prueksaritanont 2017 - Midazolam in microdosecocktail alone - Midazolam - PO - 10 µg - Plasma - agg. (n=12),4.0,h,1.279802e-05,mg/l,Concentration (mass),ArithmeticMean,6.304204e-06,ArithmeticStdDev,mg/l,5e-13,325.77
+Prueksaritanont 2017 - Midazolam in microdosecocktail alone - Midazolam - PO - 10 µg - Plasma - agg. (n=12),6.0,h,5.287061e-06,mg/l,Concentration (mass),ArithmeticMean,1.709629e-06,ArithmeticStdDev,mg/l,5e-13,325.77
+Prueksaritanont 2017 - Midazolam in microdosecocktail alone - Midazolam - PO - 10 µg - Plasma - agg. (n=12),8.0,h,3.964736e-06,mg/l,Concentration (mass),ArithmeticMean,1.68889e-06,ArithmeticStdDev,mg/l,5e-13,325.77
+Prueksaritanont 2017 - Midazolam in microdosecocktail alone - Midazolam - PO - 10 µg - Plasma - agg. (n=12),12.0,h,2.184166e-06,mg/l,Concentration (mass),ArithmeticMean,1.58605008e-06,ArithmeticStdDev,mg/l,5e-13,325.77
+Prueksaritanont 2017 - Midazolam in microdosecocktail alone - Midazolam - PO - 10 µg - Plasma - agg. (n=12),16.0,h,3.16227784e-06,mg/l,Concentration (mass),ArithmeticMean,5.677239e-06,ArithmeticStdDev,mg/l,5e-13,325.77
+Prueksaritanont 2017 - Midazolam in microdosecocktail alone - Midazolam - PO - 10 µg - Plasma - agg. (n=12),24.0,h,2.91263314e-06,mg/l,Concentration (mass),ArithmeticMean,7.295083e-06,ArithmeticStdDev,mg/l,5e-13,325.77

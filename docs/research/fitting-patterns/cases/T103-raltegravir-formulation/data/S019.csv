@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Iwamoto 2008 - 400mg FCT - Raltegravir - PO - 400 mg - Plasma - agg. (n=14),0.5,h,2.34375,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg FCT - Raltegravir - PO - 400 mg - Plasma - agg. (n=14),1.0,h,3.03125,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg FCT - Raltegravir - PO - 400 mg - Plasma - agg. (n=14),1.5,h,3.65625,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg FCT - Raltegravir - PO - 400 mg - Plasma - agg. (n=14),2.0,h,3.5,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg FCT - Raltegravir - PO - 400 mg - Plasma - agg. (n=14),3.0,h,2.46875,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg FCT - Raltegravir - PO - 400 mg - Plasma - agg. (n=14),4.0,h,1.84375,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg FCT - Raltegravir - PO - 400 mg - Plasma - agg. (n=14),5.0,h,1.1875,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg FCT - Raltegravir - PO - 400 mg - Plasma - agg. (n=14),6.0,h,0.65625,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg FCT - Raltegravir - PO - 400 mg - Plasma - agg. (n=14),8.0,h,0.1875,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg FCT - Raltegravir - PO - 400 mg - Plasma - agg. (n=14),12.0,h,0.09375,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg FCT - Raltegravir - PO - 400 mg - Plasma - agg. (n=14),16.0,h,0.03125,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Iwamoto 2008 - 400mg FCT - Raltegravir - PO - 400 mg - Plasma - agg. (n=14),24.0,h,0.03125,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163

@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Komoroski 2009 - SAD 250 mg fed - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6),0.5,h,0.02614091,mg/l,Concentration (mass),ArithmeticMean,0.02284221,ArithmeticStdDev,mg/l,,408.87
+Komoroski 2009 - SAD 250 mg fed - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6),1.0,h,0.125689,mg/l,Concentration (mass),ArithmeticMean,0.08125716,ArithmeticStdDev,mg/l,,408.87
+Komoroski 2009 - SAD 250 mg fed - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6),1.5,h,0.582413,mg/l,Concentration (mass),ArithmeticMean,0.39447552,ArithmeticStdDev,mg/l,,408.87
+Komoroski 2009 - SAD 250 mg fed - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6),2.0,h,0.9772166,mg/l,Concentration (mass),ArithmeticMean,0.155647516,ArithmeticStdDev,mg/l,,408.87
+Komoroski 2009 - SAD 250 mg fed - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6),4.0,h,1.5246979,mg/l,Concentration (mass),ArithmeticMean,0.3783071,ArithmeticStdDev,mg/l,,408.87
+Komoroski 2009 - SAD 250 mg fed - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6),6.0,h,0.7161255,mg/l,Concentration (mass),ArithmeticMean,0.1943467,ArithmeticStdDev,mg/l,,408.87
+Komoroski 2009 - SAD 250 mg fed - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6),8.0,h,0.5337182,mg/l,Concentration (mass),ArithmeticMean,0.132401,ArithmeticStdDev,mg/l,,408.87
+Komoroski 2009 - SAD 250 mg fed - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6),10.0,h,0.3694447,mg/l,Concentration (mass),ArithmeticMean,0.0916664451,ArithmeticStdDev,mg/l,,408.87
+Komoroski 2009 - SAD 250 mg fed - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6),12.0,h,0.296465278,mg/l,Concentration (mass),ArithmeticMean,0.06012634,ArithmeticStdDev,mg/l,,408.87
+Komoroski 2009 - SAD 250 mg fed - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6),14.0,h,0.225070208,mg/l,Concentration (mass),ArithmeticMean,0.0407123,ArithmeticStdDev,mg/l,,408.87
+Komoroski 2009 - SAD 250 mg fed - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6),18.0,h,0.153184488,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,408.87
+Komoroski 2009 - SAD 250 mg fed - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6),22.0,h,0.116472505,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,408.87
+Komoroski 2009 - SAD 250 mg fed - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6),24.0,h,0.116655193,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,408.87

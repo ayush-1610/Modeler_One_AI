@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=9),312.0,h,0.0009994326,mg/l,Concentration (mass),ArithmeticMean,0.0001982681,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=9),312.5,h,0.001552807,mg/l,Concentration (mass),ArithmeticMean,0.00039646338,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=9),312.75,h,0.001879053,mg/l,Concentration (mass),ArithmeticMean,0.000665493,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=9),313.0,h,0.002070784,mg/l,Concentration (mass),ArithmeticMean,0.000707935251,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=9),313.25,h,0.001993522,mg/l,Concentration (mass),ArithmeticMean,0.0006584496,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=9),313.5,h,0.002043658,mg/l,Concentration (mass),ArithmeticMean,0.0004389418,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=9),314.0,h,0.00180414191,mg/l,Concentration (mass),ArithmeticMean,0.0004177033,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=9),315.0,h,0.001650739,mg/l,Concentration (mass),ArithmeticMean,0.000339862279,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=9),316.0,h,0.001483177,mg/l,Concentration (mass),ArithmeticMean,0.0003752611,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=9),318.0,h,0.001176371,mg/l,Concentration (mass),ArithmeticMean,0.0002973477,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=9),320.0,h,0.001011124,mg/l,Concentration (mass),ArithmeticMean,0.000247790216,ArithmeticStdDev,mg/l,1e-10,780.93
+Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=9),324.0,h,0.000850686338,mg/l,Concentration (mass),ArithmeticMean,0.0002619492,ArithmeticStdDev,mg/l,1e-10,780.93

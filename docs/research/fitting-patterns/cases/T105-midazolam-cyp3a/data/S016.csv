@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+"Greenblat 1984 - po - f, 136kg, 36y (obese female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",0.5,h,0.007423466,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 136kg, 36y (obese female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",0.75,h,0.0176505521,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 136kg, 36y (obese female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",1.0,h,0.02366277,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 136kg, 36y (obese female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",1.5,h,0.0153849395,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 136kg, 36y (obese female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",2.5,h,0.02181282,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 136kg, 36y (obese female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",3.0,h,0.01282684,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 136kg, 36y (obese female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",4.0,h,0.00691640936,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 136kg, 36y (obese female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",6.0,h,0.004515162,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 136kg, 36y (obese female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",8.0,h,0.005267244,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 136kg, 36y (obese female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",10.0,h,0.004714353,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 136kg, 36y (obese female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",12.0,h,0.003842969,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 136kg, 36y (obese female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",15.0,h,0.002790103,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - f, 136kg, 36y (obese female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)",24.0,h,0.001294081,mg/l,Concentration (mass),Individual,,,,,325.77

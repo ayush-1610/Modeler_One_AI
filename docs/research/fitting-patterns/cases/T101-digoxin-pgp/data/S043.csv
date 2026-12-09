@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Johne 1999 - 0.25mg po md with placebo day 15 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),336.0,h,0.606878,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 15 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),336.25,h,0.9470422,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 15 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),336.5,h,1.392916,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 15 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),337.0,h,1.696416,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 15 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),337.5,h,1.590907,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 15 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),338.0,h,1.333744,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 15 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),339.0,h,1.090558,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 15 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),340.0,h,0.8657546,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 15 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),342.0,h,0.6873037,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 15 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),344.0,h,0.6421145,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 15 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),348.0,h,0.5976869,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 15 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),360.0,h,0.5652574,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93

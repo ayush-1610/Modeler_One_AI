@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Markowitz 2006 - 200mg FCT MD - Raltegravir - PO - 200 mg - Plasma - agg. (n=7),216.0,h,0.432432443,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Markowitz 2006 - 200mg FCT MD - Raltegravir - PO - 200 mg - Plasma - agg. (n=7),216.5,h,1.22522521,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Markowitz 2006 - 200mg FCT MD - Raltegravir - PO - 200 mg - Plasma - agg. (n=7),217.0,h,2.59459472,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Markowitz 2006 - 200mg FCT MD - Raltegravir - PO - 200 mg - Plasma - agg. (n=7),217.5,h,2.12612629,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Markowitz 2006 - 200mg FCT MD - Raltegravir - PO - 200 mg - Plasma - agg. (n=7),218.0,h,2.54054046,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Markowitz 2006 - 200mg FCT MD - Raltegravir - PO - 200 mg - Plasma - agg. (n=7),219.0,h,1.873874,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Markowitz 2006 - 200mg FCT MD - Raltegravir - PO - 200 mg - Plasma - agg. (n=7),220.0,h,1.02702713,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Markowitz 2006 - 200mg FCT MD - Raltegravir - PO - 200 mg - Plasma - agg. (n=7),222.0,h,0.45045048,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Markowitz 2006 - 200mg FCT MD - Raltegravir - PO - 200 mg - Plasma - agg. (n=7),224.0,h,0.2702703,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Markowitz 2006 - 200mg FCT MD - Raltegravir - PO - 200 mg - Plasma - agg. (n=7),228.0,h,0.144144148,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163

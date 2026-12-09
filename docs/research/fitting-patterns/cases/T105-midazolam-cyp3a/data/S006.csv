@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Backman 1998 - Phase I (Control (Perpetrator Placebo)) - Midazolam - PO - 15 mg - Plasma - agg. (n=9),0.0,h,0.0009999999,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-09,325.77
+Backman 1998 - Phase I (Control (Perpetrator Placebo)) - Midazolam - PO - 15 mg - Plasma - agg. (n=9),0.5,h,0.0251012184,mg/l,Concentration (mass),ArithmeticMean,0.03886638,ArithmeticStdDev,mg/l,2e-09,325.77
+Backman 1998 - Phase I (Control (Perpetrator Placebo)) - Midazolam - PO - 15 mg - Plasma - agg. (n=9),1.0,h,0.0473684222,mg/l,Concentration (mass),ArithmeticMean,0.0388664119,ArithmeticStdDev,mg/l,2e-09,325.77
+Backman 1998 - Phase I (Control (Perpetrator Placebo)) - Midazolam - PO - 15 mg - Plasma - agg. (n=9),1.5,h,0.05384615,mg/l,Concentration (mass),ArithmeticMean,0.03765183,ArithmeticStdDev,mg/l,2e-09,325.77
+Backman 1998 - Phase I (Control (Perpetrator Placebo)) - Midazolam - PO - 15 mg - Plasma - agg. (n=9),2.0,h,0.05425101,mg/l,Concentration (mass),ArithmeticMean,0.0340080932,ArithmeticStdDev,mg/l,2e-09,325.77
+Backman 1998 - Phase I (Control (Perpetrator Placebo)) - Midazolam - PO - 15 mg - Plasma - agg. (n=9),3.0,h,0.04574899,mg/l,Concentration (mass),ArithmeticMean,0.0291497968,ArithmeticStdDev,mg/l,2e-09,325.77
+Backman 1998 - Phase I (Control (Perpetrator Placebo)) - Midazolam - PO - 15 mg - Plasma - agg. (n=9),4.0,h,0.02712551,mg/l,Concentration (mass),ArithmeticMean,0.0218623411,ArithmeticStdDev,mg/l,2e-09,325.77
+Backman 1998 - Phase I (Control (Perpetrator Placebo)) - Midazolam - PO - 15 mg - Plasma - agg. (n=9),5.0,h,0.01862348,mg/l,Concentration (mass),ArithmeticMean,0.0157894827,ArithmeticStdDev,mg/l,2e-09,325.77
+Backman 1998 - Phase I (Control (Perpetrator Placebo)) - Midazolam - PO - 15 mg - Plasma - agg. (n=9),6.0,h,0.0145748993,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-09,325.77
+Backman 1998 - Phase I (Control (Perpetrator Placebo)) - Midazolam - PO - 15 mg - Plasma - agg. (n=9),8.0,h,0.008906882,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-09,325.77
+Backman 1998 - Phase I (Control (Perpetrator Placebo)) - Midazolam - PO - 15 mg - Plasma - agg. (n=9),10.0,h,0.006477733,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-09,325.77

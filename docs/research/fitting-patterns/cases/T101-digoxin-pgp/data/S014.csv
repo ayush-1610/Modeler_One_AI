@@ -1,0 +1,7 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Urine - agg. (n=6),24.0,h,0.318,,Fraction,ArithmeticMean,,,,,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Urine - agg. (n=6),48.0,h,0.4292,,Fraction,ArithmeticMean,,,,,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Urine - agg. (n=6),72.0,h,0.5042,,Fraction,ArithmeticMean,,,,,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Urine - agg. (n=6),96.0,h,0.5364,,Fraction,ArithmeticMean,,,,,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Urine - agg. (n=6),120.0,h,0.55368,,Fraction,ArithmeticMean,,,,,780.93
+Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Urine - agg. (n=6),144.0,h,0.56614,,Fraction,ArithmeticMean,,,,,780.93

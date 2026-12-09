@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Gurley 2008a - Control pre-Goldenseal (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),0.25,h,0.04812834,mg/l,Concentration (mass),ArithmeticMean,0.0203208514,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Goldenseal (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),0.5,h,0.0420677438,mg/l,Concentration (mass),ArithmeticMean,0.01782532,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Goldenseal (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),0.75,h,0.03565062,mg/l,Concentration (mass),ArithmeticMean,0.014260239,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Goldenseal (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),1.0,h,0.0301247817,mg/l,Concentration (mass),ArithmeticMean,0.0121212192,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Goldenseal (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),1.5,h,0.02513369,mg/l,Concentration (mass),ArithmeticMean,0.01212121,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Goldenseal (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),2.0,h,0.0208556186,mg/l,Concentration (mass),ArithmeticMean,0.009982179,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Goldenseal (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),3.0,h,0.01212121,mg/l,Concentration (mass),ArithmeticMean,0.005704098,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Goldenseal (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),4.0,h,0.009269162,mg/l,Concentration (mass),ArithmeticMean,0.004634581,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Goldenseal (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),5.0,h,0.00570410024,mg/l,Concentration (mass),ArithmeticMean,0.002317291,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Goldenseal (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),6.0,h,0.004991087,mg/l,Concentration (mass),ArithmeticMean,0.002673796,ArithmeticStdDev,mg/l,,325.77

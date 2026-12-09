@@ -1,0 +1,20 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+"Rengelsh. 2003, 250 mg po MD",23.4955845,h,0.274972,mg/l,Concentration (mass),Concentration  ,0.216166869,ArithmeticStdDev,mg/l,,747.9534
+"Rengelsh. 2003, 250 mg po MD",23.6822186,h,0.240179986,mg/l,Concentration (mass),Concentration  ,0.2177188,ArithmeticStdDev,mg/l,,747.9534
+"Rengelsh. 2003, 250 mg po MD",23.8369064,h,0.248259991,mg/l,Concentration (mass),Concentration  ,0.1967298,ArithmeticStdDev,mg/l,,747.9534
+"Rengelsh. 2003, 250 mg po MD",24.1715012,h,0.454097,mg/l,Concentration (mass),Concentration  ,0.309472442,ArithmeticStdDev,mg/l,,747.9534
+"Rengelsh. 2003, 250 mg po MD",24.34132,h,0.591919,mg/l,Concentration (mass),Concentration  ,0.3709048,ArithmeticStdDev,mg/l,,747.9534
+"Rengelsh. 2003, 250 mg po MD",24.5161819,h,0.811448,mg/l,Concentration (mass),Concentration  ,0.457212865,ArithmeticStdDev,mg/l,,747.9534
+"Rengelsh. 2003, 250 mg po MD",24.67087,h,0.95420897,mg/l,Concentration (mass),Concentration  ,0.515531063,ArithmeticStdDev,mg/l,,747.9534
+"Rengelsh. 2003, 250 mg po MD",24.8457336,h,0.993266,mg/l,Concentration (mass),Concentration  ,0.5061884,ArithmeticStdDev,mg/l,,747.9534
+"Rengelsh. 2003, 250 mg po MD",25.0021,h,1.04624,mg/l,Concentration (mass),Concentration  ,0.497652829,ArithmeticStdDev,mg/l,,747.9534
+"Rengelsh. 2003, 250 mg po MD",25.25095,h,1.14186,mg/l,Concentration (mass),Concentration  ,0.5233218,ArithmeticStdDev,mg/l,,747.9534
+"Rengelsh. 2003, 250 mg po MD",25.50147,h,1.14388,mg/l,Concentration (mass),Concentration  ,0.551311731,ArithmeticStdDev,mg/l,,747.9534
+"Rengelsh. 2003, 250 mg po MD",26.01261,h,1.09000993,mg/l,Concentration (mass),Concentration  ,0.4929763,ArithmeticStdDev,mg/l,,747.9534
+"Rengelsh. 2003, 250 mg po MD",26.496851,h,1.05163,mg/l,Concentration (mass),Concentration  ,0.4579889,ArithmeticStdDev,mg/l,,747.9534
+"Rengelsh. 2003, 250 mg po MD",27.00462,h,0.939843,mg/l,Concentration (mass),Concentration  ,0.383361727,ArithmeticStdDev,mg/l,,747.9534
+"Rengelsh. 2003, 250 mg po MD",28.02018,h,0.878339,mg/l,Concentration (mass),Concentration  ,0.3654592,ArithmeticStdDev,mg/l,,747.9534
+"Rengelsh. 2003, 250 mg po MD",30.00757,h,0.765656948,mg/l,Concentration (mass),Concentration  ,0.454881579,ArithmeticStdDev,mg/l,,747.9534
+"Rengelsh. 2003, 250 mg po MD",32.00841,h,0.54320997,mg/l,Concentration (mass),Concentration  ,0.308696479,ArithmeticStdDev,mg/l,,747.9534
+"Rengelsh. 2003, 250 mg po MD",34.0227,h,0.402019978,mg/l,Concentration (mass),Concentration  ,0.265932173,ArithmeticStdDev,mg/l,,747.9534
+"Rengelsh. 2003, 250 mg po MD",36.0168,h,0.269359976,mg/l,Concentration (mass),Concentration  ,0.186618075,ArithmeticStdDev,mg/l,,747.9534

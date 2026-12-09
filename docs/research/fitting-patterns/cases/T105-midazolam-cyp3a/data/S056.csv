@@ -1,0 +1,17 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Kharasch 2004 - po #1 Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=10),0.0833333358,h,0.00199999986,mg/l,Concentration (mass),ArithmeticMean,0.00205999985,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2004 - po #1 Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=10),0.25,h,0.00506,mg/l,Concentration (mass),ArithmeticMean,0.00405,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2004 - po #1 Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=10),0.5,h,0.00744000031,mg/l,Concentration (mass),ArithmeticMean,0.00366000016,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2004 - po #1 Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=10),1.0,h,0.00617,mg/l,Concentration (mass),ArithmeticMean,0.00116,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2004 - po #1 Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=10),1.25,h,0.00575,mg/l,Concentration (mass),ArithmeticMean,0.00217000023,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2004 - po #1 Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=10),1.5,h,0.00439,mg/l,Concentration (mass),ArithmeticMean,0.00105,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2004 - po #1 Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=10),1.75,h,0.00397,mg/l,Concentration (mass),ArithmeticMean,0.00097,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2004 - po #1 Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=10),2.0,h,0.00358,mg/l,Concentration (mass),ArithmeticMean,0.00089,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2004 - po #1 Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=10),2.5,h,0.00269,mg/l,Concentration (mass),ArithmeticMean,0.00067,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2004 - po #1 Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=10),3.0,h,0.0025,mg/l,Concentration (mass),ArithmeticMean,0.00078,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2004 - po #1 Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=10),4.0,h,0.00169000006,mg/l,Concentration (mass),ArithmeticMean,0.00059,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2004 - po #1 Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=10),5.0,h,0.00131,mg/l,Concentration (mass),ArithmeticMean,0.00038,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2004 - po #1 Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=10),6.0,h,0.00111,mg/l,Concentration (mass),ArithmeticMean,0.00039,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2004 - po #1 Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=10),7.0,h,0.00092,mg/l,Concentration (mass),ArithmeticMean,0.00027,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2004 - po #1 Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=10),8.0,h,0.00069,mg/l,Concentration (mass),ArithmeticMean,0.00031,ArithmeticStdDev,mg/l,,325.77
+Kharasch 2004 - po #1 Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=10),9.0,h,0.00061,mg/l,Concentration (mass),ArithmeticMean,0.00028,ArithmeticStdDev,mg/l,,325.77

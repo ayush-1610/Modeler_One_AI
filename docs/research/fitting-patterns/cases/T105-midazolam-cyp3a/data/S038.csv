@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Heizmann 1983 - po 10 mg - Indiv. R.H. - Midazolam - PO - 10 mg - Plasma - indiv.,0.25,h,0.052,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - po 10 mg - Indiv. R.H. - Midazolam - PO - 10 mg - Plasma - indiv.,0.5,h,0.082,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - po 10 mg - Indiv. R.H. - Midazolam - PO - 10 mg - Plasma - indiv.,0.75,h,0.059,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - po 10 mg - Indiv. R.H. - Midazolam - PO - 10 mg - Plasma - indiv.,1.0,h,0.045,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - po 10 mg - Indiv. R.H. - Midazolam - PO - 10 mg - Plasma - indiv.,1.5,h,0.036,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - po 10 mg - Indiv. R.H. - Midazolam - PO - 10 mg - Plasma - indiv.,2.0,h,0.023,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - po 10 mg - Indiv. R.H. - Midazolam - PO - 10 mg - Plasma - indiv.,3.0,h,0.0159999989,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - po 10 mg - Indiv. R.H. - Midazolam - PO - 10 mg - Plasma - indiv.,4.0,h,0.011,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - po 10 mg - Indiv. R.H. - Midazolam - PO - 10 mg - Plasma - indiv.,5.0,h,0.006,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - po 10 mg - Indiv. R.H. - Midazolam - PO - 10 mg - Plasma - indiv.,6.0,h,0.00399999972,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - po 10 mg - Indiv. R.H. - Midazolam - PO - 10 mg - Plasma - indiv.,8.0,h,0.00199999986,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - po 10 mg - Indiv. R.H. - Midazolam - PO - 10 mg - Plasma - indiv.,10.0,h,0.00199999986,mg/l,Concentration (mass),Individual,,,,4e-09,325.77
+Heizmann 1983 - po 10 mg - Indiv. R.H. - Midazolam - PO - 10 mg - Plasma - indiv.,12.0,h,0.00199999986,mg/l,Concentration (mass),Individual,,,,4e-09,325.77

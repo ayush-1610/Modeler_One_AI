@@ -1,0 +1,454 @@
+# BLINDED answer key (FS-05): values exactly as in the snapshot. Never given to the strategist. UNVERIFIED.
+status: UNVERIFIED
+snapshot: Raltegravir-Model.json
+rule: fitted = value origin Source/Method ParameterIdentification, or a value-origin description naming fitting; not_determinable
+  = no value origin inside a process / alternative the library names as fitted
+fitted:
+- location:
+  - Compounds
+  - Raltegravir
+  - Fit
+  - Specific intestinal permeability (transcellular)
+  value: 2.8481843854e-07
+  unit: cm/s
+  value_origin:
+    Source: ParameterIdentification
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Compounds
+  - Raltegravir
+  - MetabolizationLiverMicrosomes_MM | UGT1A1 | DataSource Kassahun 2007
+  - In vitro Vmax for liver microsomes
+  value: 2.7351231632
+  unit: nmol/min/mg mic. protein
+  value_origin:
+    Source: ParameterIdentification
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Compounds
+  - Raltegravir
+  - MetabolizationLiverMicrosomes_MM | UGT1A9 | DataSource Kassahun 2007
+  - In vitro Vmax for liver microsomes
+  value: 1.6287812095
+  unit: nmol/min/mg mic. protein
+  value_origin:
+    Source: ParameterIdentification
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Formulations
+  - Weibull (lactose formulation)
+  - Dissolution time (50% dissolved)
+  value: 2.30152527e-10
+  unit: min
+  value_origin:
+    Source: ParameterIdentification
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Formulations
+  - Weibull (lactose formulation)
+  - Dissolution shape
+  value: 0.0389537131
+  unit: null
+  value_origin:
+    Source: ParameterIdentification
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Formulations
+  - chewable tablet
+  - Dissolution time (50% dissolved)
+  value: 1.0000049774e-05
+  unit: min
+  value_origin:
+    Source: ParameterIdentification
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Formulations
+  - chewable tablet
+  - Dissolution shape
+  value: 0.050078869
+  unit: null
+  value_origin:
+    Source: ParameterIdentification
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Formulations
+  - filmcoated tablet (original Merck formulation)
+  - Dissolution time (50% dissolved)
+  value: 500.0
+  unit: min
+  value_origin:
+    Source: ParameterIdentification
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Formulations
+  - filmcoated tablet (original Merck formulation)
+  - Dissolution shape
+  value: 0.03536656
+  unit: null
+  value_origin:
+    Source: ParameterIdentification
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Formulations
+  - Weibull (granules)
+  - Dissolution time (50% dissolved)
+  value: 0.00010000047426
+  unit: min
+  value_origin:
+    Source: ParameterIdentification
+  evidence: 'value origin: ParameterIdentification'
+- location:
+  - Formulations
+  - Weibull (granules)
+  - Dissolution shape
+  value: 0.0654456264
+  unit: null
+  value_origin:
+    Source: ParameterIdentification
+  evidence: 'value origin: ParameterIdentification'
+not_determinable: []
+parameter_identifications:
+- name: 2. Fit all formulations weilbul + fix CL eq. fitresult PI 1
+  simulations:
+  - Raltegravir 400mg chewable fasted
+  - Raltegravir 400mg chewable fed
+  - Raltegravir 100 mg filmcoated tablet md
+  - Raltegravir 200 mg filmcoated tablet md
+  - Raltegravir 400 mg filmcoated tablet md
+  - Raltegravir 400mg filmcoated tablet
+  - Raltegravir 400mg (granules in suspension)
+  - Raltegravir 10 mg   (lactose formulation)
+  - Raltegravir 100 mg  (lactose formulation)
+  - Raltegravir 1200 mg   (lactose formulation)
+  - Raltegravir 1600 mg  (lactose formulation)
+  - Raltegravir 200 mg   (lactose formulation)
+  - Raltegravir 25 mg  (lactose formulation)
+  - Raltegravir 400mg (lactose formulation)
+  - Raltegravir 50 mg  (lactose formulation)
+  - Raltegravir 800 mg  (lactose formulation)
+  output_mappings:
+  - Scaling: Log
+    Path: Raltegravir 200 mg filmcoated tablet md|Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)
+    ObservedData: Kassahun 2007 - 200mg FCT SD - Raltegravir - PO - 200 mg - Plasma - agg. (n=8)
+  - Scaling: Log
+    Path: Raltegravir 400mg filmcoated tablet|Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)
+    ObservedData: Rhee 2014 - filmcoated tablet - Raltegravir - po - 400 mg - Plasma - agg. (n=12)
+  - Scaling: Log
+    Path: Raltegravir 400mg filmcoated tablet|Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)
+    ObservedData: Wenning 2009 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=10)
+  - Scaling: Log
+    Path: Raltegravir 400mg chewable fasted|Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)
+    ObservedData: Rhee 2014 - Chewable tablet fasted - Raltegravir - po - 400 mg - Plasma - agg. (n=12)
+  - Scaling: Log
+    Path: Raltegravir 400mg (granules in suspension)|Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous
+      Blood)
+    ObservedData: Rhee 2014 - granules suspension - Raltegravir - po - 400 mg - Plasma - agg. (n=12)
+  - Scaling: Log
+    Path: Raltegravir 100 mg filmcoated tablet md|Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)
+    ObservedData: Markowitz 2006 - 100mg FCT MD - Raltegravir - PO - 100 mg - Plasma - agg. (n=7)
+  - Scaling: Log
+    Path: Raltegravir 200 mg filmcoated tablet md|Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)
+    ObservedData: Markowitz 2006 - 200mg FCT MD - Raltegravir - PO - 200 mg - Plasma - agg. (n=7)
+  - Scaling: Log
+    Path: Raltegravir 400 mg filmcoated tablet md|Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)
+    ObservedData: Markowitz 2006 - 400mg FCT MD - Raltegravir - PO - 400 mg - Plasma - agg. (n=6)
+  - Scaling: Log
+    Path: Raltegravir 400mg (lactose formulation)|Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)
+    ObservedData: Iwamoto 2008 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=24)
+  - Scaling: Log
+    Path: Raltegravir 10 mg   (lactose formulation)|Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)
+    ObservedData: Iwamoto 2008 - 10mg - Raltegravir - PO - 10 mg - Plasma - agg. (n=24)
+  - Scaling: Log
+    Path: Raltegravir 25 mg  (lactose formulation)|Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)
+    ObservedData: Iwamoto 2008 - 25mg - Raltegravir - PO - 25 mg - Plasma - agg. (n=24)
+  - Scaling: Log
+    Path: Raltegravir 50 mg  (lactose formulation)|Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)
+    ObservedData: Iwamoto 2008 - 50mg - Raltegravir - PO - 50 mg - Plasma - agg. (n=24)
+  - Scaling: Log
+    Path: Raltegravir 100 mg  (lactose formulation)|Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)
+    ObservedData: Iwamoto 2008 - 100mg - Raltegravir - PO - 100 mg - Plasma - agg. (n=24)
+  - Scaling: Log
+    Path: Raltegravir 200 mg   (lactose formulation)|Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous
+      Blood)
+    ObservedData: Iwamoto 2008 - 200mg - Raltegravir - PO - 200 mg - Plasma - agg. (n=24)
+  - Scaling: Log
+    Path: Raltegravir 1600 mg  (lactose formulation)|Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous
+      Blood)
+    ObservedData: Iwamoto 2008 - 1600mg - Raltegravir - PO - 1600 mg - Plasma - agg. (n=24)
+  - Scaling: Log
+    Path: Raltegravir 1200 mg   (lactose formulation)|Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous
+      Blood)
+    ObservedData: Iwamoto 2008 - 1200mg - Raltegravir - PO - 1200 mg - Plasma - agg. (n=24)
+  - Scaling: Log
+    Path: Raltegravir 400mg chewable fed|Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)
+    ObservedData: Rhee 2014 - Chewable tablet fed - Raltegravir - po - 400 mg - Plasma - agg. (n=12)
+  - Scaling: Log
+    Path: Raltegravir 400mg filmcoated tablet|Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)
+    ObservedData: Iwamoto 2008 - 400mg FCT - Raltegravir - PO - 400 mg - Plasma - agg. (n=14)
+  identification_parameters:
+  - Name: Dis shape filmcoated tablet
+    Scaling: Log
+    LinkedParameters:
+    - Raltegravir 400mg filmcoated tablet|Events|Iwamoto 2008 400mg PO (Figure 1) omeprazole study|filmcoated tablet (original
+      Merck formulation)|Dissolution shape
+    - Raltegravir 400 mg filmcoated tablet md|Events|Markowitz 2006 400mg bid 10d|filmcoated tablet (original Merck formulation)|Dissolution
+      shape
+    - Raltegravir 200 mg filmcoated tablet md|Events|Markowitz 2006 200mg bid 10d|filmcoated tablet (original Merck formulation)|Dissolution
+      shape
+    - Raltegravir 100 mg filmcoated tablet md|Events|Markowitz 2006 100mg bid 10d|filmcoated tablet (original Merck formulation)|Dissolution
+      shape
+    Parameters:
+    - Name: Start value
+      Value: 0.0330145519
+    - Name: MinValue
+      Value: 0.0001
+    - Name: MaxValue
+      Value: 5.0
+  - Name: Dis time filmcoated tablet
+    Scaling: Log
+    IsFixed: true
+    LinkedParameters:
+    - Raltegravir 400mg filmcoated tablet|Events|Iwamoto 2008 400mg PO (Figure 1) omeprazole study|filmcoated tablet (original
+      Merck formulation)|Dissolution time (50% dissolved)
+    - Raltegravir 400 mg filmcoated tablet md|Events|Markowitz 2006 400mg bid 10d|filmcoated tablet (original Merck formulation)|Dissolution
+      time (50% dissolved)
+    - Raltegravir 200 mg filmcoated tablet md|Events|Markowitz 2006 200mg bid 10d|filmcoated tablet (original Merck formulation)|Dissolution
+      time (50% dissolved)
+    - Raltegravir 100 mg filmcoated tablet md|Events|Markowitz 2006 100mg bid 10d|filmcoated tablet (original Merck formulation)|Dissolution
+      time (50% dissolved)
+    Parameters:
+    - Name: Start value
+      Value: 500.0
+      Unit: min
+    - Name: MinValue
+      Value: 0.0001
+      Unit: min
+    - Name: MaxValue
+      Value: 600.0
+      Unit: min
+  - Name: dis shape lactose form
+    Scaling: Log
+    IsFixed: true
+    LinkedParameters:
+    - Raltegravir 50 mg  (lactose formulation)|Events|Iwamoto 2008 50mg PO (Figure 2) Safety-Tolerability-PK study|Weibull
+      (lactose formulation)|Dissolution shape
+    - Raltegravir 25 mg  (lactose formulation)|Events|Iwamoto 2008 25mg PO (Figure 2) Safety-Tolerability-PK study|Weibull
+      (lactose formulation)|Dissolution shape
+    - Raltegravir 200 mg   (lactose formulation)|Events|Iwamoto 2008 200mg PO (Figure 2) Safety-Tolerability-PK study|Weibull
+      (lactose formulation)|Dissolution shape
+    - Raltegravir 1600 mg  (lactose formulation)|Events|Iwamoto 2008 1600mg PO (Figure 2) Safety-Tolerability-PK study|Weibull
+      (lactose formulation)|Dissolution shape
+    - Raltegravir 10 mg   (lactose formulation)|Events|Iwamoto 2008 10mg PO (Figure 2) Safety-Tolerability-PK study|Weibull
+      (lactose formulation)|Dissolution shape
+    - Raltegravir 100 mg  (lactose formulation)|Events|Iwamoto 2008 100mg PO (Figure 2) Safety-Tolerability-PK study|Weibull
+      (lactose formulation)|Dissolution shape
+    - Raltegravir 400mg (lactose formulation)|Events|Iwamoto 2008 400mg PO (Figure 1) omeprazole study|Weibull (lactose formulation)|Dissolution
+      shape
+    - Raltegravir 800 mg  (lactose formulation)|Events|Iwamoto 2008 800mg PO (Figure 2) Safety-Tolerability-PK study|Weibull
+      (lactose formulation)|Dissolution shape
+    - Raltegravir 1200 mg   (lactose formulation)|Events|Iwamoto 2008 1200mg PO (Figure 2) Safety-Tolerability-PK study|Weibull
+      (lactose formulation)|Dissolution shape
+    Parameters:
+    - Name: Start value
+      Value: 0.0389537131
+    - Name: MinValue
+      Value: 0.0001
+    - Name: MaxValue
+      Value: 5.0
+  - Name: dis time lactose form
+    Scaling: Log
+    IsFixed: true
+    LinkedParameters:
+    - Raltegravir 50 mg  (lactose formulation)|Events|Iwamoto 2008 50mg PO (Figure 2) Safety-Tolerability-PK study|Weibull
+      (lactose formulation)|Dissolution time (50% dissolved)
+    - Raltegravir 25 mg  (lactose formulation)|Events|Iwamoto 2008 25mg PO (Figure 2) Safety-Tolerability-PK study|Weibull
+      (lactose formulation)|Dissolution time (50% dissolved)
+    - Raltegravir 200 mg   (lactose formulation)|Events|Iwamoto 2008 200mg PO (Figure 2) Safety-Tolerability-PK study|Weibull
+      (lactose formulation)|Dissolution time (50% dissolved)
+    - Raltegravir 1600 mg  (lactose formulation)|Events|Iwamoto 2008 1600mg PO (Figure 2) Safety-Tolerability-PK study|Weibull
+      (lactose formulation)|Dissolution time (50% dissolved)
+    - Raltegravir 10 mg   (lactose formulation)|Events|Iwamoto 2008 10mg PO (Figure 2) Safety-Tolerability-PK study|Weibull
+      (lactose formulation)|Dissolution time (50% dissolved)
+    - Raltegravir 100 mg  (lactose formulation)|Events|Iwamoto 2008 100mg PO (Figure 2) Safety-Tolerability-PK study|Weibull
+      (lactose formulation)|Dissolution time (50% dissolved)
+    - Raltegravir 400mg (lactose formulation)|Events|Iwamoto 2008 400mg PO (Figure 1) omeprazole study|Weibull (lactose formulation)|Dissolution
+      time (50% dissolved)
+    - Raltegravir 800 mg  (lactose formulation)|Events|Iwamoto 2008 800mg PO (Figure 2) Safety-Tolerability-PK study|Weibull
+      (lactose formulation)|Dissolution time (50% dissolved)
+    - Raltegravir 1200 mg   (lactose formulation)|Events|Iwamoto 2008 1200mg PO (Figure 2) Safety-Tolerability-PK study|Weibull
+      (lactose formulation)|Dissolution time (50% dissolved)
+    Parameters:
+    - Name: Start value
+      Value: 2.30152527e-10
+      Unit: min
+    - Name: MinValue
+      Value: 2.0e-10
+      Unit: min
+    - Name: MaxValue
+      Value: 180.0
+      Unit: min
+  - Name: Dis time chewable tablet
+    Scaling: Log
+    IsFixed: true
+    LinkedParameters:
+    - Raltegravir 400mg chewable fasted|Events|Iwamoto 2008 400mg PO (Figure 1) omeprazole study|chewable tablet|Dissolution
+      time (50% dissolved)
+    - Raltegravir 400mg chewable fed|Events|Iwamoto 2008 400mg PO (Figure 1) omeprazole study|chewable tablet|Dissolution
+      time (50% dissolved)
+    Parameters:
+    - Name: Start value
+      Value: 1.0000049774e-05
+      Unit: min
+    - Name: MinValue
+      Value: 1.0e-05
+      Unit: min
+    - Name: MaxValue
+      Value: 180.0
+      Unit: min
+  - Name: Dis shape chewable tablet
+    Scaling: Log
+    LinkedParameters:
+    - Raltegravir 400mg chewable fasted|Events|Iwamoto 2008 400mg PO (Figure 1) omeprazole study|chewable tablet|Dissolution
+      shape
+    - Raltegravir 400mg chewable fed|Events|Iwamoto 2008 400mg PO (Figure 1) omeprazole study|chewable tablet|Dissolution
+      shape
+    Parameters:
+    - Name: Start value
+      Value: 0.0511891075
+    - Name: MinValue
+      Value: 0.0001
+    - Name: MaxValue
+      Value: 5.0
+  - Name: Lipophilicity
+    Scaling: Linear
+    IsFixed: true
+    LinkedParameters:
+    - Raltegravir 400mg filmcoated tablet|Raltegravir|Lipophilicity
+    - Raltegravir 10 mg   (lactose formulation)|Raltegravir|Lipophilicity
+    - Raltegravir 100 mg  (lactose formulation)|Raltegravir|Lipophilicity
+    - Raltegravir 1600 mg  (lactose formulation)|Raltegravir|Lipophilicity
+    - Raltegravir 200 mg   (lactose formulation)|Raltegravir|Lipophilicity
+    - Raltegravir 25 mg  (lactose formulation)|Raltegravir|Lipophilicity
+    - Raltegravir 400mg (lactose formulation)|Raltegravir|Lipophilicity
+    - Raltegravir 50 mg  (lactose formulation)|Raltegravir|Lipophilicity
+    - Raltegravir 800 mg  (lactose formulation)|Raltegravir|Lipophilicity
+    - Raltegravir 400mg chewable fasted|Raltegravir|Lipophilicity
+    - Raltegravir 400mg (granules in suspension)|Raltegravir|Lipophilicity
+    - Raltegravir 100 mg filmcoated tablet md|Raltegravir|Lipophilicity
+    - Raltegravir 200 mg filmcoated tablet md|Raltegravir|Lipophilicity
+    - Raltegravir 400 mg filmcoated tablet md|Raltegravir|Lipophilicity
+    - Raltegravir 1200 mg   (lactose formulation)|Raltegravir|Lipophilicity
+    - Raltegravir 400mg chewable fed|Raltegravir|Lipophilicity
+    Parameters:
+    - Name: Start value
+      Value: 0.58
+      Unit: Log Units
+    - Name: MinValue
+      Value: -1.6
+      Unit: Log Units
+    - Name: MaxValue
+      Value: 1.5
+      Unit: Log Units
+  - Name: Dissolution shape
+    Scaling: Linear
+    LinkedParameters:
+    - Raltegravir 400mg (granules in suspension)|Events|Iwamoto 2008 400mg PO (Figure 1) omeprazole study|Weibull (granules)|Dissolution
+      shape
+    Parameters:
+    - Name: Start value
+      Value: 0.1010842985
+    - Name: MinValue
+      Value: 0.001
+    - Name: MaxValue
+      Value: 1.010842985
+  - Name: Dissolution time (50% dissolved)
+    Scaling: Linear
+    IsFixed: true
+    LinkedParameters:
+    - Raltegravir 400mg (granules in suspension)|Events|Iwamoto 2008 400mg PO (Figure 1) omeprazole study|Weibull (granules)|Dissolution
+      time (50% dissolved)
+    Parameters:
+    - Name: Start value
+      Value: 0.00010000047426
+      Unit: min
+    - Name: MinValue
+      Value: 1.0e-05
+      Unit: min
+    - Name: MaxValue
+      Value: 0.0010000047426
+      Unit: min
+  - Name: In vitro Vmax for liver microsomes
+    Scaling: Linear
+    UseAsFactor: true
+    IsFixed: true
+    LinkedParameters:
+    - Raltegravir 400mg chewable fasted|Raltegravir-UGT1A1-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 400mg chewable fasted|Raltegravir-UGT1A9-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 400mg chewable fed|Raltegravir-UGT1A1-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 400mg chewable fed|Raltegravir-UGT1A9-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 100 mg filmcoated tablet md|Raltegravir-UGT1A1-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 100 mg filmcoated tablet md|Raltegravir-UGT1A9-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 200 mg filmcoated tablet md|Raltegravir-UGT1A1-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 200 mg filmcoated tablet md|Raltegravir-UGT1A9-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 400 mg filmcoated tablet md|Raltegravir-UGT1A1-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 400 mg filmcoated tablet md|Raltegravir-UGT1A9-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 400mg filmcoated tablet|Raltegravir-UGT1A1-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 400mg filmcoated tablet|Raltegravir-UGT1A9-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 400mg (granules in suspension)|Raltegravir-UGT1A1-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 400mg (granules in suspension)|Raltegravir-UGT1A9-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 10 mg   (lactose formulation)|Raltegravir-UGT1A1-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 10 mg   (lactose formulation)|Raltegravir-UGT1A9-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 100 mg  (lactose formulation)|Raltegravir-UGT1A1-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 100 mg  (lactose formulation)|Raltegravir-UGT1A9-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 1200 mg   (lactose formulation)|Raltegravir-UGT1A1-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 1200 mg   (lactose formulation)|Raltegravir-UGT1A9-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 1600 mg  (lactose formulation)|Raltegravir-UGT1A1-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 1600 mg  (lactose formulation)|Raltegravir-UGT1A9-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 200 mg   (lactose formulation)|Raltegravir-UGT1A1-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 200 mg   (lactose formulation)|Raltegravir-UGT1A9-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 25 mg  (lactose formulation)|Raltegravir-UGT1A1-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 25 mg  (lactose formulation)|Raltegravir-UGT1A9-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 400mg (lactose formulation)|Raltegravir-UGT1A1-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 400mg (lactose formulation)|Raltegravir-UGT1A9-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 50 mg  (lactose formulation)|Raltegravir-UGT1A1-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 50 mg  (lactose formulation)|Raltegravir-UGT1A9-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 800 mg  (lactose formulation)|Raltegravir-UGT1A1-Kassahun 2007|In vitro Vmax for liver microsomes
+    - Raltegravir 800 mg  (lactose formulation)|Raltegravir-UGT1A9-Kassahun 2007|In vitro Vmax for liver microsomes
+    Parameters:
+    - Name: Start value
+      Value: 1.0
+    - Name: MinValue
+      Value: 0.1
+    - Name: MaxValue
+      Value: 10.0
+  - Name: Specific intestinal permeability (transcellular)
+    Scaling: Log
+    IsFixed: true
+    LinkedParameters:
+    - Raltegravir 400mg chewable fasted|Raltegravir|Specific intestinal permeability (transcellular)
+    - Raltegravir 400mg chewable fed|Raltegravir|Specific intestinal permeability (transcellular)
+    - Raltegravir 100 mg filmcoated tablet md|Raltegravir|Specific intestinal permeability (transcellular)
+    - Raltegravir 200 mg filmcoated tablet md|Raltegravir|Specific intestinal permeability (transcellular)
+    - Raltegravir 400 mg filmcoated tablet md|Raltegravir|Specific intestinal permeability (transcellular)
+    - Raltegravir 400mg filmcoated tablet|Raltegravir|Specific intestinal permeability (transcellular)
+    - Raltegravir 400mg (granules in suspension)|Raltegravir|Specific intestinal permeability (transcellular)
+    - Raltegravir 10 mg   (lactose formulation)|Raltegravir|Specific intestinal permeability (transcellular)
+    - Raltegravir 100 mg  (lactose formulation)|Raltegravir|Specific intestinal permeability (transcellular)
+    - Raltegravir 1200 mg   (lactose formulation)|Raltegravir|Specific intestinal permeability (transcellular)
+    - Raltegravir 1600 mg  (lactose formulation)|Raltegravir|Specific intestinal permeability (transcellular)
+    - Raltegravir 200 mg   (lactose formulation)|Raltegravir|Specific intestinal permeability (transcellular)
+    - Raltegravir 25 mg  (lactose formulation)|Raltegravir|Specific intestinal permeability (transcellular)
+    - Raltegravir 400mg (lactose formulation)|Raltegravir|Specific intestinal permeability (transcellular)
+    - Raltegravir 50 mg  (lactose formulation)|Raltegravir|Specific intestinal permeability (transcellular)
+    - Raltegravir 800 mg  (lactose formulation)|Raltegravir|Specific intestinal permeability (transcellular)
+    Parameters:
+    - Name: Start value
+      Value: 2.8481843854e-07
+      Unit: cm/s
+    - Name: MinValue
+      Value: 2.7366666667e-08
+      Unit: cm/s
+    - Name: MaxValue
+      Value: 0.0001642
+      Unit: cm/s
+excluded_datasets: []

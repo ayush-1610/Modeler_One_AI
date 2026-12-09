@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Gurley 2008a - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),0.25,h,0.028183952,mg/l,Concentration (mass),ArithmeticMean,0.01347522,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),0.5,h,0.03739651,mg/l,Concentration (mass),ArithmeticMean,0.01595749,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),0.75,h,0.03242463,mg/l,Concentration (mass),ArithmeticMean,0.0148936594,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),1.0,h,0.0260343086,mg/l,Concentration (mass),ArithmeticMean,0.01507067,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),1.5,h,0.02548744,mg/l,Concentration (mass),ArithmeticMean,0.0154255806,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),2.0,h,0.0199763216,mg/l,Concentration (mass),ArithmeticMean,0.00921959151,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),3.0,h,0.01125846,mg/l,Concentration (mass),ArithmeticMean,0.00514215,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),4.0,h,0.007860348,mg/l,Concentration (mass),ArithmeticMean,0.00354611,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),5.0,h,0.00517116627,mg/l,Concentration (mass),ArithmeticMean,0.002304971,ArithmeticStdDev,mg/l,,325.77
+Gurley 2008a - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16),6.0,h,0.00443263724,mg/l,Concentration (mass),ArithmeticMean,0.002482276,ArithmeticStdDev,mg/l,,325.77

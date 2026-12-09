@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Johne 1999 - 0.25mg po md with placebo day 6 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),120.0,h,0.6115963,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 6 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),120.25,h,0.8378179,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 6 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),120.5,h,1.470228,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 6 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),121.0,h,1.683968,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 6 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),121.5,h,1.608777,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 6 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),122.0,h,1.340946,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 6 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),123.0,h,1.11097,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 6 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),124.0,h,0.9186926,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 6 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),126.0,h,0.7016276,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 6 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),128.0,h,0.7316412,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 6 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),132.0,h,0.6492848,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93
+Johne 1999 - 0.25mg po md with placebo day 6 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12),144.0,h,0.5830537,µg/l,Concentration (mass),ArithmeticMean,,,,3e-10,780.93

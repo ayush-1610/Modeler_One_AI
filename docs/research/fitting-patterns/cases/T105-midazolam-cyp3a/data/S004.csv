@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Allonen 1981 - iv - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=6),0.0833333358,h,0.19422181,mg/l,Concentration (mass),ArithmeticMean,0.007817535,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - iv - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=6),0.166666672,h,0.178586766,mg/l,Concentration (mass),ArithmeticMean,0.00781752,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - iv - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=6),0.333333343,h,0.167030409,mg/l,Concentration (mass),ArithmeticMean,0.0115563506,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - iv - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=6),0.5,h,0.158872962,mg/l,Concentration (mass),ArithmeticMean,0.0146153867,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - iv - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=6),0.75,h,0.14391771,mg/l,Concentration (mass),ArithmeticMean,0.007817535,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - iv - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=6),1.0,h,0.138139531,mg/l,Concentration (mass),ArithmeticMean,0.0183542017,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - iv - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=6),1.5,h,0.12080501,mg/l,Concentration (mass),ArithmeticMean,0.0112164626,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - iv - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=6),2.0,h,0.1024508,mg/l,Concentration (mass),ArithmeticMean,0.022093026,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - iv - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=6),3.0,h,0.08069767,mg/l,Concentration (mass),ArithmeticMean,0.02447227,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - iv - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=6),4.0,h,0.05588551,mg/l,Concentration (mass),ArithmeticMean,0.0251520574,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - iv - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=6),5.0,h,0.04194991,mg/l,Concentration (mass),ArithmeticMean,0.03908766,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - iv - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=6),6.0,h,0.0297137741,mg/l,Concentration (mass),ArithmeticMean,0.0346690528,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - iv - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=6),7.0,h,0.0113595705,mg/l,Concentration (mass),ArithmeticMean,0.0214132387,ArithmeticStdDev,mg/l,,325.77

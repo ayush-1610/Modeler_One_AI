@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Ochs 1978 - 1mg - Digoxin - IV - 1 mg - Plasma - agg. (n=9),0.0,h,18.72708,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1978 - 1mg - Digoxin - IV - 1 mg - Plasma - agg. (n=9),0.5,h,6.192271,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1978 - 1mg - Digoxin - IV - 1 mg - Plasma - agg. (n=9),1.0,h,3.650838,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1978 - 1mg - Digoxin - IV - 1 mg - Plasma - agg. (n=9),1.5,h,2.666604,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1978 - 1mg - Digoxin - IV - 1 mg - Plasma - agg. (n=9),2.0,h,2.032961,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1978 - 1mg - Digoxin - IV - 1 mg - Plasma - agg. (n=9),2.5,h,2.345009,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1978 - 1mg - Digoxin - IV - 1 mg - Plasma - agg. (n=9),3.0,h,1.97572207,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1978 - 1mg - Digoxin - IV - 1 mg - Plasma - agg. (n=9),4.0,h,1.712815,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1978 - 1mg - Digoxin - IV - 1 mg - Plasma - agg. (n=9),5.0,h,1.517041,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1978 - 1mg - Digoxin - IV - 1 mg - Plasma - agg. (n=9),7.0,h,1.432818,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1978 - 1mg - Digoxin - IV - 1 mg - Plasma - agg. (n=9),11.0,h,1.215831,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1978 - 1mg - Digoxin - IV - 1 mg - Plasma - agg. (n=9),23.0,h,0.8880534,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93
+Ochs 1978 - 1mg - Digoxin - IV - 1 mg - Plasma - agg. (n=9),35.0,h,0.7428818,µg/l,Concentration (mass),ArithmeticMean,,,,,780.93

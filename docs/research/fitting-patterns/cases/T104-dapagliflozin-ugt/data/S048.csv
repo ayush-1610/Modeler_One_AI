@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Komoroski 2009 - MAD 50 mg (day 1) - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),0.5,h,0.34565413,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 50 mg (day 1) - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),1.0,h,0.532102466,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 50 mg (day 1) - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),1.5,h,0.4288629,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 50 mg (day 1) - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),2.0,h,0.3239952,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 50 mg (day 1) - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),4.0,h,0.15561,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 50 mg (day 1) - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),6.0,h,0.1175595,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 50 mg (day 1) - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),8.0,h,0.07473711,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 50 mg (day 1) - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),10.0,h,0.05179475,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 50 mg (day 1) - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),12.0,h,0.03998283,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 50 mg (day 1) - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),14.0,h,0.0302060321,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 50 mg (day 1) - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),18.0,h,0.02093356,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 50 mg (day 1) - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),22.0,h,0.0158147812,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 50 mg (day 1) - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6),24.0,h,0.01482382,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87

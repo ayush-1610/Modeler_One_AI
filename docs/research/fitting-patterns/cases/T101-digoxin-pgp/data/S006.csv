@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Kirby 2012 - Study 2 - Simultaneous Administration Control - Digoxin - PO - 0.5 mg - Plasma - agg. (n=9),0.25,h,0.3579696,µg/l,Concentration (mass),ArithmeticMean,0.0003487233,ArithmeticStdDev,mg/l,,780.93
+Kirby 2012 - Study 2 - Simultaneous Administration Control - Digoxin - PO - 0.5 mg - Plasma - agg. (n=9),0.5,h,0.4718958,µg/l,Concentration (mass),ArithmeticMean,0.0004864858,ArithmeticStdDev,mg/l,,780.93
+Kirby 2012 - Study 2 - Simultaneous Administration Control - Digoxin - PO - 0.5 mg - Plasma - agg. (n=9),0.75,h,0.6004288,µg/l,Concentration (mass),ArithmeticMean,0.000442996883,ArithmeticStdDev,mg/l,,780.93
+Kirby 2012 - Study 2 - Simultaneous Administration Control - Digoxin - PO - 0.5 mg - Plasma - agg. (n=9),1.0,h,0.9184952,µg/l,Concentration (mass),ArithmeticMean,0.000589713862,ArithmeticStdDev,mg/l,,780.93
+Kirby 2012 - Study 2 - Simultaneous Administration Control - Digoxin - PO - 0.5 mg - Plasma - agg. (n=9),1.5,h,1.058316,µg/l,Concentration (mass),ArithmeticMean,0.000317187,ArithmeticStdDev,mg/l,,780.93
+Kirby 2012 - Study 2 - Simultaneous Administration Control - Digoxin - PO - 0.5 mg - Plasma - agg. (n=9),2.0,h,0.7859313,µg/l,Concentration (mass),ArithmeticMean,0.0001930383,ArithmeticStdDev,mg/l,,780.93
+Kirby 2012 - Study 2 - Simultaneous Administration Control - Digoxin - PO - 0.5 mg - Plasma - agg. (n=9),3.0,h,0.5795313,µg/l,Concentration (mass),ArithmeticMean,0.0002822253,ArithmeticStdDev,mg/l,,780.93
+Kirby 2012 - Study 2 - Simultaneous Administration Control - Digoxin - PO - 0.5 mg - Plasma - agg. (n=9),4.0,h,0.3761704,µg/l,Concentration (mass),ArithmeticMean,0.000137600189,ArithmeticStdDev,mg/l,,780.93
+Kirby 2012 - Study 2 - Simultaneous Administration Control - Digoxin - PO - 0.5 mg - Plasma - agg. (n=9),5.0,h,0.2793533,µg/l,Concentration (mass),ArithmeticMean,0.000133109308,ArithmeticStdDev,mg/l,,780.93
+Kirby 2012 - Study 2 - Simultaneous Administration Control - Digoxin - PO - 0.5 mg - Plasma - agg. (n=9),6.0,h,0.20599,µg/l,Concentration (mass),ArithmeticMean,7.73498541e-05,ArithmeticStdDev,mg/l,,780.93
+Kirby 2012 - Study 2 - Simultaneous Administration Control - Digoxin - PO - 0.5 mg - Plasma - agg. (n=9),8.0,h,0.1642043,µg/l,Concentration (mass),ArithmeticMean,0.000119135606,ArithmeticStdDev,mg/l,,780.93
+Kirby 2012 - Study 2 - Simultaneous Administration Control - Digoxin - PO - 0.5 mg - Plasma - agg. (n=9),12.0,h,0.1318257,µg/l,Concentration (mass),ArithmeticMean,9.726107e-05,ArithmeticStdDev,mg/l,,780.93
+Kirby 2012 - Study 2 - Simultaneous Administration Control - Digoxin - PO - 0.5 mg - Plasma - agg. (n=9),23.0,h,0.1254474,µg/l,Concentration (mass),ArithmeticMean,8.646376e-05,ArithmeticStdDev,mg/l,,780.93

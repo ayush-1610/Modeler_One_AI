@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6),0.5,h,0.7203345,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6),1.0,h,4.431751,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6),1.5,h,4.780266,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6),2.0,h,4.031619,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6),4.0,h,1.92722082,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6),6.0,h,1.05176294,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6),8.0,h,0.734096944,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6),10.0,h,0.563228846,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6),12.0,h,0.466115117,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6),14.0,h,0.371418,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6),18.0,h,0.259238,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6),22.0,h,0.1915101,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6),24.0,h,0.195169091,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87

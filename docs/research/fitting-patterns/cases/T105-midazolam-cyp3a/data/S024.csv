@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Gurley 2006 - Control pre-Black cohosh (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),0.0,h,5.00000024e-05,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Black cohosh (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),0.25,h,0.020136049,mg/l,Concentration (mass),ArithmeticMean,0.0111564593,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Black cohosh (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),0.5,h,0.02782313,mg/l,Concentration (mass),ArithmeticMean,0.01040816,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Black cohosh (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),0.75,h,0.02510204,mg/l,Concentration (mass),ArithmeticMean,0.00802721,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Black cohosh (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),1.0,h,0.01938775,mg/l,Concentration (mass),ArithmeticMean,0.007006798,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Black cohosh (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),1.5,h,0.0181632712,mg/l,Concentration (mass),ArithmeticMean,0.006054427,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Black cohosh (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),2.0,h,0.01537415,mg/l,Concentration (mass),ArithmeticMean,0.004965987,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Black cohosh (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),3.0,h,0.01034014,mg/l,Concentration (mass),ArithmeticMean,0.003537419,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Black cohosh (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),4.0,h,0.00727891224,mg/l,Concentration (mass),ArithmeticMean,0.002857143,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Black cohosh (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),5.0,h,0.00489795953,mg/l,Concentration (mass),ArithmeticMean,0.002653061,ArithmeticStdDev,mg/l,1e-10,325.77
+Gurley 2006 - Control pre-Black cohosh (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19),6.0,h,0.00380952423,mg/l,Concentration (mass),ArithmeticMean,0.00183673494,ArithmeticStdDev,mg/l,1e-10,325.77

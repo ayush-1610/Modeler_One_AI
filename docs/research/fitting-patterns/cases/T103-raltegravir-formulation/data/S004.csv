@@ -1,0 +1,11 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Kassahun 2007 - 200mg FCT SD - Raltegravir - PO - 200 mg - Plasma - agg. (n=8),0.5,h,3.06122446,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Kassahun 2007 - 200mg FCT SD - Raltegravir - PO - 200 mg - Plasma - agg. (n=8),1.0,h,4.359184,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Kassahun 2007 - 200mg FCT SD - Raltegravir - PO - 200 mg - Plasma - agg. (n=8),2.0,h,2.86530614,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Kassahun 2007 - 200mg FCT SD - Raltegravir - PO - 200 mg - Plasma - agg. (n=8),3.0,h,1.51836729,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Kassahun 2007 - 200mg FCT SD - Raltegravir - PO - 200 mg - Plasma - agg. (n=8),4.0,h,0.8081633,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Kassahun 2007 - 200mg FCT SD - Raltegravir - PO - 200 mg - Plasma - agg. (n=8),5.0,h,0.391836733,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Kassahun 2007 - 200mg FCT SD - Raltegravir - PO - 200 mg - Plasma - agg. (n=8),6.0,h,0.171428576,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Kassahun 2007 - 200mg FCT SD - Raltegravir - PO - 200 mg - Plasma - agg. (n=8),8.0,h,0.09795918,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Kassahun 2007 - 200mg FCT SD - Raltegravir - PO - 200 mg - Plasma - agg. (n=8),10.0,h,0.07346939,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Kassahun 2007 - 200mg FCT SD - Raltegravir - PO - 200 mg - Plasma - agg. (n=8),12.0,h,0.09795918,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163

@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Kharasch 1997 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - typical (n=9),0.25,h,28.07617,ng/ml,Concentration (mass),Individual,,,,,325.77
+Kharasch 1997 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - typical (n=9),0.5,h,22.01741,ng/ml,Concentration (mass),Individual,,,,,325.77
+Kharasch 1997 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - typical (n=9),1.2166667,h,14.24062,ng/ml,Concentration (mass),Individual,,,,,325.77
+Kharasch 1997 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - typical (n=9),2.1833334,h,7.675129,ng/ml,Concentration (mass),Individual,,,,,325.77
+Kharasch 1997 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - typical (n=9),3.1833334,h,6.201037,ng/ml,Concentration (mass),Individual,,,,,325.77
+Kharasch 1997 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - typical (n=9),4.16666651,h,4.860217,ng/ml,Concentration (mass),Individual,,,,,325.77
+Kharasch 1997 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - typical (n=9),5.1833334,h,3.732899,ng/ml,Concentration (mass),Individual,,,,,325.77
+Kharasch 1997 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - typical (n=9),7.16666651,h,2.537386,ng/ml,Concentration (mass),Individual,,,,,325.77
+Kharasch 1997 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - typical (n=9),9.183333,h,1.889208,ng/ml,Concentration (mass),Individual,,,,,325.77
+Kharasch 1997 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - typical (n=9),11.166667,h,1.572301,ng/ml,Concentration (mass),Individual,,,,,325.77
+Kharasch 1997 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - typical (n=9),13.166667,h,1.256607,ng/ml,Concentration (mass),Individual,,,,,325.77

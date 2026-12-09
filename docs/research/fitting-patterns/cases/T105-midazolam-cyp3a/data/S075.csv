@@ -1,0 +1,8 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Tham 2006 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=28),0.25,h,58.1005554,ng/ml,Concentration (mass),ArithmeticMean,0.0362620763,ArithmeticStdDev,mg/l,,325.77
+Tham 2006 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=28),0.5,h,39.9255066,ng/ml,Concentration (mass),ArithmeticMean,0.0338971578,ArithmeticStdDev,mg/l,,325.77
+Tham 2006 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=28),1.0,h,25.92179,ng/ml,Concentration (mass),ArithmeticMean,0.0370503925,ArithmeticStdDev,mg/l,,325.77
+Tham 2006 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=28),1.5,h,23.9851,ng/ml,Concentration (mass),ArithmeticMean,0.0362620652,ArithmeticStdDev,mg/l,,325.77
+Tham 2006 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=28),2.0,h,20.26071,ng/ml,Concentration (mass),ArithmeticMean,0.03626208,ArithmeticStdDev,mg/l,,325.77
+Tham 2006 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=28),3.5,h,9.832401,ng/ml,Concentration (mass),ArithmeticMean,0.03310884,ArithmeticStdDev,mg/l,,325.77
+Tham 2006 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=28),5.0,h,6.70391,ng/ml,Concentration (mass),ArithmeticMean,0.03626207,ArithmeticStdDev,mg/l,,325.77

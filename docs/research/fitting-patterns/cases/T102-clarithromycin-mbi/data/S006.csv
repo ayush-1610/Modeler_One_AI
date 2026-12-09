@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+"Chu 1992, 400 mg po",0.537623048,h,0.641198039,mg/l,Concentration (mass),Concentration  ,0.410572,ArithmeticStdDev,mg/l,,747.9534
+"Chu 1992, 400 mg po",1.06523,h,0.908319,mg/l,Concentration (mass),Concentration  ,0.265721023,ArithmeticStdDev,mg/l,,747.9534
+"Chu 1992, 400 mg po",2.00797,h,1.11122,mg/l,Concentration (mass),Concentration  ,0.15213,ArithmeticStdDev,mg/l,,747.9534
+"Chu 1992, 400 mg po",3.05122,h,1.07123,mg/l,Concentration (mass),Concentration  ,0.169179991,ArithmeticStdDev,mg/l,,747.9534
+"Chu 1992, 400 mg po",4.0917697,h,0.875624,mg/l,Concentration (mass),Concentration  ,0.138286,ArithmeticStdDev,mg/l,,747.9534
+"Chu 1992, 400 mg po",5.08161974,h,0.784433,mg/l,Concentration (mass),Concentration  ,0.192984,ArithmeticStdDev,mg/l,,747.9534
+"Chu 1992, 400 mg po",6.0183897,h,0.665140033,mg/l,Concentration (mass),Concentration  ,0.178966,ArithmeticStdDev,mg/l,,747.9534
+"Chu 1992, 400 mg po",7.00735,h,0.56398803,mg/l,Concentration (mass),Concentration  ,0.192209,ArithmeticStdDev,mg/l,,747.9534
+"Chu 1992, 400 mg po",8.09979,h,0.452633,mg/l,Concentration (mass),Concentration  ,0.200426,ArithmeticStdDev,mg/l,,747.9534
+"Chu 1992, 400 mg po",11.9986,h,0.174506,mg/l,Concentration (mass),Concentration  ,0.122426994,ArithmeticStdDev,mg/l,,747.9534
+"Chu 1992, 400 mg po",24.0199986,h,0.0204386991,mg/l,Concentration (mass),Concentration  ,0.0398327,ArithmeticStdDev,mg/l,,747.9534

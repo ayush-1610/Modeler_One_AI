@@ -1,0 +1,3 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Doering et al. 1983 - Digoxin+ 80mg Verapamil - Digoxin - PO - 0.125 mg - Serum - agg. (n=9),168.0,h,0.0009899999,mg/l,Concentration (mass),ArithmeticMean,0.00026,ArithmeticStdDev,mg/l,,780.93
+Doering et al. 1983 - Digoxin+ 80mg Verapamil - Digoxin - PO - 0.125 mg - Serum - agg. (n=9),336.0,h,0.00092,mg/l,Concentration (mass),ArithmeticMean,0.00035,ArithmeticStdDev,mg/l,,780.93

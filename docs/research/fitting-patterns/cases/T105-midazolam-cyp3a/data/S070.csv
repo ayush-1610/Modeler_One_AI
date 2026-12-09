@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Smith 1981 - iv 5 mg - Midazolam - IV - 5 mg - Plasma - agg. (n=6),0.08,h,0.102065131,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - iv 5 mg - Midazolam - IV - 5 mg - Plasma - agg. (n=6),0.16,h,0.09058138,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - iv 5 mg - Midazolam - IV - 5 mg - Plasma - agg. (n=6),0.25,h,0.08197502,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - iv 5 mg - Midazolam - IV - 5 mg - Plasma - agg. (n=6),0.33,h,0.07337115,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - iv 5 mg - Midazolam - IV - 5 mg - Plasma - agg. (n=6),0.5,h,0.06477959,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - iv 5 mg - Midazolam - IV - 5 mg - Plasma - agg. (n=6),0.75,h,0.0590676144,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - iv 5 mg - Midazolam - IV - 5 mg - Plasma - agg. (n=6),1.0,h,0.0512194745,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - iv 5 mg - Midazolam - IV - 5 mg - Plasma - agg. (n=6),1.5,h,0.0391042,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - iv 5 mg - Midazolam - IV - 5 mg - Plasma - agg. (n=6),2.0,h,0.0327280052,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - iv 5 mg - Midazolam - IV - 5 mg - Plasma - agg. (n=6),3.0,h,0.0192670915,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - iv 5 mg - Midazolam - IV - 5 mg - Plasma - agg. (n=6),4.0,h,0.0126505895,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - iv 5 mg - Midazolam - IV - 5 mg - Plasma - agg. (n=6),6.0,h,0.00618778029,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Smith 1981 - iv 5 mg - Midazolam - IV - 5 mg - Plasma - agg. (n=6),8.0,h,0.00439612474,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77

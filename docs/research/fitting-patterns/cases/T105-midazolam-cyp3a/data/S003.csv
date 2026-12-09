@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Allonen 1981 - oral - Midazolam - PO - 15 mg - Plasma - agg. (n=6),0.166666672,h,0.0103398925,mg/l,Concentration (mass),ArithmeticMean,0.0248121656,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - oral - Midazolam - PO - 15 mg - Plasma - agg. (n=6),0.333333343,h,0.173148468,mg/l,Concentration (mass),ArithmeticMean,0.02821109,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - oral - Midazolam - PO - 15 mg - Plasma - agg. (n=6),0.75,h,0.173828289,mg/l,Concentration (mass),ArithmeticMean,0.0132558132,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - oral - Midazolam - PO - 15 mg - Plasma - agg. (n=6),1.0,h,0.153774574,mg/l,Concentration (mass),ArithmeticMean,0.0220930167,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - oral - Midazolam - PO - 15 mg - Plasma - agg. (n=6),1.5,h,0.1530948,mg/l,Concentration (mass),ArithmeticMean,0.027191421,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - oral - Midazolam - PO - 15 mg - Plasma - agg. (n=6),2.0,h,0.13066192,mg/l,Concentration (mass),ArithmeticMean,0.0193738714,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - oral - Midazolam - PO - 15 mg - Plasma - agg. (n=6),2.5,h,0.120125219,mg/l,Concentration (mass),ArithmeticMean,0.0112164533,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - oral - Midazolam - PO - 15 mg - Plasma - agg. (n=6),3.0,h,0.105169944,mg/l,Concentration (mass),ArithmeticMean,0.0135957031,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - oral - Midazolam - PO - 15 mg - Plasma - agg. (n=6),4.0,h,0.08647584,mg/l,Concentration (mass),ArithmeticMean,0.0176744238,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - oral - Midazolam - PO - 15 mg - Plasma - agg. (n=6),5.0,h,0.0616636835,mg/l,Concentration (mass),ArithmeticMean,0.0139355967,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - oral - Midazolam - PO - 15 mg - Plasma - agg. (n=6),6.0,h,0.0307334531,mg/l,Concentration (mass),ArithmeticMean,0.0142754912,ArithmeticStdDev,mg/l,,325.77
+Allonen 1981 - oral - Midazolam - PO - 15 mg - Plasma - agg. (n=6),7.0,h,0.01509839,mg/l,Concentration (mass),ArithmeticMean,0.0186940953,ArithmeticStdDev,mg/l,,325.77

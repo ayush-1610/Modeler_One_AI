@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Mikus 2017 - Midazolam control IV - Midazolam - IV - 2 mg - Plasma - agg. (n=12),6.0,h,0.002067511,mg/l,Concentration (mass),ArithmeticMean,0.0006891696,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control IV - Midazolam - IV - 2 mg - Plasma - agg. (n=12),6.25,h,0.0364275724,mg/l,Concentration (mass),ArithmeticMean,0.00777777471,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control IV - Midazolam - IV - 2 mg - Plasma - agg. (n=12),6.5,h,0.05296765,mg/l,Concentration (mass),ArithmeticMean,0.009943741,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control IV - Midazolam - IV - 2 mg - Plasma - agg. (n=12),6.66666651,h,0.03189874,mg/l,Concentration (mass),ArithmeticMean,0.00630097836,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control IV - Midazolam - IV - 2 mg - Plasma - agg. (n=12),6.83333349,h,0.02648383,mg/l,Concentration (mass),ArithmeticMean,0.00492263958,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control IV - Midazolam - IV - 2 mg - Plasma - agg. (n=12),7.0,h,0.0221519,mg/l,Concentration (mass),ArithmeticMean,0.004036568,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control IV - Midazolam - IV - 2 mg - Plasma - agg. (n=12),7.25,h,0.01841069,mg/l,Concentration (mass),ArithmeticMean,0.004430378,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control IV - Midazolam - IV - 2 mg - Plasma - agg. (n=12),7.5,h,0.01663854,mg/l,Concentration (mass),ArithmeticMean,0.00364275416,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control IV - Midazolam - IV - 2 mg - Plasma - agg. (n=12),8.0,h,0.01270042,mg/l,Concentration (mass),ArithmeticMean,0.002264418,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control IV - Midazolam - IV - 2 mg - Plasma - agg. (n=12),9.0,h,0.008959212,mg/l,Concentration (mass),ArithmeticMean,0.00167369912,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control IV - Midazolam - IV - 2 mg - Plasma - agg. (n=12),10.0,h,0.00580872037,mg/l,Concentration (mass),ArithmeticMean,0.000984529,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control IV - Midazolam - IV - 2 mg - Plasma - agg. (n=12),12.0,h,0.00423347345,mg/l,Concentration (mass),ArithmeticMean,0.00167369912,ArithmeticStdDev,mg/l,,325.77
+Mikus 2017 - Midazolam control IV - Midazolam - IV - 2 mg - Plasma - agg. (n=12),14.0,h,0.00246132212,mg/l,Concentration (mass),ArithmeticMean,0.0007876232,ArithmeticStdDev,mg/l,,325.77

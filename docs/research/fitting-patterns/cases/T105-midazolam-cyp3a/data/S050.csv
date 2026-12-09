@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Hohmann 2015 - po 0.003 mg - Midazolam - PO - 0.003 mg - Plasma - agg. (n=16),0.25,h,5.069215e-06,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 0.003 mg - Midazolam - PO - 0.003 mg - Plasma - agg. (n=16),0.5,h,1.01596206e-05,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 0.003 mg - Midazolam - PO - 0.003 mg - Plasma - agg. (n=16),0.75,h,9.379759e-06,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 0.003 mg - Midazolam - PO - 0.003 mg - Plasma - agg. (n=16),1.0,h,7.781137e-06,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 0.003 mg - Midazolam - PO - 0.003 mg - Plasma - agg. (n=16),1.5,h,5.355181e-06,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 0.003 mg - Midazolam - PO - 0.003 mg - Plasma - agg. (n=16),2.0,h,3.785173e-06,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 0.003 mg - Midazolam - PO - 0.003 mg - Plasma - agg. (n=16),2.5,h,3.31355818e-06,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 0.003 mg - Midazolam - PO - 0.003 mg - Plasma - agg. (n=16),3.0,h,2.537735e-06,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 0.003 mg - Midazolam - PO - 0.003 mg - Plasma - agg. (n=16),4.0,h,1.794832e-06,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 0.003 mg - Midazolam - PO - 0.003 mg - Plasma - agg. (n=16),6.0,h,9.47040633e-07,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 0.003 mg - Midazolam - PO - 0.003 mg - Plasma - agg. (n=16),8.0,h,5.8665006e-07,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 0.003 mg - Midazolam - PO - 0.003 mg - Plasma - agg. (n=16),10.0,h,3.732608e-07,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - po 0.003 mg - Midazolam - PO - 0.003 mg - Plasma - agg. (n=16),24.0,h,9.69917764e-08,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77

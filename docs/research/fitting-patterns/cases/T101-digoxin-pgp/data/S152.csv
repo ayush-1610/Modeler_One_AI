@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Gurley 2006 - day 1 plasma before Rifampicin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),0.0,h,0.05,µg/l,Concentration (mass),ArithmeticMean,7.57824e-06,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Rifampicin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),0.25,h,0.1894441,µg/l,Concentration (mass),ArithmeticMean,1.190603e-08,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Rifampicin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),0.33,h,0.4322337,µg/l,Concentration (mass),ArithmeticMean,0.0001138285,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Rifampicin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),0.5,h,2.063891,µg/l,Concentration (mass),ArithmeticMean,0.0002732334,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Rifampicin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),0.67,h,2.230672,µg/l,Concentration (mass),ArithmeticMean,0.000409868226,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Rifampicin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),1.0,h,2.989258,µg/l,Concentration (mass),ArithmeticMean,0.000318762817,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Rifampicin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),1.5,h,2.502833,µg/l,Concentration (mass),ArithmeticMean,0.0001442487,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Rifampicin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),2.0,h,1.659718,µg/l,Concentration (mass),ArithmeticMean,9.868383e-05,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Rifampicin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),3.0,h,0.9829192,µg/l,Concentration (mass),ArithmeticMean,3.036058e-05,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Rifampicin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),4.0,h,0.7615297,µg/l,Concentration (mass),ArithmeticMean,3.03606375e-05,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Rifampicin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),6.0,h,0.5312871,µg/l,Concentration (mass),ArithmeticMean,3.79745979e-05,ArithmeticStdDev,mg/l,1e-10,780.93

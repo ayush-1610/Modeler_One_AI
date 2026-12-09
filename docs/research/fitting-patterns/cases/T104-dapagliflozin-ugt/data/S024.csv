@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7),0.5,h,0.106511705,mg/l,Concentration (mass),ArithmeticMean,0.06889832,ArithmeticStdDev,mg/l,,408.87
+Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7),1.0,h,0.1414767,mg/l,Concentration (mass),ArithmeticMean,0.0445817,ArithmeticStdDev,mg/l,,408.87
+Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7),1.5,h,0.09388641,mg/l,Concentration (mass),ArithmeticMean,0.00847678352,ArithmeticStdDev,mg/l,,408.87
+Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7),2.0,h,0.0752856657,mg/l,Concentration (mass),ArithmeticMean,0.008923919,ArithmeticStdDev,mg/l,,408.87
+Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7),4.0,h,0.0388187133,mg/l,Concentration (mass),ArithmeticMean,0.004601345,ArithmeticStdDev,mg/l,,408.87
+Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7),6.0,h,0.0257607717,mg/l,Concentration (mass),ArithmeticMean,0.005103712,ArithmeticStdDev,mg/l,,408.87
+Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7),8.0,h,0.018791981,mg/l,Concentration (mass),ArithmeticMean,0.002741817,ArithmeticStdDev,mg/l,,408.87
+Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7),12.0,h,0.01099249,mg/l,Concentration (mass),ArithmeticMean,0.002177832,ArithmeticStdDev,mg/l,,408.87
+Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7),16.0,h,0.007068302,mg/l,Concentration (mass),ArithmeticMean,0.001576359,ArithmeticStdDev,mg/l,,408.87
+Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7),24.0,h,0.004134646,mg/l,Concentration (mass),ArithmeticMean,0.000922100269,ArithmeticStdDev,mg/l,,408.87
+Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7),36.0,h,0.00227072416,mg/l,Concentration (mass),ArithmeticMean,0.0003313069,ArithmeticStdDev,mg/l,,408.87
+Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7),48.0,h,0.001370839,mg/l,Concentration (mass),ArithmeticMean,0.0002363651,ArithmeticStdDev,mg/l,,408.87

@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Gurley 2006 - day 1 plasma before Clarithromycin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),0.0,h,0.05,µg/l,Concentration (mass),ArithmeticMean,1.50659107e-05,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Clarithromycin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),0.25,h,0.05,µg/l,Concentration (mass),ArithmeticMean,7.532962e-06,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Clarithromycin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),0.33,h,0.4821092,µg/l,Concentration (mass),ArithmeticMean,0.0002335216,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Clarithromycin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),0.5,h,1.084746,µg/l,Concentration (mass),ArithmeticMean,0.000391713984,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Clarithromycin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),0.67,h,1.664783,µg/l,Concentration (mass),ArithmeticMean,0.000263653026,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Clarithromycin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),1.0,h,2.34275,µg/l,Concentration (mass),ArithmeticMean,0.0003239176,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Clarithromycin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),1.5,h,1.988701,µg/l,Concentration (mass),ArithmeticMean,0.000112994792,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Clarithromycin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),2.0,h,1.815443,µg/l,Concentration (mass),ArithmeticMean,0.000143126614,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Clarithromycin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),3.0,h,1.001883,µg/l,Concentration (mass),ArithmeticMean,7.532775e-06,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Clarithromycin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),4.0,h,0.700565,µg/l,Concentration (mass),ArithmeticMean,0.0,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2006 - day 1 plasma before Clarithromycin - Digoxin - PO - 0.4 mg - serum - agg. (n=16),6.0,h,0.4595104,µg/l,Concentration (mass),ArithmeticMean,2.259883e-05,ArithmeticStdDev,mg/l,1e-10,780.93

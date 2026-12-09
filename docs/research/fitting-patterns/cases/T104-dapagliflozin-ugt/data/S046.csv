@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Komoroski 2009 - MAD 10 mg (day 1) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),0.5,h,0.06709619,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 10 mg (day 1) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),1.0,h,0.0989273041,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 10 mg (day 1) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),1.5,h,0.08324817,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 10 mg (day 1) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),2.0,h,0.06855918,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 10 mg (day 1) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),4.0,h,0.03292793,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 10 mg (day 1) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),6.0,h,0.0213899985,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 10 mg (day 1) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),8.0,h,0.0158147812,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 10 mg (day 1) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),10.0,h,0.01169272,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 10 mg (day 1) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),12.0,h,0.00883356,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 10 mg (day 1) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),14.0,h,0.007930442,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 10 mg (day 1) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),18.0,h,0.00515162,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 10 mg (day 1) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),22.0,h,0.004152092,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Komoroski 2009 - MAD 10 mg (day 1) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6),24.0,h,0.003808871,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87

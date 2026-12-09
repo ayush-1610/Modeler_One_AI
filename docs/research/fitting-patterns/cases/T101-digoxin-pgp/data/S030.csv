@@ -1,0 +1,6 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Urine - agg. (n=9),36.0,h,0.2898785,,Fraction,ArithmeticMean,'NaN',ArithmeticStdDev,,,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Urine - agg. (n=9),48.0,h,0.3789474,,Fraction,ArithmeticMean,'NaN',ArithmeticStdDev,,,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Urine - agg. (n=9),72.0,h,0.4923077,,Fraction,ArithmeticMean,'NaN',ArithmeticStdDev,,,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Urine - agg. (n=9),96.0,h,0.5813765,,Fraction,ArithmeticMean,'NaN',ArithmeticStdDev,,,780.93
+Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Urine - agg. (n=9),120.0,h,0.642914951,,Fraction,ArithmeticMean,0.134,ArithmeticStdDev,,,780.93

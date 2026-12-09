@@ -1,0 +1,15 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Hohmann 2015 - iv 1 mg - Midazolam - IV - 1 mg - Plasma - agg. (n=16),0.08,h,0.041397173,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 1 mg - Midazolam - IV - 1 mg - Plasma - agg. (n=16),0.25,h,0.0171383619,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 1 mg - Midazolam - IV - 1 mg - Plasma - agg. (n=16),0.5,h,0.0134773208,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 1 mg - Midazolam - IV - 1 mg - Plasma - agg. (n=16),0.75,h,0.01004696,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 1 mg - Midazolam - IV - 1 mg - Plasma - agg. (n=16),1.0,h,0.008792599,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 1 mg - Midazolam - IV - 1 mg - Plasma - agg. (n=16),1.5,h,0.0067339344,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 1 mg - Midazolam - IV - 1 mg - Plasma - agg. (n=16),2.0,h,0.004888967,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 1 mg - Midazolam - IV - 1 mg - Plasma - agg. (n=16),2.5,h,0.003949772,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 1 mg - Midazolam - IV - 1 mg - Plasma - agg. (n=16),3.0,h,0.00336645,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 1 mg - Midazolam - IV - 1 mg - Plasma - agg. (n=16),4.0,h,0.0023181478,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 1 mg - Midazolam - IV - 1 mg - Plasma - agg. (n=16),6.0,h,0.001223207,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 1 mg - Midazolam - IV - 1 mg - Plasma - agg. (n=16),8.0,h,0.000866071437,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 1 mg - Midazolam - IV - 1 mg - Plasma - agg. (n=16),10.0,h,0.000551027129,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Hohmann 2015 - iv 1 mg - Midazolam - IV - 1 mg - Plasma - agg. (n=16),24.0,h,6.59545549e-05,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77

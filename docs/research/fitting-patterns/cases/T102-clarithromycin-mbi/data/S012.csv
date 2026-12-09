@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+"Chu 1993, 500 mg po MD",71.9941,h,0.858635962,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 500 mg po MD",72.48817,h,1.58459,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 500 mg po MD",72.9797745,h,2.36275983,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 500 mg po MD",73.9898453,h,2.6733,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 500 mg po MD",75.01277,h,2.73644,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 500 mg po MD",76.01026,h,2.41244984,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 500 mg po MD",78.009346,h,1.7516,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 500 mg po MD",80.0270157,h,1.31405,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 500 mg po MD",84.0447,h,0.792356,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 500 mg po MD",88.0465,h,0.447376,mg/l,Concentration (mass),Concentration  ,,,,,747.9534
+"Chu 1993, 500 mg po MD",96.0237,h,0.235334,mg/l,Concentration (mass),Concentration  ,,,,,747.9534

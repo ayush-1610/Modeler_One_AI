@@ -1,0 +1,10 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Okudaira 2007 - EM 0 Control (Perpetrator Placebo) - Midazolam - PO - 5 mg - Plasma - agg. (n=12),0.33,h,0.008247422,mg/l,Concentration (mass),ArithmeticMean,0.001030928,ArithmeticStdDev,mg/l,,325.77
+Okudaira 2007 - EM 0 Control (Perpetrator Placebo) - Midazolam - PO - 5 mg - Plasma - agg. (n=12),0.66,h,0.0160824731,mg/l,Concentration (mass),ArithmeticMean,0.001082475,ArithmeticStdDev,mg/l,,325.77
+Okudaira 2007 - EM 0 Control (Perpetrator Placebo) - Midazolam - PO - 5 mg - Plasma - agg. (n=12),1.0,h,0.01742268,mg/l,Concentration (mass),ArithmeticMean,0.001082475,ArithmeticStdDev,mg/l,,325.77
+Okudaira 2007 - EM 0 Control (Perpetrator Placebo) - Midazolam - PO - 5 mg - Plasma - agg. (n=12),1.5,h,0.01742268,mg/l,Concentration (mass),ArithmeticMean,0.001082475,ArithmeticStdDev,mg/l,,325.77
+Okudaira 2007 - EM 0 Control (Perpetrator Placebo) - Midazolam - PO - 5 mg - Plasma - agg. (n=12),2.0,h,0.0160824731,mg/l,Concentration (mass),ArithmeticMean,0.001082475,ArithmeticStdDev,mg/l,,325.77
+Okudaira 2007 - EM 0 Control (Perpetrator Placebo) - Midazolam - PO - 5 mg - Plasma - agg. (n=12),3.0,h,0.01072165,mg/l,Concentration (mass),ArithmeticMean,0.001082474,ArithmeticStdDev,mg/l,,325.77
+Okudaira 2007 - EM 0 Control (Perpetrator Placebo) - Midazolam - PO - 5 mg - Plasma - agg. (n=12),5.0,h,0.00453608157,mg/l,Concentration (mass),ArithmeticMean,0.001030928,ArithmeticStdDev,mg/l,,325.77
+Okudaira 2007 - EM 0 Control (Perpetrator Placebo) - Midazolam - PO - 5 mg - Plasma - agg. (n=12),8.0,h,0.00257732021,mg/l,Concentration (mass),ArithmeticMean,0.0009793811,ArithmeticStdDev,mg/l,,325.77
+Okudaira 2007 - EM 0 Control (Perpetrator Placebo) - Midazolam - PO - 5 mg - Plasma - agg. (n=12),14.0,h,0.00123711338,mg/l,Concentration (mass),ArithmeticMean,0.001082474,ArithmeticStdDev,mg/l,,325.77

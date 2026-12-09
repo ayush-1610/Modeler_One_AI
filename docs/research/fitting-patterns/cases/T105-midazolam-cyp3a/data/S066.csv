@@ -1,0 +1,7 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Reitman 2011 - Week 4 after Perpetrator (Rifampicin) - Midazolam - PO - 2 mg - Plasma - agg. (n=11),1321.0,h,0.008415867,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Reitman 2011 - Week 4 after Perpetrator (Rifampicin) - Midazolam - PO - 2 mg - Plasma - agg. (n=11),1322.0,h,0.0045,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Reitman 2011 - Week 4 after Perpetrator (Rifampicin) - Midazolam - PO - 2 mg - Plasma - agg. (n=11),1324.0,h,0.00181730778,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Reitman 2011 - Week 4 after Perpetrator (Rifampicin) - Midazolam - PO - 2 mg - Plasma - agg. (n=11),1326.0,h,0.000865384645,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Reitman 2011 - Week 4 after Perpetrator (Rifampicin) - Midazolam - PO - 2 mg - Plasma - agg. (n=11),1328.0,h,0.0005192308,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77
+Reitman 2011 - Week 4 after Perpetrator (Rifampicin) - Midazolam - PO - 2 mg - Plasma - agg. (n=11),1332.0,h,0.00023798077,mg/l,Concentration (mass),ArithmeticMean,,,,,325.77

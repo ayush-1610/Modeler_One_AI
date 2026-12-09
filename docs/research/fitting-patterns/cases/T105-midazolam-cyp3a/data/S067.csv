@@ -1,0 +1,10 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Saari 2006 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=10),0.0,h,0.0009999999,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-09,325.77
+Saari 2006 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=10),0.5,h,0.009866667,mg/l,Concentration (mass),ArithmeticMean,0.01333333,ArithmeticStdDev,mg/l,2e-09,325.77
+Saari 2006 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=10),1.0,h,0.0192,mg/l,Concentration (mass),ArithmeticMean,0.009599999,ArithmeticStdDev,mg/l,2e-09,325.77
+Saari 2006 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=10),1.5,h,0.01866667,mg/l,Concentration (mass),ArithmeticMean,0.005866663,ArithmeticStdDev,mg/l,2e-09,325.77
+Saari 2006 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=10),2.0,h,0.0165333319,mg/l,Concentration (mass),ArithmeticMean,0.004000002,ArithmeticStdDev,mg/l,2e-09,325.77
+Saari 2006 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=10),3.0,h,0.0130666709,mg/l,Concentration (mass),ArithmeticMean,0.00453333,ArithmeticStdDev,mg/l,2e-09,325.77
+Saari 2006 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=10),4.0,h,0.0101333307,mg/l,Concentration (mass),ArithmeticMean,0.005066669,ArithmeticStdDev,mg/l,2e-09,325.77
+Saari 2006 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=10),6.0,h,0.004533333,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-09,325.77
+Saari 2006 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=10),8.0,h,0.00213333312,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,2e-09,325.77

@@ -1,0 +1,18 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Kasichayanula 2011a - fed - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14),0.5,h,0.01125628,mg/l,Concentration (mass),ArithmeticMean,0.01125628,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011a - fed - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14),1.0,h,0.03738694,mg/l,Concentration (mass),ArithmeticMean,0.04502512,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011a - fed - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14),1.5,h,0.07075377,mg/l,Concentration (mass),ArithmeticMean,0.0430150777,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011a - fed - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14),2.0,h,0.07678392,mg/l,Concentration (mass),ArithmeticMean,0.0285427086,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011a - fed - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14),2.5,h,0.0691457242,mg/l,Concentration (mass),ArithmeticMean,0.02251257,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011a - fed - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14),3.0,h,0.06030151,mg/l,Concentration (mass),ArithmeticMean,0.01366834,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011a - fed - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14),3.5,h,0.0530653335,mg/l,Concentration (mass),ArithmeticMean,0.009246227,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011a - fed - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14),4.0,h,0.0466331728,mg/l,Concentration (mass),ArithmeticMean,0.00964823551,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011a - fed - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14),5.0,h,0.0357789,mg/l,Concentration (mass),ArithmeticMean,0.01125628,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011a - fed - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14),6.0,h,0.02572864,mg/l,Concentration (mass),ArithmeticMean,0.006834173,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011a - fed - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14),8.0,h,0.01849246,mg/l,Concentration (mass),ArithmeticMean,0.007638193,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011a - fed - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14),12.0,h,0.01005025,mg/l,Concentration (mass),ArithmeticMean,0.002412062,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011a - fed - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14),16.0,h,0.006030151,mg/l,Concentration (mass),ArithmeticMean,0.00160804,ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011a - fed - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14),24.0,h,0.004020101,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011a - fed - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14),36.0,h,0.00241206,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011a - fed - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14),48.0,h,0.00160804,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,408.87
+Kasichayanula 2011a - fed - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14),72.0,h,0.00160804,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,,408.87

@@ -1,0 +1,15 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Majumdar 2007 - po Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),0.03,h,0.0598561,mg/l,Concentration (mass),ArithmeticMean,0.06252381,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),0.25,h,0.0353340022,mg/l,Concentration (mass),ArithmeticMean,0.006606312,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),0.5,h,0.026041301,mg/l,Concentration (mass),ArithmeticMean,0.004868875,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),0.75,h,0.02085821,mg/l,Concentration (mass),ArithmeticMean,0.00294502964,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),1.0,h,0.01741662,mg/l,Concentration (mass),ArithmeticMean,0.004042586,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),1.5,h,0.011648369,mg/l,Concentration (mass),ArithmeticMean,0.00164468307,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),2.0,h,0.008704804,mg/l,Concentration (mass),ArithmeticMean,0.00162751426,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),3.0,h,0.005903157,mg/l,Concentration (mass),ArithmeticMean,0.00137018657,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),4.0,h,0.00429072,mg/l,Concentration (mass),ArithmeticMean,0.000418113254,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),6.0,h,0.002463578,mg/l,Concentration (mass),ArithmeticMean,0.000571823446,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),8.0,h,0.00169400894,mg/l,Concentration (mass),ArithmeticMean,0.0006887002,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),12.0,h,0.000882639142,mg/l,Concentration (mass),ArithmeticMean,0.000504494761,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),16.0,h,0.0004350651,mg/l,Concentration (mass),ArithmeticMean,0.0003165938,ArithmeticStdDev,mg/l,,325.77
+Majumdar 2007 - po Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=12),24.0,h,0.000119760392,mg/l,Concentration (mass),ArithmeticMean,0.0001559038,ArithmeticStdDev,mg/l,,325.77

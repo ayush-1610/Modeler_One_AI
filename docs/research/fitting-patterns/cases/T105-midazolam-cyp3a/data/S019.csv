@@ -1,0 +1,13 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+"Greenblat 1984 - po - m, 80kg, 70y (elderly male) - Midazolam - PO - 10 mg - Plasma - typical (n=9)",0.5,h,0.04307222,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 80kg, 70y (elderly male) - Midazolam - PO - 10 mg - Plasma - typical (n=9)",0.75,h,0.0908631161,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 80kg, 70y (elderly male) - Midazolam - PO - 10 mg - Plasma - typical (n=9)",1.0,h,0.057741113,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 80kg, 70y (elderly male) - Midazolam - PO - 10 mg - Plasma - typical (n=9)",1.5,h,0.04495055,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 80kg, 70y (elderly male) - Midazolam - PO - 10 mg - Plasma - typical (n=9)",2.0,h,0.02881463,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 80kg, 70y (elderly male) - Midazolam - PO - 10 mg - Plasma - typical (n=9)",2.5,h,0.0243284,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 80kg, 70y (elderly male) - Midazolam - PO - 10 mg - Plasma - typical (n=9)",3.0,h,0.02263602,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 80kg, 70y (elderly male) - Midazolam - PO - 10 mg - Plasma - typical (n=9)",4.0,h,0.0217814818,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 80kg, 70y (elderly male) - Midazolam - PO - 10 mg - Plasma - typical (n=9)",6.0,h,0.0129127391,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 80kg, 70y (elderly male) - Midazolam - PO - 10 mg - Plasma - typical (n=9)",8.0,h,0.01067114,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 80kg, 70y (elderly male) - Midazolam - PO - 10 mg - Plasma - typical (n=9)",12.0,h,0.006724471,mg/l,Concentration (mass),Individual,,,,,325.77
+"Greenblat 1984 - po - m, 80kg, 70y (elderly male) - Midazolam - PO - 10 mg - Plasma - typical (n=9)",24.0,h,0.001317428,mg/l,Concentration (mass),Individual,,,,,325.77

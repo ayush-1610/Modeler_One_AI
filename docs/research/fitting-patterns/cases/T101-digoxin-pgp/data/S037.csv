@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Ragueneau 1999 - 0.5mg po with placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=18),0.25,h,0.3450855,µg/l,Concentration (mass),ArithmeticMean,0.0005758547,ArithmeticStdDev,mg/l,2e-11,780.93
+Ragueneau 1999 - 0.5mg po with placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=18),0.5,h,1.13782,µg/l,Concentration (mass),ArithmeticMean,0.001039531,ArithmeticStdDev,mg/l,2e-11,780.93
+Ragueneau 1999 - 0.5mg po with placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=18),0.75,h,1.496795,µg/l,Concentration (mass),ArithmeticMean,0.001032051,ArithmeticStdDev,mg/l,2e-11,780.93
+Ragueneau 1999 - 0.5mg po with placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=18),1.0,h,1.571581,µg/l,Concentration (mass),ArithmeticMean,0.0008824788,ArithmeticStdDev,mg/l,2e-11,780.93
+Ragueneau 1999 - 0.5mg po with placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=18),1.5,h,1.706197,µg/l,Concentration (mass),ArithmeticMean,0.0007927346,ArithmeticStdDev,mg/l,2e-11,780.93
+Ragueneau 1999 - 0.5mg po with placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=18),2.0,h,1.489316,µg/l,Concentration (mass),ArithmeticMean,0.0005010686,ArithmeticStdDev,mg/l,2e-11,780.93
+Ragueneau 1999 - 0.5mg po with placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=18),2.5,h,1.429487,µg/l,Concentration (mass),ArithmeticMean,0.00059081224,ArithmeticStdDev,mg/l,2e-11,780.93
+Ragueneau 1999 - 0.5mg po with placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=18),3.0,h,1.235043,µg/l,Concentration (mass),ArithmeticMean,0.000381409918,ArithmeticStdDev,mg/l,2e-11,780.93
+Ragueneau 1999 - 0.5mg po with placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=18),4.0,h,0.9732907,µg/l,Concentration (mass),ArithmeticMean,0.0002168803,ArithmeticStdDev,mg/l,2e-11,780.93
+Ragueneau 1999 - 0.5mg po with placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=18),6.0,h,0.599359,µg/l,Concentration (mass),ArithmeticMean,0.0001121795,ArithmeticStdDev,mg/l,2e-11,780.93
+Ragueneau 1999 - 0.5mg po with placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=18),9.0,h,0.3899573,µg/l,Concentration (mass),ArithmeticMean,6.730765e-05,ArithmeticStdDev,mg/l,2e-11,780.93
+Ragueneau 1999 - 0.5mg po with placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=18),12.0,h,0.3301282,µg/l,Concentration (mass),ArithmeticMean,5.98290935e-05,ArithmeticStdDev,mg/l,2e-11,780.93
+Ragueneau 1999 - 0.5mg po with placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=18),16.0,h,0.3226496,µg/l,Concentration (mass),ArithmeticMean,8.226493e-05,ArithmeticStdDev,mg/l,2e-11,780.93

@@ -1,0 +1,10 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Gurley 2008b - Digoxin without Hyperforin - Digoxin - PO - 0.25 mg - Serum - agg. (n=18),0.33,h,0.2517778,µg/l,Concentration (mass),ArithmeticMean,0.00018,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2008b - Digoxin without Hyperforin - Digoxin - PO - 0.25 mg - Serum - agg. (n=18),0.67,h,0.9195627,µg/l,Concentration (mass),ArithmeticMean,0.000415992865,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2008b - Digoxin without Hyperforin - Digoxin - PO - 0.25 mg - Serum - agg. (n=18),1.0,h,1.287333,µg/l,Concentration (mass),ArithmeticMean,0.0003640003,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2008b - Digoxin without Hyperforin - Digoxin - PO - 0.25 mg - Serum - agg. (n=18),1.5,h,1.190996,µg/l,Concentration (mass),ArithmeticMean,0.000356000382,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2008b - Digoxin without Hyperforin - Digoxin - PO - 0.25 mg - Serum - agg. (n=18),2.0,h,0.8746595,µg/l,Concentration (mass),ArithmeticMean,0.0002240072,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2008b - Digoxin without Hyperforin - Digoxin - PO - 0.25 mg - Serum - agg. (n=18),2.5,h,0.7223369,µg/l,Concentration (mass),ArithmeticMean,0.0001759928,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2008b - Digoxin without Hyperforin - Digoxin - PO - 0.25 mg - Serum - agg. (n=18),3.0,h,0.63,µg/l,Concentration (mass),ArithmeticMean,0.00018399999,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2008b - Digoxin without Hyperforin - Digoxin - PO - 0.25 mg - Serum - agg. (n=18),4.0,h,0.5053333,µg/l,Concentration (mass),ArithmeticMean,0.00016,ArithmeticStdDev,mg/l,1e-10,780.93
+Gurley 2008b - Digoxin without Hyperforin - Digoxin - PO - 0.25 mg - Serum - agg. (n=18),6.0,h,0.308,µg/l,Concentration (mass),ArithmeticMean,8.000717e-05,ArithmeticStdDev,mg/l,1e-10,780.93

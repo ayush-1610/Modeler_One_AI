@@ -1,0 +1,15 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Wiesinger 2020 - Control phase (no RIF) - Midazolam - PO - 1 mg - Plasma - agg. (n=65),0.5,h,0.00458,mg/l,Concentration (mass),Median,,,,,325.77
+Wiesinger 2020 - Control phase (no RIF) - Midazolam - PO - 1 mg - Plasma - agg. (n=65),1.0,h,0.00399999972,mg/l,Concentration (mass),Median,,,,,325.77
+Wiesinger 2020 - Control phase (no RIF) - Midazolam - PO - 1 mg - Plasma - agg. (n=65),1.5,h,0.00277,mg/l,Concentration (mass),Median,,,,,325.77
+Wiesinger 2020 - Control phase (no RIF) - Midazolam - PO - 1 mg - Plasma - agg. (n=65),2.0,h,0.00198,mg/l,Concentration (mass),Median,,,,,325.77
+Wiesinger 2020 - Control phase (no RIF) - Midazolam - PO - 1 mg - Plasma - agg. (n=65),2.5,h,0.0014,mg/l,Concentration (mass),Median,,,,,325.77
+Wiesinger 2020 - Control phase (no RIF) - Midazolam - PO - 1 mg - Plasma - agg. (n=65),3.0,h,0.00113,mg/l,Concentration (mass),Median,,,,,325.77
+Wiesinger 2020 - Control phase (no RIF) - Midazolam - PO - 1 mg - Plasma - agg. (n=65),3.5,h,0.000933,mg/l,Concentration (mass),Median,,,,,325.77
+Wiesinger 2020 - Control phase (no RIF) - Midazolam - PO - 1 mg - Plasma - agg. (n=65),4.0,h,0.000771,mg/l,Concentration (mass),Median,,,,,325.77
+Wiesinger 2020 - Control phase (no RIF) - Midazolam - PO - 1 mg - Plasma - agg. (n=65),5.0,h,0.00051,mg/l,Concentration (mass),Median,,,,,325.77
+Wiesinger 2020 - Control phase (no RIF) - Midazolam - PO - 1 mg - Plasma - agg. (n=65),6.0,h,0.000395,mg/l,Concentration (mass),Median,,,,,325.77
+Wiesinger 2020 - Control phase (no RIF) - Midazolam - PO - 1 mg - Plasma - agg. (n=65),8.0,h,0.000281000015,mg/l,Concentration (mass),Median,,,,,325.77
+Wiesinger 2020 - Control phase (no RIF) - Midazolam - PO - 1 mg - Plasma - agg. (n=65),12.0,h,0.000165,mg/l,Concentration (mass),Median,,,,,325.77
+Wiesinger 2020 - Control phase (no RIF) - Midazolam - PO - 1 mg - Plasma - agg. (n=65),15.0,h,0.000119000004,mg/l,Concentration (mass),Median,,,,,325.77
+Wiesinger 2020 - Control phase (no RIF) - Midazolam - PO - 1 mg - Plasma - agg. (n=65),24.0,h,3.93e-05,mg/l,Concentration (mass),Median,,,,,325.77

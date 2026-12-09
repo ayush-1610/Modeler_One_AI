@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Kasichayanula 2012 - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=24),0.5,h,0.184785411,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2012 - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=24),1.0,h,0.2227338,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2012 - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=24),1.5,h,0.1543538,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2012 - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=24),2.0,h,0.117619105,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2012 - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=24),3.0,h,0.0808583945,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2012 - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=24),4.0,h,0.0618167333,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2012 - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=24),6.0,h,0.03892559,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2012 - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=24),8.0,h,0.02616097,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2012 - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=24),12.0,h,0.0132969795,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2012 - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=24),16.0,h,0.008018408,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Kasichayanula 2012 - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=24),24.0,h,0.005065627,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87

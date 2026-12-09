@@ -1,0 +1,15 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Greiner 1999 - po Control (Perpetrator Placebo) - Digoxin - PO - 1 mg - Plasma - agg. (n=8),0.0,h,0.05,µg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - po Control (Perpetrator Placebo) - Digoxin - PO - 1 mg - Plasma - agg. (n=8),0.17,h,1.49479,µg/l,Concentration (mass),ArithmeticMean,0.00133911707,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - po Control (Perpetrator Placebo) - Digoxin - PO - 1 mg - Plasma - agg. (n=8),0.33,h,3.77226067,µg/l,Concentration (mass),ArithmeticMean,0.002626101,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - po Control (Perpetrator Placebo) - Digoxin - PO - 1 mg - Plasma - agg. (n=8),0.5,h,4.606188,µg/l,Concentration (mass),ArithmeticMean,0.002347843,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - po Control (Perpetrator Placebo) - Digoxin - PO - 1 mg - Plasma - agg. (n=8),0.58,h,4.971038,µg/l,Concentration (mass),ArithmeticMean,0.002121678,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - po Control (Perpetrator Placebo) - Digoxin - PO - 1 mg - Plasma - agg. (n=8),0.67,h,4.970594,µg/l,Concentration (mass),ArithmeticMean,0.001826029,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - po Control (Perpetrator Placebo) - Digoxin - PO - 1 mg - Plasma - agg. (n=8),0.75,h,4.865804,µg/l,Concentration (mass),ArithmeticMean,0.001669589,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - po Control (Perpetrator Placebo) - Digoxin - PO - 1 mg - Plasma - agg. (n=8),1.0,h,4.377601,µg/l,Concentration (mass),ArithmeticMean,0.001252202,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - po Control (Perpetrator Placebo) - Digoxin - PO - 1 mg - Plasma - agg. (n=8),1.25,h,3.715528,µg/l,Concentration (mass),ArithmeticMean,0.000869556447,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - po Control (Perpetrator Placebo) - Digoxin - PO - 1 mg - Plasma - agg. (n=8),1.5,h,3.244676,µg/l,Concentration (mass),ArithmeticMean,0.0007826815,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - po Control (Perpetrator Placebo) - Digoxin - PO - 1 mg - Plasma - agg. (n=8),2.0,h,2.442223,µg/l,Concentration (mass),ArithmeticMean,0.0006260805,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - po Control (Perpetrator Placebo) - Digoxin - PO - 1 mg - Plasma - agg. (n=8),3.0,h,1.602445,µg/l,Concentration (mass),ArithmeticMean,0.0003304317,ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - po Control (Perpetrator Placebo) - Digoxin - PO - 1 mg - Plasma - agg. (n=8),5.0,h,0.966438353,µg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,780.93
+Greiner 1999 - po Control (Perpetrator Placebo) - Digoxin - PO - 1 mg - Plasma - agg. (n=8),7.0,h,0.7303871,µg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-10,780.93

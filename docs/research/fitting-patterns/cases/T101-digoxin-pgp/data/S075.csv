@@ -1,0 +1,6 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Wiebe 2020 - Control digoxin - urine - Digoxin - PO - 0.25 mg - Urine - agg. (n=12),5.0,h,0.08528279,,Fraction,ArithmeticMean,,,,,780.93
+Wiebe 2020 - Control digoxin - urine - Digoxin - PO - 0.25 mg - Urine - agg. (n=12),9.0,h,0.129111,,Fraction,ArithmeticMean,,,,,780.93
+Wiebe 2020 - Control digoxin - urine - Digoxin - PO - 0.25 mg - Urine - agg. (n=12),13.0,h,0.1586078,,Fraction,ArithmeticMean,,,,,780.93
+Wiebe 2020 - Control digoxin - urine - Digoxin - PO - 0.25 mg - Urine - agg. (n=12),25.0,h,0.2228197,,Fraction,ArithmeticMean,,,,,780.93
+Wiebe 2020 - Control digoxin - urine - Digoxin - PO - 0.25 mg - Urine - agg. (n=12),37.0,h,0.2648813,,Fraction,ArithmeticMean,,,,,780.93

@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Pedersen et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 1/0.0625/0.125 mg - Plasma - agg. (n=7),552.0,h,0.00034,mg/l,Concentration (mass),ArithmeticMean,2.64575137e-05,ArithmeticStdDev,mg/l,,780.93
+Pedersen et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 1/0.0625/0.125 mg - Plasma - agg. (n=7),720.0,h,0.0003,mg/l,Concentration (mass),ArithmeticMean,5.29150275e-05,ArithmeticStdDev,mg/l,,780.93
+Pedersen et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 1/0.0625/0.125 mg - Plasma - agg. (n=7),888.0,h,0.00033,mg/l,Concentration (mass),ArithmeticMean,2.64575137e-05,ArithmeticStdDev,mg/l,,780.93
+Pedersen et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 1/0.0625/0.125 mg - Plasma - agg. (n=7),1056.0,h,0.00031,mg/l,Concentration (mass),ArithmeticMean,5.29150275e-05,ArithmeticStdDev,mg/l,,780.93
+Pedersen et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 1/0.0625/0.125 mg - Plasma - agg. (n=7),1224.0,h,0.000270000019,mg/l,Concentration (mass),ArithmeticMean,5.29150275e-05,ArithmeticStdDev,mg/l,,780.93
+Pedersen et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 1/0.0625/0.125 mg - Plasma - agg. (n=7),1392.0,h,0.000270000019,mg/l,Concentration (mass),ArithmeticMean,5.29150275e-05,ArithmeticStdDev,mg/l,,780.93
+Pedersen et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 1/0.0625/0.125 mg - Plasma - agg. (n=7),1728.0,h,0.00056,mg/l,Concentration (mass),ArithmeticMean,0.000105830055,ArithmeticStdDev,mg/l,,780.93
+Pedersen et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 1/0.0625/0.125 mg - Plasma - agg. (n=7),1896.0,h,0.00055,mg/l,Concentration (mass),ArithmeticMean,0.000105830055,ArithmeticStdDev,mg/l,,780.93
+Pedersen et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 1/0.0625/0.125 mg - Plasma - agg. (n=7),2064.0,h,0.00059,mg/l,Concentration (mass),ArithmeticMean,5.29150275e-05,ArithmeticStdDev,mg/l,,780.93
+Pedersen et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 1/0.0625/0.125 mg - Plasma - agg. (n=7),2232.0,h,0.00063,mg/l,Concentration (mass),ArithmeticMean,7.937254e-05,ArithmeticStdDev,mg/l,,780.93
+Pedersen et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 1/0.0625/0.125 mg - Plasma - agg. (n=7),2568.0,h,0.00045,mg/l,Concentration (mass),ArithmeticMean,7.937254e-05,ArithmeticStdDev,mg/l,,780.93

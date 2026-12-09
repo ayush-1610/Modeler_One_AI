@@ -1,0 +1,16 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Chattopadhyay 2018 - Control (without Rifampicin) - Midazolam - PO - 1 mg - Plasma - agg. (n=11),0.5,h,0.003144234,mg/l,Concentration (mass),GeometricMean,1.47672117,GeometricStdDev,,2e-12,325.77
+Chattopadhyay 2018 - Control (without Rifampicin) - Midazolam - PO - 1 mg - Plasma - agg. (n=11),1.0,h,0.00255575683,mg/l,Concentration (mass),GeometricMean,1.40222168,GeometricStdDev,,2e-12,325.77
+Chattopadhyay 2018 - Control (without Rifampicin) - Midazolam - PO - 1 mg - Plasma - agg. (n=11),1.5,h,0.00168580329,mg/l,Concentration (mass),GeometricMean,1.34634972,GeometricStdDev,,2e-12,325.77
+Chattopadhyay 2018 - Control (without Rifampicin) - Midazolam - PO - 1 mg - Plasma - agg. (n=11),2.0,h,0.00123630755,mg/l,Concentration (mass),GeometricMean,1.25682414,GeometricStdDev,,2e-12,325.77
+Chattopadhyay 2018 - Control (without Rifampicin) - Midazolam - PO - 1 mg - Plasma - agg. (n=11),2.5,h,0.00100116257,mg/l,Concentration (mass),GeometricMean,1.36818516,GeometricStdDev,,2e-12,325.77
+Chattopadhyay 2018 - Control (without Rifampicin) - Midazolam - PO - 1 mg - Plasma - agg. (n=11),3.0,h,0.000781851239,mg/l,Concentration (mass),GeometricMean,1.29426432,GeometricStdDev,,2e-12,325.77
+Chattopadhyay 2018 - Control (without Rifampicin) - Midazolam - PO - 1 mg - Plasma - agg. (n=11),3.5,h,0.00066966156,mg/l,Concentration (mass),GeometricMean,1.42600763,GeometricStdDev,,2e-12,325.77
+Chattopadhyay 2018 - Control (without Rifampicin) - Midazolam - PO - 1 mg - Plasma - agg. (n=11),4.0,h,0.000597655657,mg/l,Concentration (mass),GeometricMean,1.372275,GeometricStdDev,,2e-12,325.77
+Chattopadhyay 2018 - Control (without Rifampicin) - Midazolam - PO - 1 mg - Plasma - agg. (n=11),4.5,h,0.00047063813,mg/l,Concentration (mass),GeometricMean,1.42773032,GeometricStdDev,,2e-12,325.77
+Chattopadhyay 2018 - Control (without Rifampicin) - Midazolam - PO - 1 mg - Plasma - agg. (n=11),5.0,h,0.000382138271,mg/l,Concentration (mass),GeometricMean,1.40022421,GeometricStdDev,,2e-12,325.77
+Chattopadhyay 2018 - Control (without Rifampicin) - Midazolam - PO - 1 mg - Plasma - agg. (n=11),6.0,h,0.000335310877,mg/l,Concentration (mass),GeometricMean,1.47645831,GeometricStdDev,,2e-12,325.77
+Chattopadhyay 2018 - Control (without Rifampicin) - Midazolam - PO - 1 mg - Plasma - agg. (n=11),8.0,h,0.000230253674,mg/l,Concentration (mass),GeometricMean,1.6943742,GeometricStdDev,,2e-12,325.77
+Chattopadhyay 2018 - Control (without Rifampicin) - Midazolam - PO - 1 mg - Plasma - agg. (n=11),12.0,h,0.000138632764,mg/l,Concentration (mass),GeometricMean,1.89271784,GeometricStdDev,,2e-12,325.77
+Chattopadhyay 2018 - Control (without Rifampicin) - Midazolam - PO - 1 mg - Plasma - agg. (n=11),15.0,h,0.000113536516,mg/l,Concentration (mass),GeometricMean,1.841591,GeometricStdDev,,2e-12,325.77
+Chattopadhyay 2018 - Control (without Rifampicin) - Midazolam - PO - 1 mg - Plasma - agg. (n=11),24.0,h,4.73631226e-05,mg/l,Concentration (mass),GeometricMean,1.88962185,GeometricStdDev,,2e-12,325.77

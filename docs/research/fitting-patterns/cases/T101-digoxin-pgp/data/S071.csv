@@ -1,0 +1,2 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Belz et al. 1983 - Digoxin + 120mg Verapamil - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12),336.0,h,0.00093999994,mg/l,Concentration (mass),ArithmeticMean,0.000308,ArithmeticStdDev,mg/l,,780.93

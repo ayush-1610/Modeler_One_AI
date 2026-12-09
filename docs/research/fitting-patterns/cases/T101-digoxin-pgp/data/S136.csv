@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Johne 1999 - Digoxin after SD St John's Wort - Digoxin - PO - 0.25 mg - Plasma - agg. (n=13),95.98333,h,0.000594746438,mg/l,Concentration (mass),ArithmeticMean,0.000123451086,ArithmeticStdDev,mg/l,3e-10,780.93
+Johne 1999 - Digoxin after SD St John's Wort - Digoxin - PO - 0.25 mg - Plasma - agg. (n=13),119.98333,h,0.0005649038,mg/l,Concentration (mass),ArithmeticMean,0.0001300081,ArithmeticStdDev,mg/l,3e-10,780.93
+Johne 1999 - Digoxin after SD St John's Wort - Digoxin - PO - 0.25 mg - Plasma - agg. (n=13),120.25,h,0.000955528754,mg/l,Concentration (mass),ArithmeticMean,0.000346687564,ArithmeticStdDev,mg/l,3e-10,780.93
+Johne 1999 - Digoxin after SD St John's Wort - Digoxin - PO - 0.25 mg - Plasma - agg. (n=13),120.5,h,0.001748798,mg/l,Concentration (mass),ArithmeticMean,0.000693376,ArithmeticStdDev,mg/l,3e-10,780.93
+Johne 1999 - Digoxin after SD St John's Wort - Digoxin - PO - 0.25 mg - Plasma - agg. (n=13),121.0,h,0.00204326888,mg/l,Concentration (mass),ArithmeticMean,0.000411692658,ArithmeticStdDev,mg/l,3e-10,780.93
+Johne 1999 - Digoxin after SD St John's Wort - Digoxin - PO - 0.25 mg - Plasma - agg. (n=13),121.5,h,0.001808894,mg/l,Concentration (mass),ArithmeticMean,0.000390024768,ArithmeticStdDev,mg/l,3e-10,780.93
+Johne 1999 - Digoxin after SD St John's Wort - Digoxin - PO - 0.25 mg - Plasma - agg. (n=13),122.0,h,0.001592548,mg/l,Concentration (mass),ArithmeticMean,0.000303351873,ArithmeticStdDev,mg/l,3e-10,780.93
+Johne 1999 - Digoxin after SD St John's Wort - Digoxin - PO - 0.25 mg - Plasma - agg. (n=13),123.0,h,0.00110576907,mg/l,Concentration (mass),ArithmeticMean,0.000195012661,ArithmeticStdDev,mg/l,3e-10,780.93
+Johne 1999 - Digoxin after SD St John's Wort - Digoxin - PO - 0.25 mg - Plasma - agg. (n=13),124.0,h,0.0008653846,mg/l,Concentration (mass),ArithmeticMean,0.0003250197,ArithmeticStdDev,mg/l,3e-10,780.93
+Johne 1999 - Digoxin after SD St John's Wort - Digoxin - PO - 0.25 mg - Plasma - agg. (n=13),126.0,h,0.0007391827,mg/l,Concentration (mass),ArithmeticMean,0.000108339744,ArithmeticStdDev,mg/l,3e-10,780.93
+Johne 1999 - Digoxin after SD St John's Wort - Digoxin - PO - 0.25 mg - Plasma - agg. (n=13),128.0,h,0.0006430288,mg/l,Concentration (mass),ArithmeticMean,0.000130007582,ArithmeticStdDev,mg/l,3e-10,780.93
+Johne 1999 - Digoxin after SD St John's Wort - Digoxin - PO - 0.25 mg - Plasma - agg. (n=13),132.0,h,0.000558894244,mg/l,Concentration (mass),ArithmeticMean,8.66722257e-05,ArithmeticStdDev,mg/l,3e-10,780.93
+Johne 1999 - Digoxin after SD St John's Wort - Digoxin - PO - 0.25 mg - Plasma - agg. (n=13),144.0,h,0.000562407658,mg/l,Concentration (mass),ArithmeticMean,0.000181434443,ArithmeticStdDev,mg/l,3e-10,780.93

@@ -1,0 +1,14 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Rhee 2014 - filmcoated tablet - Raltegravir - po - 400 mg - Plasma - agg. (n=12),0.5,h,1.18936133,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - filmcoated tablet - Raltegravir - po - 400 mg - Plasma - agg. (n=12),1.0,h,2.89963365,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - filmcoated tablet - Raltegravir - po - 400 mg - Plasma - agg. (n=12),1.5,h,3.51580763,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - filmcoated tablet - Raltegravir - po - 400 mg - Plasma - agg. (n=12),2.0,h,4.06243658,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - filmcoated tablet - Raltegravir - po - 400 mg - Plasma - agg. (n=12),3.0,h,2.970321,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - filmcoated tablet - Raltegravir - po - 400 mg - Plasma - agg. (n=12),4.0,h,2.89963365,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - filmcoated tablet - Raltegravir - po - 400 mg - Plasma - agg. (n=12),5.0,h,2.391449,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - filmcoated tablet - Raltegravir - po - 400 mg - Plasma - agg. (n=12),6.0,h,1.44210148,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - filmcoated tablet - Raltegravir - po - 400 mg - Plasma - agg. (n=12),8.0,h,0.511923432,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - filmcoated tablet - Raltegravir - po - 400 mg - Plasma - agg. (n=12),10.0,h,0.248540685,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - filmcoated tablet - Raltegravir - po - 400 mg - Plasma - agg. (n=12),12.0,h,0.161106452,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - filmcoated tablet - Raltegravir - po - 400 mg - Plasma - agg. (n=12),16.0,h,0.0995194539,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163
+Rhee 2014 - filmcoated tablet - Raltegravir - po - 400 mg - Plasma - agg. (n=12),24.0,h,0.0710337,µmol/l,Concentration (molar),ArithmeticMean,,,,,444.4163

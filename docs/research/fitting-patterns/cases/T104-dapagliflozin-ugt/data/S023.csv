@@ -1,0 +1,9 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Chang 2015 - Study 1 Treatment A (single oral doses) - Dapagliflozin - PO - 5 mg - Plasma - agg. (n=36),1.0,h,0.03075,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Chang 2015 - Study 1 Treatment A (single oral doses) - Dapagliflozin - PO - 5 mg - Plasma - agg. (n=36),2.0,h,0.037875,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Chang 2015 - Study 1 Treatment A (single oral doses) - Dapagliflozin - PO - 5 mg - Plasma - agg. (n=36),4.0,h,0.021375,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Chang 2015 - Study 1 Treatment A (single oral doses) - Dapagliflozin - PO - 5 mg - Plasma - agg. (n=36),6.0,h,0.0135,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Chang 2015 - Study 1 Treatment A (single oral doses) - Dapagliflozin - PO - 5 mg - Plasma - agg. (n=36),8.0,h,0.00975,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Chang 2015 - Study 1 Treatment A (single oral doses) - Dapagliflozin - PO - 5 mg - Plasma - agg. (n=36),12.0,h,0.006,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Chang 2015 - Study 1 Treatment A (single oral doses) - Dapagliflozin - PO - 5 mg - Plasma - agg. (n=36),16.0,h,0.0045,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87
+Chang 2015 - Study 1 Treatment A (single oral doses) - Dapagliflozin - PO - 5 mg - Plasma - agg. (n=36),24.0,h,0.003375,mg/l,Concentration (mass),ArithmeticMean,,,,,408.87

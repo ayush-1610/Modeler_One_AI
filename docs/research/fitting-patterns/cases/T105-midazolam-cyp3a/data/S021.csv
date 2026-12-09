@@ -1,0 +1,12 @@
+dataset,time,time_unit,value,value_unit,dimension,statistic,error,error_type,error_unit,lloq,molweight_g_per_mol
+Greenblat 2003 - with Perpetrator (GFJ) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),0.0,h,0.000499999966,mg/l,Concentration (mass),ArithmeticMean,'NaN',ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - with Perpetrator (GFJ) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),0.5,h,0.01895833,mg/l,Concentration (mass),ArithmeticMean,0.002065975,ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - with Perpetrator (GFJ) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),1.0,h,0.0260677114,mg/l,Concentration (mass),ArithmeticMean,0.00267360918,ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - with Perpetrator (GFJ) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),1.5,h,0.0247309,mg/l,Concentration (mass),ArithmeticMean,0.00230903085,ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - with Perpetrator (GFJ) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),2.0,h,0.0216319412,mg/l,Concentration (mass),ArithmeticMean,0.00182291993,ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - with Perpetrator (GFJ) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),2.5,h,0.01798611,mg/l,Concentration (mass),ArithmeticMean,0.001701389,ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - with Perpetrator (GFJ) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),3.0,h,0.0156163191,mg/l,Concentration (mass),ArithmeticMean,0.001762152,ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - with Perpetrator (GFJ) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),4.0,h,0.009965277,mg/l,Concentration (mass),ArithmeticMean,0.001276042,ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - with Perpetrator (GFJ) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),5.0,h,0.0065625,mg/l,Concentration (mass),ArithmeticMean,0.0009722223,ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - with Perpetrator (GFJ) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),6.0,h,0.00498263864,mg/l,Concentration (mass),ArithmeticMean,0.000789930869,ArithmeticStdDev,mg/l,1e-09,325.77
+Greenblat 2003 - with Perpetrator (GFJ) - Midazolam - PO - 6 mg - Plasma - agg. (n=25),8.0,h,0.003098958,mg/l,Concentration (mass),ArithmeticMean,0.000486111443,ArithmeticStdDev,mg/l,1e-09,325.77
