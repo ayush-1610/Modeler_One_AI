@@ -1,6 +1,10 @@
+import Link from "next/link";
+
 import { ApiProblem, Hero } from "@/components/kit";
 import { Panel } from "@/components/kit/Panel";
 import { getPipeline, hideUnlessAdmin, percent, when, type PipelineCounts } from "@/lib/admin";
+
+export const metadata = { title: "Intake pipeline · Modeler One" };
 
 const LEDE = "Where the intake pipeline is blind, per company and in all: the files by what became of them, where each " +
   "table's mapping came from, what no parser read, and how long each stage takes. Counts only: no file name, no value.";
@@ -72,7 +76,6 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
   return (
     <main>
       <Hero tone="admin" eyebrow="Admin console" title="Intake pipeline" lede={LEDE} />
-      
       {live.problem && <ApiProblem problem={live.problem} />}
       <Panel>
         <form className="admin-filter" method="get" action="/admin/pipeline" data-testid="pipeline-filter">
@@ -88,7 +91,8 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
           </Panel>
           {data.companies.length === 0 && <Panel><p className="muted m-0">No file has gone through the pipeline yet.</p></Panel>}
           {data.companies.map((c) => (
-            <Panel key={c.tenant} title={c.name ? `${c.name} (${c.tenant})` : c.tenant}>
+            <Panel key={c.tenant} title={c.name ? `${c.name} (${c.tenant})` : c.tenant}
+                   action={<Link href={`/admin/companies/${encodeURIComponent(c.tenant)}`} prefetch={false}>Open the company →</Link>}>
               <Health counts={c} testId={`pipeline-company-${c.tenant}`} />
             </Panel>
           ))}

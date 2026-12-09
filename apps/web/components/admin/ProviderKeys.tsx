@@ -6,6 +6,7 @@
 
 import { useState } from "react";
 
+import { ConfirmAction } from "@/components/admin/Confirm";
 import { Panel } from "@/components/kit/Panel";
 import { send, type Schema } from "@/lib/api";
 import { when } from "@/lib/admin";
@@ -94,8 +95,11 @@ function KeyActions({ k, onDone }: { k: Key; onDone: (p: Page) => void }) {
         <button type="button" className="btn primary" disabled={busy || !reason.trim()} onClick={() => void act("activate")}
                 data-testid={`key-activate-${k.id}`}>Make active</button>
       )}
-      <button type="button" className="btn" disabled={busy || !reason.trim()} onClick={() => void act("retire")}
-              data-testid={`key-retire-${k.id}`}>Retire</button>
+      <ConfirmAction disabled={busy || !reason.trim()} onConfirm={() => act("retire")} testId={`key-retire-${k.id}`} label="Retire"
+                     title={`Retire the key ${k.label}?`} confirmLabel="Retire it"
+                     consequence={k.state === "active"
+                       ? "It is no longer used: the agents that run on this service have no key for it until another of its keys is made active. A retired key is not offered here again."
+                       : "It can no longer be made active. It stays listed as retired."} />
       {problem && <span className="banner err">{problem}</span>}
     </div>
   );

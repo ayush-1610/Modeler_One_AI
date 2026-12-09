@@ -3,17 +3,29 @@ import type { ReactNode } from "react";
 
 import { Panel } from "@/components/kit/Panel";
 import { PRICED_AS, percent, tokens, usd, when, type LimitRow, type PricedAs, type Usage, type UsageGroup } from "@/lib/admin";
+import { withQuery } from "@/lib/admin-console";
+
+/** A page's views as links (a company's tabs, the usage page's groupings): the address holds the choice, so a view can
+ *  be linked to and the page stays read on the server. The look is the shared `.tabs.page-tabs` rule. */
+export function LinkTabs({ label, items, current, testId }: {
+  label: string; items: { id: string; label: string; href: string }[]; current: string; testId?: string;
+}) {
+  return (
+    <nav className="tabs page-tabs" aria-label={label} data-testid={testId}>
+      {items.map((it) => (
+        <Link key={it.id} href={it.href} prefetch={false} aria-current={it.id === current ? "page" : undefined}
+              data-testid={testId ? `${testId}-tab-${it.id}` : undefined}>{it.label}</Link>
+      ))}
+    </nav>
+  );
+}
 
 /** On the pages with costs, the model the costs are priced at: a link per model, since the page is read on the server.
  *  The console's pages themselves are in the side navigation (the console redesign: slice 1, the tabs removed in 8). */
 export function PricingSwitch({ priced = "claude-opus-5-5", base, query = {} }: {
   priced?: PricedAs; base: string; query?: Record<string, string | undefined>;
 }) {
-  const href = (p: PricedAs) => {
-    const given: Record<string, string | undefined> = { ...query, priced_as: p };
-    const params = new URLSearchParams(Object.entries(given).filter((e): e is [string, string] => Boolean(e[1])));
-    return `${base}?${params.toString()}`;
-  };
+  const href = (p: PricedAs) => withQuery(base, { ...query, priced_as: p });
   return (
     <div className="pricing-switch" data-testid="priced-as">
       <span className="muted fs-13">Costs as if run on</span>
@@ -46,22 +58,28 @@ export function UsageKpis({ usage }: { usage: Usage }) {
     ["agent runs", usage.runs], ["did not finish", usage.failed_runs], ["input tokens", tokens(usage.input_tokens)],
     ["output tokens", tokens(usage.output_tokens)], ["read from cache", cacheShare(usage)],
     ["model time", modelTime(usage.model_seconds)], ["spent on paid models", usd(usage.spent_usd)],
-    ["estimated cost, cached", usd(usage.usd)], ["last run", when(usage.last_run_at)],
+    ["estimated cost, cached", usd(usage.usd)],
   ];
   return (
-    <div className="kpi" data-testid="usage-kpis">
-      {items.map(([label, value]) => <div className="k" key={label}><div className="v">{value}</div><div className="l">{label}</div></div>)}
+    <div data-testid="usage-kpis">
+      <div className="kpi">
+        {items.map(([label, value]) => <div className="k" key={label}><div className="v">{value}</div><div className="l">{label}</div></div>)}
+      </div>
+      {/* a moment, not a quantity: a line under the figures rather than one of them */}
+      <p className="muted fs-13 mt-10 mb-0" data-testid="usage-last-run">Last run: {when(usage.last_run_at)}</p>
     </div>
   );
 }
+
+/** Tokens in and out in one cell, as the Companies table shows them, so a usage table fits its card. */
+const inOut = (usage: Usage) => `${tokens(usage.input_tokens)} / ${tokens(usage.output_tokens)}`;
 
 export function UsageCells({ usage }: { usage: Usage }) {
   return (
     <>
       <td className="num">{usage.runs}</td>
       <td className="num">{usage.failed_runs || "—"}</td>
-      <td className="num">{tokens(usage.input_tokens)}</td>
-      <td className="num">{tokens(usage.output_tokens)}</td>
+      <td className="num nowrap">{inOut(usage)}</td>
       <td className="num">{cacheShare(usage)}</td>
       <td className="num">{modelTime(usage.model_seconds)}</td>
       <td className="num">{usd(usage.spent_usd)}</td>
@@ -72,22 +90,34 @@ export function UsageCells({ usage }: { usage: Usage }) {
 
 export const USAGE_HEADS = (
   <>
-    <th className="num">Runs</th><th className="num">Did not finish</th><th className="num">Input</th>
-    <th className="num">Output</th><th className="num">From cache</th><th className="num">Model time</th>
+    <th className="num">Runs</th><th className="num">Did not finish</th><th className="num">Tokens in / out</th>
+    <th className="num">From cache</th><th className="num">Model time</th>
     <th className="num">Spent</th><th className="num">Est. cost</th>
   </>
 );
 
 /** One grouping of the usage (per agent, project, person, company or day). */
-export function UsageTable({ title, column, rows, testId }: { title: string; column: string; rows: UsageGroup[]; testId: string }) {
+export function UsageTable({ title, column, rows, testId, href, action }: {
+  title: string; column: string; rows: UsageGroup[]; testId: string;
+  /** Where a row's name leads (a company's page), if anywhere. */
+  href?: (row: UsageGroup) => string | null;
+  action?: ReactNode;
+}) {
   return (
-    <Panel title={title}>
+    <Panel title={title} action={action}>
       {rows.length === 0 ? <p className="muted">No runs.</p> : (
         <div className="table-scroll">
-          <table data-testid={testId}>
+          <table className="admin-table" data-testid={testId}>
             <thead><tr><th>{column}</th>{USAGE_HEADS}</tr></thead>
             <tbody>
-              {rows.map((r) => <tr key={r.key}><td>{r.label}</td><UsageCells usage={r.usage} /></tr>)}
+              {rows.map((r) => {
+                const to = href?.(r);
+                return (
+                  <tr key={r.key}>
+                    <td>{to ? <Link href={to} prefetch={false}>{r.label}</Link> : r.label}</td><UsageCells usage={r.usage} />
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
