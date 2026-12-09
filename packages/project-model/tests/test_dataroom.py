@@ -2137,3 +2137,183 @@ def test_a_study_with_no_stated_share_is_a_map_limitation_and_one_with_a_share_i
     assert sex_share_limitations(rows) == (
         "a: sex split not on the study record: its population runs (VPC, virtual BE) are all female",
         "c: sex split not on the study record: its population runs (VPC, virtual BE) are all male")
+
+
+# --- T61: D-15 write side, the remainders; values from a withheld file are not sent (owner, 2026-12-09) ---------------
+# A value read only from a withheld file is not sent (a second, visible source sends it from there); the signed basis
+# records no blinded study's NCA, BLQ, BE or decision reasons; the slot review's study records leave a blinded arm out; a
+# dataset sent before its study was blinded is superseded at the next send; short ids keep their token boundaries.
+
+
+def _withheld_file(view, name: str) -> BlindedSources:
+    """The rule withholding one room file (it holds another, blinded study's values)."""
+    sha = next(f.sha256 for f in view.files if f.name == name)
+    return BlindedSources(files=frozenset({sha}), by={sha: frozenset({"ZZ-99"})})
+
+
+@pytest.mark.req("F-402")
+def test_a_compound_value_read_only_from_a_withheld_file_is_not_sent(room):
+    view = _published_room(room)
+    assert {"phys.solubility.ref", "phys.solubility.ref_ph"} <= {e.target for e in plan_publication(view, by="u").evidence}
+    plan = plan_publication(view, by="u", hidden=_withheld_file(view, "sol.tsv"))
+    assert not {e.target for e in plan.evidence} & {"phys.solubility.ref", "phys.solubility.ref_ph"}
+    said = [n for n in plan.notes if "available only in a withheld file" in n]
+    assert said and all("0.2" not in n and "6.5" not in n for n in said)        # no value, no quote
+    assert not any("0.2" in b for b in plan.blocked)
+    assert any(e.target.startswith("form.") for e in plan.evidence)            # the visible files' values still go
+
+
+@pytest.mark.req("F-402")
+def test_a_value_with_a_second_visible_source_is_sent_from_that_source(room):
+    from modeler_project.dataroom.model import Chip
+
+    view = _published_room(room)
+    synopsis = next(f for f in view.files if f.name == "synopsis.md")
+    seen = Chip(file=synopsis.path, sha256=synopsis.sha256, part="p1", line=1, text="solubility 0.2 mg/mL at pH 6.5")
+
+    def also(names):
+        return view.model_copy(update={"inputs": tuple(r.model_copy(update={"sources": (*r.sources, seen)})
+                                                       if r.name in names else r for r in view.inputs)})
+
+    hidden = _withheld_file(view, "sol.tsv")
+    plan = plan_publication(also({"phys.solubility.ref", "phys.solubility.ref_ph"}), by="u", hidden=hidden)
+    (ref,) = [e for e in plan.evidence if e.target == "phys.solubility.ref"]
+    assert ref.source.doc_sha256 == synopsis.sha256 and ref.quote == seen.text
+    assert {e.target for e in plan.evidence} >= {"phys.solubility.ref", "phys.solubility.ref_ph"}
+    # the solubility and its pH go together: the pH only a withheld file gives keeps the solubility back too, said so
+    plan = plan_publication(also({"phys.solubility.ref"}), by="u", hidden=hidden)
+    assert not {e.target for e in plan.evidence} & {"phys.solubility.ref", "phys.solubility.ref_ph"}
+    assert not any("has no pH" in b for b in plan.blocked)
+    assert any("available only in a withheld file" in n for n in plan.notes)
+
+
+@pytest.mark.req("F-402")
+def test_a_release_read_only_from_a_withheld_file_is_not_sent(room):
+    view = _published_room(room)
+    plan = plan_publication(view, by="u", hidden=_withheld_file(view, "diss.tsv"))
+    assert not any(e.target.startswith("form.Exampleamide_100_mg") for e in plan.evidence)
+    assert any(e.target.startswith("form.Refamide_100_mg") for e in plan.evidence)
+    assert any("Exampleamide 100 mg" in b and "available only in a withheld file" in b for b in plan.blocked)
+
+
+@pytest.mark.req("F-402")
+def test_the_slot_says_available_only_in_a_withheld_file_without_the_value():
+    from modeler_project.dataroom.slot_review import SlotOption, SlotReview
+    from modeler_project.dataroom.withheld import withhold_review
+
+    review = SlotReview(slot_id="compound.molecular_weight", reason="the CSR states 412.5 g/mol", suggested="file",
+                        options=(SlotOption(id="file", value=412.5, unit="g/mol", kind="client", source="csr.pdf p 3",
+                                            quote="MW 412.5 g/mol"),))
+    shown = withhold_review(review, "a" * 64, RoomWithheld({"ZZ-99": "why"}, {"a" * 64: ("ZZ-99",)}))
+    assert "available only in a withheld file" in shown.reason
+    assert shown.options == () and shown.suggested is None and "412.5" not in shown.model_dump_json()
+    assert any("Reveal for this check" in f for f in shown.flags)
+    # a visible value offered beside it: the slot does not say "only"
+    public = SlotOption(id="public-0", value=410.0, unit="g/mol", kind="public", source="PubChem")
+    shown = withhold_review(review.model_copy(update={"options": (*review.options, public)}), "a" * 64,
+                            RoomWithheld({"ZZ-99": "why"}, {"a" * 64: ("ZZ-99",)}))
+    assert "available only" not in shown.reason and [o.id for o in shown.options] == ["public-0"]
+
+
+@pytest.mark.req("F-402")
+def test_the_signed_basis_records_no_blinded_studys_nca_blq_or_decision_reasons(room):
+    import json
+
+    from modeler_project.dataroom.model import NcaReproduction, NcaSettings
+    from modeler_project.dataroom.publish import publication_basis
+
+    view = _published_room(room)
+    rep = NcaReproduction(settings=NcaSettings(integration="lin", time_basis="nominal", blq="0", lambda_z="r2"),
+                          compared=10, differ=2, summary="EX-01: 2 of 10 not reproduced (Cmax 35.6 ng/mL)")
+    view = view.model_copy(update={"studies": tuple(s.model_copy(update={"nca_reproduction": rep}) for s in view.studies)})
+    open_basis = publication_basis(view, plan_publication(view, by="u"), hidden=None)
+    assert open_basis["blq"] and open_basis["nca_reproduction"] and open_basis["blinded_studies"] == 0
+    hidden = _listed("EX-01")
+    basis = publication_basis(view, plan_publication(view, by="u", hidden=hidden), hidden=hidden)
+    assert basis["blq"] == [] and basis["nca_differ"] == [] and basis["nca_reproduction"] == []
+    assert not any("EX-01" in d["id"] or "EX-01" in d["title"] for d in basis["decisions"])
+    assert basis["blinded_studies"] == 1
+    room_basis = basis["room_basis"]
+    assert room_basis["blq"] == [] and room_basis["nca_differ"] == [] and room_basis["be"] == []
+    for d in room_basis["decisions"]:
+        if "EX-01" in d["id"]:
+            assert d["reason"] == "" and d["why"] == ""
+    text = json.dumps({k: v for k, v in basis.items() if k != "room_basis"})
+    assert "EX-01" not in text and "35.6" not in text
+    # a study held because its concentrations are in a withheld file (not on the list) is left out the same way
+    hidden = _withheld_file(view, "conc.tsv")
+    basis = publication_basis(view, plan_publication(view, by="u", hidden=hidden), hidden=hidden)
+    assert basis["blinded_studies"] == 1 and not any("EX-01" in d["id"] for d in basis["decisions"])
+    # no quote from a withheld file, anywhere in the signed basis
+    for name in ("synopsis.md", "conc.tsv", "diss.tsv"):
+        hidden = _withheld_file(view, name)
+        sha = next(f.sha256 for f in view.files if f.name == name)
+        assert sha not in json.dumps(publication_basis(view, plan_publication(view, by="u", hidden=hidden),
+                                                       hidden=hidden)["room_basis"]), name
+    # a product whose release only a withheld file gives is not recorded as sent
+    hidden = _withheld_file(view, "diss.tsv")
+    products = publication_basis(view, plan_publication(view, by="u", hidden=hidden), hidden=hidden)["room_basis"]["products"]
+    assert {p["name"]: p["sent"] for p in products} == {"Refamide 100 mg": True, "Exampleamide 100 mg": False}
+
+
+@pytest.mark.req("F-402")
+def test_a_dataset_sent_before_its_study_was_blinded_is_superseded_at_the_next_send(room, tmp_path):
+    from modeler_project.evidence import EvidenceState
+
+    view = _published_room(room)
+    ws = _t52_ws(tmp_path)
+    assert publish(ws, view, by="u", reason="first", hidden=BlindedSources())["datasets"] == 2
+    hidden = _listed("EX-01")
+    assert any("blinded after it was sent" in n for n in plan_publication(view, by="u", ws=ws, hidden=hidden).notes)
+    written = publish(ws, view, by="u", reason="second", hidden=hidden, publication="pub-2")
+    assert len(written["superseded_datasets"]) == 2
+    for d in dataset_register.datasets(ws):
+        assert d.state is EvidenceState.REJECTED and "blinded after it was sent" in d.decision_reason
+        assert "pub-2" in d.decision_reason
+    # once the MAP is signed (nothing withheld), the next send accepts them again
+    publish(ws, view, by="u", reason="third", hidden=BlindedSources(), publication="pub-3")
+    assert all(d.state is EvidenceState.ACCEPTED for d in dataset_register.datasets(ws))
+
+
+@pytest.mark.req("F-402")
+def test_a_value_sent_before_its_file_was_withheld_is_superseded_at_the_next_send(room, tmp_path):
+    from modeler_project.evidence import EvidenceState
+
+    view = _published_room(room)
+    ws = _t52_ws(tmp_path)
+    publish(ws, view, by="u", reason="first", hidden=BlindedSources())
+    hidden = _withheld_file(view, "sol.tsv")
+    written = publish(ws, view, by="u", reason="second", hidden=hidden, publication="pub-2")
+    sol = next(f.sha256 for f in view.files if f.name == "sol.tsv")
+    old = [i for i in evidence_register.items(ws) if i.source.doc_sha256 == sol]
+    assert old and {i.id for i in old} <= set(written["superseded_evidence"])
+    assert all(i.state is EvidenceState.REJECTED and "withheld after it was sent" in i.decision_reason for i in old)
+    assert all(i.state is EvidenceState.ACCEPTED for i in evidence_register.items(ws) if i.source.doc_sha256 != sol)
+
+
+@pytest.mark.req("F-402")
+def test_short_blinding_ids_keep_their_token_boundaries():
+    w = RoomWithheld({"A-1": "why"}, {})
+    for text in ("A 1", "a-1", "A/1", "A-1", "a1", "arm A/1 fed"):
+        assert w.names(text) and w.held(text), text
+    for text in ("a1b", "EX-A-12", "A-11", "A-1B"):
+        assert not w.names(text) and not w.held(text), text
+    # the words of a sentence are not the id: "a 1" there is the article and a number (T52 parked)
+    for text in ("give a 1 h infusion", "a 1:1 mix", "in a 1-day window"):
+        assert not w.names(text), text
+    assert w.names("give a 1 h infusion; arm A 1 fed")         # the id written in the same line still counts
+    assert w.held("a 1")                                       # a study id field is compared by its key
+    assert not RoomWithheld({"B": "why"}, {}).names("a b c")   # a one-letter id is never a lower-case word
+
+
+@pytest.mark.req("F-402")
+def test_the_slot_reviews_study_records_leave_a_blinded_arm_out(room, tmp_path, monkeypatch):
+    from modeler_project import dataroom
+    from modeler_project.dataroom.slot_review import study_records
+    from modeler_project.dataroom.store import DataRoomStore
+
+    view = _published_room(room)
+    monkeypatch.setattr(dataroom, "room_view", lambda _store: view)
+    store = DataRoomStore(_t52_ws(tmp_path))
+    assert len(study_records(store, hidden=None)) == 2
+    assert study_records(store, hidden=_listed("EX 01")) == []

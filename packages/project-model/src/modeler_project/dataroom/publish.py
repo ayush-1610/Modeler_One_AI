@@ -64,7 +64,7 @@ the plan and the MAP to read. Its shape (`publication_record`; format "dataroom-
      "signed_record_sha256": "<sha256 of the record the signature covers>",
      "basis_sha256": "<sha256 of `basis`, canonical JSON: sort_keys, separators (',', ':'), UTF-8>",
      "basis": {
-        "format": "dataroom-publication-basis/2",     # /2 added "room_basis"; a /1 basis has none
+        "format": "dataroom-publication-basis/3",     # /2 added "room_basis", /3 "blinded_studies"; a /1 basis has none
         "rules": "<the Data room rules' label and version>",
         "question": {"card": <QuestionCard as JSON> | null, "confirmed": bool, "confirmed_by": str, "confirmed_at": str},
         "applications": null | {"chosen": "<option id, e.g. pbbm_bridging_vbe+food_effect>", "by_person": bool,
@@ -76,6 +76,7 @@ the plan and the MAP to read. Its shape (`publication_record`; format "dataroom-
                               "not_told", "compared", "passed", "explained", "investigate", "differ", "tiers",
                               "summary"}],                                   # `model.NcaReproduction` as JSON
         "blq": [{"study_id", "lloq", "unit", "analysis_set", "arithmetic_mean", "geometric_mean"}],
+        "blinded_studies": int,      # studies D-15 withheld at the send: none of their NCA, BLQ or decisions above (T61)
         "notes": ["<each non-blocking remark of the plan: the fed meal not given to a fasted arm, water not stated, …>"],
         "room_basis": <modeler_project.room_basis.RoomBasis as JSON> | null},   # what the brief, plan, MAP and VBE read
      "evidence": [{"id", "target", "value", "unit", "source_type", "provider", "extraction", "note"}],
@@ -141,10 +142,11 @@ from pbpk_domain import parameters
 
 if TYPE_CHECKING:
     from modeler_project.blinded_sources import BlindedSources
+    from modeler_project.dataroom.withheld import RoomWithheld
 
 SUPERSEDED = "superseded by publication"
 FORMAT = "dataroom-publication/1"
-BASIS_FORMAT = "dataroom-publication-basis/2"
+BASIS_FORMAT = "dataroom-publication-basis/3"
 _LITERATURE_TOPICS = {"literature", "label"}          # as `assemble` tells a literature file (its triage's topics)
 _SENT_PREFIXES = ("ev-dr", "ds-dr")                     # the ids "Send to the model" gives
 
@@ -597,6 +599,10 @@ def _dataset(study: RoomStudy, arm: Arm, set_name: str, *, view: DataRoomView, r
 
 
 HELD = "withheld until the MAP is signed (D-15)"     # `dataroom.withheld.LINE`: what the send says of a blinded study
+ONLY_WITHHELD = "available only in a withheld file"  # a value no file the person can see gives (owner, 2026-12-09; T61)
+USE_VISIBLE = "use a value from a file you can see, or Reveal for this check"
+BLINDED_SINCE = "blinded after it was sent"          # why a dataset an earlier send wrote is no longer accepted (T61)
+WITHHELD_SINCE = "its file was withheld after it was sent"   # why an evidence item an earlier send wrote is no longer
 _BLOCKING_STUDY = ("TIME_UNIT_NOT_STATED", "UNIT_NOT_STATED", "SAMPLE_CONFLICT", "NO_CONCENTRATIONS", "SPECIAL_POPULATION",
                    "GENOTYPE_GROUPS")
 
@@ -669,11 +675,23 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
     """What would be sent and what blocks it; nothing is written. With the project's workspace (`ws`), a study already
     in the project through Delivery or Inputs blocks too. `hidden`: what D-15 withholds now (the one rule,
     `BlindedSources`; T52): a withheld study's arms are not sent, said in a note that names nothing of it, and its open
-    decisions still block, counted, not named; its id is matched by the blinding key (`dataroom.withheld`)."""
-    from modeler_project.dataroom.withheld import RoomWithheld, held_decisions, held_studies, withheld_of
+    decisions still block, counted, not named; its id is matched by the blinding key (`dataroom.withheld`). A value read
+    from a withheld file is not sent, whatever it is (the owner, 2026-12-09; T61): a compound value or a release that only
+    such a file gives is said "available only in a withheld file", without its value; one a visible file gives too is sent
+    from that file. A dataset an earlier send wrote for a study blinded since is said (`publish` supersedes it)."""
+    from modeler_project.dataroom.withheld import RoomWithheld, _Filter, held_decisions, held_scope, held_studies, withheld_of
 
     withheld = withheld_of(view, hidden) if hidden else RoomWithheld({}, {})
-    held, held_ids = held_studies(view, withheld), held_decisions(view, withheld)
+    held = held_studies(view, withheld)
+    scope = held_scope(withheld, held)
+    held_ids = held_decisions(view, scope)
+    into = _Filter(view, withheld)
+
+    def seen(chips: tuple[Chip, ...]) -> tuple[Chip, ...]:
+        """The chips into files the person can see (all of them while nothing is withheld)."""
+        return tuple(c for c in chips if not into.chip(c.model_dump(mode="python"))) if withheld else chips
+
+    unseen: set[str] = set()          # compound inputs only a withheld file gives (by CPF id)
     blocked: list[str] = []
     notes: list[str] = []
     # the population, sex and meal template are chosen on Inputs (D1): their suggestions go there as proposals
@@ -709,6 +727,11 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
         elif row.status == "conflict":
             blocked.append(f"{row.label}: the sources disagree; choose one (enter it) before sending")
         elif row.value is not None and row.status != "missing":
+            if row.status != "entered" and row.sources and not seen(row.sources):
+                # D-15 (T61): no file the person can see gives it; neither its value nor its quote is said
+                unseen.add(row.name)
+                notes.append(f"{row.label}: {ONLY_WITHHELD} ({HELD}): not sent; {USE_VISIBLE}")
+                continue
             if not isinstance(row.value, float):
                 blocked.append(f"{row.label}: {row.value!r} is not one number")
                 continue
@@ -718,18 +741,24 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
             if row.origin == "lower bound":       # a bound used as the value goes with its words (T26)
                 derivation = f"; {row.note}"
             evidence.append(_evidence(row, row.name, row.value, by=by, note=f"Data room: {row.label}{derivation}", literature=literature,
-                                      flags=("lower_bound",) if row.origin == "lower bound" else (),
+                                      chips=seen(row.sources), flags=("lower_bound",) if row.origin == "lower bound" else (),
                                       convention=convention_words(ref_solubility.medium, row.value, convention)
                                       if by_convention and ref_solubility is not None else ""))
-    names = {r.name for r in rows if r.block == "compound" and r.value is not None}
+    pair = {"phys.solubility.ref", "phys.solubility.ref_ph"}
+    if unseen & pair:
+        # the reference solubility and its pH go together (T61): one of them only a withheld file gives, so neither goes
+        evidence = [e for e in evidence if e.target not in pair]
+        unseen |= pair
+    names = {r.name for r in rows if r.block == "compound" and r.value is not None} - unseen
     if "phys.solubility.ref" in names and "phys.solubility.ref_ph" not in names:
         blocked.append("the reference solubility has no pH: choose a solubility with its pH, or enter the pH")
-    elif ref_solubility is not None and "phys.solubility.ref" not in names:
+    elif ref_solubility is not None and "phys.solubility.ref" not in names | unseen:
         # a chosen solubility with no value (a bound left, words that are no number) is never sent as missing (T26)
         blocked.append(f"the reference solubility has no value ({ref_solubility.as_written!r} in "
                        f"{ref_solubility.medium or 'its medium'}): use a bound as the value, choose another solubility, "
                        "or enter one")
     formulations: dict[str, str] = {}
+    unseen_release: set[str] = set()   # products whose release only a withheld file gives (T61)
     fits: dict[str, tuple[dict[str, str], tuple[str, ...], str, tuple[Chip, ...]]] = {}
     rules = load_rules()
     for row in rows:
@@ -750,15 +779,19 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
             if profile is None:
                 blocked.append(f"{row.owner}: the chosen dissolution profile is not in the room")
                 continue
+            if profile.sources and not seen(profile.sources):
+                unseen_release.add(row.owner)     # D-15 (T61): its arms say so, below
+                continue
+            visible = seen(profile.sources)[:1]   # a profile a visible file gives too is sent from that file
             conditions, flags = _fit_record(profile, convention)
             remark = release_remark(profile, rules)
             if remark:
                 notes.append(f"{row.owner}: {remark}")
-            fits[row.owner] = (conditions, flags, remark, profile.sources[:1])
+            fits[row.owner] = (conditions, flags, remark, visible)
             formulations[row.owner] = name
             kind = _evidence(row.model_copy(update={"status": "calculated"}), f"form.{name}.type", "Weibull", by=by,
                              note=f"Data room: {row.owner}" + (f"; {remark}" if remark else ""), literature=literature,
-                             chips=profile.sources[:1], conditions=conditions)
+                             chips=visible, conditions=conditions)
             # the release model is chosen on Inputs (the owner's D1): the Weibull fit is sent, as the room suggests, with
             # the room's reason as a proposal to confirm or change there (plan 2026-11-26 §8)
             if proposal := _release_proposal(decisions.get(f"release-model:{row.owner}")):
@@ -770,7 +803,7 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
             conditions, flags, remark, chips = fits[row.owner]
             evidence.append(_evidence(row, f"form.{name}.weibull.{key}", row.value, by=by, literature=literature,
                                       note=f"Data room: {row.note}" + (f"; {remark}" if remark and remark not in row.note else ""),
-                                      chips=row.sources or chips, conditions=conditions, flags=flags))
+                                      chips=seen(row.sources) or chips, conditions=conditions, flags=flags))
     from modeler_project.evidence import assess
 
     for item in evidence:
@@ -869,6 +902,10 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
                                "release, and the MS-01 split classes modified-release studies apart, PO-MR)")
                 continue
             liquid = how[arm.treatment].form if how[arm.treatment].form in ("solution", "suspension") else ""
+            if arm.product in unseen_release and not liquid:
+                blocked.append(f"{sid} arm {arm.treatment}: {arm.product}'s release is {ONLY_WITHHELD} ({HELD}): not sent; "
+                               f"{USE_VISIBLE}")
+                continue
             if arm.product not in formulations and not liquid:
                 blocked.append(f"{sid} arm {arm.treatment}: {arm.product} has no release input (no dissolution "
                                "profile of it was read); its data request asks for one")
@@ -898,6 +935,14 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
     if count := sum(s.study_id in held for s in view.studies):
         notes.append(f"{count} stud{'ies' if count > 1 else 'y'} {HELD}: {'their' if count > 1 else 'its'} arms' profiles "
                      "are not sent")
+    for product in sorted(unseen_release - {a.product for s in view.studies if s.study_id not in held for a in s.arms}):
+        notes.append(f"{product}: its release is {ONLY_WITHHELD} ({HELD}): not sent; {USE_VISIBLE}")
+    if ws is not None and hidden and (since := blinded_since(ws, withheld, hidden)):
+        notes.append(f"{len(since)} dataset{'s' if len(since) > 1 else ''} an earlier send wrote, of a study {HELD} since: "
+                     f"no longer accepted at this send ({BLINDED_SINCE})")
+    if ws is not None and hidden and (read := withheld_since(ws, withheld)):
+        notes.append(f"{len(read)} value{'s' if len(read) > 1 else ''} an earlier send wrote from a file {HELD} since: "
+                     f"no longer accepted at this send ({WITHHELD_SINCE})")
     if ws is not None and (chosen := _slot_choices(ws)):
         # a value a person chose in the slot review (T17) stands: the send does not add a second one beside it
         kept = [e for e in evidence if parameters.canonical(e.target) not in chosen]
@@ -934,15 +979,51 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
 # --- what the send rested on --------------------------------------------------------------------------------------------
 
 
-def publication_basis(view: DataRoomView, plan: Publication, *, question: dict[str, Any] | None = None) -> dict[str, Any]:
+def publication_basis(view: DataRoomView, plan: Publication, *, hidden: BlindedSources | None,
+                      question: dict[str, Any] | None = None) -> dict[str, Any]:
     """What a send rests on, for the plan and the MAP to read (the shape is in the module docstring). `question`: the
     store's record of the question card (who confirmed it, when). `room_basis` is the reading of the room the brief,
     the plan, the MAP and the VBE panel take (`modeler_project.room_basis`), as it stood when sent: after a send they
-    read it from here, so a decision changed in the room later reaches them only with the next send."""
-    # imported here: room_basis reads this module (`slug`)
-    from modeler_project.room_basis import basis_from_view
+    read it from here, so a decision changed in the room later reaches them only with the next send.
 
-    room = basis_from_view(view)
+    `hidden` (required: the basis is never written without the rule): what D-15 withholds now. A study it withholds (as
+    the send holds it, `withheld.held_studies`) is recorded as existing, nothing more (T61): `blinded_studies` counts
+    them; their NCA (not reproduced, its reproduction), BLQ and BE lines and their decisions are left out, as are the
+    open data requests that name one; in `room_basis` their decisions keep what was chosen (the brief's scenarios read
+    it) without the reason or why, and their multiple-dose block carries neither id nor reason. Their arms stay in
+    `room_basis` (the split's metadata, which D-15 keeps)."""
+    # imported here: room_basis reads this module (`slug`)
+    from modeler_project.dataroom.withheld import (
+        RoomWithheld,
+        held_decisions,
+        held_scope,
+        held_studies,
+        strip_cites,
+        withheld_of,
+    )
+    from modeler_project.room_basis import RoomBasis, basis_from_view
+
+    withheld = withheld_of(view, hidden) if hidden else RoomWithheld({}, {})
+    held = held_studies(view, withheld)
+    scope = held_scope(withheld, held)       # the rule's studies and every study whose values rest on a withheld file
+    held_ids = held_decisions(view, scope)
+    studies = [s for s in view.studies if s.study_id not in held]
+    requests = [r for r in view.requests if r.status == "open"
+                and not any(scope.names(t) for t in (r.title, r.why, r.wording, r.input))]
+    room = basis_from_view(view, blinded=held)
+    if room is not None and withheld:
+        keep = {r.id for r in requests}
+        sent = {e.target.removeprefix("form.").removesuffix(".type") for e in plan.evidence if e.target.endswith(".type")}
+        room = room.model_copy(update={
+            "products": tuple(p.model_copy(update={"sent": p.sent and p.formulation in sent}) for p in room.products),
+            "decisions": tuple(d.model_copy(update={"reason": "", "why": ""}) if d.id in held_ids else d
+                               for d in room.decisions),
+            "open_requests": tuple(r for r in room.open_requests if r.id in keep),
+            "nca_differ": tuple(x for x in room.nca_differ if not any(x.startswith(f"{s}:") for s in held)),
+            "blq": tuple(x for x in room.blq if not any(x.startswith(f"{s}:") for s in held)),
+            "be": tuple(b for b in room.be if b.study not in held)})
+        # no quote from a withheld file (its file, part and words), at any depth: the card's, the arms', the products'
+        room = RoomBasis.model_validate(strip_cites(room.model_dump(mode="python"), view, withheld))
     apps = next((d for d in view.decisions if d.id == checklist.DECISION), None)
     in_force = checklist.chosen_applications(apps)
     chosen = {d.id: d.chosen or d.suggested for d in view.decisions}
@@ -963,18 +1044,19 @@ def publication_basis(view: DataRoomView, plan: Publication, *, question: dict[s
             "labels": [a.label for a in in_force], "reason": apps.reason, "by": apps.by, "at": apps.at},
         "decisions": [{"id": d.id, "title": d.title, "chosen": d.chosen or d.suggested, "option": option(d),
                        "suggested": d.suggested, "by_person": d.chosen is not None, "reason": d.reason, "by": d.by,
-                       "at": d.at} for d in view.decisions if d.id != checklist.DECISION],
+                       "at": d.at} for d in view.decisions if d.id != checklist.DECISION and d.id not in held_ids],
         "open_requests": [{"id": r.id, "area": r.area, "title": r.title, "why": r.why, "wording": r.wording,
-                           "checklist": r.checklist, "input": r.input} for r in view.requests if r.status == "open"],
+                           "checklist": r.checklist, "input": r.input} for r in requests],
         "nca_differ": [{"study_id": s.study_id, "subject": n.subject, "period": n.period, "treatment": n.treatment,
                         "metric": metric, "difference_percent": n.differences.get(metric), "client": n.client.get(metric)}
-                       for s in view.studies for n in s.nca for metric, tier in sorted(n.tiers.items()) if tier == "differ"],
+                       for s in studies for n in s.nca for metric, tier in sorted(n.tiers.items()) if tier == "differ"],
         "nca_reproduction": [{"study_id": s.study_id, **s.nca_reproduction.model_dump(mode="json")}
-                             for s in view.studies if s.nca_reproduction is not None],
+                             for s in studies if s.nca_reproduction is not None],
         "blq": [{"study_id": s.study_id, "lloq": s.lloq, "unit": s.concentration_unit,
                  "analysis_set": chosen.get(f"analysis-set:{s.study_id}", "modeling"),
                  "arithmetic_mean": "below the LLOQ counted as 0",
-                 "geometric_mean": "below the LLOQ left out (quantifiable values only)"} for s in view.studies],
+                 "geometric_mean": "below the LLOQ left out (quantifiable values only)"} for s in studies],
+        "blinded_studies": len(held),
         "notes": list(plan.notes),
         "room_basis": room.model_dump(mode="json") if room is not None else None,
     }
@@ -1015,14 +1097,42 @@ def publication_record(pub_id: str, *, basis: dict[str, Any], plan: Publication,
 # --- sending ---------------------------------------------------------------------------------------------------------------
 
 
+def blinded_since(ws: Workspace, withheld: RoomWithheld, hidden: BlindedSources) -> list[ObservedDataset]:
+    """The accepted datasets an earlier send wrote whose study D-15 withholds now (T61): its id is a withheld study's, or
+    names one ("EX-01-A", the arm's record), by the one rule (`BlindedSources.holds`, `RoomWithheld.held`), or its
+    concentrations were read from a withheld file."""
+    from modeler_project import dataset_register
+
+    if not hidden:
+        return []
+    return [d for d in dataset_register.datasets(ws)
+            if from_data_room(d.id) and d.state is EvidenceState.ACCEPTED
+            and (hidden.holds({"id": d.id, "study": d.study}) or withheld.held(d.study.get("study_id"))
+                 or withheld.file(d.source.doc_sha256))]
+
+
+def withheld_since(ws: Workspace, withheld: RoomWithheld) -> list[EvidenceItem]:
+    """The accepted evidence items an earlier send wrote from a file D-15 withholds now (T61): the model does not rest on
+    a file the person cannot see."""
+    from modeler_project import evidence_register
+
+    if not withheld:
+        return []
+    return [i for i in evidence_register.items(ws) if from_data_room(i.id) and i.state is EvidenceState.ACCEPTED
+            and withheld.file(i.source.doc_sha256)]
+
+
 def publish(ws: Workspace, view: DataRoomView, *, by: str, reason: str, hidden: BlindedSources,
             publication: str = "") -> dict[str, Any]:
     """Write the publication (refused while anything blocks it): each new item proposed and accepted; the same content
     skipped; an earlier Data room item of a target or study sent again rejected, superseded by this publication.
     `hidden` (required: the send never writes without the rule): what D-15 withholds now, whose studies are not written
-    (`plan_publication`). Returns the counts and the ids superseded (`superseded_evidence`, `superseded_datasets`)."""
+    (`plan_publication`), and whose datasets an earlier send wrote are no longer accepted: each is rejected, superseded by
+    this publication with the reason "blinded after it was sent" (audited by the register; T61), so a send after the MAP
+    is signed accepts it again. Returns the counts and the ids superseded (`superseded_evidence`, `superseded_datasets`)."""
     from modeler_project import dataset_register, evidence_register
     from modeler_project.artifacts import ArtifactKind
+    from modeler_project.dataroom.withheld import withheld_of
 
     plan = plan_publication(view, by=by, ws=ws, hidden=hidden)
     if plan.blocked:
@@ -1074,5 +1184,17 @@ def publish(ws: Workspace, view: DataRoomView, *, by: str, reason: str, hidden: 
                 and old_ds.state is not EvidenceState.REJECTED):
             dataset_register.decide_dataset(ws, old_ds.id, state=EvidenceState.REJECTED, reason=superseded, by=by)
             written["superseded_datasets"].append(old_ds.id)
+    if hidden:
+        # D-15 (T61): a dataset an earlier send wrote for a study blinded since, and a value it wrote from a file withheld
+        # since, are no longer accepted (a send after the MAP is signed accepts them again)
+        withheld = withheld_of(view, hidden)
+        for old_ds in blinded_since(ws, withheld, hidden):
+            dataset_register.decide_dataset(ws, old_ds.id, state=EvidenceState.REJECTED,
+                                            reason=f"{superseded}: {BLINDED_SINCE}", by=by)
+            written["superseded_datasets"].append(old_ds.id)
+        for old in withheld_since(ws, withheld):
+            evidence_register.decide(ws, old.id, state=EvidenceState.REJECTED, reason=f"{superseded}: {WITHHELD_SINCE}",
+                                     by=by)
+            written["superseded_evidence"].append(old.id)
     written["superseded"] = len(written["superseded_evidence"]) + len(written["superseded_datasets"])
     return written
