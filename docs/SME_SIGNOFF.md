@@ -321,3 +321,11 @@ One row per file and item; "Lines" are the sweep's line numbers on `main` after 
 | `docs/PBPK_MODELING_WORKFLOW.md` | 406 | R01e |
 
 Total: 525 markers in 102 files. Per item: N0 58, N1 1, R01 7, R01a 2, R01c 10, R01d 6, R01e 1, R01f 4, R01g 4, R02 8, R03 2, R04 13, R05 4, R06 7, R07 6, R08 5, R09 3, R14 2, R15 2, R16 19, R17 10, R18 3, R19 2, R20 3, R21 4, R23 20, R24 209, R24b 95, R25 5, R26 3, R27 4, R30 1, R31 1, R32 1.
+
+## S4 content review (owner, 2026-12-09)
+
+Model risk (ICH M15) moves into the Data room exactly as it is (T18b-3): the questions, fields, model influence and
+decision consequence ratings, the tier logic among the admitted tiers, the rationale texts (`m15.influence`,
+`m15.consequence`), the internal target |prediction error| with its 10 % default, and the answer/approval flow. Its
+content stays UNVERIFIED. **For the SME:** review that content (`pm/m15_draft.yaml`, register item R21, review pack
+item 10) and say what to change; any change is its own PR with a version bump.
