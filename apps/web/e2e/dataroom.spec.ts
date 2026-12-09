@@ -68,10 +68,13 @@ test("a delivery dropped in the Data room is read with agents off, each stage sa
   const progress = page.getByTestId("run-progress");
   await expect(progress).toHaveAttribute("data-state", "done", { timeout: 120_000 });
   await expect(page.getByTestId("run-summary")).toContainText("10 files, 0 scanned pages read by OCR");
-  await expect(page.getByTestId("run-summary")).toContainText("5 steps wait for an AI model");
   // the steps stay open after a run the page watched; a run finished before the page opened folds to its summary
   const steps = page.getByTestId("run-steps-toggle");
   if ((await steps.getAttribute("aria-expanded")) !== "true") await steps.click();
+  // the count comes from the run's own stage list, so a new stage changes nothing here
+  const waiting = await page.locator('[data-testid^="stage-"][data-state="skipped"]').count();
+  expect(waiting).toBeGreaterThan(0);
+  await expect(page.getByTestId("run-summary")).toContainText(`${waiting} steps wait for an AI model`);
   await expect(page.getByTestId("stage-read-note")).toHaveText("10 files, 0 scanned pages read by OCR");
   await expect(page.getByTestId("stage-extract")).toHaveAttribute("data-state", "skipped");
   await expect(page.getByTestId("stage-extract-note")).toContainText("no AI model is set up for A8");

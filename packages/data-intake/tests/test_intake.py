@@ -1,3 +1,4 @@
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -81,8 +82,10 @@ def test_vault_is_content_addressed_write_once_and_verifiable(tmp_path):
     assert second == first
     assert vault.verify(first.sha256)
     stored = vault.path(first.sha256)
-    with pytest.raises(PermissionError):
-        stored.open("wb")
+    assert stored.stat().st_mode & 0o222 == 0  # the vault itself leaves no write bit on the blob
+    if os.geteuid() != 0:  # root is never refused by file permissions; the mode check above covers it
+        with pytest.raises(PermissionError):
+            stored.open("wb")
 
 
 def test_messy_workbook_is_read_with_cell_provenance(tmp_path):

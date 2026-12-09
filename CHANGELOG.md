@@ -13,6 +13,14 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Tests — room spec stage count and root-safe vault test (T60; no product change)
+- **What:** `e2e/dataroom.spec.ts` ("agents off") now counts the skipped stages in the run's own stage list and expects
+  that number in the summary, instead of the literal "5" (T53's slots stage made it 6). The vault test
+  `test_vault_is_content_addressed_write_once_and_verifiable` asserts the blob has no write bit, and checks the
+  PermissionError only when not root (root is never refused).
+- **Why:** CI on main was red on the spec; the vault test failed in every cloud chat (root).
+- **Impact:** tests only; a new stage changes one place, not a literal.
+
 ### Science — the individual's sex and the study's sex share, both kept (T50; owner decision (ii), 2026-12-09; UNVERIFIED)
 - **What:** `Demographics` (`dom/campaign/split.py`, LOCKED, owner-approved row) gains two optional fields:
   `proportion_of_females` (%, 0–100; PK-Sim's Population Settings `ProportionOfFemales`, harvested from the golden
