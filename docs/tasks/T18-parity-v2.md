@@ -97,7 +97,7 @@ Base `origin/main` `be8b883`.
 | I10c | Search the sources and the literature (A2); find observed data (A3) | none | Missing | new |
 | I10d | Take a published OSP model's values; value reuse from another project | none | Missing | new |
 | I10e | Propose the MW from PubChem | none | Missing | new |
-| I11a | **D-15 masking**: values, reasons, sheets, figures, pages withheld | none: the room's API never calls the blinding rules | **Missing** (v1 said Unknown) | new; **security**; before any `/inputs` redirect |
+| I11a | **D-15 masking**: values, reasons, sheets, figures, pages withheld | none: the room's API never calls the blinding rules | **Missing** (v1 said Unknown); the room serves a blinded report's pages today (audit §9.2.10) | new; **security**; before any `/inputs` redirect, and on its own now |
 | I11b | "Reveal for this check" (audited); "Change the purpose…" (by role) | none | Missing | new (with I11a) |
 | I12a | Status strip | slot states, section dots | Partial | T18c |
 | I12b | The room's slot states agree with Inputs' readiness: on an Inputs-built project the room shows dose, route, infusion time, formulation and elimination "empty, required" while Inputs is ready (audit §9.1.1) | the slot map reads only the CPF and room candidates | **Wrong** | new; which is right is **science** (T11 gate's exceptions) |

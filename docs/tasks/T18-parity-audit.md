@@ -6,8 +6,7 @@ no product code, no redirect, no locked file, no T43 file changed. Base `origin/
 Delivered in three parts (amendment 1). **This commit is Part 1:** the PK-Sim input coverage matrix and the row-by-row
 verdicts, from the code, the slot catalog, the golden snapshots and the CPF schema, with targeted runs where a status
 was unclear. **Part 2** (§8, §9: the running-app inventory and screenshots of projects a, c, d, e, g) followed in the
-second commit. **Part 3** (projects b, f, h, i and the spec audit) follows in a later commit; its sections say
-"Part 3" until then.
+second commit. **Part 3** (§8 to §10: projects b, f, h, i and the spec audit) is the third commit.
 
 ## 1. Summary
 
@@ -25,7 +24,10 @@ room and Inputs share no write endpoint.** The only endpoints both call are two 
 | Not a real feature as worded | I8 (no solver or tolerance control exists on the old page either) |
 | Duplicate | none |
 
-**Features with no row:** 9 on Start and 24 on Inputs (§5).
+**Features with no row:** 9 on Start and 24 on Inputs (§5), plus 3 found only by running the app (I9c, I12b, I12c, §9.1).
+
+**Security, now (Part 3, §9.2.10):** the room serves every page and the original of a report that Inputs withholds as
+blinded (D-15). This is an exposure today, whatever T18 does; the owner should see it first.
 
 **Blockers for T18c** (amendment 4 leads, confirmed in code):
 - the dose, including mg/kg and the multiple-dose regimen;
@@ -372,6 +374,11 @@ The recipes below rebuild each project through the API in the same way.
 | c IV + oral, fed + fasted | `routeamide-pbpk` | `e2e/fixtures/inputs.ts` `projectWithInputs("Routeamide", [iv_infusion 50 mg (60 min), oral 100 mg fasted, oral 100 mg fed])` (solution; values entered as evidence and accepted), then `finishStart` and `POST /inputs:assemble`: Inputs ready |
 | d salt, ionizable, two products | `exampleamide-pbpk` | `projects:initiate` Exampleamide, `finishStart`; into the room: `e2e/fixtures/dataroom.py zip` (synthetic delivery: pKa 8.9 basic; Refamide and Exampleamide products, batches LOT-R and LOT-T; dissolution at pH 6.8 and 1.2; individual concentrations) plus `salt.txt` ("Exampleamide hydrochloride … 448.96 g/mol"); run; `dataroom.py seed`; `dataroom.py fact … substance.salt / substance.mw`. **The salt was read as a second MW (a conflict 412.5 vs 448.96), not as a salt form**: the dose card says "no salt form is stated", so the `dose-basis` decision did not appear. The salt state is UNVERIFIED in the running app; its code path is T25's |
 | e blinded study | `exampleamide-pbpk-f318` | as `e2e/inputs-blinded.spec.ts` test 1: `e2e/fixtures/delivery.py` workbook + PDF report through Inputs' Delivery, blinding on, studies 231-24 and 230-25 entered for external validation; then the same two files uploaded to the room and run |
+| b Start done + one oral study | `oneamide-pbpk` | `projectWithInputs("Oneamide", [oral 200 mg fasted])`, `finishStart`, `inputs:assemble` |
+| f observed, dissolution, individual data | `exampleamide-pbpk` (run 2) | `projects:initiate` Exampleamide; into the room: `dataroom.py zip` (synthetic: mean and individual concentrations of EX-01, dissolution of LOT-R and LOT-T in two media), run, seed. Start not finished |
+| h before and after the send | the same project as f | f, then: the room's card confirmed; every room decision that is not `on_inputs` taken as suggested; Start's drafts confirmed and M15 rated through the API (as `e2e/dataroom-to-map.spec.ts`); "Send to the model" with reason 1. **Sent and signed.** The "before" states are f's; the "after" states are `h-*.png` |
+| e2 blinded report in the room | `exampleamide-pbpk` (run 3) | as e, then only the PDF report uploaded to the room and run; the report's pages requested through the room's API |
+| i agents off / on | `suggestamide-pbpk` | `projects:initiate` Suggestamide; `e2e/fixtures/agent_suggestion.py` writes A1's M15 suggestion (medium, high) as the agent would (scripted answers, amendment 5). Off: no provider. On: the same run with `MODELER_LLM_PROVIDER=groq` and a placeholder key (the proxy holds the real one); no agent run was started |
 | g validation project 1 | `metformin-pbpk` | `projects:initiate` Metformin; room upload `validation/projects/01-metformin-vbe/upload/HGL-MET-101 data package.zip` (12 files); run; Start not done |
 
 ## 9. Inventory per page and state (running app)
@@ -457,19 +464,83 @@ About 21 of each room count are the section rail. A room count near 21 means the
 5. **D-15 in the room (e): inconclusive at runtime, confirmed in code.**
    - With no model the room extracted nothing, so no held-out value could show: neither study label (231-24, 230-25) appears in any room section (checked by text in all 12 sections).
    - The room's file and page endpoints (`GET /dataroom/files/{sha}`, `/pages/{page}.png`) have no blinding check, so the report that holds a held-out study is served page by page. Inputs withholds those pages.
-   - Part 3 requests a page at runtime (project e2).
+   - Part 3 requested the pages at runtime (§9.2.10, project e2): served, HTTP 200.
    - Verdict I11 stands: Missing in the room.
 6. **Start on a bare project (a)** shows only "this project has no brief yet (start it from a technical proposal)", with no control (`a-start.png`). The room on the same project offers the QuestionForm (`a-room-overview.png`). A redirect of `/start` helps here: the room is the only place a bare project can start its question.
 7. **The `?only=1` and `?status=` states** narrow the same controls. No control appears only in them. Their parity is the filter itself (I1a).
 8. **"+ n more you can fill in" (c compound)** offers registry rows of a block ("Show the 2 more inputs of Elimination, by process you can fill in"). It never offers a free path. `cmpd.*`, `indiv.*` and `sim.*` appear only when the CPF holds them. This settles the UNVERIFIED item of §6: the old page cannot set PK-Sim defaults it does not hold either (§3.9 stands).
 
+### 9.2 Part 3: projects b, f, h, i
+
+Counts of visible controls (as in §9):
+
+| State | b | f (before the send) | h (after the send) | i off | i on |
+|---|---|---|---|---|---|
+| start | 45 | 47 | 51 | 50 | 50 |
+| inputs todo | 19 | 50 | 42 | 50 | 50 |
+| inputs compound | 33 | 27 | 43 | — | — |
+| inputs formulations | 13 | 18 | 42 | — | — |
+| inputs studies | 28 | 20 | 37 | — | — |
+| inputs individuals | 22 | 18 | 32 | — | — |
+| inputs settings | 13 | 18 | 16 | — | — |
+| inputs files | 14 | 19 | 17 | 16 | 16 |
+| room overview | 45 | 61 | 45 | 44 | 44 |
+| room question / products / substance / release / design / observed / scenarios | — | 133 / 31 / 46 / 46 / 42 / 36 / 54 | 130 / 30 / 41 / 40 / 41 / 34 / 53 | — | — |
+| room files / requests / needs / slots | — / — / 54 / 21 | 35 / 48 / 59 / 25 | 34 / 56 / 58 / 24 | 21 / — / — / — | 21 / — / — / — |
+
+9. **After the send, the work moves to Inputs and only to Inputs (h).**
+   - Individuals tab: "Proposed by the Data room … Confirm them, choose another meal template, or change an individual below: the inputs wait for it". It offers population Asian (Tanaka 1996), sex Male and a Standard / High-fat breakfast choice, with Confirm, per arm (`h-inputs-individuals.png`).
+   - Products tab: "Release models proposed by the Data room … confirm it, or hold the formulation for particle dissolution. The inputs wait for it" (`h-inputs-formulations.png`).
+   - The brief's products and populations arrive as drafts ("draft · by code, from Data room") to confirm there.
+   - Lipophilicity is missing with "Add a value" (`h-inputs-compound.png`).
+
+   The room's sections after the send show the same reading as before it (`h-room-*.png`). This is the runtime proof of the §1 blockers: a person cannot finish a room project without Inputs.
+10. **D-15: the room serves a blinded report (e2), confirmed at runtime.** Inputs' document list marks `study-report.pdf` `"blinded": true, "blinded_by": ["230-25"]`. The same file uploaded to the room answered **HTTP 200 for each of its 5 pages and for the original** (`GET /dataroom/files/{sha}/pages/{1..5}.png`, `GET /dataroom/files/{sha}`); the room's Files section lists it (`e2-room-files.png`). This is an exposure **today**, not only after a redirect. A person can drop a held-out study's report into the room and read it there. **Security; Needs the owner** (out of this docs-only task: a new task, proposed T47, should come first).
+11. **Agents on could not be reached (i).**
+    - Off: "no AI model is set up on this server"; Start says the intake agent is off and code drafted the model risk; M15's scripted suggestion (medium, high) is shown pre-selected (`i-off-start.png`).
+    - On, with the provider set: the project still says agents are off, because "this company's files may not be sent to GroqCloud: an administrator records the client's permission for it (Admin → Companies → …)". So the UI with agents on, and every live-agent behaviour, is **UNVERIFIED** (amendment 5).
+    - The two runs show identical controls (`i-on-*.png`).
+12. **b (Start done, one oral study)** matches c: Inputs ready, and the room's slot map reports the dose, route and formulation "empty, required" (`b-room-slots.png`). This is I12b again.
+
 ## 10. Spec audit
 
-Part 3. 69 specs under `apps/web/e2e/` mention `/start`, `/inputs` or `/data-plan`.
+**Count.** 70 committed specs under `apps/web/e2e/` mention `/start`, `/inputs` or `/data-plan`; the two scratch specs
+of this audit are not counted. The list was found by grep and each spec's `page.goto` targets were read. A redirect
+leaves a spec in one of four positions:
+- it **moves** with T18b or T18c: its assertions must be rewritten against the room, and it is the test of a parity row;
+- it **stays**: it tests the project-start form `/projects/start`, which is not redirected, or an API;
+- it **breaks on a link**: it only asserts a link or a nav entry to the old page;
+- it is **already moved** (T18a).
 
-## 11. What was not checked (Part 1)
+| Group | Specs (tests) | Old page they drive | Rows they test | On redirect |
+|---|---|---|---|---|
+| Data plan | data-plan (3) | `?section=needs`, and the 308 | D1–D4 | already moved; D3's link assertion (`/inputs\?tab=`) must change with T18c |
+| Start step | m15-suggestion (2), implied-drafts (1), start-prefilled (2), start-intake-words (3), start-step (1), dashboard (1), projects-archive (1) | `/projects/{id}/start` | S2, S4, S5, S6, S8, S10 | **move with T18b**. m15-suggestion is S4's test (owner approval) |
+| Room ↔ Start | dataroom-to-start (1), dataroom-to-map (1) | `/start` and `/inputs` after the room | S2, S3, S9, S12, I3, I7 | **move**: they confirm Start's drafts and take the `on_inputs` decisions (population, sex, meal, release model) on Inputs. These are the end-to-end tests of the gap in §6 |
+| Start form | start-project (2), library (7), auth-pages (4), protected-text (1), target-size (1), portfolio (2), shell (1), escalation-popup (3) | `/projects/start` (stays), nav | S13 (start-project) | **stay**, except where they assert that the form leads to `/projects/{id}/start` (start-project, start-step: `/start$/`) |
+| Inputs, To do | inputs-task-first (11), inputs-todo (1), inputs-owner-job (5), inputs-cite-client-file (2), inputs-fill (2) | `?tab=todo`, `compound`, `studies` | I1, I2 | **move with T18c** (blockers I1c, I1e, I2b, I2c) |
+| Inputs, compound | compound-sources (1), inputs-calculated-permeability (1), source-peek (1), value-reuse (2), model-system (1), published-model (1) | `?tab=compound` | I2, I10 | move with T18c (value reuse, published model, dose fractions are new rows) |
+| Inputs, products | release-model (1), inputs-files-by-area (1) | `?tab=formulations` | I3, I9 | move with T18c (I3a, I3b blockers) |
+| Inputs, studies and Delivery | delivery (1), client-confirm (2), client-data (1), client-data-guided (1), client-documents (2), digitize (1), digitize-pdf-figure (1), inputs-sheets-on-arrival (1), studies-client-sheets (1) | `?tab=studies`, `files` | I5, I6, I9 | **stay** if Inputs keeps the Delivery path as a record page (§7, option b); otherwise move |
+| Inputs, blinding | inputs-blinded (7), inputs-blinded-follow (4), blinding (1) | `?tab=studies`, `formulations`, `files`, `todo` | I11 | **must pass in the room before any `/inputs` redirect** (15 of 15 pass on Inputs here) |
+| Inputs, frame | inputs-frame (3), inputs-workspace (1), inputs-a11y (9), inputs-data-cards (1), table-sort (1), console-shell (1), model-inputs (1), inputs-work (57) | `/inputs` and every tab | I1, I12; the page's own accessibility and request counts | move or retire with T18c. inputs-work's 57 tests are the largest single block |
+| Room | dataroom (5), dataroom-arm-tie (1), dataroom-pka-pick (1), dataroom-solubility-ph (1), dataroom-applications-link (1), slot-map (1), slot-review (2) | `/dataroom` | room rows | stay; dataroom asserts a link to `/inputs` |
+| Links only | acceptance (2), applications (1), campaign-monitor (3), dashboard-partial (1), model-plan (1), open-card (1), plan-viewer (1), project-frame (2), records (1), review-sign (4), review-tabs (1), upload-limits (1) | a link, a nav entry, or `fixtures/inputs` | — | **break on a link** when the address answers 308: a link test that checks `href` keeps passing, one that follows the link must expect the room |
 
-- **The running app beyond the targeted specs:** Parts 2 and 3.
+**Rows with no test in the room today:** every row marked Missing or Partial in v2 (§2, §3 of `T18-parity-v2.md`).
+The row tests the signed list requires ("every parity row has a test") exist for D1–D4 only.
+
+**Specs that test a feature with no v1 row:**
+- value-reuse, published-model, model-system, digitize, digitize-pdf-figure, client-confirm and delivery: the features with no row in §5;
+- inputs-blinded's reveal and purpose change: I11b.
+
+## 11. What was not checked
+
+- **The old Data plan page in the running app:** it is removed (T18a). Its component was compared, not the page.
+- **A salt project's dose-basis decision in the running app:** project d's salt fact made an MW conflict, not a salt form. T25's own specs cover it; this audit did not.
+- **Live agents, and the UI with agents on:** the provider was set, but the project refused it for want of the company's permission (§9.2.11).
+- **Every control clicked:** the walk opened each page and state and listed its controls. It did not press every control; the code inventory maps each to its endpoint.
+- **Phone width and accessibility of the room sections:** not checked.
 - **Real PK-Sim:** nothing in this audit is a simulation result. The stub engine drove the UI only.
 - **Live agents:** no provider in this container. Agent behaviour is UNVERIFIED.
 - **The old Data plan page as a page:** only its component, which is unchanged in the room. The page file was read from git (`8dae793^`).
