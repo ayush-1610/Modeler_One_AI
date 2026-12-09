@@ -35,6 +35,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   gives GFR 93.9 ml/min, RPF 653 ml/min, FF 0.144, ceiling 6.96 at fu 1 (the brief expected about 5–6.7); the builder's
   35-year-old male gives FF 0.168, ceiling 5.97. The registry's physical bounds [0, 10] (locked) still clip a ceiling
   above 10 (fu below about 0.6): the owner decides. A reading is refused while the plan has a blocking violation.
+- **Approval:** the owner approved the locked changes (MS-01 v1.4, `campaign/map.py`, `kidney.py` added to the locked
+  manifest) on 2026-12-09 and asked for the hashes to be refreshed and PR #231 merged; MS-01 v1.4 stays UNVERIFIED for the SME.
 
 ### Science — public lookups for the verifier: a sourced second value for each Compound/ADME slot (T38) (2026-12-08)
 - **What:** new `modeler_agents.slots.public_lookup` (`public_lookup(model, web=, literature=, cache_root=)`, a
