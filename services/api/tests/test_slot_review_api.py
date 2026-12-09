@@ -204,3 +204,24 @@ def test_a_value_code_cannot_convert_is_refused_before_anything_is_written(clien
     got = _choose(c, pid, MW, "public-1", "checked against the original source")
     assert got.status_code == 422 and "cannot be converted" in got.json()["detail"]
     assert "slot:" + MW not in room.decisions() and not [i for i in evidence_register.items(ws) if i.target == "phys.mw"]
+
+
+def test_an_administration_candidate_is_reviewed_and_accepted_as_the_persons_room_decision(client):
+    # T43: every block is reviewed; a study slot's choice is the person's room decision (the CPF holds compound values)
+    c, store = client
+    pid, ws = _project(c, store)
+    DataRoomStore(ws).put_slot_candidates("administration", [
+        {"slot_id": "administration.route", "value": "oral", "unit": "", "quote": "a single oral dose", "file": "csr.pdf",
+         "page": "4", "reason": "the CSR states it"}], agent=_AGENT)
+    review = _row(c, pid, "administration.route")["review"]
+    assert review["lands"] == "decision" and review["settle_here"] and review["suggested"] == "file"
+    cpf_before = current_cpf(ws)
+    got = _choose(c, pid, "administration.route", "file")
+    assert got.status_code == 200, got.text
+    row = next(r for r in got.json()["data"]["slots"] if r["slot_id"] == "administration.route")["review"]
+    assert row["chosen"] == "file" and row["chosen_by"] == "u1" and row["study"] == [] and not row["study_differs"]
+    assert DataRoomStore(ws).decisions()["slot:administration.route"]["by"] == "u1"
+    assert current_cpf(ws) == cpf_before                         # nothing written to the CPF
+    assert _choose(c, pid, "administration.route", "study").status_code == 422     # keeping the record needs a reason
+    nothing = _choose(c, pid, "administration.route", "study", "the CSR's arms are as sent")
+    assert nothing.status_code == 422 and "nothing to keep" in nothing.text     # no study record differs here

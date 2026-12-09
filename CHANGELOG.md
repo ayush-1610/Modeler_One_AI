@@ -13,6 +13,42 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Data room — the review covers every block; a combination product caught by its brand; literature refused on product-specific ids (T43) (2026-12-09)
+- **What:** (1) the slot review (`modeler_project.dataroom.slot_review`) now lists the Administration, Events and
+  Individual candidates (T39–T41) beside the Compound and ADME ones. Their slots have no CPF id (the CPF holds compound
+  parameters; route, regimen, meals and the individual are the study record's, per arm), so a choice there is the
+  person's room decision `slot:<id>` only (`review.lands` "decision"), tied to the chosen value (a new run with another
+  value shows it unchosen). The study records the send would write (`study_records`) are shown beside it per arm
+  (`review.study`); an arm whose record holds another value (`review.study_differs`) blocks "Send to the model"
+  (`plan_publication` → `study_differences`) until the person keeps the study record's value (option `study`, with a
+  reason picked with one click; allowed only while a value differs, and tied to the candidate kept against, so a new
+  candidate asks again) or changes the study. Where only some arms have the thing (a meal, a co-administered drug), an
+  arm without it is shown, not counted, unless no arm has it; a value the record does not carry (no weight in the
+  demographics), a unit code cannot convert, and a mixed sex split against the individual's sex are not compared. (2) A combination product is caught by its brand: a brand the room's own files declare as the compound
+  with another ingredient ("ZITUVIMET (sitagliptin and metformin HCl)", `combination_brands`; a heading word such as
+  STUDY or TABLE is never a brand) marks the files whose name or first lines name it (a duplicate as its original), and
+  every quote or public source naming it, as another product's: shown, never offered; a value already chosen from such a
+  file stays shown as chosen, with why it is not offered. No list of brands is typed. (3) `evidence_register.propose`
+  refuses a literature value (provider LITERATURE from a publication or database, not typed in by a person:
+  `refused_literature`) of a product-specific CPF id (the slot
+  catalog's formulation and administration blocks, `PRODUCT_BLOCKS`; today the `form.` family) at write time: stored
+  REJECTED with its reason and the flag `refused_product_specific`, never accepted or reopened (`decide` refuses), shown
+  on the slot's review row beside the client's value; the send leaves such a value out with a note. API:
+  `SlotReviewView.lands`, `.study`, `.study_differs`, `SlotChoice.option` takes `study`; `docs/api/openapi.json` and
+  `apps/web/lib/api-types.ts` regenerated; `SlotMap.tsx` shows the study records, the block and the keep buttons.
+- **Why:** T17 and T39 parked: administration, events and population candidates never reached the person; ZITUVIMET's
+  label values were offered (T3-S10); literature could write a product-specific id that the review only let the person
+  replace. Review at medium effort: 7 important findings fixed (particle inputs a person types on Inputs were refused,
+  heading words read as brands, units and missing record values counted as differences, a chosen value hidden once not
+  offered, `study` kept for good, duplicates missed); the nit (the slots page re-reads the room's documents per call)
+  is left. The owner (2026-12-09): a study slot's choice is the room decision only, plus a guard that blocks the send on a
+  difference with the study record; writing the study record per arm is a follow-up (T46, proposed).
+- **Impact:** no CPF change, no locked file, no rule, tolerance or catalog entry changed. A project whose accepted study
+  value differs from what the send would write cannot be sent until settled. A literature dissolution of a reference
+  product no longer reaches the `form.*` ids. Tests: `packages/project-model/tests/test_slot_review.py` (5 new),
+  `packages/project-model/tests/test_dataroom.py::test_a_route_accepted_in_the_slot_review_that_the_study_record_does_not_hold_blocks_the_send`,
+  `services/api/tests/test_slot_review_api.py::test_an_administration_candidate_is_reviewed_and_accepted_as_the_persons_room_decision`.
+
 ### Science — the Population slot agent: the subjects' demographics with their quotes (T41) (2026-12-09)
 - **What:** new `modeler_agents/slots/population.py` (`run_population`, `fill_population`, `candidates`; prompt
   `slots-population-1`), T14/T16's shape: per slot a value, unit, quote, file, page and reason, stored as the agent's
@@ -15058,3 +15094,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branch `t42-gfr-ceiling-bound`) | per commit trailer | T42: the computed GFR-fraction ceiling replaces the registry's [0, 10] in the bound checks; [0, 10] only the fallback (no locked file changed) |
 | 2026-12-09 (cloud task session, branches `t40-events-catalog`, `t40-events-agent`) | per commit trailer | T40: slot catalog 0.4 Events slots (PR #234, locked, owner approval) and the Events slot agent (PR #235, stacked) |
 | 2026-12-09 (cloud task session, branch `t44-ceiling-checks`) | per commit trailer | T44: the evidence check and the slot cross-check use the computed GFR-fraction ceiling (one shared rule); [0, 10] only the fallback (no locked file changed) |
+| 2026-12-09 (cloud task session, branch `t43-review-every-block`) | per commit trailer | T43: the review covers every block (study slots as room decisions with the study-record guard), combination brands from the files, literature refused on product-specific ids |

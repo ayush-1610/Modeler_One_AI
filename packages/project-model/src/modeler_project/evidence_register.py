@@ -15,11 +15,24 @@ from datetime import UTC, datetime
 from typing import Any
 
 from modeler_project.artifacts import ArtifactKind
-from modeler_project.evidence import EvidenceItem, EvidenceState, assess, flag_conflicts, new_id, numeric_target
+from modeler_project.evidence import (
+    EvidenceItem,
+    EvidenceState,
+    Extraction,
+    SourceType,
+    assess,
+    flag_conflicts,
+    new_id,
+    numeric_target,
+)
 from modeler_project.requirements import RequirementItem, RequirementMatrix, literature_items
 from modeler_project.workspace import Workspace
 
 REGISTER_LITERATURE = "register-literature"
+# the slot catalog's blocks whose values are the client's own product's (the owner, 2026-12-08, decision 5; T43): a
+# literature value is another product's or a reference product's, never the client's, so it is refused at write time
+PRODUCT_BLOCKS = ("formulation", "administration")
+REFUSED = "refused_product_specific"     # the flag of a literature value refused at write time
 
 
 class EvidenceError(ValueError):
@@ -44,6 +57,25 @@ def not_allowed(target: str, value: float | str) -> NotAllowed | None:
     return NotAllowed(problem, allowed_values(target)) if problem else None
 
 
+def product_specific(target: str) -> str:
+    """Why a CPF id holds the client's own product's value (its slot's block, `PRODUCT_BLOCKS`), or "" when it does not."""
+    from pbpk_domain import slots as slot_catalog
+
+    slot = slot_catalog.for_id(target)
+    if slot is None or slot.building_block not in PRODUCT_BLOCKS:
+        return ""
+    return f"{target} is the client's own product's ({slot.label}, the {slot.building_block} block)"
+
+
+def refused_literature(item: EvidenceItem) -> str:
+    """Why `propose` refuses the item at write time (T43), or "": a literature value (a publication's or a database's,
+    provider LITERATURE, not typed in by a person) of a product-specific CPF id."""
+    if (item.provider != "LITERATURE" or item.source_type not in (SourceType.PUBLICATION, SourceType.DATABASE)
+            or item.extraction is Extraction.MANUAL):
+        return ""
+    return product_specific(item.target)
+
+
 def items(ws: Workspace) -> list[EvidenceItem]:
     """Latest version of every evidence item, with conflicts flagged (the fold of the source-selection rule, D-32)."""
     from modeler_project.sources import rule
@@ -54,9 +86,19 @@ def items(ws: Workspace) -> list[EvidenceItem]:
 
 def propose(ws: Workspace, item: EvidenceItem, *, actor: str, requirement: RequirementItem | None = None,
             value_in_quote: bool | None = None) -> EvidenceItem:
-    """Grade and store a new proposal (PROPOSED)."""
+    """Grade and store a new proposal (PROPOSED). A literature value (a publication's or a database's, provider
+    LITERATURE, not typed in by a person) of a product-specific CPF id (`product_specific`)
+    is refused at write time (T43): stored REJECTED with its reason and the flag `REFUSED`, so it is shown beside the
+    client's value and never reaches the CPF; it cannot be accepted or reopened (`decide`)."""
     if ws.latest(ArtifactKind.EVIDENCE, item.id) is not None:
         raise EvidenceError(f"evidence {item.id} already exists")
+    if why := refused_literature(item):
+        reason = f"refused at write time: {why}; a literature value is not the client's product's (shown beside it)"
+        refused = item.model_copy(update={"state": EvidenceState.REJECTED, "proposed_by": actor, "decided_by": "code",
+                                          "decided_at": datetime.now(UTC), "decision_reason": reason,
+                                          "flags": (*item.flags, REFUSED)})
+        ws.commit(ArtifactKind.EVIDENCE, item.id, refused.to_content(), actor=actor, reason=reason)
+        return refused
     from modeler_project.plan import target_gfr_ceiling
 
     assessed = assess(item, required_conditions=requirement.conditions if requirement else (), value_in_quote=value_in_quote,
@@ -77,6 +119,8 @@ def decide(ws: Workspace, evidence_id: str, *, state: EvidenceState, reason: str
     if not reason.strip():
         raise EvidenceError("a decision needs a reason")
     item = EvidenceItem.from_content(version.content)
+    if REFUSED in item.flags and state is not EvidenceState.REJECTED:
+        raise EvidenceError(f"{item.target}: {item.decision_reason}")
     update: dict[str, Any] = {"state": state, "decided_by": by, "decided_at": datetime.now(UTC), "decision_reason": reason}
     if value_pksim is not None:
         update.update(value_pksim=value_pksim, unit_pksim=unit_pksim,

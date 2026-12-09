@@ -3360,7 +3360,8 @@ export interface paths {
         /**
          * Choose Slot Value
          * @description A person's [Accept] or pick for a slot: recorded as their room decision and written to the CPF as theirs, with
-         *     the chosen value's source; every other standing value of the slot's CPF id is rejected as not chosen. 404 when no
+         *     the chosen value's source; every other standing value of the slot's CPF id is rejected as not chosen. A study slot's
+         *     (Administration, Events, Individual) is the room decision only; `study` keeps the study record's value (T43). 404 when no
          *     slot agent filled the slot; 422 when the choice cannot be taken (not offered, a family slot, no reason for a value
          *     other than the suggested one).
          */
@@ -15015,7 +15016,7 @@ export interface components {
         SlotChoice: {
             /**
              * Option
-             * @description the review option taken: `file`, or `public-<n>`
+             * @description the review option taken: `file`, `public-<n>`, or `study` (a study slot: keep the study record's value)
              */
             option: string;
             /**
@@ -15066,6 +15067,11 @@ export interface components {
             chosen_reason: string;
             /** Flags */
             flags: string[];
+            /**
+             * Lands
+             * @description where a choice goes: "cpf", "decision" (the room decision only: a study slot), or ""
+             */
+            lands: string;
             /** Options */
             options: components["schemas"]["SlotOptionView"][];
             /** Outcome */
@@ -15076,6 +15082,16 @@ export interface components {
             settle_here: boolean;
             /** Settle Note */
             settle_note: string;
+            /**
+             * Study
+             * @description a study slot's chosen value beside each arm's study record (the send's)
+             */
+            study: components["schemas"]["StudyValueView"][];
+            /**
+             * Study Differs
+             * @description an arm's study record holds another value: the send waits until it is settled
+             */
+            study_differs: boolean;
             /** Suggested */
             suggested?: string | null;
         };
@@ -15764,6 +15780,15 @@ export interface components {
             study_id: string;
             /** Water Ml Per Kg */
             water_ml_per_kg?: number | null;
+        };
+        /** StudyValueView */
+        StudyValueView: {
+            /** Arm */
+            arm: string;
+            /** Differs */
+            differs: boolean;
+            /** Value */
+            value: string;
         };
         /**
          * StudyView

@@ -1878,3 +1878,25 @@ def test_a_salt_dose_reaches_pk_sim_as_the_free_base_and_a_person_can_correct_it
     assert view.dose_card.basis == "base" and view.dose_card.basis_by == "u1" and view.dose_card.dose_as_base_mg == 500
     assert next(d for d in view.decisions if d.id == "dose-basis").by == "u1"
     assert all(r.value == 500.0 for r in view.inputs if r.name == "InputDose")
+
+
+@pytest.mark.req("T-41")
+def test_a_route_accepted_in_the_slot_review_that_the_study_record_does_not_hold_blocks_the_send(room, tmp_path):
+    # T43: the arms are sent as oral; a person accepted an IV bolus in the slot review: both are shown, the send waits
+    from modeler_project.dataroom.publish import plan_publication
+    from modeler_project.dataroom.slot_review import STUDY, choose
+    from modeler_project.dataroom.store import DataRoomStore
+    from modeler_project.store import FileProjectStore
+    from modeler_project.workspace import Workspace
+
+    view = _published_room(room)
+    store = DataRoomStore(Workspace(FileProjectStore(tmp_path), "t1", "p1"))
+    store.put_slot_candidates("administration", [{"slot_id": "administration.route", "value": "iv_bolus", "unit": "",
+                                                  "quote": "an IV bolus", "file": "synopsis.md", "reason": "test"}],
+                              agent={"model": "recorded", "label": "recorded", "prompt": "test", "by": "u1"})
+    choose(store, "administration.route", "file", by="u1")
+    blocked = [b for b in plan_publication(view, by="user:m", ws=store.ws).blocked if "slot review" in b]
+    assert len(blocked) == 1 and "iv_bolus" in blocked[0] and "EX-01-A: oral" in blocked[0]
+    records = [d.study for d in plan_publication(view, by="user:m", ws=store.ws, study_guard=False).datasets]
+    choose(store, "administration.route", STUDY, by="u1", reason="the CSR's arms are oral", records=records)
+    assert not [b for b in plan_publication(view, by="user:m", ws=store.ws).blocked if "slot review" in b]

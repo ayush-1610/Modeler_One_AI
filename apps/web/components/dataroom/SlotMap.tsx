@@ -6,6 +6,9 @@
 // The review queue (task T17): a slot a slot agent filled shows the verifier's outcome (matched / differs, both values and
 // both sources / not found) and the person only confirms: [Accept] the suggested value, or pick the other of two (with a
 // reason picked with one click). Each choice is the person's room decision and goes to the CPF as theirs.
+// Every block (task T43): an Administration, Events or Individual slot's choice is the room decision only (the CPF holds
+// compound parameters); each arm's study record is shown beside it, and an arm that holds another value blocks the send
+// until the person keeps the study record's value here (with a reason picked with one click) or changes the study.
 
 import { Fragment, useState } from "react";
 
@@ -36,6 +39,11 @@ const PICK_REASONS = [
   "The public source is the primary measurement",
   "The file's value is misread or a typing error",
   "Checked against the original source",
+] as const;
+// why the study record's value stands over the value accepted in the review (T43)
+const STUDY_REASONS = [
+  "The study record is right; the file's value is another arm's or study's",
+  "The study is modelled as sent; the difference is known",
 ] as const;
 
 const BLOCKS: Record<string, string> = {
@@ -141,6 +149,35 @@ function ReviewCell({ slot, review, projectId }: { slot: SlotRow; review: Review
         <p className="dr-small" data-testid={`slot-chosen-${slot.slot_id}`}>
           Chosen by {review.chosen_by}: {valueWords(chosen)} ({chosen.source}){review.chosen_reason ? `, ${review.chosen_reason}` : ""}
         </p>
+      )}
+      {review.chosen === "study" && (
+        <p className="dr-small" data-testid={`slot-chosen-${slot.slot_id}`}>
+          The study record's value kept by {review.chosen_by}{review.chosen_reason ? `: ${review.chosen_reason}` : ""}
+        </p>
+      )}
+      {review.lands === "decision" && review.settle_here && (
+        <p className="muted dr-small" data-testid={`slot-lands-${slot.slot_id}`}>{review.settle_note}</p>
+      )}
+      {review.study.length > 0 && (
+        <ul className="dr-list dr-small" data-testid={`slot-study-${slot.slot_id}`}>
+          {review.study.map((v) => (
+            <li key={v.arm} data-differs={v.differs ? "yes" : "no"}>
+              Study record {v.arm}: {v.value}{v.differs ? " (differs from your choice)" : ""}
+            </li>
+          ))}
+        </ul>
+      )}
+      {review.study_differs && (
+        <div className="banner warn" role="status" data-testid={`slot-study-differs-${slot.slot_id}`}>
+          The study record holds another value: the send waits until you settle it. Keep the study record's value, or
+          change the study.
+          <div className="dr-seg">
+            {STUDY_REASONS.map((r, i) => (
+              <button key={r} type="button" disabled={busy} onClick={() => void choose("study", r)}
+                      data-testid={`slot-keep-study-${slot.slot_id}-${i}`}>Keep the study record's: {r}</button>
+            ))}
+          </div>
+        </div>
       )}
       {!review.settle_here && review.settle_note && <p className="muted dr-small">{review.settle_note}</p>}
       {review.flags.length > 0 && <ul className="dr-list dr-small">{review.flags.map((f) => <li key={f}>{f}</li>)}</ul>}

@@ -649,7 +649,7 @@ def _brief_apart(ws: Workspace, view: DataRoomView) -> list[str]:
     return apart
 
 
-def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None) -> Publication:
+def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None, study_guard: bool = True) -> Publication:
     """What would be sent and what blocks it; nothing is written. With the project's workspace (`ws`), a study already
     in the project through Delivery or Inputs blocks too."""
     blocked: list[str] = []
@@ -874,6 +874,18 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
         notes += [f"{e.target}: not sent, the value chosen in the slot review by {chosen[parameters.canonical(e.target)]} "
                   "stands" for e in evidence if parameters.canonical(e.target) in chosen]
         evidence = kept
+    from modeler_project.evidence_register import refused_literature
+
+    # a literature value of the client's own product's id is refused at write time (T43): said here, never sent
+    refused = [e for e in evidence if refused_literature(e)]
+    notes += [f"{e.target}: not sent, a literature value ({refused_literature(e)})" for e in refused]
+    evidence = [e for e in evidence if e not in refused]
+    if ws is not None and study_guard and datasets:
+        from modeler_project.dataroom.slot_review import study_differences
+        from modeler_project.dataroom.store import DataRoomStore
+
+        # a value a person accepted in the slot review that the study record does not hold blocks until settled (T43)
+        blocked += study_differences(DataRoomStore(ws), [d.study for d in datasets])
     return Publication(evidence=tuple(evidence), datasets=tuple(datasets), blocked=tuple(dict.fromkeys(blocked)),
                        notes=tuple(dict.fromkeys(notes)))
 

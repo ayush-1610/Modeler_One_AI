@@ -31159,8 +31159,8 @@
         "additionalProperties": false,
         "properties": {
           "option": {
-            "description": "the review option taken: `file`, or `public-<n>`",
-            "pattern": "^(file|public-\\d{1,3})$",
+            "description": "the review option taken: `file`, `public-<n>`, or `study` (a study slot: keep the study record's value)",
+            "pattern": "^(file|public-\\d{1,3}|study)$",
             "title": "Option",
             "type": "string"
           },
@@ -31297,6 +31297,11 @@
             "title": "Flags",
             "type": "array"
           },
+          "lands": {
+            "description": "where a choice goes: \"cpf\", \"decision\" (the room decision only: a study slot), or \"\"",
+            "title": "Lands",
+            "type": "string"
+          },
           "options": {
             "items": {
               "$ref": "#/components/schemas/SlotOptionView"
@@ -31320,6 +31325,19 @@
             "title": "Settle Note",
             "type": "string"
           },
+          "study": {
+            "description": "a study slot's chosen value beside each arm's study record (the send's)",
+            "items": {
+              "$ref": "#/components/schemas/StudyValueView"
+            },
+            "title": "Study",
+            "type": "array"
+          },
+          "study_differs": {
+            "description": "an arm's study record holds another value: the send waits until it is settled",
+            "title": "Study Differs",
+            "type": "boolean"
+          },
           "suggested": {
             "anyOf": [
               {
@@ -31342,7 +31360,10 @@
           "settle_note",
           "chosen_by",
           "chosen_at",
-          "chosen_reason"
+          "chosen_reason",
+          "lands",
+          "study",
+          "study_differs"
         ],
         "title": "SlotReviewView",
         "type": "object"
@@ -33223,6 +33244,30 @@
           "profile"
         ],
         "title": "StudyUpload",
+        "type": "object"
+      },
+      "StudyValueView": {
+        "additionalProperties": false,
+        "properties": {
+          "arm": {
+            "title": "Arm",
+            "type": "string"
+          },
+          "differs": {
+            "title": "Differs",
+            "type": "boolean"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "arm",
+          "value",
+          "differs"
+        ],
+        "title": "StudyValueView",
         "type": "object"
       },
       "StudyView": {
@@ -47704,7 +47749,7 @@
     },
     "/api/v1/projects/{project_id}/slots/{slot_id}/choose": {
       "post": {
-        "description": "A person's [Accept] or pick for a slot: recorded as their room decision and written to the CPF as theirs, with\nthe chosen value's source; every other standing value of the slot's CPF id is rejected as not chosen. 404 when no\nslot agent filled the slot; 422 when the choice cannot be taken (not offered, a family slot, no reason for a value\nother than the suggested one).",
+        "description": "A person's [Accept] or pick for a slot: recorded as their room decision and written to the CPF as theirs, with\nthe chosen value's source; every other standing value of the slot's CPF id is rejected as not chosen. A study slot's\n(Administration, Events, Individual) is the room decision only; `study` keeps the study record's value (T43). 404 when no\nslot agent filled the slot; 422 when the choice cannot be taken (not offered, a family slot, no reason for a value\nother than the suggested one).",
         "operationId": "choose_slot_value_api_v1_projects__project_id__slots__slot_id__choose_post",
         "parameters": [
           {
