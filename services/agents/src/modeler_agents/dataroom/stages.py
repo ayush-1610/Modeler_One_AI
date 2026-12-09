@@ -157,7 +157,8 @@ def _loop(store: DataRoomStore, stage: str, file: str, model: ChatModel, saved: 
                              step=step)
     outcome = run_tool_loop(model, log_step=log, on_restart=saved.clear, **kw)
     if outcome.status == "LLM_UNAVAILABLE" and outcome.failure != "context" and not saved:
-        agent = next((a for sid, _label, a in RUN_STAGES if sid == stage), "")
+        # a slot agent's step ("slots.compound") is its stage's ("slots"): a pause names that stage's agent (T53)
+        agent = next((a for sid, _label, a in RUN_STAGES if sid == stage.split(".", 1)[0]), "")
         raise unavailable(outcome.answered_by, outcome.error, outcome.failure, agent=agent, on=outcome.answered_on,
                           tried=outcome.tried_on)
     return outcome

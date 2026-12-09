@@ -13,6 +13,30 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Data room — the slot agents run in the room's run, so the review queue has candidates (T53; T19-M1) (2026-12-09)
+- **What:** the room's run gains a stage, `slots` ("Proposing the model's inputs", on A8's model), after the check and
+  before the writing (`modeler_agents/slots/stage.py`, `fill_slots`; `dataroom/run.py` `RUN_STAGES`). It runs the
+  Compound (T14), ADME (T16), Administration (T39), Events (T40) and Population (T41) agents over the room's pool, then
+  the verifier (T15) with the public lookups (T38) as `slots:verify` runs it (`agent_jobs.room_slot_check`). The pool
+  leaves out every file D-15 withholds now (`agent_jobs.withheld_files`: T47's `dataroom.withheld` rule, asked when the
+  stage starts), so no agent reads a blinded file. Each block's inputs (prompt and rule version, slot catalog, the
+  pool's files by path and sha256, the CPF's values, the drug's name, the model) are hashed and kept beside its
+  candidates (`agent.inputs`, only for an answer the conversation finished: one an outage cut short is asked again):
+  the same inputs keep the stored candidates and ask no model, unless the stage is redone (a resumed redo keeps the
+  blocks it already did); with every file withheld, candidates read before are cleared. The verifier runs on every
+  run, its public answers cached, and A2's lookups count towards the run's paid caps. A model outage pauses the run at this stage
+  (`pause.where` "the model's inputs"), naming A8 as its blocker (`stages._loop` maps a slot agent's step to its stage),
+  and a resume goes on there. The `run_*` entry points take the pool and the inputs key (`pool=`, `inputs=`); the
+  usage report counts a slot agent's turns under A8. A run paused before this change resumes with the stages it had.
+  The run's cost estimate says it does not count the slot stage yet (not measured).
+- **Why:** on the server (T19, 2026-12-09) project 1's room had 44 slots and every review empty before the send:
+  the slot agents had no caller outside tests (T19-M1, a plan gap; T14 parked it).
+- **Impact:** after a room's run the slot map shows a candidate with its quote and the public check for each slot the
+  files state; candidates never reach the CPF but by a person's choice (T17). A run with A8 on now makes five more
+  model conversations (once per changed input set). No API contract change (the stage is one more row of the run's
+  `stages`); no locked file changed. Tests: `services/api/tests/test_room_slot_stage_api.py` (candidates with quotes for
+  MW, log P, pKa, fu, solubility, dose and route; idempotent second run; outage pause at the named stage; a D-15 file
+  never read; a live smoke test skipped without a model) and `services/agents/tests/test_slot_stage.py`.
 ### Data room — "What is modelled" in the question section (T18b-1; parity v2 S5a to S5e) (2026-12-09)
 - **What:** the room's question section now shows and edits the product gates, formulation types ("None: intravenous only"),
   brief scenarios (route, food state, dose, "Add a route"), nonlinearity and enterohepatic recycling, by reusing Start's own

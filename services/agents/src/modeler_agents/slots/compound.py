@@ -343,9 +343,10 @@ def model_values(store: DataRoomStore) -> dict[str, list[tuple[Any, str | None]]
     return misread.known_values(cpf.parameters) if cpf is not None else {}
 
 
-def run_compound(store: DataRoomStore, model: ChatModel, *, actor: str) -> tuple[SlotCandidate, ...]:
+def run_compound(store: DataRoomStore, model: ChatModel, *, actor: str, pool: Pool | None = None,
+                 inputs: str = "") -> tuple[SlotCandidate, ...]:
     """The Compound agent over the room's pool (the files read and used), its candidates stored as the agent's."""
-    pool = _used_files(store)
+    pool = _used_files(store) if pool is None else pool
 
     def loop(saved: list[BaseModel], **kw: Any) -> LoopOutcome:
         return _loop(store, STAGE, "", model, saved, **kw)
@@ -354,6 +355,7 @@ def run_compound(store: DataRoomStore, model: ChatModel, *, actor: str) -> tuple
     who = outcome.answered_by or getattr(model, "label", "") or f"{model.provider}/{model.model}"
     ident = outcome.answered_on or f"{model.provider}/{model.model}"
     store.put_slot_candidates(BLOCK, [c.model_dump(mode="json") for c in got],
-                              agent={"model": ident, "label": who, "prompt": PROMPT_VERSION, "by": actor})
+                              agent={"model": ident, "label": who, "prompt": PROMPT_VERSION, "by": actor,
+                                     "inputs": inputs if outcome.status != "LLM_UNAVAILABLE" else ""})
     store.record_author(stage=STAGE, file="", model=who, identity=ident, prompt=PROMPT_VERSION)
     return got
