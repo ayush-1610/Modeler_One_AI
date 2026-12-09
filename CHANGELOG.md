@@ -13,6 +13,17 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Fix — the send: a redraft failure after the send is stored answers 200 with a hint (T5) (2026-12-09)
+- **What:** `POST .../dataroom/publish` (`dataroom_api.py`): once the publication is signed and stored, a failure of the
+  brief redraft (`_draft_brief`) is caught and logged with its cause (`log.exception`); the route answers 200 with the
+  stored result and one more entry in `notes` telling the person to use "Fill from Data room" and not to send again.
+  A failure before storing (plan blocked, step-up, write error) still answers its error. Nothing stored is rolled back
+  or repeated; the inputs still refresh.
+- **Why:** any redraft failure answered 500 after the signature, so the person believed the send failed and sent again
+  (deferred item 1, 2026-12-04).
+- **Impact:** no new field, so no OpenAPI change (the hint rides in the existing `notes` list). Tests:
+  `test_a_redraft_failure_after_the_send_is_stored_answers_200_...`, `test_a_failure_before_the_send_is_stored_still_answers_an_error`.
+
 ### Science — the Administration slot agent: route, regimen, infusion time with their quotes (T39) (2026-12-09)
 - **What:** new `modeler_agents/slots/administration.py` (`run_administration`, `fill_administration`, `candidates`;
   prompt `slots-administration-1`), T14/T16's shape: per slot a value, unit, quote, file, page and reason, stored as the

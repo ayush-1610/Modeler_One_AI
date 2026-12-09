@@ -235,6 +235,44 @@ def test_send_to_the_model_waits_on_the_decisions_then_is_signed_once_with_the_s
     assert publishes[0].after["basis_sha256"] == data["basis_sha256"]
 
 
+def _ready_to_send(c, store, monkeypatch):
+    monkeypatch.setattr(dataroom_api, "record_signature", lambda settings, tenant, signature: None)
+    _read(c)
+    room_store = DataRoomStore(Workspace(store, "t1", "p1"))
+    seed(room_store, confirmed=True)
+    for d in c.get(API, headers=H).json()["data"]["decisions"]:
+        room_store.decide(d["id"], d["suggested"], by="u1", reason="as suggested")
+    return room_store
+
+
+def test_a_redraft_failure_after_the_send_is_stored_answers_200_with_the_fill_from_data_room_hint(setup, monkeypatch, caplog):
+    c, store, _v = setup
+    room_store = _ready_to_send(c, store, monkeypatch)
+
+    def boom(*_a, **_k):
+        raise RuntimeError("redraft exploded")
+
+    monkeypatch.setattr("modeler_project.brief_from_room.draft_brief_from_room", boom)
+    sent = c.post(f"{API}/publish", headers=H, json={"reason": "inputs confirmed"})
+    assert sent.status_code == 200, sent.text
+    data = sent.json()["data"]
+    assert any("Fill from Data room" in n for n in data["notes"]) and data["signature_id"]
+    assert room_store.publication(data["publication"]) is not None and len(room_store.publications()) == 1
+    assert "redraft exploded" in caplog.text
+
+
+def test_a_failure_before_the_send_is_stored_still_answers_an_error(setup, monkeypatch):
+    c, store, _v = setup
+    room_store = _ready_to_send(c, store, monkeypatch)
+
+    def refuse(*_a, **_k):
+        raise ValueError("cannot write")
+
+    monkeypatch.setattr(dataroom_api, "publish", refuse)
+    sent = c.post(f"{API}/publish", headers=H, json={"reason": "inputs confirmed"})
+    assert sent.status_code == 409 and room_store.publications() == []
+
+
 def test_the_source_viewer_draws_a_page_as_it_was_read_and_numbers_a_sheets_lines(setup):
     c, _store, _v = setup
     _read(c)

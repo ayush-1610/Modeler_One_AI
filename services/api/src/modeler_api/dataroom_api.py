@@ -29,6 +29,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
+import logging
 import threading
 from collections import OrderedDict
 from collections.abc import Callable
@@ -77,6 +78,7 @@ from modeler_project.members import Memberships
 from modeler_project.room_decisions import SettleRefused, need_items, pending, project_decision, projected, settle
 from modeler_project.workspace import ArtifactKind
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1", tags=["dataroom"])
 
 BASE = "/projects/{project_id}/dataroom"
@@ -343,6 +345,10 @@ def _draft_brief(room: DataRoomStore, principal: Principal) -> None:
         draft_brief_from_room(room.ws, by=principal.user_id)
 
 
+REDRAFT_FAILED_NOTE = ("The inputs were sent and signed, but Start's brief could not be redrafted from the room. "
+                       "Use \"Fill from Data room\" on Start to retry; do not send again.")
+
+
 class RoomChoice(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -540,9 +546,14 @@ def publish_dataroom(project_id: str, principal: Writer, store: StoreDep, settin
     room.audit(actor=by, action="dataroom.publish", resource_id=f"publication/{pub_id}",
                after={**counts, "superseded_ids": written["superseded_evidence"] + written["superseded_datasets"],
                       "basis_sha256": digest, "signature_id": signature.signature_id}, reason=reason)
-    _draft_brief(room, principal)  # before the inputs are refreshed, so their readiness reads the new brief
+    notes = list(plan.notes)
+    try:
+        _draft_brief(room, principal)  # before the inputs are refreshed, so their readiness reads the new brief
+    except Exception:  # the send is stored and signed: answering an error would invite a duplicate send
+        log.exception("brief redraft failed after the send was stored (project %s, publication %s)", project_id, pub_id)
+        notes.append(REDRAFT_FAILED_NOTE)
     refresh_inputs(room.ws, by=by)  # the inputs follow every change (redesign §3.2)
-    return envelope({**counts, "publication": pub_id, "basis_sha256": digest, "notes": list(plan.notes),
+    return envelope({**counts, "publication": pub_id, "basis_sha256": digest, "notes": notes,
                      "signature_id": signature.signature_id, "manifestation": signature.manifestation()})
 
 
