@@ -27,12 +27,12 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   Tests: `services/agents/tests/test_slot_administration.py` (scripted model, synthetic delivery; 22 tests).
 - **Why:** T39 (T16 part 2): the administration slots are filled from the files with reasons, as T14 and T16 did.
 - **Impact:** no route calls it yet (the room's review queue, T17, reads stored candidates); no paid model is called in
-  the tests. Depends on the slot catalog 0.3 (locked; its own PR, the owner's approval). Review at high effort: 5
+  the tests. Uses the slot catalog 0.3 (locked; PR #232, owner approved 2026-12-09). Review at high effort: 5
   important findings fixed (single-centre read as a single dose, a count sent as text, a days-long regimen read as an
   infusion, two frequencies in one quote, "minute(s)"), 2 nits fixed (a non-finite count, a quote naming bolus and
   infusion).
 
-### Science — slot catalog 0.3: route, time between doses, number of doses, infusion time (T39; locked, owner approval pending) (2026-12-09)
+### Science — slot catalog 0.3: route, time between doses, number of doses, infusion time (T39; locked, owner approved 2026-12-09, PR #232) (2026-12-09)
 - **What:** `pbpk_domain/slots/catalog.yaml` 0.2 → 0.3 (UNVERIFIED) adds four Administration slots beside the dose:
   `administration.route` (name source none: the protocol's ApplicationType, harvested values Oral / Intravenous /
   IntravenousBolus from the OSP golden snapshots; the value is the study record's route), `administration.dosing_interval`
@@ -40,7 +40,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   `NumberOfRepetitions`, no unit, Dapagliflozin-Model.json) and `administration.infusion_time` (golden `Infusion time`,
   min, Midazolam-Model.json; required for an IV infusion). Route and infusion time gate as study-level, like the dose.
   `test_slot_catalog.py`: version 0.3, the gate exceptions, and a test that the route's ApplicationType values occur in
-  the cited fixtures. Locked-file hashes refreshed.
+  the cited fixtures. Locked-file hashes refreshed. The owner approved the four slots, the two tolerances and the
+  study-level gates (2026-12-09); still UNVERIFIED for the SME.
 - **Why:** T39 (T16 part 2): the Administration slot agent fills these from the files with quotes and reasons; the
   catalog had no administration slot beyond the dose (0.1: "no harvested names gathered for them here").
 - **Impact:** the slot map, readiness and the slot gate see four more Administration slots; the two optional ones
