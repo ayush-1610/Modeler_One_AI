@@ -5,8 +5,9 @@ no product code, no redirect, no locked file, no T43 file changed. Base `origin/
 
 Delivered in three parts (amendment 1). **This commit is Part 1:** the PK-Sim input coverage matrix and the row-by-row
 verdicts, from the code, the slot catalog, the golden snapshots and the CPF schema, with targeted runs where a status
-was unclear. Parts 2 (running-app inventory and screenshots, projects a, c, d, e, g) and 3 (projects b, f, h, i and
-the spec audit) follow in later commits of this branch; their sections below say "Part 2" or "Part 3" until then.
+was unclear. **Part 2** (§8, §9: the running-app inventory and screenshots of projects a, c, d, e, g) followed in the
+second commit. **Part 3** (projects b, f, h, i and the spec audit) follows in a later commit; its sections say
+"Part 3" until then.
 
 ## 1. Summary
 
@@ -316,11 +317,14 @@ approval), **science** (an owner or SME decision first).
 | Literature, A3, published model import, value reuse, request workbook, dispositions | I10 | new (one task) |
 | Typed table, digitizer, template, overlay approval, dataset and study leave-out | I5, I6 | new (one task) |
 | Settings rows and solver display | I8 | T18c (small) |
+| The room's slot states contradict Inputs' readiness on Inputs-built projects (Part 2) | I12b | new; **science** (which is right) |
+| The slot map is an after-send view on a pre-send page (Part 2) | I12c | T18c |
+| Reading client files with no AI model exists only on Inputs (Part 2) | I9c | record page, or new |
 | Status strip, To do list shape | I1, I12 | T18c |
 | D3 and S10 links to `/inputs` | D3, S10 | T18c |
 
 UNVERIFIED with reason:
-- whether "+ n more you can fill in" offers family paths (`cmpd.`, `indiv.`, `sim.`): needs the running app (Part 2);
+- ~~whether "+ n more you can fill in" offers family paths~~: settled in Part 2 (§9.1.8): it does not;
 - whether the room shows a blinded study's values: needs project e (Part 2);
 - live-agent behaviour: no provider is configured in this container (amendment 5).
 
@@ -355,12 +359,109 @@ T18c as signed: 9 rows, 1 task. Found: 10 to 14 tasks, and a decision before the
 
 ## 8. Projects and how to recreate them
 
-Part 2.
+Every project ran on the Playwright configuration (`apps/web/playwright.config.ts`) with a fresh data directory, the
+**stub engine** (a software fixture: no pharmacology), DEV sign-in, and **no AI model** (`MODELER_LLM_PROVIDER` unset)
+unless said otherwise. The data is made-up software test data, except g, which is the validation delivery.
+
+The walks were made by a scratch spec that is not committed (`apps/web/e2e/zz-t18-audit*.spec.ts`, kept out of git).
+The recipes below rebuild each project through the API in the same way.
+
+| Project | Id in the run | How it was made |
+|---|---|---|
+| a bare | `bareamide…` | `POST /projects {name, compound: "Bareamide"}`; nothing else |
+| c IV + oral, fed + fasted | `routeamide-pbpk` | `e2e/fixtures/inputs.ts` `projectWithInputs("Routeamide", [iv_infusion 50 mg (60 min), oral 100 mg fasted, oral 100 mg fed])` (solution; values entered as evidence and accepted), then `finishStart` and `POST /inputs:assemble`: Inputs ready |
+| d salt, ionizable, two products | `exampleamide-pbpk` | `projects:initiate` Exampleamide, `finishStart`; into the room: `e2e/fixtures/dataroom.py zip` (synthetic delivery: pKa 8.9 basic; Refamide and Exampleamide products, batches LOT-R and LOT-T; dissolution at pH 6.8 and 1.2; individual concentrations) plus `salt.txt` ("Exampleamide hydrochloride … 448.96 g/mol"); run; `dataroom.py seed`; `dataroom.py fact … substance.salt / substance.mw`. **The salt was read as a second MW (a conflict 412.5 vs 448.96), not as a salt form**: the dose card says "no salt form is stated", so the `dose-basis` decision did not appear. The salt state is UNVERIFIED in the running app; its code path is T25's |
+| e blinded study | `exampleamide-pbpk-f318` | as `e2e/inputs-blinded.spec.ts` test 1: `e2e/fixtures/delivery.py` workbook + PDF report through Inputs' Delivery, blinding on, studies 231-24 and 230-25 entered for external validation; then the same two files uploaded to the room and run |
+| g validation project 1 | `metformin-pbpk` | `projects:initiate` Metformin; room upload `validation/projects/01-metformin-vbe/upload/HGL-MET-101 data package.zip` (12 files); run; Start not done |
 
 ## 9. Inventory per page and state (running app)
 
-Part 2 (projects a, c, d, e, g) and Part 3 (projects b, f, h, i). The code inventories behind §3 to §5 are summarised
-there with each state's screenshot.
+**Screenshots.** One per state, PNG, device scale 1, 1280 px wide, full page. They are colour-reduced to keep the folder
+small. The names are `docs/tasks/T18-audit/<project>-<page>-<state>.png`.
+
+**Pages and states walked for each project:**
+- `/start`;
+- `/inputs` at `?tab=` todo, compound, formulations, studies, individuals, settings and files;
+- `?only=1` on compound, and `?tab=todo&status=missing` (projects c, d, e only);
+- the room's overview, question, products, substance, release, design, observed, scenarios, files, requests, needs and slots.
+
+**Counting.** The count below is the visible interactive controls in `main` (buttons, links, inputs, selects, summaries),
+read by the browser. The full lists and page texts were kept by the scratch run and summarised here.
+
+| State | a | c | d | e | g |
+|---|---|---|---|---|---|
+| start | 0 | 45 | 45 | 45 | 47 |
+| inputs todo | 17 | 19 | 49 | 73 | 50 |
+| inputs compound | 12 | 33 | 26 | 27 | 27 |
+| inputs formulations | 12 | 13 | 17 | 62 | 18 |
+| inputs studies | 14 | 34 | 19 | 75 | 20 |
+| inputs individuals | 12 | 16 | 17 | 22 | 18 |
+| inputs settings | 13 | 13 | 17 | 18 | 18 |
+| inputs files | 14 | 14 | 18 | 36 | 19 |
+| inputs `?only=1` | — | 15 | 25 | 26 | — |
+| inputs `?status=missing` | — | 17 | 50 | 58 | — |
+| room overview | 44 | 45 | 64 | 50 | 51 |
+| room question | 28 | 29 | 134 | 33 | 32 |
+| room products | 21 | 21 | 31 | 25 | 25 |
+| room substance | 21 | 21 | 46 | 25 | 25 |
+| room release | 21 | 21 | 46 | 25 | 25 |
+| room design | 21 | 21 | 42 | 25 | 25 |
+| room observed | 21 | 21 | 36 | 25 | 25 |
+| room scenarios | 35 | 35 | 56 | 45 | 45 |
+| room files | 21 | 21 | 36 | 27 | 37 |
+| room requests | 21 | 21 | 48 | 55 | 55 |
+| room needs | 22 | 54 | 58 | 58 | 59 |
+| room slots | 21 | 21 | 25 | 25 | 25 |
+
+About 21 of each room count are the section rail. A room count near 21 means the section is empty.
+
+### 9.1 What the running app showed, beyond the code inventory
+
+1. **The room and Inputs disagree on the same project (c, built through Inputs).**
+   - Inputs says "Inputs are ready", with 3 studies and 7 compound values in the model.
+   - The room's slot map, on the same CPF, shows **5 slots "empty, required"**:
+     - Dose (free base): the study records hold 50 and 100 mg;
+     - Route of administration: the records hold IV infusion and oral;
+     - Infusion time: the record holds 60 min;
+     - Formulation type and release: every oral study is a solution, which needs no release;
+     - Elimination processes: the GFR fraction, an `elim.*` value, is in the CPF and shown as "literature" one row below;
+   - and "Inhibition and induction parameters (perpetrator)" as required.
+
+   Screenshots: `c-room-slots.png`, `c-inputs-compound.png`.
+
+   The slot map does not read the study records (administration slots come from room candidates only). Its family state
+   `elim.` does not count the ids that other slots claim. After a `/inputs` redirect, a person would see false gaps on
+   every project built through Inputs or Delivery. **New row I12b** (the room's status must agree with Inputs'
+   readiness), handling new. The question whether the room or the T11 gate is right is **science** (the gate's
+   study-level exceptions are in `catalog.yaml`).
+2. **Before the send, the room's own two views disagree (d).**
+   - The substance section shows MW 412.5 g/mol and pKa 8.9.
+   - The slot map shows MW, logP, pKa "empty, required", because it reads only the CPF, which is empty before the send.
+
+   Screenshots: `d-room-substance.png`, `d-room-slots.png`.
+
+   The slot map is an after-send view inside a pre-send page. **New row I12c**, T18c (say "after the send" on the map,
+   or read the room's rows).
+3. **The room says that the individual and the meal are chosen on Inputs (d, design).** The room's own text reads:
+
+   > "The population, the sex and the meal template are chosen on Inputs. Each goes there as this proposal, with why and its sources, once the room is sent."
+
+   It then lists "Population for EX-01: Asian (Tanaka 1996) (proposed)", "Sex … Male (proposed)" and "Open Inputs" (`d-room-design.png`). This confirms the I7 and I3 blockers at runtime.
+4. **With no AI model, only Inputs reads a client's files (e, g).**
+   - e: Inputs' Delivery read 67 values for study 230-23 by code (dose 50 mg, fasted, analytes) and asks for "Confirm and sign" (`e-inputs-studies.png`).
+   - e: the room, given the same two files, shows "2 files read · Not sorted: the sorting step has no AI model yet" and "0 of 7 inputs found" (`e-room-files.png`, `e-room-overview.png`).
+   - g: validation project 1's 12 files gave the same result in the room: 0 of 7 inputs found (`g-room-files.png`, `g-room-substance.png`).
+
+   Redirecting `/inputs` would remove the only path that reads client files without a model. **New row I9c**,
+   handling **record page** (keep the Delivery path) or new.
+5. **D-15 in the room (e): inconclusive at runtime, confirmed in code.**
+   - With no model the room extracted nothing, so no held-out value could show: neither study label (231-24, 230-25) appears in any room section (checked by text in all 12 sections).
+   - The room's file and page endpoints (`GET /dataroom/files/{sha}`, `/pages/{page}.png`) have no blinding check, so the report that holds a held-out study is served page by page. Inputs withholds those pages.
+   - Part 3 requests a page at runtime (project e2).
+   - Verdict I11 stands: Missing in the room.
+6. **Start on a bare project (a)** shows only "this project has no brief yet (start it from a technical proposal)", with no control (`a-start.png`). The room on the same project offers the QuestionForm (`a-room-overview.png`). A redirect of `/start` helps here: the room is the only place a bare project can start its question.
+7. **The `?only=1` and `?status=` states** narrow the same controls. No control appears only in them. Their parity is the filter itself (I1a).
+8. **"+ n more you can fill in" (c compound)** offers registry rows of a block ("Show the 2 more inputs of Elimination, by process you can fill in"). It never offers a free path. `cmpd.*`, `indiv.*` and `sim.*` appear only when the CPF holds them. This settles the UNVERIFIED item of §6: the old page cannot set PK-Sim defaults it does not hold either (§3.9 stands).
 
 ## 10. Spec audit
 
