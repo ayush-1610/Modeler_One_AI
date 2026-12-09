@@ -191,9 +191,9 @@ def test_a_file_d15_withholds_is_never_read_by_the_slot_agents(project, monkeypa
     assert "1 file withheld until the MAP is signed (D-15) not read" in next(
         s for s in run["stages"] if s["id"] == "slots")["note"]
     sent = "\n".join(model.sent)
-    assert "ex02-report.md" not in sent and "999.9" not in sent and "777" not in sent
-    page = p.get("slots").text
-    assert "999.9" not in page and "777" not in page and "ex02-report" not in page
+    assert "ex02-report.md" not in sent and "999.9" not in sent and "777 mg" not in sent
+    page = json.dumps(p.get("slots").json()["data"])          # the data only: the envelope's ids are random
+    assert "999.9" not in page and "777 mg" not in page and "ex02-report" not in page
     assert _slots(p)["compound.molecular_weight"]["review"]["options"][0]["value"] == 310.4
 
 
