@@ -491,6 +491,10 @@ class FileView(_B):
     # the checks of the file alone, made once when it is read (personal data): the room loads only the documents an
     # extraction points into, so a check on a file nobody extracts is made here (plan 2026-11-26 §9, slice 5d)
     checks: tuple[Problem, ...] = Field(default=(), exclude_if=lambda v: not v)
+    # D-15 (T47): a file that holds a blinded study's values, withheld whole until the MAP is signed (its pages, parts and
+    # original are not served), and the studies it holds, as `GET /documents` lists them (`dataroom.withheld`)
+    blinded: bool = False
+    blinded_by: tuple[str, ...] = ()
 
 
 # --- what the question needs (plan 2026-11-24 §6: the requirement drafts per context of use, UNVERIFIED) ---------------

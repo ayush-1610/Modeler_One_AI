@@ -17585,6 +17585,19 @@
       "FileView": {
         "additionalProperties": false,
         "properties": {
+          "blinded": {
+            "default": false,
+            "title": "Blinded",
+            "type": "boolean"
+          },
+          "blinded_by": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Blinded By",
+            "type": "array"
+          },
           "checks": {
             "default": [],
             "items": {
@@ -17685,7 +17698,9 @@
           "reason",
           "duplicate_of",
           "same_content_as",
-          "triage"
+          "triage",
+          "blinded",
+          "blinded_by"
         ],
         "title": "FileView",
         "type": "object"

@@ -26,10 +26,11 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from modeler_api import agent_jobs, jobs
-from modeler_api.deps import Reader, StoreDep, Writer, workspace_for
+from modeler_api.deps import Reader, StoreDep, Writer, blinded_sources, workspace_for
 from modeler_api.responses import answers, envelope
 from modeler_api.views.common import View
 from modeler_project import ProjectStore, Workspace
+from modeler_project.dataroom import room_view
 from modeler_project.dataroom.slot_review import (
     BLOCKS,
     PREFIX,
@@ -41,6 +42,7 @@ from modeler_project.dataroom.slot_review import (
     study_records,
 )
 from modeler_project.dataroom.store import DataRoomStore
+from modeler_project.dataroom.withheld import RoomWithheld, withheld, withhold_review, withholds_option
 from modeler_project.evidence_register import EvidenceError
 from modeler_project.inputs import current_cpf
 from modeler_project.plan import workspace_gfr_ceiling
@@ -123,17 +125,45 @@ def _page(ws: Workspace) -> dict[str, Any]:
     made = {k for k in room.decisions() if k.startswith(PREFIX)}
     study = any(PREFIX + s.id in made for s in catalog.slots if s.building_block in STUDY_BLOCKS)
     review = reviews(room, study_records(room) if study else None)
+    # D-15 (T47): the one rule Inputs follows; a candidate or a CPF value from a withheld file, or naming a withheld
+    # study, is left out here too, with why
+    held = _held(ws, room)
+    sources = _evidence_files(ws) if held is not None else {}
     rows = []
     for slot, st in zip(catalog.slots, states, strict=True):
         value = list(st.value) if isinstance(st.value, tuple) else st.value
+        source_ref, reason = st.source_ref, st.reason
         got = review.get(slot.id)
+        if held is not None:
+            got = withhold_review(got, held) if got else None
+            refs = [r.strip() for r in (source_ref or "").split(";") if r.strip()]
+            if any(held.file(sources.get(r)) or held.hidden.file(sources.get(r)) or held.names(r) for r in refs) \
+                    or held.names(reason):
+                value, source_ref, reason = None, None, held.why()
         rows.append({"slot_id": slot.id, "building_block": slot.building_block, "label": slot.label,
                      "pksim_name": slot.pksim_name, "unit": st.unit or slot.unit,
                      "required": bool(slot.required_when.routes), "required_routes": list(slot.required_when.routes),
-                     "state": st.state, "value": value, "source_ref": st.source_ref, "reason": st.reason,
+                     "state": st.state, "value": value, "source_ref": source_ref, "reason": reason,
                      "ids": list(st.ids), "review": got.model_dump(mode="json", exclude={"slot_id"}) if got else None})
     return {"catalog_version": catalog.version, "catalog_status": catalog.status, "has_cpf": cpf is not None,
             "verifying": jobs.running(ws.store, ws.tenant_id, ws.project_id, "slots"), "slots": rows}
+
+
+def _held(ws: Workspace, room: DataRoomStore) -> RoomWithheld | None:
+    """What D-15 withholds of the room now (None when nothing is): the rule Inputs follows, over the room's files and
+    the studies it read, or the rule alone for a project with no room store."""
+    hidden = blinded_sources(ws)
+    if not hidden:
+        return None
+    held = withheld(room.files(), hidden, room_view(room)) if room.available else withheld((), hidden)
+    return held
+
+
+def _evidence_files(ws: Workspace) -> dict[str, str | None]:
+    """Each evidence item's stored document (its sha256), by the item's id: a CPF value's source."""
+    from modeler_project import evidence_register
+
+    return {i.id: i.source.doc_sha256 for i in evidence_register.items(ws)}
 
 
 @router.get("/projects/{project_id}/slots", **answers(SlotsPage))
@@ -160,8 +190,13 @@ def choose_slot_value(project_id: str, slot_id: str, principal: Writer, store: S
     other than the suggested one)."""
     ws = workspace_for(project_id, principal, store)
     room = DataRoomStore(ws)
-    if slot_id not in reviews(room):
+    found = reviews(room)
+    if slot_id not in found:
         raise HTTPException(status_code=404, detail="no candidate for this slot in the room")
+    # D-15 (T47): an option the page leaves out may not be taken either
+    if (held := _held(ws, room)) is not None and withholds_option(found[slot_id], body.option, held):
+        raise HTTPException(status_code=409, detail={"code": "BLINDED", "message": (
+            f"this value is read from a file that holds a blinded study's values: {held.why()}")})
     try:
         choose(room, slot_id, body.option, by=principal.user_id, reason=body.reason)
     except (ReviewError, EvidenceError) as exc:

@@ -9686,6 +9686,16 @@ export interface components {
         /** FileView */
         FileView: {
             /**
+             * Blinded
+             * @default false
+             */
+            blinded: boolean;
+            /**
+             * Blinded By
+             * @default []
+             */
+            blinded_by: string[];
+            /**
              * Checks
              * @default []
              */

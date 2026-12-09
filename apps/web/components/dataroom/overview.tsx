@@ -363,8 +363,16 @@ function Purpose({ file }: { file: FileView }) {
   return <span className={`dr-tag ${t.purpose === "used" ? "ok" : t.purpose === "context" ? "info" : "quiet"}`}>{PURPOSE[t.purpose]}</span>;
 }
 
+/** D-15 (T47): a file withheld whole until the MAP is signed, and why: the blinded studies whose values it holds. */
+function withheldWhy(file: FileView): string {
+  const n = file.blinded_by.length;
+  const whose = n ? `${n > 1 ? "studies" : "study"} ${file.blinded_by.join(", ")}` : "a blinded study";
+  return `withheld until the MAP is signed (D-15): it holds the values of ${whose}`;
+}
+
 function notes(file: FileView): string[] {
   const out: string[] = [];
+  if (file.blinded) out.push(withheldWhy(file));
   if (file.ocr_pages.length) out.push(`read by OCR: p. ${pages(file.ocr_pages)}`);
   if (file.turned_pages.length) out.push(`turned upright: p. ${pages(file.turned_pages)}`);
   if (file.duplicate_of) out.push(`same file as ${baseName(file.duplicate_of)}`);
@@ -385,6 +393,7 @@ export function Files({ room, run, checks }: { room: Room; run: Run | null; chec
   const placed = checks ?? room.problems;
   const onFile = (path: string) => placed.filter((p) => FILE_TAG[p.code] && p.where?.file === path);
   const reading = placed.filter((p) => p.severity !== "info" && !(FILE_TAG[p.code] && p.where));
+  const withheld = room.problems.filter((p) => p.code === "BLINDED");
   const unsorted = run?.stages.find((s) => s.id === "triage")?.state === "skipped";
   if (!room.files.length) return <Nothing>No file is read yet: add the client&apos;s files and run.</Nothing>;
   return (
@@ -400,8 +409,11 @@ export function Files({ room, run, checks }: { room: Room; run: Run | null; chec
               <Purpose key="u" file={f} />,
               <span key="o" className="dr-notes">
                 {onFile(f.path).map((p) => <span key={p.code} className="dr-tag warn" data-testid={`file-check-${p.code}`}>{FILE_TAG[p.code]}</span>)}
+                {f.blinded && <span className="dr-tag warn" data-testid="file-blinded">Withheld</span>}
                 {f.ocr_pages.length > 0 && <span className="dr-tag info" data-testid="read-by-ocr">Read by OCR</span>}
-                {notes(f).filter((n) => !n.startsWith("read by OCR")).join(" · ")}
+                {f.blinded && <span data-testid="file-blinded-why">{withheldWhy(f)}</span>}
+                {[f.blinded ? "" : null, ...notes(f).filter((n) => !n.startsWith("read by OCR") && !(f.blinded && n === withheldWhy(f)))]
+                  .filter((n) => n !== null).join(" · ")}
               </span>,
             ]} details={(
               <dl className="dr-facts">
@@ -415,6 +427,11 @@ export function Files({ room, run, checks }: { room: Room; run: Run | null; chec
           ))}
         </Table>
       </Card>
+      {withheld.length > 0 && (
+        <Card title="Withheld until the MAP is signed" testId="room-withheld">
+          {withheld.map((p, i) => <p key={i} data-testid="room-withheld-line">{p.message}</p>)}
+        </Card>
+      )}
       {reading.length > 0 && (
         <Card title="Reading checks" testId="reading-checks"
               aside={<span className="muted dr-small">What code refused or could not place, and why</span>}>

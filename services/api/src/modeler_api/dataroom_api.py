@@ -43,7 +43,7 @@ from modeler_api import agent_jobs, dataroom_runs, jobs
 from modeler_api.auth import Principal, ensure_step_up
 from modeler_api.compliance.signatures import SignatureMeaning, Signer, sign_after_step_up
 from modeler_api.config import SettingsDep
-from modeler_api.deps import Reader, StoreDep, Writer, workspace_for
+from modeler_api.deps import Reader, StoreDep, Writer, blinded_sources, workspace_for
 from modeler_api.part11 import record_signature
 from modeler_api.responses import Envelope, answers, envelope
 from modeler_api.views.dataroom import (
@@ -73,6 +73,7 @@ from modeler_project.dataroom.publish import (
     publish,
 )
 from modeler_project.dataroom.reading import import_existing
+from modeler_project.dataroom.withheld import UNTIL, RoomWithheld, withheld, withhold_room
 from modeler_project.inputs import refresh_inputs
 from modeler_project.members import Memberships
 from modeler_project.room_decisions import SettleRefused, need_items, pending, project_decision, projected, settle
@@ -180,7 +181,10 @@ def _with_brief_items(view: DataRoomView, ws: Workspace) -> DataRoomView:
 
 
 def _answer(room: DataRoomStore, principal: Any) -> dict[str, Any]:
-    return envelope(_named(_with_brief_items(room_of(room), room.ws), principal, room.ws.store))
+    # D-15 (T47): what the one blinding rule withholds now is left out at each read; the kept room stays whole. The brief
+    # items are made from the whole room first, as `settle` makes them, so their ids and `seen` agree with it
+    shown = withhold_room(_with_brief_items(room_of(room), room.ws), blinded_sources(room.ws))
+    return envelope(_named(shown, principal, room.ws.store))
 
 
 @router.get(BASE, **ROOM)
@@ -489,11 +493,27 @@ def _with_unit(value: Any, unit: str | None) -> str:
     return f"{text} {unit}" if unit else text
 
 
-def _publication(plan: Publication) -> dict[str, Any]:
-    return {"evidence": [{"target": e.target, "value": _with_unit(e.value, e.unit)} for e in plan.evidence],
-            "datasets": [{"target": str(d.study.get("study_id", d.id)),
-                          "value": f"{' and '.join(s.name for s in d.series)}, N = {d.study.get('n', '')}"} for d in plan.datasets],
-            "blocked": list(plan.blocked), "notes": list(plan.notes)}
+WITHHELD_VALUE = "withheld until the MAP is signed (D-15)"
+
+
+def _publication(plan: Publication, held: RoomWithheld | None = None) -> dict[str, Any]:
+    """What the send holds, each item listed. `held` (D-15, T47): an item from a withheld file or of a withheld study is
+    listed with its target and its value said withheld, so the person who signs the send sees every item it holds, and
+    no withheld value; a line naming a withheld study says only that."""
+    def evidence(e: Any) -> str:
+        return WITHHELD_VALUE if held and (held.file(e.source.doc_sha256) or held.tainted(e)) else _with_unit(e.value, e.unit)
+
+    def dataset(d: Any) -> str:
+        if held and (held.hidden.holds(d.model_dump(mode="json")) or held.file(d.source.doc_sha256) or held.tainted(d)):
+            return WITHHELD_VALUE
+        return f"{' and '.join(s.name for s in d.series)}, N = {d.study.get('n', '')}"
+
+    def line(text: str) -> str:
+        return held.why() if held and held.names(text) else text
+
+    return {"evidence": [{"target": e.target, "value": evidence(e)} for e in plan.evidence],
+            "datasets": [{"target": str(d.study.get("study_id", d.id)), "value": dataset(d)} for d in plan.datasets],
+            "blocked": [line(b) for b in plan.blocked], "notes": [line(n) for n in plan.notes]}
 
 
 @router.get(f"{BASE}/publication", **answers(RoomPublication))
@@ -502,7 +522,10 @@ def get_dataroom_publication(project_id: str, principal: Reader, store: StoreDep
     in the project through Delivery or Inputs too), and what is sent otherwise than the files might suggest; nothing is
     written."""
     room = _room(project_id, principal, store)
-    return envelope(_publication(plan_publication(room_of(room), by=principal.user_id, ws=room.ws)))
+    view = room_of(room)
+    hidden = blinded_sources(room.ws)
+    held = withheld(view.files, hidden, view) if hidden else None
+    return envelope(_publication(plan_publication(view, by=principal.user_id, ws=room.ws), held))
 
 
 class RoomPublish(BaseModel):
@@ -574,9 +597,20 @@ _pages: _Memo[tuple[str, int, float], bytes] = _Memo(32)          # (sha256, pag
 
 
 def _file(room: DataRoomStore, sha256: str) -> FileView:
-    found = next((f for f in room.files() if f.sha256 == sha256 and not f.duplicate_of), None)
+    """The file the source viewer opens; 409 BLINDED, with the studies it holds, for one D-15 withholds now (T47): its
+    pages, parts and original are not served until the MAP is signed, as Inputs serves none of it."""
+    files = room.files()
+    found = next((f for f in files if f.sha256 == sha256 and not f.duplicate_of), None)
     if found is None:
         raise HTTPException(status_code=404, detail="no such file in the room")
+    hidden = blinded_sources(room.ws)
+    if hidden:
+        held = withheld(files, hidden, room_of(room))
+        if held.file(sha256):
+            raise HTTPException(status_code=409, detail={
+                "code": "BLINDED", "blinded_by": held.by(sha256),
+                "message": f"{found.name} holds the values of a study {UNTIL}: its pages, parts and original are not shown "
+                           "until then"})
     return found
 
 
@@ -622,7 +656,8 @@ def get_dataroom_page(project_id: str, sha256: str, page: int, principal: Reader
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     png = _pages.get((file.sha256, page, scale), draw)
-    return Response(content=png, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+    # checked again at each view (no-cache): a file blinded after it was seen is refused, not shown from the cache (T47)
+    return Response(content=png, media_type="image/png", headers={"Cache-Control": "private, no-cache"})
 
 
 @router.get(f"{BASE}/files/{{sha256}}/parts/{{part:path}}", **answers(SourcePart))
