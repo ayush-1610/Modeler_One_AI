@@ -14,7 +14,7 @@ export function LinkTabs({ label, items, current, testId }: {
     <nav className="tabs page-tabs" aria-label={label} data-testid={testId}>
       {items.map((it) => (
         <Link key={it.id} href={it.href} prefetch={false} aria-current={it.id === current ? "page" : undefined}
-              data-testid={testId ? `${testId}-${it.id}` : undefined}>{it.label}</Link>
+              data-testid={testId ? `${testId}-tab-${it.id}` : undefined}>{it.label}</Link>
       ))}
     </nav>
   );
@@ -97,15 +97,27 @@ export const USAGE_HEADS = (
 );
 
 /** One grouping of the usage (per agent, project, person, company or day). */
-export function UsageTable({ title, column, rows, testId }: { title: string; column: string; rows: UsageGroup[]; testId: string }) {
+export function UsageTable({ title, column, rows, testId, href, action }: {
+  title: string; column: string; rows: UsageGroup[]; testId: string;
+  /** Where a row's name leads (a company's page), if anywhere. */
+  href?: (row: UsageGroup) => string | null;
+  action?: ReactNode;
+}) {
   return (
-    <Panel title={title}>
+    <Panel title={title} action={action}>
       {rows.length === 0 ? <p className="muted">No runs.</p> : (
         <div className="table-scroll">
           <table className="admin-table" data-testid={testId}>
             <thead><tr><th>{column}</th>{USAGE_HEADS}</tr></thead>
             <tbody>
-              {rows.map((r) => <tr key={r.key}><td>{r.label}</td><UsageCells usage={r.usage} /></tr>)}
+              {rows.map((r) => {
+                const to = href?.(r);
+                return (
+                  <tr key={r.key}>
+                    <td>{to ? <Link href={to} prefetch={false}>{r.label}</Link> : r.label}</td><UsageCells usage={r.usage} />
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { ApiProblem, Hero } from "@/components/kit";
 import { Panel } from "@/components/kit/Panel";
 import { getPipeline, hideUnlessAdmin, percent, when, type PipelineCounts } from "@/lib/admin";
@@ -89,7 +91,8 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
           </Panel>
           {data.companies.length === 0 && <Panel><p className="muted m-0">No file has gone through the pipeline yet.</p></Panel>}
           {data.companies.map((c) => (
-            <Panel key={c.tenant} title={c.name ? `${c.name} (${c.tenant})` : c.tenant}>
+            <Panel key={c.tenant} title={c.name ? `${c.name} (${c.tenant})` : c.tenant}
+                   action={<Link href={`/admin/companies/${encodeURIComponent(c.tenant)}`} prefetch={false}>Open the company →</Link>}>
               <Health counts={c} testId={`pipeline-company-${c.tenant}`} />
             </Panel>
           ))}
