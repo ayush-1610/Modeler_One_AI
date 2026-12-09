@@ -30,7 +30,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   withheld, another value needs no reason of its own. The slot review's reason, check and verifier flags about a withheld
   candidate are replaced by the D-15 line. (4) `GET /dataroom/publication` hides an evidence value read from a withheld
   file; while anything is withheld, the `blocked` and `notes` lines of the preview, of the send's answer and of its 409
-  `NOT_READY` have their digits masked (they are written from the whole room; the send itself is unchanged). A copy of
+  `NOT_READY` are said under D-15 (written from the whole room): a line naming a withheld study is replaced by the D-15
+  line, every other line has its digits masked; the send itself is unchanged. A copy of
   a withheld file (the same bytes, `duplicate_of`, or the same text in another format, `same_content_as`) is withheld
   with it. Room pages are served `no-store`, so a page seen before the file was blinded is not shown from the browser's
   cache. (5) The room's Files row shows "Blinded"

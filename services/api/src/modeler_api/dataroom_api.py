@@ -30,6 +30,7 @@ import contextlib
 import hashlib
 import json
 import logging
+from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile
@@ -70,6 +71,7 @@ from modeler_project.dataroom.publish import (
     publish,
 )
 from modeler_project.dataroom.reading import import_existing
+from modeler_project.dataroom.withheld import LINE as WITHHELD_LINE
 from modeler_project.dataroom.withheld import RoomWithheld, withheld_file, withheld_of, withhold_room
 from modeler_project.inputs import refresh_inputs
 from modeler_project.intake_decisions import mask
@@ -443,12 +445,23 @@ def _with_unit(value: Any, unit: str | None) -> str:
     return f"{text} {unit}" if unit else text
 
 
+def _said(withheld: RoomWithheld) -> Callable[[str], str]:
+    """How a line of the send (`blocked`, `notes`) is said under D-15: written from the whole room, so while anything is
+    withheld a line naming a withheld study is replaced by why it is withheld, and every other line has its digits
+    masked, as it may carry such a value without naming its study (T47; security review)."""
+    def said(text: str) -> str:
+        if not withheld:
+            return text
+        if withheld.names(text):
+            return f"a line about a study {WITHHELD_LINE}"
+        return mask(text)
+    return said
+
+
 def _publication(plan: Publication, withheld: RoomWithheld) -> dict[str, Any]:
     """What the send would write, as the reader may see it: a value read from a file D-15 withholds is not shown, and
-    while anything is withheld every line has its digits masked, as the lines are written from the unfiltered room and
-    may carry such a value without naming its study (T47; security review); the send itself is unchanged."""
-    def line(text: str) -> str:
-        return mask(text) if withheld else text
+    its lines are said as `_said` says them (T47; security review); the send itself is unchanged."""
+    line = _said(withheld)
 
     return {"evidence": [{"target": e.target, "value": "withheld until the MAP is signed (D-15)"
                           if withheld.file(e.source.doc_sha256) else _with_unit(e.value, e.unit)} for e in plan.evidence],
@@ -491,7 +504,7 @@ def publish_dataroom(project_id: str, principal: Writer, store: StoreDep, settin
     view, by, reason = room_of(room), principal.user_id, body.reason.strip()
     plan = plan_publication(view, by=by, ws=room.ws)
     # D-15: the lines are written from the whole room; while anything is withheld, their digits are masked (T47)
-    said = mask if withheld_of(view, blinded_sources(room.ws)) else (lambda text: text)
+    said = _said(withheld_of(view, blinded_sources(room.ws)))
     if plan.blocked:
         blocked = [said(b) for b in plan.blocked]
         raise HTTPException(status_code=409, detail={"code": "NOT_READY", "message": "not sent to the model: "

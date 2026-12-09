@@ -163,4 +163,14 @@ def test_a_study_on_the_blinding_list_leaves_the_room_and_the_slot_review_with_w
     preview = p.client.get(f"{p.api}/dataroom/publication", headers=H)
     assert preview.status_code == 200
     lines = preview.json()["data"]["blocked"] + preview.json()["data"]["notes"]
-    assert not any(ch.isdigit() for line in lines for ch in line)     # written from the whole room: masked while withheld
+    said = [line.replace("(D-15)", "") for line in lines]       # the D-15 line's own name aside
+    assert lines and not any(ch.isdigit() for line in said for ch in line)   # written from the whole room: masked
+    assert not any("EX-01" in line for line in lines)
+    # the send refused (the question is not confirmed, decisions are open): its 409 says none of the study's words
+    sent = p.client.post(f"{p.api}/dataroom/publish", headers=H, json={"reason": "a check"})
+    assert sent.status_code == 409 and sent.json()["detail"]["code"] == "NOT_READY"
+    body = sent.text
+    message = sent.json()["detail"]["message"].replace("(D-15)", "")
+    assert "EX-01" not in body and not any(ch.isdigit() for ch in message)
+    for quote in ("Each subject received 100 mg", "412.5", "fasted", "arm A", "arm B"):
+        assert quote not in body, quote
