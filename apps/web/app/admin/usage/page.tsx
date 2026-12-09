@@ -44,7 +44,7 @@ export default async function UsagePage({ searchParams }: {
           <Panel title={`Runs (newest first${data.runs.length >= data.limit ? `, the first ${data.limit}` : ""})`}>
             {data.runs.length === 0 ? <p className="muted">No runs.</p> : (
               <div className="table-scroll">
-                <table data-testid="usage-runs">
+                <table className="admin-table" data-testid="usage-runs">
                   <thead>
                     <tr><th>Started</th><th>Agent</th><th>Company · project</th><th>Started by</th><th>Status</th>
                       <th className="num">Turns</th><th className="num">Input</th><th className="num">Output</th>

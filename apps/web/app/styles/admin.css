@@ -74,3 +74,14 @@
 .attention-item:last-child { padding-bottom: 0; }
 .attention-text { flex: 1 1 320px; min-width: 0; overflow-wrap: anywhere; }
 .attention-go { white-space: nowrap; font-weight: 600; }
+
+/* a company's page by tab (docs/admin-transformation/DESIGN.md): a project's id under its name, never broken mid-word;
+ * disabling the company last on Settings, its card edged in the failure line so it reads as consequential */
+.admin-name { min-width: 160px; }
+.admin-name code { white-space: nowrap; }
+.danger-zone { margin-top: 20px; }
+.danger-zone > .card { border-color: var(--c-fail-line); }
+/* the console's usage tables: many number columns, so tighter cells and headers that may take two lines; scoped to
+ * `.admin-table`, so no other table of the product changes */
+.admin-table th, .admin-table td { padding-left: var(--sp-3); padding-right: var(--sp-3); }
+.admin-table th.num { white-space: normal; }

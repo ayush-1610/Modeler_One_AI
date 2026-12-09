@@ -102,7 +102,7 @@ export function UsageTable({ title, column, rows, testId }: { title: string; col
     <Panel title={title}>
       {rows.length === 0 ? <p className="muted">No runs.</p> : (
         <div className="table-scroll">
-          <table data-testid={testId}>
+          <table className="admin-table" data-testid={testId}>
             <thead><tr><th>{column}</th>{USAGE_HEADS}</tr></thead>
             <tbody>
               {rows.map((r) => <tr key={r.key}><td>{r.label}</td><UsageCells usage={r.usage} /></tr>)}
