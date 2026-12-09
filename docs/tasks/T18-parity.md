@@ -69,6 +69,6 @@ explicit approval, stays UNVERIFIED, bumps the ruleset version (locked files).
 ## Progress
 | Task | Rows | Status |
 |---|---|---|
-| T18a | D1 to D4 | Present in the room, tested in `e2e/data-plan.spec.ts`; `/data-plan` answers 308 (review) |
+| T18a | D1 to D4 | Present in the room, tested in `e2e/data-plan.spec.ts`; `/data-plan` answers 308 (merged 2026-12-09, `363a851`) |
 | T18b | S2 to S8, S12, S13 | ready |
 | T18c | I1, I2, I5, I7 to I12 | ready |
