@@ -37,6 +37,15 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   person's choice of sex in the room before the send. A study with no share on its record runs as before, and the MAP
   lists it. Not yet carried: a share stated only in the files' words or accepted in the slot review (a person enters it
   on Inputs). UNVERIFIED until the SME confirms. Locked-file hashes refreshed for `split.py` and `map.py`.
+
+### Population agent: ethnicity from the study's demographics, never one subject's record (T58)
+- **What:** `slots/population.py` refuses an ethnicity or population quote that is one subject's record (a subject id,
+  a listing row). For a demographics summary ("White 18 (75 %), Asian 6 (25 %)") the value must be the majority group;
+  code writes the mix into the reason; a tie is refused so a person decides. A stated population ("healthy Japanese
+  volunteers") works as before. The prompt asks for study-level words. Catalog 0.5 unchanged.
+- **Why:** T53's live run on project 1 offered one subject's race as the study's ethnicity.
+- **Impact:** fewer wrong ethnicity/population candidates reach the Data room; no API or catalog change.
+
 ### FS benchmark: case schema, validator and criteria freezing (FS-01)
 - **What:** new `validation/benchmark/case_schema.py` (frozen pydantic models for `case.yaml` and `criteria.yaml`, with
   `split`, `tier`, `extraction.status` UNVERIFIED/CONFIRMED and a page/figure/table/supplement ref on every extracted

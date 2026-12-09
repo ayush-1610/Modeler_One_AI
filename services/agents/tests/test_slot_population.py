@@ -223,3 +223,32 @@ def test_a_unit_other_than_pk_sims_is_left_to_a_person(tmp_path):
                                                                _a(pop.WEIGHT, 154, quote, "lbs")]), pool)
     assert len(problems) == 2 and all("give the unit" in p for p in problems)
     assert _by(got)[pop.AGE][0].value is None and _by(got)[pop.WEIGHT][0].value is None
+
+
+def _eth(tmp_path, quote: str, value: str, slot: str = pop.ETHNICITY):
+    pool = _pool(tmp_path, f"# Subjects\n\n{quote}\n")
+    return pop.candidates(pop.PopulationAnswer(slots=[_a(slot, value, quote)]), pool)
+
+
+@pytest.mark.parametrize("quote", ["Subject 012  M  34  Asian  71 kg", "| 12 | Asian | 34 | 71 |", "Subject ID 12: Asian"])
+def test_a_subject_listing_row_is_not_the_studys_ethnicity(tmp_path, quote):
+    got, problems = _eth(tmp_path, quote, "Asian")
+    assert "one subject's record" in problems[0] and _by(got)[pop.ETHNICITY][0].value is None
+
+
+def test_a_demographics_summary_gives_the_majority_with_the_mix_stated(tmp_path):
+    got, problems = _eth(tmp_path, "Race: White 18 (75 %), Asian 6 (25 %)", "White")
+    c = _by(got)[pop.ETHNICITY][0]
+    assert not problems and c.value == "White" and "White 18" in c.reason and "Asian 6" in c.reason
+    got, problems = _eth(tmp_path, "Race: White 18 (75 %), Asian 6 (25 %)", "Asian")
+    assert "majority is" in problems[0] and _by(got)[pop.ETHNICITY][0].value is None
+
+
+def test_a_tie_in_the_demographics_is_a_persons_call(tmp_path):
+    got, problems = _eth(tmp_path, "White 12 (50 %), Asian 12 (50 %)", "White")
+    assert "tie" in problems[0] and _by(got)[pop.ETHNICITY][0].value is None
+
+
+def test_a_stated_population_gives_its_ethnicity(tmp_path):
+    got, problems = _eth(tmp_path, "Twenty healthy Japanese volunteers were enrolled.", "Japanese")
+    assert not problems and _by(got)[pop.ETHNICITY][0].value == "Japanese"

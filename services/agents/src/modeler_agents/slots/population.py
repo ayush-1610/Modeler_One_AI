@@ -12,7 +12,9 @@ Checked in code, never by the model:
   volunteers, patients, men, women ...) or the word itself; another species is left to a person;
 - the population is one of the harvested human databases (`datasets.HUMAN_POPULATIONS`) and the one the quote's words
   match by the room's own rule (`assemble.population_of`: "Japanese", "Caucasian" ...); a person confirms it;
-- the ethnicity is the files' words, found in its quote;
+- the ethnicity is the files' words, found in its quote, and the quote is study-level (T58): a stated population, or a
+  demographics summary (counts or percentages by group: the majority, the mix written into the reason, a tie left to a
+  person); a quote that is one subject's record (a subject id, a listing row) is refused, and so for the population;
 - the sex split, a share of females in %, is what the quote states: a percentage stated beside "female" (or beside
   "male": 100 minus it), counts of men and women in the quote (the share computed by code, its arithmetic in the
   reason), else 0 for words naming men only and 100 for women only; the model's number must agree;
@@ -114,6 +116,46 @@ def _candidate(answer: SlotAnswer, found: tuple[str, int | None], value: Any, re
                          file=answer.file, page=part, line=line, reason=reason or answer.reason)
 
 
+_RECORD = re.compile(r"(?i)\b(?:subject|subj\.?|volunteer|patient|participant|pt|id)\b\s*(?:no\.?|number|#)?\s*[-:#]?\s*[A-Za-z]{0,3}-?\d+\b"
+                     r"|^\s*\|?\s*[A-Za-z]{0,3}-?\d+\s*\|")
+_GROUP = re.compile(r"(?P<name>[A-Za-z][A-Za-z\- ]*?)\s*[:=]?\s*(?P<n>\d+(?:[.,]\d+)?)\s*(?:\(\s*[\d.,]+\s*%\s*\)|%)?\s*$")
+_NOT_GROUP = re.compile(r"(?i)\b(?:age[d]?|years?|weight|height|kg|cm|bmi|n|subjects?|men|women|males?|females?)\b")
+
+
+def _record_problem(where: str, quote: str) -> str | None:
+    """One subject's line (a subject id, a listing row) says nothing about the study's ethnicity (T58)."""
+    if _RECORD.search(quote):
+        return (f"{where}: the quote is one subject's record, not the study's: quote the stated population or the "
+                "demographics summary (counts or percentages by group), or give null")
+    return None
+
+
+def _groups(quote: str) -> list[tuple[str, float]]:
+    """The (group, count or %) pairs of a demographics summary: "White 18 (75 %), Asian 6 (25 %)"."""
+    found: list[tuple[str, float]] = []
+    for seg in re.split(r"[;,]|\band\b", quote):
+        m = _GROUP.search(seg.strip().rstrip("."))
+        if m is None or len(m.group("name").strip()) < 3 or _NOT_GROUP.search(m.group("name")):
+            continue
+        found.append((m.group("name").strip(), float(m.group("n").replace(",", "."))))
+    return found if len(found) >= 2 else []
+
+
+def _majority(where: str, value: str, quote: str, reason: str) -> tuple[str | None, str | None]:
+    """(reason with the mix stated, problem): the value must be the majority group of a demographics summary."""
+    groups = _groups(quote)
+    if not groups:
+        return reason, None
+    top = max(n for _, n in groups)
+    leaders = [g for g, n in groups if n == top]
+    mix = ", ".join(f"{g} {n:g}" for g, n in groups)
+    if len(leaders) > 1:
+        return None, f"{where}: the quote's groups tie ({mix}): give null; a person decides"
+    if not re.search(r"(?<!\w)" + re.escape(value) + r"(?!\w)", leaders[0], re.IGNORECASE):
+        return None, f"{where}: the quote's majority is {leaders[0]} ({mix}), not {value}: give the majority and state the mix"
+    return f"{reason} (mix in the quote: {mix}; majority {leaders[0]})".strip(), None
+
+
 def _word(answer: SlotAnswer, pool: Pool) -> tuple[SlotCandidate | None, list[str]]:
     """Species, population database or ethnicity: a word, checked against its quote."""
     where = answer.slot_id
@@ -124,6 +166,8 @@ def _word(answer: SlotAnswer, pool: Pool) -> tuple[SlotCandidate | None, list[st
     if why:
         return None, [why]
     quote = answer.quote
+    if where in (POPULATION, ETHNICITY) and (why := _record_problem(where, quote)):
+        return None, [why]
     if where == SPECIES:
         if value.casefold() != "human":
             return None, [f"{where}: only Human studies are modelled here; another species ({value}) is a person's call"]
@@ -143,7 +187,10 @@ def _word(answer: SlotAnswer, pool: Pool) -> tuple[SlotCandidate | None, list[st
                           "confirms it)"), []
     if not re.search(r"(?<!\w)" + re.escape(value) + r"(?!\w)", quote, re.IGNORECASE):
         return None, [f"{where}: the quote does not say {value!r}: give the ethnicity in the file's words"]
-    return _candidate(answer, found, value), []  # type: ignore[arg-type]
+    reason, why = _majority(where, value, quote, answer.reason)
+    if why:
+        return None, [why]
+    return _candidate(answer, found, value, reason or ""), []  # type: ignore[arg-type]
 
 
 def _is_female(word: str) -> bool:
@@ -279,7 +326,8 @@ entry per slot: the value, its unit as the file writes it, the quote (the file's
 and a short plain-English reason. A slot the files do not give: value null, and say so in the reason. Never fill a slot
 from what is usual: give only what the file states. Two studies or two values for one slot: submit both.
 - species: Human for human subjects. population: one of the PK-Sim databases listed, only when the quote names the
-  subjects' ethnicity; ethnicity: the file's own words.
+  subjects' ethnicity; ethnicity: the file's own words, from the study's stated population or
+  demographics summary (the majority when it gives a mix; say the mix in the reason), never one subject's line.
 - sex split: the share of females in % (0 men only, 100 women only), from the quote's words, percentages or counts.
 - age, weight, height: the mean (or median) as stated, in years, kg and cm (another unit: null, say so in the reason);
   never a range's bound or a standard deviation.
