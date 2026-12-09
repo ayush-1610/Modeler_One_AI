@@ -2,7 +2,10 @@
 
 // Model inputs by building block (task T10, plan 2026-12-05 slot-first Data room, decisions 3 and 7): one row per
 // PK-Sim input slot, grouped by building block, each with its state, value, source and the reason for the state. A slot
-// required on some route and still empty is red, so the gaps are seen before Send and the MAP.
+// the gate blocks is red, so the gaps are seen before Send and the MAP.
+// The single source of readiness (task T51): `required` and `gate` are the T11 gate's answer for this project, the one
+// Inputs' readiness shows (its routes and question, the study-level, listed and S0 rules); a study-level slot shows each
+// arm's study record, and a fed arm with no meal the PK-Sim default meal the MAP lists.
 // The review queue (task T17): a slot a slot agent filled shows the verifier's outcome (matched / differs, both values and
 // both sources / not found) and the person only confirms: [Accept] the suggested value, or pick the other of two (with a
 // reason picked with one click). Each choice is the person's room decision and goes to the CPF as theirs.
@@ -10,7 +13,7 @@
 // compound parameters); each arm's study record is shown beside it, and an arm that holds another value blocks the send
 // until the person keeps the study record's value here (with a reason picked with one click) or changes the study.
 
-import { Fragment, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 
 import { send, type Schema } from "@/lib/api";
 import { put, useMutation, useResource } from "@/lib/hooks";
@@ -59,8 +62,8 @@ const STATE_CLASS: Record<SlotRow["state"], string> = {
   to_be_fitted: "sponsor", default: "entered",
 };
 
-/** An empty slot the model needs on some route: the red gap. */
-export const isGap = (s: SlotRow) => s.state === "empty" && s.required;
+/** A slot the gate blocks for this project (Inputs' readiness says the same): the red gap. */
+export const isGap = (s: SlotRow) => s.gate === "blocks";
 
 /** The section's dot: missing while a required slot is empty, to confirm while values differ, else done. */
 export function slotsStatus(page: SlotsPage | null | undefined): "ok" | "attention" | "missing" | "empty" {
@@ -69,7 +72,14 @@ export function slotsStatus(page: SlotsPage | null | undefined): "ok" | "attenti
   return page.slots.some((s) => s.state === "differs") ? "attention" : "ok";
 }
 
-function shown(s: SlotRow): string {
+function shown(s: SlotRow): ReactNode {
+  if (s.arms.length > 0) {
+    return (
+      <ul className="dr-list dr-small" data-testid={`slot-arms-${s.slot_id}`}>
+        {s.arms.map((a) => <li key={a.arm}>{a.arm}: {a.value}{a.default ? " (nobody chose it from the data)" : ""}</li>)}
+      </ul>
+    );
+  }
   if (s.value === null || s.value === undefined) return "–";
   const v = Array.isArray(s.value) ? s.value.map((x) => x ?? "–").join(" · ") : String(s.value);
   return s.unit ? `${v} ${s.unit}` : v;
@@ -227,6 +237,10 @@ export function SlotMap({ projectId }: { projectId: string }) {
       )}
       <Card title="Gaps" testId="slot-gaps"
             aside={<span className="muted dr-small">catalog {page.data.catalog_version}, {page.data.catalog_status.toLowerCase()}</span>}>
+        <p className="muted dr-small" data-testid="slot-routes">
+          Routes {page.data.routes.join(", ").replace(/_/g, " ")} ({page.data.routes_from})
+          {page.data.questions.length > 0 ? `; question ${page.data.questions.join(", ").replace(/_/g, " ")}` : ""}. Inputs&apos; readiness reads the same gate.
+        </p>
         {gaps.length === 0 ? <Nothing>Every required input has a value or a PK-Sim default.</Nothing> : (
           <ul className="dr-gaps">
             {gaps.map((s) => (
@@ -243,7 +257,8 @@ export function SlotMap({ projectId }: { projectId: string }) {
             {slots.filter((s) => s.building_block === b).map((s) => (
               <Fragment key={s.slot_id}>
                 <Row testId={`slot-${s.slot_id}`} highlight={isGap(s)} cells={[
-                  s.label, <Chip key="c" slot={s} />, shown(s), s.source_ref ?? "–", s.reason]} />
+                  s.label, <Chip key="c" slot={s} />, shown(s), s.source_ref ?? "–",
+                  s.gate === "listed" || s.gate === "met" ? s.gate_line : s.reason]} />
                 {s.review && (
                   <tr className="dr-detail"><td colSpan={5}><ReviewCell slot={s} review={s.review} projectId={projectId} /></td></tr>
                 )}

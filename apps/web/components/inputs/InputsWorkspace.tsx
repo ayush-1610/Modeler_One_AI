@@ -755,7 +755,7 @@ function Workspace({ projectId, initialTab, initialOnly, initialStatus, steps }:
       {tab === "todo" && (
         <TabPanel prefix="inputs" id="todo">
           <TodoTab projectId={projectId} work={model} run={run} status={status} only={only} onStatus={setStatus} onOnly={setOnly}
-                   readiness={view.readiness?.content} selectionRule={view.selection_rule} onOpen={go} />
+                   readiness={view.readiness?.content} slots={view.slot_readiness} selectionRule={view.selection_rule} onOpen={go} />
         </TabPanel>
       )}
 

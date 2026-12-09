@@ -4181,6 +4181,18 @@ export interface components {
             /** Treatment */
             treatment: string;
         };
+        /** ArmValueView */
+        ArmValueView: {
+            /** Arm */
+            arm: string;
+            /**
+             * Default
+             * @description a default nobody chose from the data (the PK-Sim default meal, the healthy adult)
+             */
+            default: boolean;
+            /** Value */
+            value: string;
+        };
         /**
          * ArtifactKind
          * @description What a phase produces (plan §5.2). Order follows the phases.
@@ -10126,6 +10138,7 @@ export interface components {
             release_models?: components["schemas"]["ReleaseModelRow"][];
             /** Selection Rule */
             selection_rule: string;
+            slot_readiness: components["schemas"]["SlotReadinessView"];
             /** Studies */
             studies: components["schemas"]["InputStudyRow"][];
             /** Study Options */
@@ -10316,6 +10329,7 @@ export interface components {
             release_models?: components["schemas"]["ReleaseModelRow"][];
             /** Selection Rule */
             selection_rule: string;
+            slot_readiness: components["schemas"]["SlotReadinessView"];
             /** Studies */
             studies: components["schemas"]["InputStudyRow"][];
             /** Study Options */
@@ -15068,6 +15082,22 @@ export interface components {
             /** Within */
             within?: boolean | null;
         };
+        /**
+         * SlotReadinessView
+         * @description The slot gate's answer now, the one the Data room's slot map shows (T51): shown before any assembly too.
+         */
+        SlotReadinessView: {
+            /** Blocking */
+            blocking: string[];
+            /** Listed */
+            listed: string[];
+            /** Ready */
+            ready: boolean;
+            /** Routes */
+            routes: string[];
+            /** Routes From */
+            routes_from: string;
+        };
         /** SlotReviewView */
         SlotReviewView: {
             /** Check */
@@ -15112,8 +15142,24 @@ export interface components {
         };
         /** SlotRow */
         SlotRow: {
+            /**
+             * Arms
+             * @description a study-level slot: each arm's study record (read only)
+             */
+            arms: components["schemas"]["ArmValueView"][];
             /** Building Block */
             building_block: string;
+            /**
+             * Gate
+             * @description the gate's verdict for this project: `blocks` is the red gap, `listed` a value nobody chose
+             * @enum {string}
+             */
+            gate: "blocks" | "listed" | "study_level" | "met" | "filled" | "not_required";
+            /**
+             * Gate Line
+             * @description the gate's line: what to choose (blocks), or what is used instead (listed, met)
+             */
+            gate_line: string;
             /** Ids */
             ids: string[];
             /** Label */
@@ -15122,7 +15168,10 @@ export interface components {
             pksim_name?: string | null;
             /** Reason */
             reason: string;
-            /** Required */
+            /**
+             * Required
+             * @description this project's routes and question require it (the T11 gate's rule, as Inputs')
+             */
             required: boolean;
             /** Required Routes */
             required_routes: string[];
@@ -15149,6 +15198,26 @@ export interface components {
             catalog_version: string;
             /** Has Cpf */
             has_cpf: boolean;
+            /**
+             * Questions
+             * @description the questions the gate reads (ddi, food_effect) from the applications
+             */
+            questions: string[];
+            /**
+             * Ready
+             * @description no slot blocks: Inputs' readiness check 'every required slot filled' says the same
+             */
+            ready: boolean;
+            /**
+             * Routes
+             * @description the routes the gate reads for this project
+             */
+            routes: string[];
+            /**
+             * Routes From
+             * @description where the routes come from: the study records, the room's products, or any
+             */
+            routes_from: string;
             /** Slots */
             slots: components["schemas"]["SlotRow"][];
             /** Verifying */

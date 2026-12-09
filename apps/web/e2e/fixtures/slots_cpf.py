@@ -1,6 +1,7 @@
 """The gap view's flow (task T10): `uv run python slots_cpf.py <read root> <project id>` commits a CPF that holds a
-molecular weight and an assumed fraction unbound, nothing else, so oral absorption's intestinal permeability is an empty required slot.
-Software test data (a made-up compound), never client data."""
+molecular weight and an assumed fraction unbound, nothing else, and a study catalog of one oral study (T51: the gate reads
+the project's routes), so oral absorption's intestinal permeability is an empty required slot. Software test data (a
+made-up compound), never client data."""
 
 from __future__ import annotations
 
@@ -17,7 +18,10 @@ cpf = CPF(compound="Exampleamide", version=1, parameters=(
                     provenance=Provenance(source_type="measured", reference="label")),
     ParameterRecord(id="bind.fu", value=0.1, unit="fraction", status=ParameterStatus.FIXED,
                     provenance=Provenance(source_type="assumed", reference="team assumption")),))
-Workspace(FileProjectStore(root), tenant, project_id).commit(
+ws = Workspace(FileProjectStore(root), tenant, project_id)
+ws.commit(ArtifactKind.STUDY_CATALOG, "main", {"studies": [{"study_id": "po-100", "route": "oral", "dose_mg": 100}], "notes": []},
+          actor="e2e-fixture", reason="gap view test")
+ws.commit(
     ArtifactKind.CPF, "main", {"cpf": cpf.model_dump(mode="json", exclude={"created_at"}), "assembly": {"problems": []}},
     actor="e2e-fixture", reason="gap view test")
 print("{}")

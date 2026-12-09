@@ -524,9 +524,12 @@ def _check(name: str, ok: bool, detail: str | list[str] = "") -> dict[str, Any]:
 
 
 def readiness(cpf: CPF, rows: list[dict[str, Any]], assembly: dict[str, Any], brief: ProjectBrief | None,
-              room: RoomBasis | None = None, release: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
+              room: RoomBasis | None = None, release: dict[str, dict[str, Any]] | None = None,
+              products: tuple[str, ...] = ()) -> dict[str, Any]:
     """The checks before the plan: complete, placeable, every planned simulation builds. `room`: the Data room's send
     (`room_basis`), whose applications count where the brief has none a person set (its food effect: no fed fit).
+    `products`: the routes of the room's products (`slot_readiness.room_product_routes`), the slot gate's routes before
+    any study record (T51).
     `release`: each formulation's release model waiting on a person or held for particle dissolution
     (`release_choice.release_states`; the owner's D1)."""
     from modeler_project.release_choice import HELD_WHY
@@ -551,13 +554,15 @@ def readiness(cpf: CPF, rows: list[dict[str, Any]], assembly: dict[str, Any], br
             unplaced = (str(exc),)
     checks.append(_check("every pathway placeable", not unplaced, [f"{p}: not placed by the builder" for p in unplaced]))
     # every required slot has a how-filled state (slot-first plan, decision 3; T11); assumed values and the builder's
-    # defaults are listed, never blocking
+    # defaults are listed, never blocking. The room's slot map shows the same answer (`slot_readiness`, T51)
     from modeler_project.plan import effective_applications, project_slot_gate
+    from modeler_project.slot_readiness import meal_default_lines
 
-    gate = project_slot_gate(cpf, rows, effective_applications(brief, room)[0])
+    gate = project_slot_gate(cpf, rows, effective_applications(brief, room)[0], products)
     checks.append(_check("every required slot filled (slot-first decision 3)", gate.ready,
                          [line.text for line in gate.blocking]
-                         + [f"listed, not blocking: {line.text}" for line in gate.listed]))
+                         + [f"listed, not blocking: {text}" for text in (*(line.text for line in gate.listed),
+                                                                         *meal_default_lines(rows))]))
     expression = missing_expression_profiles(cpf)
     checks.append(_check("expression profiles", not expression,
                          [f"{m}: no harvested expression profile" for m in expression]))
@@ -659,8 +664,10 @@ def assemble(ws: Workspace, *, by: str) -> dict[str, Any]:
                                 actor=by, reason=f"{len(rows)} studies from accepted datasets")
     from modeler_project.release_choice import release_states
     from modeler_project.room_basis import room_basis
+    from modeler_project.slot_readiness import room_product_routes
 
-    result = {**readiness(cpf, rows, report, brief, room_basis(ws, full=False), release_states(ws)),
+    products = () if any(r.get("route") for r in rows) else room_product_routes(ws)
+    result = {**readiness(cpf, rows, report, brief, room_basis(ws, full=False), release_states(ws), products),
               "inputs_key": inputs_key(ws)}
     ready_version = ws.commit(ArtifactKind.READINESS, MAIN, result, derived_from=[cpf_version.ref, catalog_version.ref],
                               actor=by, reason="ready" if result["ready"] else "not ready")

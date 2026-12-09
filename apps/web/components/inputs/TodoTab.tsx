@@ -18,6 +18,7 @@ import { useMemo, useState } from "react";
 
 import { MappingReview } from "@/components/delivery/MappingReview";
 import { LiveRegion } from "@/components/kit/LiveRegion";
+import type { Schema } from "@/lib/api";
 import { STEP_ROUTES } from "@/lib/pipeline";
 import { GROUPS, GROUP_LEDE, GROUP_TITLE, INLINE_TODO, type Group, type Subject, type WorkItem, type WorkModel } from "@/lib/inputsWork";
 import { STATUS_TONE, STATUS_WORD, type Status, askStudies, plural } from "@/lib/words";
@@ -165,11 +166,13 @@ function GroupList({ group, items, projectId, run, review, subjects, onOpen, fir
   );
 }
 
-export function TodoTab({ projectId, work, run, status, only, onStatus, onOnly, readiness, selectionRule, onOpen }: {
+export function TodoTab({ projectId, work, run, status, only, onStatus, onOnly, readiness, slots, selectionRule, onOpen }: {
   projectId: string; work: WorkModel; run: Run;
   status: StatusFilter; only: boolean;
   onStatus: (status: StatusFilter) => void; onOnly: (on: boolean) => void;
   readiness: Readiness | null | undefined;
+  /** the slot gate now, the Data room's slot map's answer (T51): said here before the inputs are assembled */
+  slots?: Schema<"SlotReadinessView">;
   selectionRule: string;
   onOpen: (item: WorkItem) => void;
 }) {
@@ -290,6 +293,17 @@ export function TodoTab({ projectId, work, run, status, only, onStatus, onOnly, 
               </li>
             )}
           </ul>
+          {!readiness && slots && (
+            <div data-testid="slot-readiness" data-ok={slots.ready ? "true" : "false"}>
+              <p className="m-6-0-0"><strong>Every required slot filled</strong>
+                <span className="muted"> · as the Data room&apos;s slot map shows it (routes {slots.routes.join(", ").replace(/_/g, " ")}, {slots.routes_from})</span></p>
+              {slots.blocking.length > 0 && <ul className="checks">{slots.blocking.map((b) => <li key={b}>{b}</li>)}</ul>}
+              {slots.listed.length > 0 && (
+                <details><summary className="muted">Not chosen from the data ({slots.listed.length})</summary>
+                  <ul className="checks">{slots.listed.map((b) => <li key={b}>{b}</li>)}</ul></details>
+              )}
+            </div>
+          )}
           {readiness && <p className="muted fs-12 m-6-0-0">PK-Sim test load: {readiness.engine_dry_run}</p>}
           <p className="muted fs-13 m-6-0-0">How values are chosen: when sources disagree, the client&apos;s value comes first, then the
             best-graded paper. Values are never averaged.</p>

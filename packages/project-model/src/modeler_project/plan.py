@@ -36,6 +36,7 @@ from modeler_project.brief import (
 from modeler_project.estimation import Ceiling, KidneyRead, ceiling_for, fit_findings, ms01_default, plan_ceiling
 from modeler_project.estimation import rule as bounds_rule
 from modeler_project.profile_landing import landing_limitations
+from modeler_project.slot_readiness import meal_default_lines, project_slots
 from modeler_project.workspace import Workspace
 from pbpk_domain.acceptance import loosest_internal_target
 from pbpk_domain.campaign.map import (
@@ -65,7 +66,7 @@ from pbpk_domain.cpf.models import CPF, FitGroup, FitPolicy, ParameterRecord, Pa
 from pbpk_domain.data_origin import REAL_ORIGINS
 from pbpk_domain.fit_spec import resolve_fit_ids
 from pbpk_domain.m15 import Rating
-from pbpk_domain.slots.gate import SlotGate, slot_gate
+from pbpk_domain.slots.gate import SlotGate
 
 if TYPE_CHECKING:
     from modeler_project.room_basis import RoomBasis
@@ -341,23 +342,20 @@ def effective_applications(brief: ProjectBrief | None, room: RoomBasis | None = 
     return apps | set(room.codes), True
 
 
-# The brief's application codes that make a slot's `required_when.questions` apply (DDI: APP-03 enzyme, APP-04
-# transporter; food effect: APP-12)
-_SLOT_QUESTIONS = {"APP-03": "ddi", "APP-04": "ddi", "APP-12": "food_effect"}
-
-
-def project_slot_gate(cpf: CPF, rows: list[dict[str, Any]], codes: Iterable[str]) -> SlotGate:
+def project_slot_gate(cpf: CPF, rows: list[dict[str, Any]], codes: Iterable[str], products: Iterable[str] = ()) -> SlotGate:
     """The slot gate (T11) for a project whose studies are `rows` and whose applications are `codes`: the routes are the
-    studies', the questions the applications'."""
-    routes = [str(r["route"]) for r in rows if r.get("route")] or ["any"]   # no study route: the slots every route needs
-    return slot_gate(cpf, routes, [q for c in codes if (q := _SLOT_QUESTIONS.get(c))])
+    studies', else the room's products' (`products`), else every route's; the questions the applications'. The one
+    answer the room's slot map shows too (`slot_readiness.project_slots`, T51)."""
+    return project_slots(cpf, rows, codes, products=tuple(products)).gate
 
 
 def slot_limitations(plan: ModelPlan, cpf: CPF, rows: list[dict[str, Any]]) -> tuple[str, ...]:
-    """What the MAP names of the slots filled but listed (T11): each value taken from an assumption and each slot left to
-    the snapshot builder's default, so the person signing sees every value nobody chose."""
+    """What the MAP names of the slots filled but listed (T11): each value taken from an assumption, each slot left to
+    the snapshot builder's default, and each fed study given the default meal template (T51), so the person signing sees
+    every value nobody chose."""
     gate = project_slot_gate(cpf, rows, plan.structure.application_codes)
-    return tuple(f"Not chosen from the data: {line.text}" for line in gate.listed)
+    return tuple(f"Not chosen from the data: {text}" for text in (*(line.text for line in gate.listed),
+                                                                    *meal_default_lines(rows)))
 
 
 def room_limitations(room: RoomBasis | None) -> tuple[str, ...]:

@@ -1261,3 +1261,64 @@ def test_settle_answers_a_closed_item_by_the_value_it_asked_for(client, monkeypa
     else:
         assert answer.status_code == 409 and answer.json()["detail"] == "changed since it was shown: look again", answer.text
     assert _version(store, pid) == after and room.decisions() == rows     # nothing written by the second
+
+
+@pytest.mark.req("T-10")
+def test_t51_after_the_send_the_slot_map_reads_each_arms_study_record_and_agrees_with_inputs(client, monkeypatch):
+    """T51, project h of the readiness audit: the synthetic delivery after the send. The slot map shows the individual
+    from each arm's study record, and its gaps are Inputs' readiness, line for line (the owner's rulings 2026-12-09)."""
+    c, store = client
+    pid = _project(c)
+    _room(store, pid, monkeypatch)
+    _card(c, pid)
+    _confirm_stated_food(c, pid)
+    _finish_start(c, pid)
+    assert _send(c, pid).status_code == 200
+    page = c.get(f"/api/v1/projects/{pid}/slots", headers=H).json()["data"]
+    rows = {r["slot_id"]: r for r in page["slots"]}
+    assert page["routes"] == ["oral"] and page["routes_from"] == "study records"
+    for slot_id, value in (("individual.age", "33.67 y"), ("individual.population", "Asian_Tanaka_1996"),
+                           ("individual.weight", "65.25 kg"), ("individual.height", "164.83 cm"),
+                           ("individual.number_of_subjects", "6")):
+        row = rows[slot_id]
+        assert row["state"] == "matched" and row["source_ref"] == "study record", (slot_id, row)
+        assert row["arms"] and {a["value"] for a in row["arms"]} == {value}, (slot_id, row["arms"])
+    assert rows["administration.dose"]["gate"] == "study_level" and rows["administration.dose"]["arms"]
+    assert rows["compound.halogens"]["gate"] == "listed" and not rows["compound.halogens"]["required"]
+    blocking = [r["gate_line"] for r in page["slots"] if r["gate"] == "blocks"]
+    inputs = c.get(f"/api/v1/projects/{pid}/inputs", headers=H).json()["data"]
+    assert inputs["slot_readiness"]["blocking"] == blocking and inputs["slot_readiness"]["ready"] is page["ready"]
+    check = next(ch for ch in inputs["readiness"]["content"]["checks"]
+                 if ch["check"] == "every required slot filled (slot-first decision 3)")
+    assert [d for d in check["detail"] if not d.startswith("listed, not blocking: ")] == blocking
+
+
+@pytest.mark.req("T-10")
+def test_t51_before_the_send_the_rooms_oral_products_require_solubility_on_the_map_and_on_inputs(client, monkeypatch):
+    """T51, project f: the synthetic delivery read, not sent. No study record yet, so the routes are the room's products':
+    its products name only their batches (no route: any route, solubility not required); once a file names the
+    reference a tablet, the oral slots are required. Inputs shows the same gaps before any send."""
+    c, store = client
+    pid = _project(c)
+    line = "Refamide 100 mg film-coated tablets."
+    monkeypatch.setattr(synthetic, "SYNOPSIS", (*synthetic.SYNOPSIS, line))
+    room = _room(store, pid, monkeypatch)
+
+    def page_and_inputs():
+        page = c.get(f"/api/v1/projects/{pid}/slots", headers=H).json()["data"]
+        inputs = c.get(f"/api/v1/projects/{pid}/inputs", headers=H).json()["data"]["slot_readiness"]
+        blocking = [r["gate_line"] for r in page["slots"] if r["gate"] == "blocks"]
+        assert blocking and page["ready"] is False and inputs["blocking"] == blocking and inputs["routes"] == page["routes"]
+        return page, {r["slot_id"]: r for r in page["slots"]}
+
+    page, rows = page_and_inputs()
+    assert page["routes"] == ["any"] and page["routes_from"] == "no product known: any route"
+    assert rows["compound.solubility"]["gate"] == "not_required"
+    syn = next(f for f in room.files() if f.path.endswith("EX-01 synopsis.pdf"))
+    ext = next(e for e in room.extractions() if e.file == syn.path)
+    tablet = synthetic._quote("product.dosage_form", "film-coated tablets", line, subject="Refamide 100 mg")
+    room.put_extraction(ext.model_copy(update={"facts": [*ext.facts, tablet]}), syn.sha256, agent=_AGENT)
+    page, rows = page_and_inputs()
+    assert page["routes"] == ["oral"] and page["routes_from"] == "the room's products"
+    assert rows["compound.solubility"]["gate"] == "blocks" and rows["compound.solubility"]["required"]
+    assert rows["administration.route"]["gate"] == "study_level" and rows["formulation.release"]["gate"] == "study_level"

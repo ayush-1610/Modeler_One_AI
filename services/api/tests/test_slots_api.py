@@ -46,13 +46,21 @@ def _row(body, slot_id):
     return next(r for r in body["data"]["slots"] if r["slot_id"] == slot_id)
 
 
-def test_a_cpf_without_intestinal_permeability_shows_that_slot_empty_and_required(setup):
+def test_a_cpf_without_intestinal_permeability_shows_that_slot_empty_and_required_for_an_oral_project(setup):
     c, ws = setup
     _commit(ws)
     body = c.get("/api/v1/projects/p1/slots", headers=H).json()
     assert [r["slot_id"] for r in body["data"]["slots"]] == [s.id for s in slots.catalog().slots]
     perm = _row(body, "compound.intestinal_permeability")
-    assert perm["state"] == "empty" and perm["required"] is True and perm["label"].startswith("Specific intestinal")
+    # no study record and no product (T51, the owner's ruling 3): any route, so the oral-only slot is not required
+    assert perm["state"] == "empty" and perm["required"] is False and perm["gate"] == "not_required"
+    assert perm["label"].startswith("Specific intestinal") and body["data"]["routes"] == ["any"]
+    ws.commit(ArtifactKind.STUDY_CATALOG, "main", {"studies": [{"study_id": "po-1", "route": "oral", "dose_mg": 10}],
+                                                    "notes": []}, actor="u1", reason="test")
+    body = c.get("/api/v1/projects/p1/slots", headers=H).json()
+    perm = _row(body, "compound.intestinal_permeability")
+    assert perm["required"] is True and perm["gate"] == "blocks" and body["data"]["routes_from"] == "study records"
+    assert _row(body, "administration.dose")["arms"] == [{"arm": "po-1", "value": "10 mg", "default": False}]
     mw = _row(body, "compound.molecular_weight")
     assert mw["state"] == "matched" and mw["value"] == 225.2 and mw["source_ref"] == "label"
     assert body["data"]["has_cpf"] is True and body["data"]["catalog_status"] == "UNVERIFIED"

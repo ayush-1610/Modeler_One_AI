@@ -1539,6 +1539,31 @@
         "title": "ArmProfile",
         "type": "object"
       },
+      "ArmValueView": {
+        "additionalProperties": false,
+        "properties": {
+          "arm": {
+            "title": "Arm",
+            "type": "string"
+          },
+          "default": {
+            "description": "a default nobody chose from the data (the PK-Sim default meal, the healthy adult)",
+            "title": "Default",
+            "type": "boolean"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "arm",
+          "value",
+          "default"
+        ],
+        "title": "ArmValueView",
+        "type": "object"
+      },
       "ArtifactKind": {
         "description": "What a phase produces (plan §5.2). Order follows the phases.",
         "enum": [
@@ -18562,6 +18587,9 @@
             "title": "Selection Rule",
             "type": "string"
           },
+          "slot_readiness": {
+            "$ref": "#/components/schemas/SlotReadinessView"
+          },
           "studies": {
             "items": {
               "$ref": "#/components/schemas/InputStudyRow"
@@ -18600,6 +18628,7 @@
           "study_options",
           "selection_rule",
           "published_models",
+          "slot_readiness",
           "evidence"
         ],
         "title": "IdentityProposal",
@@ -19062,6 +19091,9 @@
             "title": "Selection Rule",
             "type": "string"
           },
+          "slot_readiness": {
+            "$ref": "#/components/schemas/SlotReadinessView"
+          },
           "studies": {
             "items": {
               "$ref": "#/components/schemas/InputStudyRow"
@@ -19099,7 +19131,8 @@
           "studies",
           "study_options",
           "selection_rule",
-          "published_models"
+          "published_models",
+          "slot_readiness"
         ],
         "title": "InputsPage",
         "type": "object"
@@ -31284,6 +31317,50 @@
         "title": "SlotOptionView",
         "type": "object"
       },
+      "SlotReadinessView": {
+        "additionalProperties": false,
+        "description": "The slot gate's answer now, the one the Data room's slot map shows (T51): shown before any assembly too.",
+        "properties": {
+          "blocking": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blocking",
+            "type": "array"
+          },
+          "listed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Listed",
+            "type": "array"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "routes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Routes",
+            "type": "array"
+          },
+          "routes_from": {
+            "title": "Routes From",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ready",
+          "routes",
+          "routes_from",
+          "blocking",
+          "listed"
+        ],
+        "title": "SlotReadinessView",
+        "type": "object"
+      },
       "SlotReviewView": {
         "additionalProperties": false,
         "properties": {
@@ -31395,8 +31472,34 @@
       "SlotRow": {
         "additionalProperties": false,
         "properties": {
+          "arms": {
+            "description": "a study-level slot: each arm's study record (read only)",
+            "items": {
+              "$ref": "#/components/schemas/ArmValueView"
+            },
+            "title": "Arms",
+            "type": "array"
+          },
           "building_block": {
             "title": "Building Block",
+            "type": "string"
+          },
+          "gate": {
+            "description": "the gate's verdict for this project: `blocks` is the red gap, `listed` a value nobody chose",
+            "enum": [
+              "blocks",
+              "listed",
+              "study_level",
+              "met",
+              "filled",
+              "not_required"
+            ],
+            "title": "Gate",
+            "type": "string"
+          },
+          "gate_line": {
+            "description": "the gate's line: what to choose (blocks), or what is used instead (listed, met)",
+            "title": "Gate Line",
             "type": "string"
           },
           "ids": {
@@ -31426,6 +31529,7 @@
             "type": "string"
           },
           "required": {
+            "description": "this project's routes and question require it (the T11 gate's rule, as Inputs')",
             "title": "Required",
             "type": "boolean"
           },
@@ -31523,6 +31627,9 @@
           "label",
           "required",
           "required_routes",
+          "gate",
+          "gate_line",
+          "arms",
           "state",
           "reason",
           "ids"
@@ -31545,6 +31652,32 @@
             "title": "Has Cpf",
             "type": "boolean"
           },
+          "questions": {
+            "description": "the questions the gate reads (ddi, food_effect) from the applications",
+            "items": {
+              "type": "string"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "ready": {
+            "description": "no slot blocks: Inputs' readiness check 'every required slot filled' says the same",
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "routes": {
+            "description": "the routes the gate reads for this project",
+            "items": {
+              "type": "string"
+            },
+            "title": "Routes",
+            "type": "array"
+          },
+          "routes_from": {
+            "description": "where the routes come from: the study records, the room's products, or any",
+            "title": "Routes From",
+            "type": "string"
+          },
           "slots": {
             "items": {
               "$ref": "#/components/schemas/SlotRow"
@@ -31562,6 +31695,10 @@
           "catalog_status",
           "has_cpf",
           "verifying",
+          "ready",
+          "routes",
+          "routes_from",
+          "questions",
           "slots"
         ],
         "title": "SlotsPage",
