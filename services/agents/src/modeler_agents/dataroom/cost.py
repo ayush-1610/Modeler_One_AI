@@ -101,4 +101,6 @@ def estimate(files: list[tuple[str, int]], models: Mapping[str, tuple[str, str]]
                       "instructions (about 4,300 tokens) and half the file's text read so far, and 2,600 to 6,000 "
                       "output tokens, thinking included (measured on Claude's calibration run of 2026-11-29); the input "
                       "priced as Claude's prompt cache took it there (about 74 % read from the cache); each agent's "
-                      "measured share (extraction about 63 % of the input) at its model's list price")}
+                      "measured share (extraction about 63 % of the input) at its model's list price; not counted: the "
+                      "slot stage's five conversations on A8's model over the files used and A2's public lookups (T53, "
+                      "not measured yet)")}

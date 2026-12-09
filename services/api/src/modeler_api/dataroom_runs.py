@@ -35,7 +35,7 @@ BUSY = "the Data room is already running for this project"
 REASONS = ("provider_unavailable", "budget_cap", "no_model", "interrupted")
 INTERRUPTED = "The server restarted during the run."
 WHERE = {"read": "reading", "question": "the question", "triage": "sorting", "extract": "extraction",
-         "check": "checking", "write": "writing"}       # as `modeler_agents.dataroom.run.WHERE` says it
+         "check": "checking", "slots": "the model's inputs", "write": "writing"}   # as `modeler_agents.dataroom.run.WHERE`
 PER_FILE = ("triage", "extract", "check")
 CLOCK = "system:dataroom-resume"          # who resumes a run when its rest is over (the audit trail's actor)
 SLACK_S = 1.0                             # a timer fires this long after the run is due, so it reads as due
