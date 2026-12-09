@@ -102,6 +102,8 @@ Carried over from the 2026-10-29 list where it still holds, with the questions f
 - **R01a / R05 bounds.** The owner chose (2026-12-08) a per-compound GFR-fraction ceiling, 1 / (FF × fu), from the
   individual's GFR and renal plasma flow read from PK-Sim; the SME confirms it, and whether to use the blood-flow form
   Q_kidney × B:P / (fu × GFR) (review pack item 1). The GFR fraction is not the filtration fraction: it may exceed 1.
+  **Open (T42, 2026-12-09):** at a very low fu the ceiling is very wide (fu 0.001 gives a fit range of about [0, 6955],
+  searched on a linear scale). Should the fit search the GFR fraction on a log scale, or cap the ceiling, and at what?
   The other values, above all the GFR fraction's [0, 3] and the six-decade clearance range
   [1e-4, 1e2] l/µmol/min; whether bounds wider than the default stay a warning (today) or are refused; whether every
   candidate is fittable by default (D-37).
