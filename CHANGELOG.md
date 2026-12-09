@@ -13,6 +13,16 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Data room — the brief's question fields in the question section (T18b-2; parity v2 S1b, S2b to S2d, S7a, S8, S12) (2026-12-09)
+- **What:** the room's question section gains `BriefQuestions` (`apps/web/components/dataroom/BriefQuestions.tsx`): the drug's
+  identity (PubChem CID, SMILES), the BCS class, each field's Confirm with its source chip, the open questions (Answer,
+  "Accept as a limitation"), also those on brief fields the room shows nowhere else, "Read the proposal again" and "Confirm
+  all N drafts as shown". The Overview gains a "Send to the model" card that opens the section holding the send.
+- **Why:** the signed parity list v2 moves Start's question fields into the room before `/start` redirects (T18).
+- **Impact:** UI only. Same brief, question and extract calls as Start (no second write path); T5's redraft note is shown
+  as is; the send, its signature and `work.tsx` are untouched (T54). No API change. New spec `dataroom-brief-questions.spec.ts`.
+  Not covered: S3b pathways stay with T18b-1's list; S2a and S3a already present.
+
 ### Data room — the slot agents run in the room's run, so the review queue has candidates (T53; T19-M1) (2026-12-09)
 - **What:** the room's run gains a stage, `slots` ("Proposing the model's inputs", on A8's model), after the check and
   before the writing (`modeler_agents/slots/stage.py`, `fill_slots`; `dataroom/run.py` `RUN_STAGES`). It runs the

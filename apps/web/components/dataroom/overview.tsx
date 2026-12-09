@@ -277,18 +277,31 @@ function WillHold({ room, go }: { room: Room; go: (section: string) => void }) {
   );
 }
 
+/** "Send to the model" reachable from the Overview (T18b-2, S12): it opens the section that holds the send, where its
+ *  blockers, reason and signature are. The send itself stays there (one place, one signature). */
+function SendFromOverview({ room, go }: { room: Room; go: (section: string) => void }) {
+  const target = (room.layout ?? []).flatMap((g) => g.sections).find((s) => s.parts.includes("inputs"))?.id ?? "inputs";
+  return (
+    <Card title="Send to the model" testId="overview-send">
+      <p className="dr-note m-0">What is sent, what still blocks it and the signature are in the section that holds the send.</p>
+      <button type="button" className="btn primary" onClick={() => go(target)} data-testid="overview-send-go">Send to the model</button>
+    </Card>
+  );
+}
+
 export function Overview({ room, go, stage = "read" }: { room: Room; go: (section: string) => void; stage?: RoomStage }) {
   const paper = usePaper();
   const first = conflicts(room);
   const reading = stage === "reading";
   if (stage === "empty" && !paper && (room.layout ?? []).length) {
-    return <><QuestionCard room={room} /><WillHold room={room} go={go} /></>;
+    return <><QuestionCard room={room} /><SendFromOverview room={room} go={go} /><WillHold room={room} go={go} /></>;
   }
   return (
     <>
       <QuestionCard room={room} />
       <Headline room={room} />
       {(room.layout ?? []).length > 0 && <NeedsYou room={room} go={go} />}
+      {!paper && <SendFromOverview room={room} go={go} />}
       {!(room.layout ?? []).length && first.length > 0 && (
         <Card title="Needs attention first" testId="overview-conflicts">
           <ul className="dr-list">
