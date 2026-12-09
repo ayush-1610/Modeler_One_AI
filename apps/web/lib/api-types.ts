@@ -1523,7 +1523,8 @@ export interface paths {
          *     adds only what changed, and what it replaces is rejected, superseded by this publication. What the send rested on
          *     (the confirmed question, the applications, every decision with its reason, the open data requests, the NCA values
          *     the data do not reproduce, the means' BLQ convention) is kept as the publication's record
-         *     (`dataroom/publications/<id>.json`), and the signature covers its sha256.
+         *     (`dataroom/publications/<id>.json`), and the signature covers its sha256. Once the send is stored, a failure of the brief redraft or the inputs refresh
+         *     still answers 200 with the stored result and says so in `notes` (use "Fill from Data room" to retry); it is logged.
          */
         post: operations["publish_dataroom_api_v1_projects__project_id__dataroom_publish_post"];
         delete?: never;
