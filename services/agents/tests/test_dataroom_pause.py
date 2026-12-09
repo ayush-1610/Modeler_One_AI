@@ -60,7 +60,7 @@ class Counting:
             return ChatResult(content="DONE", tool_calls=(), finish_reason="stop", usage=self.usage, model=self.model)
         answer = {"submit_question": CARD, "submit_triage": {"path": file, "purpose": "used", "reason": "the study's data"},
                   "submit_extraction": {"file": file}, "submit_review": {"tables": []},
-                  "submit_writing": {"findings": {}, "requests": {}}}[submit]
+                  "submit_writing": {"findings": {}, "requests": {}}}.get(submit, {"slots": []})   # a slot agent: none
         return ChatResult(content="", tool_calls=(ToolCall(id=f"c{len(self.calls)}", name=submit, arguments=answer,
                                                            raw_arguments=json.dumps(answer)),),
                           finish_reason="tool_calls", usage=self.usage, model=self.model)
@@ -100,7 +100,7 @@ def test_a_provider_that_does_not_answer_pauses_the_run_and_the_resumed_run_asks
     assert "HTTP 429" in pause["detail"] and _minutes(pause) == 10
     states = {s["id"]: s["state"] for s in doc["stages"]}
     assert states == {"read": "done", "question": "done", "triage": "done", "extract": "paused", "check": "waiting",
-                      "write": "waiting"}
+                      "slots": "waiting", "write": "waiting"}
     done_before = first.files("submit_extraction")[:3]
     assert all(store.extraction(f.sha256) is not None for f in store.files() if f.path in done_before)
 
