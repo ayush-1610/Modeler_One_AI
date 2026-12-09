@@ -25,7 +25,7 @@ def _model_keys() -> set[str]:
 def test_header_is_unverified_and_versioned():
     catalog = slots.catalog()
     assert catalog.status == "UNVERIFIED"
-    assert catalog.version == "0.4"
+    assert catalog.version == "0.5"
 
 
 def test_every_model_key_maps_to_exactly_one_slot():
@@ -190,3 +190,36 @@ def test_events_slots_name_the_harvested_meal_templates_and_coadministration():
     assert [s.id for s in events] == ["events.meal_kind", "events.meal_time", "events.coadministered_drug",
                                       "events.coadministered_dose", "events.coadministered_time"]
     assert all(not s.required_when.routes and s.gate == slots.Gate() and not s.salt_sensitive for s in events)
+
+
+def test_individual_slots_name_the_harvested_origin_data_and_population_settings():
+    # T41: the Individual / population slots are the OriginData keys the OSP reference individuals carry (and
+    # snapshot.builder's SubjectSpec writes, with its units) and a Population's Settings; values from catalog.json.
+    from pbpk_domain.snapshot.builder import SubjectSpec
+
+    def fixture(name: str) -> dict:
+        return json.loads((_GOLDEN / "fixtures" / name).read_text(encoding="utf-8"))
+
+    catalog = json.loads((_GOLDEN / "catalog.json").read_text(encoding="utf-8"))
+    assert "Human" in catalog["species"] and "European_ICRP_2002" in catalog["populations"]["Human"]
+    origin = [i["OriginData"] for f in ("Metformin-Model.json", "Verapamil-Model.json", "Voriconazole-Model.json")
+              for i in fixture(f)["Individuals"]]
+    for key, unit in (("Age", "year(s)"), ("Weight", "kg"), ("Height", "cm")):
+        assert any(o.get(key, {}).get("Unit") == unit for o in origin), key
+    assert {o["Gender"] for o in origin} == {"MALE", "FEMALE"}
+    assert {"species", "population", "gender", "age_years", "weight_kg", "height_cm"} <= set(SubjectSpec.model_fields)
+    settings = {f: next(iter(fixture(f)["Populations"]))["Settings"] for f in ("Omeprazole-Model.json",
+                                                                                 "Voriconazole-Model.json")}
+    assert settings["Omeprazole-Model.json"]["ProportionOfFemales"] == 50
+    assert settings["Voriconazole-Model.json"]["NumberOfIndividuals"] == 100
+    cited = {"individual.species": "Species", "individual.population": "Population",
+             "individual.proportion_of_females": "ProportionOfFemales", "individual.age": "Age",
+             "individual.weight": "Weight", "individual.height": "Height",
+             "individual.number_of_subjects": "NumberOfIndividuals"}
+    for slot_id, name in cited.items():
+        assert name in slots.get(slot_id).names_from, slot_id
+    individual = [s for s in slots.catalog().slots if s.building_block == "individual"]
+    assert [s.id for s in individual] == ["individual.species", "individual.population", "individual.ethnicity",
+                                          "individual.proportion_of_females", "individual.age", "individual.weight",
+                                          "individual.height", "individual.number_of_subjects", "individual.parameters"]
+    assert all(not s.required_when.routes and s.gate == slots.Gate() and not s.cpf_keys for s in individual[:-1])

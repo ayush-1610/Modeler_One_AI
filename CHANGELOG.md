@@ -13,6 +13,23 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — slot catalog 0.5: the Individual / population slots (T41; locked, owner approval pending) (2026-12-09)
+- **What:** `pbpk_domain/slots/catalog.yaml` 0.4 → 0.5 (UNVERIFIED) adds eight Individual slots before the
+  `individual.parameters` family: `individual.species` and `individual.population` (name source none: the Individual's
+  OriginData Species and Population, values from golden/catalog.json, written by snapshot.builder's SubjectSpec),
+  `individual.ethnicity` (none: the files' own words, no PK-Sim name), `individual.proportion_of_females` (a Population's
+  Settings ProportionOfFemales in %, Omeprazole-Model.json 50 and Voriconazole-Model.json 42; an individual's Gender is
+  0 or 100), `individual.age` (OriginData Age, year(s)), `individual.weight` (Weight, kg), `individual.height`
+  (Height, cm) and `individual.number_of_subjects` (Settings NumberOfIndividuals). `test_slot_catalog.py`: version 0.5
+  and a test that the keys, units, values and SubjectSpec fields occur in the cited files. Locked-file hashes refreshed.
+- **Why:** T41 (T16 part 4): the Population slot agent fills the subjects' demographics from the files with quotes and
+  reasons; the catalog had only the `indiv.*` family slot, whose paths are not the demographics.
+- **Impact:** the slot map shows eight more slots, none blocking (no route requires them, default gate, no CPF key).
+  Silent: PK-Sim's defaults (the builder's Human and European_ICRP_2002; weight and height from the population
+  database); the sex split and the number of subjects are asked of the client. The check tolerances (sex split 1 point
+  absolute, age, weight and height 5 % relative) are new proposals for the SME. No PK-Sim name or unit was typed from
+  memory.
+
 ### Science — the Events slot agent: a meal and a co-administered drug from the files, with quotes (T40) (2026-12-09)
 - **What:** `modeler_agents/slots/events.py` (prompt `slots-events-1`): T14's candidate shape (value, unit, quote,
   file, page, reason) for catalog 0.4's five Events slots. Checked in code: no event invented (a quote stating only
