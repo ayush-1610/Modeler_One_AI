@@ -339,7 +339,7 @@
     },
     {
       "path": "packages/pbpk-domain/src/pbpk_domain/slots/catalog.yaml",
-      "sha256": "f01b2edecca8a7d9d3de12cc756c0bb6cd9d1a1806299eb3f2625297408e0eb6"
+      "sha256": "af77f757d19bc6895342f0d23727dd2a5de5137fb4ca622cb7410e1bc156637e"
     },
     {
       "path": "packages/pbpk-domain/src/pbpk_domain/slots/metadata.yaml",

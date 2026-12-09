@@ -39,8 +39,13 @@
 #     here from `slots/gate.py`. Dose and formulation release: study_level. Elimination processes: s0_requirement elim.
 #     Listed, not blocking: solubility reference pH and binding partner (the builder's defaults), halogens (none
 #     counted), GFR fraction (no glomerular filtration). No other field changed.
+# 0.3 (2026-12-09, T39, proposed; UNVERIFIED, for the owner's review in its own PR): the administration slots beyond the
+#     dose, for the Administration slot agent: route (the protocol's ApplicationType, harvested values), time between
+#     doses and number of doses (the OSP schema's TimeBetweenRepetitions / NumberOfRepetitions), infusion time. Names
+#     and units harvested from the golden files cited; route and infusion time are study-level, like the dose. The
+#     check tolerances are new proposals for the SME. No other slot changed.
 id: slot-catalog
-version: "0.2"
+version: "0.3"
 status: UNVERIFIED
 
 slots:
@@ -350,6 +355,60 @@ slots:
     salt_sensitive: true
     gate: {when_empty: study_level}
     note: not a CPF key, the study's administration protocol carries it; PK-Sim also takes mg/kg (Midazolam-Model.json)
+
+  - id: administration.route
+    building_block: administration
+    label: Route of administration (oral, IV bolus, IV infusion, other)
+    name_source: none
+    names_from: >-
+      the protocol's ApplicationType as the OSP reference snapshots write it (Oral, Intravenous, IntravenousBolus;
+      golden/fixtures, e.g. Midazolam-Model.json, Alfentanil-Model.json), written by snapshot.builder's protocol specs;
+      the value is the study record's route (campaign.split.Route: oral, iv_bolus, iv_infusion, other)
+    required_when: {routes: [any]}
+    preferred_source: client
+    check: {kind: exact}
+    if_silent: ask_client
+    gate: {when_empty: study_level}
+    note: not a CPF key, the study's administration protocol carries it
+
+  - id: administration.dosing_interval
+    building_block: administration
+    label: Time between doses (a multiple-dose regimen)
+    name_source: golden
+    pksim_name: TimeBetweenRepetitions
+    unit: h
+    name_file: fixtures/Dapagliflozin-Model.json
+    preferred_source: client
+    check: {kind: relative, tolerance: 0.01}
+    if_silent: ask_client
+    note: >-
+      not a CPF key, the study's protocol carries it (a schema's TimeBetweenRepetitions; snapshot.builder also writes a
+      named PK-Sim DosingInterval, DI_24 or DI_12_12, where one fits); empty for a single dose
+
+  - id: administration.number_of_doses
+    building_block: administration
+    label: Number of doses (1 for a single dose)
+    name_source: golden
+    pksim_name: NumberOfRepetitions
+    name_file: fixtures/Dapagliflozin-Model.json
+    preferred_source: client
+    check: {kind: exact}
+    if_silent: ask_client
+    note: not a CPF key, the study's protocol carries it (a schema's NumberOfRepetitions, a count with no unit)
+
+  - id: administration.infusion_time
+    building_block: administration
+    label: Infusion time (an IV infusion's duration)
+    name_source: golden
+    pksim_name: Infusion time
+    unit: min
+    name_file: fixtures/Midazolam-Model.json
+    required_when: {routes: [iv_infusion]}
+    preferred_source: client
+    check: {kind: relative, tolerance: 0.05}
+    if_silent: ask_client
+    gate: {when_empty: study_level}
+    note: not a CPF key, the study's IV protocol carries it; an IV bolus has none
 
   # --- Individual / population -----------------------------------------------------------------------------------------
   - id: individual.parameters
