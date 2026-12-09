@@ -1,6 +1,6 @@
 # Fitting strategist (FS): plan
 
-Status: **set up; waiting for the owner's papers and data** (owner, 2026-12-09). Parts A–J of FS-00 are written only
+Status: **FS-01 to FS-06 approved; FS-01 running; batch 01 received (an index, no case); waiting for full-text papers** (owner, 2026-12-09). Parts A–J of FS-00 are written only
 after the case benchmark is in place. Tracker: `docs/plans/FS_TRACKER.md`.
 
 ## How FS runs
@@ -31,7 +31,7 @@ Three tiers, each a prerequisite for the next on the same drug:
    room, slots, send), never by writing the CPF directly. The hard cases live here (no IV, transporters, nonlinearity,
    EHC, DDI, food, formulation, special populations).
 
-Hold-out: a share of cases is marked "evaluation" and never used while the strategist is designed or tuned, so the
+Hold-out (proposed share 1 in 4, open for the owner): a share of cases is marked "evaluation" and never used while the strategist is designed or tuned, so the
 benchmark measures it rather than teaching it (handbook p. 11).
 
 ### How a benchmark run works
@@ -43,7 +43,7 @@ benchmark measures it rather than teaching it (handbook p. 11).
    mechanism reached vs published, runtime), each case's record, and comparison with the previous run.
 5. First run = today's fixed-rule pipeline, to record the baseline the strategist must beat.
 
-## Project 1's context of use (proposed for the owner's confirmation)
+## Project 1's context of use (confirmed by the owner, 2026-12-09)
 Project 1 is a test project created by Claude; it has no real context of use. Proposed stated test context:
 "Internal software test of the Modeler One pipeline on metformin. No regulatory, clinical or development decision
 depends on it." Its ICH M15 ratings (influence high, consequence medium → risk high, 1.25-fold, internal |PE| ≤ 10%,
@@ -52,7 +52,8 @@ Published metformin IV data may be added as one benchmark case only.
 
 ## Part A addition (owner, 2026-12-09)
 Part A covers how Modeler One asks for and uses the context of use for the product: who states it, what happens when
-there is none, and how it sets evidence roles and pass criteria.
+there is none, and how it sets evidence roles and pass criteria. Input: the MID3 good-practice supplement (batch 01:
+key question, EMA / EFPIA impact level, documentation), read with the handbook and ICH M15.
 
 ## Parts A–J
 Written after the benchmark is set up (see `docs/tasks/FS-00.md`).
