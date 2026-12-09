@@ -13,7 +13,24 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
-### Science — slot catalog 0.5: the Individual / population slots (T41; locked, owner approval pending) (2026-12-09)
+### Science — the Population slot agent: the subjects' demographics with their quotes (T41) (2026-12-09)
+- **What:** new `modeler_agents/slots/population.py` (`run_population`, `fill_population`, `candidates`; prompt
+  `slots-population-1`), T14/T16's shape: per slot a value, unit, quote, file, page and reason, stored as the agent's
+  candidates for the `individual` block (never the CPF). Slots: catalog 0.5's species, population database, ethnicity,
+  sex split (% females), mean age, weight, height, number of subjects. Checked in code: species Human with a quote naming
+  people; the population database one of `datasets.HUMAN_POPULATIONS` and the one the quote's words match by the
+  room's own `assemble.population_of` (a person confirms); the ethnicity as whole words of its quote; the sex split
+  from a percentage by a sex, counts of men and women (or one count and the total; the share computed by code, the
+  arithmetic in the reason), else one sex named with no number by it; age, weight and height only in PK-Sim's units
+  (years, kg, cm; another unit is left to a person, never converted), never a range's bound or a standard deviation;
+  the number of subjects a whole number, not a range's bound; T14's misreading checks. The `indiv.*` family slot is
+  refused (physiology by path comes from a reference individual). 22 tests in `test_slot_population.py`.
+- **Why:** T41 (T16 part 4): the population slots are filled from the study files with reasons, as T14, T16, T39 and
+  T40 did for their blocks.
+- **Impact:** a new agent; nothing calls it from the room yet (the review of every block is T43). A value the files do
+  not state stays empty with its reason.
+
+### Science — slot catalog 0.5: the Individual / population slots (T41; locked, owner approved 2026-12-09) (2026-12-09)
 - **What:** `pbpk_domain/slots/catalog.yaml` 0.4 → 0.5 (UNVERIFIED) adds eight Individual slots before the
   `individual.parameters` family: `individual.species` and `individual.population` (name source none: the Individual's
   OriginData Species and Population, values from golden/catalog.json, written by snapshot.builder's SubjectSpec),
