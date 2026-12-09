@@ -45,6 +45,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   volunteers") works as before. The prompt asks for study-level words. Catalog 0.5 unchanged.
 - **Why:** T53's live run on project 1 offered one subject's race as the study's ethnicity.
 - **Impact:** fewer wrong ethnicity/population candidates reach the Data room; no API or catalog change.
+- **Review follow-up:** `/code-review` medium found the first heuristics too loose; now a subject id is refused only when its digits are not an age range or a count ("subject 20-45 years" passes), a listing row needs an id cell plus two more cells (multi-line quotes too), groups are read only from PK-Sim's ethnicity words in either order (count or percent first), a negated group ("Non-White") is its own group, and a mix with a group lacking a number is left to a person.
 
 ### FS benchmark: case schema, validator and criteria freezing (FS-01)
 - **What:** new `validation/benchmark/case_schema.py` (frozen pydantic models for `case.yaml` and `criteria.yaml`, with

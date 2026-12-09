@@ -40,7 +40,7 @@ from modeler_agents.llm import ChatModel, LoopOutcome, Tool, run_tool_loop
 from modeler_agents.slots import misread
 from modeler_agents.slots.compound import Pool, SlotAnswer, SlotCandidate, _checked, per_slot
 from modeler_intake.room import find_quote
-from modeler_project.dataroom.assemble import population_of, sex_of
+from modeler_project.dataroom.assemble import _ETHNICITY, population_of, sex_of
 from modeler_project.dataroom.store import DataRoomStore
 from modeler_project.datasets import HUMAN_POPULATIONS
 from pbpk_domain import slots as slot_catalog
@@ -116,42 +116,61 @@ def _candidate(answer: SlotAnswer, found: tuple[str, int | None], value: Any, re
                          file=answer.file, page=part, line=line, reason=reason or answer.reason)
 
 
-_RECORD = re.compile(r"(?i)\b(?:subject|subj\.?|volunteer|patient|participant|pt|id)\b\s*(?:no\.?|number|#)?\s*[-:#]?\s*[A-Za-z]{0,3}-?\d+\b"
-                     r"|^\s*\|?\s*[A-Za-z]{0,3}-?\d+\s*\|")
-_GROUP = re.compile(r"(?P<name>[A-Za-z][A-Za-z\- ]*?)\s*[:=]?\s*(?P<n>\d+(?:[.,]\d+)?)\s*(?:\(\s*[\d.,]+\s*%\s*\)|%)?\s*$")
-_NOT_GROUP = re.compile(r"(?i)\b(?:age[d]?|years?|weight|height|kg|cm|bmi|n|subjects?|men|women|males?|females?)\b")
+_ID = r"(?:[A-Za-z]{1,3}-?)?\d+"
+# a subject's id ("Subject 012", "ID 12", "Subj. S-07") whose digits are not the start of an age range or a count of years
+_RECORD = re.compile(rf"(?i)\b(?:subject|subj\.?|volunteer|patient|participant|pt|id)\b\s*(?:no\.?|number|#|id)?\s*[-:#]?\s*{_ID}\b"
+                     r"(?!\s*(?:[-–—]\s*\d|to\s+\d|years?\b|yrs?\b|y\b|%|kg\b|cm\b))")
+# a listing row: an id cell, then at least two more cells with content
+_ROW = re.compile(rf"(?m)^\s*\|?\s*{_ID}\s*\|[^|\n]*\S[^|\n]*\|[^|\n]*\S")
+_NUM = r"\d+(?:\.\d+)?"
+_GROUP_NAME = re.compile(r"(?i)(?<![a-z])(?P<neg>non[- ]?)?(?P<w>" + "|".join(
+    re.escape(w) for w, _ in sorted(_ETHNICITY, key=lambda wd: -len(wd[0]))) + r")(?![a-z])")
+_BEFORE = re.compile(rf"(?P<n>{_NUM})\s*(?P<pct>%)?\s*(?:of\s+)?$")
+_AFTER = re.compile(rf"\s*[:=]?\s*(?P<n>{_NUM})\s*(?:(?P<pct>%)|\(\s*(?P<p>{_NUM})\s*%\s*\))?")
 
 
 def _record_problem(where: str, quote: str) -> str | None:
     """One subject's line (a subject id, a listing row) says nothing about the study's ethnicity (T58)."""
-    if _RECORD.search(quote):
+    if _RECORD.search(quote) or _ROW.search(quote):
         return (f"{where}: the quote is one subject's record, not the study's: quote the stated population or the "
                 "demographics summary (counts or percentages by group), or give null")
     return None
 
 
-def _groups(quote: str) -> list[tuple[str, float]]:
-    """The (group, count or %) pairs of a demographics summary: "White 18 (75 %), Asian 6 (25 %)"."""
-    found: list[tuple[str, float]] = []
-    for seg in re.split(r"[;,]|\band\b", quote):
-        m = _GROUP.search(seg.strip().rstrip("."))
-        if m is None or len(m.group("name").strip()) < 3 or _NOT_GROUP.search(m.group("name")):
-            continue
-        found.append((m.group("name").strip(), float(m.group("n").replace(",", "."))))
-    return found if len(found) >= 2 else []
+def _groups(quote: str) -> tuple[list[tuple[str, float | None, float | None]], bool]:
+    """The ethnicity groups a demographics summary names, each with its (count, percent), and whether the quote
+    names two or more groups at all: "White 18 (75 %), Asian 6 (25 %)", "20 White and 4 Asian", "75 % White, 25 % Asian"."""
+    found: dict[str, tuple[float | None, float | None]] = {}
+    for m in _GROUP_NAME.finditer(quote):
+        name = ("non-" if m.group("neg") else "") + m.group("w").casefold()
+        count = pct = None
+        if before := _BEFORE.search(quote[:m.start()]):
+            n = float(before.group("n"))
+            count, pct = (None, n) if before.group("pct") else (n, None)
+        elif after := _AFTER.match(quote[m.end():]):
+            n = float(after.group("n"))
+            count, pct = ((None, n) if after.group("pct") else (n, float(after.group("p")) if after.group("p") else None))
+        found.setdefault(name, (count, pct))
+    return [(g, c, p) for g, (c, p) in found.items()], len(found) >= 2
 
 
 def _majority(where: str, value: str, quote: str, reason: str) -> tuple[str | None, str | None]:
-    """(reason with the mix stated, problem): the value must be the majority group of a demographics summary."""
-    groups = _groups(quote)
-    if not groups:
+    """(reason with the mix stated, problem): the value must be the majority group of a demographics summary; a mix
+    that cannot be read, a tie or a negated group is left to a person."""
+    groups, mixed = _groups(quote)
+    if not mixed:
         return reason, None
-    top = max(n for _, n in groups)
-    leaders = [g for g, n in groups if n == top]
-    mix = ", ".join(f"{g} {n:g}" for g, n in groups)
-    if len(leaders) > 1:
-        return None, f"{where}: the quote's groups tie ({mix}): give null; a person decides"
-    if not re.search(r"(?<!\w)" + re.escape(value) + r"(?!\w)", leaders[0], re.IGNORECASE):
+    use_pct = all(p is not None for _, _, p in groups)
+    if not use_pct and not all(c is not None for _, c, _ in groups):
+        return None, f"{where}: the quote names several groups but not a number for each: give null; a person decides"
+    scored = [(g, p if use_pct else c) for g, c, p in groups]
+    top = max(n for _, n in scored)  # type: ignore[type-var]
+    leaders = [g for g, n in scored if n == top]
+    mix = ", ".join(" ".join(x for x in (g, None if c is None else f"{c:g}", None if q is None else f"({q:g} %)") if x)
+                    for g, c, q in groups)
+    if len(leaders) > 1 or leaders[0].startswith("non-"):
+        return None, f"{where}: the quote's groups have no single majority group ({mix}): give null; a person decides"
+    if value.casefold() != leaders[0]:
         return None, f"{where}: the quote's majority is {leaders[0]} ({mix}), not {value}: give the majority and state the mix"
     return f"{reason} (mix in the quote: {mix}; majority {leaders[0]})".strip(), None
 

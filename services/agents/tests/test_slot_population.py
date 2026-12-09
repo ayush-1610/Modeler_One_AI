@@ -239,16 +239,51 @@ def test_a_subject_listing_row_is_not_the_studys_ethnicity(tmp_path, quote):
 def test_a_demographics_summary_gives_the_majority_with_the_mix_stated(tmp_path):
     got, problems = _eth(tmp_path, "Race: White 18 (75 %), Asian 6 (25 %)", "White")
     c = _by(got)[pop.ETHNICITY][0]
-    assert not problems and c.value == "White" and "White 18" in c.reason and "Asian 6" in c.reason
+    assert not problems and c.value == "White" and "white 18 (75 %)" in c.reason and "asian 6 (25 %)" in c.reason
     got, problems = _eth(tmp_path, "Race: White 18 (75 %), Asian 6 (25 %)", "Asian")
     assert "majority is" in problems[0] and _by(got)[pop.ETHNICITY][0].value is None
 
 
 def test_a_tie_in_the_demographics_is_a_persons_call(tmp_path):
     got, problems = _eth(tmp_path, "White 12 (50 %), Asian 12 (50 %)", "White")
-    assert "tie" in problems[0] and _by(got)[pop.ETHNICITY][0].value is None
+    assert "no single majority" in problems[0] and _by(got)[pop.ETHNICITY][0].value is None
 
 
 def test_a_stated_population_gives_its_ethnicity(tmp_path):
     got, problems = _eth(tmp_path, "Twenty healthy Japanese volunteers were enrolled.", "Japanese")
     assert not problems and _by(got)[pop.ETHNICITY][0].value == "Japanese"
+
+
+@pytest.mark.parametrize("quote,value", [("20 Caucasian and 4 Asian subjects", "Caucasian"), ("75 % White, 25 % Asian", "White"),
+                                         ("24 subjects: 20 White, 4 Asian", "White"),
+                                         ("White 18 (75 %), Asian 25 %, Other 1", "White")])
+def test_count_first_and_percent_first_summaries_give_the_majority(tmp_path, quote, value):
+    got, problems = _eth(tmp_path, quote, value)
+    assert not problems and _by(got)[pop.ETHNICITY][0].value == value
+    minority = "Asian"
+    got, problems = _eth(tmp_path, quote, minority)
+    assert "majority is" in problems[0] and _by(got)[pop.ETHNICITY][0].value is None
+
+
+def test_a_negated_group_is_not_its_positive(tmp_path):
+    got, problems = _eth(tmp_path, "Non-White 20 (80 %), White 5 (20 %)", "White")
+    assert problems and _by(got)[pop.ETHNICITY][0].value is None
+
+
+def test_a_mix_with_a_group_lacking_a_number_is_left_to_a_person(tmp_path):
+    got, problems = _eth(tmp_path, "Subjects were mostly Japanese, some Asian, 12 in all", "Japanese")
+    assert problems and _by(got)[pop.ETHNICITY][0].value is None
+
+
+@pytest.mark.parametrize("quote", ["Healthy Japanese male subject 20-45 years", "Each subject 18 to 45 years was Japanese",
+                                   "| 24 | Japanese |", "Japanese subject 30 years old"])
+def test_study_level_quotes_with_numbers_are_not_a_subjects_record(tmp_path, quote):
+    got, problems = _eth(tmp_path, quote, "Japanese")
+    assert not problems and _by(got)[pop.ETHNICITY][0].value == "Japanese"
+
+
+def test_a_row_below_a_table_header_and_the_population_slot_are_refused(tmp_path):
+    _, problems = _eth(tmp_path, "| Sex | Race | Age |\n| 12 | Asian | 34 |", "Asian")
+    assert "one subject's record" in problems[0]
+    _, problems = _eth(tmp_path, "Subject 012 Japanese", "Japanese_Population", pop.POPULATION)
+    assert "one subject's record" in problems[0]
