@@ -13,6 +13,25 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — the GFR fraction's computed ceiling replaces the registry's physical bound of 10 (T42) (2026-12-09)
+- **What:** `modeler_project.estimation.physical_range(record, ceiling)`: for a `ceiling` row (MS-01 v1.4, the GFR
+  fraction) with a computed ceiling 1 / (FF × fu) (T37, read from PK-Sim), the physical range is [registry lower,
+  ceiling]; with no ceiling it is the registry's [0, 10] as before. `proposed_bounds` clips to that range, and
+  `fit_findings` leaves the upper bound to `fit-ceiling` when a ceiling applies (one error above the ceiling, not two).
+  The registry (`registry.yaml`, locked) is unchanged: [0, 10] stays as the fallback.
+- **Why:** the owner's decision 2026-12-09 (tracker Decisions): the GFR-fraction bound is universal and formula-based;
+  the computed ceiling is the check, [0, 10] only the fallback when fu is unknown or no individual was read. Before,
+  the registry's 10 clipped every ceiling above 10 (fu below about 0.6–0.7), so a low-fu compound could not be fitted
+  to its physical limit.
+- **Impact:** fu 0.2 on the metformin individual (ceiling ≈ 34.8) now allows a fit up to 20 and proposes [0, 34.8];
+  with no ceiling 12 is still refused (`fit-plausible`); metformin (fu 1, ceiling 6.96) unchanged. The input-value
+  flags (`evidence.py`, `slots/verify.py`) still use [0, 10]: they have no plan, hence no ceiling. UNVERIFIED until
+  the SME signs; the B:P form of the ceiling is not built. A MAP signed before this change for a compound with fu
+  below about 0.7 shows its GFR-fraction default bounds as a difference (10 → the ceiling) when the campaign compares
+  it; the diagnosis' default fit now spans [0, ceiling] on a linear scale, which for a very low fu is wide. `fit-ceiling`
+  no longer fires for a GFR fraction stored in another unit (e.g. %), matching `proposed_bounds`. Tests:
+  `packages/project-model/tests/test_gfr_ceiling.py`.
+
 ### Fix — the send: a redraft failure after the send is stored answers 200 with a hint (T5) (2026-12-09)
 - **What:** `POST .../dataroom/publish` (`dataroom_api.py`): once the publication is signed and stored, a failure of the
   brief redraft (`_draft_brief`) is caught and logged with its cause (`log.exception`); the route answers 200 with the
@@ -14943,3 +14962,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branches `t39-catalog-administration-slots`, `t39-administration-slots`) | per commit trailer | T39: slot catalog 0.3 administration slots (PR #232, locked, owner approval) and the Administration slot agent (PR #233, stacked) |
 | 2026-12-09 (cloud task session, branch `t17-review-queue`) | per commit trailer | T17: the room as the review queue (accept / pick one per slot → CPF as the person's), verifier and public lookups wired into the room; T3-S5 link to the applications card |
 | 2026-12-09 (cloud task session, branch `t36-vbe-numbers`) | per commit trailer | T36: VBE numbers on project 1 match the key: counts read as counts (22 / 23), vomiting on its own period, actual-times sheet joined (one NCA not reproduced, 011 P1 AUC0–inf), BE from the client-reproducing NCA, Review & sign takes the room's BE |
+| 2026-12-09 (cloud task session, branch `t42-gfr-ceiling-bound`) | per commit trailer | T42: the computed GFR-fraction ceiling replaces the registry's [0, 10] in the bound checks; [0, 10] only the fallback (no locked file changed) |

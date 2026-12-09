@@ -12,7 +12,9 @@ bound the fits the diagnosis may make of every candidate a person neither frees 
 
 A `ceiling` row (MS-01 v1.4: the GFR fraction, T37) has no fixed upper bound: its upper bound is the ceiling the simulated
 individuals set (`Ceiling`, from `pbpk_domain.kidney` and the compound's fu, read from PK-Sim by the plan). Without one no
-bounds are proposed or defaulted, and a person sets them with a reason.
+bounds are proposed or defaulted, and a person sets them with a reason. Where a ceiling is computed it replaces the
+registry's physical upper bound (10 for the GFR fraction), which stays only the fallback when none can be computed
+(owner, 2026-12-09; T42; UNVERIFIED until the SME signs).
 """
 
 from __future__ import annotations
@@ -169,13 +171,23 @@ def _storage_unit(cpf_id: str) -> str | None | bool:
     return entry.storage if entry and entry.physical_bounds else False
 
 
-def physical_range(record: ParameterRecord) -> tuple[float, float] | None:
+def _ceiling_applies(record: ParameterRecord, ceiling: Ceiling | None) -> bool:
+    """A computed ceiling bounds this parameter: a `ceiling` row, in MS-01's unit (a GFR fraction in % gets none)."""
+    row = _ms01_row(record.id)
+    return ceiling is not None and row is not None and unit_key(record.unit) == unit_key(row.unit) \
+        and any(isinstance(v, dict) and "ceiling" in v for v in row.by_kind.values())
+
+
+def physical_range(record: ParameterRecord, ceiling: Ceiling | None = None) -> tuple[float, float] | None:
     """The registry's physical bounds for this parameter, when it is stored in the registry's unit (else None: bounds
-    in another unit are never applied)."""
+    in another unit are never applied). For a `ceiling` row with a computed ceiling, the ceiling replaces the registry's
+    upper bound, which is only the fallback when none can be computed (owner, 2026-12-09; T42)."""
     bounds = parameters.physical_bounds().get(parameters.canonical(record.id))
     storage = _storage_unit(record.id)
     if bounds is None or storage is False or unit_key(record.unit) != unit_key(storage or ""):
         return None
+    if _ceiling_applies(record, ceiling):
+        return bounds[0], ceiling.upper  # type: ignore[union-attr]
     return bounds
 
 
@@ -235,7 +247,7 @@ def proposed_bounds(record: ParameterRecord, ceiling: Ceiling | None = None) -> 
         unit = row.unit if row and unit_key(row.unit) else ""
         basis = f"[{_fmt(lower)}, {_fmt(upper)}] {unit}".strip() + ceiling_basis
     basis = f"{label}: {basis}" if from_ms01 else f"no MS-01 default: {basis}"
-    physical = physical_range(record)
+    physical = physical_range(record, ceiling)
     if physical is not None and (lower < physical[0] or upper > physical[1]):
         lower, upper = max(lower, physical[0]), min(upper, physical[1])
         note = (note + "; " if note else "") + f"clipped to the physical bounds [{_fmt(physical[0])}, {_fmt(physical[1])}]"
@@ -270,17 +282,16 @@ def fit_findings(record: ParameterRecord, lower: float, upper: float,
     - error `fit-ceiling`: an upper bound above the ceiling the simulated individuals set (a `ceiling` row, MS-01 v1.4);
     - warning `fit-fixed`: MS-01 keeps this parameter fixed."""
     out: list[tuple[str, str, str]] = []
-    physical = physical_range(record)
-    if physical is not None and (lower < physical[0] or upper > physical[1]):
+    physical = physical_range(record, ceiling)
+    capped = _ceiling_applies(record, ceiling)   # the upper bound is `fit-ceiling`'s to check
+    if physical is not None and (lower < physical[0] or (upper > physical[1] and not capped)):
         message = (f"{record.id}: the bounds [{_fmt(lower)}, {_fmt(upper)}] reach beyond the physical bounds "
                    f"[{_fmt(physical[0])}, {_fmt(physical[1])}] (MS-01 §2.2: never wider than plausibility)")
         out.append(("error", "fit-plausible", message))
     def slack(x: float) -> float:   # the proposal is rounded to 6 significant digits; a sign-safe margin
         return 1e-6 * max(1.0, abs(x))
 
-    row = _ms01_row(record.id)
-    if ceiling is not None and row is not None and any("ceiling" in v for v in row.by_kind.values() if isinstance(v, dict)) \
-            and upper > ceiling.upper + slack(ceiling.upper):
+    if capped and upper > ceiling.upper + slack(ceiling.upper):  # type: ignore[union-attr]
         message = (f"{record.id}: the upper bound {_fmt(upper)} is above the ceiling {_fmt(ceiling.upper)} the simulated "
                    f"individuals allow ({ceiling.basis}; MS-01 §2.2: renal clearance cannot exceed renal plasma flow)")
         out.append(("error", "fit-ceiling", message))
