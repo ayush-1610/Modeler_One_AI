@@ -13,6 +13,25 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — the Administration slot agent: route, regimen, infusion time with their quotes (T39) (2026-12-09)
+- **What:** new `modeler_agents/slots/administration.py` (`run_administration`, `fill_administration`, `candidates`;
+  prompt `slots-administration-1`), T14/T16's shape: per slot a value, unit, quote, file, page and reason, stored as the
+  room's `administration` candidates (`DataRoomStore.put_slot_candidates`), never the CPF. Slots: the catalog's
+  Administration block without the dose (0.3: route, time between doses, number of doses, infusion time). Checked in
+  code: the route is oral / iv_bolus / iv_infusion / other and its quote names it (`dataroom.administration.route_of`;
+  an IV route says infusion or its minutes/hours duration, or bolus / IV push, not both); a time has a time unit and is
+  in its quote, "once daily" / "twice daily" state 24 h / 12 h (PK-Sim's DI_24 / DI_12_12), every frequency a quote
+  states is read; a count is a whole number ≥ 1 ("single dose", "single oral dose", "one dose" state 1, not
+  "single-centre"); an infusion time only with an IV infusion route, an interval only with more than one dose; the
+  misreading checks of `misread` (T16) as for T14. A submitted dose is refused: the Compound agent's, with the salt rule.
+  Tests: `services/agents/tests/test_slot_administration.py` (scripted model, synthetic delivery; 22 tests).
+- **Why:** T39 (T16 part 2): the administration slots are filled from the files with reasons, as T14 and T16 did.
+- **Impact:** no route calls it yet (the room's review queue, T17, reads stored candidates); no paid model is called in
+  the tests. Depends on the slot catalog 0.3 (locked; its own PR, the owner's approval). Review at high effort: 5
+  important findings fixed (single-centre read as a single dose, a count sent as text, a days-long regimen read as an
+  infusion, two frequencies in one quote, "minute(s)"), 2 nits fixed (a non-finite count, a quote naming bolus and
+  infusion).
+
 ### Science — slot catalog 0.3: route, time between doses, number of doses, infusion time (T39; locked, owner approval pending) (2026-12-09)
 - **What:** `pbpk_domain/slots/catalog.yaml` 0.2 → 0.3 (UNVERIFIED) adds four Administration slots beside the dose:
   `administration.route` (name source none: the protocol's ApplicationType, harvested values Oral / Intravenous /
@@ -14845,3 +14864,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-08 (cloud task session, branch `t16-block-agents`) | per commit trailer | T16 part 1: ADME / elimination slot agent with the elimination scenario rule (owner approved 2026-12-08) and the slot agents' misreading checks (T3-S9, S11, P2, P4); Administration, Events, Population split out |
 | 2026-12-08 (cloud task session, branch `t37-gfr-ceiling`) | per commit trailer | T37 part 1: harvest job for the individual's kidney blood flow, GFR and hematocrit names on PK-Sim (`deploy/dev/harvest_kidney_parameters.sh`); no engine here, waits on the owner's run |
 | 2026-12-08 (cloud task session, branch `t38-public-lookups`) | per commit trailer | T38: public lookups for the verifier (web search + Europe PMC through the public cache), sourced values with conditions; `unavailable` outcome on a model outage |
+| 2026-12-09 (cloud task session, branches `t39-catalog-administration-slots`, `t39-administration-slots`) | per commit trailer | T39: slot catalog 0.3 administration slots (PR #232, locked, owner approval) and the Administration slot agent (PR #233, stacked) |
