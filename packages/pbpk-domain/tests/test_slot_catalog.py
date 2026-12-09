@@ -25,7 +25,7 @@ def _model_keys() -> set[str]:
 def test_header_is_unverified_and_versioned():
     catalog = slots.catalog()
     assert catalog.status == "UNVERIFIED"
-    assert catalog.version == "0.3"
+    assert catalog.version == "0.4"
 
 
 def test_every_model_key_maps_to_exactly_one_slot():
@@ -165,3 +165,28 @@ def test_administration_route_names_the_harvested_application_types():
         assert f'"ApplicationType": "{name}"' in (_GOLDEN / "fixtures" / file).read_text(encoding="utf-8"), name
     assert slots.get("administration.infusion_time").required_when.applies("iv_infusion")
     assert not slots.get("administration.infusion_time").required_when.applies("iv_bolus")
+
+
+def test_events_slots_name_the_harvested_meal_templates_and_coadministration():
+    # T40: the meal kinds are the event Templates the OSP reference snapshots use, the meal time the simulation's event
+    # StartTime (Midazolam: the drug 1 h before the breakfast is the meal at 1.0 h), the co-administered drug a second
+    # compound in one simulation (Voriconazole: alfentanil with voriconazole). Every Events slot is optional.
+    kind = slots.get("events.meal_kind")
+    for name, file in (("Meal: High-fat breakfast (Human)", "Dapagliflozin-Model.json"),
+                       ("Meal: Standard (Human)", "Itraconazole-Model.json")):
+        assert name in kind.names_from and file in kind.names_from, name
+        assert f'"Template": "{name}"' in (_GOLDEN / "fixtures" / file).read_text(encoding="utf-8"), name
+    assert {t["name"] for t in json.loads((_GOLDEN / "catalog.json").read_text(encoding="utf-8"))["event_templates"]} \
+        >= {"Meal: High-fat breakfast (Human)", "Meal: Standard (Human)"}
+    midazolam = json.loads((_GOLDEN / "fixtures" / "Midazolam-Model.json").read_text(encoding="utf-8"))
+    before = next(s for s in midazolam["Simulations"] if "1 h before high-fat breakfast" in s["Name"])
+    assert before["Events"][0]["StartTime"]["Value"] == 1.0 and before["Events"][0]["StartTime"]["Unit"] == "h"
+    assert "StartTime" in slots.get("events.meal_time").names_from
+    vrz = json.loads((_GOLDEN / "fixtures" / "Voriconazole-Model.json").read_text(encoding="utf-8"))
+    sim = next(s for s in vrz["Simulations"] if s["Name"] == "Saari 2006 Afentanil VRZ")
+    assert [c["Name"] for c in sim["Compounds"]] == ["Alfentanil", "Voriconazole1"]
+    assert all(c.get("Protocol") for c in sim["Compounds"])
+    events = [s for s in slots.catalog().slots if s.building_block == "events"]
+    assert [s.id for s in events] == ["events.meal_kind", "events.meal_time", "events.coadministered_drug",
+                                      "events.coadministered_dose", "events.coadministered_time"]
+    assert all(not s.required_when.routes and s.gate == slots.Gate() and not s.salt_sensitive for s in events)

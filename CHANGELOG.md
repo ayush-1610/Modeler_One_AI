@@ -13,6 +13,24 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — slot catalog 0.4: the first Events slots, a meal and a co-administered drug (T40; locked, owner approved 2026-12-09, PR #234) (2026-12-09)
+- **What:** `pbpk_domain/slots/catalog.yaml` 0.3 → 0.4 (UNVERIFIED) adds five optional Events slots:
+  `events.meal_kind` (name source none: the event Template, harvested values "Meal: High-fat breakfast (Human)" and
+  "Meal: Standard (Human)" from the OSP golden snapshots; value high_fat_breakfast or standard), `events.meal_time`
+  (none: the simulation's event StartTime in h, relative to the dose, as Midazolam-Model.json's "1 h before high-fat
+  breakfast" sets it at 1.0 h), `events.coadministered_drug` (none: a second compound with its own protocol in one
+  simulation, Voriconazole-Model.json "Saari 2006 Afentanil VRZ"), `events.coadministered_dose` (golden `InputDose`,
+  mg, Voriconazole-Model.json) and `events.coadministered_time` (golden `Start time`, h, Voriconazole-Model.json).
+  `test_slot_catalog.py`: version 0.4 and a test that the templates, the StartTime example and the two-compound
+  simulation occur in the cited files. Locked-file hashes refreshed. The owner approved the five slots, the sign
+  convention, the three tolerances and silent = no event (2026-12-09); still UNVERIFIED for the SME.
+- **Why:** T40 (T16 part 3): the Events slot agent fills a meal and a co-administered drug from the files with quotes
+  and reasons; the catalog had no Events slot (0.1: "no harvested names gathered for them here").
+- **Impact:** the slot map shows five more slots, none blocking (no route requires them, default gate); silent files
+  mean no event (fasted, no co-medication): if silent PK-Sim's default (no event) for the meal and the drug, ask the
+  client for a named drug's dose and time. The check tolerances (times 0.25 h absolute, dose 1 % relative) are new
+  proposals for the SME. No PK-Sim name or unit was typed from memory.
+
 ### Science — the GFR fraction's computed ceiling replaces the registry's physical bound of 10 (T42) (2026-12-09)
 - **What:** `modeler_project.estimation.physical_range(record, ceiling)`: for a `ceiling` row (MS-01 v1.4, the GFR
   fraction) with a computed ceiling 1 / (FF × fu) (T37, read from PK-Sim), the physical range is [registry lower,
