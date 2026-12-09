@@ -24,6 +24,8 @@ Inputs: `docs/research/fitting-patterns/`. Held until FS decides: T56, T57, and 
 | FS-04 | Benchmark runner and report: freezes case set, criteria hashes, image digest, strategist version; runs every case on the server's PK-Sim; pass / fail per criterion; `validation/benchmark/<date>-<run>/` | approved (2026-12-09), waiting | FS-03 | Opus / normal | runner script, report, docs | a run over 2 cases on real PK-Sim gives the table; a stub engine is refused | |
 | FS-05 | Tier 1: OSP library models (`services/engine-worker/golden/fixtures/`) that pass the tier-0 round trip become re-fit cases (fitted values reset and hidden; the library's values and evaluation are the answer key) | approved (2026-12-09), waiting | FS-01, tier-0 round trip per model | Opus / science | case folders, a converter | at least 3 library models as cases that validate | |
 | FS-06 | Baseline: run today's fixed-rule pipeline over all cases and record the score the strategist must beat | approved (2026-12-09), waiting | FS-04, cases | coordinator + server run | `validation/benchmark/` | baseline report on `main` | |
+| FS-07 | Scout the 103 MID3 case studies (batch 01) online; ranked shortlist of proposed cases with inputs, data, objective, platform, edge-case tags, access, suggested hold-out | running (approved 2026-12-09; chat "FS-07: scout MID3 case studies") | — | Opus / docs | `docs/research/fitting-patterns/2026-12-mid3-shortlist.md`, `incoming/batch-01/fulltext/` | shortlist shown to the owner; paywalled list given | `docs/tasks/FS-07.md`; owner approves the shortlist before FS-02 |
+| FS-08 | Existing datasets p2–p5 (`validation/generator/`) as cases: verify each one's data origin (published → tier 2; generated → product test case); tag p2–p5 and the 15 OSP models by scenario | running (approved 2026-12-09; chat "FS-08: p2–p5 origin and scenarios") | — | Sonnet / docs | `docs/research/fitting-patterns/2026-12-p2-p5-origin.md`, `2026-12-osp-scenarios.md` | origin of every p2–p5 dataset traced to a source or labelled generated; scenario tags for p2–p5 and 15 OSP models | `docs/tasks/FS-08.md`; case folders after FS-01 and owner approval |
 
 
 ## Decisions (owner)
@@ -31,4 +33,8 @@ Inputs: `docs/research/fitting-patterns/`. Held until FS decides: T56, T57, and 
 - 2026-12-09: project 1's stated test context of use confirmed: "Internal software test of the Modeler One pipeline on
   metformin. No regulatory, clinical or development decision depends on it." M15 ratings kept, labelled "chosen to
   exercise the strictest acceptance path; not a risk assessment".
-- Open: hold-out share (proposed 1 in 4 cases marked `evaluation`; the owner picks which).
+- 2026-12-09: hold-out share 1 in 4 cases (`split: evaluation`); the owner picks which from the shortlists.
+- 2026-12-09: FS-07 and FS-08 approved. Direction (purpose, case requirements, case origin, what is scored,
+  coverage columns) recorded in `docs/plans/FS_FITTING_STRATEGIST.md`, "Owner direction".
+- 2026-12-09: tier-0 build failures are builder issues, not fitting failures; generated data = product test case,
+  scored separately.

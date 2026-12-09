@@ -1,6 +1,6 @@
 # Fitting strategist (FS): plan
 
-Status: **FS-01 to FS-06 approved; FS-01 running; batch 01 received (an index, no case); waiting for full-text papers** (owner, 2026-12-09). Parts A–J of FS-00 are written only
+Status: **FS-01 to FS-08 approved; FS-01, FS-07, FS-08 running; batch 01 is an index of 103 case studies being scouted (FS-07)** (owner, 2026-12-09). Parts A–J of FS-00 are written only
 after the case benchmark is in place. Tracker: `docs/plans/FS_TRACKER.md`.
 
 ## How FS runs
@@ -31,7 +31,7 @@ Three tiers, each a prerequisite for the next on the same drug:
    room, slots, send), never by writing the CPF directly. The hard cases live here (no IV, transporters, nonlinearity,
    EHC, DDI, food, formulation, special populations).
 
-Hold-out (proposed share 1 in 4, open for the owner): a share of cases is marked "evaluation" and never used while the strategist is designed or tuned, so the
+Hold-out (1 in 4 cases; the owner picks which from the shortlists, 2026-12-09): a share of cases is marked "evaluation" and never used while the strategist is designed or tuned, so the
 benchmark measures it rather than teaching it (handbook p. 11).
 
 ### How a benchmark run works
@@ -42,6 +42,36 @@ benchmark measures it rather than teaching it (handbook p. 11).
 4. Report `validation/benchmark/<date>-<run>/`: one table across all cases (pass / fail per criterion, ratios, the
    mechanism reached vs published, runtime), each case's record, and comparison with the previous run.
 5. First run = today's fixed-rule pipeline, to record the baseline the strategist must beat.
+
+## Owner direction (2026-12-09)
+**Purpose.** The benchmark tests Modeler One's *modelling*, not its snapshot building. Snapshot creation will mature
+over time; what matters most is what comes after it: parameter identification, fitting, diagnosis, and reaching a
+regulatory-grade model fit for the stated purpose or context of use (ICH M15).
+
+**What a case must have.** A clear objective as the source states it, a real need for PBPK, and the kind of inputs a
+client would bring: physicochemical and in vitro data (MW, logP, pKa, solubility, fu, B:P, permeability, CLint,
+enzyme and transporter kinetics), formulation, dosing, and observed clinical PK to fit and to evaluate against.
+One paper may give several cases (e.g. adult fit, then paediatric prediction; base model, then DDI / food /
+formulation) where the data support the split. Only data actually in the sources; no gap filled with invented values;
+everything UNVERIFIED until the owner or SME confirms.
+
+**Case origin.** Published clinical data → tier-2 case, scored. Generated or synthetic data → "product test case",
+scored separately and never counted as evidence of fitting quality.
+
+**What is scored.**
+- Build or snapshot failures are recorded as builder issues (tier 0), not counted against the fitting.
+- The score centres on fitting: (1) the right mechanism, (2) plausible parameters within justified bounds,
+  (3) evaluation studies predicted, not fitted, (4) acceptance met for the case's context of use and M15 risk level,
+  (5) a complete decision record.
+
+**Coverage.** MID3 cases (FS-07), p2–p5 (FS-08) and the OSP tier-1 models together cover these scenario columns; the
+coverage matrix (case × scenario) lives in `docs/research/fitting-patterns/coverage.md` so gaps are visible:
+`no-IV`, `IR/XR`, `particle-size/dissolution`, `food`, `DDI-inhibition`, `DDI-induction`, `PGx`, `renal`, `hepatic`,
+`paediatric`, `other-special-population` (elderly, obese, pregnancy, ethnicity), `prodrug`, `metabolite`,
+`transporter`, `nonlinear`, `EHC`.
+
+**New rows.** FS-07 (scout the 103 MID3 case studies) and FS-08 (p2–p5 as cases) approved. A shortlist is shown to
+the owner and approved before any extraction (FS-02).
 
 ## Project 1's context of use (confirmed by the owner, 2026-12-09)
 Project 1 is a test project created by Claude; it has no real context of use. Proposed stated test context:
