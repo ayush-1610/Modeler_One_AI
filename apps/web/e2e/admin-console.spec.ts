@@ -95,6 +95,13 @@ test("the console's overview lists what needs attention from the reads it alread
   expect(broken.map((a) => a.id)).toEqual(["master-key", "no-ai-key", "agents-off", "keycloak"]);
   expect(broken.find((a) => a.id === "agents-off")).toMatchObject({ tone: "warn", href: "/admin/models" });
   expect(broken.find((a) => a.id === "agents-off")?.text).toContain("MODELER_LLM_PROVIDER not set");
+  // the API's own words already say the agents are off: said once, not twice
+  const said = attentionItems({ ...healthy, agents: { enabled: false, problem: "agents are off (MODELER_LLM_PROVIDER not set)" } });
+  expect(said[0].text).toBe("Agents are off (MODELER_LLM_PROVIDER not set).");
+  expect(attentionItems({ ...healthy, agents: { enabled: false, problem: null } })[0].text).toBe("The agents are off.");
+  // the master key's problem in the API's words, as a sentence
+  expect(attentionItems({ ...healthy, keys: { ...healthy.keys, master_key: false, master_problem: "no master key: set it" } })[0].text)
+    .toBe("No master key: set it.");
   expect(broken.find((a) => a.id === "master-key")).toMatchObject({ tone: "err", href: "/admin/keys" });
   expect(broken.find((a) => a.id === "keycloak")).toMatchObject({ href: "/admin/people" });
 

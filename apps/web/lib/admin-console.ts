@@ -30,6 +30,9 @@ export type Attention = { id: string; tone: "err" | "warn"; text: string; href: 
 
 type KeyState = { provider: string; state: string; test_ok?: boolean | null };
 
+/** The API's own words as a sentence: capital first, one full stop. */
+const sentence = (text: string) => `${text[0].toUpperCase()}${text.slice(1).replace(/\.$/, "")}.`;
+
 /** What the overview's own reads say is wrong, most serious first. A read that failed adds nothing here: its page shows
  *  that read's problem. `oidc`: this deployment signs people in through Keycloak (the development sign-in needs no
  *  connection from the console). */
@@ -46,7 +49,7 @@ export function attentionItems(i: {
   const keys = i.keys;
   if (keys && (!keys.master_key || keys.master_problem)) {
     out.push({ id: "master-key", tone: "err", href: "/admin/keys", action: "Keys",
-               text: keys.master_problem ?? "No master key: the providers' keys cannot be stored or read." });
+               text: keys.master_problem ? sentence(keys.master_problem) : "No master key: the providers' keys cannot be stored or read." });
   }
   const active = keys?.keys.filter((k) => k.state === "active") ?? [];
   if (keys && !active.some((k) => k.provider !== "keycloak")) {
@@ -56,8 +59,10 @@ export function attentionItems(i: {
     out.push({ id: "key-test-failed", tone: "err", text: "An active key failed its last test.", href: "/admin/keys", action: "Keys" });
   }
   if (i.agents && !i.agents.enabled) {
+    // the API's own words say why (they begin "agents are off"): said as they are, once
+    const why = i.agents.problem?.trim();
     out.push({ id: "agents-off", tone: "warn", href: "/admin/models", action: "Agents and models",
-               text: `The agents are off${i.agents.problem ? ` (${i.agents.problem})` : ""}.` });
+               text: why ? sentence(why) : "The agents are off." });
   }
   if (i.oidc && keys && !active.some((k) => k.provider === "keycloak")) {
     out.push({ id: "keycloak", tone: "warn", href: "/admin/people", action: "People",
