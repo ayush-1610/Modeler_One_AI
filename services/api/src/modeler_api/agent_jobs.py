@@ -445,11 +445,12 @@ def slot_lookup(ws: Any) -> Any:
     return combined(pubchem_lookup(pubchem), public_lookup(model, cache_root=cache))
 
 
-def verify_slots(room: Any, lookup: Any, *, compound: str) -> Any:
-    """The verifier (T15) over the room's stored slot candidates, the verdicts stored beside them (T17)."""
+def verify_slots(room: Any, lookup: Any, *, compound: str, gfr_ceiling: float | None = None) -> Any:
+    """The verifier (T15) over the room's stored slot candidates, the verdicts stored beside them (T17); the GFR
+    fraction is checked against the plan's ceiling where one is computed (T44)."""
     from modeler_agents.slots.verify import verify_room
 
-    return verify_room(room, lookup, compound=compound)
+    return verify_room(room, lookup, compound=compound, gfr_ceiling=gfr_ceiling)
 
 
 def compound_sources(*, ws, library, requirements, drug: str, actor: str, log_step):

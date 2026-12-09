@@ -47,6 +47,28 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   absolute, age, weight and height 5 % relative) are new proposals for the SME. No PK-Sim name or unit was typed from
   memory.
 
+### Science — the evidence check and the slot cross-check use the computed GFR-fraction ceiling (T44) (2026-12-09)
+- **What:** one rule, `pbpk_domain.parameters.physical_range(cpf_id, gfr_ceiling)`: the registry's physical bounds,
+  except that the GFR fraction's upper bound is the computed ceiling 1 / (FF × fu) where one is given. T42's
+  `estimation.physical_range` now calls it, and so do `evidence.assess(..., gfr_ceiling=)` and the slot verifier
+  (`verify_one` / `verify` / `verify_room(..., gfr_ceiling=)`); the verifier's flag names the ceiling when it sets the
+  bound. The ceiling comes from the project's plan and CPF (`plan.workspace_gfr_ceiling`, the same `gfr_ceiling` the
+  fit uses; `plan.target_gfr_ceiling` for one target): `evidence_register.propose` and the intake landing preview take
+  it for a GFR-fraction value, so the preview holds what landing holds, and the slot-verify job
+  (`slots_api.run_verify` → `agent_jobs.verify_slots`) passes it to the verifier. The evidence check now looks the bound
+  up by the canonical id (an alias is checked as the id it stands for), as the verifier already did.
+- **Why:** T42 parked it; the owner approved 2026-12-09 (tracker Decisions: the bound is formula-based, [0, 10] only the
+  fallback). Before, a published secreted drug's GFR fraction of 15 with fu 0.2 was flagged "outside the physical
+  range" while the fit accepted it up to the ceiling (≈ 34.8).
+- **Impact:** fu 0.2 on the metformin individual: a sourced 15 is no longer flagged in either check, 40 is (against
+  34.8, not 10); no plan, CPF or PK-Sim reading → [0, 10] as before, 15 still flagged; metformin (4.25, ceiling 6.96)
+  unchanged. With fu near 1 the ceiling is below 10, so a sourced value between the ceiling and 10 is now flagged
+  where it was not. Flags already stored on evidence and verdicts are not recomputed until the next assessment or check.
+  The Data room publish still assesses without a ceiling (it reads only `needs_conversion`). The check runs when a
+  value is proposed or checked: a value proposed before the plan has a ceiling keeps its 0–10 flag (parked). The
+  ceiling is the fit's (with the highest fu a fit may reach), so for a predicted fu it is the lower one. Registry
+  unchanged; no locked file changed. UNVERIFIED until the SME signs.
+
 ### Science — the Events slot agent: a meal and a co-administered drug from the files, with quotes (T40) (2026-12-09)
 - **What:** `modeler_agents/slots/events.py` (prompt `slots-events-1`): T14's candidate shape (value, unit, quote,
   file, page, reason) for catalog 0.4's five Events slots. Checked in code: no event invented (a quote stating only
@@ -15035,3 +15057,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branch `t36-vbe-numbers`) | per commit trailer | T36: VBE numbers on project 1 match the key: counts read as counts (22 / 23), vomiting on its own period, actual-times sheet joined (one NCA not reproduced, 011 P1 AUC0–inf), BE from the client-reproducing NCA, Review & sign takes the room's BE |
 | 2026-12-09 (cloud task session, branch `t42-gfr-ceiling-bound`) | per commit trailer | T42: the computed GFR-fraction ceiling replaces the registry's [0, 10] in the bound checks; [0, 10] only the fallback (no locked file changed) |
 | 2026-12-09 (cloud task session, branches `t40-events-catalog`, `t40-events-agent`) | per commit trailer | T40: slot catalog 0.4 Events slots (PR #234, locked, owner approval) and the Events slot agent (PR #235, stacked) |
+| 2026-12-09 (cloud task session, branch `t44-ceiling-checks`) | per commit trailer | T44: the evidence check and the slot cross-check use the computed GFR-fraction ceiling (one shared rule); [0, 10] only the fallback (no locked file changed) |

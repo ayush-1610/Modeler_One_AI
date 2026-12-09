@@ -29,6 +29,7 @@ from modeler_project.dataroom.slot_review import BLOCKS, ReviewError, choose, co
 from modeler_project.dataroom.store import DataRoomStore
 from modeler_project.evidence_register import EvidenceError
 from modeler_project.inputs import current_cpf
+from modeler_project.plan import workspace_gfr_ceiling
 from pbpk_domain import slots
 from pbpk_domain.cpf.models import CPF
 from pbpk_domain.slots.state import State, slot_states
@@ -142,7 +143,8 @@ def run_verify(store: ProjectStore, tenant_id: str, project_id: str) -> None:
     """The verifier over the room's stored candidates, its verdicts stored beside them (a job's body; tests call it)."""
     ws = Workspace(store, tenant_id, project_id)
     room = DataRoomStore(ws)
-    agent_jobs.verify_slots(room, agent_jobs.slot_lookup(ws), compound=compound_name(room))
+    agent_jobs.verify_slots(room, agent_jobs.slot_lookup(ws), compound=compound_name(room),
+                            gfr_ceiling=workspace_gfr_ceiling(ws))
 
 
 @router.post("/projects/{project_id}/slots:verify", status_code=202, **answers(SlotsPage))

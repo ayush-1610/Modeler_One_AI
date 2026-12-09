@@ -57,7 +57,10 @@ def propose(ws: Workspace, item: EvidenceItem, *, actor: str, requirement: Requi
     """Grade and store a new proposal (PROPOSED)."""
     if ws.latest(ArtifactKind.EVIDENCE, item.id) is not None:
         raise EvidenceError(f"evidence {item.id} already exists")
-    assessed = assess(item, required_conditions=requirement.conditions if requirement else (), value_in_quote=value_in_quote)
+    from modeler_project.plan import target_gfr_ceiling
+
+    assessed = assess(item, required_conditions=requirement.conditions if requirement else (), value_in_quote=value_in_quote,
+                      gfr_ceiling=target_gfr_ceiling(ws, item.target))     # the plan's ceiling for a GFR fraction (T44)
     assessed = assessed.model_copy(update={"state": EvidenceState.PROPOSED, "proposed_by": actor})
     ws.commit(ArtifactKind.EVIDENCE, item.id, assessed.to_content(), actor=actor,
               reason=f"proposed {item.target} = {item.value} {item.unit or ''}".strip())

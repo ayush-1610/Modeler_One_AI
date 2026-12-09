@@ -95,7 +95,7 @@ class KidneyRead(BaseModel):
     by: str = ""
 
 
-CEILING_ID = "elim.renal.gfr_fraction"
+CEILING_ID = parameters.CEILING_KEY
 
 
 def _fu(cpf: CPF) -> float | None:
@@ -182,13 +182,10 @@ def physical_range(record: ParameterRecord, ceiling: Ceiling | None = None) -> t
     """The registry's physical bounds for this parameter, when it is stored in the registry's unit (else None: bounds
     in another unit are never applied). For a `ceiling` row with a computed ceiling, the ceiling replaces the registry's
     upper bound, which is only the fallback when none can be computed (owner, 2026-12-09; T42)."""
-    bounds = parameters.physical_bounds().get(parameters.canonical(record.id))
     storage = _storage_unit(record.id)
-    if bounds is None or storage is False or unit_key(record.unit) != unit_key(storage or ""):
+    if storage is False or unit_key(record.unit) != unit_key(storage or ""):
         return None
-    if _ceiling_applies(record, ceiling):
-        return bounds[0], ceiling.upper  # type: ignore[union-attr]
-    return bounds
+    return parameters.physical_range(record.id, ceiling.upper if _ceiling_applies(record, ceiling) else None)  # type: ignore[union-attr]
 
 
 def _fmt(x: float) -> str:

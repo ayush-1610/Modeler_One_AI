@@ -134,3 +134,47 @@ def test_metformin_s_ceiling_below_10_is_unchanged():
     assert proposed_bounds(record, ceiling).upper == pytest.approx(6.9555, rel=1e-4)
     assert [r for _, r, _ in fit_findings(record, 0.0, 8.0, ceiling)] == ["fit-ceiling"]
     assert fit_findings(record, 0.0, 6.9, ceiling) == []
+
+
+# --- T44: the evidence check and the cross-check use the same ceiling ------------------------------------------------
+
+
+def _sourced(value: float):
+    from modeler_project.evidence import EvidenceItem, SourceRef, SourceType
+
+    return EvidenceItem(id="ev-t44", target="elim.renal.gfr_fraction", value=value, unit="", source_type=SourceType.PUBLICATION,
+                        source=SourceRef(title="a secreted drug's renal clearance"), quote=f"GFR fraction {value}")
+
+
+def _outside(item) -> list[str]:
+    return [f for f in item.flags if f.startswith("outside_physical_range")]
+
+
+def test_a_sourced_gfr_fraction_below_the_computed_ceiling_is_not_outside_the_physical_range():
+    from modeler_project.evidence import assess
+
+    ceiling = plan_ceiling(_read(["iv-1"]), ("iv-1",), _cpf(fu=0.2))
+    assert ceiling is not None and ceiling.upper == pytest.approx(34.78, rel=1e-3)   # 1 / (0.144 × 0.2)
+    assert not _outside(assess(_sourced(15), gfr_ceiling=ceiling.upper))
+    (above,) = _outside(assess(_sourced(40), gfr_ceiling=ceiling.upper))
+    assert above.startswith("outside_physical_range 0–34.7")
+    # no ceiling computed: the registry's [0, 10] is the fallback, and 15 is still flagged
+    assert _outside(assess(_sourced(15))) == ["outside_physical_range 0–10"]
+
+
+def test_metformin_s_gfr_fraction_is_unchanged_by_its_ceiling():
+    from modeler_project.evidence import assess
+
+    ceiling = plan_ceiling(_read(["iv-1"]), ("iv-1",), _cpf())                  # fu 1 -> about 6.96
+    assert ceiling is not None
+    assert not _outside(assess(_sourced(4.25), gfr_ceiling=ceiling.upper)) and not _outside(assess(_sourced(4.25)))
+
+
+def test_a_proposal_is_checked_against_the_plan_s_ceiling(tmp_path):
+    from modeler_project import FileProjectStore, Workspace
+    from modeler_project.evidence_register import propose
+    from modeler_project.plan import workspace_gfr_ceiling
+
+    ws = Workspace(FileProjectStore(tmp_path), "t", "p")
+    assert workspace_gfr_ceiling(ws) is None                                   # no plan, no CPF: the fallback
+    assert _outside(propose(ws, _sourced(15), actor="a")) == ["outside_physical_range 0–10"]

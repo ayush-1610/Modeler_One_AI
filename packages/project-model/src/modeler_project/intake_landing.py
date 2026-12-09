@@ -678,6 +678,8 @@ class _Planner:
     # --- evidence ------------------------------------------------------------------------------------------------------
 
     def evidence(self, values: Sequence[ValueState], digest: str) -> list[EvidenceItem]:
+        from modeler_project.plan import target_gfr_ceiling
+
         out = []
         hold = selection_rule().hold_flags
         for value in values:
@@ -698,7 +700,9 @@ class _Planner:
                                  title=self.file_name(value.file_sha256)),
                 extraction=_EVIDENCE_EXTRACTION.get(value.method, Extraction.TABLE), conditions=dict(value.conditions),
                 provider="CLIENT", note=f"ledger value {value.id}")
-            assessed = assess(item, required_conditions=requirement.conditions if requirement else (), value_in_quote=True)
+            # the GFR fraction against the plan's ceiling, as `evidence_register.propose` checks it on landing (T44)
+            assessed = assess(item, required_conditions=requirement.conditions if requirement else (), value_in_quote=True,
+                              gfr_ceiling=target_gfr_ceiling(self.ws, value.field))
             flags = [f for f in assessed.flags if f.startswith(hold)]
             if flags:
                 self.held.append(f"ev {value.field}: {flags[0].split(' ')[0].rstrip(':')} (lands PROPOSED)")
