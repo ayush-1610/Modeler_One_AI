@@ -68,15 +68,14 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T45 | GFR checks use the compound's own fu; flags re-checked once PK-Sim's kidney reading arrives (T44 follow-ups) | done: published 12 at fu 0.4 not flagged (ceiling ≈ 17.39), fit keeps ≈ 8.69; evidence and slot flags re-checked on the reading; "above 0, at most 10" (branch `t45-gfr-own-fu`) | T44 | Opus / science | ceiling helper, `pm/evidence.py`, `ag/slots/verify.py` | published 12 at fu 0.4 not flagged; pre-reading flag cleared after it | chat "T45: GFR checks"; `docs/tasks/T45.md` |
 
 ## Waiting on you
-- T1 follow-ups (T3, Mac Docker PK-Sim): the Data-room e2e stops at its 8-min campaign wait on this engine; metformin's calculated permeability is 1.87e-7 cm/min (inside [1e-7, 1e-2]) and S2 fits perm.intestinal on PK-Sim (project 1). Still open: the SME on MS-01's GFR-fraction bounds [0, 3] (metformin's start 4.25 lies outside, so S2 keeps it fixed unless a person frees it), a renal action in diag_rules' exposure_fallback, and the UNVERIFIED rules of T1b's derivation and diag rules 0.7.
-- T2: `ssh adt-server 'bash ~/Modeler_One_AI/deploy/server/postgres.sh verify'` (the deploy is done).
-- T3 done: the coordinator turns T3-M1 to T3-M6 into task rows (`validation/walkthroughs/2026-12-07-project-1-docker.md`); Next.js on the Mac was behind its lock (16.4.0 vs 16.4.6, a security advisory): `npm ci` fixed it here.
-- After T3: turn the authenticator back on:
+- T43: answer its question in its chat (where an accepted administration / events / population value goes). Coordinator's advice: room decision only, plus a guard that blocks the send while it differs from the study record; writing the study record per arm becomes a follow-up (proposed T46).
+- T18: sign its parity list in its chat when it asks; no redirect is added before.
+- T19 (after T18 and T43): you run it with the engine (server, or the Mac's Docker image rebuilt after T34); its first step reads project 1's individuals (`plan:read-kidneys`).
+- SME sign-off: a named PBPK SME and you review `docs/sme/2026-12-review-pack-p1.md`; open questions are in `docs/SME_SIGNOFF.md` (exposure fallback's renal action, acceptance tiers, the GFR ceiling's B:P form, low-fu range, the fu × GFR-fraction product, R16 vs R32 NCA tolerances).
+- Server: `ssh adt-server 'bash ~/Modeler_One_AI/deploy/server/postgres.sh verify'`; turn the authenticator back on:
   `ssh -t adt-server 'bash ~/Modeler_One_AI/deploy/server/keycloak.sh authenticator on'`.
 - Close PR #172 (frontend audit 2, open since 2026-11-14), or say what to keep from it.
 - The scientific owner's answer on "As on Start" (`docs/SME_SIGNOFF.md` §2).
-- "PBPK/PBBM project audit and patterns" asks three questions (which build to qualify, how the kit signs in, the S1
-  limitation). Parked unless T3 needs them.
 
 ## Decisions every task relies on
 Each line links to where the decision is recorded; do not copy the decision here.
@@ -96,7 +95,7 @@ Each line links to where the decision is recorded; do not copy the decision here
 - A "> X mg/mL" solubility is used, labelled as a lower bound, only when the dose number at the bound is ≤ 1; otherwise the send blocks until a person decides (owner approved, 2026-12-07; T26).
 - A pKa whose own words state no type takes the type its file's sentence states, flagged "check it"; a quote with no type stays Missing and is asked (owner approved, 2026-12-07; T27).
 - P6 and its follow-up decisions (`docs/plans/2026-12-04-p6-owner-decisions.md`).
-- New task rows go in as `proposed` and wait for the owner's explicit approval. Only the approved queue starts without asking: T17, T36, T39, then T5, T42, T40, T41, T43, T44, T35, then T45, T18 → T19 → T30 (owner, 2026-12-09; T45 approved the same day; T43 approved the same day; replaces the 2026-12-08 order). At most 3 chats at once. The fitting-strategist brainstorm comes after T19.
+- New task rows go in as `proposed` and wait for the owner's explicit approval. Only the approved queue starts without asking: T17, T36, T39, then T5, T42, T40, T41, T43, T44, T35, then T18 → T19 → T30 (owner, 2026-12-09; T45 approved the same day; T43 approved the same day; replaces the 2026-12-08 order). At most 3 chats at once. The fitting-strategist brainstorm comes after T19.
 - The GFR-fraction bound is a per-compound ceiling, 1 / (FF × fu), from the simulated individual's GFR and renal plasma flow read from PK-Sim, not a fixed range; the GFR fraction is not the filtration fraction and may exceed 1 (owner, 2026-12-08; UNVERIFIED until the SME confirms; `docs/sme/2026-12-review-pack-p1.md` §1; build T37).
 - The GFR-fraction bound is universal and formula-based, never a fixed number per drug: the ceiling 1 / (FF × fu) from the simulated individual read on PK-Sim (T37) is the check; the registry's [0, 10] is only the fallback when no ceiling can be computed (fu unknown or no individual read; T42). The B:P form stays an open SME question, not built (owner, 2026-12-09; UNVERIFIED until the SME signs).
 - Checks of a sourced GFR fraction (evidence, slot verify) use the compound's own fu for the ceiling; the fit keeps the highest fu it may reach (owner, 2026-12-09; T45).
