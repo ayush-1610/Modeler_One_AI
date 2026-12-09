@@ -85,7 +85,18 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T54 | T4 · Pick one keeps the value's unit; a unitless value never reaches the send (T19-M2) | todo (owner approved 2026-12-09 as an invariant: no unitless value reaches the send; general bug) | T27 | Opus / science | `apps/web/components/dataroom/work.tsx`, `pm/dataroom/assemble.py` (conflict candidates' units), `pm/dataroom/publish.py` | picking 129.2 on the MW conflict sends 129.16 g/mol and Inputs can build the model; a unitless MW blocks the send | `docs/tasks/T54.md`; from T19 (T19-M2) |
 | T55 | Start shows every blocking open question, the scope gates' included (T19-M3) | folded into T18b-1 (owner, 2026-12-09) | — | Sonnet / ui | `apps/web/components/start/ScopeGates.tsx`, `FieldRow.tsx` | an open question on `drug.modality` is shown and answerable while the send waits on it | from T19 (T19-M3); T18b/T18c may absorb it |
 | T56 | S2 diagnosis reads a far-off terminal half-life when the AUC fails only the internal \|PE\| target; the GFR fraction is tried within its ceiling (T19-M4) | held (owner, 2026-12-09: science; after the fitting-strategist brainstorm) | T37, T45 | Opus / science (locked: `diag_rules.yaml`, SME-governed; owner approval) | `rulesets/diag_rules.yaml`, `dom/diagnostics.py` | on T19's round-2 evidence (t½ ratio 3.40, AUC 1.10, high risk) the diagnosis proposes fitting `elim.renal.gfr_fraction` within [0, 6.185] | from T19 (T19-M4); the SME decides whether elimination or distribution is off |
-| T57 | An escalation's Retry can free a parameter within its bounds and ceilings (owner's Retry on T19's S2 offered none; plan gap) | todo (plan gap: build task directly, owner's rule 2026-12-09) | T37 | Opus / normal | escalation route and dialog, campaign retry | Retry with the GFR fraction freed fits it within [0, ceiling]; signed with what was freed | `docs/tasks/T57.md` |
+| T57 | An escalation's Retry can free a parameter within its bounds and ceilings (owner's Retry on T19's S2 offered none; plan gap) | held (owner, 2026-12-09: a manual knob does not do the modeller's work; decided by FS) | T37 | Opus / normal | escalation route and dialog, campaign retry | Retry with the GFR fraction freed fits it within [0, ceiling]; signed with what was freed | `docs/tasks/T57.md` |
+
+## Fitting strategist (FS)
+
+Separate workstream (owner, 2026-12-09): Modeler One does a modeller's parameter-identification loop, within biology,
+physiology, regulatory, project, model and applicant context, with guardrails and the owner's approval at each step.
+Planning first; it does not change the Data room rows or queue. T30 waits for FS. Plan: `docs/plans/FS_FITTING_STRATEGIST.md`.
+Inputs: `docs/research/fitting-patterns/`. Held until FS decides: T56, T57, and project 1's S2 (left escalated, not aborted).
+
+| ID | What | Status | Needs | Who / model | Touches | Done when | Notes |
+|---|---|---|---|---|---|---|---|
+| FS-00 | Brainstorm: how a modeller does PI and fitting, parts A–J; propose the FS build rows | running (coordinator chat, docs only) | — | coordinator / Opus | `docs/plans/FS_FITTING_STRATEGIST.md`, `docs/research/fitting-patterns/` | parts A–J written and shown; every build row `FS-01…` proposed | `docs/tasks/FS-00.md` |
 
 ## Waiting on you
 - T18-audit science questions, before any build: (i) the room's slot map vs Inputs' readiness, which is right (audit §9.1.1); (ii) the individual's sex vs the slot's ProportionOfFemales (§3.7); (iii) multiple-dose studies blocked at the send (§3.5).
@@ -124,7 +135,7 @@ Each line links to where the decision is recorded; do not copy the decision here
 - T18 parity list v2 signed by the owner (Ayush, 2026-12-09; `docs/tasks/T18-parity-v2.md`). S7b: "Fill from the Data room" stays until the room can retry a failed redraft, then it is dropped and T5's message updated in the same task. S4 (T18b-3) waits for the owner's separate review.
 - S4 (model risk, ICH M15) moves into the Data room exactly as it is: same questions, fields, ratings, tier logic, rationales, internal target, and answer/approval flow; no content or rule change in T18b-3. The content stays UNVERIFIED; its review is an SME register item (owner, 2026-12-09).
 - Every run finding is labelled plan gap / general bug / science. Plan gaps and general bugs become build-task rows directly; science findings go to the fitting-strategist brainstorm or the SME register, not straight to a build (owner, 2026-12-09).
-- The fitting-strategist brainstorm comes before T30 (owner, 2026-12-09): diagnosis by all curve metrics and sensitivity, and model-structure choices (partition methods, transporters). T56 waits for it.
+- The fitting-strategist brainstorm comes before T30 (owner, 2026-12-09): diagnosis by all curve metrics and sensitivity, and model-structure choices (partition methods, transporters). T56 waits for it. It is now its own workstream, FS (section above; IDs FS-00, FS-01…), alongside the Data room; T57 held and S2 left escalated until FS decides (owner, 2026-12-09).
 - Sex: keep both. The Individual's sex = the study's majority sex, stated with its reason (a person chooses at 50 %); the Population's ProportionOfFemales = from the study's demographics. Never derive one from the other silently. UNVERIFIED until the SME confirms (owner, 2026-12-09).
 - Multiple dose: the block at the room's send stays, shown as a stated limitation in the MAP; multiple-dose support is its own task (owner, 2026-12-09).
 - T18-audit merged into main (docs only, owner, 2026-12-09).
