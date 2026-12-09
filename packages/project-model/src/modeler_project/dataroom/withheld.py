@@ -93,12 +93,28 @@ def withheld_of(view: DataRoomView, hidden: BlindedSources) -> RoomWithheld:
         if f.triage is not None and f.triage.study in studies:
             files.setdefault(f.sha256, set()).add(f.triage.study)
     by_path = {f.path: f.sha256 for f in view.files}
+    by_path |= {f.name: f.sha256 for f in view.files if f.name not in by_path}
     for study in (*view.studies, *view.other_analytes):
         if study.study_id in studies:
             for chip in _chips(study.model_dump(mode="python")):
                 sha = chip.get("sha256") or by_path.get(str(chip.get("file")))
                 if sha:
                     files.setdefault(sha, set()).add(study.study_id)
+    # a copy of a withheld file is withheld with it: the same bytes under another path (`duplicate_of`) or the same text in
+    # another format (`same_content_as`, a .docx beside its .pdf), whichever of the two was read (security review, T47)
+    sha_of = {f.path: f.sha256 for f in view.files if not f.duplicate_of}
+    sha_of |= {f.path: f.sha256 for f in view.files if f.path not in sha_of}
+    changed = True
+    while changed:
+        changed = False
+        for f in view.files:
+            for other in (sha_of.get(f.duplicate_of or ""), sha_of.get(f.same_content_as or "")):
+                if not other:
+                    continue
+                for a, b in ((f.sha256, other), (other, f.sha256)):
+                    if a in files and not files[a] <= files.get(b, set()):
+                        files.setdefault(b, set()).update(files[a])
+                        changed = True
     return RoomWithheld(studies, {sha: tuple(sorted(s)) for sha, s in files.items()})
 
 
@@ -142,6 +158,8 @@ def withhold_room(view: DataRoomView, hidden: BlindedSources) -> DataRoomView:
         return view
     f = _Filter(view, w)
     d = view.model_dump(mode="python")
+    placed = {x["key"] for k in ("substance", "adme", "products") for x in d[k]}
+    placed |= {x["key"] for s in d["studies"] for x in s["facts"]} | {x["name"] for x in d["inputs"]}
 
     files = []
     for file in d["files"]:
@@ -181,7 +199,7 @@ def withhold_room(view: DataRoomView, hidden: BlindedSources) -> DataRoomView:
     values |= {x["name"] for x in d["inputs"]}
     for group in d["layout"]:
         for section in group["sections"]:
-            section["values"] = [v for v in section["values"] if v in values or not w.names(v)]
+            section["values"] = [v for v in section["values"] if v in values or (v not in placed and not w.names(v))]
             section["decisions"] = [x for x in section["decisions"] if x in decisions]
             section["dissolution"] = [x for x in section["dissolution"] if x in dissolution]
             section["checks"] = [index[n] for n in section["checks"] if n in index]
@@ -211,10 +229,15 @@ def withhold_review(review: SlotReview, file_sha256: str | None, w: RoomWithheld
     update: dict[str, Any] = {}
     flags = list(review.flags)
     if w.file(file_sha256):
-        update["options"] = tuple(o for o in review.options if o.id != "file")
+        # the candidate's value, its quote, and every word the verifier wrote about it (its reason, check and flags name
+        # the value and its file; a public value's `within` compares with it) are left out (security review, T47)
+        update["options"] = tuple(o.model_copy(update={"within": None}) if o.kind == "public" else o
+                                  for o in review.options if o.id != "file")
         if review.suggested == "file":
             update["suggested"] = None
-        flags.append(f"the file's value is {LINE}: it holds the values of {', '.join(w.by(file_sha256))}")
+        update["reason"] = f"the file's value is {LINE}"
+        update["check"] = ""
+        flags = [f"the file's value is {LINE}: it holds the values of {', '.join(w.by(file_sha256))}"]
     arms = tuple(a for a in review.study if not w.names(a.arm))
     if len(arms) != len(review.study):
         update["study"] = arms

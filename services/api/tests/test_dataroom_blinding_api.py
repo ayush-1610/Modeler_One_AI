@@ -121,7 +121,7 @@ def test_a_study_on_the_blinding_list_leaves_the_room_and_the_slot_review_with_w
     synopsis = next(f for f in room.files() if f.name == "EX-01 synopsis.pdf")
     room.put_slot_candidates("compound", [
         {"slot_id": MW, "value": 412.5, "unit": "g/mol", "quote": "molecular weight 412.5 g/mol (free base)",
-         "file": synopsis.path, "page": "1", "reason": "the synopsis states it"}], agent={"model": "recorded", "label": "recorded", "prompt": "slots-compound-1", "by": "u1"})
+         "file": synopsis.path, "page": "1", "reason": "the synopsis states 412.5 g/mol"}], agent={"model": "recorded", "label": "recorded", "prompt": "slots-compound-1", "by": "u1"})
     before = p.client.get(f"{p.api}/dataroom", headers=H).json()["data"]
     assert [s["study_id"] for s in before["studies"]] == ["EX-01"] and before["withheld"] == []
     review = next(r for r in p.get("slots").json()["data"]["slots"] if r["slot_id"] == MW)["review"]
@@ -156,8 +156,11 @@ def test_a_study_on_the_blinding_list_leaves_the_room_and_the_slot_review_with_w
     _refused(p, synopsis.sha256)
     review = next(r for r in p.get("slots").json()["data"]["slots"] if r["slot_id"] == MW)["review"]
     assert review["options"] == [] and review["suggested"] is None
+    assert "412.5" not in str(review) and "MAP is signed" in review["reason"]    # nor the words about the value
     assert any("EX-01" in f and "MAP is signed" in f for f in review["flags"])
     chosen = p.client.post(f"{p.api}/slots/{MW}/choose", headers=H, json={"option": "file", "reason": ""})
     assert chosen.status_code == 409 and chosen.json()["detail"]["code"] == "BLINDED"
     preview = p.client.get(f"{p.api}/dataroom/publication", headers=H)
     assert preview.status_code == 200
+    lines = preview.json()["data"]["blocked"] + preview.json()["data"]["notes"]
+    assert not any(ch.isdigit() for line in lines for ch in line)     # written from the whole room: masked while withheld

@@ -26,8 +26,14 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   rows (metadata, kept by D-15) stay. Files gain `blinded` and `blinded_by`; the room gains `withheld` (one line per
   blinded study with why and its files). (3) `GET /slots` drops a candidate read from a withheld file (its option,
   quote and suggestion, with a flag saying why) and a blinded study's arms; `POST /slots/{id}/choose` refuses that
-  option (409 `BLINDED`). (4) `GET /dataroom/publication` hides an evidence value read from a withheld file and masks
-  the digits of a line naming a blinded study (the send itself unchanged). (5) The room's Files row shows "Blinded"
+  option and keeping the study record's value against a blinded study's arms (409 `BLINDED`); with the file's value
+  withheld, another value needs no reason of its own. The slot review's reason, check and verifier flags about a withheld
+  candidate are replaced by the D-15 line. (4) `GET /dataroom/publication` hides an evidence value read from a withheld
+  file; while anything is withheld, the `blocked` and `notes` lines of the preview, of the send's answer and of its 409
+  `NOT_READY` have their digits masked (they are written from the whole room; the send itself is unchanged). A copy of
+  a withheld file (the same bytes, `duplicate_of`, or the same text in another format, `same_content_as`) is withheld
+  with it. Room pages are served `no-store`, so a page seen before the file was blinded is not shown from the browser's
+  cache. (5) The room's Files row shows "Blinded"
   with why, and a "Withheld until the MAP is signed" card lists each study. The rule is read on every request, so a
   file first read in the room and blinded later follows on the next read. The room's cache moved from `dataroom_api`
   to `modeler_api.room_cache` so `slots_api` reads the same room without importing a router.

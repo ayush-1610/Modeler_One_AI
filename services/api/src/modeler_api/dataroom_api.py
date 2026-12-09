@@ -444,10 +444,11 @@ def _with_unit(value: Any, unit: str | None) -> str:
 
 
 def _publication(plan: Publication, withheld: RoomWithheld) -> dict[str, Any]:
-    """What the send would write, as the reader may see it: a value read from a file D-15 withholds is not shown, and a
-    line naming a withheld study has its digits masked (T47); the send itself is unchanged."""
+    """What the send would write, as the reader may see it: a value read from a file D-15 withholds is not shown, and
+    while anything is withheld every line has its digits masked, as the lines are written from the unfiltered room and
+    may carry such a value without naming its study (T47; security review); the send itself is unchanged."""
     def line(text: str) -> str:
-        return mask(text) if withheld.names(text) else text
+        return mask(text) if withheld else text
 
     return {"evidence": [{"target": e.target, "value": "withheld until the MAP is signed (D-15)"
                           if withheld.file(e.source.doc_sha256) else _with_unit(e.value, e.unit)} for e in plan.evidence],
@@ -489,9 +490,12 @@ def publish_dataroom(project_id: str, principal: Writer, store: StoreDep, settin
         raise HTTPException(status_code=422, detail="say why the inputs are sent now")
     view, by, reason = room_of(room), principal.user_id, body.reason.strip()
     plan = plan_publication(view, by=by, ws=room.ws)
+    # D-15: the lines are written from the whole room; while anything is withheld, their digits are masked (T47)
+    said = mask if withheld_of(view, blinded_sources(room.ws)) else (lambda text: text)
     if plan.blocked:
+        blocked = [said(b) for b in plan.blocked]
         raise HTTPException(status_code=409, detail={"code": "NOT_READY", "message": "not sent to the model: "
-                                                     + " · ".join(plan.blocked), "blocked": list(plan.blocked)})
+                                                     + " · ".join(blocked), "blocked": blocked})
     ensure_step_up(principal)       # the signature comes from the token's recent step-up, never a password
     basis = publication_basis(view, plan, question=room.question_record())
     digest = basis_sha256(basis)
@@ -513,7 +517,7 @@ def publish_dataroom(project_id: str, principal: Writer, store: StoreDep, settin
     room.audit(actor=by, action="dataroom.publish", resource_id=f"publication/{pub_id}",
                after={**counts, "superseded_ids": written["superseded_evidence"] + written["superseded_datasets"],
                       "basis_sha256": digest, "signature_id": signature.signature_id}, reason=reason)
-    notes = list(plan.notes)
+    notes = [said(n) for n in plan.notes]
     # the send is stored and signed from here: a failure below must not answer an error, which invites a duplicate send
     try:
         _draft_brief(room, principal)  # before the inputs are refreshed, so their readiness reads the new brief
@@ -542,7 +546,8 @@ def _file(room: DataRoomStore, sha256: str) -> FileView:
     found = next((f for f in room.files() if f.sha256 == sha256 and not f.duplicate_of), None)
     if found is None:
         raise HTTPException(status_code=404, detail="no such file in the room")
-    by = withheld_file(room_of(room), blinded_sources(room.ws), sha256)
+    hidden = blinded_sources(room.ws)
+    by = withheld_file(room_of(room), hidden, sha256) if hidden else None
     if by is not None:
         raise HTTPException(status_code=409, detail={"code": "BLINDED", "blinded_by": list(by), "message": (
             f"this file holds the values of {', '.join(by) or 'a study'}, blinded until the MAP is signed (D-15): it is "
@@ -592,7 +597,7 @@ def get_dataroom_page(project_id: str, sha256: str, page: int, principal: Reader
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     png = _pages.get((file.sha256, page, scale), draw)
-    return Response(content=png, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+    return Response(content=png, media_type="image/png", headers={"Cache-Control": "private, no-store"})   # a file blinded later is refused on the next look (T47)
 
 
 @router.get(f"{BASE}/files/{{sha256}}/parts/{{part:path}}", **answers(SourcePart))

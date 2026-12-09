@@ -42,7 +42,7 @@ from modeler_project.dataroom.slot_review import (
     study_records,
 )
 from modeler_project.dataroom.store import DataRoomStore
-from modeler_project.dataroom.withheld import withheld_file, withheld_of, withhold_review
+from modeler_project.dataroom.withheld import withheld_of, withhold_review
 from modeler_project.evidence_register import EvidenceError
 from modeler_project.inputs import current_cpf
 from modeler_project.plan import workspace_gfr_ceiling
@@ -172,13 +172,19 @@ def choose_slot_value(project_id: str, slot_id: str, principal: Writer, store: S
     if found is None:
         raise HTTPException(status_code=404, detail="no candidate for this slot in the room")
     hidden = blinded_sources(ws)
-    by = withheld_file(room_of(room), hidden, found[1]) if hidden and body.option == "file" and found[1] else None
-    if by is not None:      # D-15: a value not shown is not taken either (T47)
-        raise HTTPException(status_code=409, detail={"code": "BLINDED", "blinded_by": list(by), "message": (
-            f"this value is read from a file that holds the values of {', '.join(by) or 'a study'}, blinded until the MAP is "
-            "signed (D-15)")})
+    reason = body.reason
+    if hidden:      # D-15: a value not shown is not taken either, nor one kept against a blinded study's arms (T47)
+        withheld = withheld_of(room_of(room), hidden)
+        shown = withhold_review(found[0], found[1], withheld)
+        by = withheld.by(found[1]) if withheld.file(found[1]) else ()
+        if body.option == "file" and withheld.file(found[1]) or body.option == "study" and shown.study != found[0].study:
+            raise HTTPException(status_code=409, detail={"code": "BLINDED", "blinded_by": list(by), "message": (
+                "this value rests on a study blinded until the MAP is signed (D-15): it is not taken until then")})
+        if withheld.file(found[1]) and found[0].suggested == "file" and not reason.strip():
+            # the page showed no suggestion (the file's value is withheld): another value needs no reason of its own
+            reason = "the file's value is withheld until the MAP is signed (D-15)"
     try:
-        choose(room, slot_id, body.option, by=principal.user_id, reason=body.reason)
+        choose(room, slot_id, body.option, by=principal.user_id, reason=reason)
     except (ReviewError, EvidenceError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return envelope(_page(ws))
