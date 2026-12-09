@@ -271,10 +271,11 @@ def test_every_run_stage_has_its_agent_and_only_the_extractor_moved_past_the_sha
     the extractor's prompt changed (dataroom-7, phase 2b: an analyte column in a PK parameter table)."""
     from modeler_agents.dataroom import RUN_STAGES, stages
 
-    agents = {agent for _sid, _label, agent in RUN_STAGES if agent}
+    # the slot stage (T53) is not in the answer cache: its blocks are versioned by their own prompts and inputs key
+    cached = [(stage, agent) for stage, _label, agent in RUN_STAGES if agent and stage != "slots"]
+    agents = {agent for _stage, agent in cached}
     assert agents == set(stages.PROMPT_VERSIONS) == set(stages.STAGE_AGENTS.values())
-    assert {stage: stages.STAGE_AGENTS[stage] for stage, _label, agent in RUN_STAGES if agent} == \
-        {stage: agent for stage, _label, agent in RUN_STAGES if agent}
+    assert {stage: stages.STAGE_AGENTS[stage] for stage, _agent in cached} == dict(cached)
     assert stages.PROMPT_VERSIONS == {"A6": "dataroom-6", "A7": "dataroom-6", "A8": "dataroom-7", "A9": "dataroom-6",
                                       "A10": "dataroom-6"}
 
