@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from modeler_project.estimation import fit_findings, proposed_bounds, rule
+from modeler_project.estimation import NO_CEILING, Ceiling, fit_findings, proposed_bounds, rule
 from pbpk_domain.cpf.models import ParameterRecord, ParameterStatus
 
 pytestmark = pytest.mark.req("T-50")
@@ -52,7 +52,7 @@ def _ms01_default_bounds() -> dict[str, str]:
 
 def test_the_rule_is_ms01_s_default_bounds_word_for_word_and_covers_every_row_that_has_one():
     table = _ms01_default_bounds()
-    assert rule().status == "UNVERIFIED" and rule().source.startswith("MS-01 v1.3 §2.2")
+    assert rule().status == "UNVERIFIED" and rule().source.startswith("MS-01 v1.4 §2.2")
     for row in rule().bounds:
         assert table[row.row or row.id] == row.ms01, row.id
     with_bounds = {k for k, v in table.items() if v != "–" and not k.startswith("pd.")}   # PD: out of MS-01 v1.0's scope
@@ -68,7 +68,11 @@ def test_each_kind_of_ms01_default_around_the_start_value():
     assert (p := proposed_bounds(_record("perm.intestinal", 1e-4, "cm/min"))).lower == 1e-7 and p.upper == 1e-2
     assert (p := proposed_bounds(_record("elim.hepatic.CYP3A4.clspec", 0.5, "l/µmol/min"))).upper == 100
     assert proposed_bounds(_record("elim.hepatic.total.plasma_clearance", 5.0, "ml/min/kg")).upper == 30   # via the alias
-    assert (p := proposed_bounds(_record("elim.renal.gfr_fraction", 1.0))).basis == "MS-01 §2.2: [0, 3]" and p.scale == "linear"
+    # MS-01 v1.4 (T37): the GFR fraction's upper bound is the ceiling the simulated individuals set; none without one
+    assert (p := proposed_bounds(_record("elim.renal.gfr_fraction", 1.0))).lower is None and p.from_ms01
+    assert p.basis == "MS-01 §2.2: [0, 1 / (FF × fu)]" and NO_CEILING in p.note
+    p = proposed_bounds(_record("elim.renal.gfr_fraction", 1.0), Ceiling(6.9555, "the individual of iv-1"))
+    assert (p.lower, p.upper, p.scale) == (0.0, 6.9555, "linear") and "the individual of iv-1" in p.basis
     assert (p := proposed_bounds(_record("phys.solubility.ref", 0.05, "mg/ml"))).lower == 0.05 and p.upper == 5.0
 
 
@@ -90,8 +94,13 @@ def test_a_proposal_stays_within_the_physical_bounds_or_says_why_there_is_none()
 
 
 def test_the_validator_s_findings_on_a_fit_s_bounds():
-    gfr = fit_findings(_record("elim.renal.gfr_fraction", 1.0), 0.1, 12)
-    assert [(s, r) for s, r, _ in gfr] == [("error", "fit-plausible"), ("warning", "fit-default")]
+    gfr = fit_findings(_record("elim.renal.gfr_fraction", 1.0), 0.1, 12)   # no ceiling read: only plausibility
+    assert [(s, r) for s, r, _ in gfr] == [("error", "fit-plausible")]
+    ceiling = Ceiling(6.9555, "the individual of iv-1")
+    over = fit_findings(_record("elim.renal.gfr_fraction", 1.0), 0.1, 8, ceiling)
+    assert [(s, r) for s, r, _ in over] == [("error", "fit-ceiling")] and "6.9555" in over[0][2]
+    assert fit_findings(_record("elim.renal.gfr_fraction", 1.0), 0.0, 6.9555, ceiling) == []   # up to the ceiling
+    assert fit_findings(_record("elim.renal.gfr_fraction", 1.0), 0.0, 8, None) == []           # a person's, no ceiling
     assert fit_findings(_record("bind.fu", 0.12), 0.06, 0.24)[0][:2] == ("warning", "fit-fixed")
     assert fit_findings(_record("bind.fu", 0.12, predicted=True), 0.06, 0.24) == []         # MS-01's own default
     assert fit_findings(_record("bind.fu", 0.12, predicted=True), 0.08, 0.2) == []          # narrower: allowed

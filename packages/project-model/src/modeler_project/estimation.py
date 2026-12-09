@@ -9,6 +9,10 @@ only when the parameter is stored in the registry's unit). A parameter MS-01 giv
 
 A proposal fills the form a person confirms with a reason (`plan.set_fit`). MS-01's own defaults (`ms01_default`) also
 bound the fits the diagnosis may make of every candidate a person neither frees nor holds fixed (D-37, `plan.default_fits`).
+
+A `ceiling` row (MS-01 v1.4: the GFR fraction, T37) has no fixed upper bound: its upper bound is the ceiling the simulated
+individuals set (`Ceiling`, from `pbpk_domain.kidney` and the compound's fu, read from PK-Sim by the plan). Without one no
+bounds are proposed or defaulted, and a person sets them with a reason.
 """
 
 from __future__ import annotations
@@ -20,9 +24,11 @@ from importlib import resources
 from typing import Any, Literal
 
 import yaml
+from pydantic import BaseModel, ConfigDict
 
 from pbpk_domain import parameters
-from pbpk_domain.cpf.models import ParameterRecord, ParameterStatus
+from pbpk_domain.cpf.models import CPF, ParameterRecord, ParameterStatus
+from pbpk_domain.kidney import KidneyReading, gfr_fraction_ceiling
 
 Scale = Literal["linear", "log"]
 _DIMENSIONLESS = {"", "-", "–", "none", "dimensionless", "fraction", "log units", "u"}
@@ -58,6 +64,71 @@ def rule() -> Rule:
     rows = tuple(BoundsRule(id=r["id"], unit=str(r["unit"]), ms01=str(r["ms01"]), row=str(r.get("row", "")),
                             by_kind={k: r[k] for k in ("measured", "predicted", "any") if k in r}) for r in raw["bounds"])
     return Rule(version=str(raw["version"]), status=raw["status"], source=raw["source"], fallback=raw["fallback"], bounds=rows)
+
+
+@dataclass(frozen=True)
+class Ceiling:
+    """The upper bound the simulated individuals allow a `ceiling` row's parameter, and in words where it comes from."""
+
+    upper: float
+    basis: str
+
+
+NO_CEILING = ("no ceiling: the simulated individuals' GFR and renal plasma flow have not been read from PK-Sim for this "
+              "plan, or the compound has no fu: set the bounds, with a reason")
+
+
+class KidneyRead(BaseModel):
+    """The simulated individuals' kidneys, read from PK-Sim for a plan (T37): one per study the MAP simulates, by study
+    id, with what could not be read and which engine read them. Only real PK-Sim's reading sets a ceiling."""
+
+    model_config = ConfigDict(frozen=True)
+
+    studies: tuple[str, ...]                    # the plan's studies when they were read
+    individuals: dict[str, KidneyReading]       # study id -> its simulated individual's kidney
+    problems: tuple[str, ...] = ()              # a study not built or not read: then no ceiling
+    engine_kind: str                            # pksim | software-fixture | injected | unknown
+    engine: str = ""
+    read_at: str = ""
+    by: str = ""
+
+
+CEILING_ID = "elim.renal.gfr_fraction"
+
+
+def _fu(cpf: CPF) -> float | None:
+    record = cpf.get("bind.fu")
+    if record is None or isinstance(record.value, bool) or not isinstance(record.value, int | float):
+        return None
+    return float(record.value) if unit_key(record.unit) == "" else None
+
+
+def plan_ceiling(read: KidneyRead | None, studies: tuple[str, ...], cpf: CPF, *,
+                 fu_upper: float | None = None) -> Ceiling | None:
+    """The GFR fraction's ceiling for this plan: the lowest 1 / (FF × fu) of the simulated individuals PK-Sim read, with
+    the compound's fu, or `fu_upper` when fu itself may be fitted (the highest fu the fit may reach gives the lowest
+    ceiling, so renal clearance stays below renal plasma flow wherever fu ends). None (a person sets the bound) when nothing was read, the reading is not real PK-Sim's, the plan's
+    studies changed since, a study was not read, or the compound has no fu."""
+    if read is None or read.engine_kind != "pksim" or read.problems or not read.individuals \
+            or set(read.studies) != set(studies):
+        return None
+    fu = _fu(cpf)
+    if fu is not None and fu_upper is not None:
+        fu = max(fu, min(fu_upper, 1.0))
+    found = gfr_fraction_ceiling(tuple(read.individuals.values()), fu)
+    if found is None:
+        return None
+    upper, kidney = found
+    study = next(sid for sid, k in read.individuals.items() if k == kidney)
+    basis = (f"the individual of {study}: GFR {kidney.gfr_l_min * 1000:.4g} ml/min, renal plasma flow "
+             f"{kidney.renal_plasma_flow_l_min * 1000:.4g} ml/min, FF {kidney.filtration_fraction:.3g}; fu {fu:g}; "
+             f"read from PK-Sim{' ' + read.read_at[:10] if read.read_at else ''}")
+    return Ceiling(upper=float(f"{upper:.6g}"), basis=basis)
+
+
+def ceiling_for(record_id: str, ceiling: Ceiling | None) -> Ceiling | None:
+    """The ceiling that applies to this parameter: the compound's own GFR fraction only (a metabolite's has its own fu)."""
+    return ceiling if record_id == CEILING_ID else None
 
 
 @dataclass(frozen=True)
@@ -112,10 +183,11 @@ def _fmt(x: float) -> str:
     return f"{x:g}"
 
 
-def proposed_bounds(record: ParameterRecord) -> BoundsProposal:
+def proposed_bounds(record: ParameterRecord, ceiling: Ceiling | None = None) -> BoundsProposal:
     """MS-01 §2.2's default bounds for this parameter around its start value (`fit_bounds.yaml`), clipped to the physical
     bounds; the redesign's 0.1–10× when MS-01 gives none. A value PK-Sim calculates (DERIVED, no value of ours: T1a) takes
-    MS-01's absolute bounds only, which need no start; its fit starts from the value PK-Sim calculates."""
+    MS-01's absolute bounds only, which need no start; its fit starts from the value PK-Sim calculates. A `ceiling` row
+    takes [lo, `ceiling`], and proposes nothing without one."""
     calculated = record.status is ParameterStatus.DERIVED and record.value is None
     if not calculated and (not isinstance(record.value, int | float) or isinstance(record.value, bool)):
         return BoundsProposal(None, None, None, "", note="not a number: nothing to fit")
@@ -133,6 +205,17 @@ def proposed_bounds(record: ParameterRecord) -> BoundsProposal:
                 "0.1–10× default is proposed instead")
         spec = None
     from_ms01 = row is not None and bool(spec)
+    ceiling_basis = ""
+    if spec and "ceiling" in spec and unit_key(record.unit) != unit_key(row.unit):  # type: ignore[union-attr]
+        return BoundsProposal(None, None, None, f"{label}: {row.ms01}", from_ms01=True,  # type: ignore[union-attr]
+                              note=f"MS-01's ceiling is for a GFR fraction in {row.unit}; this value is in "  # type: ignore[union-attr]
+                                   f"{record.unit or 'no unit'}: set the bounds, with a reason")
+    if spec and "ceiling" in spec:
+        if ceiling is None:
+            return BoundsProposal(None, None, None, f"{label}: {row.ms01}", from_ms01=True,  # type: ignore[union-attr]
+                                  note=(note + "; " if note else "") + NO_CEILING)
+        spec = {"absolute": [spec["ceiling"], ceiling.upper]}
+        ceiling_basis = f" (1 / (FF × fu): {ceiling.basis})"
     if not spec:
         spec = rule().fallback
     if start is None and "absolute" not in spec:
@@ -150,7 +233,7 @@ def proposed_bounds(record: ParameterRecord) -> BoundsProposal:
         lower, upper = (float(x) for x in spec["absolute"])
         scale = "log" if lower > 0 else "linear"
         unit = row.unit if row and unit_key(row.unit) else ""
-        basis = f"[{_fmt(lower)}, {_fmt(upper)}] {unit}".strip()
+        basis = f"[{_fmt(lower)}, {_fmt(upper)}] {unit}".strip() + ceiling_basis
     basis = f"{label}: {basis}" if from_ms01 else f"no MS-01 default: {basis}"
     physical = physical_range(record)
     if physical is not None and (lower < physical[0] or upper > physical[1]):
@@ -169,20 +252,22 @@ def proposed_bounds(record: ParameterRecord) -> BoundsProposal:
     return BoundsProposal(float(f"{lower:.6g}"), float(f"{upper:.6g}"), scale, basis, note=note, from_ms01=from_ms01)  # type: ignore[arg-type]
 
 
-def ms01_default(record: ParameterRecord) -> BoundsProposal | None:
+def ms01_default(record: ParameterRecord, ceiling: Ceiling | None = None) -> BoundsProposal | None:
     """MS-01 §2.2's own default bounds for this parameter, when there are some to fit within (D-37): None when MS-01
     gives no default (the redesign's 0.1–10× is a proposal for a person, never a default), keeps it fixed, or no bounds
     can be taken at this start value."""
-    proposal = proposed_bounds(record)
+    proposal = proposed_bounds(record, ceiling)
     if not proposal.from_ms01 or proposal.fixed or proposal.lower is None or proposal.upper is None:
         return None
     return proposal
 
 
-def fit_findings(record: ParameterRecord, lower: float, upper: float) -> list[tuple[str, str, str]]:
+def fit_findings(record: ParameterRecord, lower: float, upper: float,
+                 ceiling: Ceiling | None = None) -> list[tuple[str, str, str]]:
     """What the validator says about a fit's bounds beyond the plan's own rules: (severity, rule, message).
     - error `fit-plausible`: a bound beyond the physical bounds (MS-01 §2.2: never widen them beyond plausibility);
     - warning `fit-default`: wider than MS-01's default (the MAP may narrow it; widening is said and acknowledged);
+    - error `fit-ceiling`: an upper bound above the ceiling the simulated individuals set (a `ceiling` row, MS-01 v1.4);
     - warning `fit-fixed`: MS-01 keeps this parameter fixed."""
     out: list[tuple[str, str, str]] = []
     physical = physical_range(record)
@@ -190,15 +275,22 @@ def fit_findings(record: ParameterRecord, lower: float, upper: float) -> list[tu
         message = (f"{record.id}: the bounds [{_fmt(lower)}, {_fmt(upper)}] reach beyond the physical bounds "
                    f"[{_fmt(physical[0])}, {_fmt(physical[1])}] (MS-01 §2.2: never wider than plausibility)")
         out.append(("error", "fit-plausible", message))
-    proposal = proposed_bounds(record)
+    def slack(x: float) -> float:   # the proposal is rounded to 6 significant digits; a sign-safe margin
+        return 1e-6 * max(1.0, abs(x))
+
+    row = _ms01_row(record.id)
+    if ceiling is not None and row is not None and any("ceiling" in v for v in row.by_kind.values() if isinstance(v, dict)) \
+            and upper > ceiling.upper + slack(ceiling.upper):
+        message = (f"{record.id}: the upper bound {_fmt(upper)} is above the ceiling {_fmt(ceiling.upper)} the simulated "
+                   f"individuals allow ({ceiling.basis}; MS-01 §2.2: renal clearance cannot exceed renal plasma flow)")
+        out.append(("error", "fit-ceiling", message))
+        return out
+    proposal = proposed_bounds(record, ceiling)
     if proposal.fixed:
         out.append(("warning", "fit-fixed", f"{record.id}: {proposal.note}; estimating it is a departure from MS-01"))
-    elif proposal.from_ms01 and proposal.lower is not None and proposal.upper is not None:
-        def slack(x: float) -> float:   # the proposal is rounded to 6 significant digits; a sign-safe margin
-            return 1e-6 * max(1.0, abs(x))
-
-        if lower < proposal.lower - slack(proposal.lower) or upper > proposal.upper + slack(proposal.upper):
-            message = (f"{record.id}: the bounds [{_fmt(lower)}, {_fmt(upper)}] are wider than MS-01's default "
-                       f"[{_fmt(proposal.lower)}, {_fmt(proposal.upper)}] ({proposal.basis}); say why")
-            out.append(("warning", "fit-default", message))
+    elif proposal.from_ms01 and proposal.lower is not None and proposal.upper is not None \
+            and (lower < proposal.lower - slack(proposal.lower) or upper > proposal.upper + slack(proposal.upper)):
+        message = (f"{record.id}: the bounds [{_fmt(lower)}, {_fmt(upper)}] are wider than MS-01's default "
+                   f"[{_fmt(proposal.lower)}, {_fmt(proposal.upper)}] ({proposal.basis}); say why")
+        out.append(("warning", "fit-default", message))
     return out

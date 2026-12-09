@@ -33,7 +33,7 @@ from modeler_project.brief import (
     ProjectBrief,
     rating_disagreements,
 )
-from modeler_project.estimation import fit_findings, ms01_default
+from modeler_project.estimation import Ceiling, KidneyRead, ceiling_for, fit_findings, ms01_default, plan_ceiling
 from modeler_project.estimation import rule as bounds_rule
 from modeler_project.profile_landing import landing_limitations
 from modeler_project.workspace import Workspace
@@ -260,6 +260,8 @@ class ModelPlan(BaseModel):
     s2_elimination_ids: tuple[str, ...] = ()
     budgets: dict[str, int] = Field(default_factory=dict)
     deviations: tuple[Deviation, ...] = ()   # changes after the MAP was signed (D-14), pending until signed
+    # the simulated individuals' kidneys PK-Sim read for this plan (T37): the GFR fraction's ceiling; dropped on a rebase
+    kidney: KidneyRead | None = None
 
     def pending_deviations(self) -> tuple[Deviation, ...]:
         return tuple(d for d in self.deviations if d.signature_id is None)
@@ -647,6 +649,7 @@ def _split_of(plan: ModelPlan) -> SplitResult:
 def validate(plan: ModelPlan, cpf: CPF, rows: list[dict[str, Any]], *, exploratory: bool = False) -> list[Violation]:
     """Every MS-01 rule the canvas enforces (plan §11.4). Errors block the signature; warnings need an acknowledgment."""
     out: list[Violation] = []
+    ceiling = gfr_ceiling(plan, cpf)
 
     def add(severity: str, rule: str, target: str, message: str) -> None:
         vid = f"{rule}:{target}"
@@ -716,7 +719,7 @@ def validate(plan: ModelPlan, cpf: CPF, rows: list[dict[str, Any]], *, explorato
             add("error", "fit", pid, f"{pid}: the start value {record.value:g} lies outside [{fit.lower:g}, {fit.upper:g}]")
         if fit.scale == "log" and fit.lower <= 0:
             add("error", "fit", pid, f"{pid}: a log-scaled fit needs a positive lower bound")
-        for severity, rule, message in fit_findings(record, fit.lower, fit.upper):
+        for severity, rule, message in fit_findings(record, fit.lower, fit.upper, ceiling_for(pid, ceiling)):
             add(severity, rule, pid, message)
         off = [st for st in fit.stages if pid not in plan.fit_candidates.get(st, ())]
         if off:
@@ -987,6 +990,54 @@ def diff(plan: ModelPlan) -> list[dict[str, Any]]:
 # --- MAP from plan ---------------------------------------------------------------------------------------------
 
 
+def gfr_ceiling(plan: ModelPlan, cpf: CPF) -> Ceiling | None:
+    """The GFR fraction's ceiling for this plan (MS-01 v1.4 §2.2, T37): from the individuals PK-Sim read for its studies
+    and the compound's fu; None until they are read (then a person sets the bound)."""
+    return plan_ceiling(plan.kidney, tuple(s.study_id for s in plan.studies), cpf, fu_upper=_fu_upper(plan, cpf))
+
+
+def _fu_upper(plan: ModelPlan, cpf: CPF) -> float | None:
+    """The highest fu a fit may reach in this plan: a person's fit's upper bound, the CPF's own fit policy, or MS-01's
+    default for a candidate the diagnosis may fit (a predicted fu, D-37); None while fu stays fixed."""
+    if (fit := plan.fits.get("bind.fu")) is not None:
+        return fit.upper
+    record = cpf.get("bind.fu")
+    if record is None or "bind.fu" in plan.held_fixed:
+        return None
+    if record.fit_policy is not None:
+        return record.fit_policy.upper
+    if not any("bind.fu" in ids for ids in plan.fit_candidates.values()):
+        return None
+    default = ms01_default(record)
+    return default.upper if default is not None else None
+
+
+def with_kidney(plan: ModelPlan, read: KidneyRead) -> ModelPlan:
+    """The plan with the individuals' kidneys PK-Sim read for it (T37)."""
+    return plan.model_copy(update={"kidney": read})
+
+
+def kidney_lines(plan: ModelPlan, cpf: CPF) -> tuple[str, ...]:
+    """What the MAP records of the GFR fraction's ceiling (T37): each simulated individual's kidney as PK-Sim built it,
+    the ceiling and the fu it takes, or why there is none."""
+    read = plan.kidney
+    if cpf.get("elim.renal.gfr_fraction") is None and read is None:
+        return ()
+    ceiling = gfr_ceiling(plan, cpf)
+    if read is None:
+        return (("GFR fraction (MS-01 v1.4 §2.2, UNVERIFIED): no ceiling, the simulated individuals were not read from "
+                 "PK-Sim; its bounds are a person's"),)
+    kidneys = "; ".join(f"{sid}: GFR {k.gfr_l_min * 1000:.4g} ml/min, kidney blood flow {k.blood_flow_l_min * 1000:.4g} "
+                        f"ml/min, hematocrit {k.hematocrit:g}, FF {k.filtration_fraction:.3g}"
+                        for sid, k in sorted(read.individuals.items()))
+    head = (f"GFR fraction ceiling 1 / (FF × fu) = {ceiling.upper:g} (MS-01 v1.4 §2.2, UNVERIFIED until the SME signs; "
+            f"{ceiling.basis})" if ceiling else
+            "GFR fraction (MS-01 v1.4 §2.2, UNVERIFIED): no ceiling" + (f" ({'; '.join(read.problems)})" if read.problems else
+                                                                      " (no fu, a reading not from PK-Sim, or the studies "
+                                                                      "changed since the reading)"))
+    return (f"{head}. Simulated individuals read from {read.engine_kind} {read.engine}".rstrip() + f" ({read.read_at}): {kidneys}",)
+
+
 def default_fits(plan: ModelPlan, cpf: CPF) -> dict[str, FitPolicy]:
     """D-37: every MS-01 fit candidate a person neither estimates nor holds fixed, with MS-01 §2.2's default bounds and
     scale (`estimation.ms01_default`) as its fit policy at the stages it is a candidate at, so the diagnosis may fit it
@@ -997,11 +1048,12 @@ def default_fits(plan: ModelPlan, cpf: CPF) -> dict[str, FitPolicy]:
         for pid in ids:
             stages.setdefault(pid, []).append(stage)
     out = {}
+    ceiling = gfr_ceiling(plan, cpf)
     for pid, at in stages.items():
         record = cpf.get(pid)
         if pid in plan.fits or pid in plan.held_fixed or record is None or record.fit_policy or record.plausibility:
             continue
-        default = ms01_default(record)
+        default = ms01_default(record, ceiling_for(pid, ceiling))
         if default is not None:
             out[pid] = FitPolicy(stage=tuple(at), lower=default.lower, upper=default.upper, scale=Scale(default.scale))
     return out
@@ -1061,7 +1113,7 @@ def map_from_plan(plan: ModelPlan, cpf: CPF, rows: list[dict[str, Any]], *, expl
         raise PlanError("the plan has open rule violations: " + "; ".join(v.message for v in blocking(violations)))
     split = plan_split(plan)
     limits = (*map_limitations(plan, violations if acknowledged_limitations else []), *default_fit_limitation(plan, cpf),
-              *slot_limitations(plan, cpf, rows))
+              *kidney_lines(plan, cpf), *slot_limitations(plan, cpf, rows))
     split = split.model_copy(update={"limitations": limits})
     doc, _ = default_map(campaign_cpf(plan, cpf), rows, plan.structure, split=split,
                          internal_target_pe=applied_internal_target(plan.structure)[0], grades=grades)

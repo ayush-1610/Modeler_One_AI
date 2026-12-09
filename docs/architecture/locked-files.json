@@ -74,6 +74,12 @@
       "reason": "PK-Sim parameter names and paths harvested from the engine"
     },
     {
+      "pattern": "packages/pbpk-domain/src/pbpk_domain/kidney.py",
+      "owner": "core",
+      "layer": "L0",
+      "reason": "the individual's kidney GFR, blood flow and hematocrit names harvested from PK-Sim, and the GFR-fraction ceiling (T37, added 2026-12-08)"
+    },
+    {
       "pattern": "packages/pbpk-domain/src/pbpk_domain/parameter_units.py",
       "owner": "core",
       "layer": "L0",
@@ -225,7 +231,7 @@
     },
     {
       "path": "docs/PBPK_MODELING_WORKFLOW.md",
-      "sha256": "efc78a01df447cebe81afc62ac27347b6d9ac5fd3dd384fe93880c98800825ff"
+      "sha256": "598af0c26ea0ba8bd7f8b775ddfd4cf2ef60c092063d51cd57363bdc037d1d8a"
     },
     {
       "path": "docs/validation/requirements.yaml",
@@ -245,7 +251,7 @@
     },
     {
       "path": "packages/pbpk-domain/src/pbpk_domain/campaign/map.py",
-      "sha256": "5ca98278290be6907e53cb6a47f62a2ad8454f5ffd2180aa2dcf6332ecc66426"
+      "sha256": "e2987b6f4cc234bdbb6813122cfcb0c45c1f536edb3ee37257bcd9713da35c77"
     },
     {
       "path": "packages/pbpk-domain/src/pbpk_domain/campaign/split.py",
@@ -262,6 +268,10 @@
     {
       "path": "packages/pbpk-domain/src/pbpk_domain/diagnostics.py",
       "sha256": "6de15d5166b8ac53b1f96814e6ccd67f0da6d2bfed37da44a6bced2ac85ee8ba"
+    },
+    {
+      "path": "packages/pbpk-domain/src/pbpk_domain/kidney.py",
+      "sha256": "562522dbaa9fc5b9d3d850b7204467e92e76c9fa41fad7e68462a0945cb442aa"
     },
     {
       "path": "packages/pbpk-domain/src/pbpk_domain/m15.py",

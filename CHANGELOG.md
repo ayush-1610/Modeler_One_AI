@@ -13,6 +13,31 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — the GFR fraction's ceiling 1 / (FF × fu), read from PK-Sim before signing; MS-01 v1.4 (T37) (2026-12-08)
+- **What:** MS-01 §2.2's `elim.renal.gfr_fraction` bound [0, 3] becomes a per-compound ceiling [0, 1 / (FF × fu)]
+  (MS-01 v1.4, `MS01_VERSION` 1.4; `fit_bounds.yaml` 0.2, row `ceiling`). FF = GFR / renal plasma flow of the simulated
+  individuals, renal plasma flow = kidney blood flow × (1 − hematocrit), all read from PK-Sim; the lowest ceiling of the
+  plan's individuals applies, with the highest fu a fit may reach (a fitted or predicted fu: its upper bound). New
+  `pbpk_domain.kidney` (harvested names `Organism|Kidney|GFR`, `Organism|Kidney|Blood flow rate` in l/min,
+  `Organism|Hematocrit`; `readings`, `gfr_fraction_ceiling`), `estimation.Ceiling` / `KidneyRead` / `plan_ceiling`, the
+  validator's error `fit-ceiling`, `ModelPlan.kidney`, the MAP limitation line naming each individual's GFR, blood flow,
+  hematocrit and FF. The read: `POST /api/v1/projects/{id}/plan:read-kidneys` (202, project job `kidney`) runs one
+  engine simulate job over every study's individual of the draft MAP (`modeler_orchestrator.kidney_read`,
+  `CampaignRunner.read_kidneys`) and keeps the reading on the plan; after a signature it is a deviation (D-14).
+  `PlanPage` gains `kidney_running`, `gfr_ceiling`; `ReviewPage` gains `kidney` {running, ceiling, read}. Review & sign
+  shows the ceiling and a "Read the individuals from PK-Sim" button. Harvest job `deploy/dev/harvest_kidney_parameters.sh`.
+- **Why:** the owner's decision 2026-12-08 (`docs/sme/2026-12-review-pack-p1.md` §1): [0, 3] kept metformin's 4.25
+  (active secretion) fixed and stopped the campaign; renal clearance cannot exceed renal plasma flow. UNVERIFIED until
+  the SME signs; the B:P form of the ceiling stays an open SME question and is not built.
+- **Impact:** without a reading (or with no fu, a reading not from real PK-Sim, a study not read, or the plan's
+  studies changed since) no bounds are proposed or defaulted for the GFR fraction: it stays fixed unless a person frees
+  it with a reason (before, [0, 3] was the diagnosis's default). On real PK-Sim (12.4.4) the OSP metformin individual
+  gives GFR 93.9 ml/min, RPF 653 ml/min, FF 0.144, ceiling 6.96 at fu 1 (the brief expected about 5–6.7); the builder's
+  35-year-old male gives FF 0.168, ceiling 5.97. The registry's physical bounds [0, 10] (locked) still clip a ceiling
+  above 10 (fu below about 0.6): the owner decides. A reading is refused while the plan has a blocking violation.
+- **Approval:** the owner approved the locked changes (MS-01 v1.4, `campaign/map.py`, `kidney.py` added to the locked
+  manifest) on 2026-12-09 and asked for the hashes to be refreshed and PR #231 merged; MS-01 v1.4 stays UNVERIFIED for the SME.
+
 ### Science — public lookups for the verifier: a sourced second value for each Compound/ADME slot (T38) (2026-12-08)
 - **What:** new `modeler_agents.slots.public_lookup` (`public_lookup(model, web=, literature=, cache_root=)`, a
   `verify.Lookup`). For log P, pKa, solubility, fraction unbound and intestinal permeability a model reads the web

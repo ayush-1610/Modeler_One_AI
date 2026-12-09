@@ -67,6 +67,8 @@ export const planApi = {
     send("put", "/api/v1/projects/{project_id}/plan/layout", project(projectId), { layout }),
   rebase: (projectId: string) => send("post", "/api/v1/projects/{project_id}/plan:rebase", project(projectId)),
   draft: (projectId: string) => send("post", "/api/v1/projects/{project_id}/plan:draft", project(projectId)),
+  // T37: the simulated individuals' GFR and kidney blood flow, read from PK-Sim, set the GFR fraction's ceiling
+  readKidneys: (projectId: string) => send("post", "/api/v1/projects/{project_id}/plan:read-kidneys", project(projectId)),
   sign: (projectId: string, note: string) => send("post", "/api/v1/projects/{project_id}/plan:sign", project(projectId), { note }),
   setBlinding: (projectId: string, on: boolean, reason: string) =>
     send("put", "/api/v1/projects/{project_id}/blinding", project(projectId), { on, reason }),

@@ -248,6 +248,47 @@ function S2Elimination({ projectId, review, apply }: { projectId: string; review
   );
 }
 
+// T37 (MS-01 v1.4 §2.2, UNVERIFIED): the GFR fraction may not exceed 1 / (FF × fu), the renal plasma flow of the
+// simulated individuals over the fu × GFR PK-Sim builds for them. Until they are read from PK-Sim no bounds are
+// proposed for it, and a person sets them with a reason.
+function KidneyCeiling({ projectId, review, apply }: { projectId: string; review: ReviewPage; apply: Apply }) {
+  const k = review.kidney;
+  const readOnly = useReadOnly();
+  const [problem, setProblem] = useState<string | null>(null);
+  const read = k.read;
+  return (
+    <div className="review-note mb-8" data-testid="gfr-ceiling">
+      <strong>GFR fraction ceiling:</strong>{" "}
+      {k.running ? <span className="chip brand" data-testid="gfr-ceiling-state">reading the individuals from PK-Sim…</span>
+        : k.ceiling ? <span className="chip brand" data-testid="gfr-ceiling-state">≤ {num(k.ceiling.upper)}</span>
+        : <span className="chip low" data-testid="gfr-ceiling-state">none</span>}{" "}
+      <span className="muted">
+        {k.ceiling ? `1 / (FF × fu): ${k.ceiling.basis}.`
+          : read ? `not set: ${read.problems?.length ? read.problems.join("; ")
+                                : read.engine_kind !== "pksim" ? `read by ${read.engine_kind}, not PK-Sim`
+                                : "no fu, or the studies changed since the reading"}.`
+          : "the simulated individuals' GFR and renal plasma flow are not read yet: until then you set its bounds, with a reason."}
+        {" "}UNVERIFIED until the SME signs.
+      </span>
+      {read && read.engine_kind === "pksim" && Object.keys(read.individuals).length > 0 && (
+        <ul className="muted mt-6" data-testid="gfr-ceiling-individuals">
+          {Object.entries(read.individuals).map(([sid, i]) => (
+            <li key={sid}>{sid}: GFR {num(i.gfr_l_min * 1000)} ml/min, kidney blood flow {num(i.blood_flow_l_min * 1000)} ml/min,
+              hematocrit {num(i.hematocrit)}</li>
+          ))}
+        </ul>
+      )}
+      {!readOnly && !k.running && <div className="row gap-6 mt-6">
+        <button type="button" className="btn tiny" data-testid="gfr-ceiling-read"
+                onClick={async () => setProblem(await apply(() => planApi.readKidneys(projectId),
+                                                            "Reading the simulated individuals from PK-Sim."))}>
+          {read ? "Read the individuals again" : "Read the individuals from PK-Sim"}</button>
+      </div>}
+      {problem && <InlineIssue severity="error">{problem}</InlineIssue>}
+    </div>
+  );
+}
+
 export function EstimationPlan({ projectId, review, apply }: { projectId: string; review: ReviewPage; apply: Apply }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [editing, setEditing] = useState<string | null>(null);
@@ -258,6 +299,7 @@ export function EstimationPlan({ projectId, review, apply }: { projectId: string
   return (
     <div className="estimation-plan" data-testid="estimation-plan">
       <S2Elimination projectId={projectId} review={review} apply={apply} />
+      <KidneyCeiling projectId={projectId} review={review} apply={apply} />
       <div className="review-filters" role="group" aria-label="Filter the estimation plan">
         {FILTERS.map((f) => (
           <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}

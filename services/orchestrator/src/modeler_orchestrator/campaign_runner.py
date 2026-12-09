@@ -31,3 +31,8 @@ class LocalCampaignRunner:
             read_root=read_root, tenant_id=tenant_id, campaign_id=campaign_id, stage=stage, action=action,
             payload=payload, signature_id=signature_id, printed_name=printed_name, note=note,
         )
+
+    def read_kidneys(self, *, cpf_json: str, map_json: str, tenant_id: str, job_id: str) -> dict[str, Any]:
+        from modeler_orchestrator.kidney_read import read_kidneys
+
+        return read_kidneys(cpf_json=cpf_json, map_json=map_json, tenant_id=tenant_id, job_id=job_id)

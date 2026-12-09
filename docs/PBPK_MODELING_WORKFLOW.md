@@ -15,6 +15,11 @@ awaiting SME sign-off.**
 §4 SM, §5, §6.5, §7, §8). UNVERIFIED — approved by the owner on 2026-10-09 (decision D-25: multi-compound phase 2), with
 diag-rules 0.6 and acceptance criteria 2026.2-draft, awaiting SME sign-off.**
 
+**v1.4 (2026-12-08): §2.2 `elim.renal.gfr_fraction` bounded by a per-compound ceiling 1 / (FF × fu) from the simulated
+individuals' GFR and renal plasma flow read from PK-Sim, instead of [0, 3]. UNVERIFIED — the owner's decision of
+2026-12-08 (`docs/sme/2026-12-review-pack-p1.md` §1, task T37), awaiting SME sign-off; the B:P form of the ceiling is an
+open SME question.**
+
 This document is the operating procedure the platform executes for every compound. It is embedded verbatim, with its
 ruleset versions, in the Model Analysis Plan (MAP) of each project, so that what regulators read is what the machine ran.
 
@@ -102,7 +107,7 @@ fitted by the machine. Bounds are defaults [SME]; the MAP may narrow them, never
 | `elim.hepatic.{enzyme}.km/vmax` | Michaelis-Menten process | µmol/l, µmol/l/min | in vitro | S2 on nonlinearity | Km [0.1×, 10×] in vitro | Replaces clspec when saturation is detected |
 | `elim.hepatic.total_cl` | `Total Hepatic Clearance` plasma clearance | ml/min/kg | clinical | S1 when no enzyme data | [0.01, 30] | Used when fm unknown; replaced by enzyme processes when data allow |
 | `elim.fm.{enzyme}` | derived from processes | fraction | clinical DDI/PGx | never (constraint) | – | When known clinically, fitting keeps the ratio between enzyme clearances fixed |
-| `elim.renal.gfr_fraction` | Process `GlomerularFiltration` `GFR fraction` | – | 1 (unbound filtration) | S1 with urine or fe data | [0, 3] | Fixed 1 when fe unknown |
+| `elim.renal.gfr_fraction` | Process `GlomerularFiltration` `GFR fraction` | – | 1 (unbound filtration) | S1 with urine or fe data | [0, 1 / (FF × fu)] | Fixed 1 when fe unknown. Ceiling (v1.4, UNVERIFIED): renal clearance ≤ renal plasma flow, FF = GFR / RPF of the simulated individuals read from PK-Sim (the lowest ceiling of them); no fu or no individual read: no default, a person sets the bound with a reason |
 | `elim.renal.ts_clspec` | `Kidney` tubular secretion `TSspec` | 1/min | – | S1 with urine data | [0, 10] | |
 | `elim.biliary.cl` | `Biliary clearance` plasma clearance | ml/min/kg | mass balance | S1 with feces data | [0, 20] | |
 | `elim.ehc_fraction` | Individual `Organism|Liver|EHC continuous fraction` | – | 1 (= no recycling delay) | S2 on secondary peaks | [0, 1] | |
