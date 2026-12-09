@@ -11,6 +11,11 @@ side, the outcome (matched / differs / not found / not checked / unavailable) an
 room decision, written to the CPF as theirs. ``POST .../slots:verify`` runs the verifier (T15, with T38's public
 lookups) on the stored candidates in the background. The agents' candidates never reach the CPF but by a person's
 choice. The choose route lives here, not in `dataroom_api`, because it answers this page.
+
+Every block (T43): the Administration, Events and Individual slots are reviewed too. Their choice is the person's room
+decision only (`review.lands` "decision"; the CPF holds compound parameters): the study records the send would write
+are shown beside it per arm (`review.study`), and an arm that holds another value (`review.study_differs`) blocks the
+send until the person keeps the study record's value (option `study`) or changes the study.
 """
 
 from __future__ import annotations
@@ -25,7 +30,16 @@ from modeler_api.deps import Reader, StoreDep, Writer, workspace_for
 from modeler_api.responses import answers, envelope
 from modeler_api.views.common import View
 from modeler_project import ProjectStore, Workspace
-from modeler_project.dataroom.slot_review import BLOCKS, ReviewError, choose, compound_name, reviews
+from modeler_project.dataroom.slot_review import (
+    BLOCKS,
+    PREFIX,
+    STUDY_BLOCKS,
+    ReviewError,
+    choose,
+    compound_name,
+    reviews,
+    study_records,
+)
 from modeler_project.dataroom.store import DataRoomStore
 from modeler_project.evidence_register import EvidenceError
 from modeler_project.inputs import current_cpf
@@ -52,6 +66,12 @@ class SlotOptionView(View):
     note: str
 
 
+class StudyValueView(View):
+    arm: str
+    value: str
+    differs: bool
+
+
 class SlotReviewView(View):
     outcome: str
     reason: str
@@ -65,6 +85,9 @@ class SlotReviewView(View):
     chosen_by: str
     chosen_at: str
     chosen_reason: str
+    lands: str = Field(description='where a choice goes: "cpf", "decision" (the room decision only: a study slot), or ""')
+    study: list[StudyValueView] = Field(description="a study slot's chosen value beside each arm's study record (the send's)")
+    study_differs: bool = Field(description="an arm's study record holds another value: the send waits until it is settled")
 
 
 class SlotRow(View):
@@ -95,7 +118,11 @@ def _page(ws: Workspace) -> dict[str, Any]:
     cpf = current_cpf(ws)
     catalog = slots.catalog()
     states = slot_states(cpf or CPF(compound="none", version=1, parameters=()), catalog)
-    review = reviews(DataRoomStore(ws))
+    room = DataRoomStore(ws)
+    # the study records the send would write, read only when a study slot's choice stands (T43)
+    made = {k for k in room.decisions() if k.startswith(PREFIX)}
+    study = any(PREFIX + s.id in made for s in catalog.slots if s.building_block in STUDY_BLOCKS)
+    review = reviews(room, study_records(room) if study else None)
     rows = []
     for slot, st in zip(catalog.slots, states, strict=True):
         value = list(st.value) if isinstance(st.value, tuple) else st.value
@@ -118,14 +145,17 @@ def get_slots(project_id: str, principal: Reader, store: StoreDep):
 class SlotChoice(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    option: str = Field(pattern=r"^(file|public-\d{1,3})$", description="the review option taken: `file`, or `public-<n>`")
+    option: str = Field(pattern=r"^(file|public-\d{1,3}|study)$",
+                        description="the review option taken: `file`, `public-<n>`, or `study` (a study slot: keep the "
+                                    "study record's value)")
     reason: str = Field(default="", max_length=2000, description="why: needed when the option is not the suggested one")
 
 
 @router.post("/projects/{project_id}/slots/{slot_id}/choose", **answers(SlotsPage))
 def choose_slot_value(project_id: str, slot_id: str, principal: Writer, store: StoreDep, body: SlotChoice):
     """A person's [Accept] or pick for a slot: recorded as their room decision and written to the CPF as theirs, with
-    the chosen value's source; every other standing value of the slot's CPF id is rejected as not chosen. 404 when no
+    the chosen value's source; every other standing value of the slot's CPF id is rejected as not chosen. A study slot's
+    (Administration, Events, Individual) is the room decision only; `study` keeps the study record's value (T43). 404 when no
     slot agent filled the slot; 422 when the choice cannot be taken (not offered, a family slot, no reason for a value
     other than the suggested one)."""
     ws = workspace_for(project_id, principal, store)
