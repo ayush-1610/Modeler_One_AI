@@ -69,6 +69,8 @@ coverage matrix (case × scenario) lives in `docs/research/fitting-patterns/cove
 `no-IV`, `IR/XR`, `particle-size/dissolution`, `food`, `DDI-inhibition`, `DDI-induction`, `PGx`, `renal`, `hepatic`,
 `paediatric`, `other-special-population` (elderly, obese, pregnancy, ethnicity), `prodrug`, `metabolite`,
 `transporter`, `nonlinear`, `EHC`.
+Column meanings (owner, 2026-12-09): `hepatic` = hepatic **impairment** only (like `renal`), not hepatic metabolism;
+`IR/XR` = a modified-release form or a comparison between formulations, not any oral dose.
 
 **New rows.** FS-07 (scout the 103 MID3 case studies) and FS-08 (p2–p5 as cases) approved. A shortlist is shown to
 the owner and approved before any extraction (FS-02).
