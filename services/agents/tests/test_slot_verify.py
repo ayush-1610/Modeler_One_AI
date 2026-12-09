@@ -183,3 +183,37 @@ def test_pubchem_lookup_refuses_a_salts_name():
 
     with pytest.raises(verify.LookupFailed, match="salt"):
         verify.pubchem_lookup(object())(slots.get("compound.molecular_weight"), "metformin hydrochloride")
+
+
+# T44: the GFR fraction's upper bound is the computed ceiling 1 / (FF × fu) where one is computed; [0, 10] otherwise.
+# 34.78 is the OSP metformin individual's ceiling (FF 0.144, read from PK-Sim 2026-12-08) for a compound with fu 0.2.
+GFR_CEILING_FU_0_2 = 34.78
+
+
+def test_a_sourced_gfr_fraction_below_the_computed_ceiling_is_not_flagged():
+    public = PublicValue(value=15.0, unit="dimensionless", source="FDA review")
+    (v,) = verify.verify([_cand("adme.gfr_fraction", 15.0, "dimensionless")], "drug-x",
+                         _lookup({"adme.gfr_fraction": [public]}), gfr_ceiling=GFR_CEILING_FU_0_2)
+    assert v.outcome == "matched" and not v.flags and not v.public[0].flags
+    (above,) = verify.verify([_cand("adme.gfr_fraction", 40.0, "dimensionless")], "drug-x", _lookup({}),
+                             gfr_ceiling=GFR_CEILING_FU_0_2)
+    assert any("outside the physical bounds 0–34.78" in f and "1 / (FF × fu)" in f for f in above.flags)
+
+
+def test_without_a_ceiling_a_gfr_fraction_of_15_is_still_flagged():
+    public = PublicValue(value=15.0, unit="dimensionless", source="FDA review")
+    (v,) = verify.verify([_cand("adme.gfr_fraction", 15.0, "dimensionless")], "drug-x",
+                         _lookup({"adme.gfr_fraction": [public]}))
+    assert any("outside the physical bounds 0–10" in f for f in v.flags)
+    assert any("outside the physical bounds 0–10" in f for f in v.public[0].flags)
+
+
+def test_metformin_s_gfr_fraction_is_unchanged():
+    (v,) = verify.verify([_cand("adme.gfr_fraction", 4.25, "dimensionless")], "metformin", _lookup({}), gfr_ceiling=6.9555)
+    (w,) = verify.verify([_cand("adme.gfr_fraction", 4.25, "dimensionless")], "metformin", _lookup({}))
+    assert not v.flags and not w.flags
+
+
+def test_the_ceiling_bounds_the_gfr_fraction_only():
+    (v,) = verify.verify([_cand("compound.lipophilicity", 25.0, "dimensionless")], "drug-x", _lookup({}), gfr_ceiling=100.0)
+    assert any("outside the physical bounds" in f for f in v.flags)

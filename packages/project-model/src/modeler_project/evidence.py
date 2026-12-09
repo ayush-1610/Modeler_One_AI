@@ -117,8 +117,8 @@ def new_id() -> str:
     return f"ev-{uuid.uuid4().hex[:10]}"
 
 
-# Physical validity only (not SME plausibility): a value outside these cannot be right whatever the source. An
-# intestinal permeability of 1 cm/min (≈ 170 µm/s) is far beyond any measured human value. From the parameter registry.
+# The registry's physical bounds (pinned by tests/architecture as the table this module reads). The check itself is
+# `parameters.physical_range`, which puts the GFR fraction's computed ceiling in place of its upper bound (T44).
 _PHYSICAL = parameters.physical_bounds()
 _BINDING_WORDS = re.compile(r"\bbound\b|\bbinding\b", re.IGNORECASE)
 _UNBOUND_WORDS = re.compile(r"unbound|\bfree\b|\bfu\b", re.IGNORECASE)
@@ -257,8 +257,11 @@ def grade(item: EvidenceItem, *, species: str, complete: bool) -> tuple[str, str
     return next((g, why) for g, check, why in rubric.rules if GRADE_CHECKS[check](graded))
 
 
-def assess(item: EvidenceItem, *, required_conditions: tuple[str, ...] = (), value_in_quote: bool | None = None) -> EvidenceItem:
-    """Convert to the storage unit, grade (`evidence_grading.yaml`) and flag. Returns the item with these fields set."""
+def assess(item: EvidenceItem, *, required_conditions: tuple[str, ...] = (), value_in_quote: bool | None = None,
+           gfr_ceiling: float | None = None) -> EvidenceItem:
+    """Convert to the storage unit, grade (`evidence_grading.yaml`) and flag. Returns the item with these fields set.
+    `gfr_ceiling`: the GFR fraction's ceiling 1 / (FF × fu) the plan computes (`plan.workspace_gfr_ceiling`), its upper
+    physical bound in place of the registry's 10 (T44)."""
     # recomputed here, except conflicts (set when read), what the proposer knows is unconfirmed (e.g. an equation not
     # yet compared with the engine's own curve) and a correction's refiling (held until a person confirms it)
     flags: list[str] = [f for f in item.flags if f.startswith(("conflict", "unconfirmed", "refiled"))]
@@ -277,7 +280,9 @@ def assess(item: EvidenceItem, *, required_conditions: tuple[str, ...] = (), val
     if species and species not in ("human", "humans", "man", "healthy volunteers"):
         flags.append(f"species_mismatch: {species}")
     flags.extend(review_flags(item))
-    bounds = _PHYSICAL.get(item.target)
+    # physical validity only (not SME plausibility): a value outside these cannot be right whatever the source. An
+    # intestinal permeability of 1 cm/min (≈ 170 µm/s) is far beyond any measured human value. From the parameter registry
+    bounds = parameters.physical_range(item.target, gfr_ceiling)
     if bounds and value_pksim is not None and not bounds[0] < value_pksim <= bounds[1]:
         flags.append(f"outside_physical_range {bounds[0]:g}–{bounds[1]:g}")
 

@@ -4,7 +4,8 @@ check for each Compound and ADME candidate, before a person sees it.
 A literature permeability was once read 10^8 off and nothing caught it. Here, per candidate with a value:
 - both values (the candidate's and each public source's) are converted by code to the slot's storage unit
   (`pbpk_domain.parameter_units`, MS-01 §2.2) and checked against the registry's physical bounds
-  (`parameters.physical_bounds`: outside is flagged, never refused; the same test as `modeler_project.evidence`);
+  (`parameters.physical_range`: outside is flagged, never refused; the same test as `modeler_project.evidence`, with
+  the GFR fraction's computed ceiling 1 / (FF × fu) as its upper bound where the plan has one, T44);
 - the candidate is compared with each public value by the slot's own check (`pbpk_domain.slots` catalog: relative
   |a−b|/b with b the public value, absolute, fold max/min, or exact) and tolerance. The tolerances are the catalog's,
   science content (UNVERIFIED, owner approval); nothing here sets one.
@@ -153,12 +154,15 @@ def _stored(slot: Slot, value: float, unit: str) -> tuple[float, str]:
     return got.value, got.unit or slot.unit or ""
 
 
-def _bounds_flag(slot: Slot, stored: float, unit: str, whose: str) -> str | None:
-    bounds = parameters.physical_bounds().get(parameters.canonical(_key(slot)))
+def _bounds_flag(slot: Slot, stored: float, unit: str, whose: str, gfr_ceiling: float | None = None) -> str | None:
+    key = _key(slot)
+    bounds = parameters.physical_range(key, gfr_ceiling)
     if bounds is None or bounds[0] < stored <= bounds[1]:
         return None
+    ceiling = parameters.canonical(key) == parameters.CEILING_KEY and gfr_ceiling is not None
     return (f"{whose} {stored:g} {unit} is outside the physical bounds {bounds[0]:g}–{bounds[1]:g} {unit} of "
-            f"{_key(slot)}: check the unit and the exponent").replace("  ", " ")
+            f"{key}{' (the ceiling 1 / (FF × fu) computed for the plan)' if ceiling else ''}: check the unit and the "
+            "exponent").replace("  ", " ")
 
 
 def check_words(slot: Slot) -> str:
@@ -211,7 +215,10 @@ def verifiable(slot: Slot) -> str | None:
     return None
 
 
-def verify_one(candidate: SlotCandidate, slot: Slot, compound: str, lookup: Lookup) -> Verdict:
+def verify_one(candidate: SlotCandidate, slot: Slot, compound: str, lookup: Lookup, *,
+               gfr_ceiling: float | None = None) -> Verdict:
+    """One candidate's verdict. `gfr_ceiling`: the GFR fraction's ceiling 1 / (FF × fu) the plan computes, its upper
+    physical bound in place of the registry's 10 (T44; `parameters.physical_range`)."""
     base: dict[str, Any] = {"slot_id": slot.id, "candidate_value": candidate.value, "candidate_unit": candidate.unit,
                             "candidate_source": " ".join(p for p in (candidate.file, candidate.page) if p),
                             "storage_unit": slot.unit or "", "check": check_words(slot)}
@@ -235,7 +242,7 @@ def verify_one(candidate: SlotCandidate, slot: Slot, compound: str, lookup: Look
         return Verdict(**base, flags=(flag,), outcome="not_checked",
                        reason=f"the candidate's unit cannot be converted by code, so it is not compared; {flag}")
     base["storage_unit"] = unit
-    flags = [f] if (f := _bounds_flag(slot, stored, unit, "the candidate")) else []
+    flags = [f] if (f := _bounds_flag(slot, stored, unit, "the candidate", gfr_ceiling)) else []
 
     try:
         found = list(lookup(slot, compound))
@@ -253,7 +260,7 @@ def verify_one(candidate: SlotCandidate, slot: Slot, compound: str, lookup: Look
         ok: bool | None = None
         try:
             p_stored, p_unit = _stored(slot, p.value, p.unit)
-            if f := _bounds_flag(slot, p_stored, p_unit, f"{p.source}'s value"):
+            if f := _bounds_flag(slot, p_stored, p_unit, f"{p.source}'s value", gfr_ceiling):
                 own.append(f)
             if (species := p.conditions.get("species", "")) and species.strip().lower() not in HUMAN:
                 own.append(f"measured in {species}, not in humans: not compared with the candidate")
@@ -291,7 +298,8 @@ def verify_one(candidate: SlotCandidate, slot: Slot, compound: str, lookup: Look
     return Verdict(**base, **done, outcome="matched", reason=f"{mine} agrees with {theirs} ({check_words(slot)})")
 
 
-def verify(candidates: Sequence[SlotCandidate], compound: str, lookup: Lookup) -> tuple[Verdict, ...]:
+def verify(candidates: Sequence[SlotCandidate], compound: str, lookup: Lookup, *,
+           gfr_ceiling: float | None = None) -> tuple[Verdict, ...]:
     """One verdict per candidate, in order (a candidate of a slot the catalog does not know is not checked)."""
     out = []
     for c in candidates:
@@ -301,7 +309,7 @@ def verify(candidates: Sequence[SlotCandidate], compound: str, lookup: Lookup) -
             out.append(Verdict(slot_id=c.slot_id, outcome="not_checked", candidate_value=c.value,
                                candidate_unit=c.unit, reason="no such slot in the catalog"))
             continue
-        out.append(verify_one(c, slot, compound, lookup))
+        out.append(verify_one(c, slot, compound, lookup, gfr_ceiling=gfr_ceiling))
     return tuple(out)
 
 
@@ -347,7 +355,7 @@ def free_base_name(name: str) -> str:
     return re.sub(r"\s+", " ", SALT_WORDS.sub(" ", name)).strip() or name.strip()
 
 
-def verify_room(store: Any, lookup: Lookup, *, compound: str) -> dict[str, tuple[Verdict, ...]]:
+def verify_room(store: Any, lookup: Lookup, *, compound: str, gfr_ceiling: float | None = None) -> dict[str, tuple[Verdict, ...]]:
     """Verify the room's stored Compound and ADME candidates (T17) and store the verdicts beside them, each block's
     naming the candidates it checked. An elimination scenario is not a value: it is left to Inputs, not verified."""
     base = free_base_name(compound)
@@ -358,7 +366,7 @@ def verify_room(store: Any, lookup: Lookup, *, compound: str) -> dict[str, tuple
             continue
         candidates = [SlotCandidate.model_validate({k: v for k, v in c.items() if k in SlotCandidate.model_fields})
                       for c in stored.get("candidates", ()) if "pathways" not in c]
-        out[block] = verify(candidates, base, lookup)
+        out[block] = verify(candidates, base, lookup, gfr_ceiling=gfr_ceiling)
         store.put_slot_verdicts(block, [v.model_dump(mode="json") for v in out[block]], compound=base,
                                 candidates_at=str(stored.get("at", "")))
     return out

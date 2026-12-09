@@ -253,6 +253,21 @@ def physical_bounds() -> dict[str, tuple[float, float]]:
     return {r.key: r.physical_bounds for r in _rules() if r.physical_bounds}
 
 
+CEILING_KEY = "elim.renal.gfr_fraction"   # the one parameter whose upper bound is computed: 1 / (FF × fu) (T37)
+
+
+def physical_range(cpf_id: str, gfr_ceiling: float | None = None) -> tuple[float, float] | None:
+    """The physical bounds a value of this id, in its storage unit, is checked against: the registry's, except that the
+    GFR fraction's upper bound is the ceiling 1 / (FF × fu) where one is computed; the registry's [0, 10] is only the
+    fallback when none is (owner, 2026-12-09; UNVERIFIED until the SME signs). One rule for the fit's bounds
+    (`modeler_project.estimation`), the evidence check and the slot cross-check (T42, T44)."""
+    key = canonical(cpf_id)
+    bounds = physical_bounds().get(key)
+    if bounds is not None and gfr_ceiling is not None and key == CEILING_KEY:
+        return bounds[0], gfr_ceiling
+    return bounds
+
+
 def origin_prefixes(origin: Literal["in_vivo", "in_vitro"]) -> tuple[str, ...]:
     return tuple(r.key for r in _rules() if r.origin == origin)
 

@@ -658,3 +658,28 @@ def test_a_predicted_fu_the_diagnosis_may_fit_lowers_the_ceiling():
     assert gfr_ceiling(plan, predicted).upper == pytest.approx(6.9555 / 0.8, rel=1e-4)
     held = hold_fixed(plan, "bind.fu", by="u", reason="measured after all")
     assert gfr_ceiling(held, predicted).upper == pytest.approx(6.9555 / 0.4, rel=1e-4)
+
+
+def test_a_sourced_gfr_fraction_is_checked_against_the_plan_s_ceiling(tmp_path):
+    """T44: the evidence check takes the ceiling the plan computes (fu 0.85 -> about 8.18), not the registry's 10."""
+    from modeler_project import ArtifactKind, FileProjectStore, Workspace
+    from modeler_project.evidence import EvidenceItem, SourceType
+    from modeler_project.evidence_register import propose
+    from modeler_project.plan import save, target_gfr_ceiling, workspace_gfr_ceiling
+
+    ws = Workspace(FileProjectStore(tmp_path), "t", "p")
+    cpf = _cpf()
+    ws.commit(ArtifactKind.CPF, "main", {"cpf": cpf.model_dump(mode="json")}, actor="u", reason="assembled")
+    save(ws, _read(build_default(cpf, ROWS, Structure(model_risk="medium"))), by="u", reason="plan")
+    assert workspace_gfr_ceiling(ws) == pytest.approx(8.183, rel=1e-3)
+    # the one lookup the proposal and the landing preview share: the GFR fraction only
+    assert target_gfr_ceiling(ws, "elim.renal.gfr_fraction") == workspace_gfr_ceiling(ws)
+    assert target_gfr_ceiling(ws, "bind.fu") is None
+
+    def sourced(value):
+        return EvidenceItem(id=f"ev-{value}", target="elim.renal.gfr_fraction", value=value, unit="",
+                            source_type=SourceType.PUBLICATION, quote=f"GFR fraction {value}")
+
+    (above,) = [f for f in propose(ws, sourced(9.0), actor="a").flags if f.startswith("outside")]
+    assert above.startswith("outside_physical_range 0–8.18")      # not the registry's 10
+    assert not [f for f in propose(ws, sourced(8.0), actor="a").flags if f.startswith("outside")]
