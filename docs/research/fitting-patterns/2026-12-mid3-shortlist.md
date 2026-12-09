@@ -1,4 +1,4 @@
-# MID3 case-study scout: shortlist (FS-07, interim: stopped at the stop rule)
+# MID3 case-study scout: shortlist (FS-07)
 
 Status: **UNVERIFIED** throughout. Written 2026-12-09 by FS-07 (docs risk). Source index:
 `incoming/batch-01/PSP4-5-093-s002.xlsx`, sheet "Application Examples" (Marshall 2016, PMID 27069774).
@@ -9,6 +9,13 @@ of continuing blind". After the 26 entries with modelling approach "Systems Phar
 qualifies on its full text** (PMID 23912563, rivaroxaban), one is conditional (PMID 23133351, needs its Text S1), and
 **six cannot be judged without the paywalled full text** (12, 13, 35, 42, 46, 102). The 77 non-PBPK entries were not
 screened; they appear in part (iii) as "not screened". The owner decides whether to continue (part vi).
+
+**Update, batch 02 (2026-12-09).** Owner decisions (`docs/plans/FS_TRACKER.md`, "Decisions"): C101 / C102 approved
+(C102 held out), C103 / C104 stay conditional, the 77 are not screened, CC BY-NC storage acceptable. The owner then
+supplied 5 of the 6 paywalled papers (`incoming/batch-02/`, publisher copyright, internal use only). Judged on full
+text: **102 quetiapine kept (3 cases), 35 prodrugs kept (3 cases), 46 diclofenac kept as weak (2 cases), 12 Chen and
+13 PhRMA dropped.** Entry 42 (codeine) not yet received. Two batch-02 PDFs carry no journal pagination (accepted
+manuscript, article in press); their locations are PDF pages, marked as such.
 
 Access used: Europe PMC REST on `www.ebi.ac.uk` (search, `fullTextXML`). `/supplementaryFiles` returned an HTML error
 page (after an HTTP 429) on two attempts for PMC3889826 and PMC3486908, so **no supplements were read**. No other
@@ -21,10 +28,18 @@ Case ids: `C1nn` is a suggested range for MID3 cases so as not to collide with F
 
 | Rank | Case id (suggested) | PMID | Objective (short) | Scenario tags | Inputs | Data | Access | Platform | Suggested hold-out |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | `C101-rivaroxaban-oral-base` | 23912563 | Adult PBPK, IV → oral solution → IR tablet (fasted) | particle-size/dissolution, renal, transporter (P-gp secretion as first-order), nonlinear (dose-dependent F) | ✓ (Table 2; clearance fractions in text) | partial (individual points in Figs 2, 3a–b; oral solution profiles not shown in the main text) | OA, CC BY-NC | PK-Sim 4.2, MoBi 2.3, MATLAB toolbox | no (development) |
-| 2 | `C102-rivaroxaban-food-suspension` | 23912563 | Predict IR tablet fed and oral suspension fasted/fed with the C101 model | food, particle-size/dissolution | ✓ (same as C101) | partial (tablet fed: Fig 3c–d; suspension: described in text, figure not in main text, probably ESM, not reached) | OA, CC BY-NC | PK-Sim 4.2 | **yes** (it is the paper's qualification step) |
+| 1 | `C101-rivaroxaban-oral-base` | 23912563 | Adult PBPK, IV → oral solution → IR tablet (fasted) | particle-size/dissolution, transporter (P-gp secretion as first-order), nonlinear (dose-dependent F) | ✓ (Table 2; clearance fractions in text) | partial (individual points in Figs 2, 3a–b; oral solution profiles not shown in the main text) | OA, CC BY-NC | PK-Sim 4.2, MoBi 2.3, MATLAB toolbox | no (development) |
+| 2 | `C102-rivaroxaban-food-suspension` | 23912563 | Predict IR tablet fed and oral suspension fasted/fed with the C101 model | IR/XR (tablet vs suspension), food, particle-size/dissolution | ✓ (same as C101) | partial (tablet fed: Fig 3c–d; suspension: described in text, figure not in main text, probably ESM, not reached) | OA, CC BY-NC | PK-Sim 4.2 | **yes** (it is the paper's qualification step) |
 | 3 (conditional) | `C103-allopurinol-metabolite` | 23133351 | Coupled parent–metabolite PBPK (allopurinol → oxypurinol), then multiple dosing | metabolite | partial (Text S1, Table S1; not reached) | partial (overlay Fig 3A; data from Turnheim 1999, Br J Clin Pharmacol 48:501–509) | OA, CC BY | PK-Sim + MoBi | owner |
 | 4 (conditional) | `C104-paracetamol-metabolite` | 23133351 | Paracetamol + glucuronide, sulfate, NAPQI PBPK after 1 g oral | metabolite | partial (Text S1, Table S5; not reached) | partial (overlay; data from Shinoda 2007, Biol Pharm Bull 30:157–161) | OA, CC BY | PK-Sim + MoBi | owner |
+| 5 | `C105-quetiapine-ddi` | 24797229 | Adult IR base; CYP3A4 fm / CLint set from ketoconazole and carbamazepine DDI studies | no-IV, DDI-inhibition, DDI-induction | ✓ (Table 1; Methods PDF pp. 5–6) | partial (Fig 2 points; DDI ratios in text, PDF p. 9) | paywalled, owner copy (batch 02) | Simcyp v11 | no (development) |
+| 6 | `C106-quetiapine-ir-paediatric` | 24797229 | Predict 400 mg IR bid at steady state in adults and children 10–17 y | no-IV, paediatric | ✓ (as C105) | ✓ (Fig 3A–B individual + mean; Table 2 obs/pred; Table 3 ratios) | paywalled, owner copy | Simcyp v11 paediatric | **yes** |
+| 7 | `C107-quetiapine-xr` | 24797229 | Adult XR: release from IVIVC + colonic permeability; 150 mg IR bid vs 300 mg XR qd; XR / XR-F / XR-S | no-IV, IR/XR | partial (release from deconvolution; colonic Peff by sensitivity analysis) | partial (Figs 6, 8 individual points; no obs PK table for XR) | paywalled, owner copy | Simcyp v11, ADAM | no (development) |
+| 8 | `C108-midodrine-prodrug` | 23280406 | Predict desglymidodrine after oral midodrine 2.5 and 5 mg from in vitro conversion | no-IV, prodrug, metabolite | ✓ (Table 3) | partial (Fig 3A–B means digitised by the authors from 2 literature studies; Table 4) | paywalled, owner copy | Berkeley-Madonna 8.3.14 (lumped PBPK) | **yes** |
+| 9 | `C109-mycophenolate-prodrug` | 23280406 | Predict MPA after 1500 mg oral MMF from in vitro conversion | no-IV, prodrug, metabolite, EHC | ✓ (Table 3) | partial (Fig 2 means; Table 4) | paywalled, owner copy | Berkeley-Madonna 8.3.14 | no |
+| 10 | `C110-bambuterol-prodrug` | 23280406 | Terbutaline after IV and oral bambuterol; oral prediction failed (~10-fold): mechanism case | prodrug, metabolite | ✓ (Table 3) | partial (Fig 4A–B means; Table 4) | paywalled, owner copy | Berkeley-Madonna 8.3.14 | no |
+| 11 (weak) | `C111-diclofenac-pellet-fasted` | 24462791 | Predict fasted profile of enteric-coated pellets (50 mg) from biorelevant dissolution | no-IV, particle-size/dissolution | partial (solubility, dissolution, Papp; no pKa, logP, fu, B:P, CLint; disposition = literature IV 3-compartment) | partial (means from Scheidel 1994 via Fig 4) | paywalled, owner copy | STELLA 9.1 (compartmental absorption) | owner (candidate) |
+| 12 (weak) | `C112-diclofenac-pellet-food` | 24462791 | Fed profile (1077 kcal); pellet gastric emptying chosen against observed data | no-IV, particle-size/dissolution, food | partial (as C111) | partial (means from Scheidel 1994 via Fig 8) | paywalled, owner copy | STELLA 9.1 | no (fed emptying effectively fitted) |
 
 Not proposed as a case: rivaroxaban **paediatric** (PMID 23912563). The paper predicts children only by simulation
 (Fig 4) with no observed paediatric PK; the paediatric trial (NCT01145859) was "currently ongoing". It becomes a case
@@ -85,6 +100,104 @@ only if the owner supplies published paediatric data.
 - **Platform:** PK-Sim and MoBi (versions in Text S1, not reached). **Access:** CC BY. Stored:
   `incoming/batch-01/fulltext/23133351/`.
 
+### C105 / C106 / C107, quetiapine (PMID 24797229), batch 02
+- **Citation:** Johnson TN, Zhou D, Bui KH. Development of physiologically based pharmacokinetic model to evaluate the
+  relative systemic exposure to quetiapine after administration of IR and XR formulations to adults, children and
+  adolescents. Biopharm Drug Dispos 2014;35(6):341–352. DOI 10.1002/bdd.1899. Owner's copy is the accepted manuscript
+  (no journal pagination): pages below are **PDF pages**.
+- **Objective and context of use, as stated:** PDF p. 2: "The purpose of current study was to use
+  physiologically-based pharmacokinetic modeling (PBPK) to quantitatively predict the PK of the XR formulation in
+  children and adolescents." PDF p. 4: "…to predict the PK of quetiapine XR in pediatrics and to estimate the relative
+  bioavailability between IR and XR formulation in pediatrics." Context: "can help inform dosing regimens in pediatrics
+  using quetiapine XR formulation" (PDF p. 2); nothing further stated.
+- **Drugs:** quetiapine (oral; no IV). Perpetrators: ketoconazole 200 mg, carbamazepine 300 mg (Fig 2 legends).
+- **Inputs and where:** Table 1 (PDF p. 21): MW 384; logP 2.86; pKa 3.46, 6.93 (diprotic base); fu 0.17; B:P 1.26
+  (predicted in Simcyp); Vss 4.5 L/kg (predicted); intrinsic solubility 0.43 mg/ml; PSA 48.3; ka 1.77 h⁻¹ (internal
+  data); CLpo 65–138 L/h; CLR 0.13; Peff 43.3 / 47.4 (Caco-2 pH 7.4 / 6.5), 34.8 (MDCK-II), unit as printed "cm/s";
+  Kp values. Methods: HLM CLuint printed "206 l/min/mg" (PDF p. 5, unit garbled in the text layer: check the PDF);
+  fm CYP3A4 / 2C9 / 2D6 95 / 4 / 1 %, FG 0.9 (PDF p. 5); CYP CLint 1.34 / 0.106 / 0.24 µL/min/pmol (PDF pp. 5–6),
+  then 3A4 optimised, 2C9 / 2D6 set at 0.027 / 0.97 µL/min/pmol (PDF p. 9); XR % absorbed from IVIVC at 0–24 h and
+  colonic Peff 2 × 10⁻⁴ cm/s (PDF p. 6). Several inputs are AstraZeneca "internal data".
+- **Observed data and where:** studies 1–6 (PDF p. 7). Fig 2 (PDF p. 26): DDI profiles (points); DDI ratios in text
+  (PDF p. 9): ketoconazole AUC obs 6.20-fold vs pred 4.95, Cmax 3.35 vs 3.56; carbamazepine AUC 0.13 vs 0.16, Cmax,ss
+  0.2 vs 0.27. Fig 3A–B (PDF p. 27): 400 mg IR bid, adults n = 26, children 10–17 y n = 27 (individual and mean).
+  Table 2 (PDF p. 22): observed geometric-mean AUC, Cmax, tmax, CL/F per age band. Table 3 (PDF p. 23): child/adult
+  ratios. Fig 6 (150 mg IR bid vs 300 mg XR qd, n = 24) and Fig 8 (400 mg XR, XR-F, XR-S, n = 16): individual points.
+  All profiles need digitising.
+- **Development vs evaluation, as the paper uses them** ("learn and confirm", Fig 1, PDF p. 25): DDI studies 1–2 used
+  to optimise CYP3A4 CLint (development, C105); IR adults and children, studies 3–4, "evaluated by comparison"
+  (evaluation, C106); study 5 sets colonic permeability by sensitivity analysis (development, C107); study 6 XR
+  formulations "further validated" (evaluation inside C107). Paediatric XR (Fig 9, Table 4) is prediction only: no
+  observed paediatric XR data (PDF p. 2), so **not a case**.
+- **Platform:** Simcyp v11 with paediatric module and ADAM; minimal (SAC) and full PBPK; adult DDI simulations used
+  first-order absorption (PDF p. 6).
+- **Open points:** two CLint sets (PDF pp. 5–6 vs p. 9); CLuint unit; Peff units as printed; adult IR study was mixed
+  race but simulated as North European Caucasian (PDF p. 10); adult Cmax 1124 in Table 2 vs 1126 in text (PDF p. 10).
+- **Access:** paywalled; owner's copy `incoming/batch-02/bdd.1899.pdf`.
+
+### C108 / C109 / C110, midodrine, mycophenolate mofetil, bambuterol (PMID 23280406), batch 02
+- **Citation:** Malmborg J, Ploeger BA. Predicting human exposure of active drug after oral prodrug administration,
+  using a joined in vitro/in silico-in vivo extrapolation and physiologically-based pharmacokinetic modeling approach.
+  J Pharmacol Toxicol Methods 2013;67(3):203–213. DOI 10.1016/j.vascn.2012.12.002. Printed page = PDF page + 202.
+- **Objective, as stated (p. 204):** "In this study, a PBPK–IVIVE approach is presented to predict human exposure of
+  active drug after oral prodrug administration." The drugs "were selected on the basis of having different functional
+  groups attached to the active moiety and the availability of clinical PK data of the active moiety after oral
+  prodrug administration from literature" (p. 204). Context: retrospective evaluation of a prodrug-screening approach
+  (Abstract, p. 203); no regulatory context of use stated.
+- **Inputs and where (Table 3, p. 209), prodrug / active:** MW 433.5 / 320.34 (MMF / MPA), 254.28 / 197.23 (midodrine
+  / DGM), 367.44 / 225.29 (bambuterol / terbutaline); elogD, pKa, fu, B/P, ka (Caco-2), CL (hepatocyte CLint by
+  regression), Vss (QSAR) and Kp per compound; conversion rates in human intestinal fluid and blood (h⁻¹) and % active
+  formed in liver S9. Methods §2.2–2.11 (pp. 205–208); physiology Table 2 (p. 208).
+- **Observed data and where:** literature studies (Table 1, p. 205), shown as means "derived by digitizing the data in
+  the published figures" (§2.13, p. 208). C109: Fig 2 (p. 209), MPA after 1500 mg MMF, n = 12 (Bullingham 1996).
+  C108: Fig 3A–B (p. 210), DGM after 2.5 mg (n = 12, Grobecker & Kees 1993) and 5 mg (n = 15, Lamarre-Cliché 2008).
+  C110: Fig 4A–B (p. 210), terbutaline after 270 µg/kg oral and 30 µg/kg IV bambuterol (Nyberg 1998). Observed and
+  predicted Cmax, Tmax, AUC, F: Table 4 (p. 211).
+- **Development vs evaluation:** all arms are prospective predictions, nothing fitted (§2.13, p. 208). Proposed: C108
+  hold-out; C110 IV arm for development, oral arm as the mechanism test.
+- **Platform:** custom 6-compartment lumped PBPK with 9-segment GI transit, Berkeley-Madonna 8.3.14 (pp. 207–208); not
+  PK-Sim.
+- **Open points:** C109 model omits enterohepatic recycling, "reported to contribute 40% to the overall MPA exposure"
+  (p. 211). C108 predicted Tmax ~2-fold late (p. 209); two doses from two studies. C110 oral prediction failed (Table
+  4: F obs 0.1 vs pred 0.97) and the cause is unresolved ("additional studies would be required", p. 212). Table 4
+  dose column (18.9 mg oral, 2.1 mg IV) looks like µg/kg × 70 kg, not stated.
+- **Access:** paywalled; owner's copy `incoming/batch-02/j.vascn.2012.12.002.pdf`.
+
+### C111 / C112, diclofenac pellets (PMID 24462791), batch 02, weak
+- **Citation:** Kambayashi A, Blume H, Dressman JB. Predicting the oral pharmacokinetic profiles of multiple-unit
+  (pellet) dosage forms using a modeling and simulation approach coupled with biorelevant dissolution testing: case
+  example diclofenac sodium. Eur J Pharm Biopharm 2014;87(2):236–243. DOI 10.1016/j.ejpb.2014.01.007. Owner's copy is
+  the article in press: pages below are **PDF pages**.
+- **Objective, as stated:** Abstract (PDF p. 1): "The objective of this research was to characterize the dissolution
+  profile of a poorly soluble drug, diclofenac, from a commercially available multiple-unit enteric coated dosage form,
+  Diclo-Puren® capsules, and to develop a predictive model for its oral pharmacokinetic profile." Context of use: not
+  stated.
+- **Drug:** diclofenac sodium, single 50 mg oral dose, enteric-coated pellets in a capsule.
+- **Inputs and where:** Table 1 (PDF p. 5): solubility in FaSSGF / FaSSIF-V2 / FeSSGF / FeSSIF-V2 (0.001 / 1.871 /
+  1.624 / 0.676 mg/mL, from ref 27), dissolution z values and lag times; Table 2: after FaSSGF pre-exposure; Caco-2
+  Papp 20.2 × 10⁻⁶ cm/s (§2.7.5, PDF p. 4); oral bioavailability 54 % (§2.6, PDF p. 3); fed meal 1077 kcal (PDF p. 3).
+  Model-specific (STELLA): IV 3-compartment disposition (Willis 1979), Weibull pellet gastric emptying, fluid volumes.
+  Not stated: pKa, logP, fu, B:P, CLint, MW value.
+- **Observed data and where:** means from Scheidel B et al., Arzneimittelforschung 1994;44:544–550 (ref 29; 12 male
+  subjects, fasted and fed), overlaid in Fig 4 (fasted, PDF p. 5) and Fig 8a–c (fed, PDF p. 7). No individual data,
+  SDs or tables; the source paper is needed.
+- **Development vs evaluation:** fasted: four gastric-emptying / pre-exposure options compared with the observed
+  profile, best one chosen, no PK fitting (C111, candidate hold-out). Fed: Weibull η / β varied and η 4.0 h, β 8.0
+  chosen to match (Fig 8b), effectively a fit (C112). Fed simulation "based on many assumptions" (PDF p. 7).
+- **Platform:** STELLA 9.1 (compartmental absorption + 3-compartment disposition), GraphPad Prism 5.0.
+- **Why weak:** no disposition inputs a PK-Sim build could use; observed data second-hand; the source model is not a
+  whole-body PBPK.
+- **Access:** paywalled; owner's copy `incoming/batch-02/j.ejpb.2014.01.007.pdf`.
+
+### Dropped from batch 02
+- **12, Chen 2012 (PMID 22228214):** "Compound 1–4" from Genentech, not named; inputs only as ranges or single values
+  (Table 1, p. 90: cLogP ranges, pKa class, fup, fumic); MW range 400–600 g/mol across the set (p. 90); doses, CLint,
+  B:P not stated ("a dose regimen matched to that of the representative clinical PK study", p. 91). Observed means
+  exist (Table 3, Figs 1–4) but cannot be simulated without doses. Platform Simcyp 10.1 sp2 (p. 87).
+- **13, Poulin 2011 (PMID 21541937):** objective is method assessment over "a diverse and blinded dataset of 108
+  compounds" (p. 4134); compounds coded; results only as fold-error summaries (Tables 3–5, pp. 4142–4147), no
+  concentration–time data. Companion PhRMA papers would not give named compounds; not worth requesting.
+
 ## (iii) Screening table, all 103 entries
 
 Order of the brief: the 26 "Systems Pharmacology and PBPK" entries were screened (on full text where open, otherwise
@@ -104,8 +217,8 @@ number, PMID as given in the index, modelling approach, key theme, title (trunca
 | 9 | 24500431 | Systems Pharmacology and PBPK | Efficacy | A model-based approach to investigating the pathophysiological mechanisms of hypertension … | dropped | QSP hypertension physiology (Guyton), no drug PBPK inputs |
 | 10 | 23665277 | Empirical PKPD, Semi-mechanistic PKPD | Clinical Viability | The virtue of translational PKPD modeling in drug discovery: selecting the right clinical … | not screened | stop rule reached after the 26 PBPK entries |
 | 11 | 23726890 | Empirical PKPD, Semi-mechanistic PKPD | Clinical Viability | Model-based drug discovery: implementation and impact. Visser SA, Aurell M, Jones RD, Schu… | not screened | stop rule reached after the 26 PBPK entries |
-| 12 | 22228214 | Semi-mechanistic PKPD, Systems Pharmacology and PBPK | PK | Application of IVIVE and PBPK modeling in prospective prediction of clinical pharmacokinet… | pending full text | Simcyp prospective prediction, 4 discovery compounds (identity likely coded); human PK compared; paywalled |
-| 13 | 21541937 | Systems Pharmacology and PBPK | PK | PHRMA CPCDC initiative on predictive models of human pharmacokinetics, part 5: Prediction … | pending full text | PhRMA blinded dataset (coded compounds); data in companion PhRMA papers; paywalled |
+| 12 | 22228214 | Semi-mechanistic PKPD, Systems Pharmacology and PBPK | PK | Application of IVIVE and PBPK modeling in prospective prediction of clinical pharmacokinet… | dropped | full text (batch 02): coded Genentech compounds; inputs only as ranges; dose, CLint, B:P not stated |
+| 13 | 21541937 | Systems Pharmacology and PBPK | PK | PHRMA CPCDC initiative on predictive models of human pharmacokinetics, part 5: Prediction … | dropped | full text (batch 02): blinded coded compounds, no per-compound objective, no observed profiles (summary metrics only) |
 | 14 | 21847689 | Empirical PKPD | Design | Quantitative PK–PD Model-Based Translational Pharmacology of a Novel Kappa Opioid Receptor… | not screened | stop rule reached after the 26 PBPK entries |
 | 15 | 21336535 | Semi-mechanistic PKPD | PK, Efficacy | From target selection to the minimum acceptable biological effect level for human study: u… | not screened | stop rule reached after the 26 PBPK entries |
 | 16 | 23060797 | Semi-mechanistic PKPD | Efficacy | Integrating experimentation and quantitative modeling to enhance discovery of Beta amyloid… | not screened | stop rule reached after the 26 PBPK entries |
@@ -127,18 +240,18 @@ number, PMID as given in the index, modelling approach, key theme, title (trunca
 | 32 | 12087349 | Empirical PKPD | Design | Lessons learned from a phase III population pharmacokinetic study of cariporide in coronar… | not screened | stop rule reached after the 26 PBPK entries |
 | 33 | 24060672 | Systems Pharmacology and PBPK | PK | PBPK models for the prediction of in vivo performance of oral dosage forms. Kostewicz ES, … | dropped | review (OrBiTo), no case data |
 | 34 | 22287668 | Empirical PKPD | Clinical Viability | Exploratory translational modeling approach in drug development to predict human brain pha… | not screened | stop rule reached after the 26 PBPK entries |
-| 35 | 23280406 | Systems Pharmacology and PBPK | PK | Predicting human exposure of active drug after oral prodrug administration, using a joined… | pending full text | prodrugs (mycophenolate mofetil, midodrine, bambuterol), in vitro conversion inputs, literature human PK; paywalled |
+| 35 | 23280406 | Systems Pharmacology and PBPK | PK | Predicting human exposure of active drug after oral prodrug administration, using a joined… | kept | full text (batch 02): MMF, midodrine, bambuterol; inputs Table 3, data Figs 2–4 / Table 4 (digitised literature); lumped PBPK, Berkeley-Madonna |
 | 36 | 20554023 | Systems Pharmacology and PBPK | PK | Mechanism-based prediction of particle size-dependent dissolution and absorption: cilostaz… | dropped | dog PK only (cilostazol), no human data |
 | 37 | 21981752 | Systems Pharmacology and PBPK | Clinical Viability | Using absorption simulation and gastric pH modulated dog model for formulation development… | dropped | proprietary compound A; dog + human PPI study, inputs not public (abstract) |
 | 38 | 23887724 | Semi-mechanistic PKPD | PK | A Nonlinear Mixed Effects Pharmacokinetic Model for Dapagliflozin and Dapagliflozin 3-O-gl… | not screened | stop rule reached after the 26 PBPK entries |
 | 39 | 23965782 | Empirical PKPD | PK, Risk/Benefit | Pharmacometric Analyses to Support Early Development Decisions for LY2878735: A Novel Sero… | not screened | stop rule reached after the 26 PBPK entries |
 | 40 | 24522402 | Empirical PKPD | PK | Population pharmacokinetics of afatinib, an irreversible ErbB family blocker, in patients … | not screened | stop rule reached after the 26 PBPK entries |
 | 41 | 21860339 | Empirical PKPD | PK | Integration of absorption, distribution, metabolism, and elimination genotyping data into … | not screened | stop rule reached after the 26 PBPK entries |
-| 42 | 22352453 | Systems Pharmacology and PBPK | PK | PBPK based: Pharmacogenomics of codeine, morphine, and morphine-6-glucuronide: model-based… | pending full text | codeine/morphine/M6G PBPK (PK-Sim), PGx/renal/CYP3A4; observed data presence not confirmed (abstract says virtual trial); paywalled |
+| 42 | 22352453 | Systems Pharmacology and PBPK | PK | PBPK based: Pharmacogenomics of codeine, morphine, and morphine-6-glucuronide: model-based… | pending full text | codeine/morphine/M6G PBPK (PK-Sim), PGx/renal/CYP3A4; observed data presence not confirmed (abstract says virtual trial); paywalled, not yet received |
 | 43 | 22398858 | Empirical PKPD | PK | A combined pharmacometric analysis of dabigatran etexilate in healthy volunteers and patie… | not screened | stop rule reached after the 26 PBPK entries |
 | 44 | 24682029 | MBMA | PK | Prediction of Clinical Irrelevance of PK Differences in Atorvastatin Using PK/PD Models De… | not screened | stop rule reached after the 26 PBPK entries |
 | 45 | — | Empirical DT | Efficacy | A longitudinal model-based test as primary analysis in phase III is appropriate provided i… | not screened | stop rule reached after the 26 PBPK entries |
-| 46 | 24462791 | Systems Pharmacology and PBPK | PK | Predicting the oral pharmacokinetic profiles of multiple-unit (pellet) dosage forms using … | pending full text | diclofenac enteric pellets, biorelevant dissolution + STELLA PBPK, human fasted/fed profiles; paywalled |
+| 46 | 24462791 | Systems Pharmacology and PBPK | PK | Predicting the oral pharmacokinetic profiles of multiple-unit (pellet) dosage forms using … | kept (weak) | full text (batch 02): dissolution inputs Tables 1–2; data second-hand (Scheidel 1994); STELLA compartmental absorption, no PBPK disposition inputs |
 | 47 | 24027111 | Empirical PKPD | PK, Efficacy, Design | The use of pharmacometrics to optimize biosimilar development. Dodds M, Chow V, Markus R, … | not screened | stop rule reached after the 26 PBPK entries |
 | 48 | 20039105 | Empirical PKPD | PK | Population in vitro-in vivo correlation model for pramipexole slow-release oral formulatio… | not screened | stop rule reached after the 26 PBPK entries |
 | 49 | 21300721 | Systems Pharmacology and PBPK | Safety & Tolerability | Simulation of multiple ion channel block provides improved early prediction of compounds' … | dropped | cardiac ion-channel safety model, no PK |
@@ -194,21 +307,20 @@ number, PMID as given in the index, modelling approach, key theme, title (trunca
 | 99 | 21999172 | Empirical PKPD | Efficacy | Model-based design of rituximab dosage optimization in follicular non-Hodgkin's lymphoma. … | not screened | stop rule reached after the 26 PBPK entries |
 | 100 | 21535448 | Empirical PKPD | PK, Efficacy | Population pharmacokinetic-pharmacodynamic analysis for sugammadex-mediated reversal of ro… | not screened | stop rule reached after the 26 PBPK entries |
 | 101 | 24902982 | Empirical PKPD | PK | Determination of optimal vitamin D3 dosing regimens in HIV-infected paediatric patients us… | not screened | stop rule reached after the 26 PBPK entries |
-| 102 | 24797229 | Systems Pharmacology and PBPK | PK | Development of physiologically based pharmacokinetic model to evaluate the relative system… | pending full text | quetiapine IR/XR adults, CYP3A4 DDI, paediatric IR; paywalled |
+| 102 | 24797229 | Systems Pharmacology and PBPK | PK | Development of physiologically based pharmacokinetic model to evaluate the relative system… | kept | full text (batch 02): quetiapine; inputs Table 1; DDI, adult/paediatric IR, adult XR data Figs 2, 3, 6, 8, Tables 2–3; Simcyp v11 |
 | 103 | 21956604 | Empirical PKPD | PK | Dabigatran Etexilate in Atrial Fibrillation Patients with Severe Renal Impairment: Dose Id… | not screened | stop rule reached after the 26 PBPK entries |
 
 ## (iv) Papers to request (paywalled; Europe PMC lists no open full text)
 
-Needed to decide whether each qualifies (the abstracts suggest inputs and human PK, but neither can be confirmed):
+Received from the owner in batch 02: entries 102, 35, 46, 12, 13 (judged above). Still to request:
 
 | # | PMID | Citation (Europe PMC metadata) | DOI | Why it matters |
 |---|---|---|---|---|
-| 102 | 24797229 | Johnson TN, Zhou D, Bui KH. Biopharm Drug Dispos 2014;35(6):341–352 | 10.1002/bdd.1899 | quetiapine IR/XR, CYP3A4 inhibition and induction, paediatric IR: IR/XR, DDI-inhibition, DDI-induction, paediatric |
 | 42 | 22352453 | Eissing T, Lippert J, Willmann S. Mol Diagn Ther 2012;16(1):43–53 | 10.2165/11597930-000000000-00000 | codeine → morphine → M6G (PK-Sim): PGx, renal, DDI-inhibition, metabolite |
-| 35 | 23280406 | Malmborg J, Ploeger BA. J Pharmacol Toxicol Methods 2013;67(3):203–213 | 10.1016/j.vascn.2012.12.002 | mycophenolate mofetil, midodrine, bambuterol: prodrug, metabolite (bambuterol a stated failure case) |
-| 46 | 24462791 | Kambayashi A, Blume H, Dressman JB. Eur J Pharm Biopharm 2014;87(2):236–243 | 10.1016/j.ejpb.2014.01.007 | diclofenac enteric-coated pellets, fasted/fed: particle-size/dissolution, food |
-| 12 | 22228214 | Chen Y, Jin JY, Mukadam S, Malhi V, Kenny JR. Biopharm Drug Dispos 2012;33(2):85–98 | 10.1002/bdd.1769 | 4 discovery compounds, prospective Simcyp: client-like inputs if values are tabulated |
-| 13 | 21541937 | Poulin P, Jones RD, Jones HM, et al. J Pharm Sci 2011;100(10):4127–4157 | 10.1002/jps.22550 | PhRMA blinded set; observed data in companion PhRMA papers |
+
+Source papers whose observed data the kept cases rely on (FS-02 needs them for digitising): Scheidel B et al.,
+Arzneimittelforschung 1994;44:544–550 (C111 / C112); for C108–C110 the studies in Malmborg 2013, Table 1 (Bullingham
+1996; Grobecker & Kees 1993; Lamarre-Cliché 2008; Nyberg 1998), since Figs 2–4 show only means the authors digitised.
 
 Also not reached: the ESM of PMID 23912563 (`40262_2013_90_MOESM1_ESM.pdf`, Sections 1–2: study details, paediatric
 assumptions) and Text S1 of PMID 23133351. Dropped paywalled entries (33, 36, 37) need no request.
@@ -219,21 +331,39 @@ Columns exactly as in `docs/plans/FS_FITTING_STRATEGIST.md`, "Owner direction". 
 
 | Case | no-IV | IR/XR | particle-size/dissolution | food | DDI-inhibition | DDI-induction | PGx | renal | hepatic | paediatric | other-special-population | prodrug | metabolite | transporter | nonlinear | EHC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| C101-rivaroxaban-oral-base | | | ✓ | | | | | ✓ | | | | | | ✓ | ✓ | |
-| C102-rivaroxaban-food-suspension | | | ✓ | ✓ | | | | | | | | | | | | |
+| C101-rivaroxaban-oral-base | | | ✓ | | | | | | | | | | | ✓ | ✓ | |
+| C102-rivaroxaban-food-suspension | | ✓ | ✓ | ✓ | | | | | | | | | | | | |
 | C103-allopurinol-metabolite (conditional) | ✓ | | | | | | | | | | | | ✓ | | | |
 | C104-paracetamol-metabolite (conditional) | ✓ | | | | | | | | | | | | ✓ | | | |
+| C105-quetiapine-ddi | ✓ | | | | ✓ | ✓ | | | | | | | | | | |
+| C106-quetiapine-ir-paediatric | ✓ | | | | | | | | | ✓ | | | | | | |
+| C107-quetiapine-xr | ✓ | ✓ | | | | | | | | | | | | | | |
+| C108-midodrine-prodrug | ✓ | | | | | | | | | | | ✓ | ✓ | | | |
+| C109-mycophenolate-prodrug | ✓ | | | | | | | | | | | ✓ | ✓ | | | ✓ |
+| C110-bambuterol-prodrug | | | | | | | | | | | | ✓ | ✓ | | | |
+| C111-diclofenac-pellet-fasted (weak) | ✓ | | ✓ | | | | | | | | | | | | | |
+| C112-diclofenac-pellet-food (weak) | ✓ | | ✓ | ✓ | | | | | | | | | | | | |
 
-Notes: C101 `renal` = renal excretion is a major pathway (36 % GFR + secretion), not a renal-impairment population;
+Notes: column meanings per the owner (2026-12-09): `renal` and `hepatic` = impairment only; `IR/XR` = modified
+release or a formulation comparison (so C101 has no `renal` tag, and C102 has `IR/XR` for tablet vs suspension). C101
 `transporter` = P-gp tubular secretion modelled as a first-order process; `nonlinear` = less than dose-proportional
 oral bioavailability (Table 1, Study B: 5 mg complete, 20 mg 66 %). C103/C104 `no-IV` = only oral data are used.
-The owner may judge these tags too generous; they are UNVERIFIED.
+C107 `IR/XR` without `particle-size/dissolution`: release is a user-defined profile from IVIVC, not a dissolution
+model. C109 `EHC`: the observed MPA profile includes enterohepatic recycling ("reported to contribute 40% to the
+overall MPA exposure", p. 211), which the paper's model omits. C110 has IV data, so no `no-IV`. C111 / C112 `IR/XR`
+blank: the paper calls the pellets "enteric coated", not modified release; the owner decides. The owner may judge
+these tags too generous; they are UNVERIFIED.
 
 ## (vi) For the owner
 
-1. Approve, change or reject C101–C102 (and C103–C104, conditional).
-2. Supply the six paywalled papers in part (iv) if they should be judged; 102 and 42 cover the most empty columns.
-3. Decide whether to continue screening the 77 non-PBPK entries. Their index fields (approach popPK / PKPD / MBMA)
-   suggest few will meet criterion (c), "a stated objective that genuinely needs PBPK"; this is a reading of the
-   index, not a screen.
-4. Decide whether CC BY-NC storage and use (PMID 23912563) is acceptable for an internal benchmark.
+Decided 2026-12-09 (FS tracker): C101 / C102 approved, C102 held out; C103 / C104 conditional; the 77 not screened;
+CC BY-NC acceptable. Open now:
+1. Approve, change or reject C105–C112. Suggested hold-outs: C106 (quetiapine IR paediatric) and C108 (midodrine);
+   with C102 that is 3 of 10 non-conditional cases (target 1 in 4).
+2. C105–C112 were not built in PK-Sim (Simcyp; Berkeley-Madonna lumped PBPK; STELLA compartmental absorption): the
+   published model is a reference, not an answer the builder can match structurally. C111 / C112 also lack
+   disposition inputs and rely on second-hand means: keep or drop them.
+3. C110 (bambuterol) has no published correct mechanism ("additional studies would be required", p. 212): its pass
+   criteria would rest on mechanism plausibility.
+4. Supply entry 42 (codeine) when available, and for FS-02 the source papers listed in part (iv).
+5. Whether enteric coating counts as `IR/XR` (C111 / C112).
