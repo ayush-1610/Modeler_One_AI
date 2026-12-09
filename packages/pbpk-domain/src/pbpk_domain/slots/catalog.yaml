@@ -44,8 +44,14 @@
 #     doses and number of doses (the OSP schema's TimeBetweenRepetitions / NumberOfRepetitions), infusion time. Names
 #     and units harvested from the golden files cited; route and infusion time are study-level, like the dose. The
 #     check tolerances are new proposals for the SME. No other slot changed.
+# 0.4 (2026-12-09, T40, proposed; UNVERIFIED, for the owner's review in its own PR): the first Events slots, for the
+#     Events slot agent: a meal (its kind, the event Template; its time relative to the dose, the simulation's event
+#     StartTime) and a co-administered drug (its name, a second compound in the simulation with its own protocol; its
+#     dose, InputDose; its start relative to the dose, Start time). Names and units harvested from the golden files
+#     cited; every Events slot is optional: silent files mean no event (fasted, no co-medication), never an invented one.
+#     The check tolerances are new proposals for the SME. No other slot changed.
 id: slot-catalog
-version: "0.3"
+version: "0.4"
 status: UNVERIFIED
 
 slots:
@@ -409,6 +415,72 @@ slots:
     if_silent: ask_client
     gate: {when_empty: study_level}
     note: not a CPF key, the study's IV protocol carries it; an IV bolus has none
+
+  # --- Events ----------------------------------------------------------------------------------------------------------
+  - id: events.meal_kind
+    building_block: events
+    label: Meal given around the dose (high-fat breakfast or standard meal)
+    name_source: none
+    names_from: >-
+      the event's Template as the OSP reference snapshots write it ("Meal: High-fat breakfast (Human)", "Meal: Standard
+      (Human)"; golden/catalog.json event templates; fixtures Dapagliflozin-Model.json, Itraconazole-Model.json); the
+      value is high_fat_breakfast or standard
+    preferred_source: client
+    check: {kind: exact}
+    if_silent: pksim_default
+    note: silent, no meal event (fasted); a fasted statement is no meal, never a meal invented
+
+  - id: events.meal_time
+    building_block: events
+    label: Meal time relative to the dose (negative before the dose)
+    name_source: none
+    names_from: >-
+      the simulation's event StartTime in h (golden fixtures Midazolam-Model.json: "1 h before high-fat breakfast" is
+      the meal at StartTime 1.0 h after the dose at 0); the value is the meal's start minus the dose's, as stated
+    preferred_source: client
+    check: {kind: absolute, tolerance: 0.25}
+    if_silent: pksim_default
+    note: only with a meal; "with a meal" or "with food" states 0
+
+  - id: events.coadministered_drug
+    building_block: events
+    label: Co-administered drug (another compound given in the same study)
+    name_source: none
+    names_from: >-
+      a second compound in the simulation's Compounds, with its own Protocol (golden fixtures Voriconazole-Model.json,
+      simulation "Saari 2006 Afentanil VRZ": Alfentanil and Voriconazole1); the value is the drug's name as the file
+      writes it
+    preferred_source: client
+    check: {kind: exact}
+    if_silent: pksim_default
+    note: silent, no co-administered compound; a DDI perpetrator's parameters are adme.ddi_perpetrator's
+
+  - id: events.coadministered_dose
+    building_block: events
+    label: Co-administered drug's dose
+    name_source: golden
+    pksim_name: InputDose
+    unit: mg
+    name_file: fixtures/Voriconazole-Model.json
+    preferred_source: client
+    check: {kind: relative, tolerance: 0.01}
+    if_silent: ask_client
+    note: not a CPF key, the co-administered compound's protocol carries it; only with a co-administered drug
+
+  - id: events.coadministered_time
+    building_block: events
+    label: Co-administered drug's start relative to the dose (negative before the dose)
+    name_source: golden
+    pksim_name: Start time
+    unit: h
+    name_file: fixtures/Voriconazole-Model.json
+    preferred_source: client
+    check: {kind: absolute, tolerance: 0.25}
+    if_silent: ask_client
+    note: >-
+      not a CPF key, the co-administered compound's protocol carries it (Voriconazole-Model.json: alfentanil's schema
+      starts at 37 h, voriconazole's at 0); the co-administered drug's start minus the dose's; only with a
+      co-administered drug
 
   # --- Individual / population -----------------------------------------------------------------------------------------
   - id: individual.parameters
