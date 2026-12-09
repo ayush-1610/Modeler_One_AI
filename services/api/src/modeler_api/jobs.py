@@ -19,7 +19,7 @@ from fastapi import HTTPException
 from modeler_project import ProjectStore
 from modeler_storage.jobs import FileJobRegistry
 
-Kind = Literal["extraction", "research", "triage", "reading", "planning", "intake", "dataroom", "kidney"]
+Kind = Literal["extraction", "research", "triage", "reading", "planning", "intake", "dataroom", "kidney", "slots"]
 
 # who started the job running on this thread (a subject); None outside a job
 started_by: ContextVar[str | None] = ContextVar("started_by", default=None)

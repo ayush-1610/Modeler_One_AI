@@ -13,6 +13,36 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Data room — the room as the review queue: accept or pick one per slot, written to the CPF as the person's (T17) (2026-12-09)
+- **What:** each slot a slot agent filled (T14 Compound, T16 ADME) now carries a review on `GET /projects/{id}/slots`
+  (`SlotRow.review`, `SlotsPage.verifying`): the candidate from the client's files and, beside it, the verifier's public
+  values (T15 `verify.py` with T38's public lookups and PubChem), each with its source, and the outcome matched /
+  differs (both values, both sources) / not found / not checked / lookup unavailable. `POST .../slots:verify` (202,
+  project job `slots`) runs the verifier on the stored candidates (`verify.verify_room`, verdicts stored beside the
+  candidates they checked, `DataRoomStore.put_slot_verdicts`; a later agent run leaves them stale). `POST
+  .../slots/{slot_id}/choose` takes [Accept] (the suggested value) or a pick of the other (a reason picked with one
+  click, required): a room decision `slot:<slot id>` audited as the person's, then an evidence item (`ev-sr-…`) the person
+  proposes and accepts with the chosen value's own source (the client's file and page, or the public source's URL / DOI),
+  the other standing values of that CPF id rejected as "not chosen", and the inputs assembled again in the person's name.
+  New `modeler_project.dataroom.slot_review`; Gap view (`SlotMap.tsx`) shows the review under each slot row.
+  "Send to the model" no longer adds a second value beside a value a person chose in the review (said in its notes).
+  "Confirm the applications in Decisions" now opens the section that holds the applications card and scrolls to it.
+- **Why:** the person should only confirm (plan 2026-12-05 decisions 3, 5, 7; P6's decision path); the agents' candidates
+  are inputs, never written to the CPF directly. The owner's rules (2026-12-08, from T3): the suggestion is the client's
+  value; a product-specific slot's differing literature value is shown beside it, never offered in its place; a
+  combination product's value ("sitagliptin and metformin") is shown, never offered; a salt-sensitive value is the free
+  base's, with what the file states shown beside it (T3-S10). T3-S5: the link opened Clinical Study Design.
+- **Impact:** a value reaches the CPF from the room's review only by a person's click, with its source (ICH M15) and the
+  person as the decider and as the CPF version's author. A family slot (pKas, elimination pathways) and the dose are
+  still settled on Inputs / with the study. A choice is shown as chosen while its evidence item stands, matched by its
+  value and source (a new check that reorders the public values, or a rejection on Inputs, is followed); a send skips a
+  CPF id only while that item stands. A value whose unit code cannot convert is refused before anything is written.
+  Choices are serialised per project (lock). Combination-product detection reads the source's words (not its URL):
+  names joined by "/" or "+", or by "and" with a WHO INN stem ("-gliptin", "-formin"...); a brand name alone is not
+  caught. The public check needs the drug's name (409 before Start). No rule, tolerance or catalog entry changed.
+  Tests: `services/api/tests/test_slot_review_api.py`, `packages/project-model/tests/test_slot_review.py`,
+  `apps/web/e2e/slot-review.spec.ts`, `apps/web/e2e/dataroom-applications-link.spec.ts`.
+
 ### Science — the GFR fraction's ceiling 1 / (FF × fu), read from PK-Sim before signing; MS-01 v1.4 (T37) (2026-12-08)
 - **What:** MS-01 §2.2's `elim.renal.gfr_fraction` bound [0, 3] becomes a per-compound ceiling [0, 1 / (FF × fu)]
   (MS-01 v1.4, `MS01_VERSION` 1.4; `fit_bounds.yaml` 0.2, row `ceiling`). FF = GFR / renal plasma flow of the simulated
@@ -14829,3 +14859,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-08 (cloud task session, branch `t16-block-agents`) | per commit trailer | T16 part 1: ADME / elimination slot agent with the elimination scenario rule (owner approved 2026-12-08) and the slot agents' misreading checks (T3-S9, S11, P2, P4); Administration, Events, Population split out |
 | 2026-12-08 (cloud task session, branch `t37-gfr-ceiling`) | per commit trailer | T37 part 1: harvest job for the individual's kidney blood flow, GFR and hematocrit names on PK-Sim (`deploy/dev/harvest_kidney_parameters.sh`); no engine here, waits on the owner's run |
 | 2026-12-08 (cloud task session, branch `t38-public-lookups`) | per commit trailer | T38: public lookups for the verifier (web search + Europe PMC through the public cache), sourced values with conditions; `unavailable` outcome on a model outage |
+| 2026-12-09 (cloud task session, branch `t17-review-queue`) | per commit trailer | T17: the room as the review queue (accept / pick one per slot → CPF as the person's), verifier and public lookups wired into the room; T3-S5 link to the applications card |

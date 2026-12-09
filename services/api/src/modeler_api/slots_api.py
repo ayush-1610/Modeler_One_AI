@@ -1,24 +1,69 @@
-"""The gap view's read (task T10, docs/plans/2026-12-05-slot-first-data-room.md, decisions 3 and 7).
+"""The gap view (task T10) and the review queue (task T17), docs/plans/2026-12-05-slot-first-data-room.md, decisions 3, 5, 7.
 
 ``GET /projects/{id}/slots``: one row per slot of the catalog, in its order and grouped by building block, with how the
 project's CPF fills it (``pbpk_domain.slots.state.slot_states``): its state, value, source and reason. Read-only; a
 project with no CPF yet answers every slot as it stands against an empty one. ``required`` is the slot being required
 on some route (``required_routes``): which route this project sends is the readiness check's (T11), not this view's.
+
+The review (T17): a slot a slot agent filled carries ``review``: the candidate and the verifier's public values side by
+side, the outcome (matched / differs / not found / not checked / unavailable) and the person's choice
+(`modeler_project.dataroom.slot_review`). ``POST .../slots/{slot_id}/choose`` takes a person's [Accept] or pick: their
+room decision, written to the CPF as theirs. ``POST .../slots:verify`` runs the verifier (T15, with T38's public
+lookups) on the stored candidates in the background. The agents' candidates never reach the CPF but by a person's
+choice. The choose route lives here, not in `dataroom_api`, because it answers this page.
 """
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from typing import Any
 
-from modeler_api.deps import Reader, StoreDep, workspace_for
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+
+from modeler_api import agent_jobs, jobs
+from modeler_api.deps import Reader, StoreDep, Writer, workspace_for
 from modeler_api.responses import answers, envelope
 from modeler_api.views.common import View
+from modeler_project import ProjectStore, Workspace
+from modeler_project.dataroom.slot_review import BLOCKS, ReviewError, choose, compound_name, reviews
+from modeler_project.dataroom.store import DataRoomStore
+from modeler_project.evidence_register import EvidenceError
 from modeler_project.inputs import current_cpf
 from pbpk_domain import slots
 from pbpk_domain.cpf.models import CPF
 from pbpk_domain.slots.state import State, slot_states
 
 router = APIRouter(prefix="/api/v1", tags=["slots"])
+
+
+class SlotOptionView(View):
+    id: str
+    value: float | str
+    unit: str
+    kind: str
+    source: str
+    url: str
+    doi: str
+    quote: str
+    within: bool | None = None
+    offered: bool
+    why_not: str
+    note: str
+
+
+class SlotReviewView(View):
+    outcome: str
+    reason: str
+    check: str
+    flags: list[str]
+    options: list[SlotOptionView]
+    suggested: str | None = None
+    settle_here: bool
+    settle_note: str
+    chosen: str | None = None
+    chosen_by: str
+    chosen_at: str
+    chosen_reason: str
 
 
 class SlotRow(View):
@@ -34,29 +79,84 @@ class SlotRow(View):
     source_ref: str | None = None
     reason: str
     ids: list[str]
+    review: SlotReviewView | None = None
 
 
 class SlotsPage(View):
     catalog_version: str
     catalog_status: str
     has_cpf: bool
+    verifying: bool
     slots: list[SlotRow]
 
 
-@router.get("/projects/{project_id}/slots", **answers(SlotsPage))
-def get_slots(project_id: str, principal: Reader, store: StoreDep):
-    """Every PK-Sim input slot by building block and how the project's CPF fills it (read-only)."""
-    ws = workspace_for(project_id, principal, store)
+def _page(ws: Workspace) -> dict[str, Any]:
     cpf = current_cpf(ws)
     catalog = slots.catalog()
     states = slot_states(cpf or CPF(compound="none", version=1, parameters=()), catalog)
+    review = reviews(DataRoomStore(ws))
     rows = []
     for slot, st in zip(catalog.slots, states, strict=True):
         value = list(st.value) if isinstance(st.value, tuple) else st.value
+        got = review.get(slot.id)
         rows.append({"slot_id": slot.id, "building_block": slot.building_block, "label": slot.label,
                      "pksim_name": slot.pksim_name, "unit": st.unit or slot.unit,
                      "required": bool(slot.required_when.routes), "required_routes": list(slot.required_when.routes),
                      "state": st.state, "value": value, "source_ref": st.source_ref, "reason": st.reason,
-                     "ids": list(st.ids)})
-    return envelope({"catalog_version": catalog.version, "catalog_status": catalog.status, "has_cpf": cpf is not None,
-                     "slots": rows})
+                     "ids": list(st.ids), "review": got.model_dump(mode="json", exclude={"slot_id"}) if got else None})
+    return {"catalog_version": catalog.version, "catalog_status": catalog.status, "has_cpf": cpf is not None,
+            "verifying": jobs.running(ws.store, ws.tenant_id, ws.project_id, "slots"), "slots": rows}
+
+
+@router.get("/projects/{project_id}/slots", **answers(SlotsPage))
+def get_slots(project_id: str, principal: Reader, store: StoreDep):
+    """Every PK-Sim input slot by building block, how the project's CPF fills it, and its review (read-only)."""
+    return envelope(_page(workspace_for(project_id, principal, store)))
+
+
+class SlotChoice(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    option: str = Field(pattern=r"^(file|public-\d{1,3})$", description="the review option taken: `file`, or `public-<n>`")
+    reason: str = Field(default="", max_length=2000, description="why: needed when the option is not the suggested one")
+
+
+@router.post("/projects/{project_id}/slots/{slot_id}/choose", **answers(SlotsPage))
+def choose_slot_value(project_id: str, slot_id: str, principal: Writer, store: StoreDep, body: SlotChoice):
+    """A person's [Accept] or pick for a slot: recorded as their room decision and written to the CPF as theirs, with
+    the chosen value's source; every other standing value of the slot's CPF id is rejected as not chosen. 404 when no
+    slot agent filled the slot; 422 when the choice cannot be taken (not offered, a family slot, no reason for a value
+    other than the suggested one)."""
+    ws = workspace_for(project_id, principal, store)
+    room = DataRoomStore(ws)
+    if slot_id not in reviews(room):
+        raise HTTPException(status_code=404, detail="no candidate for this slot in the room")
+    try:
+        choose(room, slot_id, body.option, by=principal.user_id, reason=body.reason)
+    except (ReviewError, EvidenceError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return envelope(_page(ws))
+
+
+def run_verify(store: ProjectStore, tenant_id: str, project_id: str) -> None:
+    """The verifier over the room's stored candidates, its verdicts stored beside them (a job's body; tests call it)."""
+    from modeler_agents.slots.verify import verify_room
+
+    ws = Workspace(store, tenant_id, project_id)
+    room = DataRoomStore(ws)
+    verify_room(room, agent_jobs.slot_lookup(ws), compound=compound_name(room))
+
+
+@router.post("/projects/{project_id}/slots:verify", status_code=202, **answers(SlotsPage))
+def verify_slots(project_id: str, principal: Writer, store: StoreDep):
+    """Check the slot agents' candidates against public sources (T15, T38) in the background; the page's `verifying`
+    says while it runs. 409 when no candidates are stored, the drug is not named yet (Start), or a check is running."""
+    ws = workspace_for(project_id, principal, store)
+    room = DataRoomStore(ws)
+    if not compound_name(room).strip():
+        raise HTTPException(status_code=409, detail="the drug is not named yet: Start names it, then its values are checked")
+    if not any(room.slot_candidates(b) for b in BLOCKS):
+        raise HTTPException(status_code=409, detail="no slot candidates to check: run the slot agents first")
+    jobs.start(store, principal.tenant_id, project_id, "slots", lambda: run_verify(store, principal.tenant_id, project_id),
+               by=principal.user_id, busy="the public check is already running", name=f"slots-verify-{project_id}")
+    return envelope(_page(ws))

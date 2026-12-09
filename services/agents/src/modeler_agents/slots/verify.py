@@ -342,5 +342,28 @@ def combined(*lookups: Lookup) -> Lookup:
     return lookup
 
 
+def free_base_name(name: str) -> str:
+    """The drug's name without its salt words ("metformin hydrochloride" -> "metformin"): the name a lookup takes."""
+    return re.sub(r"\s+", " ", SALT_WORDS.sub(" ", name)).strip() or name.strip()
+
+
+def verify_room(store: Any, lookup: Lookup, *, compound: str) -> dict[str, tuple[Verdict, ...]]:
+    """Verify the room's stored Compound and ADME candidates (T17) and store the verdicts beside them, each block's
+    naming the candidates it checked. An elimination scenario is not a value: it is left to Inputs, not verified."""
+    base = free_base_name(compound)
+    out: dict[str, tuple[Verdict, ...]] = {}
+    for block in BLOCKS:
+        stored = store.slot_candidates(block)
+        if not stored:
+            continue
+        candidates = [SlotCandidate.model_validate({k: v for k, v in c.items() if k in SlotCandidate.model_fields})
+                      for c in stored.get("candidates", ()) if "pathways" not in c]
+        out[block] = verify(candidates, base, lookup)
+        store.put_slot_verdicts(block, [v.model_dump(mode="json") for v in out[block]], compound=base,
+                                candidates_at=str(stored.get("at", "")))
+    return out
+
+
 __all__ = ["BLOCKS", "Comparison", "Lookup", "LookupFailed", "LookupUnavailable", "PublicValue", "Verdict",
-           "check_words", "combined", "pubchem_lookup", "verifiable", "verify", "verify_one", "within"]
+           "check_words", "combined", "free_base_name", "pubchem_lookup", "verifiable", "verify", "verify_one", "verify_room",
+           "within"]
