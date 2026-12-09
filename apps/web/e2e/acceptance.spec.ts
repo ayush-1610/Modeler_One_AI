@@ -69,7 +69,6 @@ function addresses(projectId: string): Record<string, string[]> {
     "/projects/[projectId]/campaigns": [`${p}/campaigns`],
     "/projects/[projectId]/compounds": [`${p}/compounds`],
     "/projects/[projectId]/compounds/[compound]": [`${p}/compounds/${DRUG}`],
-    "/projects/[projectId]/data-plan": [`${p}/data-plan`],
     "/projects/[projectId]/dataroom": [`${p}/dataroom`],
     "/projects/[projectId]/dataroom/report": [`${p}/dataroom/report`],
     "/projects/[projectId]/history": ["audit", "signatures", "versions", "stale"].map((t) => `${p}/history?tab=${t}`),

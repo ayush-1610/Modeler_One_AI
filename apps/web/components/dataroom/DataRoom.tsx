@@ -16,6 +16,7 @@ import { ActsContext, PUBLICATION, ROOM, RUN, UPLOADS, useActs } from "./acts";
 import { Intake } from "./Intake";
 import { GroupedRail, LayoutBody, sectionFor, type RoomStage } from "./layout";
 import { Dot, Nothing, SourceProvider } from "./kit";
+import { DataNeeds, REQUIREMENTS, needsStatus } from "./DataNeeds";
 import { Files, Overview } from "./overview";
 import { Requirements } from "./requirements";
 import { Clinical, Dissolution, Formulation, Observed, Solubility, Values } from "./science";
@@ -125,7 +126,14 @@ export function DataRoom({ projectId }: { projectId: string }) {
   const slots = useResource(SLOTS, params);
   // "Model inputs by building block" is drawn from the slot catalog, not placed by the room's layers map: its group closes the rail
   const apiLayout = room.data?.layout ?? [];
+  const needs = useResource(REQUIREMENTS, params);
+  const needsRows = (needs.data?.matrix as { items?: { applies?: string; status?: string }[] } | undefined)?.items;
   const layout: LayoutGroup[] = apiLayout.length === 0 ? [] : [...apiLayout, {
+    id: "needs", title: "Data plan", meaning: "What the question requires, and what is covered", status: needsStatus(needsRows),
+    sections: [{ id: "needs", title: "What the applications require", finding: "Which data the project's applications require, who provides each item, and whether it is covered.",
+                 holds: "", status: needsStatus(needsRows), count: needsRows?.filter((i) => i.applies !== "no").length ?? 0, parts: ["needs"], values: [],
+                 decisions: [], dissolution: [], checks: [], answers: [], legacy: "", ref: "needs" }],
+  }, {
     id: "slots", title: "Model inputs by building block", meaning: "Every PK-Sim input, how it is filled today", status: slotsStatus(slots.data),
     sections: [{ id: "slots", title: "Model inputs by building block", finding: "Every PK-Sim input by building block: how it is filled, from where, and what is still empty.",
                  holds: "", status: slotsStatus(slots.data), count: slots.data?.slots.length ?? 1, parts: ["slots"], values: [], decisions: [],
