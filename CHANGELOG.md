@@ -22,7 +22,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   as not determinable, never as fitted) and a **proposed, unfrozen** `criteria.yaml`. Five cases committed under
   `docs/research/fitting-patterns/cases/`: `T101-digoxin-pgp`, `T102-clarithromycin-mbi`, `T103-raltegravir-formulation`,
   `T104-dapagliflozin-ugt`, `T105-midazolam-cyp3a`, all validating, all UNVERIFIED. Schema additions (additive):
-  `T1nn-` ids (tier 1 only), `citation.url`, `evidence_roles.not_determinable`. Record and owner questions:
+  `T1nn-` ids (tier 1 only), `citation.url`, `evidence_roles.not_determinable`. The converter never overwrites a frozen
+  case (`criteria.lock`) and regenerates an unfrozen one only with `--overwrite`. Record and owner questions:
   `docs/research/fitting-patterns/2026-12-osp-tier1-cases.md`. Tests: `tests/validation/test_osp_to_case.py`.
 - **Why:** tier 1 gives benchmark cases with known-good published data; the library's fitted values are the answer key.
 - **Impact:** tooling and case data only; no product package, locked or SME-governed file, engine run or frozen

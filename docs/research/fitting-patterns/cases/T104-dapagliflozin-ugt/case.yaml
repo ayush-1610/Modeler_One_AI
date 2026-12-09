@@ -18,7 +18,7 @@ citation:
   title: 'OSP PBPK model library: Dapagliflozin-Model (PK-Sim snapshot Dapagliflozin-Model.json)'
   url: https://github.com/Open-Systems-Pharmacology/Dapagliflozin-Model
   supplement_refs:
-  - 'repository commit: vendored earlier (see git history)'
+  - 'repository commit: not recorded (SOURCES.md: vendored earlier (see git history))'
   - snapshot Version 80
 question:
   text: 'not stated in the snapshot: the snapshot has no purpose or question field; the model''s OSP evaluation report states

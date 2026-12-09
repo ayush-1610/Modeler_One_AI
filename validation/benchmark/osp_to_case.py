@@ -76,12 +76,19 @@ def iter_parameters(snapshot: dict) -> Iterator[tuple[list[str], dict]]:
     """Every parameter-like entry (a dict with a Value, or a pKa entry) of the building blocks and simulations, with its
     location: [block, node labels ..., parameter name or path]. Observed data and PI blocks are not parameters."""
 
-    def walk(node, loc: list[str]):
+    def walk(node, loc: list[str], label: str | None = None):
         if isinstance(node, list):
+            seen: dict[str, int] = {}
             for item in node:
+                label = _label(item) if isinstance(item, dict) else None
+                if label is not None:
+                    seen[label] = seen.get(label, 0) + 1
+                    if seen[label] > 1:  # siblings with one label stay apart: "<label> #2", "#3", ...
+                        yield from walk(item, loc, f"{label} #{seen[label]}")
+                        continue
                 yield from walk(item, loc)
         elif isinstance(node, dict):
-            here = _label(node)
+            here = label or _label(node)
             if ("Value" in node or "Pka" in node) and here is not None and not isinstance(node.get("Value"), (dict, list)):
                 yield [*loc, here], node
                 return
@@ -102,8 +109,6 @@ def fitted_evidence(entry: dict) -> str | None:
         return None
     if vo.get("Source") == PI_SOURCE or vo.get("Method") == PI_SOURCE:
         return "value origin: ParameterIdentification"
-    if FIT_WORDS.search(vo.get("Description") or ""):
-        return "value-origin description names fitting"
     return None
 
 
@@ -132,7 +137,7 @@ def classify(snapshot: dict) -> tuple[list[dict], list[dict], list[dict]]:
             item = {"location": loc, "value": value, "unit": entry.get("Unit"), "value_origin": entry["ValueOrigin"],
                     "evidence": evidence}
             if loc[0] == "Simulations":
-                key = json.dumps([loc[-1], value, entry.get("Unit"), entry["ValueOrigin"]], sort_keys=True)
+                key = json.dumps([loc[2:], value, entry.get("Unit"), entry["ValueOrigin"]], sort_keys=True)
                 if key in fitted:
                     fitted[key]["simulations"].append(loc[1])
                     continue
@@ -140,6 +145,15 @@ def classify(snapshot: dict) -> tuple[list[dict], list[dict], list[dict]]:
             else:
                 key = json.dumps(loc)
             fitted[key] = item
+            continue
+        vo = entry.get("ValueOrigin")
+        description = (vo.get("Description") or "") if isinstance(vo, dict) else ""
+        if FIT_WORDS.search(description) and loc[0] != "Simulations":
+            undetermined.append({
+                "location": loc, "value": value, "unit": entry.get("Unit"),
+                "reason": f"value origin {_origin_text(vo)!r} mentions fitting but its source is not ParameterIdentification; "
+                          "the snapshot does not say whether it was fitted",
+            })
             continue
         container = _fit_named_container(loc)
         if container and _no_origin(entry) and loc[0] != "Simulations":
@@ -149,7 +163,6 @@ def classify(snapshot: dict) -> tuple[list[dict], list[dict], list[dict]]:
                           "so the snapshot does not say whether it was fitted",
             })
             continue
-        vo = entry.get("ValueOrigin")
         if loc[0] in ("Compounds", "Formulations") and isinstance(vo, dict) and vo.get("Source") not in (None, "Unknown"):
             inputs.append({"location": loc, "value": value, "unit": entry.get("Unit"), "value_origin": vo})
     return list(fitted.values()), undetermined, inputs
@@ -230,14 +243,6 @@ def _study(sid: str, dataset: dict, snapshot_name: str) -> dict:
     }
 
 
-def dataset_of(study: dict) -> str:
-    """The observed dataset name a study was built from (inverse of _study's design text)."""
-    m = re.match(r"observed dataset '(.*?)'(;|$)", study["design"])
-    if not m:
-        raise ValueError(f"study {study['id']}: no dataset name in its design")
-    return m.group(1)
-
-
 def scenario_tags(model: str, doc: Path = SCENARIO_DOC) -> tuple[list[str], list[str]]:
     """(scenarios, dataset-only tags) for a model from the FS-08 table: x / p marks are scenarios, d marks only datasets
     named for it."""
@@ -284,7 +289,10 @@ def excluded_datasets(model: str, path: Path = EXCLUSIONS) -> dict[str, str]:
 
 
 def _pi_trace(fitted: list[dict], pi_names: set[str]) -> bool:
-    """True when every fitted value's description names a parameter identification the snapshot holds."""
+    """True when there are fitted values and each one's description names a parameter identification the snapshot
+    holds."""
+    if not fitted:
+        return False
     for item in fitted:
         m = PI_NAME.search(item["value_origin"].get("Description") or "")
         if not m or m.group(1) not in pi_names:
@@ -296,7 +304,7 @@ def _pi_trace(fitted: list[dict], pi_names: set[str]) -> bool:
 
 
 def convert(snapshot_path: Path, case_id: str, out: Path = CASES, roles: dict[str, str] | None = None,
-            split: str = "development", today: date | None = None) -> Path:
+            split: str = "development", today: date | None = None, overwrite: bool = False) -> Path:
     snapshot_path = Path(snapshot_path)
     snap = json.loads(snapshot_path.read_text(encoding="utf-8"))
     name = snapshot_path.name
@@ -314,7 +322,12 @@ def convert(snapshot_path: Path, case_id: str, out: Path = CASES, roles: dict[st
         drugs = [{"name": c, "role": roles[c]} for c in compounds]
 
     case_dir = Path(out) / case_id
+    if (case_dir / "criteria.lock").exists():
+        raise FileExistsError(f"{case_dir} is frozen (criteria.lock): regenerating it would discard frozen criteria; "
+                              "the owner decides, and the folder is changed by hand")
     if case_dir.exists():
+        if not overwrite:
+            raise FileExistsError(f"{case_dir} exists; pass overwrite=True (--overwrite) to regenerate an unfrozen case")
         shutil.rmtree(case_dir)
     for sub in ("sources", "data", "answer"):
         (case_dir / sub).mkdir(parents=True)
@@ -326,6 +339,10 @@ def convert(snapshot_path: Path, case_id: str, out: Path = CASES, roles: dict[st
 
     excluded = excluded_datasets(model)
     datasets = [d for d in snap.get("ObservedData", []) if d["Name"] not in excluded]
+    names = [d["Name"] for d in datasets]
+    dupes = sorted({n for n in names if names.count(n) > 1})
+    if dupes:
+        raise ValueError(f"{name}: observed datasets share a name, so PI mappings are ambiguous: {dupes}")
     studies, data, criteria_exposure, by_name = [], [], [], {}
     for i, ds in enumerate(datasets, 1):
         sid = f"S{i:03d}"
@@ -354,7 +371,8 @@ def convert(snapshot_path: Path, case_id: str, out: Path = CASES, roles: dict[st
     if model in S1_ESCALATES:
         hard.append("as-is escalates at S1 on a short IV infusion's Cmax (SME question, docs/SME_SIGNOFF.md §1)")
 
-    commit = sources_line(name).strip().strip("|").split("|")[-1].strip()
+    commit_cell = sources_line(name).strip().strip("|").split("|")[-1].strip()
+    commit = commit_cell if re.fullmatch(r"[0-9a-f]{40}", commit_cell) else f"not recorded (SOURCES.md: {commit_cell})"
     model_inputs = [{
         "name": " > ".join(i["location"][1:]),
         "value": _num(i["value"]),
@@ -449,9 +467,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=CASES)
     ap.add_argument("--roles", default="", help="for multi-compound snapshots: Name=role,Name=role")
     ap.add_argument("--split", default="development", choices=("development", "evaluation"))
+    ap.add_argument("--date", type=date.fromisoformat, default=None, help="extraction date (default: today, UTC)")
+    ap.add_argument("--overwrite", action="store_true", help="regenerate an existing, unfrozen case folder")
     args = ap.parse_args(argv)
     roles = dict(r.split("=", 1) for r in args.roles.split(",") if r) or None
-    case_dir = convert(args.snapshot, args.case_id, args.out, roles, args.split)
+    case_dir = convert(args.snapshot, args.case_id, args.out, roles, args.split, args.date, args.overwrite)
     print(f"wrote {case_dir}")
     return 0
 

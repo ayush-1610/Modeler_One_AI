@@ -9,7 +9,6 @@ import csv
 import importlib.util
 import json
 import re
-import shutil
 import sys
 from pathlib import Path
 
@@ -48,6 +47,12 @@ def _snapshot_values(snapshot: Path) -> dict[tuple[str, ...], dict]:
     """Every parameter-like entry of the snapshot's building blocks and simulations, by its location."""
     data = json.loads(snapshot.read_text(encoding="utf-8"))
     return {tuple(loc): entry for loc, entry in otc.iter_parameters(data)}
+
+
+def _dataset(case_dir: Path, study: dict) -> str:
+    """The observed dataset a study was built from: the dataset column of its CSV."""
+    with (case_dir / "data" / f"{study['id']}.csv").open(encoding="utf-8") as fh:
+        return next(csv.DictReader(fh))["dataset"]
 
 
 def test_converted_case_validates(clarithromycin):
@@ -124,7 +129,7 @@ def test_pi_blocks_give_development_roles(tmp_path):
     snap = json.loads((GOLDEN / "Raltegravir-Model.json").read_text(encoding="utf-8"))
     mapped = {m["ObservedData"] for p in snap["ParameterIdentifications"] for m in p["OutputMappings"]}
     names = {s["id"]: s for s in case["studies"]}
-    dev = {otc.dataset_of(names[sid]) for sid in case["evidence_roles"]["development"]}
+    dev = {_dataset(case_dir, names[sid]) for sid in case["evidence_roles"]["development"]}
     assert dev == mapped
     # the PI's name says clearance was fixed to the result of "PI 1", which the snapshot does not hold: the
     # remaining datasets are not called evaluation
@@ -165,4 +170,35 @@ def test_tier1_id_requires_tier_1(tmp_path):
     case["tier"] = 2
     (case_dir / "case.yaml").write_text(yaml.safe_dump(case, sort_keys=False, allow_unicode=True), encoding="utf-8")
     assert any("tier 1" in p for p in vc.validate(case_dir)[0])
-    shutil.rmtree(case_dir)
+
+
+def test_existing_or_frozen_case_is_never_overwritten_silently(tmp_path):
+    case_dir = otc.convert(GOLDEN / "Clarithromycin-Model.json", "T195-clarithromycin-test", tmp_path)
+    with pytest.raises(FileExistsError, match="exists"):
+        otc.convert(GOLDEN / "Clarithromycin-Model.json", "T195-clarithromycin-test", tmp_path)
+    otc.convert(GOLDEN / "Clarithromycin-Model.json", "T195-clarithromycin-test", tmp_path, overwrite=True)
+    (case_dir / "criteria.lock").write_text("sha256: x\n", encoding="utf-8")
+    with pytest.raises(FileExistsError, match="frozen"):
+        otc.convert(GOLDEN / "Clarithromycin-Model.json", "T195-clarithromycin-test", tmp_path, overwrite=True)
+    assert (case_dir / "criteria.lock").is_file()
+
+
+def test_fit_words_without_pi_origin_are_not_called_fitted():
+    entry = {"Name": "Km", "Value": 3.0, "ValueOrigin": {"Source": "Publication", "Description": "not fitted"}}
+    assert otc.fitted_evidence(entry) is None
+    snap = {"Compounds": [{"Name": "X", "Parameters": [entry]}]}
+    fitted, undetermined, inputs = otc.classify(snap)
+    assert fitted == [] and inputs == [] and len(undetermined) == 1
+
+
+def test_sibling_parameters_with_one_label_stay_apart():
+    proc = {"InternalName": "P", "Molecule": "CYP3A4", "DataSource": "x",
+            "Parameters": [{"Name": "kcat", "Value": 1.5, "ValueOrigin": {"Source": "ParameterIdentification"}}]}
+    proc2 = json.loads(json.dumps(proc))
+    proc2["Parameters"][0]["Value"] = 2.5
+    fitted, _, _ = otc.classify({"Compounds": [{"Name": "X", "Processes": [proc, proc2]}]})
+    assert sorted(f["value"] for f in fitted) == [1.5, 2.5]
+
+
+def test_no_fitted_values_means_no_evaluation_role():
+    assert otc._pi_trace([], {"PI 1"}) is False
