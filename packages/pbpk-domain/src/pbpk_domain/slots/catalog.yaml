@@ -50,8 +50,15 @@
 #     dose, InputDose; its start relative to the dose, Start time). Names and units harvested from the golden files
 #     cited; every Events slot is optional: silent files mean no event (fasted, no co-medication), never an invented one.
 #     The check tolerances are new proposals for the SME. No other slot changed.
+# 0.5 (2026-12-09, T41, proposed; UNVERIFIED, for the owner's review in its own PR): the Individual / population slots,
+#     for the Population slot agent: species, PK-Sim population database, the subjects' ethnicity as written, the share
+#     of females (the sex split), mean age, weight and height, number of subjects. Names, values and units harvested
+#     from the golden files cited (the Individual's OriginData, which snapshot.builder's SubjectSpec writes, and a
+#     Population's Settings); none is a CPF key and none blocks (silent: PK-Sim's defaults, the builder's Human and
+#     European_ICRP_2002, and its population database). The check tolerances are new proposals for the SME. No other
+#     slot changed.
 id: slot-catalog
-version: "0.4"
+version: "0.5"
 status: UNVERIFIED
 
 slots:
@@ -483,6 +490,103 @@ slots:
       co-administered drug
 
   # --- Individual / population -----------------------------------------------------------------------------------------
+  - id: individual.species
+    building_block: individual
+    label: Species of the subjects
+    name_source: none
+    names_from: >-
+      the Individual's OriginData Species (golden fixtures, e.g. Midazolam-Model.json: "Human"; snapshot.builder's
+      SubjectSpec.species); the value is one of golden/catalog.json species
+    preferred_source: client
+    check: {kind: exact}
+    if_silent: pksim_default
+    note: silent, the builder's default (Human)
+
+  - id: individual.population
+    building_block: individual
+    label: PK-Sim population database (the subjects' origin)
+    name_source: none
+    names_from: >-
+      the Individual's OriginData Population (golden fixtures, e.g. Midazolam-Model.json: "European_ICRP_2002";
+      snapshot.builder's SubjectSpec.population); the value is one of golden/catalog.json populations for the species
+    preferred_source: client
+    check: {kind: exact}
+    if_silent: pksim_default
+    note: silent, the builder's default (European_ICRP_2002); a database is offered only when the quote names its words
+
+  - id: individual.ethnicity
+    building_block: individual
+    label: Ethnicity or race of the subjects, as the files write it
+    name_source: none
+    names_from: >-
+      no PK-Sim name: the files' own words (e.g. Caucasian, Japanese), kept beside the population database
+      (OriginData Population) a person chooses from them
+    preferred_source: client
+    check: {kind: exact}
+    if_silent: pksim_default
+    note: silent, nothing recorded; the database stays the builder's default
+
+  - id: individual.proportion_of_females
+    building_block: individual
+    label: Sex split, share of females in % (0 all male, 100 all female)
+    name_source: none
+    names_from: >-
+      a Population's Settings ProportionOfFemales in % (golden fixtures Omeprazole-Model.json: 50,
+      Voriconazole-Model.json: 42); an individual's OriginData Gender (MALE, FEMALE; Midazolam-Model.json,
+      Metformin-Model.json) is 0 or 100
+    preferred_source: client
+    check: {kind: absolute, tolerance: 1}
+    if_silent: ask_client
+    note: not a CPF key, the study's individual or population carries it
+
+  - id: individual.age
+    building_block: individual
+    label: Mean age of the subjects (year(s))
+    name_source: none
+    names_from: >-
+      the Individual's OriginData Age in year(s) (golden fixtures Metformin-Model.json: 32.2; snapshot.builder's
+      SubjectSpec.age_years); a Population's Settings Age Min / Max for its range (Voriconazole-Model.json: 19 to 31)
+    preferred_source: client
+    check: {kind: relative, tolerance: 0.05}
+    if_silent: pksim_default
+    note: not a CPF key, the study's individual carries it; the mean (or median) as stated, not a range's bound
+
+  - id: individual.weight
+    building_block: individual
+    label: Mean body weight of the subjects (kg)
+    name_source: none
+    names_from: >-
+      the Individual's OriginData Weight in kg (golden fixtures Metformin-Model.json: 63.7, Voriconazole-Model.json:
+      72.0; snapshot.builder's SubjectSpec.weight_kg)
+    preferred_source: client
+    check: {kind: relative, tolerance: 0.05}
+    if_silent: pksim_default
+    note: not a CPF key; silent, PK-Sim derives it from the population database
+
+  - id: individual.height
+    building_block: individual
+    label: Mean height of the subjects (cm)
+    name_source: none
+    names_from: >-
+      the Individual's OriginData Height in cm (golden fixtures Verapamil-Model.json: 174.053, Voriconazole-Model.json:
+      176.0; snapshot.builder's SubjectSpec.height_cm)
+    preferred_source: client
+    check: {kind: relative, tolerance: 0.05}
+    if_silent: pksim_default
+    note: not a CPF key; silent, PK-Sim derives it from the population database
+
+  - id: individual.number_of_subjects
+    building_block: individual
+    label: Number of subjects in the study
+    name_source: none
+    names_from: >-
+      a Population's Settings NumberOfIndividuals (golden fixtures Omeprazole-Model.json: 1000,
+      Voriconazole-Model.json: 100), a count with no unit
+    preferred_source: client
+    check: {kind: exact}
+    if_silent: ask_client
+    note: not a CPF key; the study's size as stated (a simulated population's size is a modelling choice)
+
   - id: individual.parameters
     building_block: individual
     label: Individual parameters set by path
