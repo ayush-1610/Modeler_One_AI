@@ -8,18 +8,23 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { AUTH } from "./fixtures/inputs";
 
 async function room(request: APIRequestContext, page: Page, drug: string) {
-  const made = await request.post("/api/v1/projects", { headers: AUTH, data: { name: `${drug} ${Date.now()}`, compound: drug } });
+  const made = await request.post("/api/v1/projects:initiate", { headers: AUTH, multipart: {
+    drug_name: drug, extract: "false",
+    files: { name: "proposal.md", mimeType: "text/markdown", buffer: Buffer.from(`# Proposal\nPBPK modelling of ${drug}.`) } } });
   expect(made.ok()).toBeTruthy();
-  const id = (await made.json()).data.id as string;
+  const id = (await made.json()).data.project_id as string;
   await page.goto(`/projects/${id}/dataroom?section=question`);
   await expect(page.getByTestId("what-modelled")).toBeVisible();
   return id;
 }
 
+type Rec = { value: unknown; status: string };
+
 async function held(request: APIRequestContext, id: string, path: string) {
   const got = await request.get(`/api/v1/projects/${id}/brief`, { headers: AUTH });
-  const fields = (await got.json()).data.brief.fields as Record<string, { value: unknown; status: string }>;
-  return fields[path];
+  const brief = (await got.json()).data.brief as { fields: Record<string, Rec>; groups: Record<string, Record<string, Rec>[]> };
+  const m = /^(\w+)\[(\d+)\]\.(\w+)$/.exec(path);
+  return m ? brief.groups[m[1]][Number(m[2])][m[3]] : brief.fields[path];
 }
 
 test("S5a: modality, PBPK model and site of action are set in the room", async ({ page, request }) => {
@@ -43,7 +48,7 @@ test("S5b: formulation types, and None: intravenous only", async ({ page, reques
   await page.reload();
   await expect(page.getByTestId("pick-formulation_types").getByLabel("immediate-release tablet")).toBeChecked();
   expect(((await held(request, id, "scope.formulation_types")).value as string[])).toContain("ir_tablet");
-  await page.getByTestId("formulation-none").check();
+  await page.getByTestId("formulation-none").click();
   await page.reload();
   await expect(page.getByTestId("formulation-none")).toBeChecked();
   expect((await held(request, id, "scope.formulation_types")).status).toBe("NOT_APPLICABLE");
