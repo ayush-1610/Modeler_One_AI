@@ -2,6 +2,8 @@ import { ApiProblem, Hero } from "@/components/kit";
 import { Panel } from "@/components/kit/Panel";
 import { getPipeline, hideUnlessAdmin, percent, when, type PipelineCounts } from "@/lib/admin";
 
+export const metadata = { title: "Intake pipeline · Modeler One" };
+
 const LEDE = "Where the intake pipeline is blind, per company and in all: the files by what became of them, where each " +
   "table's mapping came from, what no parser read, and how long each stage takes. Counts only: no file name, no value.";
 
@@ -72,7 +74,6 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
   return (
     <main>
       <Hero tone="admin" eyebrow="Admin console" title="Intake pipeline" lede={LEDE} />
-      
       {live.problem && <ApiProblem problem={live.problem} />}
       <Panel>
         <form className="admin-filter" method="get" action="/admin/pipeline" data-testid="pipeline-filter">

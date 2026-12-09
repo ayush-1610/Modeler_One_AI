@@ -252,7 +252,7 @@ function Presets({ page, onSaved }: { page: Page; onSaved: (p: Page) => void }) 
 
   return (
     <Panel title="Presets">
-      <p className="muted" style={{ marginTop: 0 }}>
+      <p className="muted mt-0">
         One click puts every agent on a preset; the next run of each takes it. The cost is an estimate for one delivery of
         about ten files, until the first Claude run measures it.
       </p>
@@ -271,7 +271,7 @@ function Presets({ page, onSaved }: { page: Page; onSaved: (p: Page) => void }) 
           </button>
         ))}
       </div>
-      {problem && <div className="banner err" style={{ marginTop: 10 }} data-testid="agent-preset-problem">{problem}</div>}
+      {problem && <div className="banner err mt-10" data-testid="agent-preset-problem">{problem}</div>}
     </Panel>
   );
 }
@@ -318,7 +318,7 @@ function SwitchEveryAgent({ page, onSaved }: { page: Page; onSaved: (p: Page) =>
 
   return (
     <Panel title="Switch every agent">
-      <p className="muted" style={{ marginTop: 0 }}>
+      <p className="muted mt-0">
         Puts all {page.agents.length} agents on one model at once, for example back on the in-house model (&ldquo;as the
         server&apos;s environment says&rdquo;) if Claude on Bedrock stops answering, and onto Claude again later. Running
         now on: <strong data-testid="agents-now">{now.join(", ")}</strong>.
@@ -355,8 +355,8 @@ function SwitchEveryAgent({ page, onSaved }: { page: Page; onSaved: (p: Page) =>
         <button type="submit" className="btn primary" data-testid="switch-submit"
                 disabled={busy || !usable || !reason.trim() || (needsModel && !model.trim())}>Switch every agent</button>
       </form>
-      {problem && <div className="banner err" style={{ marginTop: 10 }} data-testid="switch-problem">{problem}</div>}
-      {done && <div className="banner ok" style={{ marginTop: 10 }} data-testid="switch-done">{done}</div>}
+      {problem && <div className="banner err mt-10" data-testid="switch-problem">{problem}</div>}
+      {done && <div className="banner ok mt-10" data-testid="switch-done">{done}</div>}
     </Panel>
   );
 }
@@ -435,7 +435,7 @@ function FailoverChain({ page, onSaved }: { page: Page; onSaved: (p: Page) => vo
         <p className="muted" data-testid="chain-last">Last set {when(page.chain.set_at)}: {page.chain.reason}
           {page.chain.set_by ? ` (${page.chain.set_by})` : ""}</p>
       )}
-      {problem && <div className="banner err" style={{ marginTop: 10 }} data-testid="chain-problem">{problem}</div>}
+      {problem && <div className="banner err mt-10" data-testid="chain-problem">{problem}</div>}
     </Panel>
   );
 }

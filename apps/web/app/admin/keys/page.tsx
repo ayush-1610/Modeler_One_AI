@@ -2,6 +2,8 @@ import { ProviderKeys } from "@/components/admin/ProviderKeys";
 import { ApiProblem, Hero } from "@/components/kit";
 import { getKeys, hideUnlessAdmin } from "@/lib/admin";
 
+export const metadata = { title: "Keys · Modeler One" };
+
 /** The providers' keys: stored sealed, shown by their last 4 characters, rotated here (the console, D). */
 export default async function KeysPage() {
   const live = await getKeys();

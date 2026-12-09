@@ -190,16 +190,23 @@ function ProjectNav({ projectId, path }: { projectId: string; path: string }) {
 
 function AdminNav({ path }: { path: string }) {
   const at = (href: string) => (href === "/admin" ? path === "/admin" : path.startsWith(href));
-  const items: [string, string, IconName][] = [
-    ["/admin", "Overview", "home"], ["/admin/companies", "Companies", "box"], ["/admin/people", "People", "users"],
-    ["/admin/usage", "Usage and cost", "chart"],
-    ["/admin/models", "Agents and models", "cpu"], ["/admin/keys", "Keys", "key"], ["/admin/limits", "Limits", "gauge"],
-    ["/admin/pipeline", "Intake pipeline", "pipeline"], ["/admin/system", "System status", "checkc"],
+  // grouped by what the administrator is looking after (docs/admin-transformation/DESIGN.md); each page's eyebrow
+  // names its group (ADMIN_GROUP in components/admin/AdminParts.tsx)
+  const groups: [string, [string, string, IconName][]][] = [
+    ["Platform administration", [["/admin", "Overview", "home"]]],
+    ["Companies and people", [["/admin/companies", "Companies", "box"], ["/admin/people", "People", "users"]]],
+    ["AI agents", [["/admin/models", "Agents and models", "cpu"], ["/admin/keys", "Keys", "key"], ["/admin/limits", "Limits", "gauge"],
+                   ["/admin/usage", "Usage and cost", "chart"]]],
+    ["Operations", [["/admin/pipeline", "Intake pipeline", "pipeline"], ["/admin/system", "System status", "checkc"]]],
   ];
   return (
-    <Group label="Platform administration">
-      {items.map(([href, label, icon]) => <NavItem key={href} it={{ href, label, icon, active: at(href) }} />)}
-    </Group>
+    <>
+      {groups.map(([label, items]) => (
+        <Group key={label} label={label} testId={`nav-admin-${label.split(" ")[0].toLowerCase()}`}>
+          {items.map(([href, text, icon]) => <NavItem key={href} it={{ href, label: text, icon, active: at(href) }} />)}
+        </Group>
+      ))}
+    </>
   );
 }
 

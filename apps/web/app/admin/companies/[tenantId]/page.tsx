@@ -34,7 +34,7 @@ export default async function CompanyPage({ params, searchParams }: {
       {data && (
         <>
           {data.disabled_reason !== null && (
-            <div className="banner err" style={{ marginBottom: 16 }} data-testid="company-disabled">
+            <div className="banner err mb-16" data-testid="company-disabled">
               Disabled: none of its people can sign in ({data.disabled_reason}).
             </div>
           )}
