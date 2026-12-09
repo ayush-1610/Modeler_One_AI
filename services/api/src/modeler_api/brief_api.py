@@ -66,8 +66,10 @@ from modeler_api.views.brief import (
     ProjectStarted,
     RoomFilled,
 )
-from modeler_intake.documents import DocumentError
+from modeler_intake.documents import DocumentError, extract_document
 from modeler_intake.file_tags import TagKind
+from modeler_intake.source import zip_members
+from modeler_intake.source.archive import is_zip_name
 from modeler_project import ArtifactKind, ProjectStore, Workspace, intake_decisions
 from modeler_project.blinded_sources import BlindedSources
 from modeler_project.brief import (
@@ -321,7 +323,7 @@ async def initiate_project(
     library = DocumentLibrary(ws)
     documents = []
     try:
-        for filename, data in payloads:
+        for filename, data in _proposal_files(payloads):
             documents.append(library.add(data, filename, role="proposal", by=principal.user_id))
         if context.strip():
             documents.append(library.add_text(context.strip(), "project-context.md", role="context", by=principal.user_id,
@@ -358,6 +360,33 @@ async def initiate_project(
     return envelope({"project_id": project_id, "name": title, "documents": [_document_view(d) for d in documents],
                      "client_files": read_files, "brief_version": version.version, "extraction": extraction,
                      "dataroom": in_room})
+
+
+def _proposal_files(payloads: list[tuple[str, bytes]]) -> list[tuple[str, bytes]]:
+    """The proposal files of an upload: a file as it came, a ZIP marked as the proposal (T18b-4, v2 S13) as its members,
+    each one a proposal document read as a single proposal file is. A member the document reader does not take (a binary
+    file, a picture inside) is left out; a ZIP with no readable member is refused with its name."""
+    out: list[tuple[str, bytes]] = []
+    for filename, data in payloads:
+        if not is_zip_name(filename):
+            out.append((filename, data))
+            continue
+        try:
+            members = zip_members(data, filename)
+        except ValueError as exc:
+            raise DocumentError(str(exc)) from exc
+        readable = []
+        for name, member in members:
+            try:
+                extract_document(member, name)
+            except DocumentError:
+                continue
+            readable.append((name, member))
+        if not readable:
+            raise DocumentError(f"{filename}: no file in the ZIP can be read as a proposal (PDF, Word, Markdown, text, CSV or "
+                                "Excel); mark it as the client's files instead")
+        out += readable
+    return out
 
 
 def _to_dataroom(store: ProjectStore, room: DataRoomStore, payloads: list[tuple[str, bytes]], *,

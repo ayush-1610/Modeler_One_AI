@@ -13,6 +13,19 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Start — a zip on the project-start form can be marked as the proposal (T18b-4, v2 S13, T3-S4) (2026-12-09)
+- **What:** the "Proposal" checkbox now shows on a zip too (it arrives unmarked, as the client's files). `POST
+  /projects:initiate` expands a zip in `files` (`_proposal_files`, `zip_members`): each member the document reader takes
+  becomes a proposal document, read for the brief as a single proposal file is; members it does not take (binary, images)
+  are left out, and a zip with none readable is refused with its name. The button's line says where it leads: Start for
+  the proposal, Start from the context, the Data room for client files. No API contract change.
+- **Why:** T3-S4: a zip could not be marked, the form said a zip is never the proposal, leaving "Nothing to tag" above a
+  disabled button.
+- **Impact:** a client who sends the proposal in a zip no longer has to unpack it. Not done: marking one file inside a
+  zip separately (the browser does not list a zip's members; needs an archive library in the web app).
+- **Tests:** `test_brief_api.py` (zip members read; unreadable zip refused); Playwright `start-project.spec.ts` (a zip
+  marked as the proposal reaches the brief).
+
 ### Data room — D-15 blinding applies in the room: a blinded report is no longer served, its values left out (T47) (2026-12-09)
 - **What:** the Data room now follows the one D-15 rule Inputs follows (`deps.blinded_sources`,
   `modeler_project.blinded_sources.BlindedSources`; no second list). New `modeler_project.dataroom.withheld`:
