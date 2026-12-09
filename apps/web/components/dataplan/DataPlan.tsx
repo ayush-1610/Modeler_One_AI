@@ -70,6 +70,8 @@ export function DataPlan({ projectId, page }: { projectId: string; page: Page })
                } },
                { key: "where", label: "Settled on", render: (i) => {
                  const area = AREA[i.kind] ?? "todo";
+                 // T18c: the pre-send to-do list is the room's Needs you; the other areas stay on Inputs (the record page)
+                 if (area === "todo") return <Link href={`/projects/${encodeURIComponent(projectId)}/dataroom`} prefetch={false} data-testid={`plan-item-open-${i.req_id}`}>Needs you (Data room)</Link>;
                  return <Link href={inputsHref(projectId, { area: area as never })} prefetch={false} data-testid={`plan-item-open-${i.req_id}`}>{AREA_WORD[area]}</Link>;
                } },
              ]}

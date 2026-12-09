@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { InputsWorkspace } from "@/components/inputs/InputsWorkspace";
 import { StepWaiting } from "@/components/kit/StepWaiting";
 import { getSteps, STEP_ROUTES } from "@/lib/pipeline";
 import { Icon } from "@/components/kit/icons";
+import { serverGet } from "@/lib/api";
 
 /** Step 2 · Inputs (redesign §3.2), in place of P2–P4's per-item acceptance: one workspace, its areas in a bar that stays
  *  in view (To do, the five data areas, Client files: plan 2026-11-14 slice 1). `?tab=studies` opens an area (the project
@@ -18,6 +20,19 @@ export default async function InputsPage({ params, searchParams }: {
 }) {
   const { projectId } = await params;
   const { tab, only, status } = await searchParams;
+  // T18c (option b): Inputs is the record page after the send. Before anything is sent or entered, its pre-send parts (To do,
+  // Simulation settings, the populations of Individuals) are the Data room's: those addresses go there, with ?only= and ?status=
+  if (!tab || tab === "todo" || tab === "settings" || tab === "individuals") {
+    const held = (await serverGet("/api/v1/projects/{project_id}/inputs", { project_id: projectId })).data;
+    if (held && held.records.length === 0 && held.studies.length === 0) {
+      const q = new URLSearchParams();
+      if (tab === "settings") q.set("section", "settings");
+      else if (tab === "individuals") q.set("section", "question");
+      if (only) q.set("only", only);
+      if (status) q.set("status", status);
+      redirect(`/projects/${encodeURIComponent(projectId)}/dataroom${q.size ? `?${q}` : ""}`);
+    }
+  }
   const steps = (await getSteps(projectId)).data;
   const start = steps?.find((s) => s.step === "start");
   const waiting = start !== undefined && start.state !== "done";

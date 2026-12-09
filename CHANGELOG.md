@@ -144,6 +144,21 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   tuned to results. **Impact:** tooling only; no product package, locked file or ruleset touched. FS-04 must refuse
   cases without a lock.
 
+### Data room — Inputs' pre-send rows move to the room; `/start` and the pre-send Inputs addresses redirect (T18c, option b; parity v2 I1a, I7a, I8, I10a, I12a, D3, S10) (2026-12-09)
+- **What (web only, no API change):**
+  - Needs you (I1a) gets a filter by kind and "Only what needs me" (read from `?status=` and `?only=`; off, it lists the data requests still open with the client).
+  - The question section lists the brief's populations (I7a): the same `BriefList` and brief calls as Inputs' Individuals.
+  - A new "Simulation settings" section (I8): the settings rows and the solver per study, the same rows and `evidence` call as Inputs.
+  - The data-request wording is editable (I10a, `acts.request` `wording`, in the API already).
+  - A status strip (I12a) shows each step and what waits on the person.
+  - Redirects: `/projects/:id/start` answers 308 to `dataroom?section=question` (`next.config.mjs`).
+    Inputs' `todo`, `settings` and `individuals` addresses (and the bare address) redirect to the room only while the project holds no value and no study (nothing sent or entered), keeping `only` and `status`; after the send Inputs is the record page and is never redirected. Every other Inputs area is untouched.
+  - `STEP_ROUTES.start`, the Data plan's "Go to Start" and "To do" links (D3, D4, S10) follow the room.
+- **Why:** owner decision (b), 2026-12-09: only the pre-send rows move; Inputs stays the after-send record page. No second write path.
+- **Impact:** old bookmarks of `/start` and the pre-send To do, Settings and Individuals land in the room. I4 (dissolution) and I6a (observed) were already in the room (`dataroom.spec.ts`: `dissolution-chart`, `profile-chart`).
+- **Specs:** new `e2e/dataroom-pre-send.spec.ts` (one test per moved row, and the redirects). The old Start specs (`start-project`, `start-step`, `start-prefilled`, `start-intake-words`) open `/projects/start` (new project) or are retired as listed under the task's report; see the replaced-by note there. `data-plan.spec.ts` D4 now expects the room's question section.
+- **Note:** "add a `sim.*` value" shows only the rows the data plan owns on the settings tab (as Inputs); no project in the fixtures has one, so adding is not exercised.
+
 ### MAP — a study blocked at the send for multiple dose is a stated limitation (T48; owner decision (iii), 2026-12-09)
 - **What:** `publish.multiple_dose_block(study)` exposes the send's own multiple-dose reason (the send's block text is built
   from it, unchanged). `RoomBasis.multiple_dose` (`MdBlock`) holds each such study; `plan.room_limitations` states it:

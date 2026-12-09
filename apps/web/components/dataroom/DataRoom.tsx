@@ -14,6 +14,7 @@ import { readAgain, useResource } from "@/lib/hooks";
 
 import { ActsContext, PUBLICATION, ROOM, RUN, UPLOADS, useActs } from "./acts";
 import { Intake } from "./Intake";
+import { StatusStrip } from "./PreSend";
 import { GroupedRail, LayoutBody, sectionFor, type RoomStage } from "./layout";
 import { Dot, Nothing, SourceProvider } from "./kit";
 import { DataNeeds, REQUIREMENTS, needsStatus } from "./DataNeeds";
@@ -137,7 +138,11 @@ export function DataRoom({ projectId }: { projectId: string }) {
     id: "slots", title: "Model inputs by building block", meaning: "Every PK-Sim input, how it is filled today", status: slotsStatus(slots.data),
     sections: [{ id: "slots", title: "Model inputs by building block", finding: "Every PK-Sim input by building block: how it is filled, from where, and what is still empty.",
                  holds: "", status: slotsStatus(slots.data), count: slots.data?.slots.length ?? 1, parts: ["slots"], values: [], decisions: [],
-                 dissolution: [], checks: [], answers: [], legacy: "", ref: "slots" }],
+                 dissolution: [], checks: [], answers: [], legacy: "", ref: "slots" },
+               // T18c (I8): the simulation settings and the solver per study, a `sim.*` value added here
+               { id: "settings", title: "Simulation settings", finding: "PK-Sim's calculation methods and the solver for each study, and a setting you add.",
+                 holds: "", status: "ok", count: 1, parts: ["settings"], values: [], decisions: [],
+                 dissolution: [], checks: [], answers: [], legacy: "", ref: "settings" }],
   }];
   const grouped = layout.length > 0;
   const asked = search.get("section") ?? "overview";
@@ -183,6 +188,7 @@ export function DataRoom({ projectId }: { projectId: string }) {
         <div className="dr" data-testid="dataroom" data-no-reveal="">
           <Intake projectId={projectId} run={run.data} files={room.data?.files.length ?? 0} uploads={uploads.data?.uploads.length ?? 0} />
           {room.problem && <div className="banner err" role="alert">{room.problem}</div>}
+          <StatusStrip projectId={projectId} />
           {room.data && (
             <div className="dr-layout">
               {grouped ? <GroupedRail layout={layout} current={current} go={go} reading={reading} />
