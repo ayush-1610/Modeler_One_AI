@@ -1,0 +1,12 @@
+# SCHEMA FIXTURE, NOT A CASE: values are placeholders, not data.
+case_id: C000-placeholder-schema
+exposure:
+  - {study_id: S1, auc_ratio: [0.8, 1.25], cmax_ratio: [0.8, 1.25], gmfe_max: 1.5}
+mechanism:
+  - statement: "placeholder mechanism"
+    defensible_alternatives: []
+plausibility:
+  ranges: ["placeholder range"]
+  unexplained_bound_hits_allowed: 0
+evaluation_predicted_not_fitted: true
+decision_record_required: true

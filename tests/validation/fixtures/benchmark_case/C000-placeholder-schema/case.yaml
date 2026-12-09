@@ -1,0 +1,51 @@
+# SCHEMA FIXTURE, NOT A CASE: values are placeholders, not data.
+id: C000-placeholder-schema
+split: development
+tier: 2
+citation:
+  title: "Placeholder title (schema fixture)"
+  doi: "10.0000/placeholder"
+  supplement_refs: ["Supplement S0 (placeholder)"]
+question:
+  text: "Placeholder question of interest."
+  context_of_use: "Placeholder context of use."
+  ref: {source: paper.txt, page: 1}
+drugs:
+  - {name: placeholder-drug, role: single}
+hard_case_tags: [no-IV]
+studies:
+  - id: S1
+    design: "placeholder design"
+    dose_regimen: "placeholder dose"
+    route: oral
+    formulation: "placeholder"
+    food: fasted
+    population: "placeholder population"
+    sampling: "placeholder sampling"
+    assay_lloq: "placeholder LLOQ"
+    summary: mean
+    sd: "placeholder SD"
+    ref: {page: 2, table: "Table 1"}
+  - id: S2
+    design: "placeholder design"
+    dose_regimen: "placeholder dose"
+    route: oral
+    formulation: "placeholder"
+    food: fed
+    population: "placeholder population"
+    sampling: "placeholder sampling"
+    assay_lloq: "placeholder LLOQ"
+    summary: mean
+    sd: "placeholder SD"
+    ref: {page: 3, table: "Table 2"}
+data:
+  - {file: S1.csv, study_id: S1, origin: figure, units: "h, ng/mL (placeholder)", ref: {page: 4, figure: "Figure 1"}}
+evidence_roles:
+  development: [S1]
+  evaluation: [S2]
+model_inputs:
+  - {name: placeholder-input, value: "0", unit: "none", ref: {page: 5, table: "Table 3"}}
+extraction:
+  extracted_by: fixture
+  extracted_on: 2026-12-09
+  status: UNVERIFIED

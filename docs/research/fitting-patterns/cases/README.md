@@ -1,4 +1,4 @@
-# FS benchmark cases (proposed layout, FS-01; waiting for the owner's approval)
+# FS benchmark cases (layout and schema, FS-01)
 
 One folder per published case. The owner supplies papers and data; FS extracts each into a case record.
 
@@ -9,7 +9,8 @@ cases/
     sources/                 the paper(s), supplements, data files exactly as supplied (never edited)
     data/                    observed profiles as extracted, one CSV per study arm, with page/figure/table refs
     answer/                  BLINDED: the published model choices and results; never given to the strategist
-    criteria.yaml            pass criteria, frozen and hashed before any run (FS-01)
+    criteria.yaml            pass criteria, frozen and hashed before any run
+    criteria.lock            written by --freeze: sha256 of criteria.yaml, UTC time, who
 ```
 
 ## The case record (case.yaml)
@@ -36,3 +37,28 @@ cases/
 - **Record:** every decision has its hypothesis / parameter-decision record (handbook p. 24).
 Criteria are frozen (hash in the case folder) before the first run; changing them needs the owner's approval and a
 note, so criteria are never tuned to results.
+
+## Final fields (FS-01; code: `validation/benchmark/case_schema.py`)
+`case.yaml` adds to the table above: `split: development | evaluation` (hold-out), `tier: 1 | 2`, and
+`extraction: {extracted_by, extracted_on, status}` where `status` is `UNVERIFIED` or `CONFIRMED` (then `confirmed_by`
+and `confirmed_on` are required). Every extracted value (`question`, each `studies[]`, `data[]` file, `model_inputs[]`)
+carries `ref: {source?, page | figure | table | supplement}`; at least one location is required. Top-level keys: `id`
+(`C001-drug-theme`, equals the folder name), `split`, `tier`, `citation`, `question`, `drugs`, `hard_case_tags`,
+`studies`, `data`, `evidence_roles {development, evaluation}`, `model_inputs`, `extraction`, `criteria_changes`.
+`data[].file` names a CSV in `data/`; every CSV there must be named, and vice versa.
+
+`criteria.yaml`: `case_id`, `exposure[]` (per study: `auc_ratio`, `cmax_ratio` as `[low, high]`, `gmfe_max`),
+`mechanism[]` (`statement`, `defensible_alternatives`), `plausibility` (`ranges`, `unexplained_bound_hits_allowed`),
+`evaluation_predicted_not_fitted`, `decision_record_required`. `answer/` holds free text and numbers with units as
+published; `case.yaml` and `data/` never reference it (the validator fails on any `answer/` path).
+
+## Validator and freezing
+```
+uv run python validation/benchmark/validate_case.py <case-dir>            # exit 0 / 1, one line per problem
+uv run python validation/benchmark/validate_case.py --freeze <case-dir>   # writes criteria.lock
+```
+It checks the folder layout, both schemas, `data/*.csv` against `case.yaml`, blinding, and the lock. Without a lock it
+prints `NOT FROZEN` (exit 0); FS-04 refuses unfrozen cases. After freezing, a `criteria.yaml` whose sha256 differs from
+the lock fails, unless `case.yaml` has a `criteria_changes` entry `{new_sha256, approved_by, approved_on, reason}`
+matching the new hash; then re-run `--freeze` to record it. Tests use the placeholder fixture under
+`tests/validation/fixtures/benchmark_case/` (not a case).

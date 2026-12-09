@@ -1,0 +1,202 @@
+"""Schema for an FS benchmark case folder (case.yaml and criteria.yaml). Self-contained: pydantic only, no product package.
+
+Layout and field names follow docs/research/fitting-patterns/cases/README.md. Values stay as published (free text, numbers
+with units as reported); nothing here maps them to PK-Sim names."""
+
+from __future__ import annotations
+
+import re
+from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+SHA256 = re.compile(r"^[0-9a-f]{64}$")
+CASE_ID = re.compile(r"^C\d{3}-[a-z0-9]+(-[a-z0-9]+)*$")
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class Ref(_Frozen):
+    """Where in the supplied sources a value comes from. At least one of page / figure / table / supplement."""
+
+    source: str | None = Field(default=None, description="file under sources/ (optional when the case has one source)")
+    page: int | str | None = None
+    figure: str | None = None
+    table: str | None = None
+    supplement: str | None = None
+
+    @model_validator(mode="after")
+    def _located(self) -> Ref:
+        parts = (self.page, self.figure, self.table, self.supplement)
+        if not any(p is not None and str(p).strip() for p in parts):
+            raise ValueError("a reference needs a page, figure, table or supplement")
+        return self
+
+
+class Citation(_Frozen):
+    title: str
+    doi: str | None = None
+    pmid: str | None = None
+    supplement_refs: list[str] = []
+
+    @model_validator(mode="after")
+    def _identified(self) -> Citation:
+        if not (self.doi or self.pmid):
+            raise ValueError("citation needs a doi or a pmid")
+        return self
+
+
+class Question(_Frozen):
+    text: str
+    context_of_use: str
+    ref: Ref
+
+
+class Drug(_Frozen):
+    name: str
+    role: Literal["victim", "perpetrator", "metabolite", "single"]
+    modality: str = "small molecule"
+
+
+class Study(_Frozen):
+    id: str
+    design: str
+    dose_regimen: str
+    route: str
+    formulation: str
+    food: str
+    population: str
+    sampling: str
+    assay_lloq: str
+    summary: Literal["mean", "individual"]
+    sd: str
+    ref: Ref
+
+
+class DataFile(_Frozen):
+    file: str = Field(description="name of a CSV under data/")
+    study_id: str
+    origin: Literal["figure", "table", "supplement", "digitized"]
+    units: str
+    ref: Ref
+
+
+class EvidenceRoles(_Frozen):
+    development: list[str]
+    evaluation: list[str]
+
+
+class ModelInput(_Frozen):
+    name: str
+    value: str
+    unit: str
+    ref: Ref
+
+
+class Extraction(_Frozen):
+    extracted_by: str
+    extracted_on: date
+    status: Literal["UNVERIFIED", "CONFIRMED"]
+    confirmed_by: str | None = None
+    confirmed_on: date | None = None
+
+    @model_validator(mode="after")
+    def _confirmation(self) -> Extraction:
+        confirmed = self.status == "CONFIRMED"
+        if confirmed and not (self.confirmed_by and self.confirmed_on):
+            raise ValueError("status CONFIRMED needs confirmed_by and confirmed_on")
+        if not confirmed and (self.confirmed_by or self.confirmed_on):
+            raise ValueError("confirmed_by / confirmed_on only with status CONFIRMED")
+        return self
+
+
+class CriteriaChange(_Frozen):
+    new_sha256: str
+    approved_by: str
+    approved_on: date
+    reason: str
+
+    @model_validator(mode="after")
+    def _hash(self) -> CriteriaChange:
+        if not SHA256.match(self.new_sha256):
+            raise ValueError("new_sha256 must be 64 lowercase hex characters")
+        return self
+
+
+class Case(_Frozen):
+    id: str
+    split: Literal["development", "evaluation"]
+    tier: Literal[1, 2]
+    citation: Citation
+    question: Question
+    drugs: list[Drug] = Field(min_length=1)
+    hard_case_tags: list[str] = []
+    studies: list[Study] = Field(min_length=1)
+    data: list[DataFile] = Field(min_length=1)
+    evidence_roles: EvidenceRoles
+    model_inputs: list[ModelInput] = []
+    extraction: Extraction
+    criteria_changes: list[CriteriaChange] = []
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Case:
+        if not CASE_ID.match(self.id):
+            raise ValueError(f"id {self.id!r} must look like C001-drug-theme")
+        ids = [s.id for s in self.studies]
+        if len(set(ids)) != len(ids):
+            raise ValueError("duplicate study id")
+        known = set(ids)
+        for d in self.data:
+            if d.study_id not in known:
+                raise ValueError(f"data {d.file}: unknown study {d.study_id}")
+        files = [d.file for d in self.data]
+        for f in files:
+            if "/" in f or "\\" in f or not f.endswith(".csv"):
+                raise ValueError(f"data file {f!r} must be a bare *.csv name under data/")
+        if len(set(files)) != len(files):
+            raise ValueError("a data file is listed twice")
+        for role in ("development", "evaluation"):
+            for sid in getattr(self.evidence_roles, role):
+                if sid not in known:
+                    raise ValueError(f"evidence_roles.{role}: unknown study {sid}")
+        if known - set(self.evidence_roles.development) - set(self.evidence_roles.evaluation):
+            raise ValueError("every study needs an evidence role (development or evaluation)")
+        if set(self.evidence_roles.development) & set(self.evidence_roles.evaluation):
+            raise ValueError("a study cannot be both development and evaluation evidence")
+        return self
+
+
+class ExposureCriterion(_Frozen):
+    study_id: str
+    auc_ratio: tuple[float, float] = Field(description="allowed predicted/observed AUC range, e.g. (0.8, 1.25)")
+    cmax_ratio: tuple[float, float]
+    gmfe_max: float = Field(gt=1.0, description="profile-level GMFE limit")
+
+    @model_validator(mode="after")
+    def _ordered(self) -> ExposureCriterion:
+        for lo, hi in (self.auc_ratio, self.cmax_ratio):
+            if not 0 < lo <= 1 <= hi:
+                raise ValueError("ratio limits must satisfy 0 < low <= 1 <= high")
+        return self
+
+
+class MechanismCriterion(_Frozen):
+    statement: str = Field(description="the mechanism the paper reaches")
+    defensible_alternatives: list[str] = []
+
+
+class PlausibilityCriterion(_Frozen):
+    ranges: list[str] = Field(description="physiological / measured ranges fitted values must stay inside, as free text")
+    unexplained_bound_hits_allowed: int = Field(default=0, ge=0)
+
+
+class Criteria(_Frozen):
+    case_id: str
+    exposure: list[ExposureCriterion] = Field(min_length=1)
+    mechanism: list[MechanismCriterion] = Field(min_length=1)
+    plausibility: PlausibilityCriterion
+    evaluation_predicted_not_fitted: bool
+    decision_record_required: bool

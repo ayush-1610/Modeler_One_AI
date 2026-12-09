@@ -13,6 +13,17 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### FS benchmark: case schema, validator and criteria freezing (FS-01)
+- **What:** new `validation/benchmark/case_schema.py` (frozen pydantic models for `case.yaml` and `criteria.yaml`, with
+  `split`, `tier`, `extraction.status` UNVERIFIED/CONFIRMED and a page/figure/table/supplement ref on every extracted
+  value) and `validate_case.py <case-dir>` (layout, schema, `data/*.csv` vs `case.yaml`, no `answer/` reference, criteria
+  lock) with `--freeze` writing `criteria.lock` (sha256, UTC time, who). Edited criteria after freezing fail unless
+  `case.yaml` has a matching `criteria_changes` entry. Tests: `tests/validation/test_benchmark_cases.py` on a placeholder
+  fixture (not a case). `cases/README.md` now documents the final fields.
+- **Why:** every benchmark case needs one checked format, and pass criteria must be fixed before a run so they cannot be
+  tuned to results. **Impact:** tooling only; no product package, locked file or ruleset touched. FS-04 must refuse
+  cases without a lock.
+
 ### MAP — a study blocked at the send for multiple dose is a stated limitation (T48; owner decision (iii), 2026-12-09)
 - **What:** `publish.multiple_dose_block(study)` exposes the send's own multiple-dose reason (the send's block text is built
   from it, unchanged). `RoomBasis.multiple_dose` (`MdBlock`) holds each such study; `plan.room_limitations` states it:
