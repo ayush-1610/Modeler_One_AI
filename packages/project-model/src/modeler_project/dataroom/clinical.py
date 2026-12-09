@@ -13,7 +13,15 @@ from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
 
 from modeler_intake.room_specs import TableDescription
-from modeler_project.dataroom.extract import counts_subjects, parse_number, token_sets, unreadable, worded_as_count, worded_count
+from modeler_project.dataroom.extract import (
+    SENTENCE_END,
+    counts_subjects,
+    parse_number,
+    token_sets,
+    unreadable,
+    worded_as_count,
+    worded_count,
+)
 from modeler_project.dataroom.flags import exclusion_flags
 from modeler_project.dataroom.model import (
     Arm,
@@ -32,7 +40,7 @@ from modeler_project.dataroom.model import (
     Value,
 )
 from modeler_project.dataroom.observed import is_statistic, means_of
-from modeler_project.dataroom.reproduce import Profile, reproduction
+from modeler_project.dataroom.reproduce import Profile, reproduction, values_under
 from modeler_project.dataroom.rules import Rules, load_rules
 from pbpk_domain.nca import NcaResult, nca
 
@@ -146,6 +154,51 @@ def _items(text: str) -> list[str]:
     return [t.strip() for t in out if t.strip()]
 
 
+# a subject word written right before a number: the number is a subject ("Subject 23", "#23", "no. 23")
+_SUBJECT_BEFORE = r"(?i)(?:\b(?:subj(?:ects?)?|patients?|pts?|volunteers?|participants?|id|no)\.?|#)\s*[-_.:]?\s*0*"
+# a reason that says the subject left the study (not a completer), as against one excluded from an analysis
+_WITHDREW = re.compile(r"(?i)\bwithdr[ae]w|\bwithdrawn\b|\bwithdrawal\b|\bdiscontinu|\bdropped\s+out|\bdrop-?out|"
+                       r"\blost\s+to\s+follow|\bdid\s+not\s+complete|\bnot\s+completed?\b|\bterminated\s+early")
+
+
+def stated_count(value: str, quote: str) -> int | None:
+    """The number of subjects a set's fact states without naming them, None when it names them: "22 subjects" (a
+    count with no list after it), or a lone number its quote writes with no subject word before it ("23" quoted from
+    "23 completed both periods"; "23" quoted from "Subject 23 completed" names subject 23). T36: project 1's "22
+    subjects with evaluable profiles" was read as subject 22."""
+    if worded_as_count(value):
+        return None if listed_after_count(value) else worded_count(value)
+    m = re.fullmatch(r"\s*(\d+)\s*\.?\s*", value)
+    if not m:
+        return None
+    n = int(m.group(1))
+    return None if re.search(rf"{_SUBJECT_BEFORE}{n}(?!\d)", quote) else n
+
+
+def _reason_for(subject: str, fact: CheckedFact, listed: Sequence[str]) -> str:
+    """The client's reason for one subject of an excluded-subjects fact: the words of its quote from each place it names
+    the subject to the end of that clause or the next subject it names ("Subjects 007 and 014 were excluded: 014
+    withdrew consent; 007 vomited." gives 014 "014 were excluded: 014 withdrew consent;" and 007 "Subjects 007 and 007
+    vomited."), else the fact's note or value. A subject is named with a subject word ("Subject 7") or as the value
+    writes it with its zeros ("007"), never as a bare number ("period 1" names no subject 1)."""
+    quote = fact.fact.quote
+
+    def places(s: str) -> list[int]:
+        written = {t for t in re.findall(r"[A-Za-z]*\d+", fact.fact.value) if subject_id(t) == s and not t.isdigit() or
+                   t.isdigit() and t.startswith("0") and subject_id(t) == s}
+        patterns = [rf"{_SUBJECT_BEFORE}{re.escape(s)}(?![\w-])"] + [rf"(?<![\w.]){re.escape(w)}(?![\w.])" for w in written]
+        return sorted({m.start() for p in patterns for m in re.finditer(p, quote)})
+
+    others = sorted({i for s in listed if s != subject for i in places(s)})
+    parts, stop = [], -1
+    for start in places(subject):
+        if start < stop:
+            continue                     # inside the words already taken ("Subjects 007" and its "007")
+        stop = min([i for i in others if i > start] + [m.end() for m in SENTENCE_END.finditer(quote, start)] + [len(quote)])
+        parts.append(quote[start:stop].strip())
+    return " ".join(parts) or fact.fact.note or fact.fact.value
+
+
 def subjects_in(text: str, known: Iterable[str] = (), *, reason_in_brackets: bool = False) -> list[str]:
     """The subjects a fact lists, as `subject_id` writes them: "03-05, 07, 11 to 13 and 20" -> 3, 4, 5, 7, 11, 12, 13,
     20; "S06, S09"; "101-001, 101-005" and "01-007" (site-subject ids, not ranges: the subject part is written longer
@@ -233,11 +286,14 @@ def samples_from(table: ReadTable) -> tuple[list[Sample], list[Problem], str]:
         if row.summary or any(c.role == "statistic" and c.text.strip() for c in row.cells):
             continue
         # "time" is the nominal (scheduled) time; an "actual_time" column is kept by the file, not used for the means
+        # an "actual_time" cell with a nominal time is that sample's own actual time (`actual_times_from`), not the row's
         one = {c.role: c for c in row.cells if c.role in ("subject", "period", "treatment", "sequence", "time", "actual_time",
-                                                           "analyte")}
+                                                           "analyte") and not (c.role == "actual_time" and c.time is not None)}
         if "subject" in one and is_statistic(one["subject"].text):
             continue                     # the client's own "Mean", "SD" or "N" line, not a subject: `observed`
         actual = parse_number(one["actual_time"].text, decimal_comma=table.decimal_comma) if "actual_time" in one else None
+        actual_at = {c.time: x for c in row.cells if c.role == "actual_time" and c.time is not None
+                     and (x := parse_number(c.text, decimal_comma=table.decimal_comma)) is not None}
         subject = subject_id(one["subject"].text) if "subject" in one else ""
         if not subject:
             continue
@@ -265,10 +321,43 @@ def samples_from(table: ReadTable) -> tuple[list[Sample], list[Problem], str]:
                               treatment=one["treatment"].text.strip() if "treatment" in one else "",
                               sequence=one["sequence"].text.strip() if "sequence" in one else "",
                               time_h=round(time * factor, 6), text=text,
-                              actual_h=None if actual is None else round(actual * factor, 6),
+                              actual_h=None if (a := actual_at.get(cell.time, actual)) is None else round(a * factor, 6),
                               value=None if (is_missing or is_blq) else number, blq=is_blq, missing=is_missing,
                               chip=cell.chip, subject_text=one["subject"].text.strip(), analyte=analyte_of(row, desc)))
     return out, problems, desc.value_unit
+
+
+def is_actual_times(table: ReadTable) -> bool:
+    """A table of actual sampling times only, laid out like the concentrations: a column per nominal time (role
+    "actual_time" with that time) and no measured value."""
+    columns = table.description.columns
+    return any(c.role == "actual_time" and c.time is not None for c in columns) and not any(c.role == "value" for c in columns)
+
+
+def actual_times_from(table: ReadTable) -> dict[tuple[str, str, float], float]:
+    """The actual sampling times of a table of actual times only (`is_actual_times`), keyed by subject, occasion
+    ("period:<p>" and "treatment:<t>", each the line gives) and nominal time in hours: a CRO's "Actual times" sheet
+    beside its concentrations (T36, project 1). {} for any other table."""
+    desc = table.description
+    if not is_actual_times(table):
+        return {}
+    factor = _time_factor(desc.time_unit) if desc.time_unit else None
+    factor = 1.0 if factor is None else factor
+    out: dict[tuple[str, str, float], float] = {}
+    for row in table.rows:
+        if row.summary:
+            continue
+        one = {c.role: c.text.strip() for c in row.cells if c.role in ("subject", "period", "treatment")}
+        subject = subject_id(one.get("subject", ""))
+        occasions = [f"{role}:{one[role]}" for role in ("period", "treatment") if one.get(role)]
+        if not subject or not occasions or is_statistic(one.get("subject", "")):
+            continue
+        for cell in row.cells:
+            if cell.role == "actual_time" and cell.time is not None and \
+                    (x := parse_number(cell.text, decimal_comma=table.decimal_comma)) is not None:
+                for occasion in occasions:
+                    out[(subject, occasion, round(cell.time * factor, 6))] = round(x * factor, 6)
+    return out
 
 
 def analyte_of(row: ReadRow, desc: TableDescription) -> str:
@@ -632,6 +721,8 @@ def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables:
     raw: list[Sample] = []
     unit = ""
     for table in concentrations:
+        if is_actual_times(table):
+            continue                     # its times are joined below; it holds no concentration and no unit of one
         got, found, table_unit = samples_from(table)
         raw += got
         problems += found
@@ -643,6 +734,26 @@ def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables:
             problems.append(Problem(code="TREATMENT_FROM_DOSING", severity="info", message=(
                 "the concentration data name no treatment: each profile's is what the dosing data say the subject was "
                 "given on that occasion (product, route, form, and the dose when the doses make arms)")))
+    # the actual sampling times a separate table gives (a sheet laid out like the concentrations): each sample without
+    # its own takes the time of its subject, occasion and nominal time there (the client's NCA on actual times is
+    # reproduced only with them, T36)
+    actual: dict[tuple[str, str, float], float] = {}
+    for table in concentrations:
+        actual.update(actual_times_from(table))
+    if actual and raw:
+        def _actual(x: Sample) -> float | None:
+            keys = [f"period:{x.period}"] * bool(x.period) + [f"treatment:{x.treatment}"] * bool(x.treatment)
+            return next((got for k in keys if (got := actual.get((x.subject, k, x.time_h))) is not None), None)
+        waiting = sum(1 for x in raw if x.actual_h is None and not x.missing)
+        raw = [x.model_copy(update={"actual_h": got}) if x.actual_h is None and (got := _actual(x)) is not None else x
+               for x in raw]
+        joined = waiting - sum(1 for x in raw if x.actual_h is None and not x.missing)
+        problems.append(Problem(code="ACTUAL_TIMES_JOINED", severity="info" if joined == waiting else "warning", message=(
+            f"the actual sampling times of a separate table were joined to {joined} of {waiting} samples by subject, "
+            "period (else treatment) and nominal time; the means stay on nominal times, the client's NCA is reproduced "
+            "on either" + ("" if joined == waiting else
+                           ": the samples without one are on their nominal times, check the two tables name the same "
+                           "subjects and occasions"))))
     # the client's own mean profiles, each with the statistic its table states (plan 2026-11-24 §8 feature 5)
     client_means, found = means_of(concentrations)
     problems += found
@@ -751,30 +862,43 @@ def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables:
                 "data, so they may be counts: ask the client to name them")))
     unknown = [s for s in out if s not in subjects]
     for f in listed:
-        unknown += [s for s in subjects_in(f.fact.value, subjects) if s not in subjects]
+        if stated_count(f.fact.value, f.fact.quote) is None:
+            unknown += [s for s in subjects_in(f.fact.value, subjects) if s not in subjects]
     if unknown:
         problems.append(Problem(code="SUBJECTS_NOT_IN_DATA", message=(
             f"the client lists subject{'s' if len(unknown) > 1 else ''} {', '.join(_sort(set(unknown)))}, not in the "
             "concentration data")))
-    completed = [s for s in sampled if s not in out]
+    # the client's reason for each subject it lists: the sentence of the quote that names it, else the fact's note
+    named_in = {id(f): subjects_in(listed_subjects(f.fact.value, f.fact.quote, subjects), subjects, reason_in_brackets=True)
+                for f in excluded_facts}
+    why = {s: _reason_for(s, f, named_in[id(f)]) for f in excluded_facts for s in named_in[id(f)]}
+    out = {s: why.get(s) or r for s, r in out.items()}
+    # a subject the client excludes from its analysis (vomiting, a deviation) completed the study all the same: only one
+    # it says withdrew or dropped out is not a completer (T36: project 1's subject 007 vomited and completed, key 23)
+    withdrawn = {s for s, r in out.items() if _WITHDREW.search(r)}
+    completed = [s for s in sampled if s not in withdrawn]
     rule = (f"dosed in every {label}" if crossover else "dosed") + \
         f", sampled through {'each' if crossover else 'it'} (at most two scheduled samples missing)"
     chips: tuple[Chip, ...] = ()
     if excluded_facts:
-        rule += ", and not withdrawn or excluded by the client"
+        rule += ", and not withdrawn by the client"
         chips = tuple(f.chip for f in excluded_facts if f.chip)
     for s in all_occasions:
         if s in out:
             excluded[s] = f"the client lists it: {out[s]}"
         elif s not in sampled:
             excluded[s] = f"sampling stopped early in a {label} (withdrawn or dropped out)"
-    if listed:
+    count = stated_count(listed[0].fact.value, listed[0].fact.quote) if listed else None
+    if count is not None and count != len(completed):
+        problems.append(Problem(code="COMPLETERS_DIFFER", where=listed[0].chip, message=(
+            f"the client states {count} completed; the data give {len(completed)} ({rule})")))
+    elif listed and count is None:
         theirs = set(subjects_in(listed[0].fact.value, subjects))
         for s in _sort(theirs ^ set(completed)):
             problems.append(Problem(code="COMPLETERS_DIFFER", where=listed[0].chip, message=(
                 f"subject {s}: the client lists it as completed, the data does not" if s in theirs
                 else f"subject {s}: completed by the data, not on the client's list")))
-        chips += tuple(f.chip for f in listed if f.chip)
+    chips += tuple(f.chip for f in listed if f.chip)
     source = "sponsor" if (listed or excluded_facts) else "calculated"
     for s in dosed:
         if s not in all_occasions:
@@ -784,16 +908,18 @@ def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables:
     k = rules.analysis_sets.evaluable_min_quantifiable
     evaluable = [s for s in completed if all(quantifiable(s, o) >= k for o in expected(s))]
     for s in completed:
-        if s not in evaluable:
+        if s not in evaluable and s not in out:      # a subject the client excludes keeps its reason
             bad = [o for o in expected(s) if quantifiable(s, o) < k]
             names = ", ".join(o.split(":", 1)[1] for o in bad)
             all_blq = all(quantifiable(s, o) == 0 for o in bad)
             excluded[s] = (f"every sample below the LLOQ in {label} {names}: a possible non-absorber or dosing error"
                            if all_blq else f"fewer than {k} quantifiable concentrations in {label} {names}")
-    modeling = evaluable
+    # the modeling set leaves out the subjects the client excludes (each one's reason is shown, a person may put it back)
+    modeling = [s for s in evaluable if s not in out]
     sets.append(SubjectSet(name="modeling", label="Proposed modeling set", subjects=tuple(modeling),
                            rule=f"completed, and at least {k} quantifiable concentrations after the dose"
-                           + (f" in every {label}" if crossover else "")))
+                           + (f" in every {label}" if crossover else "")
+                           + (", and not excluded by the client" if out else "")))
     auc = [s for s in modeling if all(has_last(s, o) for o in expected(s))]
     last = times[-1] if times else 0
     sets.append(SubjectSet(name="auc", label=f"AUC set (complete to {last:g} h)", subjects=tuple(auc),
@@ -801,7 +927,21 @@ def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables:
     statistical = _facts(facts, "study.statistical_set")
     client_pk, found = _client_pk(pk_tables)
     problems += found
-    if statistical:
+    n_stated = stated_count(statistical[0].fact.value, statistical[0].fact.quote) if statistical else None
+    if statistical and n_stated is not None:
+        # a count names nobody ("22 subjects with evaluable profiles" was read as subject 22, T36): the set is the one
+        # of ours the count matches, the completers less those the client excludes first
+        candidates = (("the completers less the subjects the client excludes", [s for s in completed if s not in out]),
+                      ("the proposed modeling set", modeling))
+        how, members_ = next(((w, m) for w, m in candidates if len(m) == n_stated), candidates[0])
+        if len(members_) != n_stated:
+            problems.append(Problem(code="STATISTICAL_SET_DIFFERS", where=statistical[0].chip, message=(
+                f"the client states a statistical set of {n_stated} subjects without naming them; {how} are "
+                f"{len(members_)} and the proposed modeling set {len(modeling)}: ask the client which subjects")))
+        sets.append(SubjectSet(name="client_statistical", label="Client's statistical set", source="sponsor",
+                               subjects=tuple(members_), sources=tuple(f.chip for f in statistical if f.chip),
+                               rule=f"the client states {n_stated} subjects and names none: {how} ({len(members_)})"))
+    elif statistical:
         sets.append(SubjectSet(name="client_statistical", label="Client's statistical set", source="sponsor",
                                subjects=tuple(s for s in subjects if s in set(subjects_in(statistical[0].fact.value, subjects))),
                                rule="as the client lists it", sources=tuple(f.chip for f in statistical if f.chip)))
@@ -885,13 +1025,19 @@ def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables:
     use_linear = method == "linear trapezoidal"
     cfg = rules.nca.reproduce
     checked: list[SubjectNca] = []
+    samples_by_key = {c.key: c.samples for c in candidates}
     for row, key in zip(rows, keys, strict=True):
         got = outcomes.get(key)
+        # ours under the settings that reproduce the client's, for every profile (the BE is computed from these alone):
+        # the profile's own λz window where one reproduces the client's (`Outcome.values`), else the study's settings
+        as_client = ({} if found is None else
+                     {k: round(x, 6) for k in ("cmax", "auc_t", "auc_inf") if (x := got.values.get(k)) is not None}
+                     if got is not None else values_under(samples_by_key[key], found, rules, lloq=lloq))
         if got is None:
-            checked.append(row)
+            checked.append(row.model_copy(update={"as_client": as_client}))
             continue
         checked.append(row.model_copy(update={"differences": got.differences, "tiers": got.tiers,
-                                              "settings_note": got.note}))
+                                              "settings_note": got.note, "as_client": as_client}))
         off = [r for r in ("cmax", "tmax", "auc_t", "auc_inf") if got.tiers.get(r) in ("investigate", "differ")]
         if off:
             problems.append(Problem(code="NCA_DIFFERS", message=(

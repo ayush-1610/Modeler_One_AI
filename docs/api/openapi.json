@@ -33385,6 +33385,13 @@
       "SubjectNca": {
         "additionalProperties": false,
         "properties": {
+          "as_client": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "As Client",
+            "type": "object"
+          },
           "auc_inf": {
             "anyOf": [
               {
@@ -33527,7 +33534,8 @@
           "client",
           "differences",
           "tiers",
-          "settings_note"
+          "settings_note",
+          "as_client"
         ],
         "title": "SubjectNca",
         "type": "object"

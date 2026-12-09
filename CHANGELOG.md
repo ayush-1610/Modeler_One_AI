@@ -78,6 +78,41 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   Tests: `services/api/tests/test_slot_review_api.py`, `packages/project-model/tests/test_slot_review.py`,
   `apps/web/e2e/slot-review.spec.ts`, `apps/web/e2e/dataroom-applications-link.spec.ts`.
 
+### Science — the Data room's VBE numbers match project 1's key: analysis sets, the vomiting period, the client's NCA, the reference GMRs (T36) (2026-12-09)
+- **What:** (1) a set's fact that states a count (`clinical.stated_count`: "22 subjects", or "23" quoted from "23
+  completed both periods") is a count, never subject 22 or 23: the client's statistical set is the one of ours the count
+  matches (the completers less the subjects the client excludes, else the modeling set; `STATISTICAL_SET_DIFFERS` when
+  none), the completed count is compared with ours (`COMPLETERS_DIFFER`). (2) Completed leaves out only a subject the
+  client says withdrew or dropped out (`_WITHDREW`, each subject's own words of the quote, `_reason_for`); a subject the
+  client excludes from its analysis (007 vomited) completed and is left out of the modeling set instead. (3) The
+  vomiting flag reads the subject and the period from the vomiting's own sentence (`flags.vomiting_sentence`;
+  `extract.SENTENCE_END` never ends a sentence after "no.", "Subj.", "approx."). (4) A table of actual sampling times
+  laid out like the concentrations (role `actual_time` with its nominal time, kind concentrations) is read and joined
+  to the samples by subject, period (else treatment) and nominal time (`clinical.actual_times_from`,
+  `ACTUAL_TIMES_JOINED`, a warning when partial); a mixed table gives each sample its own column's actual time;
+  `actual_time` cells that are not near their nominal time are refused (`ACTUAL_TIME_NOT_A_TIME`, as role `time` with
+  a time is); the extractor's instructions say so in one sentence. (5) `SubjectNca.as_client` (API, additive): our
+  Cmax, AUC0–t, AUC0–inf under the NCA settings that reproduce the client's (`reproduce.values_under`; a profile's own
+  λz window where one reproduces it); the room's BE (`bestats`) is computed from these alone when they were found (a
+  profile without one left out, never mixed with our default NCA), as it already took the linear AUC when the client
+  used it; its rule says so. (6) Review & sign's observed BE (`room_basis._be`) is the room's own BE of the set sent
+  (2×2 crossover; the AUCs on the AUC set), no longer a second paired computation; the CV on the same subjects.
+- **Why:** T3-S6, S7, S8 (`validation/walkthroughs/2026-12-07-project-1-docker.md`): the room said "Client's
+  statistical set: 1 subjects" (key 22), "Completed: 22" (key 23), flagged 007's vomiting (and 014) on period 1 (the
+  first "period" of the quote, 014's), called the client's NCA "not reproduced" 13 times (the "Actual times" sheet was
+  never read, so 12 Tmax at nominal times; key: one typing error) and Review & sign took AUC0–inf 0.9896 and Cmax 0.9915
+  (key 99.16 % and 99.56 %).
+- **Impact:** on project 1's own files (`packages/project-model/tests/test_dataroom_vbe_project1.py`): dosed 24,
+  completed 23, statistical set 22; FLAG_VOMITING subject 7, period 2 only; one NCA_DIFFERS: subject 11, period 1,
+  AUC0–inf ours 4890 vs the client's 5037 (−2.9 %, R16's investigate tier); the client's method found as
+  linear-up/log-down on actual times; BE (n 22) Cmax 99.56 %, AUC0–t 98.67 %, AUC0–inf 99.16 % (94.24–104.33), the CSR's
+  reproduced within 0.5 pp. No tolerance or acceptance criterion changed: the reproduction uses R16's tiers
+  (`dataroom_rules.yaml` nca.reproduce 1 % / 5 %, Tmax 0.05 h; UNVERIFIED), never R32's 20 % (`datasets.NCA_TOLERANCE`).
+  Our default NCA's time basis stays the rules' (nominal first, SME-governed); only the BE takes the client's settings.
+  Studies whose excluded subjects were dropped from Completed by any reason now keep them unless the reason says they
+  withdrew: Completed counts may grow, the modeling set does not. API: `SubjectNca.as_client` (openapi.json, web types).
+  The extractor prompt changed by one sentence (cached starts refresh once). Not yet on a live room (T19 / T30).
+
 ### Science — the GFR fraction's ceiling 1 / (FF × fu), read from PK-Sim before signing; MS-01 v1.4 (T37) (2026-12-08)
 - **What:** MS-01 §2.2's `elim.renal.gfr_fraction` bound [0, 3] becomes a per-compound ceiling [0, 1 / (FF × fu)]
   (MS-01 v1.4, `MS01_VERSION` 1.4; `fit_bounds.yaml` 0.2, row `ceiling`). FF = GFR / renal plasma flow of the simulated
@@ -14896,3 +14931,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-08 (cloud task session, branch `t38-public-lookups`) | per commit trailer | T38: public lookups for the verifier (web search + Europe PMC through the public cache), sourced values with conditions; `unavailable` outcome on a model outage |
 | 2026-12-09 (cloud task session, branches `t39-catalog-administration-slots`, `t39-administration-slots`) | per commit trailer | T39: slot catalog 0.3 administration slots (PR #232, locked, owner approval) and the Administration slot agent (PR #233, stacked) |
 | 2026-12-09 (cloud task session, branch `t17-review-queue`) | per commit trailer | T17: the room as the review queue (accept / pick one per slot → CPF as the person's), verifier and public lookups wired into the room; T3-S5 link to the applications card |
+| 2026-12-09 (cloud task session, branch `t36-vbe-numbers`) | per commit trailer | T36: VBE numbers on project 1 match the key: counts read as counts (22 / 23), vomiting on its own period, actual-times sheet joined (one NCA not reproduced, 011 P1 AUC0–inf), BE from the client-reproducing NCA, Review & sign takes the room's BE |

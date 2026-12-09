@@ -396,20 +396,39 @@ def _be(view: DataRoomView, products: tuple[ProductLine, ...]) -> list[BeSummary
         chosen = _chosen_set(view, study)
         members = set(next((s.subjects for s in study.sets if s.name == chosen), ()))
         metrics = []
+        # the room's own BE of the set sent (`bestats`: the 2×2 crossover analysis, our NCA under the settings that
+        # reproduce the client's), as the Data room shows it; a paired GMR from the NCA only where the room has none
+        # (T36: Review & sign took a paired AUC0–inf GMR of 0.9896 where the room and the key give 99.16 %)
+        room_be = {b.metric: b for b in study.be if b.source == "ours" and b.analysis_set == chosen
+                   and b.test == test.treatment and b.reference == ref.treatment}
+        # the AUCs of the room's BE are on the set's subjects with complete profiles (the AUC set): its CV on them too
+        complete = members & set(next((s.subjects for s in study.sets if s.name == "auc"), members))
         for name, field in BE_METRICS.items():
-            t, r = _paired(study, members, test.treatment, ref.treatment, field)
+            b = room_be.get(field)
+            t, r = _paired(study, complete if b is not None and field != "cmax" else members, test.treatment, ref.treatment,
+                           field)
+            cv = round(between_subject_cv(r), 1) if len(r) > 1 else None
+            if b is not None:
+                metrics.append(BeMetric(metric=name, gmr=round(b.gmr_percent / 100, 4), ci_low=round(b.ci_low_percent / 100, 4),
+                                        ci_high=round(b.ci_high_percent / 100, 4), n=b.n, between_subject_cv_percent=cv))
+                continue
             if len(t) < 2:
                 metrics.append(BeMetric(metric=name, n=len(t)))
                 continue
             ci = paired_crossover_ci(t, r)
             metrics.append(BeMetric(metric=name, gmr=round(ci.geometric_mean_ratio, 4), ci_low=round(ci.ci_lower, 4),
-                                    ci_high=round(ci.ci_upper, 4), n=ci.n,
-                                    between_subject_cv_percent=round(between_subject_cv(r), 1) if len(r) > 1 else None))
+                                    ci_high=round(ci.ci_upper, 4), n=ci.n, between_subject_cv_percent=cv))
         label = next((s.label for s in study.sets if s.name == chosen), chosen)
+        designs = sorted({b.design for b in room_be.values()})
+        how = (f"the Data room's bioequivalence in the {label.lower()} ({', '.join(designs)} analysis; Cmax on the set, "
+               "the AUCs on its subjects with complete profiles; our NCA under the settings that reproduce the client's "
+               "where they were found)" if room_be else
+               f"paired by subject in the {label.lower()}: the paired geometric mean ratio (AUC_inf linear-up/log-down, "
+               "Cmax observed)")
         source = (f"{SOURCE}: study {study.study_id}, {test.product or test.treatment} (arm {test.treatment}) against "
-                  f"{ref.product or ref.treatment} (arm {ref.treatment}), paired by subject in the {label.lower()}, from the "
-                  "room's own NCA of the delivered concentrations (AUC_inf linear-up/log-down, Cmax observed); GMR: the "
-                  "paired geometric mean ratio; CV: the reference arm's between-subject CV, as the F-304 gate computes it")
+                  f"{ref.product or ref.treatment} (arm {ref.treatment}), from the room's own NCA of the delivered "
+                  f"concentrations; GMR and 90 % CI: {how}; CV: the reference arm's between-subject CV on the same "
+                  "subjects, as the F-304 gate computes it")
         out.append(BeSummary(study=study.study_id, test=test.product, reference=ref.product, analysis_set=chosen,
                              metrics=tuple(metrics), source=source, stated=stated))
     return out

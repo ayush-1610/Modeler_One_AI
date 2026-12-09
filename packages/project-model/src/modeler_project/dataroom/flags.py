@@ -34,6 +34,20 @@ def _hours(number: str, unit: str) -> float:
     return float(number) / (60.0 if unit.lower().startswith("min") else 1.0)
 
 
+def vomiting_sentence(quote: str) -> str:
+    """The sentence of a quote that states the vomiting ("Subject 014 withdrew consent after period 1. Subject 007
+    vomited 1.2 h after dosing in period 2 (test) …" -> the second); the quote when it is one sentence. A sentence
+    ends at "." or ";" before the next one, never after an abbreviation ("Subject no. 7", `SENTENCE_END`)."""
+    from modeler_project.dataroom.extract import SENTENCE_END
+
+    hit = _VOMIT.search(quote)
+    if hit is None:
+        return quote
+    start = max((m.end() for m in SENTENCE_END.finditer(quote, 0, hit.start())), default=0)
+    end = next((m.end() for m in SENTENCE_END.finditer(quote, hit.end())), len(quote))
+    return quote[start:end].strip()
+
+
 def vomiting_events(facts: Sequence[CheckedFact], subjects: Sequence[str]) -> list[tuple[str, CheckedFact, float | None]]:
     """Each subject a checked fact states vomited, with the time after the dose its quote writes (None: no time). The
     subject and time come from the quote, the file's words; the fact's value names the subjects of a subject list, read
@@ -51,7 +65,11 @@ def vomiting_events(facts: Sequence[CheckedFact], subjects: Sequence[str]) -> li
         after = quote[_VOMIT.search(quote).start():]  # type: ignore[union-attr]
         hit = _TIME.search(after)
         hours = _hours(hit.group(1), hit.group(2)) if hit else None
-        named = [subject_id(x) for m in _SUBJECT_WORDS.finditer(quote) for x in re.split(r"\s*(?:,|and|&)\s*", m.group(1))]
+        # the subjects the sentence of the vomiting names, not every subject of the quote ("Subject 014 withdrew …
+        # Subject 007 vomited …" flagged 014 too, T36); the whole quote when that sentence names none
+        sentence = vomiting_sentence(quote)
+        source = sentence if _SUBJECT_WORDS.search(sentence) else quote
+        named = [subject_id(x) for m in _SUBJECT_WORDS.finditer(source) for x in re.split(r"\s*(?:,|and|&)\s*", m.group(1))]
         who = {s: hours for s in named if s in known}
         if not who and f.fact.field in ("study.excluded_subjects", "study.vomiting"):
             listed = listed_subjects(f.fact.value, quote, subjects)
@@ -126,7 +144,8 @@ def exclusion_flags(*, by_profile: Mapping[tuple[str, str], Mapping[float, Sampl
     modified = bool(_MODIFIED.search(release)) and "immediate" not in release.lower()
     subjects = sorted({k[0] for k in by_profile})
     for subject, fact, hours in vomiting_events(facts, subjects):
-        named = _period_named(fact.fact.quote, periods)
+        # the period the vomiting sentence names, not the first the quote names (014's "after period 1", T36)
+        named = _period_named(vomiting_sentence(fact.fact.quote), periods) or _period_named(fact.fact.quote, periods)
         mine = sorted(k for k in by_profile if k[0] == subject)
         keys = [k for k in mine if k[1].split(":", 1)[1] == named] or mine
         if modified:

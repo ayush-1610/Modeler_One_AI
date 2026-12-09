@@ -235,6 +235,17 @@ class Reproduction:
         return Outcome(values=self.values(p, used) or {}, differences=diffs, tiers=tiers, note=note)
 
 
+def values_under(samples: Sequence[Sample], v: Variant, rules: Rules, *, lloq: float | None) -> dict[str, float]:
+    """One profile's Cmax, AUC0–t and AUC0–inf under one setting (the settings found for the client's NCA); {} when
+    the profile has too few points."""
+    ts, cs = profile_points(samples, time_basis=v.time_basis, blq=rules.nca.reproduce.blq[v.blq], lloq=lloq)
+    if len(ts) < 2 or sum(1 for c in cs if c > 0) < 3:
+        return {}
+    got = _values(nca(ts, cs, integration=v.integration,  # type: ignore[arg-type]
+                      terminal_points=None if v.lambda_z == "best_fit" else int(v.lambda_z)))
+    return {k: round(x, 6) for k in ("cmax", "auc_t", "auc_inf") if (x := got.get(k)) is not None}
+
+
 def lambda_words(window: str | int) -> str:
     return "the best adjusted R²" if window == "best_fit" else f"the last {window} points"
 

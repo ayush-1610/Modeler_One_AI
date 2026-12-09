@@ -588,7 +588,6 @@ def test_the_live_rooms_nca_findings_reach_the_basis(ws):
 
 
 def test_the_vbe_panel_is_offered_the_rooms_formulations_and_observed_be_never_saved(ws):
-    from pbpk_domain.bioequivalence import paired_crossover_ci
     from pbpk_domain.vbe import between_subject_cv
 
     room = room_basis(ws)
@@ -611,11 +610,16 @@ def test_the_vbe_panel_is_offered_the_rooms_formulations_and_observed_be_never_s
         if n.subject in members:
             pairs[n.subject][n.treatment] = n.auc_inf
     t = [v["B"] for v in pairs.values() if v.get("A") and v.get("B")]
-    r = [v["A"] for v in pairs.values() if v.get("A") and v.get("B")]
     auc = offered["observed_be"]["metrics"]["AUC_inf"]
-    assert auc["n"] == len(t) == 6 and auc["gmr"] == round(paired_crossover_ci(t, r).geometric_mean_ratio, 4)
-    assert auc["between_subject_cv_percent"] == round(between_subject_cv(r), 1)
-    assert "paired by subject in the proposed modeling set" in offered["observed_be"]["source"]
+    # the GMR and CI are the room's own BE of the set sent (the 2×2 crossover, AUC on the AUC set), as the Data room
+    # shows them, not a second paired computation (T36: the two disagreed)
+    (room_auc,) = [b for b in study.be if b.source == "ours" and b.metric == "auc_inf" and b.analysis_set == "modeling"]
+    assert auc["n"] == room_auc.n and auc["gmr"] == round(room_auc.gmr_percent / 100, 4)
+    assert (auc["ci_low"], auc["ci_high"]) == (round(room_auc.ci_low_percent / 100, 4), round(room_auc.ci_high_percent / 100, 4))
+    complete = set(next(s.subjects for s in study.sets if s.name == "auc"))
+    r_auc = [v["A"] for s, v in pairs.items() if s in complete and v.get("A") and v.get("B")]
+    assert len(t) == 6 and len(r_auc) == 5 and auc["between_subject_cv_percent"] == round(between_subject_cv(r_auc), 1)
+    assert "the Data room's bioequivalence in the proposed modeling set (2x2 crossover analysis" in offered["observed_be"]["source"]
     # a formulation the CPF does not hold yet is offered, said so; nothing without a confirmed room
     assert not vbe_suggestion(room, set())["test_formulation"]["available"]
     assert vbe_suggestion(None, set()) is None and vbe_suggestion(room.model_copy(update={"confirmed": False}), set()) is None

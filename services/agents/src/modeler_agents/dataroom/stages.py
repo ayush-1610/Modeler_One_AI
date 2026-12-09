@@ -656,9 +656,11 @@ Your job (A8): for one file, find every input the checklist asks for and answer 
    side-by-side blocks (a batch, a product) get "group" as written. One description per page a table covers. The
    table kinds and the roles of their columns are listed with the file ("Table kinds").
    Concentrations: each value cell gets role "value" and its time; give the time unit and the concentration unit as
-   written; zero_means_blq when the file writes values below the LLOQ as 0. A marker is either below the LLOQ (BLQ,
-   <LLOQ) or a missing sample (".", NS), never both. A table's shared values (medium, pH, volume, rpm, apparatus,
-   study) go in constants only as a file writes them, and each is also a fact.
+   written; zero_means_blq when the file writes values below the LLOQ as 0. A table of actual sampling times laid out
+   like the concentrations (a column per nominal time) is kind concentrations too, each time cell role "actual_time"
+   with its nominal time. A marker is either below the LLOQ (BLQ, <LLOQ) or a missing sample (".", NS), never both. A
+   table's shared values (medium, pH, volume, rpm, apparatus, study) go in constants only as a file writes them, and
+   each is also a fact.
 2. facts, each with its verbatim quote, in the fields listed with the file ("Fact fields"; a new dotted name only when
    none fits).
    subject: what the fact is about (a study number, a treatment code, a batch). product: the question card's product

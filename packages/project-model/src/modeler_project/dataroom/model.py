@@ -158,6 +158,9 @@ class SubjectNca(_B):
     # explained (the settings found do), investigate (a setting differs), differ (no setting tried explains it: ask)
     tiers: dict[str, str] = Field(default_factory=dict)
     settings_note: str = ""           # a setting of this profile alone (its own λz window), when one reproduces it
+    # ours under the study's NCA settings that reproduce the client's (`NcaReproduction.settings`; actual times when the
+    # client used them): cmax, auc_t, auc_inf, what the study's BE is computed from (T36); empty when none was found
+    as_client: dict[str, float] = Field(default_factory=dict)
 
 
 class NcaSettings(_B):
