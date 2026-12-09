@@ -284,9 +284,10 @@ def fill_adme(model: ChatModel, pool: Pool, *, slots: Sequence[Slot] | None = No
     return candidates(answer, pool, slots, known)[0], outcome
 
 
-def run_adme(store: DataRoomStore, model: ChatModel, *, actor: str) -> tuple[SlotCandidate, ...]:
+def run_adme(store: DataRoomStore, model: ChatModel, *, actor: str, pool: Pool | None = None,
+             inputs: str = "") -> tuple[SlotCandidate, ...]:
     """The ADME agent over the room's pool, its candidates stored as the agent's (scenarios with their pathways)."""
-    pool = _used_files(store)
+    pool = _used_files(store) if pool is None else pool
 
     def loop(saved: list[BaseModel], **kw: Any) -> LoopOutcome:
         return _loop(store, STAGE, "", model, saved, **kw)
@@ -296,6 +297,7 @@ def run_adme(store: DataRoomStore, model: ChatModel, *, actor: str) -> tuple[Slo
     ident = outcome.answered_on or f"{model.provider}/{model.model}"
     store.put_slot_candidates(BLOCK, [c.model_dump(mode="json") for c in got],
                               agent={"model": ident, "label": who, "prompt": PROMPT_VERSION, "by": actor,
+                                     "inputs": inputs if outcome.status != "LLM_UNAVAILABLE" else "",
                                      "rule": RULE_VERSION})
     store.record_author(stage=STAGE, file="", model=who, identity=ident, prompt=PROMPT_VERSION)
     return got
