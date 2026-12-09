@@ -13,6 +13,29 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Admin console — one product: grouped navigation, what needs attention, a company by tab, confirmed actions (T62; owner request and approved design, 2026-12-10)
+- **What:** the platform owner's console (`/admin`) refined without changing what it can do. Its nine links in four
+  groups (Overview; Companies and people; AI agents; Operations), page and browser-tab titles matching them ("Models"
+  is "Agents and models"). The overview lists **what needs attention** from the reads it already has (the store, the
+  master key, AI-service keys and their last test, agents off, the Keycloak connection, the engine not answering or
+  not PK-Sim), each linked to the page that puts it right; the engine check streams in its own Suspense boundary, so
+  the overview no longer depends on it (measured: counters at 0.4 s, the engine line at 6.7 s with a 6 s engine). A
+  company's page is three tabs in the address (`?tab=overview|people|settings`): use and projects; people's accounts,
+  use and given projects; where its files may go, then disabling it in a danger zone; Keycloak is read only on People.
+  Usage shows one grouping at a time (`?by=agent|person|project|company|day`) in one full-width table, the company
+  filter suggests companies, and company names in usage and the pipeline open the company. Disabling or enabling a
+  company, disabling a person, resetting an authenticator, a new password and retiring a key are confirmed in the kit's
+  dialog first, which says what will happen; Cancel sends nothing and keeps the reason. Tables fit at 1440 px
+  (`.admin-table`, tokens in/out in one column); the last run is a caption, not a KPI figure.
+- **Why:** the console hid its own problems on sub-pages, mixed a company's use, accounts and a destructive action in
+  one 2,300 px scroll, cut off table columns at 1440 px, and took five sensitive actions in one click
+  (`docs/admin-transformation/BASELINE_AUDIT.md`).
+- **Impact:** web only, `/admin` only. No API, route, role, step-up, reason or audit change; `openapi.json` untouched;
+  every existing test id kept. New optional query parameters `tab` and `by` fall back to the defaults. New pure logic
+  `lib/admin-console.ts` with tests in `e2e/admin-console.spec.ts`. Not built, pending the owner:
+  `docs/admin-transformation/NEW_FEATURE_PROPOSALS.md` (an audit-trail viewer, usage paging, people search, a shorter
+  Agents and models page).
+
 ### Science — the individual's sex and the study's sex share, both kept (T50; owner decision (ii), 2026-12-09; UNVERIFIED)
 - **What:** `Demographics` (`dom/campaign/split.py`, LOCKED, owner-approved row) gains two optional fields:
   `proportion_of_females` (%, 0–100; PK-Sim's Population Settings `ProportionOfFemales`, harvested from the golden
@@ -15356,3 +15379,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branch `t18b-3-model-risk-room`) | per commit trailer | T18b-3: the model risk (ICH M15) in the Data room's question section, moved as it is (Start's own picker, same API, no ruleset or content change, UNVERIFIED) |
 | 2026-12-09 (cloud task session, branch `claude/t52-write-blinding`) | per commit trailer | T52: D-15 at write time: the send writes no blinded study's arms, its open decisions block unnamed, study ids matched by the blinding key (no locked file changed) |
 | 2026-12-09 (cloud task session, branch `t50-sex-share`) | per commit trailer | T50: the individual's sex (majority, with its reason; a person chooses at 50 %) and the study's share of women carried into the VPC and virtual BE; locked `split.py` and `map.py` in their own PR for the owner's approval |
+| 2026-12-10 (desktop session, branch `admin-console-refinement`) | Claude Opus 5.5 | T62: admin console refined as one product (grouped nav, needs-attention overview, company tabs, usage grouping, confirmed sensitive actions, tables that fit); baseline, design, plan, validation and proposals in `docs/admin-transformation/` |

@@ -190,8 +190,7 @@ function ProjectNav({ projectId, path }: { projectId: string; path: string }) {
 
 function AdminNav({ path }: { path: string }) {
   const at = (href: string) => (href === "/admin" ? path === "/admin" : path.startsWith(href));
-  // grouped by what the administrator is looking after (docs/admin-transformation/DESIGN.md); each page's eyebrow
-  // names its group (ADMIN_GROUP in components/admin/AdminParts.tsx)
+  // grouped by what the administrator is looking after (docs/admin-transformation/DESIGN.md)
   const groups: [string, [string, string, IconName][]][] = [
     ["Platform administration", [["/admin", "Overview", "home"]]],
     ["Companies and people", [["/admin/companies", "Companies", "box"], ["/admin/people", "People", "users"]]],

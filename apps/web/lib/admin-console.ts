@@ -52,7 +52,8 @@ export function attentionItems(i: {
                text: keys.master_problem ? sentence(keys.master_problem) : "No master key: the providers' keys cannot be stored or read." });
   }
   const active = keys?.keys.filter((k) => k.state === "active") ?? [];
-  if (keys && !active.some((k) => k.provider !== "keycloak")) {
+  // agents that answer need no stored key: they may run from the server's environment (MODELER_LLM_PROVIDER)
+  if (keys && !i.agents?.enabled && !active.some((k) => k.provider !== "keycloak")) {
     out.push({ id: "no-ai-key", tone: "warn", text: "No AI service has an active key.", href: "/admin/keys", action: "Keys" });
   }
   if (active.some((k) => k.test_ok === false)) {

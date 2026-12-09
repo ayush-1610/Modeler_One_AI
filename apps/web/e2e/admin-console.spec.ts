@@ -106,8 +106,12 @@ test("the console's overview lists what needs attention from the reads it alread
   expect(broken.find((a) => a.id === "keycloak")).toMatchObject({ href: "/admin/people" });
 
   // a Keycloak key alone is not an AI service's key; the development sign-in needs no Keycloak connection
-  const onlyKeycloak = attentionItems({ ...healthy, oidc: false, keys: { ...healthy.keys, keys: [key("keycloak", "active")] } });
-  expect(onlyKeycloak.map((a) => a.id)).toEqual(["no-ai-key"]);
+  const onlyKeycloak = attentionItems({ ...healthy, agents: { enabled: false, problem: null }, oidc: false,
+                                       keys: { ...healthy.keys, keys: [key("keycloak", "active")] } });
+  expect(onlyKeycloak.map((a) => a.id)).toEqual(["no-ai-key", "agents-off"]);
+  // agents that run from the server's environment (MODELER_LLM_PROVIDER and its key) need no stored key
+  const fromEnvironment = attentionItems({ ...healthy, keys: { ...healthy.keys, keys: [key("keycloak", "active")] } });
+  expect(fromEnvironment).toEqual([]);
   // an active key whose last test failed; a retired one that failed is not counted
   const failed = attentionItems({ ...healthy, keys: { ...healthy.keys, keys: [key("anthropic", "active", false), key("groq", "retired", false), key("keycloak", "active")] } });
   expect(failed.map((a) => a.id)).toEqual(["key-test-failed"]);

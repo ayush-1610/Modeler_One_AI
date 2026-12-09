@@ -28,7 +28,7 @@ export default async function UsagePage({ searchParams }: {
   hideUnlessAdmin(live.problem);
   const data = live.data;
   const grouping = USAGE_BY.find((b) => b.id === by)!;
-  // the companies to filter by: those with runs, and the one chosen (which may have none in the period)
+  // the companies offered while typing: those with runs in this view, and the one chosen
   const companies = [...new Set([...(data?.by_company.map((c) => c.key) ?? []), ...(tenant ? [tenant] : [])])].sort();
 
   return (
@@ -39,11 +39,12 @@ export default async function UsagePage({ searchParams }: {
       <Panel>
         <form className="admin-filter" method="get" action="/admin/usage" data-testid="usage-filter">
           <label>Since<input type="date" name="since" defaultValue={since ?? ""} /></label>
+          {/* typed, with the companies seen offered: once filtered, the runs name only that company, and another must
+              still be one step away */}
           <label>Company
-            <select name="tenant_id" defaultValue={tenant ?? ""} data-testid="usage-company">
-              <option value="">every company</option>
-              {companies.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            <input type="text" name="tenant_id" defaultValue={tenant ?? ""} placeholder="every company" list="usage-companies"
+                   autoComplete="off" data-testid="usage-company" />
+            <datalist id="usage-companies">{companies.map((c) => <option key={c} value={c} />)}</datalist>
           </label>
           <input type="hidden" name="priced_as" value={priced} />
           {byQuery && <input type="hidden" name="by" value={byQuery} />}
