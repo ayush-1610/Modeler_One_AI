@@ -25,6 +25,7 @@ const BRIEF_CHANGED: After = {
 export function WhatIsModelled({ projectId }: { projectId: string }) {
   const page = useResource(BRIEF, { project_id: projectId }, { select: (d) => narrow<BriefView>(d), poll: (d) => d.extraction_running });
   const { run } = useMutation();
+  const [note, setNote] = useState<string | null>(null);
   const [focus, setFocus] = useState<Citation | null>(null);
   const view = page.data;
   if (page.problem) return <Card title="What is modelled" testId="what-modelled"><div className="banner err" role="alert">{page.problem}</div></Card>;
@@ -34,7 +35,12 @@ export function WhatIsModelled({ projectId }: { projectId: string }) {
     const { problem } = await run(() => send("put", BRIEF, { project_id: projectId }, { changes }), BRIEF_CHANGED);
     return problem;
   }
-  const marks = startMarks(view, () => undefined);
+  async function answer(questionId: string, text: string, status: "answered" | "accepted_as_limitation") {
+    const { problem } = await run(() => send("post", "/api/v1/projects/{project_id}/brief/questions/{question_id}",
+      { project_id: projectId, question_id: questionId }, { answer: text, status }), BRIEF_CHANGED);
+    if (problem) setNote(problem);
+  }
+  const marks = startMarks(view, answer);
   const open = (c: Citation) => setFocus(c);
   return (
     <div data-testid="what-modelled" className="start-screen">
@@ -47,6 +53,7 @@ export function WhatIsModelled({ projectId }: { projectId: string }) {
                   view={view} save={save} open={open} marks={marks} />
         </div>
       </Card>
+      {note && <div className="banner err" role="alert" data-testid="what-modelled-problem">{note}</div>}
       {focus && <p className="muted" data-testid="what-modelled-source">{focus.source}: “{focus.quote}”</p>}
     </div>
   );

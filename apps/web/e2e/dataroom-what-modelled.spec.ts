@@ -1,5 +1,8 @@
 // "What is modelled" in the Data room (T18b-1; parity v2 rows S5a to S5e): each row is set in the room's question section,
 // stands after a reload, and is held by the brief (the same API Start writes to, no second path).
+import { execFileSync } from "node:child_process";
+import { join, resolve } from "node:path";
+
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
 import { AUTH } from "./fixtures/inputs";
@@ -93,4 +96,18 @@ test("S5e: enterohepatic recycling yes, no, not stated", async ({ page, request 
   await page.getByTestId("stated-scope.ehc-not_stated").click();
   await page.reload();
   await expect(page.getByTestId("stated-scope.ehc-not_stated")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("T55: an open question on drug.modality is shown and answerable in the room", async ({ page, request }) => {
+  const id = await room(request, page, "Askamide");
+  execFileSync("uv", ["run", "python", join(__dirname, "fixtures", "agent_question.py"), join(process.env.E2E_DATA_DIR!, "read-root"),
+                      id, "drug.modality", "Is the drug a small molecule or a biologic?"], { cwd: resolve(__dirname, "../../..") });
+  await page.reload();
+  const asked = page.getByTestId("gate-modality").getByText("Is the drug a small molecule or a biologic?");
+  await expect(asked).toBeVisible();
+  await page.getByTestId("gate-modality").getByPlaceholder("The answer, or why it is acceptable").fill("A small molecule, per the proposal");
+  await page.getByTestId("gate-modality").getByRole("button", { name: "Answer", exact: true }).click();
+  await expect(asked).toHaveCount(0);
+  await page.reload();
+  await expect(asked).toHaveCount(0);
 });

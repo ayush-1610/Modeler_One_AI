@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { InlineIssue } from "@/components/kit";
 import { Block } from "@/components/start/Blocks";
-import { NeedsYou, Seg, Source, ValueInput } from "@/components/start/FieldRow";
+import { NeedsYou, QuestionRow, Seg, Source, ValueInput } from "@/components/start/FieldRow";
 import type { BriefView, FieldDef, FieldRecord } from "@/lib/brief";
 import { defOf, GATE_STATE, recordOf, valueOf, type Gate, type Marks, type Open, type Save } from "@/lib/start";
 
@@ -132,6 +132,11 @@ function Routes({ view, save, open }: { view: BriefView; save: Save; open: Open 
   );
 }
 
+/** The open brief questions on a field, each answerable where the field is (T55: they blocked the send unseen). */
+function Asked({ marks, path }: { marks: Marks; path: string }) {
+  return <>{marks.questions(path).map((q) => <QuestionRow key={q.id} q={q} onAnswer={marks.answer} />)}</>;
+}
+
 const PRODUCT = ["modality", "pbpk_model", "site_of_action"] as const;
 
 /** Block 4 (D-28): what is being modelled, asked before any data work. Anything the builder cannot model is refused
@@ -144,7 +149,7 @@ export function ScopeGates({ view, save, open, marks, numbered = true }: {
   const gates = Object.fromEntries(view.start.gates.map((g) => [g.gate, g])) as Record<Gate["gate"], Gate>;
   const [opened, setOpened] = useState(false);
   const product = PRODUCT.map((g) => gates[g]);
-  const expanded = opened || product.some((g) => g.state !== "supported");
+  const expanded = opened || product.some((g) => g.state !== "supported" || marks.questions(g.path).length > 0);
   const productLine = product.map((g) => {
     const v = valueOf(view, g.path);
     return v ? (defOf(view, g.path).option_labels[String(v)] ?? String(v).replace(/_/g, " ")) : "not set";
@@ -163,6 +168,7 @@ export function ScopeGates({ view, save, open, marks, numbered = true }: {
             : <Source record={record} open={open} />}
           <GateNote gate={gate} />
           <NeedsYou issues={marks.issues(gate.path)} />
+          <Asked marks={marks} path={gate.path} />
         </div>
       </div>
     );
@@ -198,6 +204,7 @@ export function ScopeGates({ view, save, open, marks, numbered = true }: {
               : <Source record={formsRecord} open={open} />}
             <GateNote gate={forms} />
             <NeedsYou issues={marks.issues("scope.formulation_types")} />
+            <Asked marks={marks} path="scope.formulation_types" />
           </div>
         </div>
         <div className={`gate ${gates.routes.state}${marks.issues(gates.routes.path).length ? " needs-you" : ""}`}
@@ -208,6 +215,7 @@ export function ScopeGates({ view, save, open, marks, numbered = true }: {
             <Routes view={view} save={save} open={open} />
             <GateNote gate={gates.routes} />
             <NeedsYou issues={marks.issues(gates.routes.path)} />
+            <Asked marks={marks} path={gates.routes.path} />
           </div>
         </div>
       </div>

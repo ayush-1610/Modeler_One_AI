@@ -18,6 +18,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   brief scenarios (route, food state, dose, "Add a route"), nonlinearity and enterohepatic recycling, by reusing Start's own
   `ScopeGates` and `Stated` and the same `PUT /brief` (no second write path, no rule or API change). `Block` and `ScopeGates`
   take an optional number, so the room shows no block number. New spec `dataroom-what-modelled.spec.ts`, one test per row.
+- **T55 (folded in, owner 2026-12-09):** every open brief question on the gates, formulation types and routes is now shown and
+  answerable where the field is (`Asked` in `ScopeGates`, Start too; a product gate with a question opens). Spec: open question on `drug.modality`.
 - **Why:** Start moves into the room before `/start` redirects. **Impact:** UI only; no redirect yet. WIP: e2e run not yet confirmed.
 
 ### Data room — D-15 blinding applies in the room: a blinded report is no longer served, its values left out (T47) (2026-12-09)
