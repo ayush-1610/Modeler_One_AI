@@ -967,3 +967,35 @@ def test_a_person_cannot_set_a_scenarios_studies(client):
     refused = c.put(url, headers=H, json={"changes": [{"path": "scenarios[0].studies", "status": "EDITED", "value": ["EX-01"]}]})
     assert refused.status_code == 422 and "kept by code from the Data room" in refused.json()["detail"]
     assert c.get(head, headers=H).json()["data"]["version"] == version
+
+
+def test_a_zip_marked_as_the_proposal_is_read_member_by_member(client):
+    """T18b-4 (v2 S13): a ZIP in `files` is the proposal: each readable member becomes a proposal document."""
+    import io
+    import zipfile
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("TP-1/proposal.txt", PROPOSAL)
+        z.writestr("TP-1/annex.md", "# Annex\nDose 50 mg.")
+        z.writestr("__MACOSX/._proposal.txt", b"x")
+    c, _ = client
+    r = c.post("/api/v1/projects:initiate", headers=H, data={"drug_name": "Exampleamide", "extract": "false"},
+               files=[("files", ("delivery.zip", buf.getvalue(), "application/zip"))])
+    assert r.status_code == 201, r.text
+    names = sorted(d["name"] for d in r.json()["data"]["documents"])
+    assert names == ["annex.md", "proposal.txt"]
+
+
+def test_a_zip_with_nothing_readable_as_a_proposal_is_refused(client):
+    import io
+    import zipfile
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("data.bin", b"\x00\x01\x02")
+    c, _ = client
+    r = c.post("/api/v1/projects:initiate", headers=H, data={"drug_name": "X", "extract": "false"},
+               files=[("files", ("delivery.zip", buf.getvalue(), "application/zip"))])
+    assert r.status_code == 422
+    assert "delivery.zip" in r.text
