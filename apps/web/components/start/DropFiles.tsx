@@ -4,15 +4,14 @@
 // one as we had"). Everything goes in together: the technical proposal, its annexes and the client's files, or one zip.
 // No tag is asked (D2: the Data room's A7 sorts the client's files from their content). One mark per file, set or
 // cleared with a click (the owner's rule 2): "Proposal", read for the brief; a file named like one (proposal,
-// quotation, SOW) arrives marked. Every other file goes to the Data room. A ZIP is never the proposal.
+// quotation, SOW) arrives marked. Every other file goes to the Data room. A ZIP can be marked too (T18b-4): the brief then
+// reads each readable file in it as it reads a single proposal file; a ZIP arrives unmarked, as the client's files.
 
 import { useState } from "react";
 
 import { isProposalName } from "@/lib/fileTags";
 
 export type Dropped = { file: File; proposal: boolean };
-
-const isZip = (name: string) => /\.zip$/i.test(name);
 
 export function DropFiles({ files, onChange, testId }: {
   files: Dropped[]; onChange: (next: Dropped[]) => void; testId: string;
@@ -39,13 +38,11 @@ export function DropFiles({ files, onChange, testId }: {
             <li key={`${p.file.name}-${p.file.size}`}>
               <span className="picked-name">{p.file.name}</span>
               <span className="muted">{Math.max(1, Math.round(p.file.size / 1024))} KB</span>
-              {isZip(p.file.name) ? <span className="muted">the client&apos;s files</span> : (
-                <label className="picked-mark">
-                  <input type="checkbox" checked={p.proposal} data-testid={`mark-proposal-${p.file.name}`}
-                         onChange={() => onChange(files.map((x, j) => (j === i ? { ...x, proposal: !x.proposal } : x)))} />
-                  Proposal
-                </label>
-              )}
+              <label className="picked-mark">
+                <input type="checkbox" checked={p.proposal} data-testid={`mark-proposal-${p.file.name}`}
+                       onChange={() => onChange(files.map((x, j) => (j === i ? { ...x, proposal: !x.proposal } : x)))} />
+                Proposal
+              </label>
               <button type="button" className="link-btn" onClick={() => onChange(files.filter((_, j) => j !== i))}
                       aria-label={`Remove ${p.file.name}`}>Remove</button>
             </li>

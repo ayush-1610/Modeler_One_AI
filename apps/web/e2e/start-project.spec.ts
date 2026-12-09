@@ -70,7 +70,7 @@ test("a project starts from its proposal and the client's file; the file goes to
   await expect(page.getByText("brief/main").first()).toBeVisible();
 });
 
-test("one drop zone: the proposal is marked with one click when its name does not say so, and a ZIP is never it",
+test("one drop zone: the proposal is marked with one click when its name does not say so, and a ZIP arrives as the client's files",
   async ({ page }) => {
     await page.goto("/projects/start");
     await page.getByTestId("drug-name").fill("Dapagliflozin");
@@ -80,8 +80,42 @@ test("one drop zone: the proposal is marked with one click when its name does no
     ]);
     await expect(page.getByTestId("start-project")).toBeDisabled();
     await expect(page.getByTestId("start-where")).toHaveText("Mark the technical proposal, or describe the project in Context.");
-    await expect(page.getByTestId("mark-proposal-delivery.zip")).toHaveCount(0);       // a ZIP is the client's files
+    await expect(page.getByTestId("mark-proposal-delivery.zip")).not.toBeChecked();    // a ZIP is the client's files
     await page.getByTestId("mark-proposal-TP-2026-114.md").click();
     await expect(page.getByTestId("start-files-split")).toHaveText("1 read for the brief · 1 to the Data room");
     await expect(page.getByTestId("start-project")).toBeEnabled();
   });
+
+test("a ZIP marked as the proposal reaches the brief (T18b-4, v2 S13)", async ({ page }) => {
+  const zip = zipOf({ "TP-E2E/technical-proposal.md": PROPOSAL, "TP-E2E/annex.md": "# Annex\nDose 10 mg." });
+  await page.goto("/projects/start");
+  await page.getByTestId("drug-name").fill("Dapagliflozin");
+  await page.getByTestId("proposal-files").setInputFiles([{ name: "delivery.zip", mimeType: "application/zip", buffer: zip }]);
+  await expect(page.getByTestId("start-project")).toBeDisabled();
+  await page.getByTestId("mark-proposal-delivery.zip").click();
+  await expect(page.getByTestId("start-files-split")).toHaveText("1 read for the brief · 0 to the Data room");
+  await expect(page.getByTestId("start-where")).toHaveText("You go to Start, where the brief is drafted from the proposal.");
+  await page.getByTestId("start-project").click();
+  await page.waitForURL(/\/projects\/[^/]+\/start$/);                                   // the brief, not the Data room
+  await expect(page.getByTestId("start-files")).toContainText("technical-proposal.md");
+  await expect(page.getByTestId("start-files")).toContainText("annex.md");
+});
+
+/** A stored (uncompressed) ZIP of text files, built by hand so the spec needs no archive library. */
+function zipOf(entries: Record<string, string>): Buffer {
+  const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (b: Buffer) => { let c = 0xffffffff; for (const x of b) c = crcTable[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const parts: Buffer[] = []; const central: Buffer[] = []; let offset = 0;
+  for (const [name, text] of Object.entries(entries)) {
+    const n = Buffer.from(name), d = Buffer.from(text), c = crc(d);
+    const local = Buffer.alloc(30); local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt32LE(c, 14);
+    local.writeUInt32LE(d.length, 18); local.writeUInt32LE(d.length, 22); local.writeUInt16LE(n.length, 26);
+    const cd = Buffer.alloc(46); cd.writeUInt32LE(0x02014b50, 0); cd.writeUInt16LE(20, 4); cd.writeUInt16LE(20, 6);
+    cd.writeUInt32LE(c, 16); cd.writeUInt32LE(d.length, 20); cd.writeUInt32LE(d.length, 24); cd.writeUInt16LE(n.length, 28); cd.writeUInt32LE(offset, 42);
+    parts.push(local, n, d); central.push(cd, n); offset += 30 + n.length + d.length;
+  }
+  const cdBuf = Buffer.concat(central);
+  const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(Object.keys(entries).length, 8);
+  end.writeUInt16LE(Object.keys(entries).length, 10); end.writeUInt32LE(cdBuf.length, 12); end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...parts, cdBuf, end]);
+}
