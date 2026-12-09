@@ -13,6 +13,31 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Data room — D-15 blinding applies in the room: a blinded report is no longer served, its values left out (T47) (2026-12-09)
+- **What:** the Data room now follows the one D-15 rule Inputs follows (`deps.blinded_sources`,
+  `modeler_project.blinded_sources.BlindedSources`; no second list). New `modeler_project.dataroom.withheld`:
+  (1) a room file is withheld whole when the rule withholds it, when it is sorted to a blinded study, or when a blinded
+  study's values were read from it; `GET /dataroom/files/{sha}`, its `pages/{n}.png` and `parts/{part}` answer
+  409 `BLINDED` with `blinded_by` (the studies) and why; the original stays refused by `documents/{sha}/raw` (already
+  409). (2) `GET /dataroom` (and every route that answers the room) leaves out every value that rests on a withheld file
+  (a chip into it, at any depth) or names a blinded study: sections' values, studies and other analytes (observed
+  curves, NCA, BE), dissolution, solubility, the dose card, decisions and their quotes, needs, data requests, PK-Sim
+  inputs and checks; a requirement a withheld file satisfied keeps its coverage without its chips or words; the plan's
+  rows (metadata, kept by D-15) stay. Files gain `blinded` and `blinded_by`; the room gains `withheld` (one line per
+  blinded study with why and its files). (3) `GET /slots` drops a candidate read from a withheld file (its option,
+  quote and suggestion, with a flag saying why) and a blinded study's arms; `POST /slots/{id}/choose` refuses that
+  option (409 `BLINDED`). (4) `GET /dataroom/publication` hides an evidence value read from a withheld file and masks
+  the digits of a line naming a blinded study (the send itself unchanged). (5) The room's Files row shows "Blinded"
+  with why, and a "Withheld until the MAP is signed" card lists each study. The rule is read on every request, so a
+  file first read in the room and blinded later follows on the next read. The room's cache moved from `dataroom_api`
+  to `modeler_api.room_cache` so `slots_api` reads the same room without importing a router.
+- **Why:** the T18 audit (§9.2.10, project e2) found the room serving every page and the original of a report Inputs
+  withholds as blinded: a study held out for external validation could be read before the MAP is signed (owner: first,
+  before T18b and T18c, 2026-12-09).
+- **Impact:** API contract: `FileView.blinded`, `FileView.blinded_by`, `DataRoomView.withheld`, `Withheld`
+  (`docs/api/openapi.json`, `apps/web/lib/api-types.ts`). Inputs' behaviour and masking specs unchanged. No locked file
+  changed. Tests: `services/api/tests/test_dataroom_blinding_api.py`, `apps/web/e2e/dataroom-blinded.spec.ts`.
+
 ### Data room — the review covers every block; a combination product caught by its brand; literature refused on product-specific ids (T43) (2026-12-09)
 - **What:** (1) the slot review (`modeler_project.dataroom.slot_review`) now lists the Administration, Events and
   Individual candidates (T39–T41) beside the Compound and ADME ones. Their slots have no CPF id (the CPF holds compound
@@ -15123,3 +15148,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branch `t44-ceiling-checks`) | per commit trailer | T44: the evidence check and the slot cross-check use the computed GFR-fraction ceiling (one shared rule); [0, 10] only the fallback (no locked file changed) |
 | 2026-12-09 (cloud task session, branch `t45-gfr-own-fu`) | per commit trailer | T45: GFR-fraction checks use the compound's own fu; flags re-checked after the kidney reading; "above 0, at most 10" wording (no locked file changed) |
 | 2026-12-09 (cloud task session, branch `t43-review-every-block`) | per commit trailer | T43: the review covers every block (study slots as room decisions with the study-record guard), combination brands from the files, literature refused on product-specific ids |
+| 2026-12-09 (cloud task session, branch `claude/t47-room-blinding`) | per commit trailer | T47: D-15 in the Data room: blinded files refused (file, pages, parts), their studies' values left out of the room and the slot review, with why (no locked file changed) |

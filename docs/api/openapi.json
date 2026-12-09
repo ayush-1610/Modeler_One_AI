@@ -5718,6 +5718,14 @@
             },
             "title": "Substance",
             "type": "array"
+          },
+          "withheld": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Withheld"
+            },
+            "title": "Withheld",
+            "type": "array"
           }
         },
         "required": [
@@ -5747,7 +5755,8 @@
           "checks",
           "requirements",
           "made_by",
-          "made_summary"
+          "made_summary",
+          "withheld"
         ],
         "title": "DataRoomView",
         "type": "object"
@@ -17585,6 +17594,19 @@
       "FileView": {
         "additionalProperties": false,
         "properties": {
+          "blinded": {
+            "default": false,
+            "title": "Blinded",
+            "type": "boolean"
+          },
+          "blinded_by": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Blinded By",
+            "type": "array"
+          },
           "checks": {
             "default": [],
             "items": {
@@ -17685,7 +17707,9 @@
           "reason",
           "duplicate_of",
           "same_content_as",
-          "triage"
+          "triage",
+          "blinded",
+          "blinded_by"
         ],
         "title": "FileView",
         "type": "object"
@@ -35200,6 +35224,35 @@
           "reason"
         ],
         "title": "WithdrawalView",
+        "type": "object"
+      },
+      "Withheld": {
+        "additionalProperties": false,
+        "description": "D-15 (T47): a study whose values the room leaves out until the MAP is signed, why, and the files withheld for it.",
+        "properties": {
+          "files": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "study": {
+            "title": "Study",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "study",
+          "why",
+          "files"
+        ],
+        "title": "Withheld",
         "type": "object"
       },
       "modeler_api__views__admin__PersonView": {

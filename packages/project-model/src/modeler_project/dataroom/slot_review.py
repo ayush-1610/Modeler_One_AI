@@ -586,6 +586,17 @@ def study_differences(store: DataRoomStore, records: list[dict[str, Any]]) -> li
     return out
 
 
+def candidate_file(store: DataRoomStore, candidate: dict[str, Any]) -> str | None:
+    """The sha256 of the room file a candidate was read from (by its path or name), None for none."""
+    return next((f.sha256 for f in store.files() if candidate.get("file") in (f.path, f.name) and not f.duplicate_of), None)
+
+
+def reviews_with_files(store: DataRoomStore, records: list[dict[str, Any]] | None = None
+                       ) -> dict[str, tuple[SlotReview, str | None]]:
+    """`reviews`, each with the sha256 of the room file its candidate was read from (D-15 withholds a withheld file's)."""
+    return {k: (v[0], candidate_file(store, v[1])) for k, v in _rows(store, records).items()}
+
+
 def reviews(store: DataRoomStore, records: list[dict[str, Any]] | None = None) -> dict[str, SlotReview]:
     """The review row of every slot a slot agent filled, by slot id; with the study records (`study_records`), a study
     slot's choice is shown beside them."""
@@ -607,7 +618,7 @@ def _evidence(slot: Slot, target: str, option: SlotOption, candidate: dict[str, 
             source_type=SourceType.DATABASE if database else SourceType.PUBLICATION,
             source=SourceRef(title=option.source, url=option.url or None, doi=option.doi or None), quote=option.quote,
             provider="LITERATURE", proposed_by=by, note=note)
-    sha = next((f.sha256 for f in store.files() if candidate.get("file") in (f.path, f.name) and not f.duplicate_of), None)
+    sha = candidate_file(store, candidate)
     page = str(candidate.get("page") or "")
     salt = bool(option.note) and candidate.get("stated_form") == "salt"
     return EvidenceItem(

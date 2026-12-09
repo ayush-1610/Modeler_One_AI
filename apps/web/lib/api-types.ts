@@ -5820,6 +5820,11 @@ export interface components {
              * @default []
              */
             substance: components["schemas"]["Value"][];
+            /**
+             * Withheld
+             * @default []
+             */
+            withheld: components["schemas"]["Withheld"][];
         };
         /** DataService */
         DataService: {
@@ -9685,6 +9690,16 @@ export interface components {
         };
         /** FileView */
         FileView: {
+            /**
+             * Blinded
+             * @default false
+             */
+            blinded: boolean;
+            /**
+             * Blinded By
+             * @default []
+             */
+            blinded_by: string[];
             /**
              * Checks
              * @default []
@@ -16524,6 +16539,21 @@ export interface components {
             by: string;
             /** Reason */
             reason: string;
+        };
+        /**
+         * Withheld
+         * @description D-15 (T47): a study whose values the room leaves out until the MAP is signed, why, and the files withheld for it.
+         */
+        Withheld: {
+            /**
+             * Files
+             * @default []
+             */
+            files: string[];
+            /** Study */
+            study: string;
+            /** Why */
+            why: string;
         };
         /**
          * PersonView
