@@ -159,7 +159,7 @@ class _PaidFake:
         answer = {"submit_question": {"question": "Is the reformulated tablet bioequivalent?"},
                   "submit_triage": {"path": file, "purpose": "used", "reason": "data"},
                   "submit_extraction": {"file": file}, "submit_review": {"tables": []},
-                  "submit_writing": {"findings": {}, "requests": {}}}[submit]
+                  "submit_writing": {"findings": {}, "requests": {}}}.get(submit, {"slots": []})   # a slot agent: none
         return ChatResult(content="", tool_calls=(ToolCall(id=f"c{self.calls}", name=submit, arguments=answer,
                                                            raw_arguments=json.dumps(answer)),),
                           finish_reason="tool_calls", usage=usage, model=self.model)

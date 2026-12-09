@@ -431,15 +431,20 @@ def structured_clients() -> tuple[Any, Any, Any]:
             ChEMBL(transport=public_transport("chembl")))
 
 
-def slot_lookup(ws: Any) -> Any:
+def slot_lookup(ws: Any, budget: Any = None) -> Any:
     """The verifier's public lookup for the room's review (T17): PubChem's molecular weight and T38's public lookup
     (the web search and Europe PMC, read by the project's A2 model), through the platform's public-source cache; tests
-    replace this to answer offline. With no model the public lookup answers "lookup unavailable", never a value."""
+    replace this to answer offline. With no model the public lookup answers "lookup unavailable", never a value.
+    `budget`: a Data room run's paid caps (`_paid_budget`), which A2's calls then count towards and stop at (T53)."""
     from modeler_agents.slots.public_lookup import public_lookup
     from modeler_agents.slots.verify import combined, pubchem_lookup
 
     pubchem, _openfda, _chembl = structured_clients()
     model, _problem = project_model("A2", ws)
+    if model is not None and budget is not None:
+        from modeler_agents.spend import guard_paid
+
+        model = guard_paid(model, budget, platform_settings.PAID_PROVIDERS, "A2")
     read_root = get_settings().read_root
     cache = platform_settings._folder(read_root) / "public_cache" if read_root else None
     return combined(pubchem_lookup(pubchem), public_lookup(model, cache_root=cache))
@@ -580,7 +585,33 @@ def dataroom_run(store, *, actor: str, stages=None, redo=(), files=None, use_ocr
         return guard_paid(model, budget, platform_settings.PAID_PROVIDERS, agent)
 
     return run_room(store, chat_for=chat_for, actor=actor, stages=stages, redo=redo, files=files or None,
-                    use_ocr=use_ocr, resume=resume, run_id=run_id)
+                    use_ocr=use_ocr, resume=resume, run_id=run_id, withheld=lambda: withheld_files(store),
+                    verify=lambda room: room_slot_check(room, budget=budget))
+
+
+def withheld_files(room: Any) -> set[str]:
+    """The sha256s of the room's files D-15 withholds now (T47's rule, the one Inputs and the room follow): the slot
+    agents never read them (T53)."""
+    from modeler_api.deps import blinded_sources
+    from modeler_api.room_cache import room_of
+    from modeler_project.dataroom.withheld import withheld_of
+
+    hidden = blinded_sources(room.ws)
+    return set(withheld_of(room_of(room), hidden).files) if hidden else set()
+
+
+def room_slot_check(room: Any, budget: Any = None) -> str:
+    """The verifier (T15) with the public lookups (T38) over the room's slot candidates, as `slots:verify` runs it; the
+    slot stage's last step (T53). Returns what the stage's note says of it."""
+    from modeler_project.dataroom.slot_review import compound_name
+    from modeler_project.plan import workspace_gfr_ceiling
+
+    drug = compound_name(room)
+    if not drug.strip():
+        return "not checked against public sources: Start names the drug first"
+    got = verify_slots(room, slot_lookup(room.ws, budget), compound=drug, gfr_ceiling=workspace_gfr_ceiling(room.ws))
+    n = sum(len(v) for v in got.values())
+    return f"{n} {'value' if n == 1 else 'values'} checked against public sources"
 
 
 def dataroom_estimate(store) -> dict[str, Any]:

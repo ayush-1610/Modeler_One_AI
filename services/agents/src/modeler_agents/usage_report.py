@@ -205,7 +205,7 @@ def room_runs(root: Path, since: datetime | None = None) -> list[Run]:
             stage = str(step.get("stage") or "?")
             key = (run_id, stage)
             if key not in grouped:
-                grouped[key] = Run(f"{run_id}/{stage}", agent_of.get(stage, stage), str(step.get("model") or "?"),
+                grouped[key] = Run(f"{run_id}/{stage}", agent_of.get(stage.split(".", 1)[0], stage), str(step.get("model") or "?"),
                                    ROOM_STATUS.get(state, state.upper() or "?"), at, tenant=tenant, project=project,
                                    started_by=actor)
             grouped[key].turns.append(_turn(step.get("at"), step, usage, str(step.get("model") or "")))

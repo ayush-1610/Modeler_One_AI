@@ -47,12 +47,16 @@ RUN_STAGES: tuple[tuple[str, str, str], ...] = (
     ("triage", "Sorting the files", "A7"),
     ("extract", "Extracting", "A8"),
     ("check", "Checking every number", "A9"),
+    # the slot agents (T14, T16, T39-T41) on A8's model, then the verifier with the public lookups (T15, T38): the
+    # candidates the room's review (T17) shows; never the CPF's values (T53, `modeler_agents.slots.stage`)
+    ("slots", "Proposing the model's inputs", "A8"),
     ("write", "Putting it together", "A10"),
 )
 # where a paused run stopped, as the page says it ("Paused at extraction: 7 of 11 files attempted": a file tried counts,
 # answered or not; plan 2026-11-28-one-journey P22, the owner's wording)
 WHERE = {"read": "reading", "question": "the question", "triage": "sorting", "extract": "extraction",
-         "check": "checking", "write": "writing"}
+         "check": "checking", "slots": "the model's inputs",
+         "write": "writing"}
 PER_FILE = ("triage", "extract", "check")       # the stages that step file by file (each step's note is the file)
 REST_MINUTES = (10, 20, 40)                      # the rests before a paused run resumes by itself; then a person does
 PauseReason = Literal["provider_unavailable", "budget_cap", "no_model", "interrupted"]
@@ -303,7 +307,8 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
              stages: Sequence[str] | None = None, redo: Sequence[str] = (), use_ocr: bool = True,
              workers: int | None = None, files: Sequence[str] | None = None,
              focus_chars: int | None = None, resume: Literal["auto", "now"] | None = None,
-             run_id: str | None = None) -> dict[str, Any]:
+             run_id: str | None = None, withheld: Callable[[], AbstractSet[str]] | None = None,
+             verify: Callable[[DataRoomStore], str] | None = None) -> dict[str, Any]:
     """Run the Data room's stages in order and return the run's record (also in `store.run()`). `files` limits the
     agents' per-file stages (triage, extract, check) to those paths (a file added later, one to read again).
     `focus_chars` is the page budget an agent gets up front (default `stages.FOCUS_CHARS`; less for a model with a small
@@ -311,8 +316,11 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
 
     `resume`: go on with the paused run in the store, with the stages, files and redo it was started with (the record
     unchanged when it is not paused): "auto" when the clock resumes it, "now" when a person or an administrator's change
-    does; `actor` is who resumed it. `run_id`: the new run's id (the paid spend's ledger names it); a new one when none."""
+    does; `actor` is who resumed it. `run_id`: the new run's id (the paid spend's ledger names it); a new one when none.
+    `withheld` and `verify` are the slot stage's (`slots.stage.fill_slots`): the sha256s of the files D-15 withholds now,
+    and the verifier with the public lookups; the API passes both (T53)."""
     from modeler_agents.dataroom import stages as agent_stages
+    from modeler_agents.slots.stage import fill_slots
     from modeler_agents.spend import BudgetCapReached
 
     paused_at, stage_agent = "", ""                       # stage_agent: the agent of the stage under way
@@ -324,6 +332,8 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
         run, paused_at = got
         params = run.doc.get("params") or {}
         wanted = list(params.get("stages") or [sid for sid, _l, _a in RUN_STAGES])
+        # a run recorded before a stage was added (the slot stage, T53) goes on with the stages it was started with
+        wanted = [sid for sid in wanted if any(s["id"] == sid for s in run.doc.get("stages", []))]
         redo, files = list(params.get("redo") or []), list(params.get("files") or []) or None
         focus_chars, use_ocr = params.get("focus_chars"), bool(params.get("use_ocr", use_ocr))
         actor = str(run.doc.get("actor") or actor)          # the stages' work stays the run's starter's
@@ -368,16 +378,19 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
             stage_agent = agent
             run.doc["agents"][agent] = f"{model.provider}/{model.model}"
 
-            def step(done: int, total: int, note: str = "", _sid: str = sid, _base: int = base) -> None:
+            # the slot stage counts its blocks from the first on a resume too (`already` keeps those done)
+            def step(done: int, total: int, note: str = "", _sid: str = sid, _base: int = 0 if sid == "slots" else base) -> None:
                 if _sid in PER_FILE and note and done:       # the file just done: a resumed stage does not do it again
                     run.stage(_sid).setdefault("attempted", []).append(note)
                     if _sid == "check":                      # nor does the checker's round (P22's third review)
                         checked_now.add(note)
                 run.step(_sid, done=_base + done, total=_base + total, note=note)
 
-            note = getattr(agent_stages, sid)(store, model, actor=actor, redo=sid in redo, only=only,
-                                              focus_chars=focus_chars or agent_stages.FOCUS_CHARS, step=step,
-                                              **({"keep": before} if before else {}))
+            stage_fn = fill_slots if sid == "slots" else getattr(agent_stages, sid)
+            extra: dict[str, Any] = {"withheld": withheld, "verify": verify, "already": base} if sid == "slots" else {}
+            note = stage_fn(store, model, actor=actor, redo=sid in redo, only=only,
+                            focus_chars=focus_chars or agent_stages.FOCUS_CHARS, step=step,
+                            **({"keep": before} if before else {}), **extra)
             note = note or run.stage(sid)["note"]
             again, reached = (_check_again(store, chat_for, actor, files, focus_chars, agent_stages, redo,
                                            checked=checked_now, resumed=sid == paused_at)
