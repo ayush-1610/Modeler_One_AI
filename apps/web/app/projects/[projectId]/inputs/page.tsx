@@ -24,7 +24,9 @@ export default async function InputsPage({ params, searchParams }: {
   // Simulation settings, the populations of Individuals) are the Data room's: those addresses go there, with ?only= and ?status=
   if (!tab || tab === "todo" || tab === "settings" || tab === "individuals") {
     const held = (await serverGet("/api/v1/projects/{project_id}/inputs", { project_id: projectId })).data;
-    if (held && held.records.length === 0 && held.studies.length === 0) {
+    // files given to Inputs' Delivery are also "in use": the record page keeps them
+    const files = (await serverGet("/api/v1/projects/{project_id}/client-data", { project_id: projectId })).data;
+    if (held && files && held.records.length === 0 && held.studies.length === 0 && (files.files?.length ?? 0) === 0) {
       const q = new URLSearchParams();
       if (tab === "settings") q.set("section", "settings");
       else if (tab === "individuals") q.set("section", "question");

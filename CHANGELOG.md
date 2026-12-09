@@ -156,7 +156,10 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   - `STEP_ROUTES.start`, the Data plan's "Go to Start" and "To do" links (D3, D4, S10) follow the room.
 - **Why:** owner decision (b), 2026-12-09: only the pre-send rows move; Inputs stays the after-send record page. No second write path.
 - **Impact:** old bookmarks of `/start` and the pre-send To do, Settings and Individuals land in the room. I4 (dissolution) and I6a (observed) were already in the room (`dataroom.spec.ts`: `dissolution-chart`, `profile-chart`).
-- **Specs:** new `e2e/dataroom-pre-send.spec.ts` (one test per moved row, and the redirects). The old Start specs (`start-project`, `start-step`, `start-prefilled`, `start-intake-words`) open `/projects/start` (new project) or are retired as listed under the task's report; see the replaced-by note there. `data-plan.spec.ts` D4 now expects the room's question section.
+- **Specs:** new `e2e/dataroom-pre-send.spec.ts` (one test per moved row, and the redirects). Start's screen is no longer reachable, so its UI specs are retired, each replaced by a room spec:
+  `start-prefilled` and `implied-drafts` → `dataroom-brief-questions` (S1b, S2b to S2d, S7a, S8); `start-step` → `dataroom-brief-questions` and `dataroom-what-modelled` (S5); `m15-suggestion` → `dataroom-model-risk` (S4b); `protected-text` ("not supported yet") → `dataroom-what-modelled`; `dataroom-to-start` (Start filled from the room's card) → `dataroom-brief-questions` (the card is the room's own).
+  Kept and retargeted: `start-project` (the new-project page lands on the room's question section, `/start` answers 308), `dataroom-to-map`, `library`, `project-frame`, `data-plan` D4.
+  The Inputs redirect also requires that no client file is held, so a project using Inputs' Delivery path is never redirected.
 - **Note:** "add a `sim.*` value" shows only the rows the data plan owns on the settings tab (as Inputs); no project in the fixtures has one, so adding is not exercised.
 
 ### MAP — a study blocked at the send for multiple dose is a stated limitation (T48; owner decision (iii), 2026-12-09)
