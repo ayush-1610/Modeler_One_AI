@@ -114,8 +114,8 @@ def test_case_record_marks_tier_origin_and_scenarios(clarithromycin):
     case = yaml.safe_load((clarithromycin / "case.yaml").read_text(encoding="utf-8"))
     assert case["tier"] == 1 and case["origin"] == "published"
     assert case["extraction"]["status"] == "UNVERIFIED"
-    # FS-08 table: Clarithromycin IR/XR x, DDI-inhibition p, nonlinear p
-    assert set(case["scenarios"]) == {"IR/XR", "DDI-inhibition", "nonlinear"}
+    # FS-08 table (re-tagged 3b2a32c): Clarithromycin DDI-inhibition p, nonlinear p
+    assert set(case["scenarios"]) == {"DDI-inhibition", "nonlinear"}
     # no PI block in this snapshot: the library's fitting datasets are not determinable
     roles = case["evidence_roles"]
     assert roles["development"] == [] and roles["evaluation"] == []

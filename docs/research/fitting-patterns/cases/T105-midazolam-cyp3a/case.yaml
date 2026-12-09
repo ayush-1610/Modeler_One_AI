@@ -10,7 +10,6 @@ objective:
 why_pbpk:
   text: not stated
 scenarios:
-- IR/XR
 - food
 - other-special-population
 - metabolite

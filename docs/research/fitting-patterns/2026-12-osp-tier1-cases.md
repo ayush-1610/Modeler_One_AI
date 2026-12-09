@@ -4,13 +4,13 @@ Task FS-05, 2026-12-09. Cases built by `validation/benchmark/osp_to_case.py` fro
 (`services/engine-worker/golden/fixtures/`, copied unedited into each case's `sources/`). Nothing was run on an engine.
 Everything here is **UNVERIFIED** until the owner or SME confirms. Criteria are **proposed, not frozen**.
 
-| Case | Model | Scenarios (FS-08 x / p) | Datasets | Fitted (snapshot) | Not determinable | Evidence roles (dev / eval / n.d.) |
+| Case | Model | Scenarios (FS-08 x / p, as re-tagged in 3b2a32c) | Datasets | Fitted (snapshot) | Not determinable | Evidence roles (dev / eval / n.d.) |
 |---|---|---|---|---|---|---|
-| `T101-digoxin-pgp` | Digoxin | IR/XR, transporter | 155 | 6 | 5 | 0 / 0 / 155 (no PI block) |
-| `T102-clarithromycin-mbi` | Clarithromycin | IR/XR, DDI-inhibition, nonlinear | 17 | 2 | 7 | 0 / 0 / 17 (no PI block) |
+| `T101-digoxin-pgp` | Digoxin | transporter | 155 | 6 | 5 | 0 / 0 / 155 (no PI block) |
+| `T102-clarithromycin-mbi` | Clarithromycin | DDI-inhibition, nonlinear | 17 | 2 | 7 | 0 / 0 / 17 (no PI block) |
 | `T103-raltegravir-formulation` | Raltegravir | no-IV, IR/XR, particle-size/dissolution, food | 19 | 11 | 0 | 18 / 0 / 1 |
 | `T104-dapagliflozin-ugt` | Dapagliflozin | IR/XR, particle-size/dissolution, food, metabolite | 55 | 16 | 6 | 39 / 0 / 16 |
-| `T105-midazolam-cyp3a` | Midazolam | IR/XR, food, other-special-population, metabolite | 115 | 32 | 1 | 17 / 0 / 98 |
+| `T105-midazolam-cyp3a` | Midazolam | food, other-special-population, metabolite | 115 | 32 | 1 | 17 / 0 / 98 |
 
 Spread: one transporter (Digoxin, P-gp), one DDI perpetrator with mechanism-based inhibition and saturable kinetics
 (Clarithromycin), one formulation and food case without IV data (Raltegravir), plus two multi-PI models (Dapagliflozin,
