@@ -96,3 +96,41 @@ def test_a_gfr_fraction_in_another_unit_gets_no_ceiling():
 
     proposal = proposed_bounds(record, Ceiling(6.96, "x"))
     assert proposal.lower is None and "this value is in %" in proposal.note
+    from modeler_project.estimation import fit_findings
+
+    assert "fit-ceiling" not in [r for _, r, _ in fit_findings(record, 100.0, 800.0, Ceiling(6.96, "x"))]   # % vs –
+
+
+def test_a_computed_ceiling_replaces_the_registry_s_physical_bound_of_10():
+    """T42 (owner, 2026-12-09): where a ceiling is computed it is the check; the registry's [0, 10] is only the fallback.
+    fu 0.2 on the metformin individual sets a ceiling of about 35, so a fit up to 20 is allowed and not clipped to 10."""
+    from modeler_project.estimation import fit_findings
+
+    cpf = _cpf(gfr_fraction=4.25, fu=0.2)
+    record = cpf.get("elim.renal.gfr_fraction")
+    ceiling = plan_ceiling(_read(["iv-1"]), ("iv-1",), cpf)
+    assert ceiling.upper == pytest.approx(34.778, rel=1e-4)
+    assert fit_findings(record, 0.0, 20.0, ceiling) == []
+    proposal = proposed_bounds(record, ceiling)
+    assert (proposal.lower, proposal.upper) == (0.0, pytest.approx(34.778, rel=1e-4)) and "clipped" not in proposal.note
+    # above the ceiling: one error, the ceiling's (not also the registry's 10)
+    assert [r for _, r, _ in fit_findings(record, 0.0, 40.0, ceiling)] == ["fit-ceiling"]
+
+
+def test_without_a_ceiling_the_registry_s_bound_of_10_still_refuses_12():
+    from modeler_project.estimation import fit_findings
+
+    record = _cpf(fu=0.2).get("elim.renal.gfr_fraction")
+    assert [(s, r) for s, r, _ in fit_findings(record, 0.0, 12.0)] == [("error", "fit-plausible")]
+    assert [(s, r) for s, r, _ in fit_findings(record, 0.0, 12.0, None)] == [("error", "fit-plausible")]
+
+
+def test_metformin_s_ceiling_below_10_is_unchanged():
+    from modeler_project.estimation import fit_findings
+
+    ceiling = plan_ceiling(_read(["iv-1"]), ("iv-1",), _cpf())
+    record = _cpf().get("elim.renal.gfr_fraction")
+    assert ceiling.upper == pytest.approx(6.96, abs=0.01)
+    assert proposed_bounds(record, ceiling).upper == pytest.approx(6.9555, rel=1e-4)
+    assert [r for _, r, _ in fit_findings(record, 0.0, 8.0, ceiling)] == ["fit-ceiling"]
+    assert fit_findings(record, 0.0, 6.9, ceiling) == []
