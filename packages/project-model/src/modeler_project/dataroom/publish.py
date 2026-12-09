@@ -160,13 +160,15 @@ class Publication(BaseModel):
     notes: tuple[str, ...] = ()           # what is sent otherwise than the files might suggest, in words (never blocks)
 
 
-def _slot_choices(ws: Workspace) -> dict[str, str]:
+def _slot_choices(ws: Workspace, withheld: RoomWithheld | None = None) -> dict[str, str]:
     """The CPF ids whose value a person chose in the slot review (T17) and that still stands (its item accepted), with who
-    chose it. A choice rejected since (on Inputs) no longer keeps a send's value out."""
+    chose it. A choice rejected since (on Inputs) no longer keeps a send's value out, nor one read from a file D-15
+    withholds now (`withheld`; T62: values read from a withheld file are not sent, `chosen_since`)."""
     from modeler_project import evidence_register
 
     return {parameters.canonical(i.target): i.decided_by or "" for i in evidence_register.items(ws)
-            if i.id.startswith("ev-sr") and i.state is EvidenceState.ACCEPTED}
+            if i.id.startswith("ev-sr") and i.state is EvidenceState.ACCEPTED
+            and not (withheld and withheld.file(i.source.doc_sha256))}
 
 
 def from_data_room(item_id: str) -> bool:
@@ -603,8 +605,22 @@ ONLY_WITHHELD = "available only in a withheld file"  # a value no file the perso
 USE_VISIBLE = "use a value from a file you can see, or Reveal for this check"
 BLINDED_SINCE = "blinded after it was sent"          # why a dataset an earlier send wrote is no longer accepted (T61)
 WITHHELD_SINCE = "its file was withheld after it was sent"   # why an evidence item an earlier send wrote is no longer
+CHOSEN_SINCE = "its file was withheld after it was chosen in the slot review"   # why a slot choice is no longer (T62)
 _BLOCKING_STUDY = ("TIME_UNIT_NOT_STATED", "UNIT_NOT_STATED", "SAMPLE_CONFLICT", "NO_CONCENTRATIONS", "SPECIAL_POPULATION",
                    "GENOTYPE_GROUPS")
+
+
+def _study_of(owner: str) -> str:
+    """The study of an inputs row's owner ("EX-01 · A" is EX-01's arm A)."""
+    return owner.split(" · ", 1)[0]
+
+
+def _gone(unseen: list[InputRow], rows: list[InputRow], sid: str, treatment: str, name: str) -> bool:
+    """Whether an arm's row `name` (its own, else its study's) was read only from a withheld file (T62): one was left out,
+    and no file the person can see gives one."""
+    owners = (sid, f"{sid} · {treatment}")
+    return (any(r.name == name and r.owner in owners for r in unseen)
+            and not any(r.name == name and r.owner in owners for r in rows))
 
 
 def _already_loaded(ws: Workspace, study: RoomStudy, found: list[ObservedDataset]) -> str:
@@ -708,6 +724,17 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
     if ws is not None and (apart := _brief_apart(ws, view, held_ids)):
         blocked.append("the brief and the room's decisions differ: " + "; ".join(apart))
     rows = list(view.inputs)
+    # D-15 (T62): a visible study's own row (fed or fasted, water, meals, dose, demographics) read only from a withheld file
+    # is not sent: the row is left out, as if no file said it, and said without its value; a visible source of the same
+    # thing (the study's statement beside an arm's own words) is used instead. A held study's rows are not sent at all
+    visible_studies = {s.study_id for s in view.studies if s.study_id not in held}
+    # a person's choice (entered, or a room decision chosen) is theirs; a row no file gives a value of is missing, not withheld
+    unseen_rows = [r for r in rows if withheld and _study_of(r.owner) in visible_studies and r.status not in ("entered", "missing")
+                   and r.value is not None and not r.decision and r.sources and not seen(r.sources)]
+    if unseen_rows:
+        dropped = {id(r) for r in unseen_rows}
+        rows = [r for r in rows if id(r) not in dropped]
+        notes += [f"{r.owner}: {r.label}: {ONLY_WITHHELD} ({HELD}): not sent; {USE_VISIBLE}" for r in unseen_rows]
     literature = literature_files(view)
     decisions = {d.id: d for d in view.decisions}
     chosen = {d.id: d.chosen or d.suggested for d in view.decisions}
@@ -848,6 +875,10 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
                 # an infusion time no word states: the dosing data's (calculated) or a person's (entered), as the room shows it
                 entered = next((r for r in rows if r.owner == f"{sid} · {arm.treatment}"
                                 and r.name == infusion_key(sid, arm.treatment) and r.status in ("entered", "calculated")), None)
+                if entered is None and _gone(unseen_rows, rows, sid, arm.treatment, infusion_key(sid, arm.treatment)):
+                    blocked.append(f"{sid} arm {arm.treatment}: its {INFUSION_LABEL.lower()} is {ONLY_WITHHELD} ({HELD}): "
+                                   f"not sent; {USE_VISIBLE}")
+                    continue
                 route, minutes, why = arm_infusion(adm, entered.value if entered else None)
                 if not route:
                     blocked.append(f"{sid} arm {arm.treatment}: {why} (enter it on the arm's {INFUSION_LABEL} in the "
@@ -857,23 +888,30 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
         oral = [a for a in sent if given.get(a.treatment, ("",))[0] == "oral"]
         food_rows = {r.owner: r for r in rows if r.name == "Food state" and (r.owner == sid or r.owner.startswith(f"{sid} · "))}
         food = {a.treatment: (food_rows.get(f"{sid} · {a.treatment}") or food_rows.get(sid)) for a in oral}
+        # an arm whose fed or fasted only a withheld file says (T62): blocked below, its meals not placed by a guess
+        unsaid = {a.treatment for a in oral if food[a.treatment] is None and _gone(unseen_rows, rows, sid, a.treatment,
+                                                                                   "Food state")}
         placed: dict[str, list[dict[str, Any]]] = {}
         if oral:
             # food and meals are an oral dose's: an IV arm has neither on its record
+            if any(r.block == "event" and _gone(unseen_rows, rows, sid, "", r.name) for r in unseen_rows if r.owner == sid):
+                blocked.append(f"{sid}: its meal times are {ONLY_WITHHELD} ({HELD}): not sent; {USE_VISIBLE}")
+                continue
             meals, meal_problem = _meals(rows, sid)
             if meal_problem:
                 blocked.append(meal_problem)
                 continue
+            dosed = [a for a in oral if a.treatment not in unsaid]
             states = {a.treatment: str(food[a.treatment].value) if food[a.treatment] is not None else None  # type: ignore[union-attr]
-                      for a in oral}
-            fed = [a for a in oral if states[a.treatment] == "fed"]
+                      for a in dosed}
+            fed = [a for a in dosed if states[a.treatment] == "fed"]
             kinds = {a.treatment: k for a in fed if (k := _meal_kind(a.meaning))}
             if any(m["time_h"] <= 0 for m in meals) and len(set(kinds.values())) > 1:
                 blocked.append(f"{sid}: its fed arms name different meals (" + "; ".join(f"{t}: {k}" for t, k in sorted(kinds.items()))
                                + "), and the study's one meal decision would give every fed arm the same: decide which meal "
                                "each fed arm had (a meal per arm is not sent yet)")
                 continue
-            placed, said, unplaced = _place_meals(sid, oral, states, meals)
+            placed, said, unplaced = _place_meals(sid, dosed, states, meals)
             if unplaced:
                 blocked += unplaced
                 continue
@@ -883,6 +921,14 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
             if arm.treatment not in given:
                 continue
             route, minutes, route_note = given[arm.treatment]
+            # what the arm's record cannot go without (its dose, the individual's population and sex): only a withheld
+            # file gives it, said so rather than "not known"
+            if unsaid_arm := [r.label for r in unseen_rows if r.name in ("InputDose", "Population", "Gender")
+                              and _gone(unseen_rows, rows, sid, arm.treatment, r.name)
+                              and r.owner in (sid, f"{sid} · {arm.treatment}")]:
+                blocked.append(f"{sid} arm {arm.treatment}: {', '.join(dict.fromkeys(unsaid_arm))}: {ONLY_WITHHELD} ({HELD}): "
+                               f"not sent; {USE_VISIBLE}")
+                continue
             # what else the arm was given (a perpetrator): on its record, the split classes it DDI, never fitted
             with_drug, unclear = comedication(arm, facts=study.facts, analyte=study.analyte, arms=sent)
             if unclear:
@@ -911,6 +957,10 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
                                "profile of it was read); its data request asks for one")
                 continue
             state = food[arm.treatment]
+            if arm.treatment in unsaid:
+                blocked.append(f"{sid} arm {arm.treatment}: fed or fasted is {ONLY_WITHHELD} ({HELD}): not sent; "
+                               f"{USE_VISIBLE}")
+                continue
             if state is None or state.value not in ("fed", "fasted"):
                 blocked.append(f"{sid} arm {arm.treatment}: the study does not say fed or fasted")
                 continue
@@ -943,7 +993,11 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
     if ws is not None and hidden and (read := withheld_since(ws, withheld)):
         notes.append(f"{len(read)} value{'s' if len(read) > 1 else ''} an earlier send wrote from a file {HELD} since: "
                      f"no longer accepted at this send ({WITHHELD_SINCE})")
-    if ws is not None and (chosen := _slot_choices(ws)):
+    if ws is not None and withheld and (picked := chosen_since(ws, withheld)):
+        notes.append(f"{len(picked)} value{'s' if len(picked) > 1 else ''} chosen in the slot review from a file {HELD} "
+                     f"since: not used, and no longer accepted at this send ({CHOSEN_SINCE}); choose again from a file you "
+                     "can see")
+    if ws is not None and (chosen := _slot_choices(ws, withheld)):
         # a value a person chose in the slot review (T17) stands: the send does not add a second one beside it
         kept = [e for e in evidence if parameters.canonical(e.target) not in chosen]
         notes += [f"{e.target}: not sent, the value chosen in the slot review by {chosen[parameters.canonical(e.target)]} "
@@ -971,7 +1025,7 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
         from modeler_project.dataroom.store import DataRoomStore
 
         # a value a person accepted in the slot review that the study record does not hold blocks until settled (T43)
-        blocked += study_differences(DataRoomStore(ws), [d.study for d in datasets])
+        blocked += study_differences(DataRoomStore(ws), [d.study for d in datasets], withheld=withheld)
     return Publication(evidence=tuple(evidence), datasets=tuple(datasets), blocked=tuple(dict.fromkeys(blocked)),
                        notes=tuple(dict.fromkeys(notes)))
 
@@ -1122,6 +1176,17 @@ def withheld_since(ws: Workspace, withheld: RoomWithheld) -> list[EvidenceItem]:
             and withheld.file(i.source.doc_sha256)]
 
 
+def chosen_since(ws: Workspace, withheld: RoomWithheld) -> list[EvidenceItem]:
+    """The values a person chose in the slot review (T17, `ev-sr`) that still stand and were read from a file D-15
+    withholds now (T62): values read from a withheld file are not sent (the owner, 2026-12-09); `publish` rejects them."""
+    from modeler_project import evidence_register
+
+    if not withheld:
+        return []
+    return [i for i in evidence_register.items(ws) if i.id.startswith("ev-sr") and i.state is EvidenceState.ACCEPTED
+            and withheld.file(i.source.doc_sha256)]
+
+
 def publish(ws: Workspace, view: DataRoomView, *, by: str, reason: str, hidden: BlindedSources,
             publication: str = "") -> dict[str, Any]:
     """Write the publication (refused while anything blocks it): each new item proposed and accepted; the same content
@@ -1141,11 +1206,15 @@ def publish(ws: Workspace, view: DataRoomView, *, by: str, reason: str, hidden: 
     sent = f"sent from the Data room (publication {pub}): {reason}"
     written: dict[str, Any] = {"evidence": 0, "datasets": 0, "skipped": 0, "superseded": 0,
                                "superseded_evidence": [], "superseded_datasets": []}
+    # the CPF ids a slot choice from a file withheld since held (T62): the room's value, rejected as "not chosen" when the
+    # person chose there, is sent again in its place (else the id would be left with no value)
+    freed = {parameters.canonical(i.target) for i in chosen_since(ws, withheld_of(view, hidden))} if hidden else set()
     for item in plan.evidence:
         current = ws.latest(ArtifactKind.EVIDENCE, item.id)
         if current is not None:
             held = EvidenceItem.from_content(current.content)
-            if held.state is EvidenceState.REJECTED and held.decision_reason.startswith(SUPERSEDED):
+            if held.state is EvidenceState.REJECTED and (held.decision_reason.startswith(SUPERSEDED) or (
+                    parameters.canonical(item.target) in freed and held.decision_reason.startswith("not chosen"))):
                 evidence_register.decide(ws, item.id, state=EvidenceState.ACCEPTED, reason=f"sent again: {sent}", by=by)
                 written["evidence"] += 1
             else:
@@ -1195,6 +1264,11 @@ def publish(ws: Workspace, view: DataRoomView, *, by: str, reason: str, hidden: 
         for old in withheld_since(ws, withheld):
             evidence_register.decide(ws, old.id, state=EvidenceState.REJECTED, reason=f"{superseded}: {WITHHELD_SINCE}",
                                      by=by)
+            written["superseded_evidence"].append(old.id)
+        # a value chosen in the slot review from a file withheld since (T62): rejected through the register (audited);
+        # once the MAP is signed the person chooses it again in the review
+        for old in chosen_since(ws, withheld):
+            evidence_register.decide(ws, old.id, state=EvidenceState.REJECTED, reason=f"{superseded}: {CHOSEN_SINCE}", by=by)
             written["superseded_evidence"].append(old.id)
     written["superseded"] = len(written["superseded_evidence"]) + len(written["superseded_datasets"])
     return written

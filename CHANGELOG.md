@@ -13,6 +13,27 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Data room — D-15, two more write-side gaps: slot choices and a study's own rows from a withheld file (T62) (2026-12-09)
+- **Fixed:** (1) a value a person chose in the slot review (`ev-sr`) from a file withheld since stayed accepted and kept
+  the room's own value out of the send. Now the send's plan (`dataroom.publish.plan_publication`) no longer lets such a
+  choice stand (`_slot_choices(ws, withheld)`): the room's value from a file the person can see is sent instead (none:
+  T61's "available only in a withheld file"); the plan counts the choices, without their values; the next send rejects
+  each through the register, "superseded by publication <id>: its file was withheld after it was chosen in the slot
+  review" (`chosen_since`, audited); once the MAP is signed the person chooses again in the review. A study slot's choice
+  from such a file no longer blocks the send or says its value (`slot_review.study_differences(withheld=)`), and the slot
+  row no longer shows it as chosen (`withheld.withhold_review`). (2) A visible study's own inputs row (fed or fasted,
+  water with the dose, meal times, dose, demographics) read only from a withheld file was not checked row by row. Now
+  such a row (not entered by a person) is left out of the send and said "<arm>: <row>: available only in a withheld file
+  (withheld until the MAP is signed (D-15)): not sent; use a value from a file you can see, or Reveal for this check",
+  without its value; a visible source of the same thing is used (the study's statement beside an arm's own words); an arm
+  whose fed or fasted or dose only a withheld file gives, and a study whose meal times only one gives, block with those
+  words instead of "does not say"; water not sent is said as before (PK-Sim's default, never silent).
+- **Why:** the owner's rule (2026-12-09): values read from a withheld file are not sent; T61 parked both paths.
+- **Impact:** with nothing withheld, the plan and the writes are unchanged. In rooms `assemble` builds today a study fact
+  from a withheld file already holds its whole study (T61 `held_studies`), so (2) is the row-level check behind that
+  rule (rows resting on chips the study's values do not carry). No API contract change; no locked file changed. Tests:
+  `packages/project-model/tests/test_dataroom.py` (T62 section, F-402).
+
 ### Data room — D-15 write side, the remainders: values from a withheld file are not sent (T61; owner, 2026-12-09) (2026-12-09)
 - **What:** (1) "Send to the model" (`dataroom.publish.plan_publication`) sends no value read from a file D-15 withholds,
   whatever it is: a compound value only such a file gives is not sent and said "available only in a withheld file
@@ -15445,3 +15466,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branch `t50-sex-share`) | per commit trailer | T50: the individual's sex (majority, with its reason; a person chooses at 50 %) and the study's share of women carried into the VPC and virtual BE; locked `split.py` and `map.py` in their own PR for the owner's approval |
 | 2026-12-09 (cloud task session, branch `t61-withheld-write-side`) | per commit trailer | T61: D-15 write side: values from a withheld file not sent; the signed basis records no blinded study's NCA, BLQ, BE, decision reasons or withheld quotes; study records under `hidden`; datasets and values withheld since superseded; short ids not matched in ordinary words (no locked file changed) |
 | 2026-12-10 (desktop session, branch `admin-console-refinement`) | Claude Opus 5.5 | T63: admin console refined as one product (grouped nav, needs-attention overview, company tabs, usage grouping, confirmed sensitive actions, tables that fit); baseline, design, plan, validation and proposals in `docs/admin-transformation/` |
+| 2026-12-09 (cloud task session, branch `claude/t62-withheld-write-gaps`) | per commit trailer | T62: D-15: slot-review choices from a file withheld since no longer stand (rejected at the next send, audited); a visible study's rows read only from a withheld file are not sent (no locked file changed) |

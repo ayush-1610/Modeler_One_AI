@@ -52,6 +52,7 @@ from pbpk_domain.slots import Slot
 
 if TYPE_CHECKING:
     from modeler_project.blinded_sources import BlindedSources
+    from modeler_project.dataroom.withheld import RoomWithheld
 
 BLOCKS = ("compound", "adme", "administration", "events", "individual")   # the blocks slot agents fill (T14, T16, T39–T41)
 STUDY_BLOCKS = ("administration", "events", "individual")                   # their values are the study record's, per arm
@@ -577,13 +578,17 @@ def study_records(store: DataRoomStore, *, hidden: BlindedSources | None) -> lis
     return [dict(d.study) for d in plan.datasets]
 
 
-def study_differences(store: DataRoomStore, records: list[dict[str, Any]]) -> list[str]:
-    """What blocks the send (T43): each study slot whose accepted value an arm's study record does not hold, with both."""
+def study_differences(store: DataRoomStore, records: list[dict[str, Any]], *, withheld: RoomWithheld | None = None
+                      ) -> list[str]:
+    """What blocks the send (T43): each study slot whose accepted value an arm's study record does not hold, with both.
+    A value chosen from a file D-15 withholds now (`withheld`) no longer stands: it neither blocks nor is said (T62)."""
     out = []
-    for slot_id, (review, _) in _rows(store, records).items():
+    for slot_id, (review, candidate) in _rows(store, records).items():
         if not review.study_differs:
             continue
         option = next(o for o in review.options if o.id == review.chosen)
+        if withheld and option.id == FILE and withheld.file(candidate_file(store, candidate)):
+            continue
         label = slot_catalog.get(slot_id).label
         arms = "; ".join(f"{v.arm}: {v.value}" for v in review.study if v.differs)
         out.append(f"{label}: {_shown(option.value)} {option.unit}".rstrip() + f" was accepted in the slot review, the study "

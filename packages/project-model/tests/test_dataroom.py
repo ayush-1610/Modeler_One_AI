@@ -2317,3 +2317,138 @@ def test_the_slot_reviews_study_records_leave_a_blinded_arm_out(room, tmp_path, 
     store = DataRoomStore(_t52_ws(tmp_path))
     assert len(study_records(store, hidden=None)) == 2
     assert study_records(store, hidden=_listed("EX 01")) == []
+
+
+# --- T62: D-15, two more write-side gaps (T61 parked): values read from a withheld file are not sent (owner, 2026-12-09) -
+# (1) a value a person chose in the slot review from a file withheld since no longer keeps the room's visible value out
+# and is no longer accepted at the next send (audited); (2) a visible study's own row (fed or fasted, water, meals, dose)
+# read only from a withheld file is not sent: the row is left out and said without its value; a visible source is used.
+
+
+def _slot_choice(ws, *, target: str, sha: str, value: float, unit: str, quote: str) -> str:
+    """A value a person chose in the slot review (T17: an accepted `ev-sr` item) read from the room file `sha`."""
+    from modeler_project.evidence import EvidenceItem, EvidenceState, SourceRef, SourceType
+
+    item = EvidenceItem(id="ev-sr-62a000000001", target=target, value=value, unit=unit, source_type=SourceType.CLIENT_REPORT,
+                        source=SourceRef(doc_sha256=sha, title="synopsis.md"), quote=quote, provider="CLIENT",
+                        proposed_by="u", note="chosen in the Data room review by u")
+    evidence_register.propose(ws, item, actor="u")
+    evidence_register.decide(ws, item.id, state=EvidenceState.ACCEPTED, reason="chosen in the Data room review", by="u")
+    return item.id
+
+
+@pytest.mark.req("F-402")
+def test_a_slot_choice_from_a_file_withheld_since_is_not_sent_and_no_longer_accepted(room, tmp_path):
+    from modeler_project.evidence import EvidenceState
+
+    view = _published_room(room)
+    ws = _t52_ws(tmp_path)
+    synopsis = next(f.sha256 for f in view.files if f.name == "synopsis.md")
+    chosen = _slot_choice(ws, target="phys.solubility.ref", sha=synopsis, value=0.31, unit="mg/mL",
+                          quote="solubility 0.31 mg/mL")
+    # while nothing is withheld, the person's choice stands: the room's own value is not sent beside it
+    open_plan = plan_publication(view, by="u", ws=ws)
+    assert "phys.solubility.ref" not in {e.target for e in open_plan.evidence}
+    hidden = _withheld_file(view, "synopsis.md")
+    plan = plan_publication(view, by="u", ws=ws, hidden=hidden)
+    # the choice from the withheld file no longer keeps the room's visible value (sol.tsv) out
+    (ref,) = [e for e in plan.evidence if e.target == "phys.solubility.ref"]
+    assert ref.source.doc_sha256 != synopsis and ref.value != 0.31
+    said = [n for n in plan.notes if "chosen in the slot review" in n and "withheld" in n]
+    assert said and all("0.31" not in n for n in said)
+    assert not any("stands" in n and "phys.solubility.ref" in n for n in plan.notes)
+    written = publish(ws, view, by="u", reason="send", hidden=hidden, publication="pub-62")
+    assert chosen in written["superseded_evidence"]
+    item = next(i for i in evidence_register.items(ws) if i.id == chosen)
+    assert item.state is EvidenceState.REJECTED
+    assert "pub-62" in item.decision_reason and "withheld after it was chosen" in item.decision_reason
+
+
+@pytest.mark.req("F-402")
+def test_a_study_slot_choice_from_a_withheld_file_neither_blocks_nor_says_its_value(tmp_path):
+    from modeler_intake.room import read_file
+    from modeler_project.dataroom.slot_review import choose, reviews_with_files, study_differences
+    from modeler_project.dataroom.store import DataRoomStore
+    from modeler_project.dataroom.withheld import withhold_review
+
+    store = DataRoomStore(_t52_ws(tmp_path))
+    doc = read_file("csr.txt", b"Each subject received the dose by IV infusion over 30 min.\n").document
+    store.set_files([FileView(path="D/csr.txt", name="csr.txt", sha256=doc.file_sha256, kind="text")])
+    store.put_doc(doc.file_sha256, doc)
+    store.put_slot_candidates("administration", [
+        {"slot_id": "administration.route", "value": "iv_infusion", "unit": "", "quote": "IV infusion over 30 min",
+         "file": "D/csr.txt", "reason": "CSR"}], agent={"name": "administration", "version": "1"})
+    choose(store, "administration.route", "file", by="u1")
+    records = [{"study_id": "S1-A", "route": "oral"}]
+    assert study_differences(store, records)                                   # the choice blocks while it is visible
+    w = RoomWithheld({"ZZ-99": "why"}, {doc.file_sha256: ("ZZ-99",)})
+    assert study_differences(store, records, withheld=w) == []
+    review, sha = reviews_with_files(store, records)["administration.route"]
+    shown = withhold_review(review, sha, w)
+    assert shown.chosen is None and not shown.study_differs and shown.study == ()
+    assert "iv_infusion" not in shown.model_dump_json()
+
+
+@pytest.mark.req("F-402")
+def test_the_rooms_value_a_slot_choice_replaced_is_sent_again_when_the_choice_is_withheld(room, tmp_path):
+    from modeler_project.evidence import EvidenceState
+
+    view = _published_room(room)
+    ws = _t52_ws(tmp_path)
+    publish(ws, view, by="u", reason="first", hidden=BlindedSources(), publication="pub-1")
+    (room_value,) = [i for i in evidence_register.items(ws) if i.target == "phys.solubility.ref"]
+    synopsis = next(f.sha256 for f in view.files if f.name == "synopsis.md")
+    _slot_choice(ws, target="phys.solubility.ref", sha=synopsis, value=0.31, unit="mg/mL", quote="solubility 0.31 mg/mL")
+    # as the slot review does (`slot_review.choose`): every other standing value of the CPF id is not chosen
+    evidence_register.decide(ws, room_value.id, state=EvidenceState.REJECTED, by="u", reason="not chosen: u took 0.31 mg/mL")
+    publish(ws, view, by="u", reason="second", hidden=_withheld_file(view, "synopsis.md"), publication="pub-2")
+    standing = [i for i in evidence_register.items(ws) if i.target == "phys.solubility.ref" and i.state is EvidenceState.ACCEPTED]
+    assert [i.id for i in standing] == [room_value.id]                       # the CPF id keeps a value: the visible one
+
+
+def _protocol_room(room, **rows):
+    """The published room with a protocol file no study value cites, and the study's rows (by name) read only from it, or
+    from it and the synopsis (`both`), each with the given value and status."""
+    from modeler_project.dataroom.model import Chip
+
+    view = _published_room(room)
+    protocol, _doc = _file("protocol.txt", b"Dosed fasted with 4.2 mL/kg of water.\n")
+    synopsis = next(f for f in view.files if f.name == "synopsis.md")
+    hidden_chip = Chip(file=protocol.path, sha256=protocol.sha256, part="body", line=1, text="Dosed fasted with 4.2 mL/kg")
+    seen_chip = Chip(file=synopsis.path, sha256=synopsis.sha256, part="body", line=1, text="after an overnight fast")
+
+    def changed(r):
+        if r.name not in rows or not r.owner.startswith("EX-01"):
+            return r
+        value, status, both = rows[r.name]
+        return r.model_copy(update={"value": value, "status": status, "note": "",
+                                    "sources": (hidden_chip, seen_chip) if both else (hidden_chip,)})
+
+    return view.model_copy(update={"files": (*view.files, protocol), "inputs": tuple(changed(r) for r in view.inputs)})
+
+
+@pytest.mark.req("F-402")
+def test_a_visible_studys_water_read_only_from_a_withheld_file_is_not_sent(room):
+    view = _protocol_room(room, **{"Volume of water/body weight": (4.2, "calculated", False)})
+    sent = plan_publication(view, by="u")
+    assert sent.datasets and all(d.study["water_ml_per_kg"] == 4.2 for d in sent.datasets)
+    plan = plan_publication(view, by="u", hidden=_withheld_file(view, "protocol.txt"))
+    assert plan.blocked == () and len(plan.datasets) == 2                     # the study is visible: its arms still go
+    assert all(d.study["water_ml_per_kg"] is None and "4.2" not in d.note for d in plan.datasets)
+    said = [n for n in plan.notes if "Water with the dose" in n and "available only in a withheld file" in n]
+    assert said and all("4.2" not in n for n in said)
+
+
+@pytest.mark.req("F-402")
+def test_a_visible_studys_food_state_read_only_from_a_withheld_file_is_not_sent(room):
+    view = _protocol_room(room, **{"Food state": ("fasted", "sponsor", False)})
+    assert {d.study["food_state"] for d in plan_publication(view, by="u").datasets} == {"fasted"}
+    plan = plan_publication(view, by="u", hidden=_withheld_file(view, "protocol.txt"))
+    assert plan.datasets == ()
+    said = [b for b in plan.blocked if "fed or fasted" in b.lower() and "available only in a withheld file" in b]
+    assert said and all("fasted" not in b.replace("fed or fasted", "") for b in said)
+    assert not any("does not say fed or fasted" in b for b in plan.blocked)
+    # a visible source of the same row: sent from there
+    view = _protocol_room(room, **{"Food state": ("fasted", "sponsor", True)})
+    plan = plan_publication(view, by="u", hidden=_withheld_file(view, "protocol.txt"))
+    assert plan.blocked == () and {d.study["food_state"] for d in plan.datasets} == {"fasted"}
