@@ -103,6 +103,13 @@ class Demographics(BaseModel):
     age_max: float | None = Field(default=None, gt=0)
     weight_kg: float | None = Field(default=None, gt=0)  # study mean, written to the individual's OriginData
     height_cm: float | None = Field(default=None, gt=0)
+    # The study's share of women in % (0 all male, 100 all female): a Population's Settings ProportionOfFemales (golden
+    # Omeprazole-Model.json: 50, Voriconazole-Model.json: 42), carried into the population runs (VPC, virtual BE). None:
+    # not stated, and the population is all `sex`, a MAP limitation. Neither is derived from the other: the individual is
+    # one sex, the population the study's mix (owner decision (ii), 2026-12-09; UNVERIFIED until the SME confirms).
+    proportion_of_females: float | None = Field(default=None, ge=0, le=100)
+    # why the individual is `sex`: the study's majority ("5 men and 1 woman in the modeling set"), or a person's choice
+    sex_reason: str | None = None
 
 
 class PathValue(BaseModel):

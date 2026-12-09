@@ -67,6 +67,7 @@ def run_vbe(ctx: RoundContext, engine: Callable[[EngineJob], EngineManifest], *,
     (``status: NOT_RUN``); it never falls back to a default."""
     from pbpk_domain.analysis_templates import load_template, resolved_limits
     from pbpk_domain.campaign.round_build import ScenarioBuildError, build_stage_snapshot
+    from pbpk_domain.campaign.vpc import population_females
     from pbpk_domain.vbe import VbeError, read_pk_analyses, run_trials, validation_gate
 
     application = vbe_application(map_doc)
@@ -114,7 +115,7 @@ def run_vbe(ctx: RoundContext, engine: Callable[[EngineJob], EngineManifest], *,
         if missing := [arm for arm, m in models.items() if m is None]:
             return {**header, **_not_run(f"the engine exported no model for the {' and '.join(missing)} arm")}
         population = {"population": design.population, "number_of_individuals": n_subjects * n_trials,
-                      "proportion_of_females": 100 if design.sex == "FEMALE" else 0,
+                      "proportion_of_females": population_females(design),
                       "age_min": design.vpc_age_min, "age_max": design.vpc_age_max}
         manifests: dict[str, EngineManifest] = {}
         for arm in ARMS:

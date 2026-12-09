@@ -258,6 +258,9 @@ class MapScenario(BaseModel):
     # The VPC population's age range (the study's own, else the MS-01 default ±10 y around the mean; `vpc.age_range`).
     vpc_age_min: float | None = None
     vpc_age_max: float | None = None
+    # The study's share of women (%) for its population runs (VPC, virtual BE): `Demographics.proportion_of_females`.
+    # None: not stated, the population is all `sex` (a MAP limitation). Left out of the content hash when unset.
+    proportion_of_females: float | None = None
 
 
 class MapAcceptance(BaseModel):
@@ -378,8 +381,8 @@ class MapDocument(BaseModel):
 
     def content_sha256(self) -> str:
         """Hash of the plan's substance (everything except its status, signature and this hash). A MAP with no
-        application, no parameter bounds or plausibility, no internal target, no M15 assessment and no fit group hashes
-        as it did before those existed, so the signatures already given stay valid."""
+        application, no parameter bounds or plausibility, no internal target, no M15 assessment, no fit group and no
+        stated sex share hashes as it did before those existed, so the signatures already given stay valid."""
         exclude = ({"status", "signature"} | (set() if self.applications else {"applications"})
                    | (set() if self.risk_assessment is not None else {"risk_assessment"})
                    | (set() if self.fit_groups else {"fit_groups"}))
@@ -388,6 +391,9 @@ class MapDocument(BaseModel):
             for key in _HASHED_WHEN_SET:
                 if parameter.get(key) is None:
                     parameter.pop(key, None)
+        for scenario in content["scenarios"]:
+            if scenario.get("proportion_of_females") is None:
+                scenario.pop("proportion_of_females", None)
         if content["acceptance"].get("internal_target_pe") is None:
             content["acceptance"].pop("internal_target_pe", None)
         return hashlib.sha256(json.dumps(content, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
@@ -566,6 +572,7 @@ def _scenarios(studies: list[StudyRecord], split: SplitResult, *, meal_template:
                 published_individual=study.published_individual,
                 analyte=study.analyte, product=study.product,
                 vpc_age_min=vpc_ages[0], vpc_age_max=vpc_ages[1],
+                proportion_of_females=demo.proportion_of_females,
             ))
     return tuple(scenarios)
 

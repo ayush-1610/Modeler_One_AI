@@ -13,6 +13,10 @@ from __future__ import annotations
 from bisect import bisect_left
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pbpk_domain.campaign.map import MapScenario
 
 VPC_STAGES = ("S1", "S2", "S4")       # where the VPC is run and reported
 VPC_GATE_STAGES = ("S1", "S2")        # where it is part of the gate (MS-01 §4)
@@ -46,6 +50,15 @@ def age_range(age_years: float, age_min: float | None, age_max: float | None) ->
         return age_min, age_max
     lo = max(18.0, age_years - DEFAULT_AGE_HALF_SPAN_Y) if age_years >= 18 else max(0.0, age_years - 2.0)
     return lo, max(lo + 1.0, age_years + DEFAULT_AGE_HALF_SPAN_Y)
+
+
+def population_females(scenario: MapScenario) -> float:
+    """A population run's share of women (%, PK-Sim's Population Settings ProportionOfFemales): the study's own share
+    when stated; else all of the individual's sex (100 or 0), as before, and the MAP lists it as a limitation
+    (owner decision (ii), 2026-12-09; UNVERIFIED until the SME confirms)."""
+    if scenario.proportion_of_females is not None:
+        return float(scenario.proportion_of_females)
+    return 100.0 if scenario.sex == "FEMALE" else 0.0
 
 
 def _interp(xs: Sequence[float], ys: Sequence[float], x: float) -> float:

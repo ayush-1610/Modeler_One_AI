@@ -13,7 +13,7 @@ from modeler_intake.room_specs import Extraction, Fact, FileTriage, ProductRef, 
 from modeler_intake.source import parse_document
 from modeler_project import dataset_register, evidence_register
 from modeler_project.blinded_sources import BlindedSources
-from modeler_project.dataroom.assemble import Inputs, assemble
+from modeler_project.dataroom.assemble import Inputs, _sex_why, assemble
 from modeler_project.dataroom.clinical import subjects_in
 from modeler_project.dataroom.extract import check_fact, parse_number, read_table
 from modeler_project.dataroom.model import DataRoomView, FileView
@@ -1511,7 +1511,9 @@ def test_the_individual_chosen_goes_on_the_record_from_the_synopsis_and_water_is
     assert plan.blocked == ()
     for d in plan.datasets:
         assert d.study["demographics"] == {"population": "European_ICRP_2002", "sex": "MALE", "age_years": 31.0,
-                                           "age_min": 19.0, "age_max": 45.0, "weight_kg": 72.0}
+                                           "age_min": 19.0, "age_max": 45.0, "weight_kg": 72.0,
+                                           # the files name one sex: its share and why (T50)
+                                           "proportion_of_females": 0.0, "sex_reason": "the files say 'male'"}
         assert d.demographics_choice == "entered" and d.study["water_ml_per_kg"] == round(240 / 72.0, 3)
     # a range alone gives no age: the individual is left to Inputs (D-29), and the note names what was chosen
     ranged = "Healthy male volunteers aged 18 to 45 years."
@@ -2027,3 +2029,111 @@ def test_unblinded_behaviour_is_unchanged(room, tmp_path):
         assert [d.id for d in plan.datasets] == [d.id for d in before.datasets] and len(plan.datasets) == 2
     written = publish(_t52_ws(tmp_path), view, by="u", reason="sent", hidden=BlindedSources())
     assert written["datasets"] == 2
+
+
+# --- T50: the individual's sex and the study's sex share (owner decision (ii), 2026-12-09; UNVERIFIED) --------------
+# The individual is one sex, the study's majority, stated with its reason (a person chooses at 50 %); the study's share
+# of women (a Population's ProportionOfFemales, %) is carried on the record for its population runs. Neither is derived
+# from the other; no stated share keeps today's all-one-sex population, and the MAP lists it.
+
+
+def _with_demographics(room, sexes: dict[str, str], chosen: dict[str, str] | None = None):
+    """The room with a demographics table for EX-01 (the modeling set is subjects 1, 2, 5 and 6), every decision taken as
+    suggested, as `_published_room` does."""
+    _published_room(room)
+    files, docs, extractions = (list(x) if not isinstance(x, dict) else dict(x) for x in _published_room.last)
+    text = "Subject\tSex\tAge\tWeight\n" + "".join(f"{s}\t{x}\t{30 + int(s)}\t{70 + int(s)}\n" for s, x in sexes.items())
+    view, doc = _file("dm.tsv", text.encode())
+    files.append(view)
+    docs[view.sha256] = doc
+    extractions.append(Extraction(file="D/dm.tsv", tables=[TableDescription(
+        file="D/dm.tsv", kind="demographics", about="EX-01", part=document_parts(doc)[0].name, header_lines=[1],
+        first_line=2, last_line=len(sexes) + 1,
+        columns=[C(index=1, role="subject"), C(index=2, role="sex"), C(index=3, role="age"), C(index=4, role="weight", unit="kg")])]))
+    question = room[2]
+    first = assemble(Inputs(files=files, docs=docs, question=question, question_confirmed=True, extractions=extractions))
+    decisions = {d.id: {"chosen": d.suggested, "reason": "as suggested", "by": "user:m"}
+                 for d in first.decisions if d.suggested and not d.on_inputs}
+    decisions |= {k: {"chosen": v, "reason": "the study's lead arm", "by": "user:m"} for k, v in (chosen or {}).items()}
+    return assemble(Inputs(files=files, docs=docs, question=question, question_confirmed=True, extractions=extractions,
+                           decisions=decisions))
+
+
+def _rows(view):
+    return {r.name: r for r in view.inputs if r.block == "individual"}
+
+
+@pytest.mark.req("T-50")
+def test_the_individual_is_the_majority_sex_with_its_reason():
+    assert _sex_why(5, 1, "") == "male, the majority: 5 men and 1 woman in the modeling set"
+    assert _sex_why(1, 3, "") == "female, the majority: 1 man and 3 women in the modeling set"
+    assert _sex_why(3, 3, "") == "3 men and 3 women in the modeling set: no majority, so a person chooses"
+
+
+@pytest.mark.req("T-50")
+def test_a_mixed_study_sends_the_majority_sex_with_its_reason_and_its_share_of_women(room):
+    from modeler_project.dataroom.publish import _individual
+
+    view = _with_demographics(room, {"1": "M", "2": "M", "3": "F", "4": "F", "5": "M", "6": "F"})   # modeling: 3 M, 1 F
+    d = next(x for x in view.decisions if x.id == "sex:EX-01")
+    assert d.suggested == "MALE" and d.why == "male, the majority: 3 men and 1 woman in the modeling set"
+    rows = _rows(view)
+    assert rows["Gender"].value == "MALE" and rows["Gender"].note == d.why
+    share = rows["ProportionOfFemales"]
+    assert (share.value, share.unit, share.status) == (25.0, "%", "calculated")
+    study = next(s for s in view.studies if s.study_id == "EX-01")
+    demographics, _note, blocked = _individual(study, {r.name: r for r in view.inputs
+                                                       if r.block == "individual" and r.owner == "EX-01"})
+    assert blocked == ""
+    assert demographics["sex"] == "MALE" and demographics["proportion_of_females"] == 25.0
+    assert demographics["sex_reason"] == "male, the majority: 3 men and 1 woman in the modeling set"
+
+
+@pytest.mark.req("T-50")
+def test_a_study_at_fifty_percent_asks_a_person_for_the_sex_in_the_room(room):
+    from modeler_project.dataroom.publish import _individual, plan_publication
+
+    sexes = {"1": "M", "2": "F", "5": "M", "6": "F"}
+    view = _with_demographics(room, sexes)
+    d = next(x for x in view.decisions if x.id == "sex:EX-01")
+    assert d.suggested == "" and not d.on_inputs and "no majority, so a person chooses" in d.why
+    rows = _rows(view)
+    assert rows["Gender"].value is None and rows["Gender"].status == "missing"
+    assert rows["ProportionOfFemales"].value == 50.0
+    assert "decisions waiting: Sex of EX-01's individual" in " ".join(plan_publication(view, by="user:m").blocked)
+    study = next(s for s in view.studies if s.study_id == "EX-01")
+    _demo, _note, blocked = _individual(study, {r.name: r for r in view.inputs
+                                                if r.block == "individual" and r.owner == "EX-01"})
+    assert blocked == "EX-01: the individual's sex is not known"
+
+    view = _with_demographics(room, sexes, chosen={"sex:EX-01": "FEMALE"})                 # a person chooses
+    study = next(s for s in view.studies if s.study_id == "EX-01")
+    demographics, _note, blocked = _individual(study, {r.name: r for r in view.inputs
+                                                       if r.block == "individual" and r.owner == "EX-01"})
+    assert blocked == "" and demographics["sex"] == "FEMALE" and demographics["proportion_of_females"] == 50.0
+    assert demographics["sex_reason"].startswith("chosen by user:m: the study's lead arm (2 men and 2 women")
+
+
+@pytest.mark.req("T-50")
+def test_a_study_whose_files_name_one_sex_has_that_share_and_no_limitation(room):
+    from modeler_intake.room_specs import Fact
+
+    view = _published_room(room, extra_facts=[("sex.txt", "Healthy male volunteers were enrolled.\n", Fact(
+        field="study.sex", subject="EX-01", value="male", quote="Healthy male volunteers"))])
+    rows = _rows(view)
+    assert rows["Gender"].value == "MALE" and rows["ProportionOfFemales"].value == 0.0
+    assert rows["Gender"].note == rows["ProportionOfFemales"].note == "the files say 'male'"
+
+
+@pytest.mark.req("T-50")
+def test_a_study_with_no_stated_share_is_a_map_limitation_and_one_with_a_share_is_not():
+    from modeler_project.plan import sex_share_limitations
+
+    rows = [{"study_id": "a", "demographics": {"population": "European_ICRP_2002", "sex": "FEMALE", "age_years": 30}},
+            {"study_id": "b", "demographics": {"sex": "MALE", "age_years": 30, "proportion_of_females": 16.7}},
+            {"study_id": "c", "demographics": None, "demographics_choice": "healthy_adult_default"},
+            {"study_id": "d", "demographics": None},                                  # not given yet: Inputs asks (D-29)
+            {"study_id": "e", "demographics": None, "published_individual": {"name": "x"}}]
+    assert sex_share_limitations(rows) == (
+        "a: sex split not on the study record: its population runs (VPC, virtual BE) are all female",
+        "c: sex split not on the study record: its population runs (VPC, virtual BE) are all male")

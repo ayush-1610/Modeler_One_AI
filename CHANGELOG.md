@@ -13,6 +13,30 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — the individual's sex and the study's sex share, both kept (T50; owner decision (ii), 2026-12-09; UNVERIFIED)
+- **What:** `Demographics` (`dom/campaign/split.py`, LOCKED, owner-approved row) gains two optional fields:
+  `proportion_of_females` (%, 0–100; PK-Sim's Population Settings `ProportionOfFemales`, harvested from the golden
+  fixtures Omeprazole-Model.json 50 and Voriconazole-Model.json 42, the unit the engine's `run_job.R` already passes as
+  `proportionOfFemales`) and `sex_reason`. `MapScenario` (`dom/campaign/map.py`, LOCKED) carries the share; it is left
+  out of the MAP's content hash when unset, so signed MAPs keep their hash. `vpc.population_females(scenario)` gives the
+  population runs' share: the study's own when stated, else 100 or 0 from the individual's sex as before. The VPC
+  (`prepare_vpc_jobs`) and the virtual BE (`run_vbe`) send it. The room's sex decision suggests the majority sex with its
+  reason ("male, the majority: 5 men and 1 woman in the modeling set"), chosen on Inputs as before; at 50 % (or men and
+  women with no counts) it suggests nothing and becomes a room decision, so the send waits for a person's choice and the
+  files' words never stand in for it. The room adds a `ProportionOfFemales` input row (%): counted from the demographics
+  table's modeling set, or 0 / 100 where the files name one sex ("healthy male volunteers"); the send writes it and the
+  sex reason on the study record. The slot map (`slot_readiness.arm_value`) shows a record's share.
+  `plan.sex_share_limitations` lists in the MAP each study whose record has no share ("sex split not on the study
+  record: its population runs (VPC, virtual BE) are all male"). Inputs' individual form takes the share (%) and shows
+  the reason. Engine, golden files, rulesets, acceptance and the slot review unchanged.
+- **Why:** a 5-men-1-woman study ran its VPC and virtual BE as an all-male population (`proportion_of_females` set to
+  100 or 0 from the one individual's sex). The owner ruled to keep both: one typical individual of the majority sex for
+  the mean curve, the study's share for the population runs, neither derived silently from the other.
+- **Impact:** a study whose demographics table counts men and women now runs its VPC and virtual BE with that share
+  (16.7 % women for 5 men and 1 woman); its MAP gets a new hash only when a share is stated. A 50 % study needs a
+  person's choice of sex in the room before the send. A study with no share on its record runs as before, and the MAP
+  lists it. Not yet carried: a share stated only in the files' words or accepted in the slot review (a person enters it
+  on Inputs). UNVERIFIED until the SME confirms. Locked-file hashes refreshed for `split.py` and `map.py`.
 ### FS benchmark: case schema, validator and criteria freezing (FS-01)
 - **What:** new `validation/benchmark/case_schema.py` (frozen pydantic models for `case.yaml` and `criteria.yaml`, with
   `split`, `tier`, `extraction.status` UNVERIFIED/CONFIRMED and a page/figure/table/supplement ref on every extracted
@@ -15322,3 +15346,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branch `t54-unit-invariant`) | per commit trailer | T54: no unitless value reaches the send (invariant at `plan_publication`); a conflict side keeps its line's unit; conflict rows offer Enter (no locked file changed) |
 | 2026-12-09 (cloud task session, branch `t18b-3-model-risk-room`) | per commit trailer | T18b-3: the model risk (ICH M15) in the Data room's question section, moved as it is (Start's own picker, same API, no ruleset or content change, UNVERIFIED) |
 | 2026-12-09 (cloud task session, branch `claude/t52-write-blinding`) | per commit trailer | T52: D-15 at write time: the send writes no blinded study's arms, its open decisions block unnamed, study ids matched by the blinding key (no locked file changed) |
+| 2026-12-09 (cloud task session, branch `t50-sex-share`) | per commit trailer | T50: the individual's sex (majority, with its reason; a person chooses at 50 %) and the study's share of women carried into the VPC and virtual BE; locked `split.py` and `map.py` in their own PR for the owner's approval |

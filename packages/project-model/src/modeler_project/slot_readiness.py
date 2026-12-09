@@ -155,7 +155,10 @@ def arm_value(slot_id: str, row: dict[str, Any]) -> tuple[str, bool] | None:
             return _demo(row, "height_cm", "cm")
         case "individual.number_of_subjects":
             return (_num(row["n"]), False) if row.get("n") is not None else None
-    return None       # species, ethnicity, the sex share (T50), the co-drug's dose and start: not on the record
+        case "individual.proportion_of_females":      # the study's share for its population runs, when stated (T50)
+            share = (row.get("demographics") or {}).get("proportion_of_females")
+            return (f"{_num(share)} %", False) if share is not None else None
+    return None       # species, ethnicity, a share not stated, the co-drug's dose and start: not on the record
 
 
 def _arms(slot_id: str, rows: Sequence[dict[str, Any]], withheld: Callable[[str], bool]) -> tuple[ArmValue, ...]:

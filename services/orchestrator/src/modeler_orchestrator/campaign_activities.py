@@ -598,7 +598,7 @@ def prepare_vpc_jobs(ctx: RoundContext, manifest: EngineManifest) -> list[Engine
     virtual individuals from its demographics, seed recorded, returning the 5/50/95 % band (``vpc.json``)."""
     from pbpk_domain.campaign.map import MapDocument
     from pbpk_domain.campaign.round_build import scenarios_for_stage
-    from pbpk_domain.campaign.vpc import VPC_INDIVIDUALS, VPC_PERCENTILES
+    from pbpk_domain.campaign.vpc import VPC_INDIVIDUALS, VPC_PERCENTILES, population_females
 
     map_text = _load_local_text(ctx.map_uri) if ctx.map_uri else None
     if map_text is None or manifest is None:
@@ -621,7 +621,7 @@ def prepare_vpc_jobs(ctx: RoundContext, manifest: EngineManifest) -> list[Engine
             options={
                 "population": {
                     "population": scenario.population, "number_of_individuals": VPC_INDIVIDUALS,
-                    "proportion_of_females": 100 if scenario.sex == "FEMALE" else 0,
+                    "proportion_of_females": population_females(scenario),
                     "age_min": scenario.vpc_age_min, "age_max": scenario.vpc_age_max,
                 },
                 "seed": ctx.seed,

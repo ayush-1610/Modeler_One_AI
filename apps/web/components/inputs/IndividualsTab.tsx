@@ -27,7 +27,11 @@ import { type Run } from "./InputsTodo";
 import type { Options, StudyRow } from "./StudiesTab";
 
 type Demographics = { population?: string; sex?: string; age_years?: number; age_min?: number | null; age_max?: number | null;
-                      weight_kg?: number | null; height_cm?: number | null };
+                      weight_kg?: number | null; height_cm?: number | null;
+                      /** the study's share of women (%), for its population runs (VPC, virtual BE); not from the sex (T50) */
+                      proportion_of_females?: number | null;
+                      /** why the individual is this sex: the study's majority, or a person's choice */
+                      sex_reason?: string };
 
 const STATE: Record<StudyRow["demographics"], [string, string]> = {
   entered: ["low", "entered"], published: ["low", "the published simulation's individual"],
@@ -49,13 +53,16 @@ function Individual({ s, projectId, run, options, why = null }: {
     population: given.population ?? "", sex: given.sex ?? "", age: given.age_years?.toString() ?? "",
     min: given.age_min?.toString() ?? "", max: given.age_max?.toString() ?? "",
     weight: given.weight_kg?.toString() ?? "", height: given.height_cm?.toString() ?? "",
+    females: given.proportion_of_females?.toString() ?? "",
   });
   const set = (k: keyof typeof d) => (x: { target: { value: string } }) => setD({ ...d, [k]: x.target.value });
   const [tone, label] = STATE[s.demographics];
   const path = "/api/v1/projects/{project_id}/datasets/{dataset_id}:study" as const;
   const params = { project_id: projectId, dataset_id: s.dataset_id ?? "" };
   // what the save still needs, in words, said when pressed (final review OWN-16: it was disabled with no word on why)
-  const needs = [!d.population ? "the population database" : "", !d.sex ? "the sex" : "", !(Number(d.age) > 0) ? "the mean age (y)" : ""].filter(Boolean);
+  const share = num(d.females);
+  const needs = [!d.population ? "the population database" : "", !d.sex ? "the sex" : "", !(Number(d.age) > 0) ? "the mean age (y)" : "",
+                 share !== null && !(share >= 0 && share <= 100) ? "a share of females from 0 to 100 %" : ""].filter(Boolean);
   const [said, setSaid] = useState<{ text: string; press: number } | null>(null);
   const message = useId();
   const lacking = !s.dataset_id ? "This study has no dataset in the model to set its individual on"
@@ -86,7 +93,16 @@ function Individual({ s, projectId, run, options, why = null }: {
             <input placeholder="to" value={d.max} onChange={set("max")} className="w-60" aria-label={`age to for ${s.study_id}`} />
             <input placeholder="weight (kg)" value={d.weight} onChange={set("weight")} className="w-95" aria-label={`weight for ${s.study_id}`} />
             <input placeholder="height (cm)" value={d.height} onChange={set("height")} className="w-95" aria-label={`height for ${s.study_id}`} />
+            <input placeholder="females (%)" value={d.females} onChange={set("females")} className="w-95"
+                   aria-label={`share of females for ${s.study_id}`} title="the study's share of women, for its population runs (VPC, virtual BE)" />
           </div>
+          {given.sex_reason && d.sex === given.sex && (
+            <p className="muted fs-12 m-4-0-0" data-testid={`individual-sex-reason-${s.study_id}`}>Sex: {given.sex_reason}</p>
+          )}
+          {d.females.trim() === "" && (
+            <p className="muted fs-12 m-4-0-0" data-testid={`individual-no-share-${s.study_id}`}>
+              No sex split given: the population runs (VPC, virtual BE) are all {d.sex ? d.sex.toLowerCase() : "one sex"}, a MAP limitation.</p>
+          )}
           <div className="row gap-6 mt-6">
             <button type="button" className="btn primary" data-testid={`individual-save-${s.study_id}`} aria-label={`Save the individual of ${s.study_id}`}
                     aria-describedby={shown ? message : undefined}
@@ -95,7 +111,9 @@ function Individual({ s, projectId, run, options, why = null }: {
                       setSaid(null);
                       void run(() => send("post", path, params, { changes: { demographics: {
                         population: d.population, sex: d.sex, age_years: Number(d.age), age_min: num(d.min), age_max: num(d.max),
-                        weight_kg: num(d.weight), height_cm: num(d.height) } } }), `${s.study_id}: its individual is entered.`, MODEL);
+                        weight_kg: num(d.weight), height_cm: num(d.height), proportion_of_females: share,
+                        sex_reason: d.sex === given.sex ? (given.sex_reason ?? "") : "chosen by a person on Inputs" } } }),
+                                `${s.study_id}: its individual is entered.`, MODEL);
                     }}>
               Save the individual
             </button>
