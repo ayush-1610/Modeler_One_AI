@@ -1,0 +1,53 @@
+"use client";
+
+// "What is modelled" in the Data room (T18b-1; parity v2 S5a to S5e): the product gates, the formulation types, the
+// scenarios' routes, food state and dose, and nonlinearity and enterohepatic recycling. The same brief, the same
+// fields, the same PUT as Start (no second write path); the pieces are Start's own.
+
+import { useState } from "react";
+
+import { Card, Nothing } from "./kit";
+import { ScopeGates } from "@/components/start/ScopeGates";
+import { Stated } from "@/components/start/ShortBrief";
+import { narrow, send } from "@/lib/api";
+import type { BriefView, Citation } from "@/lib/brief";
+import { useMutation, useResource, type After } from "@/lib/hooks";
+import { marks as startMarks, type BriefChange } from "@/lib/start";
+
+const BRIEF = "/api/v1/projects/{project_id}/brief" as const;
+/** A change to the brief: it, the steps and the inputs follow it (as on Start). */
+const BRIEF_CHANGED: After = {
+  reads: [BRIEF, "/api/v1/projects/{project_id}/steps", "/api/v1/projects/{project_id}/inputs",
+          "/api/v1/projects/{project_id}/client-data", "/api/v1/projects/{project_id}/dataroom"],
+  server: true,
+};
+
+export function WhatIsModelled({ projectId }: { projectId: string }) {
+  const page = useResource(BRIEF, { project_id: projectId }, { select: (d) => narrow<BriefView>(d), poll: (d) => d.extraction_running });
+  const { run } = useMutation();
+  const [focus, setFocus] = useState<Citation | null>(null);
+  const view = page.data;
+  if (page.problem) return <Card title="What is modelled" testId="what-modelled"><div className="banner err" role="alert">{page.problem}</div></Card>;
+  if (!view) return <Card title="What is modelled" testId="what-modelled"><Nothing>Reading the brief…</Nothing></Card>;
+
+  async function save(changes: BriefChange[]): Promise<string | null> {
+    const { problem } = await run(() => send("put", BRIEF, { project_id: projectId }, { changes }), BRIEF_CHANGED);
+    return problem;
+  }
+  const marks = startMarks(view, () => undefined);
+  const open = (c: Citation) => setFocus(c);
+  return (
+    <div data-testid="what-modelled" className="start-screen">
+      <ScopeGates view={view} save={save} open={open} marks={marks} numbered={false} />
+      <Card title="Disposition the model must carry" testId="what-modelled-stated">
+        <div className="sb-rows">
+          <Stated key={`n:${view.brief.fields["scope.nonlinearity"]?.at ?? ""}`} path="scope.nonlinearity"
+                  label="Nonlinearity stated (saturation, auto-induction)" view={view} save={save} open={open} marks={marks} />
+          <Stated key={`e:${view.brief.fields["scope.ehc"]?.at ?? ""}`} path="scope.ehc" label="Enterohepatic recycling stated"
+                  view={view} save={save} open={open} marks={marks} />
+        </div>
+      </Card>
+      {focus && <p className="muted" data-testid="what-modelled-source">{focus.source}: “{focus.quote}”</p>}
+    </div>
+  );
+}

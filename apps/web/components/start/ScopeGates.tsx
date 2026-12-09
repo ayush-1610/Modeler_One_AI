@@ -138,7 +138,9 @@ const PRODUCT = ["modality", "pbpk_model", "site_of_action"] as const;
  *  here as "not supported yet", instead of failing at S0 or S3. Modality, PBPK model and site of action read as one line
  *  ("small molecule · full PBPK · systemic"); their choices open on Change, or by themselves when one is not set or not
  *  supported (page review 1). A box that waits on the person is marked red. */
-export function ScopeGates({ view, save, open, marks }: { view: BriefView; save: Save; open: Open; marks: Marks }) {
+export function ScopeGates({ view, save, open, marks, numbered = true }: {
+  view: BriefView; save: Save; open: Open; marks: Marks; /** false in the Data room, which has no numbered blocks */ numbered?: boolean;
+}) {
   const gates = Object.fromEntries(view.start.gates.map((g) => [g.gate, g])) as Record<Gate["gate"], Gate>;
   const [opened, setOpened] = useState(false);
   const product = PRODUCT.map((g) => gates[g]);
@@ -169,7 +171,7 @@ export function ScopeGates({ view, save, open, marks }: { view: BriefView; save:
   const formsDef = defOf(view, "scope.formulation_types");
   const formsRecord = recordOf(view, "scope.formulation_types");
   return (
-    <Block n={4} title="What is modelled" testId="start-scope"
+    <Block n={numbered ? 4 : undefined} title="What is modelled" testId="start-scope"
            lede="Modality, model type, site of action, formulation and routes. What the builder cannot model yet is said here, before any data is gathered.">
       <div className="gates">
         {expanded ? product.map(one) : (

@@ -4,12 +4,13 @@
 // Evidence, Source Records and Data Requests, each with its sections. The API places every part (`room.layout`); each
 // section draws today's cards for what it holds, filtered to the values, profiles and decisions placed in it.
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { SECTION_STATE, num, type BeResult, type LayoutGroup, type LayoutSection, type Problem, type Room, type Run, type Value } from "@/lib/dataroom";
 
 import { Card, Dot, Nothing, READING, Row, Sources, Table } from "./kit";
 import { Files, QuestionCard } from "./overview";
+import { WhatIsModelled } from "./WhatIsModelled";
 import { Requirements } from "./requirements";
 import { Checks, Clinical, Dissolution, Formulation, Observed, Solubility, ValueTable } from "./science";
 import { DataNeeds } from "./DataNeeds";
@@ -221,7 +222,7 @@ export function LayoutBody({ section, room, run, projectId, go, stage = "read" }
   const onCard = room.dose_card ? placed.filter((p) => DOSE_CHECKS.has(p.code)) : [];
   const parts = section.parts.map((part) => {
     switch (part) {
-      case "question": return <QuestionCard key={part} room={room} />;
+      case "question": return <Fragment key={part}><QuestionCard room={room} /><WhatIsModelled projectId={projectId} /></Fragment>;
       case "requirements": return <Requirements key={part} room={room} go={go} />;
       case "products": return pick(room.products, section.values).length
         ? <Card key={part} title="Values" testId={`values-${section.id}`}><ValueTable values={pick(room.products, section.values)} label={section.title} /></Card> : null;

@@ -160,7 +160,7 @@ function Pathways({ view, save, open, marks }: { view: BriefView; save: Save; op
 
 /** Yes, no or not stated, for what the proposal says about nonlinearity or enterohepatic recycling (page review 1). For
  *  nonlinearity "no" is stored as not applicable (linear PK: no Km or Vmax asked), "yes" keeps the proposal's words. */
-function Stated({ path, label, view, save, open, marks }: {
+export function Stated({ path, label, view, save, open, marks }: {
   path: "scope.nonlinearity" | "scope.ehc"; label: string; view: BriefView; save: Save; open: Open; marks: Marks;
 }) {
   const record = recordOf(view, path);

@@ -10,12 +10,12 @@ import { defOf, recordOf, type Marks, type Open, type Save } from "@/lib/start";
 
 /** One numbered block of the Start screen. */
 export function Block({ n, title, lede, testId, children }: {
-  n: number; title: string; lede?: ReactNode; testId: string; children: ReactNode;
+  n?: number; title: string; lede?: ReactNode; testId: string; children: ReactNode;
 }) {
   return (
     <section className="card start-block" data-testid={testId}>
       <header className="start-block-head">
-        <span className="start-block-n" aria-hidden>{n}</span>
+        {n !== undefined && <span className="start-block-n" aria-hidden>{n}</span>}
         <div>
           <h2>{title}</h2>
           {lede && <p className="muted">{lede}</p>}

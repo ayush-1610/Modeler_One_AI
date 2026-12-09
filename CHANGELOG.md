@@ -13,6 +13,13 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Data room — "What is modelled" in the question section (T18b-1; parity v2 S5a to S5e) (2026-12-09)
+- **What:** the room's question section now shows and edits the product gates, formulation types ("None: intravenous only"),
+  brief scenarios (route, food state, dose, "Add a route"), nonlinearity and enterohepatic recycling, by reusing Start's own
+  `ScopeGates` and `Stated` and the same `PUT /brief` (no second write path, no rule or API change). `Block` and `ScopeGates`
+  take an optional number, so the room shows no block number. New spec `dataroom-what-modelled.spec.ts`, one test per row.
+- **Why:** Start moves into the room before `/start` redirects. **Impact:** UI only; no redirect yet. WIP: e2e run not yet confirmed.
+
 ### Data room — D-15 blinding applies in the room: a blinded report is no longer served, its values left out (T47) (2026-12-09)
 - **What:** the Data room now follows the one D-15 rule Inputs follows (`deps.blinded_sources`,
   `modeler_project.blinded_sources.BlindedSources`; no second list). New `modeler_project.dataroom.withheld`:
