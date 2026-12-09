@@ -425,6 +425,10 @@ def _individual(study: RoomStudy, get: dict[str, InputRow]) -> tuple[dict[str, A
     if gender is None:
         return None, "", f"{sid}: the individual's sex is not known"
     demographics: dict[str, Any] = {"population": pop, "sex": gender, "age_years": age.value}
+    if sex is not None and sex.note:
+        demographics["sex_reason"] = sex.note       # the majority, or a person's choice (owner decision (ii), T50)
+    if (share := get.get("ProportionOfFemales")) is not None and isinstance(share.value, float | int):
+        demographics["proportion_of_females"] = float(share.value)    # the population runs' share; not from the sex
     table = {v.key.rsplit(".", 1)[-1]: v.value for v in study.facts if ".demographics." in v.key}
     span = ((table["age_min"], table["age_max"]) if isinstance(table.get("age_min"), float | int)
             and isinstance(table.get("age_max"), float | int) else stated_demographic(study, "age").span)

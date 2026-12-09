@@ -1178,6 +1178,31 @@ def _decision(decisions: Mapping[str, Mapping[str, str]], d: RoomDecision) -> Ro
     return d
 
 
+def _counted(males: int, females: int) -> str:
+    return (f"{males} {'man' if males == 1 else 'men'} and {females} {'woman' if females == 1 else 'women'} in the "
+            "modeling set")
+
+
+def _sex_why(males: int, females: int, stated: str) -> str:
+    """Why the room suggests the individual's sex, or why it suggests none: the study's majority, counted."""
+    if not (males or females):
+        return f"{stated}: the files give no count of men and women, so a person chooses"
+    if males == females:
+        return f"{_counted(males, females)}: no majority, so a person chooses"
+    return f"{'female' if females > males else 'male'}, the majority: {_counted(males, females)}"
+
+
+def _sex_reason(gender: str, d: RoomDecision | None, males: int, females: int) -> str:
+    """The reason the individual is `gender`, stored on the study record (`Demographics.sex_reason`) and shown."""
+    if d is not None and d.chosen:
+        return f"chosen by {d.by or 'a person'}" + (f": {d.reason}" if d.reason else "") + f" ({d.why})"
+    if d is not None:
+        return d.why
+    if males or females:
+        return f"all {'women' if gender == 'FEMALE' else 'men'}: {_counted(males, females)}"
+    return ""
+
+
 def _pick(d: RoomDecision) -> str:
     return d.chosen or d.suggested
 
@@ -1578,13 +1603,15 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
         males, females = int(dem.get("male", 0) or 0), int(dem.get("female", 0) or 0)
         stated = sex_of(sex_fact.fact.value) if sex_fact else None
         if (males and females) or stated == "MIXED":
+            # the majority sex, said with its reason; no majority (50 %, or no counts) is a person's choice (owner
+            # decision (ii), 2026-12-09; UNVERIFIED): nothing is suggested, and the send waits for it
+            majority = "FEMALE" if females > males else "MALE" if males > females else ""
             decisions.append(_decision(inputs.decisions, RoomDecision(
-                id=f"sex:{sid}", title=f"Sex of {sid}'s individual", on_inputs=True,
+                id=f"sex:{sid}", title=f"Sex of {sid}'s individual", on_inputs=bool(majority),   # none: chosen here
                 question="The study has men and women; a PK-Sim individual is one sex. Which stands for the study?",
                 options=(Option(id="MALE", label="Male"), Option(id="FEMALE", label="Female")),
-                suggested="FEMALE" if females > males else "MALE",
-                why=(f"{males} {'man' if males == 1 else 'men'} and {females} {'woman' if females == 1 else 'women'} in the "
-                     "modeling set") if males or females else sex_fact.fact.value,
+                suggested=majority,
+                why=_sex_why(males, females, sex_fact.fact.value if sex_fact else ""),
                 evidence=(sex_fact.chip,) if sex_fact and sex_fact.chip else ())))
         # fed or fasted, when no file of the study says (the owner's rule 1): proposed, then confirmed; the inputs read it
         if not any(v.key.startswith(("study.fed", "study.fasting")) for v in view.facts) \
@@ -1981,12 +2008,29 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
         females = next((v.value for v in view.facts if v.key.endswith(".demographics.female")), 0) or 0
         gender = chosen.get(f"sex:{sid}") or ("FEMALE" if females and not males else "MALE" if males and not females else
                                               (sex_of(sex.as_written) if sex else None))
-        gender = None if gender == "MIXED" else gender
+        sex_decision = next((d for d in decisions if d.id == f"sex:{sid}"), None)
+        # no majority and no person's choice yet: no sex, never the files' words in its place (owner decision (ii))
+        gender = None if gender == "MIXED" or (sex_decision is not None and not _pick(sex_decision)) else gender
         inputs_rows.append(InputRow(block="individual", owner=sid, name="Gender", label="Sex", value=gender,
                                     status=("calculated" if (males or females) else sex.status if sex else "missing")
                                     if gender else "missing", sources=sex.sources if sex else (),
                                     decision=f"sex:{sid}" if f"sex:{sid}" in chosen else "",
-                                    note="" if gender else "the study's sex is not stated"))
+                                    note=(_sex_reason(gender, sex_decision, males, females)
+                                          or (f"the files say {sex.as_written!r}" if sex else "")) if gender else
+                                    "no majority sex: a person chooses the individual's sex" if sex_decision
+                                    else "the study's sex is not stated"))
+        # the study's share of women for its population runs (VPC, virtual BE), counted from its demographics table, or
+        # all of one sex where the files say so ("healthy male volunteers"); never derived from the individual's sex
+        # (owner decision (ii), 2026-12-09; UNVERIFIED)
+        one_sex = sex_of(sex.as_written) if sex and not (males or females) else None
+        if males or females:
+            inputs_rows.append(InputRow(block="individual", owner=sid, name="ProportionOfFemales",
+                                        label="Share of females (%)", value=round(100.0 * females / (males + females), 1),
+                                        unit="%", status="calculated", note=_counted(males, females)))
+        elif sex is not None and one_sex in ("MALE", "FEMALE"):
+            inputs_rows.append(InputRow(block="individual", owner=sid, name="ProportionOfFemales",
+                                        label="Share of females (%)", value=100.0 if one_sex == "FEMALE" else 0.0, unit="%",
+                                        status=sex.status, sources=sex.sources, note=f"the files say {sex.as_written!r}"))
         fed = next((v for v in view.facts if v.key.startswith("study.fed")), None)
         fasting = next((v for v in view.facts if v.key.startswith("study.fasting")), None)
         food = "fed" if fed else ("fasted" if fasting else None)

@@ -20,8 +20,16 @@ import pytest
 from modeler_contracts.runs import EngineJob, EngineManifest, OutputFile, RoundContext
 from modeler_orchestrator.campaign_activities import exported_pkml_name
 from modeler_orchestrator.vbe_activities import run_vbe
-from pbpk_domain.campaign.map import MapApplication, generate_map
-from pbpk_domain.campaign.split import FoodState, FormulationKind, QuestionOfInterest, Route, StudyRecord, split_studies
+from pbpk_domain.campaign.map import MapApplication, MapDocument, generate_map
+from pbpk_domain.campaign.split import (
+    Demographics,
+    FoodState,
+    FormulationKind,
+    QuestionOfInterest,
+    Route,
+    StudyRecord,
+    split_studies,
+)
 from pbpk_domain.cpf import CPF, EngineBinding, ParameterRecord, ParameterStatus, Provenance
 from pbpk_domain.m15 import Rating
 
@@ -47,9 +55,10 @@ def _cpf() -> CPF:
         *tablets))
 
 
-def _ctx(tmp_path: Path, inputs: dict, *, route: Route = Route.ORAL) -> tuple[RoundContext, CPF, object]:
+def _ctx(tmp_path: Path, inputs: dict, *, route: Route = Route.ORAL, demographics: Demographics | None = None,
+         stage: str = "S6") -> tuple[RoundContext, CPF, object]:
     cpf = _cpf()
-    study = StudyRecord(study_id="rld-sd", n=24, design="SD", route=route, dose_mg=100.0,
+    study = StudyRecord(study_id="rld-sd", n=24, design="SD", route=route, dose_mg=100.0, demographics=demographics,
                         formulation=FormulationKind.IR_TABLET if route is Route.ORAL else FormulationKind.SOLUTION,
                         formulation_name="Ref" if route is Route.ORAL else None, food_state=FoodState.FASTED,
                         n_timepoints=12, infusion_time_min=None if route is Route.ORAL else 5.0)
@@ -59,7 +68,7 @@ def _ctx(tmp_path: Path, inputs: dict, *, route: Route = Route.ORAL) -> tuple[Ro
                        applications=(MapApplication.pinned("vbe-crossover", inputs),))
     (tmp_path / "cpf.json").write_text(cpf.model_dump_json(), encoding="utf-8")
     (tmp_path / "map.json").write_text(doc.model_dump_json(), encoding="utf-8")
-    ctx = RoundContext(campaign_id="camp-vbe", tenant_id="t1", stage="S6", round_index=1,
+    ctx = RoundContext(campaign_id="camp-vbe", tenant_id="t1", stage=stage, round_index=1,
                        cpf_uri=(tmp_path / "cpf.json").as_uri(), cpf_sha256="x", pending_action=None, seed=3,
                        map_uri=(tmp_path / "map.json").as_uri())
     return ctx, cpf, doc
@@ -182,3 +191,50 @@ def test_the_f304_gate_judges_the_model_against_the_observed_be_study(tmp_path, 
     failed = run_vbe(ctx, ScriptedEngine(), cpf=cpf, map_doc=doc)["validation"]
     assert failed["status"] == "FAILED"
     assert "AUC_inf between_subject_cv" in failed["reason"] and "AUC_inf observed_gmr_within_simulated_5_95" in failed["reason"]
+
+
+# --- T50: the study's share of women in the population runs (owner decision (ii), 2026-12-09; UNVERIFIED) -----------
+FIVE_MEN_ONE_WOMAN = Demographics(sex="MALE", age_years=30.0, proportion_of_females=round(100 / 6, 1),
+                                  sex_reason="male, the majority: 5 men and 1 woman in the modeling set")
+
+
+@pytest.mark.req("T-50")
+def test_the_virtual_be_population_has_the_studys_share_of_women_not_all_its_individuals_sex(tmp_path, monkeypatch):
+    monkeypatch.setenv("MODELER_OBJECT_STORE_URI", (tmp_path / "objstore").as_uri())
+    ctx, cpf, doc = _ctx(tmp_path, INPUTS, demographics=FIVE_MEN_ONE_WOMAN)
+    assert next(s for s in doc.scenarios).sex == "MALE"                   # the individual stays the majority sex
+    engine = ScriptedEngine()
+    assert run_vbe(ctx, engine, cpf=cpf, map_doc=doc)["status"] == "RUN"
+    _simulate, test_arm, _reference = engine.jobs
+    assert test_arm.options["population"]["proportion_of_females"] == 16.7   # PK-Sim's ProportionOfFemales, %
+
+
+@pytest.mark.req("T-50")
+def test_the_vpc_population_has_the_studys_share_and_no_share_keeps_all_one_sex(tmp_path, monkeypatch):
+    from modeler_orchestrator.campaign_activities import prepare_vpc_jobs
+
+    monkeypatch.setenv("MODELER_OBJECT_STORE_URI", (tmp_path / "objstore").as_uri())
+    shares = []
+    for i, demographics in enumerate((FIVE_MEN_ONE_WOMAN, Demographics(sex="FEMALE", age_years=30.0))):
+        here = tmp_path / str(i)
+        here.mkdir()
+        ctx, _cpf, _doc = _ctx(here, INPUTS, demographics=demographics, stage="S2")      # the study is fitted at S2
+        model = _file(here, exported_pkml_name("rld-sd"), "<pkml>")
+        manifest = EngineManifest(job_id="j", status="SUCCEEDED", engine_id="scripted", image_digest="scripted",
+                                  started_at="t0", finished_at="t1", inputs={}, outputs=[model], warnings=[],
+                                  engine_info={}, stderr_tail="")
+        jobs = prepare_vpc_jobs(ctx, manifest)
+        assert len(jobs) == 1 and jobs[0].task == "population"
+        shares.append(jobs[0].options["population"]["proportion_of_females"])
+    assert shares == [16.7, 100.0]           # the stated share; none stated: all the individual's sex, as before
+
+
+@pytest.mark.req("T-50")
+def test_a_maps_hash_is_unchanged_when_no_share_is_stated_and_binds_one_that_is(tmp_path):
+    _c, _p, plain = _ctx(tmp_path, INPUTS, demographics=Demographics(sex="MALE", age_years=30.0))
+    before = json.loads(plain.model_dump_json())               # a MAP written before T50: its scenarios have no share
+    for scenario in before["scenarios"]:
+        assert scenario.pop("proportion_of_females") is None
+    assert MapDocument.model_validate(before).content_sha256() == plain.content_sha256()   # its signature stays valid
+    _c, _p, shared = _ctx(tmp_path, INPUTS, demographics=FIVE_MEN_ONE_WOMAN)
+    assert shared.content_sha256() != plain.content_sha256()

@@ -582,6 +582,25 @@ def default_individuals(rows: list[dict[str, Any]]) -> tuple[str, ...]:
                  "by a person (D-29)" for r in rows if r.get("demographics_choice") == "healthy_adult_default")
 
 
+def sex_share_limitations(rows: list[dict[str, Any]]) -> tuple[str, ...]:
+    """A limitation for each study whose record states no share of women: its population runs (VPC, virtual BE) are all its
+    individual's sex, as before the share was carried (owner decision (ii), 2026-12-09; UNVERIFIED). A study simulated
+    with its published individual is not one."""
+    from pbpk_domain.campaign.split import DEFAULT_DEMOGRAPHICS
+
+    out = []
+    for r in rows:
+        demo = r.get("demographics") or {}
+        if r.get("published_individual") or demo.get("proportion_of_females") is not None:
+            continue
+        if not demo and r.get("demographics_choice") != "healthy_adult_default":
+            continue                   # no individual yet: Inputs asks for it (D-29), the share with it
+        sex = str(demo.get("sex") or DEFAULT_DEMOGRAPHICS.sex.value).lower()
+        out.append(f"{r['study_id']}: sex split not on the study record: its population runs (VPC, virtual BE) are all "
+                   f"{sex}")
+    return tuple(out)
+
+
 def build_default(cpf: CPF, rows: list[dict[str, Any]], structure: Structure) -> ModelPlan:
     map_doc, split = default_map(cpf, rows, structure)
     train = training_stages(_records(rows), split, cpf)
@@ -602,7 +621,8 @@ def build_default(cpf: CPF, rows: list[dict[str, Any]], structure: Structure) ->
     return with_s2_elimination(ModelPlan(
         compound=cpf.compound, studies=tuple(studies), placements=placements, structure=structure,
         default_rationale=split.rationale,
-        default_limitations=(*split.limitations, *default_individuals(rows), *landing_limitations(rows)),
+        default_limitations=(*split.limitations, *default_individuals(rows), *sex_share_limitations(rows),
+                             *landing_limitations(rows)),
         fit_candidates=base, s2_elimination_ids=extra, budgets={p.stage: p.budget_seconds for p in map_doc.stage_plan}))
 
 
