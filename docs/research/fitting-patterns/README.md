@@ -15,3 +15,5 @@ Inputs only. Nothing here is a design decision; decisions are recorded in `docs/
 
 Other inputs named by the owner, read in place: `validation/walkthroughs/2026-12-09-project-1-server.md` (T19),
 MS-01, `packages/pbpk-domain/src/pbpk_domain/rulesets/diag_rules.yaml`.
+
+Coverage matrix (case × scenario, with gaps): `coverage.md` (coordinator, 2026-12-09).
