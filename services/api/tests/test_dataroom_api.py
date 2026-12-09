@@ -261,6 +261,35 @@ def test_a_redraft_failure_after_the_send_is_stored_answers_200_with_the_fill_fr
     assert "redraft exploded" in caplog.text
 
 
+def test_a_redraft_that_saved_part_of_the_brief_then_failed_still_answers_200(setup, monkeypatch):
+    from modeler_project import brief_from_room
+
+    c, store, _v = setup
+    room_store = _ready_to_send(c, store, monkeypatch)
+
+    def half(*_a, **_k):
+        raise RuntimeError("failed after the first save")
+
+    monkeypatch.setattr(brief_from_room, "save_brief", half)
+    sent = c.post(f"{API}/publish", headers=H, json={"reason": "inputs confirmed"})
+    assert sent.status_code == 200, sent.text
+    assert len(room_store.publications()) == 1
+
+
+def test_an_inputs_refresh_failure_after_the_send_is_stored_answers_200_with_a_note(setup, monkeypatch, caplog):
+    c, store, _v = setup
+    room_store = _ready_to_send(c, store, monkeypatch)
+
+    def boom(*_a, **_k):
+        raise RuntimeError("refresh exploded")
+
+    monkeypatch.setattr(dataroom_api, "refresh_inputs", boom)
+    sent = c.post(f"{API}/publish", headers=H, json={"reason": "inputs confirmed"})
+    assert sent.status_code == 200, sent.text
+    assert dataroom_api.REFRESH_FAILED_NOTE in sent.json()["data"]["notes"]
+    assert len(room_store.publications()) == 1 and "refresh exploded" in caplog.text
+
+
 def test_a_failure_before_the_send_is_stored_still_answers_an_error(setup, monkeypatch):
     c, store, _v = setup
     room_store = _ready_to_send(c, store, monkeypatch)
