@@ -13,6 +13,25 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Science — GFR-fraction checks use the compound's own fu, and are re-checked after the kidney reading (T45) (2026-12-09)
+- **What:** `plan.workspace_gfr_ceiling` (the evidence check and the slot cross-check) computes 1 / (FF × fu) with the
+  compound's own fu (its CPF value); the fit keeps its own rule (`plan.gfr_ceiling`, the highest fu it may reach). When
+  PK-Sim's kidney reading is stored (`plan_api.run_kidney_read`), the GFR fraction's flags are redone against the new
+  ceiling: `evidence_register.recheck_gfr_fraction` (a new version only where the flag changed) and
+  `slots.verify.recheck_bounds` over the room's stored verdicts (the candidate's and each public value's; `candidates_at`
+  kept, so they stay current). The physical-range flags now read "above 0, at most 10" (`parameters.range_words`: the
+  lower bound is exclusive): `outside_physical_range above 0, at most 10` and "... is outside the physical bounds
+  (above 0, at most 10) of ...".
+- **Why:** owner, 2026-12-09. With fu 0.4 fitted up to 0.8 the checks took the fit's ceiling (8.7 instead of 17.4) and
+  flagged a published 12; and a value flagged against [0, 10] before the reading stayed flagged after it.
+- **Impact:** fu 0.4 / fit to 0.8: a published 12 is not flagged (ceiling ≈ 17.39); the fit still refuses an upper bound
+  above ≈ 8.69. No fu or no reading: [0, 10] as before. The re-check skips rejected items, takes the edit lock and
+  re-reads (a decision made meanwhile stands), leaves a flag whose bounds are unchanged (old "0–10" wording) as it is,
+  assembles the inputs again when an item changed, and never fails the reading it follows; the slot re-check writes
+  only when no verify run replaced the verdicts meanwhile. A re-flagged accepted item gets a new version, which marks
+  an approved literature register stale. No locked file changed. Tests: `test_plan.py` (T45 block),
+  `test_slot_verify.py` (recheck, wording), `test_plan_api.py::test_the_kidney_reading_rechecks_the_gfr_fraction_s_flags`.
+
 ### Science — the Population slot agent: the subjects' demographics with their quotes (T41) (2026-12-09)
 - **What:** new `modeler_agents/slots/population.py` (`run_population`, `fill_population`, `candidates`; prompt
   `slots-population-1`), T14/T16's shape: per slot a value, unit, quote, file, page and reason, stored as the agent's
@@ -15058,3 +15077,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branch `t42-gfr-ceiling-bound`) | per commit trailer | T42: the computed GFR-fraction ceiling replaces the registry's [0, 10] in the bound checks; [0, 10] only the fallback (no locked file changed) |
 | 2026-12-09 (cloud task session, branches `t40-events-catalog`, `t40-events-agent`) | per commit trailer | T40: slot catalog 0.4 Events slots (PR #234, locked, owner approval) and the Events slot agent (PR #235, stacked) |
 | 2026-12-09 (cloud task session, branch `t44-ceiling-checks`) | per commit trailer | T44: the evidence check and the slot cross-check use the computed GFR-fraction ceiling (one shared rule); [0, 10] only the fallback (no locked file changed) |
+| 2026-12-09 (cloud task session, branch `t45-gfr-own-fu`) | per commit trailer | T45: GFR-fraction checks use the compound's own fu; flags re-checked after the kidney reading; "above 0, at most 10" wording (no locked file changed) |

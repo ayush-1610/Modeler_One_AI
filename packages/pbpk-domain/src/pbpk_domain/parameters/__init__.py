@@ -268,6 +268,11 @@ def physical_range(cpf_id: str, gfr_ceiling: float | None = None) -> tuple[float
     return bounds
 
 
+def range_words(bounds: tuple[float, float]) -> str:
+    """Physical bounds as the check reads them: the lower bound exclusive, the upper inclusive (T45)."""
+    return f"above {bounds[0]:g}, at most {bounds[1]:g}"
+
+
 def origin_prefixes(origin: Literal["in_vivo", "in_vitro"]) -> tuple[str, ...]:
     return tuple(r.key for r in _rules() if r.origin == origin)
 

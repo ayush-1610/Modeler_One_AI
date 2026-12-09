@@ -15,9 +15,19 @@ from datetime import UTC, datetime
 from typing import Any
 
 from modeler_project.artifacts import ArtifactKind
-from modeler_project.evidence import EvidenceItem, EvidenceState, assess, flag_conflicts, new_id, numeric_target
+from modeler_project.evidence import (
+    PHYSICAL_FLAG,
+    EvidenceItem,
+    EvidenceState,
+    assess,
+    flag_conflicts,
+    new_id,
+    numeric_target,
+    recheck_physical,
+)
 from modeler_project.requirements import RequirementItem, RequirementMatrix, literature_items
 from modeler_project.workspace import Workspace
+from pbpk_domain import parameters
 
 REGISTER_LITERATURE = "register-literature"
 
@@ -65,6 +75,39 @@ def propose(ws: Workspace, item: EvidenceItem, *, actor: str, requirement: Requi
     ws.commit(ArtifactKind.EVIDENCE, item.id, assessed.to_content(), actor=actor,
               reason=f"proposed {item.target} = {item.value} {item.unit or ''}".strip())
     return assessed
+
+
+def recheck_gfr_fraction(ws: Workspace, *, by: str) -> list[str]:
+    """Redo the GFR fraction's physical-range flag on every stored item (not a rejected one) against the ceiling the
+    project has now (after PK-Sim's kidney reading, T45): a value flagged against the registry's [0, 10] before the
+    reading loses the flag when it is below the ceiling, and one above it gains it. A new version only where the bounds
+    changed (a flag reworded alone is left as it is); returns those ids."""
+    from modeler_project.plan import workspace_gfr_ceiling
+
+    ceiling = workspace_gfr_ceiling(ws)
+    changed = []
+    for version in ws.list(ArtifactKind.EVIDENCE):
+        if not version.id.startswith("ev-"):
+            continue
+        with ws.editing(ArtifactKind.EVIDENCE, version.id):
+            latest = ws.latest(ArtifactKind.EVIDENCE, version.id)      # re-read under the lock: a decision since stands
+            item = EvidenceItem.from_content(latest.content)          # as stored, not `items`: conflicts are computed when read
+            if parameters.canonical(item.target) != parameters.CEILING_KEY or item.state is EvidenceState.REJECTED:
+                continue
+            redone = recheck_physical(item, ceiling)
+            if _physical(redone.flags) == _physical(item.flags):
+                continue
+            ws.commit(ArtifactKind.EVIDENCE, item.id, redone.to_content(), actor=by,
+                      reason=f"{item.target}'s physical range re-checked against "
+                             f"{f'the ceiling {ceiling:g}' if ceiling is not None else 'the fallback [0, 10]'} (kidney reading)")
+            changed.append(item.id)
+    return changed
+
+
+def _physical(flags: tuple[str, ...]) -> list[tuple[float, ...]]:
+    """The bounds a physical-range flag names, whatever its wording (before T45: "0–10"; now "above 0, at most 10")."""
+    return [tuple(float(x) for x in re.findall(r"-?\d+(?:\.\d+)?(?:e[+-]?\d+)?", f)) for f in flags
+            if f.startswith(PHYSICAL_FLAG)]
 
 
 def decide(ws: Workspace, evidence_id: str, *, state: EvidenceState, reason: str, by: str,

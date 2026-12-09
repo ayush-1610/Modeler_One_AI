@@ -197,15 +197,15 @@ def test_a_sourced_gfr_fraction_below_the_computed_ceiling_is_not_flagged():
     assert v.outcome == "matched" and not v.flags and not v.public[0].flags
     (above,) = verify.verify([_cand("adme.gfr_fraction", 40.0, "dimensionless")], "drug-x", _lookup({}),
                              gfr_ceiling=GFR_CEILING_FU_0_2)
-    assert any("outside the physical bounds 0–34.78" in f and "1 / (FF × fu)" in f for f in above.flags)
+    assert any("outside the physical bounds (above 0, at most 34.78)" in f and "1 / (FF × fu)" in f for f in above.flags)
 
 
 def test_without_a_ceiling_a_gfr_fraction_of_15_is_still_flagged():
     public = PublicValue(value=15.0, unit="dimensionless", source="FDA review")
     (v,) = verify.verify([_cand("adme.gfr_fraction", 15.0, "dimensionless")], "drug-x",
                          _lookup({"adme.gfr_fraction": [public]}))
-    assert any("outside the physical bounds 0–10" in f for f in v.flags)
-    assert any("outside the physical bounds 0–10" in f for f in v.public[0].flags)
+    assert any("outside the physical bounds (above 0, at most 10)" in f for f in v.flags)
+    assert any("outside the physical bounds (above 0, at most 10)" in f for f in v.public[0].flags)
 
 
 def test_metformin_s_gfr_fraction_is_unchanged():
@@ -217,3 +217,53 @@ def test_metformin_s_gfr_fraction_is_unchanged():
 def test_the_ceiling_bounds_the_gfr_fraction_only():
     (v,) = verify.verify([_cand("compound.lipophilicity", 25.0, "dimensionless")], "drug-x", _lookup({}), gfr_ceiling=100.0)
     assert any("outside the physical bounds" in f for f in v.flags)
+
+
+# T45: the flag text names the exclusive lower bound; a GFR fraction flagged before the kidney reading is re-checked
+# once the ceiling exists (17.39: the OSP metformin individual's ceiling for a compound with fu 0.4).
+class _Room:
+    def __init__(self):
+        self.candidates = {"adme": {"candidates": [], "at": "t0"}}
+        self.verdicts: dict[str, dict] = {}
+
+    def slot_candidates(self, block):
+        return self.candidates.get(block)
+
+    def put_slot_verdicts(self, block, verdicts, *, compound, candidates_at):
+        self.verdicts[block] = {"block": block, "verdicts": verdicts, "compound": compound, "candidates_at": candidates_at}
+
+    def slot_verdicts(self, block):
+        return self.verdicts.get(block)
+
+
+def test_the_bounds_flag_reads_above_the_lower_bound_at_most_the_upper():
+    (v,) = verify.verify([_cand("adme.gfr_fraction", 12.0, "dimensionless")], "drug-x", _lookup({}))
+    assert any("outside the physical bounds (above 0, at most 10)" in f for f in v.flags)
+
+
+def test_a_gfr_fraction_flagged_before_the_kidney_reading_is_rechecked_after_it():
+    room = _Room()
+    room.candidates["adme"]["candidates"] = [_cand("adme.gfr_fraction", 12.0, "dimensionless").model_dump(mode="json"),
+                                             _cand("compound.lipophilicity", 25.0, "dimensionless").model_dump(mode="json")]
+    public = PublicValue(value=20.0, unit="dimensionless", source="FDA review")
+    verify.verify_room(room, _lookup({"adme.gfr_fraction": [public]}), compound="drug-x")
+    gfr, logp = room.verdicts["adme"]["verdicts"]
+    assert any("at most 10" in f for f in gfr["flags"]) and any("at most 10" in f for f in gfr["public"][0]["flags"])
+    assert verify.recheck_bounds(room, gfr_ceiling=17.39) == ["adme.gfr_fraction"]
+    gfr2, logp2 = room.verdicts["adme"]["verdicts"]
+    assert not any("physical bounds" in f for f in gfr2["flags"])                   # 12 is below the ceiling now
+    assert any("above 0, at most 17.39" in f and "1 / (FF × fu)" in f for f in gfr2["public"][0]["flags"])  # 20 is not
+    assert logp2 == logp and room.verdicts["adme"]["candidates_at"] == "t0"         # other slots and freshness kept
+    assert verify.recheck_bounds(room, gfr_ceiling=17.39) == []
+
+
+def test_a_reworded_bounds_flag_alone_is_not_rewritten():
+    """T45 review: a verdict stored before T45 ("0–10") with the same bounds is left as it was."""
+    room = _Room()
+    old = "the candidate 12 dimensionless is outside the physical bounds 0–10 of elim.renal.gfr_fraction: check the unit"
+    room.put_slot_verdicts("adme", [{"slot_id": "adme.gfr_fraction", "outcome": "not_found", "candidate_stored": 12.0,
+                                     "storage_unit": "", "flags": [old], "public": [], "reason": "none"}],
+                           compound="x", candidates_at="t0")
+    assert verify.recheck_bounds(room, gfr_ceiling=None) == []
+    assert room.verdicts["adme"]["verdicts"][0]["flags"] == [old]
+    assert verify.recheck_bounds(room, gfr_ceiling=17.39) == ["adme.gfr_fraction"]

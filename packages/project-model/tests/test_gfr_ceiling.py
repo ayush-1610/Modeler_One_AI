@@ -157,9 +157,9 @@ def test_a_sourced_gfr_fraction_below_the_computed_ceiling_is_not_outside_the_ph
     assert ceiling is not None and ceiling.upper == pytest.approx(34.78, rel=1e-3)   # 1 / (0.144 × 0.2)
     assert not _outside(assess(_sourced(15), gfr_ceiling=ceiling.upper))
     (above,) = _outside(assess(_sourced(40), gfr_ceiling=ceiling.upper))
-    assert above.startswith("outside_physical_range 0–34.7")
+    assert above.startswith("outside_physical_range above 0, at most 34.7")
     # no ceiling computed: the registry's [0, 10] is the fallback, and 15 is still flagged
-    assert _outside(assess(_sourced(15))) == ["outside_physical_range 0–10"]
+    assert _outside(assess(_sourced(15))) == ["outside_physical_range above 0, at most 10"]
 
 
 def test_metformin_s_gfr_fraction_is_unchanged_by_its_ceiling():
@@ -177,4 +177,4 @@ def test_a_proposal_is_checked_against_the_plan_s_ceiling(tmp_path):
 
     ws = Workspace(FileProjectStore(tmp_path), "t", "p")
     assert workspace_gfr_ceiling(ws) is None                                   # no plan, no CPF: the fallback
-    assert _outside(propose(ws, _sourced(15), actor="a")) == ["outside_physical_range 0–10"]
+    assert _outside(propose(ws, _sourced(15), actor="a")) == ["outside_physical_range above 0, at most 10"]

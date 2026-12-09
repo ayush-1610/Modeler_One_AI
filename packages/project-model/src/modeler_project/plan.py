@@ -997,13 +997,17 @@ def gfr_ceiling(plan: ModelPlan, cpf: CPF) -> Ceiling | None:
 
 
 def workspace_gfr_ceiling(ws: Workspace) -> float | None:
-    """The GFR fraction's ceiling of the project's current plan and CPF (`gfr_ceiling`), for the evidence check and
-    the slot cross-check (T44); None without a plan, a CPF or a reading: then the registry's [0, 10] applies."""
+    """The GFR fraction's ceiling for the evidence check and the slot cross-check (T44): 1 / (FF × fu) from the
+    individuals PK-Sim read for the current plan and the compound's own fu (its CPF value), not the highest fu a fit may
+    reach, which only the fit's own bound takes (`gfr_ceiling`; owner, 2026-12-09; T45). None without a plan, a CPF, a
+    reading or an fu: then the registry's [0, 10] applies."""
     from modeler_project.inputs import current_cpf
 
     _, plan = current(ws)
     cpf = current_cpf(ws) if plan is not None else None
-    ceiling = gfr_ceiling(plan, cpf) if plan is not None and cpf is not None else None
+    if plan is None or cpf is None:
+        return None
+    ceiling = plan_ceiling(plan.kidney, tuple(s.study_id for s in plan.studies), cpf)
     return ceiling.upper if ceiling else None
 
 

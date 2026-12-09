@@ -120,6 +120,7 @@ def new_id() -> str:
 # The registry's physical bounds (pinned by tests/architecture as the table this module reads). The check itself is
 # `parameters.physical_range`, which puts the GFR fraction's computed ceiling in place of its upper bound (T44).
 _PHYSICAL = parameters.physical_bounds()
+PHYSICAL_FLAG = "outside_physical_range"
 _BINDING_WORDS = re.compile(r"\bbound\b|\bbinding\b", re.IGNORECASE)
 _UNBOUND_WORDS = re.compile(r"unbound|\bfree\b|\bfu\b", re.IGNORECASE)
 _URINE_WORDS = re.compile(r"urin|excreted|unchanged", re.IGNORECASE)
@@ -257,6 +258,23 @@ def grade(item: EvidenceItem, *, species: str, complete: bool) -> tuple[str, str
     return next((g, why) for g, check, why in rubric.rules if GRADE_CHECKS[check](graded))
 
 
+def physical_flag(target: str, value_pksim: float | None, gfr_ceiling: float | None = None) -> str | None:
+    """The physical-range flag of a value in its storage unit, e.g. "outside_physical_range above 0, at most 10" (the
+    lower bound is exclusive), or None when it is within or the registry has no bounds (`parameters.physical_range`)."""
+    bounds = parameters.physical_range(target, gfr_ceiling)
+    if bounds is None or value_pksim is None or bounds[0] < value_pksim <= bounds[1]:
+        return None
+    return f"{PHYSICAL_FLAG} {parameters.range_words(bounds)}"
+
+
+def recheck_physical(item: EvidenceItem, gfr_ceiling: float | None) -> EvidenceItem:
+    """The item with its physical-range flag redone against `gfr_ceiling` (the kidney reading came after it was
+    assessed, T45); everything else as it was."""
+    kept = [f for f in item.flags if not f.startswith(PHYSICAL_FLAG)]
+    flag = physical_flag(item.target, item.value_pksim, gfr_ceiling)
+    return item.model_copy(update={"flags": tuple(kept + [flag] if flag else kept)})
+
+
 def assess(item: EvidenceItem, *, required_conditions: tuple[str, ...] = (), value_in_quote: bool | None = None,
            gfr_ceiling: float | None = None) -> EvidenceItem:
     """Convert to the storage unit, grade (`evidence_grading.yaml`) and flag. Returns the item with these fields set.
@@ -282,9 +300,8 @@ def assess(item: EvidenceItem, *, required_conditions: tuple[str, ...] = (), val
     flags.extend(review_flags(item))
     # physical validity only (not SME plausibility): a value outside these cannot be right whatever the source. An
     # intestinal permeability of 1 cm/min (≈ 170 µm/s) is far beyond any measured human value. From the parameter registry
-    bounds = parameters.physical_range(item.target, gfr_ceiling)
-    if bounds and value_pksim is not None and not bounds[0] < value_pksim <= bounds[1]:
-        flags.append(f"outside_physical_range {bounds[0]:g}–{bounds[1]:g}")
+    if flag := physical_flag(item.target, value_pksim, gfr_ceiling):
+        flags.append(flag)
 
     confidence, why = grade(item, species=species, complete=not missing and value_in_quote is not False)
     return item.model_copy(update={"value_pksim": value_pksim, "unit_pksim": unit_pksim, "conversion": how,

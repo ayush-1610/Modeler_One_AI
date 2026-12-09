@@ -681,5 +681,95 @@ def test_a_sourced_gfr_fraction_is_checked_against_the_plan_s_ceiling(tmp_path):
                             source_type=SourceType.PUBLICATION, quote=f"GFR fraction {value}")
 
     (above,) = [f for f in propose(ws, sourced(9.0), actor="a").flags if f.startswith("outside")]
-    assert above.startswith("outside_physical_range 0–8.18")      # not the registry's 10
+    assert above.startswith("outside_physical_range above 0, at most 8.18")      # not the registry's 10
     assert not [f for f in propose(ws, sourced(8.0), actor="a").flags if f.startswith("outside")]
+
+
+# --- T45: the checks use the compound's own fu; flags raised before the reading are re-checked after it -------------
+
+
+def _predicted_ws(tmp_path, *, read: bool):
+    """fu 0.4 (predicted, so the diagnosis may fit it up to 0.8): the fit's ceiling 6.9555 / 0.8 ≈ 8.69, the compound's
+    own 6.9555 / 0.4 ≈ 17.39."""
+    from modeler_project import ArtifactKind, FileProjectStore, Workspace
+    from modeler_project.plan import save
+
+    base = _cpf()
+    cpf = CPF(compound=base.compound, parameters=tuple(
+        r.model_copy(update={"status": ParameterStatus.PREDICTED, "value": 0.4}) if r.id == "bind.fu" else r
+        for r in base.parameters))
+    ws = Workspace(FileProjectStore(tmp_path), "t", "p")
+    ws.commit(ArtifactKind.CPF, "main", {"cpf": cpf.model_dump(mode="json")}, actor="u", reason="assembled")
+    plan = build_default(cpf, ROWS, Structure(model_risk="medium"))
+    save(ws, _read(plan) if read else plan, by="u", reason="plan")
+    return ws, cpf
+
+
+def _gfr(value: float, n: str = ""):
+    from modeler_project.evidence import EvidenceItem, SourceType
+
+    return EvidenceItem(id=f"ev-gfr{n}-{value}", target="elim.renal.gfr_fraction", value=value, unit="",
+                        source_type=SourceType.PUBLICATION, quote=f"GFR fraction {value}")
+
+
+def _outside(item) -> list[str]:
+    return [f for f in item.flags if f.startswith("outside_physical_range")]
+
+
+def test_a_published_gfr_fraction_is_checked_with_the_compound_s_own_fu_and_the_fit_keeps_its_ceiling(tmp_path):
+    from modeler_project.evidence_register import propose
+    from modeler_project.plan import current, gfr_ceiling, workspace_gfr_ceiling
+
+    ws, cpf = _predicted_ws(tmp_path, read=True)
+    assert workspace_gfr_ceiling(ws) == pytest.approx(6.9555 / 0.4, rel=1e-3)      # ≈ 17.39, the compound's own fu
+    assert not _outside(propose(ws, _gfr(12.0), actor="a"))                          # a published 12: not flagged
+    (above,) = _outside(propose(ws, _gfr(20.0), actor="a"))
+    assert above == "outside_physical_range above 0, at most 17.3887"
+    # the fit keeps the highest fu it may reach: its ceiling ≈ 8.69, and an upper bound of 12 is refused
+    _, plan = current(ws)
+    assert gfr_ceiling(plan, cpf).upper == pytest.approx(6.9555 / 0.8, rel=1e-4)
+    over = set_fit(plan, "elim.renal.gfr_fraction", {"stages": ("S1",), "scale": "linear", "lower": 0.0, "upper": 12.0},
+                   by="u", reason="secretion")
+    with pytest.raises(PlanError, match="above the ceiling"):
+        map_from_plan(over, cpf, ROWS)
+
+
+def test_a_gfr_fraction_flagged_before_the_kidney_reading_loses_the_flag_after_it(tmp_path):
+    from modeler_project.evidence_register import items, propose, recheck_gfr_fraction
+    from modeler_project.plan import current, save
+
+    ws, _ = _predicted_ws(tmp_path, read=False)
+    assert _outside(propose(ws, _gfr(12.0), actor="a")) == ["outside_physical_range above 0, at most 10"]
+    propose(ws, _gfr(20.0, "b"), actor="a")
+    propose(ws, _gfr(4.0, "c"), actor="a")
+    _, plan = current(ws)
+    save(ws, _read(plan), by="u", reason="kidneys read")
+    changed = recheck_gfr_fraction(ws, by="u")
+    assert changed == ["ev-gfr-12.0", "ev-gfrb-20.0"]          # 12 loses its flag, 20 is re-flagged; 4 never was
+    by_id = {i.id: i for i in items(ws)}
+    assert not _outside(by_id["ev-gfr-12.0"])
+    assert _outside(by_id["ev-gfrb-20.0"]) == ["outside_physical_range above 0, at most 17.3887"]
+    assert recheck_gfr_fraction(ws, by="u") == []                                    # nothing left to change
+
+
+def test_the_recheck_leaves_a_rejected_item_and_a_reworded_flag_alone(tmp_path):
+    """T45 review: a rejected value is not re-versioned; a flag in the wording before T45 ("0–10") with the same bounds
+    is not a change (no new version, so an approved register is not made stale by wording alone)."""
+    from modeler_project import ArtifactKind
+    from modeler_project.evidence import EvidenceState
+    from modeler_project.evidence_register import decide, propose, recheck_gfr_fraction
+    from modeler_project.plan import current, save
+
+    ws, _ = _predicted_ws(tmp_path, read=False)
+    old = propose(ws, _gfr(15.0), actor="a")
+    ws.commit(ArtifactKind.EVIDENCE, old.id, old.model_copy(update={"flags": ("outside_physical_range 0–10",)}).to_content(),
+              actor="a", reason="as stored before T45")
+    rejected = propose(ws, _gfr(12.0, "r"), actor="a")
+    decide(ws, rejected.id, state=EvidenceState.REJECTED, reason="not this drug", by="a")
+    before = {i: len(ws.versions(ArtifactKind.EVIDENCE, i)) for i in (old.id, rejected.id)}
+    assert recheck_gfr_fraction(ws, by="u") == []                                    # no reading: still [0, 10]
+    assert {i: len(ws.versions(ArtifactKind.EVIDENCE, i)) for i in before} == before
+    _, plan = current(ws)
+    save(ws, _read(plan), by="u", reason="kidneys read")
+    assert recheck_gfr_fraction(ws, by="u") == [old.id]                              # 15 < 17.39; the rejected 12 left
+    assert len(ws.versions(ArtifactKind.EVIDENCE, rejected.id)) == before[rejected.id]

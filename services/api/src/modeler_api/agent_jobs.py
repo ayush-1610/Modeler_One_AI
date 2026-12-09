@@ -453,6 +453,13 @@ def verify_slots(room: Any, lookup: Any, *, compound: str, gfr_ceiling: float | 
     return verify_room(room, lookup, compound=compound, gfr_ceiling=gfr_ceiling)
 
 
+def recheck_slot_bounds(room: Any, *, gfr_ceiling: float | None) -> list[str]:
+    """The stored slot verdicts' GFR-fraction bounds flags redone against the ceiling (after the kidney reading, T45)."""
+    from modeler_agents.slots.verify import recheck_bounds
+
+    return recheck_bounds(room, gfr_ceiling=gfr_ceiling)
+
+
 def compound_sources(*, ws, library, requirements, drug: str, actor: str, log_step):
     """The compound's values from PubChem, the FDA label and ChEMBL, proposed by code (plan 2026-11-05 §3.3)."""
     from modeler_agents.compound_sources import read_compound_sources

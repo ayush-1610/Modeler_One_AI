@@ -154,15 +154,18 @@ def _stored(slot: Slot, value: float, unit: str) -> tuple[float, str]:
     return got.value, got.unit or slot.unit or ""
 
 
+_OUTSIDE = "is outside the physical bounds"
+
+
 def _bounds_flag(slot: Slot, stored: float, unit: str, whose: str, gfr_ceiling: float | None = None) -> str | None:
     key = _key(slot)
     bounds = parameters.physical_range(key, gfr_ceiling)
     if bounds is None or bounds[0] < stored <= bounds[1]:
         return None
     ceiling = parameters.canonical(key) == parameters.CEILING_KEY and gfr_ceiling is not None
-    return (f"{whose} {stored:g} {unit} is outside the physical bounds {bounds[0]:g}–{bounds[1]:g} {unit} of "
+    return (f"{whose} {stored:g} {unit} {_OUTSIDE} ({parameters.range_words(bounds)} {unit}) of "
             f"{key}{' (the ceiling 1 / (FF × fu) computed for the plan)' if ceiling else ''}: check the unit and the "
-            "exponent").replace("  ", " ")
+            "exponent").replace("  ", " ").replace(" )", ")")
 
 
 def check_words(slot: Slot) -> str:
@@ -348,6 +351,59 @@ def combined(*lookups: Lookup) -> Lookup:
         return found
 
     return lookup
+
+
+def _rechecked(row: dict[str, Any], gfr_ceiling: float | None) -> dict[str, Any]:
+    """A stored verdict with its physical-bounds flags redone (the GFR fraction's only; any other verdict as it was)."""
+    try:
+        slot = slot_catalog.get(str(row.get("slot_id", "")))
+    except KeyError:
+        return row
+    if parameters.canonical(_key(slot)) != parameters.CEILING_KEY:
+        return row
+    unit = row.get("storage_unit") or slot.unit or ""
+
+    def redo(flags: Sequence[str], value: Any, whose: str) -> list[str]:
+        kept = [f for f in flags if _OUTSIDE not in f]
+        new = _bounds_flag(slot, float(value), unit, whose, gfr_ceiling) if isinstance(value, int | float) else None
+        return ([new] if new else []) + kept
+
+    public = [{**p, "flags": redo(p.get("flags", ()), p.get("stored"), f"{p.get('source', '')}'s value")}
+              for p in row.get("public", ())]
+    return {**row, "flags": redo(row.get("flags", ()), row.get("candidate_stored"), "the candidate"), "public": public}
+
+
+def _bounds_named(row: dict[str, Any]) -> list[list[tuple[float, ...]]]:
+    """The numbers each physical-bounds flag of a verdict names (the value and its bounds), whatever its wording."""
+    def numbers(flags: Sequence[str]) -> list[tuple[float, ...]]:
+        return [tuple(float(x) for x in re.findall(r"-?\d+(?:\.\d+)?(?:e[+-]?\d+)?", f)) for f in flags if _OUTSIDE in f]
+
+    return [numbers(row.get("flags", ())), *(numbers(p.get("flags", ())) for p in row.get("public", ()))]
+
+
+def recheck_bounds(store: Any, *, gfr_ceiling: float | None) -> list[str]:
+    """Redo the physical-bounds flags of the stored GFR-fraction verdicts against `gfr_ceiling` (PK-Sim's kidney reading
+    came after they were made, T45): the candidate's and each public value's, from the values in the storage unit the
+    verdict kept. Nothing else changes, and the verdicts still name the candidates they checked. Returns the slot ids
+    whose flags changed."""
+    changed: list[str] = []
+    for block in BLOCKS:
+        got = store.slot_verdicts(block)
+        if not got:
+            continue
+        verdicts, touched = [], []
+        for row in got.get("verdicts", ()):
+            redone = _rechecked(row, gfr_ceiling)
+            if _bounds_named(redone) != _bounds_named(row):      # a flag reworded alone (before T45: "0–10") is kept
+                touched.append(row["slot_id"])
+                verdicts.append(redone)
+            else:
+                verdicts.append(row)
+        if touched and store.slot_verdicts(block) == got:      # a verify run since wrote newer verdicts: they stand
+            changed.extend(touched)
+            store.put_slot_verdicts(block, verdicts, compound=got.get("compound", ""),
+                                    candidates_at=str(got.get("candidates_at", "")))
+    return changed
 
 
 def free_base_name(name: str) -> str:

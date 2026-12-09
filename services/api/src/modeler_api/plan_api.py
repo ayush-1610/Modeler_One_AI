@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 from dataclasses import asdict
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
@@ -32,10 +33,12 @@ from modeler_api.views.plan import DraftStart, KidneyStart, PlacementPreview, Pl
 from modeler_contracts.ports import CampaignRunner
 from modeler_project import ArtifactKind, ProjectStore, Workspace
 from modeler_project.brief import ProjectBrief, rating_disagreements
+from modeler_project.dataroom.store import DataRoomStore
 from modeler_project.dissolution_register import profiles as dissolution_profiles
 from modeler_project.estimation import KidneyRead
+from modeler_project.evidence_register import recheck_gfr_fraction
 from modeler_project.inputs import MAIN as INPUTS_MAIN
-from modeler_project.inputs import catalog_rows, current_cpf, inputs_ready
+from modeler_project.inputs import catalog_rows, current_cpf, inputs_ready, refresh_inputs
 from modeler_project.inputs_view import study_rows
 from modeler_project.map_artifact import MapArtifact, MapSignature, latest_map, record_signed_map, signed_map
 from modeler_project.plan import (
@@ -64,12 +67,14 @@ from modeler_project.plan import (
     unlock,
     validate,
     with_kidney,
+    workspace_gfr_ceiling,
 )
 from modeler_project.room_basis import room_basis
 from pbpk_domain.campaign.map import MapDocument, MapStatus
 from pbpk_domain.cpf.models import CPF
 from pbpk_domain.kidney import KidneyReading
 
+_log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1", tags=["plan"])
 MiddLead = Annotated[Principal, Depends(require_role("modeler-reviewer"))]
 
@@ -556,6 +561,17 @@ def run_kidney_read(store: ProjectStore, tenant_id: str, project_id: str, runner
                       reason="the individuals were read from PK-Sim after the MAP was signed")
     save(ws, kept, by=by,
          reason=f"the simulated individuals' kidneys read from {read.engine_kind} ({len(read.individuals)} of {len(studies)})")
+    # the GFR fraction's flags raised before this reading, against the registry's [0, 10], are re-checked against the
+    # ceiling the project has now: the evidence register's and the room's slot verdicts (T45)
+    # (kept apart from the reading: a failed re-check never fails the reading that is already saved)
+    try:
+        if recheck_gfr_fraction(ws, by=by):
+            refresh_inputs(ws, by=by)          # the inputs follow every change to the evidence (redesign §3.2)
+        room = DataRoomStore(ws)
+        if room.available:
+            agent_jobs.recheck_slot_bounds(room, gfr_ceiling=workspace_gfr_ceiling(ws))
+    except Exception:  # noqa: BLE001 - logged; the flags stay as they were and the next reading re-checks them
+        _log.exception("the GFR fraction's flags were not re-checked after the kidney reading of %s", project_id)
     return read
 
 

@@ -724,3 +724,32 @@ def test_a_reading_after_the_signature_is_a_deviation(setup, monkeypatch):
     view = c.get("/api/v1/projects/p1/plan", headers=H).json()["data"]
     assert view["deviations_pending"] == 1 and view["deviations"][0]["kind"] == "kidney"
     assert view["gfr_ceiling"]["upper"] == pytest.approx(8.18294, rel=1e-4)
+
+
+def test_the_kidney_reading_rechecks_the_gfr_fraction_s_flags(setup, monkeypatch):
+    """T45: flags raised against the registry's [0, 10] before the reading are redone against the ceiling (fu 0.85:
+    8.18): a sourced 9 gains the flag in the register and in the room's stored slot verdicts."""
+    from modeler_project.dataroom.store import DataRoomStore
+    from modeler_project.evidence_register import items
+
+    c, ws, _root = setup
+    c.get("/api/v1/projects/p1/plan", headers=H)
+    nine = propose(ws, EvidenceItem(id="ev-gfr-9", target="elim.renal.gfr_fraction", value=9.0, unit=None,
+                                    source=SourceRef(title="review"), source_type=SourceType.REGULATORY_REVIEW,
+                                    quote="GFR fraction 9"), actor="u1")
+    assert not [f for f in nine.flags if f.startswith("outside")]
+    assemble(ws, by="u1")                     # the proposal changed the inputs (a PROPOSED item is not in the CPF)
+    room = DataRoomStore(ws)
+    room.put_slot_verdicts("adme", [{"slot_id": "adme.gfr_fraction", "outcome": "not_found", "candidate_value": 9.0,
+                                     "candidate_stored": 9.0, "storage_unit": "", "flags": [], "public": [],
+                                     "reason": "no public source gave a value for this slot"}],
+                           compound="Renaldrug", candidates_at="t0")
+    started = _read_kidneys(c, monkeypatch, _KidneyRunner())
+    assert started.status_code == 202, started.text
+    (flag,) = [f for f in next(i for i in items(ws) if i.id == "ev-gfr-9").flags if f.startswith("outside")]
+    assert flag.startswith("outside_physical_range above 0, at most 8.18")
+    (verdict,) = room.slot_verdicts("adme")["verdicts"]
+    assert any("above 0, at most 8.18" in f for f in verdict["flags"])
+    assert room.slot_verdicts("adme")["candidates_at"] == "t0"
+    # the inputs were assembled again after the re-check: the plan still reads them (review, T45)
+    assert c.get("/api/v1/projects/p1/plan", headers=H).status_code == 200
