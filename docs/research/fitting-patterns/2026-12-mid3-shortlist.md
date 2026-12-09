@@ -21,8 +21,8 @@ Case ids: `C1nn` is a suggested range for MID3 cases so as not to collide with F
 
 | Rank | Case id (suggested) | PMID | Objective (short) | Scenario tags | Inputs | Data | Access | Platform | Suggested hold-out |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | `C101-rivaroxaban-oral-base` | 23912563 | Adult PBPK, IV → oral solution → IR tablet (fasted) | particle-size/dissolution, renal, transporter (P-gp secretion as first-order), nonlinear (dose-dependent F) | ✓ (Table 2; clearance fractions in text) | partial (individual points in Figs 2, 3a–b; oral solution profiles not shown in the main text) | OA, CC BY-NC | PK-Sim 4.2, MoBi 2.3, MATLAB toolbox | no (development) |
-| 2 | `C102-rivaroxaban-food-suspension` | 23912563 | Predict IR tablet fed and oral suspension fasted/fed with the C101 model | food, particle-size/dissolution | ✓ (same as C101) | partial (tablet fed: Fig 3c–d; suspension: described in text, figure not in main text, probably ESM, not reached) | OA, CC BY-NC | PK-Sim 4.2 | **yes** (it is the paper's qualification step) |
+| 1 | `C101-rivaroxaban-oral-base` | 23912563 | Adult PBPK, IV → oral solution → IR tablet (fasted) | particle-size/dissolution, transporter (P-gp secretion as first-order), nonlinear (dose-dependent F) | ✓ (Table 2; clearance fractions in text) | partial (individual points in Figs 2, 3a–b; oral solution profiles not shown in the main text) | OA, CC BY-NC | PK-Sim 4.2, MoBi 2.3, MATLAB toolbox | no (development) |
+| 2 | `C102-rivaroxaban-food-suspension` | 23912563 | Predict IR tablet fed and oral suspension fasted/fed with the C101 model | IR/XR (tablet vs suspension), food, particle-size/dissolution | ✓ (same as C101) | partial (tablet fed: Fig 3c–d; suspension: described in text, figure not in main text, probably ESM, not reached) | OA, CC BY-NC | PK-Sim 4.2 | **yes** (it is the paper's qualification step) |
 | 3 (conditional) | `C103-allopurinol-metabolite` | 23133351 | Coupled parent–metabolite PBPK (allopurinol → oxypurinol), then multiple dosing | metabolite | partial (Text S1, Table S1; not reached) | partial (overlay Fig 3A; data from Turnheim 1999, Br J Clin Pharmacol 48:501–509) | OA, CC BY | PK-Sim + MoBi | owner |
 | 4 (conditional) | `C104-paracetamol-metabolite` | 23133351 | Paracetamol + glucuronide, sulfate, NAPQI PBPK after 1 g oral | metabolite | partial (Text S1, Table S5; not reached) | partial (overlay; data from Shinoda 2007, Biol Pharm Bull 30:157–161) | OA, CC BY | PK-Sim + MoBi | owner |
 
@@ -219,12 +219,13 @@ Columns exactly as in `docs/plans/FS_FITTING_STRATEGIST.md`, "Owner direction". 
 
 | Case | no-IV | IR/XR | particle-size/dissolution | food | DDI-inhibition | DDI-induction | PGx | renal | hepatic | paediatric | other-special-population | prodrug | metabolite | transporter | nonlinear | EHC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| C101-rivaroxaban-oral-base | | | ✓ | | | | | ✓ | | | | | | ✓ | ✓ | |
-| C102-rivaroxaban-food-suspension | | | ✓ | ✓ | | | | | | | | | | | | |
+| C101-rivaroxaban-oral-base | | | ✓ | | | | | | | | | | | ✓ | ✓ | |
+| C102-rivaroxaban-food-suspension | | ✓ | ✓ | ✓ | | | | | | | | | | | | |
 | C103-allopurinol-metabolite (conditional) | ✓ | | | | | | | | | | | | ✓ | | | |
 | C104-paracetamol-metabolite (conditional) | ✓ | | | | | | | | | | | | ✓ | | | |
 
-Notes: C101 `renal` = renal excretion is a major pathway (36 % GFR + secretion), not a renal-impairment population;
+Notes: column meanings per the owner (2026-12-09): `renal` and `hepatic` = impairment only; `IR/XR` = modified
+release or a formulation comparison (so C101 has no `renal` tag, and C102 has `IR/XR` for tablet vs suspension). C101
 `transporter` = P-gp tubular secretion modelled as a first-order process; `nonlinear` = less than dose-proportional
 oral bioavailability (Table 1, Study B: 5 mg complete, 20 mg 66 %). C103/C104 `no-IV` = only oral data are used.
 The owner may judge these tags too generous; they are UNVERIFIED.
