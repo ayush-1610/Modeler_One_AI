@@ -1,6 +1,6 @@
-# T18 parity list, v2: ready for sign-off
+# T18 parity list, v2: signed (owner, 2026-12-09)
 
-**Status: ready for sign-off** (2026-12-09). It carries every owner decision taken on the audit. It replaces the signed
+**Status: signed by Ayush, owner, 2026-12-09.** S4 waits for the owner's separate review. It carries every owner decision taken on the audit. It replaces the signed
 `T18-parity.md` once the owner signs it below. The evidence for each row is in the audit
 `docs/tasks/T18-parity-audit.md`, with the readiness list `docs/tasks/T18-readiness-disagreements.md`. Base: `origin/main` `95963c6`.
 
@@ -44,7 +44,7 @@
 3. T18c: the rows marked T18c pass in the room, then the pre-send addresses of Inputs redirect. Inputs itself stays.
 
 **Open at sign-off:**
-- S7b: drop "Fill from the Data room", or keep it?
+- S7b: keep "Fill from the Data room" until the room can retry a failed redraft; drop it then and update T5's message in the same task (owner, 2026-12-09).
 - S4: the owner's separate review (T18b-3).
 
 ## 1. Data plan (T18a, merged: unchanged)
@@ -80,7 +80,7 @@
 | S5f | Products (name, role) | QuestionForm products | Present | T18b-1 (test only) |
 | S6 | Intake status (agent off, last run failed) | run banner | Partial | T18b-2 |
 | S7a | Read the proposal again | none | Missing | T18b-2 |
-| S7b | Fill from the Data room | the question's Confirm drafts the brief | Not a separate feature after the redirect | drop: **the owner confirms at sign-off** |
+| S7b | Fill from the Data room | the question's Confirm drafts the brief | Not a separate feature after the redirect | keep until the room can retry a failed redraft; then drop it and update T5's message in the same task (owner, 2026-12-09) |
 | S8 | Confirm all N drafts | none | Missing; moves with S2b, S4, S5 | T18b-2 |
 | S9 | Room advice | the overview's "Apply / Use the room's / Keep Start's" | dropped (signed) | dropped (signed v1) |
 | S10 | Step state; Continue to Inputs | step bar | Present; the link follows T18c | T18c: retarget the link |
@@ -145,4 +145,4 @@ Option (b), owner, 2026-12-09:
 
 ## Sign-off
 
-_Owner: sign here (name, date), answer S7b, or mark rows to change._
+**Signed:** Ayush, owner, 2026-12-09. S7b answered above. S4 (T18b-3) waits for the owner's separate review.

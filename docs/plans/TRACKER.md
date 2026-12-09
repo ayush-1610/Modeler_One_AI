@@ -82,7 +82,7 @@ Risk sets the review level (`docs/tasks/README.md`). **You** = the owner.
 | T51 | Slot map = single source of readiness: the map adopts the gate's rules, reads each arm's study record, solubility by the room's products, the fed default meal shown and listed; Inputs' readiness a view of it | running (owner approved 2026-12-09) | T18-audit | Opus / science | `api/slots_api.py`, `dom/slots/state.py`, `pm/plan.py`, map and Inputs views | every ruled row tested; project h shows its study record; the meal line in map and MAP | chat "T51: Readiness single source"; `docs/tasks/T51.md` |
 
 ## Waiting on you
-- T18: review `docs/tasks/T18-parity-v2.md` and sign it or mark rows; review S4 (T18b-3) separately; say when `claude/t18-audit` may merge into `main` (not before).
+- T18: S4 (T18b-3, model risk / ICH M15): your separate review. v2 is signed.
 - T18-audit science questions, before any build: (i) the room's slot map vs Inputs' readiness, which is right (audit §9.1.1); (ii) the individual's sex vs the slot's ProportionOfFemales (§3.7); (iii) multiple-dose studies blocked at the send (§3.5).
 - T19: running on your Mac against the server (deployed 70cd0bf0); paste its report here.
 - SME sign-off: a named PBPK SME and you review `docs/sme/2026-12-review-pack-p1.md`; open questions are in `docs/SME_SIGNOFF.md` (exposure fallback's renal action, acceptance tiers, the GFR ceiling's B:P form, low-fu range, the fu × GFR-fraction product, R16 vs R32 NCA tolerances).
@@ -116,9 +116,10 @@ Each line links to where the decision is recorded; do not copy the decision here
 - T18 after the audit (owner, 2026-12-09): T47 (D-15 in the room) first; `/data-plan` → room (T18a) kept; T18b as T18b-1 to T18b-4, S4 reviewed separately and kept UNVERIFIED with a ruleset bump; T18c is option (b), Inputs the after-send record page with the Delivery path, the room as after-send editor its own plan later (`docs/tasks/T18-parity-audit.md` §7).
 - Readiness: the room's slot map is the single source of readiness; Inputs' readiness becomes a view of the same slot gate (Inputs may later be removed as a copy). Every slot where the two disagree today is listed with evidence and ruled on one by one by the owner before any build (owner, 2026-12-09).
 - Readiness rulings (owner, 2026-12-09, on `docs/tasks/T18-readiness-disagreements.md`): (1) the 8 'required' rows: the gate is right, the map adopts its rules; (2) the 7 study-record rows: the map reads each arm's study record; (3) solubility: required when the room's products include an oral one, any route when no product is known; (4) the fed default meal is shown as a PK-Sim default in the map and listed in the MAP; (5) projects a and f: the map is right. Built in T51.
+- T18 parity list v2 signed by the owner (Ayush, 2026-12-09; `docs/tasks/T18-parity-v2.md`). S7b: "Fill from the Data room" stays until the room can retry a failed redraft, then it is dropped and T5's message updated in the same task. S4 (T18b-3) waits for the owner's separate review.
 - Sex: keep both. The Individual's sex = the study's majority sex, stated with its reason (a person chooses at 50 %); the Population's ProportionOfFemales = from the study's demographics. Never derive one from the other silently. UNVERIFIED until the SME confirms (owner, 2026-12-09).
 - Multiple dose: the block at the room's send stays, shown as a stated limitation in the MAP; multiple-dose support is its own task (owner, 2026-12-09).
-- T18-audit merged into main (docs only, owner, 2026-12-09); T18-parity-v2.md waits for the owner's signature; S4 (T18b-3) waits for the owner's later review.
+- T18-audit merged into main (docs only, owner, 2026-12-09).
 - Only real PK-Sim results count; locked files need the owner's approval (`CLAUDE.md`).
 
 ## Parked (come back one at a time, after the focus is done)
