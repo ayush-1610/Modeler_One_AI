@@ -374,6 +374,12 @@ function notes(file: FileView): string[] {
   return out;
 }
 
+/** Why a file is withheld (D-15, T47): the studies whose values it holds, and that it opens once the MAP is signed. */
+function blindedWhy(f: FileView): string {
+  const by = f.blinded_by.length ? f.blinded_by.join(", ") : "a blinded study";
+  return `Holds the values of ${by}, blinded until the MAP is signed (D-15): not opened in the room until then.`;
+}
+
 /** A check about a whole file, shown as a tag on its row (slice 5d). */
 const FILE_TAG: Record<string, string> = { PERSONAL_DATA: "Personal data", FILE_NAMES_NOT_THE_DRUG: "Never names the drug" };
 
@@ -399,6 +405,7 @@ export function Files({ room, run, checks }: { room: Room; run: Run | null; chec
               <span key="p" className="tnum">{f.pages || "—"}</span>,
               <Purpose key="u" file={f} />,
               <span key="o" className="dr-notes">
+                {f.blinded && <span className="dr-tag warn" data-testid="file-blinded" title={blindedWhy(f)}>Blinded</span>}
                 {onFile(f.path).map((p) => <span key={p.code} className="dr-tag warn" data-testid={`file-check-${p.code}`}>{FILE_TAG[p.code]}</span>)}
                 {f.ocr_pages.length > 0 && <span className="dr-tag info" data-testid="read-by-ocr">Read by OCR</span>}
                 {notes(f).filter((n) => !n.startsWith("read by OCR")).join(" · ")}
@@ -406,6 +413,7 @@ export function Files({ room, run, checks }: { room: Room; run: Run | null; chec
             ]} details={(
               <dl className="dr-facts">
                 <div className="wide"><dt>In the delivery</dt><dd>{f.path}</dd></div>
+                {f.blinded && <div className="wide"><dt>Blinded</dt><dd data-testid="file-blinded-why">{blindedWhy(f)}</dd></div>}
                 {f.triage?.reason && <div className="wide"><dt>Why</dt><dd>{f.triage.reason}</dd></div>}
                 {f.triage?.study && <div><dt>Study</dt><dd>{f.triage.study}</dd></div>}
                 {notes(f).length > 0 && <div className="wide"><dt>Reading</dt><dd>{notes(f).join(" · ")}</dd></div>}
@@ -415,6 +423,18 @@ export function Files({ room, run, checks }: { room: Room; run: Run | null; chec
           ))}
         </Table>
       </Card>
+      {room.withheld.length > 0 && (
+        <Card title="Withheld until the MAP is signed" testId="files-withheld"
+              aside={<span className="muted dr-small">D-15: blinded studies&apos; values are not shown in the room</span>}>
+          <ul className="dr-list">
+            {room.withheld.map((w) => (
+              <li key={w.study} data-testid={`withheld-${w.study}`}>
+                <span>Study {w.study}: its values are withheld ({w.why}){w.files.length > 0 ? `; ${w.files.length === 1 ? "its file" : `its ${w.files.length} files`} not opened here` : ""}.</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       {reading.length > 0 && (
         <Card title="Reading checks" testId="reading-checks"
               aside={<span className="muted dr-small">What code refused or could not place, and why</span>}>

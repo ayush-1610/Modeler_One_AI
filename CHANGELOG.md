@@ -13,6 +13,38 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Data room — D-15 blinding applies in the room: a blinded report is no longer served, its values left out (T47) (2026-12-09)
+- **What:** the Data room now follows the one D-15 rule Inputs follows (`deps.blinded_sources`,
+  `modeler_project.blinded_sources.BlindedSources`; no second list). New `modeler_project.dataroom.withheld`:
+  (1) a room file is withheld whole when the rule withholds it, when it is sorted to a blinded study, or when a blinded
+  study's values were read from it; `GET /dataroom/files/{sha}`, its `pages/{n}.png` and `parts/{part}` answer
+  409 `BLINDED` with `blinded_by` (the studies) and why; the original stays refused by `documents/{sha}/raw` (already
+  409). (2) `GET /dataroom` (and every route that answers the room) leaves out every value that rests on a withheld file
+  (a chip into it, at any depth) or names a blinded study: sections' values, studies and other analytes (observed
+  curves, NCA, BE), dissolution, solubility, the dose card, decisions and their quotes, needs, data requests, PK-Sim
+  inputs and checks; a requirement a withheld file satisfied keeps its coverage without its chips or words; the plan's
+  rows (metadata, kept by D-15) stay. Files gain `blinded` and `blinded_by`; the room gains `withheld` (one line per
+  blinded study with why and its files). (3) `GET /slots` drops a candidate read from a withheld file (its option,
+  quote and suggestion, with a flag saying why) and a blinded study's arms; `POST /slots/{id}/choose` refuses that
+  option and keeping the study record's value against a blinded study's arms (409 `BLINDED`); with the file's value
+  withheld, another value needs no reason of its own. The slot review's reason, check and verifier flags about a withheld
+  candidate are replaced by the D-15 line. (4) `GET /dataroom/publication` hides an evidence value read from a withheld
+  file; while anything is withheld, the `blocked` and `notes` lines of the preview, of the send's answer and of its 409
+  `NOT_READY` are said under D-15 (written from the whole room): a line naming a withheld study is replaced by the D-15
+  line, every other line has its digits masked; the send itself is unchanged. A copy of
+  a withheld file (the same bytes, `duplicate_of`, or the same text in another format, `same_content_as`) is withheld
+  with it. Room pages are served `no-store`, so a page seen before the file was blinded is not shown from the browser's
+  cache. (5) The room's Files row shows "Blinded"
+  with why, and a "Withheld until the MAP is signed" card lists each study. The rule is read on every request, so a
+  file first read in the room and blinded later follows on the next read. The room's cache moved from `dataroom_api`
+  to `modeler_api.room_cache` so `slots_api` reads the same room without importing a router.
+- **Why:** the T18 audit (§9.2.10, project e2) found the room serving every page and the original of a report Inputs
+  withholds as blinded: a study held out for external validation could be read before the MAP is signed (owner: first,
+  before T18b and T18c, 2026-12-09).
+- **Impact:** API contract: `FileView.blinded`, `FileView.blinded_by`, `DataRoomView.withheld`, `Withheld`
+  (`docs/api/openapi.json`, `apps/web/lib/api-types.ts`). Inputs' behaviour and masking specs unchanged. No locked file
+  changed. Tests: `services/api/tests/test_dataroom_blinding_api.py`, `apps/web/e2e/dataroom-blinded.spec.ts`.
+
 ### Data room — the review covers every block; a combination product caught by its brand; literature refused on product-specific ids (T43) (2026-12-09)
 - **What:** (1) the slot review (`modeler_project.dataroom.slot_review`) now lists the Administration, Events and
   Individual candidates (T39–T41) beside the Compound and ADME ones. Their slots have no CPF id (the CPF holds compound
@@ -15124,3 +15156,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branch `t45-gfr-own-fu`) | per commit trailer | T45: GFR-fraction checks use the compound's own fu; flags re-checked after the kidney reading; "above 0, at most 10" wording (no locked file changed) |
 | 2026-12-09 (cloud task session, branch `t43-review-every-block`) | per commit trailer | T43: the review covers every block (study slots as room decisions with the study-record guard), combination brands from the files, literature refused on product-specific ids |
 | 2026-12-09 (cloud task session, branch `claude/t18-audit`) | per commit trailer | T18-audit: the parity list audited against the code, the slot catalog, the golden snapshots and the running app; PK-Sim input coverage matrix; docs only |
+| 2026-12-09 (cloud task session, branch `claude/t47-room-blinding`) | per commit trailer | T47: D-15 in the Data room: blinded files refused (file, pages, parts), their studies' values left out of the room and the slot review, with why (no locked file changed) |

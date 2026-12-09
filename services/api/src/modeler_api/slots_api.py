@@ -26,8 +26,9 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from modeler_api import agent_jobs, jobs
-from modeler_api.deps import Reader, StoreDep, Writer, workspace_for
+from modeler_api.deps import Reader, StoreDep, Writer, blinded_sources, workspace_for
 from modeler_api.responses import answers, envelope
+from modeler_api.room_cache import room_of
 from modeler_api.views.common import View
 from modeler_project import ProjectStore, Workspace
 from modeler_project.dataroom.slot_review import (
@@ -37,10 +38,11 @@ from modeler_project.dataroom.slot_review import (
     ReviewError,
     choose,
     compound_name,
-    reviews,
+    reviews_with_files,
     study_records,
 )
 from modeler_project.dataroom.store import DataRoomStore
+from modeler_project.dataroom.withheld import withheld_of, withhold_review
 from modeler_project.evidence_register import EvidenceError
 from modeler_project.inputs import current_cpf
 from modeler_project.plan import workspace_gfr_ceiling
@@ -122,11 +124,17 @@ def _page(ws: Workspace) -> dict[str, Any]:
     # the study records the send would write, read only when a study slot's choice stands (T43)
     made = {k for k in room.decisions() if k.startswith(PREFIX)}
     study = any(PREFIX + s.id in made for s in catalog.slots if s.building_block in STUDY_BLOCKS)
-    review = reviews(room, study_records(room) if study else None)
+    review = reviews_with_files(room, study_records(room) if study else None)
+    # D-15 (T47): a candidate read from a file that holds a blinded study's values, and a blinded study's arms, are not
+    # shown (`dataroom.withheld`, the rule Inputs follows); the CPF's values stand as Inputs shows them
+    hidden = blinded_sources(ws)
+    withheld = withheld_of(room_of(room), hidden) if hidden and review else None
     rows = []
     for slot, st in zip(catalog.slots, states, strict=True):
         value = list(st.value) if isinstance(st.value, tuple) else st.value
-        got = review.get(slot.id)
+        got, sha = review.get(slot.id, (None, None))
+        if got is not None and withheld:
+            got = withhold_review(got, sha, withheld)
         rows.append({"slot_id": slot.id, "building_block": slot.building_block, "label": slot.label,
                      "pksim_name": slot.pksim_name, "unit": st.unit or slot.unit,
                      "required": bool(slot.required_when.routes), "required_routes": list(slot.required_when.routes),
@@ -160,10 +168,23 @@ def choose_slot_value(project_id: str, slot_id: str, principal: Writer, store: S
     other than the suggested one)."""
     ws = workspace_for(project_id, principal, store)
     room = DataRoomStore(ws)
-    if slot_id not in reviews(room):
+    found = reviews_with_files(room).get(slot_id)
+    if found is None:
         raise HTTPException(status_code=404, detail="no candidate for this slot in the room")
+    hidden = blinded_sources(ws)
+    reason = body.reason
+    if hidden:      # D-15: a value not shown is not taken either, nor one kept against a blinded study's arms (T47)
+        withheld = withheld_of(room_of(room), hidden)
+        shown = withhold_review(found[0], found[1], withheld)
+        by = withheld.by(found[1]) if withheld.file(found[1]) else ()
+        if body.option == "file" and withheld.file(found[1]) or body.option == "study" and shown.study != found[0].study:
+            raise HTTPException(status_code=409, detail={"code": "BLINDED", "blinded_by": list(by), "message": (
+                "this value rests on a study blinded until the MAP is signed (D-15): it is not taken until then")})
+        if withheld.file(found[1]) and found[0].suggested == "file" and not reason.strip():
+            # the page showed no suggestion (the file's value is withheld): another value needs no reason of its own
+            reason = "the file's value is withheld until the MAP is signed (D-15)"
     try:
-        choose(room, slot_id, body.option, by=principal.user_id, reason=body.reason)
+        choose(room, slot_id, body.option, by=principal.user_id, reason=reason)
     except (ReviewError, EvidenceError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return envelope(_page(ws))

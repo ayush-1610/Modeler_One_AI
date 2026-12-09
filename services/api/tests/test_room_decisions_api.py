@@ -11,7 +11,7 @@ from urllib.parse import quote
 import pytest
 from fastapi.testclient import TestClient
 
-from modeler_api import dataroom_api, project_api
+from modeler_api import dataroom_api, project_api, room_cache
 from modeler_api.auth import get_verifier
 from modeler_api.main import app
 from modeler_project import FileProjectStore, Workspace
@@ -497,7 +497,7 @@ def test_a_decide_on_a_file_store_finishes_within_a_timeout(client, monkeypatch)
 
 def test_decide_and_request_edit_read_the_room_fresh(client, monkeypatch):
     c, store = client
-    monkeypatch.setattr(dataroom_api, "_stamp", lambda base: "same")       # the cached room is never assembled again
+    monkeypatch.setattr(room_cache, "_stamp", lambda base: "same")       # the cached room is never assembled again
     pid = _project(c)
     room = DataRoomStore(Workspace(store, "t1", pid))
     room.add_upload("delivery.zip", delivery_zip(), by="u1")

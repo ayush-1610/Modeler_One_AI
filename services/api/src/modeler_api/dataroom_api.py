@@ -30,10 +30,7 @@ import contextlib
 import hashlib
 import json
 import logging
-import threading
-from collections import OrderedDict
 from collections.abc import Callable
-from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile
@@ -43,9 +40,10 @@ from modeler_api import agent_jobs, dataroom_runs, jobs
 from modeler_api.auth import Principal, ensure_step_up
 from modeler_api.compliance.signatures import SignatureMeaning, Signer, sign_after_step_up
 from modeler_api.config import SettingsDep
-from modeler_api.deps import Reader, StoreDep, Writer, workspace_for
+from modeler_api.deps import Reader, StoreDep, Writer, blinded_sources, workspace_for
 from modeler_api.part11 import record_signature
 from modeler_api.responses import Envelope, answers, envelope
+from modeler_api.room_cache import _Memo, room_of
 from modeler_api.views.dataroom import (
     RoomPublication,
     RoomPublished,
@@ -73,7 +71,10 @@ from modeler_project.dataroom.publish import (
     publish,
 )
 from modeler_project.dataroom.reading import import_existing
+from modeler_project.dataroom.withheld import LINE as WITHHELD_LINE
+from modeler_project.dataroom.withheld import RoomWithheld, withheld_file, withheld_of, withhold_room
 from modeler_project.inputs import refresh_inputs
+from modeler_project.intake_decisions import mask
 from modeler_project.members import Memberships
 from modeler_project.room_decisions import SettleRefused, need_items, pending, project_decision, projected, settle
 from modeler_project.workspace import ArtifactKind
@@ -89,55 +90,7 @@ ROOM = {"response_model": Envelope[DataRoomView]}
 PNG = {"response_class": Response, "responses": {200: {"content": {"image/png": {}}, "description": "the page as a PNG"}}}
 
 
-# --- the room, kept per project until one of its files changes -----------------------------------------------------
-
-
-class _Memo[K, V]:
-    """What this process made from files, the most recently used `keep` of them. Not a job's state (coupling C8): every
-    key names exactly what its value was made from (the store's stamp, a file's sha256), so another worker that holds
-    none, or an older one, makes it again and never serves one made from other files."""
-
-    def __init__(self, keep: int) -> None:
-        self.keep = keep
-        self.lock = threading.Lock()
-        self.items: OrderedDict[K, V] = OrderedDict()
-
-    def get(self, key: K, make: Callable[[], V]) -> V:
-        with self.lock:
-            if key in self.items:
-                self.items.move_to_end(key)
-                return self.items[key]
-        value = make()
-        with self.lock:
-            self.items[key] = value
-            while len(self.items) > self.keep:
-                self.items.popitem(last=False)
-        return value
-
-
-_SKIP = {"run.json", "uploads.json"}       # neither changes the room (the files read do, in files.json); nor do the
-# publications' records (publications/<id>.json), which say what each send rested on
-_rooms: _Memo[tuple[str, str, str], DataRoomView] = _Memo(8)        # (tenant, project, stamp) -> the room
-
-
-def _stamp(base: Path | None) -> str:
-    """What the room is assembled from, as it stands: every file of the store but the run's and the uploads' records,
-    each by its path, time and size."""
-    digest = hashlib.sha256()
-    if base is not None and base.is_dir():
-        for path in sorted(base.rglob("*")):
-            name = path.name
-            if (name.startswith(".") or name.endswith(".lock") or (path.parent == base and name in _SKIP)
-                    or path.relative_to(base).parts[0] == "publications" or not path.is_file()):
-                continue
-            stat = path.stat()
-            digest.update(f"{path.relative_to(base)}|{stat.st_mtime_ns}|{stat.st_size}\n".encode())
-    return digest.hexdigest()
-
-
-def room_of(room: DataRoomStore) -> DataRoomView:
-    """The project's room, assembled again only when a file it is made from changed since it was last assembled."""
-    return _rooms.get((room.ws.tenant_id, room.ws.project_id, _stamp(room.base)), lambda: room_view(room))
+# --- the room, kept per project until one of its files changes (`room_cache`) ----------------------------------------
 
 
 def _room(project_id: str, principal: Any, store: ProjectStore) -> DataRoomStore:
@@ -180,7 +133,10 @@ def _with_brief_items(view: DataRoomView, ws: Workspace) -> DataRoomView:
 
 
 def _answer(room: DataRoomStore, principal: Any) -> dict[str, Any]:
-    return envelope(_named(_with_brief_items(room_of(room), room.ws), principal, room.ws.store))
+    """The room as the reader may see it: D-15 leaves out every value of a study blinded until the MAP is signed, and
+    lists the files that hold them as blinded, with why (`dataroom.withheld`, by the one rule Inputs follows, T47)."""
+    view = withhold_room(_with_brief_items(room_of(room), room.ws), blinded_sources(room.ws))
+    return envelope(_named(view, principal, room.ws.store))
 
 
 @router.get(BASE, **ROOM)
@@ -489,11 +445,29 @@ def _with_unit(value: Any, unit: str | None) -> str:
     return f"{text} {unit}" if unit else text
 
 
-def _publication(plan: Publication) -> dict[str, Any]:
-    return {"evidence": [{"target": e.target, "value": _with_unit(e.value, e.unit)} for e in plan.evidence],
+def _said(withheld: RoomWithheld) -> Callable[[str], str]:
+    """How a line of the send (`blocked`, `notes`) is said under D-15: written from the whole room, so while anything is
+    withheld a line naming a withheld study is replaced by why it is withheld, and every other line has its digits
+    masked, as it may carry such a value without naming its study (T47; security review)."""
+    def said(text: str) -> str:
+        if not withheld:
+            return text
+        if withheld.names(text):
+            return f"a line about a study {WITHHELD_LINE}"
+        return mask(text)
+    return said
+
+
+def _publication(plan: Publication, withheld: RoomWithheld) -> dict[str, Any]:
+    """What the send would write, as the reader may see it: a value read from a file D-15 withholds is not shown, and
+    its lines are said as `_said` says them (T47; security review); the send itself is unchanged."""
+    line = _said(withheld)
+
+    return {"evidence": [{"target": e.target, "value": "withheld until the MAP is signed (D-15)"
+                          if withheld.file(e.source.doc_sha256) else _with_unit(e.value, e.unit)} for e in plan.evidence],
             "datasets": [{"target": str(d.study.get("study_id", d.id)),
                           "value": f"{' and '.join(s.name for s in d.series)}, N = {d.study.get('n', '')}"} for d in plan.datasets],
-            "blocked": list(plan.blocked), "notes": list(plan.notes)}
+            "blocked": [line(b) for b in plan.blocked], "notes": [line(n) for n in plan.notes]}
 
 
 @router.get(f"{BASE}/publication", **answers(RoomPublication))
@@ -502,7 +476,9 @@ def get_dataroom_publication(project_id: str, principal: Reader, store: StoreDep
     in the project through Delivery or Inputs too), and what is sent otherwise than the files might suggest; nothing is
     written."""
     room = _room(project_id, principal, store)
-    return envelope(_publication(plan_publication(room_of(room), by=principal.user_id, ws=room.ws)))
+    view = room_of(room)
+    return envelope(_publication(plan_publication(view, by=principal.user_id, ws=room.ws),
+                                 withheld_of(view, blinded_sources(room.ws))))
 
 
 class RoomPublish(BaseModel):
@@ -527,9 +503,12 @@ def publish_dataroom(project_id: str, principal: Writer, store: StoreDep, settin
         raise HTTPException(status_code=422, detail="say why the inputs are sent now")
     view, by, reason = room_of(room), principal.user_id, body.reason.strip()
     plan = plan_publication(view, by=by, ws=room.ws)
+    # D-15: the lines are written from the whole room; while anything is withheld, their digits are masked (T47)
+    said = _said(withheld_of(view, blinded_sources(room.ws)))
     if plan.blocked:
+        blocked = [said(b) for b in plan.blocked]
         raise HTTPException(status_code=409, detail={"code": "NOT_READY", "message": "not sent to the model: "
-                                                     + " · ".join(plan.blocked), "blocked": list(plan.blocked)})
+                                                     + " · ".join(blocked), "blocked": blocked})
     ensure_step_up(principal)       # the signature comes from the token's recent step-up, never a password
     basis = publication_basis(view, plan, question=room.question_record())
     digest = basis_sha256(basis)
@@ -551,7 +530,7 @@ def publish_dataroom(project_id: str, principal: Writer, store: StoreDep, settin
     room.audit(actor=by, action="dataroom.publish", resource_id=f"publication/{pub_id}",
                after={**counts, "superseded_ids": written["superseded_evidence"] + written["superseded_datasets"],
                       "basis_sha256": digest, "signature_id": signature.signature_id}, reason=reason)
-    notes = list(plan.notes)
+    notes = [said(n) for n in plan.notes]
     # the send is stored and signed from here: a failure below must not answer an error, which invites a duplicate send
     try:
         _draft_brief(room, principal)  # before the inputs are refreshed, so their readiness reads the new brief
@@ -574,9 +553,18 @@ _pages: _Memo[tuple[str, int, float], bytes] = _Memo(32)          # (sha256, pag
 
 
 def _file(room: DataRoomStore, sha256: str) -> FileView:
+    """A delivered file the reader may open. A file that holds the values of a study blinded until the MAP is signed
+    (D-15, `dataroom.withheld`: the rule Inputs follows) is not served, its pages and parts neither: 409 BLINDED, naming
+    the studies (T47; T18 audit §9.2.10)."""
     found = next((f for f in room.files() if f.sha256 == sha256 and not f.duplicate_of), None)
     if found is None:
         raise HTTPException(status_code=404, detail="no such file in the room")
+    hidden = blinded_sources(room.ws)
+    by = withheld_file(room_of(room), hidden, sha256) if hidden else None
+    if by is not None:
+        raise HTTPException(status_code=409, detail={"code": "BLINDED", "blinded_by": list(by), "message": (
+            f"this file holds the values of {', '.join(by) or 'a study'}, blinded until the MAP is signed (D-15): it is "
+            "not served until then, its pages and parts neither")})
     return found
 
 
@@ -622,7 +610,7 @@ def get_dataroom_page(project_id: str, sha256: str, page: int, principal: Reader
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     png = _pages.get((file.sha256, page, scale), draw)
-    return Response(content=png, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+    return Response(content=png, media_type="image/png", headers={"Cache-Control": "private, no-store"})   # a file blinded later is refused on the next look (T47)
 
 
 @router.get(f"{BASE}/files/{{sha256}}/parts/{{part:path}}", **answers(SourcePart))

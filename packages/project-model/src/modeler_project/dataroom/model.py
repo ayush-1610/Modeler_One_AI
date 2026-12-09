@@ -491,6 +491,18 @@ class FileView(_B):
     # the checks of the file alone, made once when it is read (personal data): the room loads only the documents an
     # extraction points into, so a check on a file nobody extracts is made here (plan 2026-11-26 §9, slice 5d)
     checks: tuple[Problem, ...] = Field(default=(), exclude_if=lambda v: not v)
+    # D-15 (T47): the file holds the values of a study blinded until the MAP is signed (`blinded_sources`, the rule Inputs
+    # follows): listed, never served (its pages, parts and original); `blinded_by` names the studies, so the row says why
+    blinded: bool = False
+    blinded_by: tuple[str, ...] = ()
+
+
+class Withheld(_B):
+    """D-15 (T47): a study whose values the room leaves out until the MAP is signed, why, and the files withheld for it."""
+
+    study: str
+    why: str
+    files: tuple[str, ...] = ()      # the paths of the room's files withheld whole for it
 
 
 # --- what the question needs (plan 2026-11-24 §6: the requirement drafts per context of use, UNVERIFIED) ---------------
@@ -683,6 +695,8 @@ class DataRoomView(_B):
     requirements: Requirements | None = None
     made_by: tuple[MadeBy, ...] = ()
     made_summary: str = ""
+    # D-15 (T47): the studies whose values are left out of this view, each with why (`dataroom.withheld`)
+    withheld: tuple[Withheld, ...] = ()
 
 
 Value.model_rebuild()
