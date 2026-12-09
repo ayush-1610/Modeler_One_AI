@@ -19,7 +19,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   value) and `validate_case.py <case-dir>` (layout, schema, `data/*.csv` vs `case.yaml`, no `answer/` reference, criteria
   lock) with `--freeze` writing `criteria.lock` (sha256, UTC time, who). Edited criteria after freezing fail unless
   `case.yaml` has a matching `criteria_changes` entry. Tests: `tests/validation/test_benchmark_cases.py` on a placeholder
-  fixture (not a case). `cases/README.md` now documents the final fields.
+  fixture (not a case). `cases/README.md` now documents the final fields. Owner-direction addendum: `origin`,
+  `objective`, `why_pbpk` (sourced text, "not stated" allowed) and `scenarios` (fixed 16-tag list) are required/validated.
 - **Why:** every benchmark case needs one checked format, and pass criteria must be fixed before a run so they cannot be
   tuned to results. **Impact:** tooling only; no product package, locked file or ruleset touched. FS-04 must refuse
   cases without a lock.

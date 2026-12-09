@@ -2,6 +2,10 @@
 id: C000-placeholder-schema
 split: development
 tier: 2
+origin: published
+objective: {text: "Placeholder objective.", ref: {page: 1}}
+why_pbpk: {text: "not stated"}
+scenarios: [no-IV, food]
 citation:
   title: "Placeholder title (schema fixture)"
   doi: "10.0000/placeholder"

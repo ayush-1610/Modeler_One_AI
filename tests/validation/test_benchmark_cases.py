@@ -141,3 +141,33 @@ def test_study_without_role_fails(case):
     text = (case / "case.yaml").read_text().replace("evaluation: [S2]", "evaluation: []")
     (case / "case.yaml").write_text(text)
     assert any("evidence role" in p for p in _problems(case))
+
+
+def _edit(case, old, new):
+    p = case / "case.yaml"
+    assert old in p.read_text()
+    p.write_text(p.read_text().replace(old, new))
+
+
+def test_unknown_scenario_tag_fails(case):
+    _edit(case, "scenarios: [no-IV, food]", "scenarios: [no-IV, grapefruit]")
+    assert any("scenarios" in p for p in _problems(case))
+
+
+def test_origin_must_be_published_or_generated(case):
+    _edit(case, "origin: published", "origin: invented")
+    assert any("origin" in p for p in _problems(case))
+    _edit(case, "origin: invented", "origin: generated")
+    assert _problems(case) == []
+
+
+def test_objective_needs_a_page_unless_not_stated(case):
+    _edit(case, 'objective: {text: "Placeholder objective.", ref: {page: 1}}', 'objective: {text: "Placeholder objective."}')
+    assert any("objective" in p and "needs a ref" in p for p in _problems(case))
+    _edit(case, 'objective: {text: "Placeholder objective."}', "objective: {text: not stated}")
+    assert _problems(case) == []
+
+
+def test_why_pbpk_is_required(case):
+    _edit(case, 'why_pbpk: {text: "not stated"}\n', "")
+    assert any("why_pbpk" in p for p in _problems(case))

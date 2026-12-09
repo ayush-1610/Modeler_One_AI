@@ -49,6 +49,33 @@ class Citation(_Frozen):
         return self
 
 
+# The scenario columns of docs/plans/FS_FITTING_STRATEGIST.md "Owner direction" (coverage matrix); any other tag fails.
+SCENARIOS = (
+    "no-IV", "IR/XR", "particle-size/dissolution", "food", "DDI-inhibition", "DDI-induction", "PGx", "renal", "hepatic",
+    "paediatric", "other-special-population", "prodrug", "metabolite", "transporter", "nonlinear", "EHC",
+)
+Scenario = Literal[
+    "no-IV", "IR/XR", "particle-size/dissolution", "food", "DDI-inhibition", "DDI-induction", "PGx", "renal", "hepatic",
+    "paediatric", "other-special-population", "prodrug", "metabolite", "transporter", "nonlinear", "EHC",
+]
+NOT_STATED = "not stated"
+
+
+class SourcedText(_Frozen):
+    """Text as the source states it, with its page; the text "not stated" needs no reference."""
+
+    text: str
+    ref: Ref | None = None
+
+    @model_validator(mode="after")
+    def _sourced(self) -> SourcedText:
+        if not self.text.strip():
+            raise ValueError('text is empty (write "not stated" when the source does not say)')
+        if self.text.strip().lower() != NOT_STATED and self.ref is None:
+            raise ValueError('a stated text needs a ref (page / figure / table / supplement); "not stated" needs none')
+        return self
+
+
 class Question(_Frozen):
     text: str
     context_of_use: str
@@ -130,6 +157,10 @@ class Case(_Frozen):
     id: str
     split: Literal["development", "evaluation"]
     tier: Literal[1, 2]
+    origin: Literal["published", "generated"] = Field(description="generated = product test case, scored separately")
+    objective: SourcedText
+    why_pbpk: SourcedText
+    scenarios: list[Scenario] = []
     citation: Citation
     question: Question
     drugs: list[Drug] = Field(min_length=1)

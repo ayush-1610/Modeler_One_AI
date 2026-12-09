@@ -42,8 +42,10 @@ note, so criteria are never tuned to results.
 `case.yaml` adds to the table above: `split: development | evaluation` (hold-out), `tier: 1 | 2`, and
 `extraction: {extracted_by, extracted_on, status}` where `status` is `UNVERIFIED` or `CONFIRMED` (then `confirmed_by`
 and `confirmed_on` are required). Every extracted value (`question`, each `studies[]`, `data[]` file, `model_inputs[]`)
-carries `ref: {source?, page | figure | table | supplement}`; at least one location is required. Top-level keys: `id`
-(`C001-drug-theme`, equals the folder name), `split`, `tier`, `citation`, `question`, `drugs`, `hard_case_tags`,
+carries `ref: {source?, page | figure | table | supplement}`; at least one location is required. Owner direction adds `origin: published | generated` (generated = product test case, scored separately), `objective` and
+`why_pbpk` (`{text, ref}` as the source states them; `text: not stated` needs no ref) and `scenarios` (only the 16 scenario
+columns of `FS_FITTING_STRATEGIST.md` "Owner direction"; any other tag fails). Top-level keys: `id`
+(`C001-drug-theme`, equals the folder name), `split`, `tier`, `origin`, `objective`, `why_pbpk`, `scenarios`, `citation`, `question`, `drugs`, `hard_case_tags`,
 `studies`, `data`, `evidence_roles {development, evaluation}`, `model_inputs`, `extraction`, `criteria_changes`.
 `data[].file` names a CSV in `data/`; every CSV there must be named, and vice versa.
 
