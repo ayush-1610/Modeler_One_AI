@@ -339,7 +339,7 @@ def test_a_fit_s_bounds_are_checked_against_ms01_and_plausibility_and_inverted_b
     beyond = set_fit(plan, "elim.renal.gfr_fraction", {**fit, "lower": 0.0, "upper": 12.0}, by="u", reason="r")
     assert {v.rule for v in validate(beyond, cpf, ROWS) if v.target == "elim.renal.gfr_fraction"} == {"fit-plausible"}
     assert {v.rule for v in validate(_read(beyond), cpf, ROWS)
-            if v.target == "elim.renal.gfr_fraction"} == {"fit-plausible", "fit-ceiling"}
+            if v.target == "elim.renal.gfr_fraction"} == {"fit-ceiling"}   # T42: the ceiling replaces the 10
     fu = set_fit(plan, "bind.fu", {**fit, "lower": 0.5, "upper": 1.0}, by="u", reason="r")
     assert [v.rule for v in validate(fu, cpf, ROWS) if v.target == "bind.fu"] == ["fit-fixed"]
 
