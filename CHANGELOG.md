@@ -13,6 +13,15 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### MAP — a study blocked at the send for multiple dose is a stated limitation (T48; owner decision (iii), 2026-12-09)
+- **What:** `publish.multiple_dose_block(study)` exposes the send's own multiple-dose reason (the send's block text is built
+  from it, unchanged). `RoomBasis.multiple_dose` (`MdBlock`) holds each such study; `plan.room_limitations` states it:
+  "Data room: study <id> is not in the model: multiple-dose studies are not sent yet: the model is built from single-dose
+  data (<why>)". A blinded study (D-15) is stated without its id or reason (`room_basis(ws, blinded=…)`, `plan_api` passes
+  `blinded_studies`). No change to the send, acceptance or rules.
+- **Why:** the study silently dropped out of the MAP; the MAP must say what the model leaves out (MD support is T49).
+- **Impact:** a project with an MD study shows one more limitation line; single-dose projects are unchanged.
+
 ### Data room — the brief's question fields in the question section (T18b-2; parity v2 S1b, S2b to S2d, S7a, S8, S12) (2026-12-09)
 - **What:** the room's question section gains `BriefQuestions` (`apps/web/components/dataroom/BriefQuestions.tsx`): the drug's
   identity (PubChem CID, SMILES), the BCS class, each field's Confirm with its source chip, the open questions (Answer,

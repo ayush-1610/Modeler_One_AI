@@ -35,7 +35,7 @@ from modeler_project.dataroom.checklist import (
     recorded_codes,
 )
 from modeler_project.dataroom.model import Chip, DataRoomView, RoomDecision, RoomStudy, Value
-from modeler_project.dataroom.publish import slug
+from modeler_project.dataroom.publish import multiple_dose_block, slug
 from modeler_project.dataroom.store import DataRoomStore
 from modeler_project.workspace import Workspace
 
@@ -171,6 +171,15 @@ class BeSummary(_B):
     stated: tuple[StatedLine, ...] = ()    # the delivery's own BE results (study.be_result), as written
 
 
+class MdBlock(_B):
+    """A study the send blocks for multiple dose (T48): the send's own reason. A blinded study (D-15) carries neither its
+    id nor the reason."""
+
+    study: str = ""
+    why: str = ""
+    blinded: bool = False
+
+
 class RoomBasis(_B):
     source: Literal["live", "snapshot"] = "live"
     card: QuestionCard
@@ -188,6 +197,7 @@ class RoomBasis(_B):
     nca_differ: tuple[str, ...] = ()
     blq: tuple[str, ...] = ()
     be: tuple[BeSummary, ...] = ()
+    multiple_dose: tuple[MdBlock, ...] = ()  # studies the send blocks for multiple dose, to be stated as MAP limitations
     full: bool = True                        # False: the card and the applications only (`room_basis(full=False)`)
     basis_sha256: str = ""                   # source "snapshot": the sha256 of the send's basis its signature covers
 
@@ -200,7 +210,7 @@ class RoomBasis(_B):
 # --- the reader -------------------------------------------------------------------------------------------------------
 
 
-def room_basis(ws: Workspace, *, full: bool = True) -> RoomBasis | None:
+def room_basis(ws: Workspace, *, full: bool = True, blinded: Iterable[str] = ()) -> RoomBasis | None:
     """What the room's send rests on, or None when the project has no Data room or no question card: the newest send's
     snapshot once the room was sent ("snapshot", the record its signature covers), else the live room ("live"). So the
     brief, the plan, the MAP and the VBE panel take what was sent, and a decision changed in the room later reaches
@@ -219,7 +229,7 @@ def room_basis(ws: Workspace, *, full: bool = True) -> RoomBasis | None:
         decision = applications_decision(card, made)
         paths = {f.path: f.sha256 for f in store.files()}
         return _card_part(card, confirmed, decision, paths).model_copy(update={"full": False})
-    return basis_from_view(room_view(store))
+    return basis_from_view(room_view(store), blinded=blinded)
 
 
 def sent_basis(store: DataRoomStore) -> RoomBasis | None:
@@ -275,8 +285,22 @@ def _card_part(card: QuestionCard, confirmed: bool, decision: RoomDecision | Non
                      card_cites={k: tuple(v) for k, v in cites.items()})
 
 
-def basis_from_view(view: DataRoomView) -> RoomBasis | None:
-    """The basis from an assembled room (pure: the tests build rooms in memory)."""
+def _multiple_dose(view: DataRoomView, blinded: Iterable[str]) -> tuple[MdBlock, ...]:
+    hidden = {_key(s) for s in blinded}
+    out = []
+    for study in view.studies:
+        if why := multiple_dose_block(study):
+            out.append(MdBlock(blinded=True) if _key(study.study_id) in hidden else MdBlock(study=study.study_id, why=why))
+    return tuple(out)
+
+
+def _key(study_id: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", str(study_id).upper())
+
+
+def basis_from_view(view: DataRoomView, blinded: Iterable[str] = ()) -> RoomBasis | None:
+    """The basis from an assembled room (pure: the tests build rooms in memory). `blinded`: the studies D-15 withholds
+    (their multiple-dose block is kept without the id or the reason)."""
     if view.question is None:
         return None
     decision = next((d for d in view.decisions if d.id == DECISION), None)
@@ -291,7 +315,7 @@ def basis_from_view(view: DataRoomView) -> RoomBasis | None:
         "open_requests": tuple(RequestLine(id=r.id, area=r.area, title=r.title, why=r.why,
                                            required=not r.why.startswith("Usually needed"))
                                for r in view.requests if r.status == "open"),
-        "nca_differ": tuple(_nca_differ(view)), "blq": tuple(_blq(view)), "be": tuple(_be(view, products))})
+        "multiple_dose": _multiple_dose(view, blinded), "nca_differ": tuple(_nca_differ(view)), "blq": tuple(_blq(view)), "be": tuple(_be(view, products))})
 
 
 def _decisions(view: DataRoomView) -> list[DecisionLine]:

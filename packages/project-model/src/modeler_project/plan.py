@@ -386,6 +386,9 @@ def room_limitations(room: RoomBasis | None) -> tuple[str, ...]:
     usually = [r.id for r in room.open_requests if not r.required]
     if usually:
         lines.append(f"Usually-needed data requests still open in the Data room: {', '.join(usually)}")
+    for md in room.multiple_dose:
+        lines.append("Data room: a study blinded until the MAP is signed (D-15) is not in the model: multiple-dose studies "
+                     "are not sent yet" if md.blinded else f"Data room: study {md.study} is not in the model: {md.why}")
     lines += [f"The client's NCA (Data room), {line}" for line in room.nca_differ]
     lines += [f"Observed mean profiles (Data room), {line}" for line in room.blq]
     return tuple(lines)

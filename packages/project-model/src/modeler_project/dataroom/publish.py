@@ -302,6 +302,13 @@ def _multiple_dose(study: RoomStudy) -> str:
     return ""
 
 
+def multiple_dose_block(study: RoomStudy) -> str:
+    """The send's block for a multiple-dose study, without the study id ("" when it is not one): one text for the send and
+    the MAP's limitation (T48)."""
+    why = _multiple_dose(study)
+    return f"multiple-dose studies are not sent yet: the model is built from single-dose data ({why})" if why else ""
+
+
 def _about(key: str, product: str) -> bool:
     subject = key.split("[", 1)[1].rstrip("]") if "[" in key else ""
     return not subject or named_in(subject, [product]) == product or named_in(product, [subject]) == subject
@@ -760,8 +767,8 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
         if bad:
             blocked.append(f"{sid}: " + "; ".join(bad))
             continue
-        if why := _multiple_dose(study):
-            blocked.append(f"{sid}: multiple-dose studies are not sent yet: the model is built from single-dose data ({why})")
+        if why := multiple_dose_block(study):
+            blocked.append(f"{sid}: {why}")
             continue
         set_name = chosen.get(f"analysis-set:{sid}", "modeling")
         arm_codes = {a.treatment for a in study.arms}

@@ -1900,3 +1900,24 @@ def test_a_route_accepted_in_the_slot_review_that_the_study_record_does_not_hold
     records = [d.study for d in plan_publication(view, by="user:m", ws=store.ws, study_guard=False).datasets]
     choose(store, "administration.route", STUDY, by="u1", reason="the CSR's arms are oral", records=records)
     assert not [b for b in plan_publication(view, by="user:m", ws=store.ws).blocked if "slot review" in b]
+
+
+@pytest.mark.req("T-48")
+def test_a_study_blocked_for_multiple_dose_is_a_map_limitation_with_the_sends_reason(room):
+    """T48 (owner 2026-12-09, iii): the MAP names a study the send blocks for multiple dose, with the send's own reason;
+    a single-dose room names none; a blinded study (D-15) is named without its id or reason."""
+    from modeler_project.dataroom.publish import plan_publication
+    from modeler_project.plan import room_limitations
+    from modeler_project.room_basis import basis_from_view
+
+    single = basis_from_view(_send_room(room))
+    assert single.multiple_dose == () and not [x for x in room_limitations(single) if "multiple-dose" in x]
+
+    md_view = _send_room(room, files=[("regimen.txt", "Dosing: 100 mg once daily for 7 days.\n", (), [Fact(
+        field="study.regimen", subject="EX-01", value="100 mg once daily for 7 days", quote="100 mg once daily for 7 days")])])
+    (block,) = [b for b in plan_publication(md_view, by="u").blocked if b.startswith("EX-01: multiple-dose")]
+    lines = [x for x in room_limitations(basis_from_view(md_view)) if "multiple-dose" in x]
+    assert lines == [f"Data room: study EX-01 is not in the model: {block.removeprefix('EX-01: ')}"]
+
+    hidden = [x for x in room_limitations(basis_from_view(md_view, blinded=["ex 01"])) if "multiple-dose" in x]
+    assert len(hidden) == 1 and "EX-01" not in hidden[0] and "once daily" not in hidden[0] and "D-15" in hidden[0]
