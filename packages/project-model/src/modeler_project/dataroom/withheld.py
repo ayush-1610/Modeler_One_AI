@@ -32,6 +32,7 @@ from typing import Any
 from modeler_project.blinded_sources import BlindedSources
 from modeler_project.blinding import study_key
 from modeler_project.dataroom.model import DataRoomView, Withheld
+from modeler_project.dataroom.publish import ONLY_WITHHELD, USE_VISIBLE
 from modeler_project.dataroom.slot_review import SlotReview
 
 WHY = "blinded until the MAP is signed (D-15)"
@@ -70,20 +71,41 @@ class RoomWithheld:
         return self.study(study_id) or self.names(study_id)
 
     @cached_property
-    def _pattern(self) -> re.Pattern[str] | None:
+    def _patterns(self) -> tuple[re.Pattern[str], ...]:
         # each id's letter and digit runs, in its order, with any separator (or none) where the id has one: "230-25" is
-        # "230/25", "230 25", "230_25" and "23025"; never "230, 25" or "2 3 0 2 5" (a separator only where the id has one)
-        spelled = {_SEPARATORS.join(re.escape(run) for run in runs)
-                   for s in self.studies if (runs := re.findall(r"[A-Za-z0-9]+", s))}
-        if not spelled:
-            return None
-        ordered = sorted(spelled, key=len, reverse=True)
-        return re.compile(r"(?<![A-Za-z0-9])(?:" + "|".join(ordered) + r")(?![A-Za-z0-9])", re.IGNORECASE)
+        # "230/25", "230 25", "230_25" and "23025"; never "230, 25" or "2 3 0 2 5" (a separator only where the id has one),
+        # and as whole tokens only ("A-1" is never "A-11", "a1b" or "EX-A-12"). Each run and separator is a group, so a
+        # match is checked run by run (`_stands`)
+        out = []
+        for s in sorted(self.studies, key=len, reverse=True):
+            runs = re.findall(r"[A-Za-z0-9]+", s)
+            if runs:
+                body = f"({_SEPARATORS})".join(f"({re.escape(run)})" for run in runs)
+                out.append(re.compile(r"(?<![A-Za-z0-9])" + body + r"(?![A-Za-z0-9])", re.IGNORECASE))
+        return tuple(out)
 
     def names(self, text: Any) -> bool:
         """Whether the words name a withheld study: its id as a whole token, in any case, with any separator where the id
-        has one ("EX-01 arm A", "ex 01", "230/25" for 230-25; never "EX-011")."""
-        return bool(text) and self._pattern is not None and self._pattern.search(str(text)) is not None
+        has one ("EX-01 arm A", "ex 01", "230/25" for 230-25; never "EX-011"). A run of one letter written in lower case
+        counts only when it is joined to the id's next or previous run by no separator or one that is not a space: the
+        words "a 1 h infusion" do not name the study A-1, while "A 1", "a-1", "A/1" and "a1" do (T61)."""
+        if not text:
+            return False
+        words = str(text)
+        return any(_stands(m) for p in self._patterns for m in p.finditer(words))
+
+
+def _stands(m: re.Match[str]) -> bool:
+    """Whether a match of an id's pattern names it (`RoomWithheld.names`): every lower-case one-letter run is joined to a
+    neighbouring run without a space (else it is a word of the sentence: the article "a", the pronoun "i")."""
+    parts = m.groups()        # run, separator, run, ..., run
+    for i in range(0, len(parts), 2):
+        run = parts[i]
+        if len(run) == 1 and run.isalpha() and run.islower():
+            joins = [parts[j] for j in (i - 1, i + 1) if 0 <= j < len(parts)]
+            if not any(not re.search(r"\s", sep) for sep in joins):
+                return False
+    return True
 
 
 def _chips(item: Any) -> Iterable[Mapping[str, Any]]:
@@ -197,6 +219,33 @@ def held_decisions(view: DataRoomView, withheld: RoomWithheld) -> set[str]:
     return {d.id for d in view.decisions} - {d["id"] for d in kept}
 
 
+def held_scope(withheld: RoomWithheld, held: Iterable[str]) -> RoomWithheld:
+    """The rule's withheld studies and every room study the send holds (`held_studies`: one whose values rest on a
+    withheld file too), so its decisions and the words about it are left out as a withheld study's are (T61)."""
+    return RoomWithheld({**{s: LINE for s in held}, **withheld.studies}, withheld.files)
+
+
+def strip_cites(item: Any, view: DataRoomView, withheld: RoomWithheld) -> Any:
+    """The item (dumped) without a cite into a withheld file (a dict with file, sha256 and quote: `room_basis.RoomCite`),
+    at any depth (T61: the signed basis quotes no withheld file)."""
+    if not withheld:
+        return item
+    by_path = {f.path: f.sha256 for f in view.files} | {f.name: f.sha256 for f in view.files}
+
+    def cite(x: Any) -> bool:
+        return (isinstance(x, Mapping) and {"file", "sha256", "quote"} <= x.keys()
+                and withheld.file(x.get("sha256") or by_path.get(str(x.get("file")))))
+
+    def strip(x: Any) -> Any:
+        if isinstance(x, Mapping):
+            return {k: strip(v) for k, v in x.items()}
+        if isinstance(x, list | tuple):
+            return [strip(v) for v in x if not cite(v)]
+        return x
+
+    return strip(item)
+
+
 def withhold_room(view: DataRoomView, hidden: BlindedSources) -> DataRoomView:
     """The room as a reader may see it under D-15 (see the module docstring); the room itself when nothing is withheld."""
     w = withheld_of(view, hidden)
@@ -281,9 +330,14 @@ def withhold_review(review: SlotReview, file_sha256: str | None, w: RoomWithheld
                                   for o in review.options if o.id != "file")
         if review.suggested == "file":
             update["suggested"] = None
-        update["reason"] = f"the file's value is {LINE}"
+        # values from a withheld file are not sent (the owner, 2026-12-09; T61): the slot says where the value is, never
+        # the value; the person uses a file they can see, or the audited reveal
+        others = any(o.offered for o in update["options"])      # a visible value is offered beside it
+        where = f"the file's value is {LINE}" if others else f"{ONLY_WITHHELD}: the file's value is {LINE}"
+        update["reason"] = where
         update["check"] = ""
-        flags = [f"the file's value is {LINE}: it holds the values of {', '.join(w.by(file_sha256))}"]
+        flags = [f"{where}: the file holds the values of {', '.join(w.by(file_sha256))}"
+                 + ("" if others else f"; {USE_VISIBLE}")]
     arms = tuple(a for a in review.study if not w.names(a.arm))
     if len(arms) != len(review.study):
         update["study"] = arms
