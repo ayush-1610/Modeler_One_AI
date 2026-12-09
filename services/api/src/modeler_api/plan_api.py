@@ -25,7 +25,7 @@ from modeler_api import agent_jobs, jobs
 from modeler_api.auth import Principal, ensure_step_up, require_role
 from modeler_api.compliance.signatures import SignatureMeaning, Signer, sign_after_step_up
 from modeler_api.config import SettingsDep, get_settings
-from modeler_api.deps import Reader, StoreDep, Writer, blinded_sources, version_view, workspace_for
+from modeler_api.deps import Reader, StoreDep, Writer, blinded_sources, blinded_studies, version_view, workspace_for
 from modeler_api.execution import RunnerDep
 from modeler_api.part11 import record_signature
 from modeler_api.responses import answers, envelope
@@ -113,7 +113,7 @@ def _ensure(ws: Workspace, by: str) -> tuple[Any, ModelPlan, CPF, list[dict[str,
     if plan is None:
         measured_fed = cpf.get("food.fed_solubility_factor") is not None
         plan = build_default(cpf, rows, structure_from_brief(_brief(ws), measured_fed_solubility=measured_fed,
-                                                             room=room_basis(ws)))
+                                                             room=room_basis(ws, blinded=blinded_studies(ws))))
         version = save(ws, plan, by=by, reason="the MS-01 default plan (split §3.3, stage plan, budgets)", derived_from=refs)
     return version, plan, cpf, rows
 
@@ -271,7 +271,7 @@ def get_review(project_id: str, principal: Reader, store: StoreDep) -> dict[str,
         "validation": review.validation_plan(doc, studies),
         "acceptance": review.acceptance(plan, doc),
         # the Data room's suggestions for the VBE panel (B8), read only when a VBE crossover is pinned
-        "applications": review.applications(plan, cpf, violations, room=room_basis(ws) if any(
+        "applications": review.applications(plan, cpf, violations, room=room_basis(ws, blinded=blinded_studies(ws)) if any(
             a.template == "vbe-crossover" for a in structure.applications) else None),
         "application_support": review.application_support(plan, brief),
     })
@@ -481,7 +481,7 @@ def rebase_plan(project_id: str, principal: Writer, store: StoreDep) -> dict[str
     version, plan, _cpf, _rows = _ensure(ws, principal.user_id)
     cpf, rows, refs = _inputs(ws)
     from_brief = structure_from_brief(_brief(ws), measured_fed_solubility=cpf.get("food.fed_solubility_factor") is not None,
-                                      room=room_basis(ws))
+                                      room=room_basis(ws, blinded=blinded_studies(ws)))
     fresh = build_default(cpf, rows, keep_locked(plan.structure, from_brief))
     rebased = _deviation(ws, rebase(plan, fresh), kind="rebase", target="inputs", by=principal.user_id,
                          change="re-placed on the current inputs (a person's choices kept, new studies placed by default)",
