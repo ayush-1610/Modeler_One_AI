@@ -30,7 +30,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Impact:** a new agent; nothing calls it from the room yet (the review of every block is T43). A value the files do
   not state stays empty with its reason.
 
-### Science — slot catalog 0.5: the Individual / population slots (T41; locked, owner approval pending) (2026-12-09)
+### Science — slot catalog 0.5: the Individual / population slots (T41; locked, owner approved 2026-12-09) (2026-12-09)
 - **What:** `pbpk_domain/slots/catalog.yaml` 0.4 → 0.5 (UNVERIFIED) adds eight Individual slots before the
   `individual.parameters` family: `individual.species` and `individual.population` (name source none: the Individual's
   OriginData Species and Population, values from golden/catalog.json, written by snapshot.builder's SubjectSpec),
