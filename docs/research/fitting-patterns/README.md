@@ -9,6 +9,7 @@ Inputs only. Nothing here is a design decision; decisions are recorded in `docs/
 | 2 | `2026-12-09-regulatory-grade-in-silico-modeling-handbook.pdf` | Handbook supplied by the owner: four-stage framework, the modeller's loop, defensible parameter search, back-and-forth calibration, evaluation, credibility vs decision risk, hypothesis / parameter / claim-to-evidence records. An independent educational synthesis, not an agency procedure; its numbers are illustrative. | 2026-12-09 |
 | 4 | `incoming/batch-01/` | MID3 good-practice supplement (Marshall 2016, PMID 27069774): index of 103 case studies, no data; Part A input and tier-2 source list (see its README) | 2026-12-09 |
 | 3 | `2026-12-09-current-fitting-as-built.md` | How S0–S7 fit today (engine, parameters, bounds, starts, optimizer, who chooses, what diagnosis reads and misses), from the code | 2026-12-09 |
+| 5 | `2026-12-mid3-shortlist.md` | FS-07 interim shortlist from the 103 MID3 entries (stopped at the stop rule): 2 proposed cases (rivaroxaban), 2 conditional, screening table, paywalled list; full texts in `incoming/batch-01/fulltext/`; UNVERIFIED | 2026-12-09 |
 
 Other inputs named by the owner, read in place: `validation/walkthroughs/2026-12-09-project-1-server.md` (T19),
 MS-01, `packages/pbpk-domain/src/pbpk_domain/rulesets/diag_rules.yaml`.
