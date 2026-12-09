@@ -641,7 +641,7 @@ def test_the_plan_reads_the_data_rooms_send_and_the_vbe_panel_is_offered_its_sug
     assert suggested["test_formulation"]["available"] is False                   # not sent yet: the CPF has no tablets
     assert suggested["reference_formulation"]["value"] == "Refamide_100_mg"
     auc = suggested["observed_be"]["metrics"]["AUC_inf"]
-    assert auc["n"] == 6 and 0.8 < auc["gmr"] < 1.25 and auc["between_subject_cv_percent"] > 0
+    assert auc["n"] == 5 and 0.8 < auc["gmr"] < 1.25 and auc["between_subject_cv_percent"] > 0   # the room's BE: AUC on the AUC set (T36)
     assert {i["id"]: i["value"] for i in vbe["inputs"]}["observed_be"] is None   # a suggestion, never saved
 
 

@@ -68,9 +68,14 @@ def csr_values(tables: Sequence[ReadTable]) -> dict[str, dict[str, float]]:
     return out
 
 
-def _value(row: SubjectNca, metric: str, source: str, linear: bool) -> float | None:
+def _value(row: SubjectNca, metric: str, source: str, linear: bool, as_client: bool = False) -> float | None:
+    """A profile's value for the BE: the client's; ours under the NCA settings that reproduce the client's when they
+    were found (`as_client`: every value of the study from them, a profile without one left out, never mixed with our
+    default NCA; T36: project 1's AUC0–inf GMR 99.10 % on nominal times, the key's 99.16 % on actual); else ours."""
     if source == "client":
         return row.client.get(metric)
+    if as_client:
+        return row.as_client.get(metric)
     if metric == "auc_t" and linear:
         return row.auc_t_linear
     return getattr(row, metric)
@@ -85,7 +90,7 @@ def _sequence(rows: Mapping[str, SubjectNca], test: str, reference: str, periods
 
 
 def _result(metric: str, label: str, source: str, got: StudyBeResult, *, test: str, reference: str, set_name: str,
-            csr: Mapping[str, float], rules: Rules) -> BeResult:
+            csr: Mapping[str, float], rules: Rules, settings: str = "") -> BeResult:
     low, high = rules.be.limits_percent
     gmr, lo, hi = (round(100 * x, 2) for x in (got.geometric_mean_ratio, got.ci_lower, got.ci_upper))
     inside = got.passes
@@ -112,7 +117,8 @@ def _result(metric: str, label: str, source: str, got: StudyBeResult, *, test: s
         ci_high_percent=hi, cv_percent=round(100 * got.cv, 2), within_limits=inside, conclusion=conclusion,
         zone_low_percent=round(100 * zone[0], 2) if zone else None, zone_high_percent=round(100 * zone[1], 2) if zone else None,
         csr=dict(csr), csr_difference_pp=diff, csr_status=status,  # type: ignore[arg-type]
-        rule=(f"log {label} on the {set_name} set{'' if metric == 'cmax' else ', its subjects with complete profiles (the AUC set)'}, "
+        rule=((f"our NCA under the settings that reproduce the client's ({settings}); " if settings else "")
+              + f"log {label} on the {set_name} set{'' if metric == 'cmax' else ', its subjects with complete profiles (the AUC set)'}, "
               f"{design}; {level} CI on {got.df} degrees of freedom; limits {low:g}–{high:g} %; the CSR "
               f"reproduced within {rules.be.csr_tolerance_pp:g} percentage points (rules {rules.version}, "
               f"{rules.status})"))
@@ -145,6 +151,9 @@ def be_results(view: RoomStudy, *, set_name: str, csr: Mapping[str, Mapping[str,
             f"{view.study_id}: a subject has the same treatment in more than one period (a replicate design): its "
             "bioequivalence needs the replicate analysis, not computed here"))]
     linear = view.nca_method_client == "linear trapezoidal"
+    use = any(r.as_client for r in view.nca)
+    found = view.nca_reproduction.settings if view.nca_reproduction and use else None
+    settings = f"{found.integration}, {found.time_basis}, {found.blq}, λz by {found.lambda_z}" if found else ""
     crossover = any(len(t) == 2 for t in by.values())
     results: list[BeResult] = []
     problems: list[Problem] = []
@@ -153,25 +162,25 @@ def be_results(view: RoomStudy, *, set_name: str, csr: Mapping[str, Mapping[str,
             mine = {s: t for s, t in by.items() if metric == "cmax" or s in complete}
             if crossover:
                 pairs = [(s, {k: v[0] for k, v in t.items()}) for s, t in sorted(mine.items()) if len(t) == 2]
-                pairs = [(s, rows) for s, rows in pairs if all((x := _value(rows[k], metric, source, linear)) is not None
+                pairs = [(s, rows) for s, rows in pairs if all((x := _value(rows[k], metric, source, linear, use)) is not None
                                                                 and x > 0 for k in (test, reference))]
                 if len(pairs) < 3:
                     continue
                 seqs = [_sequence(rows, test, reference, view.periods) for _s, rows in pairs]
-                got = crossover_be([_value(rows[test], metric, source, linear) for _s, rows in pairs],  # type: ignore[misc]
-                                   [_value(rows[reference], metric, source, linear) for _s, rows in pairs],  # type: ignore[misc]
+                got = crossover_be([_value(rows[test], metric, source, linear, use) for _s, rows in pairs],  # type: ignore[misc]
+                                   [_value(rows[reference], metric, source, linear, use) for _s, rows in pairs],  # type: ignore[misc]
                                    sequences=None if None in seqs or len(set(seqs)) != 2 else seqs,  # type: ignore[arg-type]
                                    confidence=rules.be.confidence,
                                    limits=(rules.be.limits_percent[0] / 100, rules.be.limits_percent[1] / 100))
             else:
-                values = {k: [x for t in mine.values() for r in t.get(k, ()) if (x := _value(r, metric, source, linear))
+                values = {k: [x for t in mine.values() for r in t.get(k, ()) if (x := _value(r, metric, source, linear, use))
                               is not None and x > 0] for k in (test, reference)}
                 if min(len(v) for v in values.values()) < 2:
                     continue
                 got = parallel_be(values[test], values[reference], confidence=rules.be.confidence,
                                   limits=(rules.be.limits_percent[0] / 100, rules.be.limits_percent[1] / 100))
             results.append(_result(metric, label, source, got, test=test, reference=reference, set_name=set_name,
-                                   csr=csr.get(metric, {}), rules=rules))
+                                   csr=csr.get(metric, {}), rules=rules, settings=settings if source == "ours" else ""))
     # the CSR's numbers not reproduced (R01): said once per metric, from the client's NCA where there is one (that
     # isolates the statistics and the analysis set from the NCA), else from ours
     for metric, label in METRICS:

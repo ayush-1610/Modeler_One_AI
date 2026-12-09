@@ -14,7 +14,7 @@ import hashlib
 import re
 import statistics
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from itertools import pairwise
 
 from modeler_intake.room import Line, Part, document_parts, document_stamp, find_quote, numbers_in, part_quality, unmarked
@@ -227,14 +227,18 @@ def _read_table(desc: TableDescription, doc: SourceDocument, *, file: str, sha25
     centres = ([statistics.median(_centre(line.cells[i].box) for line in full) for i in range(n)]  # type: ignore[arg-type]
                if full and part.page is not None else None)
     # a column whose header is a time holds the values measured then: it is a value column with that time, never a
-    # "time" column (a new delivery, 2026-11-24: twelve concentration columns given role "time" read no concentration)
-    timed = [c.index for c in desc.columns if c.role in ("time", "actual_time") and c.time is not None]
+    # "time" column (a new delivery, 2026-11-24: twelve concentration columns given role "time" read no concentration).
+    # An "actual_time" column with a time is the actual sampling time of the sample taken at that nominal time: a sheet
+    # of actual times laid out like the concentrations (T36: project 1's "Actual times" sheet was never read)
+    timed = [c.index for c in desc.columns if c.role == "time" and c.time is not None]
     if timed:
         problems.append(Problem(code="TIME_ROLE_WITH_A_TIME", severity="error", message=(
             f"column{'s' if len(timed) > 1 else ''} {', '.join(map(str, timed))}: a time is written above "
             f"{'them' if len(timed) > 1 else 'it'}, so {'they hold' if len(timed) > 1 else 'it holds'} the values measured "
             "then: give role value (with that time). Role time is for a column whose cells are times")))
-    if desc.kind in ("concentrations", "dissolution") and not any(c.role == "value" for c in desc.columns):
+    if desc.kind in ("concentrations", "dissolution") and not any(
+            c.role == "value" or (desc.kind == "concentrations" and c.role == "actual_time" and c.time is not None)
+            for c in desc.columns):
         problems.append(Problem(code="NO_VALUE_COLUMN", severity="error", message=(
             f"the {desc.kind} table names no value column: say which columns hold the measured values (role value)")))
     # a time the description gives a column must be written in that column's own header cells (code does not take the
@@ -283,8 +287,29 @@ def _read_table(desc: TableDescription, doc: SourceDocument, *, file: str, sha25
         problems.append(Problem(code="DECIMAL_MARK_MIXED", severity="error", message=(
             f"the table on {desc.part} of {file} writes numbers with a decimal point and with a decimal comma: its "
             "comma numbers are left unread")))
+    problems += _actual_times_checked(desc, rows, decimal_comma=bool(mark))
     return ReadTable(id=tid, description=desc, sha256=sha256, rows=tuple(rows), problems=tuple(problems),
                      decimal_comma=bool(mark))
+
+
+def _actual_times_checked(desc: TableDescription, rows: Sequence[ReadRow], *, decimal_comma: bool) -> list[Problem]:
+    """An "actual_time" column with a nominal time holds the actual times of that sample, so most of its cells lie near
+    the time (within half of it, or one time unit): concentrations given the role are refused, as twelve concentration
+    columns given role "time" were (2026-11-24), and never read as times (T36)."""
+    out = []
+    for spec in desc.columns:
+        if spec.role != "actual_time" or spec.time is None or spec.time <= 0:
+            continue
+        texts = [c.text.strip() for r in rows if not r.summary for c in r.cells
+                 if c.role == "actual_time" and c.time == spec.time and c.text.strip()]
+        numbers = [parse_number(t, decimal_comma=decimal_comma) for t in texts]
+        far = sum(1 for x in numbers if x is None or abs(x - spec.time) > max(0.5 * spec.time, 1.0))
+        if texts and 2 * far > len(texts):
+            out.append(Problem(code="ACTUAL_TIME_NOT_A_TIME", severity="error", message=(
+                f"column {spec.index}: given role actual_time at {spec.time:g} {desc.time_unit or ''}, but {far} of its "
+                f"{len(texts)} cells are not times near {spec.time:g}: a column of measured values gets role value "
+                "(with its time)")))
+    return out
 
 
 def _value_in_quote(value: str, quote: str) -> bool:
@@ -456,6 +481,12 @@ _SPELLED = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirt
 # between are not "and", "or" or "-" ("3 and subject 7" is two subjects)
 _WORDED_COUNT = re.compile(rf"(?i)\s*(\d+|{_SPELLED})(?:\s*\(\s*\d+\s*\))?\s+(?:(?!(?:and|or)\b)[a-z][a-z-]*\s+){{0,2}}"
                            r"(?:subjects?|volunteers?|patients?|participants?|pts?)\b")
+
+
+# the end of a sentence or clause: "." or ";" before a new sentence or the end, never after an abbreviation ("Subject no.
+# 7", "Subj. 7", "approx. 2 h"), so the sentence of an event keeps its subject (T36)
+SENTENCE_END = re.compile(r"(?<!\bno)(?<!\bNo)(?<!\bsubj)(?<!\bSubj)(?<!\bpt)(?<!\bPt)(?<!approx)(?<!\bca)(?<!\bvs)"
+                          r"(?<!\be\.g)(?<!\bi\.e)[.;](?=\s+[A-Z(\d]|\s*$)")
 
 
 def worded_as_count(value: str) -> bool:

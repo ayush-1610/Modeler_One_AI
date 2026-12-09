@@ -15722,6 +15722,10 @@ export interface components {
         };
         /** SubjectNca */
         SubjectNca: {
+            /** As Client */
+            as_client: {
+                [key: string]: number;
+            };
             /** Auc Inf */
             auc_inf: number | null;
             /** Auc T */
