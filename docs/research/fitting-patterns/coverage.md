@@ -27,7 +27,7 @@ Status: **A** = approved by the owner; **P** = proposed, awaiting approval; **c*
 | C110-bambuterol-prodrug | P | Berkeley-Madonna (lumped) | | | | | | | | | | | | ✓ | ✓ | | | |
 | C111-diclofenac-pellet-fasted | P, w | STELLA | ✓ | | ✓ | | | | | | | | | | | | | |
 | C112-diclofenac-pellet-food | P, w | STELLA | ✓ | | ✓ | ✓ | | | | | | | | | | | | |
-| **Count (published, excl. c/w)** | | | 8 | 5 | 5 | 5 | 2 | 1 | **0** | **0** | **0** | 1 | 1 | 3 | 6 | 2 | 2 | 1 |
+| **Count (13 published, excl. c/w)** | | | 6 | 4 | 4 | 4 | 2 | 1 | **0** | **0** | **0** | 1 | 1 | 3 | 5 | 2 | 2 | 1 |
 
 Product test cases (generated data; scored separately, never evidence of fitting quality):
 p2 dapagliflozin (no-IV, particle-size/dissolution, food); p3 midazolam (DDI-inhibition, metabolite); p4 voriconazole
