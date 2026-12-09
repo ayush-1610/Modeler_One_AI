@@ -69,6 +69,12 @@ function InternalTarget({ view, save, marks, tier }: { view: BriefView; save: Sa
   );
 }
 
+/** The fields the model risk shows: a change to any of them re-reads the picker from the stored brief (its `key`). */
+export function riskKey(view: BriefView): string {
+  return ["m15.influence_rating", "m15.consequence_rating", "acceptance.tier", "m15.risk_justification",
+    "m15.influence_suggested", "m15.consequence_suggested"].map((p) => view.brief.fields[p]?.at ?? "").join("|");
+}
+
 /** A rating the intake agent suggested (DRAFTED): a starting point only, never the rating. */
 function suggestion(view: BriefView, path: string): Rating {
   const record = recordOf(view, path);
@@ -145,7 +151,9 @@ function Suggestion({ dimension, stored, suggested, differs, reasoned, who, save
  *  ratings admit only one; saving makes them the person's, and a later difference settles on one rating
  *  (`Suggestion`). Why each rating is what it is sits under the ratings, the agent's draft confirmed or changed in place
  *  (page review 1, decision 1b). The tier's acceptance criteria are shown beside it, and the internal target under it. */
-export function RiskPicker({ view, save, open, marks }: { view: BriefView; save: Save; open: Open; marks: Marks }) {
+export function RiskPicker({ view, save, open, marks, numbered = true }: {
+  view: BriefView; save: Save; open: Open; marks: Marks; /** false in the Data room, which has no numbered blocks */ numbered?: boolean;
+}) {
   const stored = {
     influence: valueOf(view, "m15.influence_rating") as Rating,
     consequence: valueOf(view, "m15.consequence_rating") as Rating,
@@ -194,7 +202,7 @@ export function RiskPicker({ view, save, open, marks }: { view: BriefView; save:
   }
 
   return (
-    <Block n={3} title="Model risk (ICH M15)" testId="start-risk"
+    <Block n={numbered ? 3 : undefined} title="Model risk (ICH M15)" testId="start-risk"
            lede="Rate how much the model weighs in the decision and what a wrong decision would mean; the tier follows from both and sets the acceptance criteria.">
       <div className={`risk-grid${issues.length ? " needs-you" : ""}`}>
         <div className="risk-row">

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Hero } from "@/components/kit";
 import { SourcePeek } from "@/components/kit/SourcePeek";
 import { DrugAndFiles } from "@/components/start/Blocks";
-import { RiskPicker } from "@/components/start/RiskPicker";
+import { RiskPicker, riskKey } from "@/components/start/RiskPicker";
 import { ScopeGates } from "@/components/start/ScopeGates";
 import { ShortBrief } from "@/components/start/ShortBrief";
 import { narrow, send } from "@/lib/api";
@@ -114,8 +114,6 @@ export function StartScreen({ projectId }: { projectId: string }) {
 
   const marks = startMarks(view, answer);
   const waiting = view.start.issues.length;
-  const riskKey = ["m15.influence_rating", "m15.consequence_rating", "acceptance.tier", "m15.risk_justification",
-    "m15.influence_suggested", "m15.consequence_suggested"].map((p) => view.brief.fields[p]?.at ?? "").join("|");
 
   return (
     <>
@@ -146,7 +144,7 @@ export function StartScreen({ projectId }: { projectId: string }) {
       <RoomAdvice view={view} />
       <DrugAndFiles projectId={projectId} view={view} documents={documents} save={save} open={open} marks={marks} />
       <ShortBrief view={view} save={save} open={open} marks={marks} />
-      <RiskPicker key={riskKey} view={view} save={save} open={open} marks={marks} />
+      <RiskPicker key={riskKey(view)} view={view} save={save} open={open} marks={marks} />
       <ScopeGates view={view} save={save} open={open} marks={marks} />
       <div className={`start-continue${waiting ? " needs-you" : ""}`} data-testid={waiting ? "start-waiting" : "start-done"}>
         {waiting ? (

@@ -11,6 +11,7 @@ import { SECTION_STATE, num, type BeResult, type LayoutGroup, type LayoutSection
 import { Card, Dot, Nothing, READING, Row, Sources, Table } from "./kit";
 import { Files, QuestionCard } from "./overview";
 import { BriefQuestions } from "./BriefQuestions";
+import { ModelRisk } from "./ModelRisk";
 import { WhatIsModelled } from "./WhatIsModelled";
 import { Requirements } from "./requirements";
 import { Checks, Clinical, Dissolution, Formulation, Observed, Solubility, ValueTable } from "./science";
@@ -223,7 +224,7 @@ export function LayoutBody({ section, room, run, projectId, go, stage = "read" }
   const onCard = room.dose_card ? placed.filter((p) => DOSE_CHECKS.has(p.code)) : [];
   const parts = section.parts.map((part) => {
     switch (part) {
-      case "question": return <Fragment key={part}><QuestionCard room={room} /><BriefQuestions projectId={projectId} /><WhatIsModelled projectId={projectId} /></Fragment>;
+      case "question": return <Fragment key={part}><QuestionCard room={room} /><BriefQuestions projectId={projectId} /><ModelRisk projectId={projectId} /><WhatIsModelled projectId={projectId} /></Fragment>;
       case "requirements": return <Requirements key={part} room={room} go={go} />;
       case "products": return pick(room.products, section.values).length
         ? <Card key={part} title="Values" testId={`values-${section.id}`}><ValueTable values={pick(room.products, section.values)} label={section.title} /></Card> : null;
