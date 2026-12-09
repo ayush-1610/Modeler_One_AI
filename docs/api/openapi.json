@@ -31155,6 +31155,198 @@
         "title": "SimulationSpec",
         "type": "object"
       },
+      "SlotChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "option": {
+            "description": "the review option taken: `file`, or `public-<n>`",
+            "pattern": "^(file|public-\\d{1,3})$",
+            "title": "Option",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "description": "why: needed when the option is not the suggested one",
+            "maxLength": 2000,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "option"
+        ],
+        "title": "SlotChoice",
+        "type": "object"
+      },
+      "SlotOptionView": {
+        "additionalProperties": false,
+        "properties": {
+          "doi": {
+            "title": "Doi",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "offered": {
+            "title": "Offered",
+            "type": "boolean"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          },
+          "why_not": {
+            "title": "Why Not",
+            "type": "string"
+          },
+          "within": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Within"
+          }
+        },
+        "required": [
+          "id",
+          "value",
+          "unit",
+          "kind",
+          "source",
+          "url",
+          "doi",
+          "quote",
+          "offered",
+          "why_not",
+          "note"
+        ],
+        "title": "SlotOptionView",
+        "type": "object"
+      },
+      "SlotReviewView": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "title": "Check",
+            "type": "string"
+          },
+          "chosen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chosen"
+          },
+          "chosen_at": {
+            "title": "Chosen At",
+            "type": "string"
+          },
+          "chosen_by": {
+            "title": "Chosen By",
+            "type": "string"
+          },
+          "chosen_reason": {
+            "title": "Chosen Reason",
+            "type": "string"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/SlotOptionView"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "settle_here": {
+            "title": "Settle Here",
+            "type": "boolean"
+          },
+          "settle_note": {
+            "title": "Settle Note",
+            "type": "string"
+          },
+          "suggested": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested"
+          }
+        },
+        "required": [
+          "outcome",
+          "reason",
+          "check",
+          "flags",
+          "options",
+          "settle_here",
+          "settle_note",
+          "chosen_by",
+          "chosen_at",
+          "chosen_reason"
+        ],
+        "title": "SlotReviewView",
+        "type": "object"
+      },
       "SlotRow": {
         "additionalProperties": false,
         "properties": {
@@ -31198,6 +31390,16 @@
             },
             "title": "Required Routes",
             "type": "array"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SlotReviewView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "slot_id": {
             "title": "Slot Id",
@@ -31304,12 +31506,17 @@
             },
             "title": "Slots",
             "type": "array"
+          },
+          "verifying": {
+            "title": "Verifying",
+            "type": "boolean"
           }
         },
         "required": [
           "catalog_version",
           "catalog_status",
           "has_cpf",
+          "verifying",
           "slots"
         ],
         "title": "SlotsPage",
@@ -47430,7 +47637,7 @@
     },
     "/api/v1/projects/{project_id}/slots": {
       "get": {
-        "description": "Every PK-Sim input slot by building block and how the project's CPF fills it (read-only).",
+        "description": "Every PK-Sim input slot by building block, how the project's CPF fills it, and its review (read-only).",
         "operationId": "get_slots_api_v1_projects__project_id__slots_get",
         "parameters": [
           {
@@ -47482,6 +47689,143 @@
           }
         },
         "summary": "Get Slots",
+        "tags": [
+          "slots"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/slots/{slot_id}/choose": {
+      "post": {
+        "description": "A person's [Accept] or pick for a slot: recorded as their room decision and written to the CPF as theirs, with\nthe chosen value's source; every other standing value of the slot's CPF id is rejected as not chosen. 404 when no\nslot agent filled the slot; 422 when the choice cannot be taken (not offered, a family slot, no reason for a value\nother than the suggested one).",
+        "operationId": "choose_slot_value_api_v1_projects__project_id__slots__slot_id__choose_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "slot_id",
+            "required": true,
+            "schema": {
+              "title": "Slot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlotChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SlotsPage_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Choose Slot Value",
+        "tags": [
+          "slots"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/slots:verify": {
+      "post": {
+        "description": "Check the slot agents' candidates against public sources (T15, T38) in the background; the page's `verifying`\nsays while it runs. 409 when no candidates are stored, the drug is not named yet (Start), or a check is running.",
+        "operationId": "verify_slots_api_v1_projects__project_id__slots_verify_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SlotsPage_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Slots",
         "tags": [
           "slots"
         ]

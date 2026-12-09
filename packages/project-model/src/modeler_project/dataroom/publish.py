@@ -94,6 +94,7 @@ import hashlib
 import json
 import re
 import uuid
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from typing import Any
 
@@ -121,11 +122,22 @@ from modeler_project.dataroom.assemble import (
     stated_demographic,
 )
 from modeler_project.dataroom.invitro import named_in
-from modeler_project.dataroom.model import Arm, Chip, DataRoomView, DissolutionView, InputRow, RoomDecision, RoomStudy, Value
+from modeler_project.dataroom.model import (
+    Arm,
+    Chip,
+    DataRoomView,
+    DissolutionView,
+    FileView,
+    InputRow,
+    RoomDecision,
+    RoomStudy,
+    Value,
+)
 from modeler_project.dataroom.rules import load_rules
 from modeler_project.datasets import ObservedDataset, Origin, Series, check_dataset
 from modeler_project.evidence import EvidenceItem, EvidenceState, Extraction, SourceRef, SourceType
 from modeler_project.workspace import Workspace
+from pbpk_domain import parameters
 
 SUPERSEDED = "superseded by publication"
 FORMAT = "dataroom-publication/1"
@@ -141,6 +153,15 @@ class Publication(BaseModel):
     datasets: tuple[ObservedDataset, ...] = ()
     blocked: tuple[str, ...] = ()         # what keeps the publication from being sent, in words
     notes: tuple[str, ...] = ()           # what is sent otherwise than the files might suggest, in words (never blocks)
+
+
+def _slot_choices(ws: Workspace) -> dict[str, str]:
+    """The CPF ids whose value a person chose in the slot review (T17) and that still stands (its item accepted), with who
+    chose it. A choice rejected since (on Inputs) no longer keeps a send's value out."""
+    from modeler_project import evidence_register
+
+    return {parameters.canonical(i.target): i.decided_by or "" for i in evidence_register.items(ws)
+            if i.id.startswith("ev-sr") and i.state is EvidenceState.ACCEPTED}
 
 
 def from_data_room(item_id: str) -> bool:
@@ -184,7 +205,12 @@ def slug(name: str) -> str:
 
 def literature_files(view: DataRoomView) -> set[str]:
     """The delivery's literature and label files (by their triage), as `assemble` tells them."""
-    return {f.path for f in view.files if f.triage and set(f.triage.topics) & _LITERATURE_TOPICS}
+    return literature_files_of(view.files)
+
+
+def literature_files_of(files: Iterable[FileView]) -> set[str]:
+    """The literature and label files among `files` (by their triage)."""
+    return {f.path for f in files if f.triage and set(f.triage.topics) & _LITERATURE_TOPICS}
 
 
 def _evidence(row: InputRow, target: str, value: float | str, *, by: str, note: str, literature: set[str],
@@ -842,6 +868,12 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
             blocked.append(why)
             continue
         datasets += found
+    if ws is not None and (chosen := _slot_choices(ws)):
+        # a value a person chose in the slot review (T17) stands: the send does not add a second one beside it
+        kept = [e for e in evidence if parameters.canonical(e.target) not in chosen]
+        notes += [f"{e.target}: not sent, the value chosen in the slot review by {chosen[parameters.canonical(e.target)]} "
+                  "stands" for e in evidence if parameters.canonical(e.target) in chosen]
+        evidence = kept
     return Publication(evidence=tuple(evidence), datasets=tuple(datasets), blocked=tuple(dict.fromkeys(blocked)),
                        notes=tuple(dict.fromkeys(notes)))
 

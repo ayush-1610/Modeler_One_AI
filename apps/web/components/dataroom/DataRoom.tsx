@@ -136,13 +136,27 @@ export function DataRoom({ projectId }: { projectId: string }) {
   const current = grouped ? (asked === "overview" ? "overview" : sectionFor(layout, asked))
     : sections.some((s) => s.id === asked) ? asked : "overview";
   const placed = grouped ? layout.flatMap((g) => g.sections).find((s) => s.id === current) : undefined;
-  const go = (id: string) => {
+  const go = (asked: string) => {
+    // "decision:<id>": the section that holds that decision's card, scrolled to the card (T3-S5: "Confirm the applications
+    // in Decisions" opened Clinical Study Design, the old "decisions" address, where no applications card is)
+    const decision = asked.startsWith("decision:") ? asked.slice("decision:".length) : null;
+    const id = decision === null ? asked
+      : grouped ? (layout.flatMap((g) => g.sections).find((s) => s.decisions.includes(decision))?.id ?? "overview") : "decisions";
     const q = new URLSearchParams(search.toString());
     if (id === "overview") q.delete("section"); else q.set("section", id);
     // through the history API, which Next's router follows (useSearchParams), as Inputs and the plan do: the page is the
     // same, so no server render (and its /steps read) is asked for at each click of the rail (the audit, 2026-11-28)
     window.history.replaceState(null, "", `${here}${q.size ? `?${q}` : ""}`);
-    window.setTimeout(() => top.current?.focus({ preventScroll: false }), 0);
+    // the section is drawn after the address changes: look for the card for a few frames, else focus the section's title
+    const land = (tries: number) => {
+      const card = decision === null ? null : document.querySelector<HTMLElement>(`[data-testid="decision-${CSS.escape(decision)}"]`);
+      if (card) {
+        card.scrollIntoView({ block: "start" });
+        card.querySelector<HTMLElement>("button, summary")?.focus({ preventScroll: true });
+      } else if (decision !== null && tries > 0) window.requestAnimationFrame(() => land(tries - 1));
+      else top.current?.focus({ preventScroll: false });
+    };
+    window.setTimeout(() => land(30), 0);
   };
   const section = placed ? { id: placed.id, title: placed.title, finding: placed.finding, status: placed.status, computed: "" }
     : sections.find((s) => s.id === current) ?? OVERVIEW;

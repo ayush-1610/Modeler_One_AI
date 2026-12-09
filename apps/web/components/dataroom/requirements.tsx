@@ -101,7 +101,7 @@ export function Requirements({ room, go }: { room: Room; go: (section: string) =
           </ul>
         )}
         {!paper && (
-          <button type="button" className="dr-link" onClick={() => go("decisions")} data-testid="requirements-choose">
+          <button type="button" className="dr-link" onClick={() => go("decision:applications")} data-testid="requirements-choose">
             {req.chosen ? "Change the applications in Decisions" : "Confirm the applications in Decisions"}
           </button>
         )}

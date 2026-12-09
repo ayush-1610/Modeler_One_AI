@@ -301,6 +301,16 @@ class DataRoomStore:
     def slot_candidates(self, block: str) -> dict[str, Any] | None:
         return self._read_json("slots", f"{_block(block)}.json")
 
+    def put_slot_verdicts(self, block: str, verdicts: list[dict[str, Any]], *, compound: str, candidates_at: str) -> None:
+        """The verifier's verdicts on one block's candidates (T15, read by the room's review, T17): `candidates_at` names
+        the candidates they checked, so a later agent run leaves them stale instead of shown beside new values."""
+        atomic_write_text(self._path("slots", f"{_block(block)}.verdicts.json"), json.dumps(
+            {"block": block, "verdicts": verdicts, "compound": compound, "candidates_at": candidates_at, "at": _now()},
+            indent=1, ensure_ascii=False))
+
+    def slot_verdicts(self, block: str) -> dict[str, Any] | None:
+        return self._read_json("slots", f"{_block(block)}.verdicts.json")
+
     def extraction(self, sha256: str) -> tuple[Extraction, dict[str, str]] | None:
         row = self._read_json("extractions", f"{_sha(sha256)}.json")
         return (Extraction.model_validate(row["extraction"]), row.get("agent", {})) if row else None

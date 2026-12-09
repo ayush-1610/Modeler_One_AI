@@ -431,6 +431,27 @@ def structured_clients() -> tuple[Any, Any, Any]:
             ChEMBL(transport=public_transport("chembl")))
 
 
+def slot_lookup(ws: Any) -> Any:
+    """The verifier's public lookup for the room's review (T17): PubChem's molecular weight and T38's public lookup
+    (the web search and Europe PMC, read by the project's A2 model), through the platform's public-source cache; tests
+    replace this to answer offline. With no model the public lookup answers "lookup unavailable", never a value."""
+    from modeler_agents.slots.public_lookup import public_lookup
+    from modeler_agents.slots.verify import combined, pubchem_lookup
+
+    pubchem, _openfda, _chembl = structured_clients()
+    model, _problem = project_model("A2", ws)
+    read_root = get_settings().read_root
+    cache = platform_settings._folder(read_root) / "public_cache" if read_root else None
+    return combined(pubchem_lookup(pubchem), public_lookup(model, cache_root=cache))
+
+
+def verify_slots(room: Any, lookup: Any, *, compound: str) -> Any:
+    """The verifier (T15) over the room's stored slot candidates, the verdicts stored beside them (T17)."""
+    from modeler_agents.slots.verify import verify_room
+
+    return verify_room(room, lookup, compound=compound)
+
+
 def compound_sources(*, ws, library, requirements, drug: str, actor: str, log_step):
     """The compound's values from PubChem, the FDA label and ChEMBL, proposed by code (plan 2026-11-05 §3.3)."""
     from modeler_agents.compound_sources import read_compound_sources

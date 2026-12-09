@@ -3336,11 +3336,55 @@ export interface paths {
         };
         /**
          * Get Slots
-         * @description Every PK-Sim input slot by building block and how the project's CPF fills it (read-only).
+         * @description Every PK-Sim input slot by building block, how the project's CPF fills it, and its review (read-only).
          */
         get: operations["get_slots_api_v1_projects__project_id__slots_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/slots/{slot_id}/choose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose Slot Value
+         * @description A person's [Accept] or pick for a slot: recorded as their room decision and written to the CPF as theirs, with
+         *     the chosen value's source; every other standing value of the slot's CPF id is rejected as not chosen. 404 when no
+         *     slot agent filled the slot; 422 when the choice cannot be taken (not offered, a family slot, no reason for a value
+         *     other than the suggested one).
+         */
+        post: operations["choose_slot_value_api_v1_projects__project_id__slots__slot_id__choose_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/slots:verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Slots
+         * @description Check the slot agents' candidates against public sources (T15, T38) in the background; the page's `verifying`
+         *     says while it runs. 409 when no candidates are stored, the drug is not named yet (Start), or a check is running.
+         */
+        post: operations["verify_slots_api_v1_projects__project_id__slots_verify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14966,6 +15010,74 @@ export interface components {
             /** Subject */
             subject: string;
         };
+        /** SlotChoice */
+        SlotChoice: {
+            /**
+             * Option
+             * @description the review option taken: `file`, or `public-<n>`
+             */
+            option: string;
+            /**
+             * Reason
+             * @description why: needed when the option is not the suggested one
+             * @default
+             */
+            reason?: string;
+        };
+        /** SlotOptionView */
+        SlotOptionView: {
+            /** Doi */
+            doi: string;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Note */
+            note: string;
+            /** Offered */
+            offered: boolean;
+            /** Quote */
+            quote: string;
+            /** Source */
+            source: string;
+            /** Unit */
+            unit: string;
+            /** Url */
+            url: string;
+            /** Value */
+            value: number | string;
+            /** Why Not */
+            why_not: string;
+            /** Within */
+            within?: boolean | null;
+        };
+        /** SlotReviewView */
+        SlotReviewView: {
+            /** Check */
+            check: string;
+            /** Chosen */
+            chosen?: string | null;
+            /** Chosen At */
+            chosen_at: string;
+            /** Chosen By */
+            chosen_by: string;
+            /** Chosen Reason */
+            chosen_reason: string;
+            /** Flags */
+            flags: string[];
+            /** Options */
+            options: components["schemas"]["SlotOptionView"][];
+            /** Outcome */
+            outcome: string;
+            /** Reason */
+            reason: string;
+            /** Settle Here */
+            settle_here: boolean;
+            /** Settle Note */
+            settle_note: string;
+            /** Suggested */
+            suggested?: string | null;
+        };
         /** SlotRow */
         SlotRow: {
             /** Building Block */
@@ -14982,6 +15094,7 @@ export interface components {
             required: boolean;
             /** Required Routes */
             required_routes: string[];
+            review?: components["schemas"]["SlotReviewView"] | null;
             /** Slot Id */
             slot_id: string;
             /** Source Ref */
@@ -15006,6 +15119,8 @@ export interface components {
             has_cpf: boolean;
             /** Slots */
             slots: components["schemas"]["SlotRow"][];
+            /** Verifying */
+            verifying: boolean;
         };
         /**
          * SnapshotPreview
@@ -22808,6 +22923,77 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_SlotsPage_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    choose_slot_value_api_v1_projects__project_id__slots__slot_id__choose_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                slot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlotChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_SlotsPage_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_slots_api_v1_projects__project_id__slots_verify_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
