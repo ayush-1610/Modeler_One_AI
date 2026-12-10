@@ -13,6 +13,34 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Signatures: a MAP is approved only by a MIDD lead, and only after the plan is shown (T64) (2026-12-10)
+- **Fixed (authorization):** `POST /projects/{id}/signatures` signed a `map_approval` (the approval `run_guard.map_signed`
+  accepts before a pilot or production campaign starts) for any project member with a fresh step-up, while `plan:sign`
+  asks for the MIDD lead's role (`modeler-reviewer`). A curator who owned the project could approve their own MAP this
+  way, from the Run page's one-click "Run campaign". The endpoint now refuses a `map_approval` from anyone without
+  `modeler-reviewer` (403, before the step-up, so no identity check is asked for in vain); every other record type keeps
+  today's rule. `auth.py` and `compliance/signatures.py` (locked) are unchanged.
+- **Changed (Run page):** the campaign start for uploaded studies no longer prepares, signs and starts in one click. "Prepare
+  the plan" stages the MAP and shows what it holds: the studies with their roles, those not evaluable (no observed
+  profile), those the model system does not evaluate, whether a model system is included, and what the applications still
+  need (which blocks the signature). Only a person with the reviewer role sees "Sign the plan and run", with what the
+  signature means; others are told a MIDD lead signs it. A failure names the step that failed; a start that fails after
+  the signature is retried without a second signature on the same MAP. If the person's roles cannot be read, the
+  signature is offered and the API decides (as Review & sign does).
+- **Fixed (science input):** the start dropped `system_uri` / `system_sha256` from `campaign:prepare`, so a multi-compound
+  (DDI) project's campaign started without its model system. The start now carries everything prepare staged
+  (`lib/run-plan.ts`, `startBody`).
+- **Why:** the product audit of 2026-12-10 (`docs/product-experience-audit/AUDIT_REPORT.md`, I-0, R02, R03); the owner
+  approved fixing it first, in its own change, as an exception to the audit's frontend-only rule.
+- **Impact:** a curator can no longer approve a MAP anywhere; the Run page needs a reviewer to sign (the development
+  sign-in holds the role, so local runs and the e2e flows are unchanged apart from the extra click). No API contract
+  field changed; no locked file changed. Tests: `services/api/tests/test_signature_roles.py` (4),
+  `apps/web/e2e/run-plan.spec.ts` (6 pure), `e2e/campaign-monitor.spec.ts` updated to the two steps.
+- **Not changed (found in review, pre-existing, for the owner):** `run_guard.map_signed` matches an approval by the MAP's
+  SHA-256 across the company's whole audit chain, not the project's, and `/signatures` does not tie `record_id` to the
+  project in the address; any member may still post a record typed `escalation`, which the signature register lists as
+  a decision though it decides nothing.
+
 ### Data room — D-15, two more write-side gaps: slot choices and a study's own rows from a withheld file (T62) (2026-12-09)
 - **Fixed:** (1) a value a person chose in the slot review (`ev-sr`) from a file withheld since stayed accepted and kept
   the room's own value out of the send. Now the send's plan (`dataroom.publish.plan_publication`) no longer lets such a
@@ -15510,3 +15538,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branch `fs/09-gap-search`) | per commit trailer | FS-09: targeted search for the empty coverage columns; C113–C124 proposed from 8 open-access PK-Sim papers, full texts in `incoming/batch-04/`, coverage rows marked P, UNVERIFIED (docs only; no locked file, no behaviour change) |
 | 2026-12-09 (cloud task session, branch `claude/t62-withheld-write-gaps`) | per commit trailer | T62: D-15: slot-review choices from a file withheld since no longer stand (rejected at the next send, audited); a visible study's rows read only from a withheld file are not sent (no locked file changed) |
 | 2026-12-10 (cloud task session, branch `fs/02-c101-c102`) | per commit trailer | FS-02 batch 1: C101 / C102 rivaroxaban tier-2 cases (extraction, Fig 2 / 3 digitised, proposed criteria, UNVERIFIED; no locked file changed) |
+| 2026-12-10 (desktop session, branch `worktree-t64-signing-role`) | Claude Opus 5.5 | Product experience audit (read-only, `docs/product-experience-audit/`); T64: MAP approval only by a MIDD lead and only after the plan is shown; the Run page start carries the model system |

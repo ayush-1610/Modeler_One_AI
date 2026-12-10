@@ -35,13 +35,15 @@ async function fromTemplate(request: APIRequestContext, templateId: string) {
 
 // a run that stops for a decision leaves an escalation open, and the decision pop-up asks for it on every page (the
 // review inbox is gone, 2026-11-11): close it after each test (each waits for its run to stop), or it would sit over the
-// next test's Run campaign button and the next specs' pages
+// next test's Run buttons and the next specs' pages
 test.afterEach(() => dropEscalations());
 
 test("a campaign on the published Dapagliflozin model's real data runs from the project page to the monitor", async ({ page, request }) => {
   const { projectId, compound } = await fromTemplate(request, "dapagliflozin-osp");
   await page.goto(`/projects/${projectId}/campaigns`);                      // Run (the console redesign, slice 3)
-  await page.getByRole("button", { name: "Run campaign" }).click();
+  await page.getByRole("button", { name: "Prepare the plan" }).click();   // the plan is shown before it is signed (T64)
+  await expect(page.getByTestId("run-plan-facts")).toBeVisible();
+  await page.getByRole("button", { name: "Sign the plan and run" }).click();
 
   await page.waitForURL(/\/campaigns\/[^/]+$/);
   await expect(page.getByTestId("api-problem")).toHaveCount(0);
@@ -72,7 +74,9 @@ test("a campaign that is not recorded says so and never shows sample data", asyn
 test("the illustrative example runs, but its verdicts are shown as test only (plan §9.4)", async ({ page, request }) => {
   const { projectId } = await fromTemplate(request, "aciclovir-illustrative");
   await page.goto(`/projects/${projectId}/campaigns`);                      // Run (the console redesign, slice 3)
-  await page.getByRole("button", { name: "Run campaign" }).click();
+  await page.getByRole("button", { name: "Prepare the plan" }).click();   // the plan is shown before it is signed (T64)
+  await expect(page.getByTestId("run-plan-facts")).toBeVisible();
+  await page.getByRole("button", { name: "Sign the plan and run" }).click();
   await page.waitForURL(/\/campaigns\/[^/]+$/);
   await expect(page.getByTestId("campaign-status")).toHaveText(TERMINAL, { timeout: 8 * 60_000 });
   await expect(page.getByTestId("real-data-warning")).toContainText("TEST ONLY: no real observed data");

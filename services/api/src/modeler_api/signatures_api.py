@@ -1,7 +1,8 @@
 """Electronic-signature endpoint over the OIDC step-up (task T-06).
 
 A signature is accepted only from an authenticated principal who is a member of the project and whose token
-proves a recent step-up (acr=loa2, auth_time within 300 s). The signature binds to the record's SHA-256.
+proves a recent step-up (acr=loa2, auth_time within 300 s). The signature binds to the record's SHA-256. A MAP's
+approval (`map_approval`) also needs the MIDD lead's role, as `plan:sign` does (T64).
 """
 
 from __future__ import annotations
@@ -9,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from modeler_api.auth import CurrentPrincipal, ensure_step_up, require_project
@@ -30,9 +31,20 @@ class SignatureRequest(BaseModel):
     record_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
+# Record types only one role may sign here. A MAP's approval (`map_approval`, the signature `run_guard.map_signed`
+# accepts) is a MIDD lead's, as `plan:sign` requires (T64, the owner 2026-12-10): without this, a curator who owns the
+# project approved their own MAP through this endpoint. Every other record type keeps a member's signature.
+SIGNER_ROLE = {"map_approval": "modeler-reviewer"}
+
+
 @router.post("/projects/{project_id}/signatures", status_code=201, **answers_without_envelope(SignatureCreated))
 def create_signature(project_id: str, request: SignatureRequest, principal: CurrentPrincipal, settings: SettingsDep) -> dict:
     require_project(project_id, principal)   # 403 for a project the principal is not a member of
+    role = SIGNER_ROLE.get(request.record_type)
+    if role is not None and role not in principal.roles:
+        # before the step-up: a person who may not sign is not asked to confirm their identity first
+        raise HTTPException(status_code=403, detail="Only a MIDD lead (the reviewer role) approves a MAP, as signing it "
+                                                    "on Review & sign requires.")
     ensure_step_up(principal)                # 403 STEP_UP_REQUIRED / STEP_UP_STALE
     signature = sign_after_step_up(
         signer=Signer(user_id=principal.user_id, printed_name=principal.printed_name),

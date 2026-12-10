@@ -15,7 +15,8 @@ function points(study: { profile?: { times: number[] } | null }) {
 }
 
 // A project's campaigns (P-15, the console redesign's slice 3; before, this page was the project's home at
-// /projects/{id}, which is now the Overview): whether a campaign can run and what it lacks, Run campaign, the studies a
+// /projects/{id}, which is now the Overview): whether a campaign can run and what it lacks, the plan prepared, shown and
+// signed by a MIDD lead before the campaign starts (T64), the studies a
 // campaign fits and this project's campaigns. The model system is on Inputs' Compound area (slice 4a).
 export default async function ProjectCampaignsPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params;
@@ -42,7 +43,7 @@ export default async function ProjectCampaignsPage({ params }: { params: Promise
   const questions = project.questions ?? [];
   const compound = project.compounds[0] ?? "";
   const question = questions[0];
-  // "Run campaign" stages the uploaded studies (campaign:prepare); the studies of Inputs run once the plan is signed on
+  // "Prepare the plan" stages the uploaded studies (campaign:prepare); the studies of Inputs run once the plan is signed on
   // Review & sign
   const runnable = Boolean(question && compound && uploaded.length > 0);
 
@@ -73,9 +74,9 @@ export default async function ProjectCampaignsPage({ params }: { params: Promise
       {runnable && (
         <Panel title="Run a modeling campaign" action={<span className="muted">MS-01 · S0 → S7</span>}>
           <p className="muted mt-0">
-            Generates the Model Analysis Plan from this project&apos;s CPF and {uploaded.length} observed
-            study(ies), records the Part 11 signature, then runs the stage loop on the OSP engine — building
-            the model, simulating, scoring it against the acceptance tier, and either passing or stopping to
+            Prepares the Model Analysis Plan from this project&apos;s CPF and {uploaded.length} observed
+            study(ies) for you to read; a MIDD lead signs it (Part 11), then the stage loop runs on the OSP engine —
+            building the model, simulating, scoring it against the acceptance tier, and either passing or stopping to
             ask you for a signed decision, on whatever page you are on.
           </p>
           <RunCampaignButton projectId={project.id} questionId={question!.id} compound={compound} />
