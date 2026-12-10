@@ -9,13 +9,18 @@
 // status. Since H1 plan Task 16 (UX-19; the audit's A02, A03) a one-click model, a preset and "Switch every agent" are
 // confirmed first, in a dialog naming how many agents move and where their client files go; the one-click and preset
 // dialogs ask for the reason, offering "one-click switch" as a chip that only fills the field: no reason is sent that the
-// person did not choose or type.
+// person did not choose or type. Since H1 plan Task 18 (UX-21; the audit's C29, proposal P4 option A) the page reads as
+// current → change → history: a table of every agent's setting, whose Change opens the agent in a side panel (its
+// setting, its one-click models, the one form for any other model, its own changes); one form sets one agent or, from
+// "Switch every agent", all of them; one banner names the providers with no active key; the changes list below.
 
 import Link from "next/link";
 import { useState } from "react";
 
 import { ConfirmAction } from "@/components/admin/Confirm";
+import { focusSoon, useFocusOnClose } from "@/components/kit/focus";
 import { Panel } from "@/components/kit/Panel";
+import { SidePanel } from "@/components/kit/SidePanel";
 import { cloudServices, switchAllConsequence } from "@/lib/admin-consequence";
 import { ANOTHER_MODEL, checkChip, firstModel, modelOptions, pickList } from "@/lib/agent-models";
 import { send, type Schema } from "@/lib/api";
@@ -35,12 +40,14 @@ function servicesOf(page: Page, providers: string[]): string[] {
   return cloudServices(providers, (id) => page.providers.find((p) => p.id === id)?.label ?? id);
 }
 
-function RunsOn({ row }: { row: Row }) {
+/** Where an agent runs now; `brief` (its table row) leaves out the models it goes on with, which the page's failover
+ *  row says once for every agent and the side panel repeats. */
+function RunsOn({ row, testId = `runs-on-${row.agent}`, brief = false }: { row: Row; testId?: string; brief?: boolean }) {
   const r = row.runs_on;
   return r.enabled
-    ? <span className="chip low" data-testid={`runs-on-${row.agent}`}><span className="chip-dot" />{r.provider} · {r.model}
-        {(r.then ?? []).length > 0 && <span className="muted"> · then {(r.then ?? []).join(", ")}</span>}</span>
-    : <span className="chip high" data-testid={`runs-on-${row.agent}`} title={r.problem ?? ""}>
+    ? <span className="chip low" data-testid={testId}><span className="chip-dot" />{r.provider} · {r.model}
+        {!brief && (r.then ?? []).length > 0 && <span className="muted"> · then {(r.then ?? []).join(", ")}</span>}</span>
+    : <span className="chip high" data-testid={testId} title={r.problem ?? ""}>
         <span className="chip-dot" />{r.problem ?? "no model"}
       </span>;
 }
@@ -118,11 +125,42 @@ function defaultsFor(page: Page, provider: string): { model: string; effort: str
   return { model: firstModel(page.models, provider, c?.model ?? ""), effort: c?.effort ?? "" };
 }
 
-/** What a model can do, in small marks: every one calls tools; only Claude reads a scanned page itself. */
+/** "a", "a and b", "a, b and c". */
+function listed(items: string[]): string {
+  return items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/** What the one-click models can do, said from what the API reports of each (`tools`, `reads_scans`), never assumed. */
+export function capabilitiesSentence(choices: Pick<Choice, "label" | "tools" | "reads_scans">[]): string {
+  if (choices.length === 0) return "";
+  const noTools = choices.filter((c) => !c.tools).map((c) => c.label);
+  const scans = choices.filter((c) => c.reads_scans).map((c) => c.label);
+  const tools = noTools.length === 0 ? "Every one-click model calls tools"
+    : `${listed(noTools)} ${noTools.length === 1 ? "calls" : "call"} no tools`;
+  const reads = scans.length === 0 ? "none reads a scanned page itself (each reads its OCR text)"
+    : scans.length === choices.length ? "every one reads a scanned page itself"
+    : `only ${listed(scans)} ${scans.length === 1 ? "reads" : "read"} a scanned page itself (the others read its OCR text)`;
+  return `${tools}; ${reads}.`;
+}
+
+/** The one banner for the one-click models whose provider has no active key (proposal P4: it was a note on each of them,
+ *  on every agent's row): null when every one has its key. */
+export function noKeySentence(choices: Pick<Choice, "label" | "provider" | "has_active_key">[],
+                              providerLabel: (provider: string) => string): string | null {
+  const waiting = choices.filter((c) => !c.has_active_key);
+  if (waiting.length === 0) return null;
+  const providers = [...new Set(waiting.map((c) => providerLabel(c.provider)))];
+  return `No active key for ${listed(providers)}: ${listed(waiting.map((c) => c.label))} cannot be chosen until one is added.`;
+}
+
+/** What a model can do, in small marks, as the API reports it: whether it calls tools, whether it reads a scanned page
+ *  itself. */
 function Capabilities({ choice }: { choice: Choice }) {
   return (
     <span className="model-caps">
-      <span className="cap-yes">tools ✓</span>
+      {choice.tools
+        ? <span className="cap-yes">tools ✓</span>
+        : <span title="Calls no tools: it answers from what it is sent">no tools</span>}
       {choice.reads_scans
         ? <span className="cap-yes">reads scans ✓</span>
         : <span title="Reads text only: a scanned page reaches it as the OCR's text">text only</span>}
@@ -188,82 +226,9 @@ function OneClick({ row, page, onSaved }: { row: Row; page: Page; onSaved: (p: P
   );
 }
 
-/** The detailed form behind "More…": any provider, a model name, an effort and (on Claude) a fallback, with a reason. */
-function AgentEditor({ row, page, onSaved }: { row: Row; page: Page; onSaved: (p: Page) => void }) {
-  const [provider, setProvider] = useState(row.provider);
-  const [model, setModel] = useState(row.model);
-  const [effort, setEffort] = useState(row.effort);
-  const [fallback, setFallback] = useState(row.fallback);
-  const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const needsModel = page.providers.find((p) => p.id === provider)?.needs_model ?? false;
-  const claude = provider === "bedrock" || provider === "anthropic";
-  const efforts = effortsFor(page, provider);
-  const changed = provider !== row.provider || (needsModel && model.trim() !== row.model)
-    || (efforts.length > 0 && effort !== row.effort) || (claude && fallback !== row.fallback);
-
-  function changeProvider(next: string) {
-    setProvider(next);
-    const d = next === row.provider ? { model: row.model, effort: row.effort } : defaultsFor(page, next);
-    setModel(d.model);
-    setEffort(d.effort);
-    setFallback(next === row.provider ? row.fallback : "");
-  }
-
-  async function save() {
-    setBusy(true);
-    setProblem(null);
-    const env = await send("put", "/api/v1/admin/agents/{agent}", { agent: row.agent },
-                           { provider, model: needsModel ? model.trim() : "", effort: efforts.length ? effort : "",
-                             fallback: claude ? fallback : "", reason: reason.trim() });
-    setBusy(false);
-    if (env.errors?.length || !env.data) { setProblem(env.errors?.[0]?.message ?? "no answer"); return; }
-    setReason("");
-    onSaved(env.data);
-  }
-
-  return (
-    <div className="admin-filter" data-testid={`agent-editor-${row.agent}`}>
-      <label>Provider
-        <select value={provider} onChange={(e) => changeProvider(e.target.value)} data-testid={`agent-provider-${row.agent}`}>
-          {page.providers.map((p) => (
-            <option key={p.id} value={p.id}>{p.label}{p.needs_model && !p.has_active_key ? " (no active key)" : ""}</option>
-          ))}
-        </select>
-      </label>
-      {needsModel && (
-        <ModelPick page={page} provider={provider} value={model} saved={provider === row.provider ? row.model : ""}
-                   onChange={setModel} testId={`agent-model-${row.agent}`} />
-      )}
-      {efforts.length > 0 && (
-        <label>Effort
-          <select value={effort} onChange={(e) => setEffort(e.target.value)} data-testid={`agent-effort-${row.agent}`}>
-            <option value="">the model&apos;s default</option>
-            {efforts.map((e) => <option key={e} value={e}>{e}</option>)}
-          </select>
-        </label>
-      )}
-      {claude && (
-        <label>Fallback model
-          <select value={fallback} onChange={(e) => setFallback(e.target.value)} data-testid={`agent-fallback-${row.agent}`}>
-            <option value="">none</option>
-            {pickList(page.models, provider, provider === row.provider ? row.fallback : "").filter((m) => m !== model.trim())
-              .map((m) => <option key={m} value={m}>{m}</option>)}
-          </select>
-        </label>
-      )}
-      <label>Why<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="the reason, kept with the change"
-                       data-testid={`agent-reason-${row.agent}`} /></label>
-      <button type="button" className="btn primary" disabled={busy || !changed || !reason.trim() || (needsModel && !model.trim())}
-              onClick={() => void save()} data-testid={`agent-save-${row.agent}`}>Save</button>
-      {problem && <span className="banner err" data-testid={`agent-problem-${row.agent}`}>{problem}</span>}
-    </div>
-  );
-}
-
 /** One click for every agent at once (plan 2026-11-24 §3): Free, In-house only, Claude demo, Claude all Opus, each with
- *  its estimated cost for one delivery of about ten files (an estimate until the calibration run measures it). */
+ *  its estimated cost for one delivery of about ten files (an estimate until the calibration run measures it). Since
+ *  UX-21 in the "Switch every agent" side panel, above the form. */
 function Presets({ page, onSaved }: { page: Page; onSaved: (p: Page) => void }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -280,8 +245,9 @@ function Presets({ page, onSaved }: { page: Page; onSaved: (p: Page) => void }) 
   }
 
   return (
-    <Panel title="Presets">
-      <p className="muted mt-0">
+    <>
+      <h3 className="mt-0">Presets</h3>
+      <p className="muted m-0">
         A preset puts every agent on its models once confirmed; the next run of each takes it. The cost is an estimate for
         one delivery of about ten files, until the first Claude run measures it.
       </p>
@@ -304,17 +270,23 @@ function Presets({ page, onSaved }: { page: Page; onSaved: (p: Page) => void }) 
         ))}
       </div>
       {problem && <div className="banner err mt-10" data-testid="agent-preset-problem">{problem}</div>}
-    </Panel>
+    </>
   );
 }
 
-/** Every agent onto one provider in one step (the owner, 2026-11-11): Claude on Bedrock, or back to the in-house model
- *  when Bedrock is lost. A provider whose key is not active is refused by the API, and offered here only once it is. */
-function SwitchEveryAgent({ page, onSaved }: { page: Page; onSaved: (p: Page) => void }) {
-  const [provider, setProvider] = useState("environment");
-  const [model, setModel] = useState("");      // the provider starts as the server's environment, which takes no model
-  const [effort, setEffort] = useState("");
-  const [fallback, setFallback] = useState("");
+/** The one form that sets a model in detail (H1 plan Task 18, UX-21: it was two, one behind each agent's "More…" and one
+ *  for every agent): any provider, a model it lists (or typed), an effort and, on Claude, a fallback, with a reason. For
+ *  one agent (`row`) Save sends it, as that agent's form did. For every agent (no `row`; the owner, 2026-11-11: Claude on
+ *  Bedrock, or back to the in-house model when Bedrock is lost) it is confirmed first, naming how many agents move and
+ *  where their client files go; a provider whose key is not active is refused by the API, and offered here only once it
+ *  is. Enter in the form sends nothing. */
+function ModelForm({ page, row, onSaved }: { page: Page; row?: Row; onSaved: (p: Page) => void }) {
+  // the form starts from the agent's setting; for every agent, from the server's environment, which takes no model
+  const base = row ?? { provider: "environment", model: "", effort: "", fallback: "" };
+  const [provider, setProvider] = useState(base.provider);
+  const [model, setModel] = useState(base.model);
+  const [effort, setEffort] = useState(base.effort);
+  const [fallback, setFallback] = useState(base.fallback);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -324,53 +296,55 @@ function SwitchEveryAgent({ page, onSaved }: { page: Page; onSaved: (p: Page) =>
   const claude = provider === "bedrock" || provider === "anthropic";
   const efforts = effortsFor(page, provider);
   const usable = !needsModel || Boolean(chosen?.has_active_key);
-  const now = [...new Set(page.agents.map((a) => (a.runs_on.enabled ? `${a.runs_on.provider} · ${a.runs_on.model}` : "off")))];
+  const same = provider === base.provider;
+  // one agent's Save waits for something that differs from its setting
+  const changed = !row || !same || (needsModel && model.trim() !== row.model)
+    || (efforts.length > 0 && effort !== row.effort) || (claude && fallback !== row.fallback);
   const server = page.environment;         // what "as the server's environment says" runs on
+  const id = (part: string) => (row ? `agent-${part}-${row.agent}` : `switch-${part}`);
 
   function changeProvider(next: string) {
     setProvider(next);
-    const d = defaultsFor(page, next);
+    const d = next === base.provider ? base : defaultsFor(page, next);
     setModel(d.model);
     setEffort(d.effort);
-    setFallback("");
+    setFallback(next === base.provider ? base.fallback : "");
   }
 
   async function save() {
     setBusy(true);
     setProblem(null);
     setDone(null);
-    const env = await send("put", "/api/v1/admin/agents", {},
-                           { provider, model: needsModel ? model.trim() : "", effort: efforts.length ? effort : "",
-                             fallback: claude ? fallback : "", reason: reason.trim() });
+    const body = { provider, model: needsModel ? model.trim() : "", effort: efforts.length ? effort : "",
+                   fallback: claude ? fallback : "", reason: reason.trim() };
+    const env = row ? await send("put", "/api/v1/admin/agents/{agent}", { agent: row.agent }, body)
+      : await send("put", "/api/v1/admin/agents", {}, body);
     setBusy(false);
     if (env.errors?.length || !env.data) { setProblem(env.errors?.[0]?.message ?? "no answer"); return; }
     setReason("");
-    setDone(`Every agent now: ${chosen?.label ?? provider}${needsModel ? ` · ${model.trim()}` : ""}. The next run of each takes it.`);
+    if (!row) setDone(`Every agent now: ${chosen?.label ?? provider}${needsModel ? ` · ${model.trim()}` : ""}. The next run of each takes it.`);
     onSaved(env.data);
+    focusSoon(row ? `agent-now-${row.agent}` : "switch-done");   // its Save waits for the next change: the focus moves to the new state
   }
 
   return (
-    <Panel title="Switch every agent">
-      <p className="muted mt-0">
-        Puts all {page.agents.length} agents on one model at once, for example back on the in-house model (&ldquo;as the
-        server&apos;s environment says&rdquo;) if Claude on Bedrock stops answering, and onto Claude again later. Running
-        now on: <strong data-testid="agents-now">{now.join(", ")}</strong>.
-      </p>
-      {/* Enter in the form sends nothing: only the dialog's confirming button switches */}
-      <form className="admin-filter" onSubmit={(e) => e.preventDefault()} data-testid="switch-every-agent">
+    <>
+      <form className="admin-filter" onSubmit={(e) => e.preventDefault()}
+            data-testid={row ? `agent-editor-${row.agent}` : "switch-every-agent"}>
         <label>Provider
-          <select value={provider} onChange={(e) => changeProvider(e.target.value)} data-testid="switch-provider">
+          <select value={provider} onChange={(e) => changeProvider(e.target.value)} data-testid={id("provider")}>
             {page.providers.map((p) => (
               <option key={p.id} value={p.id}>{p.label}{p.needs_model && !p.has_active_key ? " (no active key: add one under Keys)" : ""}</option>
             ))}
           </select>
         </label>
         {needsModel && (
-          <ModelPick page={page} provider={provider} value={model} saved="" onChange={setModel} testId="switch-model" />
+          <ModelPick page={page} provider={provider} value={model} saved={same ? base.model : ""} onChange={setModel}
+                     testId={id("model")} />
         )}
         {efforts.length > 0 && (
           <label>Effort
-            <select value={effort} onChange={(e) => setEffort(e.target.value)} data-testid="switch-effort">
+            <select value={effort} onChange={(e) => setEffort(e.target.value)} data-testid={id("effort")}>
               <option value="">the model&apos;s default</option>
               {efforts.map((e) => <option key={e} value={e}>{e}</option>)}
             </select>
@@ -378,14 +352,19 @@ function SwitchEveryAgent({ page, onSaved }: { page: Page; onSaved: (p: Page) =>
         )}
         {claude && (
           <label>Fallback model
-            <select value={fallback} onChange={(e) => setFallback(e.target.value)} data-testid="switch-fallback">
+            <select value={fallback} onChange={(e) => setFallback(e.target.value)} data-testid={id("fallback")}>
               <option value="">none</option>
-              {pickList(page.models, provider).filter((m) => m !== model.trim()).map((m) => <option key={m} value={m}>{m}</option>)}
+              {pickList(page.models, provider, same ? base.fallback : "").filter((m) => m !== model.trim())
+                .map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
           </label>
         )}
-        <label>Why<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="kept with each agent's change"
-                         data-testid="switch-reason" /></label>
+        <label>Why<input value={reason} onChange={(e) => setReason(e.target.value)} data-testid={id("reason")}
+                         placeholder={row ? "the reason, kept with the change" : "kept with each agent's change"} /></label>
+        {row ? (
+          <button type="button" className="btn primary" disabled={busy || !changed || !reason.trim() || (needsModel && !model.trim())}
+                  onClick={() => void save()} data-testid={`agent-save-${row.agent}`}>Save</button>
+        ) : <>
         <ConfirmAction className="btn primary" testId="switch-submit" label="Switch every agent" confirmLabel="Switch every agent"
                        disabled={busy || !usable || !reason.trim() || (needsModel && !model.trim())} onConfirm={save}
                        title={`Put every agent on “${chosen?.label ?? provider}${needsModel ? ` · ${model.trim()}` : ""}”?`}
@@ -393,16 +372,28 @@ function SwitchEveryAgent({ page, onSaved }: { page: Page; onSaved: (p: Page) =>
                          ? `All ${page.agents.length} agents stop using a model from their next run: each step goes on its manual path.`
                          : switchAllConsequence(page.agents.length,
                                                 servicesOf(page, [provider === "environment" ? server.provider ?? "" : provider]))} />
+        </>}
       </form>
-      {problem && <div className="banner err mt-10" data-testid="switch-problem">{problem}</div>}
-      {done && <div className="banner ok mt-10" data-testid="switch-done">{done}</div>}
-    </Panel>
+      {problem && <div className="banner err mt-10" data-testid={id("problem")}>{problem}</div>}
+      {done && <div className="banner ok mt-10" role="status" tabIndex={-1} data-testid="switch-done">{done}</div>}
+    </>
   );
+}
+
+/** The failover list in one sentence, as the page's setting row reads it: the models in order, those with no active key
+ *  named as skipped (`label` and `hasKey` by the choice's id). */
+export function chainSentence(ids: string[], label: (id: string) => string, hasKey: (id: string) => boolean): string {
+  if (ids.length === 0) return "No model is listed: an agent whose model cannot answer stops and says why.";
+  const skipped = ids.filter((id) => !hasKey(id)).map(label);
+  return `An agent whose model cannot answer goes on with ${listed(ids.map(label))}, in that order.`
+    + (skipped.length ? ` ${listed(skipped)} ${skipped.length === 1 ? "has" : "have"} no active key and ${skipped.length === 1 ? "is" : "are"} skipped.` : "");
 }
 
 /** What every agent goes on with when its own model cannot answer (the owner, 2026-11-22: "switch at that moment to
  *  another, so the task continues"): an ordered list of the one-click models, each with what its service does with the
- *  files it is sent. Saving needs a reason and the step-up: a cloud model here receives client files. */
+ *  files it is sent. Saving needs a reason and the step-up: a cloud model here receives client files. Since UX-21 the
+ *  page says the list in one sentence (`chainSentence`) and this editor opens in the side panel from its Change; keyed by
+ *  the list's last change, so it starts again from the saved list. */
 function FailoverChain({ page, onSaved }: { page: Page; onSaved: (p: Page) => void }) {
   const [order, setOrder] = useState<string[]>(page.chain.choices);
   const [reason, setReason] = useState("");
@@ -427,10 +418,11 @@ function FailoverChain({ page, onSaved }: { page: Page; onSaved: (p: Page) => vo
     if (env.errors?.length || !env.data) { setProblem(env.errors?.[0]?.message ?? "no answer"); return; }
     setReason("");
     onSaved(env.data);
+    focusSoon("chain-last-head");      // the panel is drawn again from the saved list: the focus moves to its last change
   }
 
   return (
-    <Panel title="When a model cannot answer">
+    <>
       <p className="muted mt-0" data-testid="chain-notice">{page.chain.notice}</p>
       {order.length === 0
         ? <p data-testid="chain-empty">No model is listed: an agent whose model cannot answer stops and says why.</p>
@@ -470,79 +462,211 @@ function FailoverChain({ page, onSaved }: { page: Page; onSaved: (p: Page) => vo
         <button type="button" className="btn primary" disabled={busy || !changed || !reason.trim()} onClick={() => void save()}
                 data-testid="chain-save">Save the list</button>
       </div>
-      {page.chain.set_at && (
-        <p className="muted" data-testid="chain-last">Last set {when(page.chain.set_at)}: {page.chain.reason}
-          {page.chain.set_by ? ` (${page.chain.set_by})` : ""}</p>
-      )}
       {problem && <div className="banner err mt-10" data-testid="chain-problem">{problem}</div>}
-    </Panel>
+      <h3 className="mt-16" id="chain-last-head" tabIndex={-1}>Its last change</h3>
+      <p className="muted m-0" data-testid="chain-last">
+        {page.chain.set_at
+          ? <>Set {when(page.chain.set_at)}: {page.chain.reason}{page.chain.set_by ? ` (${page.chain.set_by})` : ""}</>
+          : "Never set."}
+      </p>
+    </>
   );
 }
 
+/** One change of an agent's model, as the changes lists show it. */
+function ChangeLine({ h }: { h: Page["history"][number] }) {
+  return (
+    <li>
+      {when(h.at)} · <strong>{h.agent}</strong> → {h.provider}{h.model ? ` · ${h.model}` : ""} · {h.reason}
+      <span className="muted"> ({h.by})</span>
+    </li>
+  );
+}
+
+/** The changes the page shows before "All … changes" opens the rest. */
+const RECENT = 3;
+
+/** One agent in the side panel, as current → change → history: its setting, where it runs now and its provider's last
+ *  answer (with Test); its one-click models and the form for any other model, effort or fallback; its own changes. */
+function AgentDetail({ row, page, onSaved }: { row: Row; page: Page; onSaved: (p: Page) => void }) {
+  const mine = page.history.filter((h) => h.agent === row.agent);
+  const asks = page.providers.find((p) => p.id === row.provider)?.needs_model ?? false;
+  return (
+    <div data-testid={`agent-detail-${row.agent}`}>
+      <h3 className="mt-0" id={`agent-now-${row.agent}`} tabIndex={-1}>Now</h3>
+      <dl className="kv-list">
+        <dt>Set to</dt>
+        <dd>
+          {row.provider_label}{row.model ? <> · <code>{row.model}</code></> : null}
+          {row.effort ? <div className="muted">effort {row.effort}</div> : null}
+          {row.fallback ? <div className="muted">fallback <code>{row.fallback}</code></div> : null}
+        </dd>
+        <dt>Runs on now</dt>
+        <dd><RunsOn row={row} testId={`agent-detail-runs-on-${row.agent}`} /></dd>
+        {asks && <><dt>Its provider says</dt><dd><ModelStatus row={row} onSaved={onSaved} /></dd></>}
+        <dt>Last change</dt>
+        <dd>{row.set_at ? <>{when(row.set_at)}<div className="muted">{row.reason}{row.set_by ? ` (${row.set_by})` : ""}</div></>
+                        : <span className="muted">never</span>}</dd>
+      </dl>
+      <h3 className="mt-16">Change</h3>
+      <p className="muted m-0">
+        A click, then Switch with a reason, puts it on a one-click model, on its provider&apos;s active key
+        (<Link href="/admin/keys">Keys</Link>); the next run takes it, nothing restarts. {capabilitiesSentence(page.choices)}
+      </p>
+      {/* after a one-click change its button is the one in use: the focus moves to the new state */}
+      <OneClick row={row} page={page} onSaved={(next) => { onSaved(next); focusSoon(`agent-now-${row.agent}`); }} />
+      <p className="muted mt-16 mb-8">
+        Or any other model its provider lists (a key&apos;s Test under Keys lists them), its effort (how much the model
+        thinks, and so its cost and speed) or, on Claude, a fallback model. Saving asks the provider whether it serves the
+        model: one it does not serve is refused in its words.
+      </p>
+      {/* keyed by the setting, so the form starts again from it after any change */}
+      <ModelForm key={`${row.provider}|${row.model}|${row.effort}|${row.fallback}|${row.set_at ?? ""}`}
+                 row={row} page={page} onSaved={onSaved} />
+      <h3 className="mt-16">Its changes</h3>
+      {mine.length === 0 ? <p className="muted m-0">No change yet.</p> : (
+        <ul className="plain-list" data-testid={`agent-detail-history-${row.agent}`}>
+          {mine.map((h) => <ChangeLine key={h.at} h={h} />)}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** The side panel's items besides an agent: every agent at once (the presets and the form), and the failover list. */
+const EVERY = "every";
+const CHAIN = "chain";
+const OPENERS: Record<string, string> = { [EVERY]: "switch-open", [CHAIN]: "chain-open" };
+
 export function AgentModels({ initial }: { initial: Page }) {
   const [page, setPage] = useState(initial);
+  // what the side panel shows (an agent, every agent or the failover list) and the button that opened it, which has the
+  // focus back when the panel closes
+  const [open, setOpen] = useState<string | null>(null);
+  const [opener, setOpener] = useState<string | null>(null);
+  const closing = useFocusOnClose(open, opener);
   const env = page.environment;
+  const now = [...new Set(page.agents.map((a) => (a.runs_on.enabled ? `${a.runs_on.provider} · ${a.runs_on.model}` : "off")))];
+  const at = page.agents.findIndex((a) => a.agent === open);
+  const row = at >= 0 ? page.agents[at] : null;
+  const choice = (id: string) => page.choices.find((c) => c.id === id);
+  const noKey = noKeySentence(page.choices, (provider) => page.providers.find((p) => p.id === provider)?.label ?? provider);
+  const preset = page.presets.find((p) => p.current);
+
+  function show(id: string) {
+    setOpen(id);
+    setOpener(OPENERS[id] ?? `agent-open-${id}`);
+  }
+
+  function close() {
+    closing();
+    setOpen(null);
+  }
+
   return (
     <>
-      <Presets page={page} onSaved={setPage} />
-      <SwitchEveryAgent page={page} onSaved={setPage} />
-      <FailoverChain key={page.chain.set_at ?? "none"} page={page} onSaved={setPage} />
+      {noKey && <div className="banner warn mb-16" data-testid="agents-no-key">{noKey} <Link href="/admin/keys">Add a key under Keys</Link></div>}
       <Panel title="Each agent's model">
         <p className="muted mt-0">
-          A click, then Switch with a reason, puts an agent on Qwen Coder (the in-house model), Claude, gpt-oss-120b (on
-          GroqCloud) or Nemotron Ultra (NVIDIA&apos;s API catalog); the change is kept with who made it and why. Each uses
-          its provider&apos;s active key (<Link href="/admin/keys">Keys</Link>), and the next run takes it: nothing restarts. Every one calls tools; only Claude reads a scanned page itself (the others read its OCR text).
-          &ldquo;More…&rdquo; sets any other model its provider lists (a key&apos;s Test under Keys lists them), its effort
-          (how much the model thinks, and so its cost and speed) or, on Claude, a fallback model. Saving asks the provider
-          whether it serves the model: one it does not serve is refused in its words; its answer is the row&apos;s status,
-          and Test asks again. An agent left &ldquo;as the server&apos;s environment says&rdquo; runs on{" "}
+          An agent left &ldquo;as the server&apos;s environment says&rdquo; runs on{" "}
           <strong>{env.enabled ? `${env.provider} · ${env.model}` : "nothing (agents off)"}</strong>.
         </p>
-        <div className="table-scroll">
-          <table data-testid="admin-agents">
-            <thead><tr><th>Agent</th><th>Set to</th><th>Runs on now</th><th>Last change</th></tr></thead>
+        <div className="panel-row" data-testid="every-agent-now">
+          <span className="flex-1 minw-200">
+            Running now on <strong data-testid="agents-now">{now.join(", ")}</strong>.{" "}
+            <span data-testid="preset-now">{preset ? <>The &ldquo;{preset.label}&rdquo; preset is in use.</>
+                                                    : "No preset matches the agents' models now."}</span>
+          </span>
+          <button type="button" className="btn" onClick={() => show(EVERY)} aria-expanded={open === EVERY}
+                  data-testid="switch-open">Switch every agent</button>
+        </div>
+        <div className="panel-row" data-testid="chain-now">
+          <span className="flex-1 minw-200">
+            <strong>When a model cannot answer:</strong>{" "}
+            {chainSentence(page.chain.choices, (id) => choice(id)?.label ?? id, (id) => choice(id)?.has_active_key ?? false)}
+            {page.chain.set_at && <span className="muted"> Last set {when(page.chain.set_at)}.</span>}
+          </span>
+          <button type="button" className="btn" onClick={() => show(CHAIN)} aria-expanded={open === CHAIN}
+                  data-testid="chain-open">Change the list</button>
+        </div>
+        <div className="table-scroll mt-16">
+          <table className="admin-table" data-testid="admin-agents">
+            <thead>
+              <tr><th>Agent</th><th>Set to</th><th>Runs on now</th><th><span className="sr-only">Change</span></th></tr>
+            </thead>
             <tbody>
-              {page.agents.map((a) => (
-                <tr key={a.agent} data-testid={`agent-row-${a.agent}`}>
-                  <td className="agent-cell">
-                    <strong>{a.label}</strong>
-                    <OneClick row={a} page={page} onSaved={setPage} />
-                    <details className="model-more">
-                      <summary data-testid={`agent-more-${a.agent}`}>More…</summary>
-                      {/* keyed by the setting, so the form starts again from it after a one-click change */}
-                      <AgentEditor key={`${a.provider}|${a.model}|${a.effort}|${a.fallback}|${a.set_at ?? ""}`}
-                                   row={a} page={page} onSaved={setPage} />
-                    </details>
-                  </td>
-                  <td>
-                    {a.provider_label}{a.model ? <div className="muted"><code>{a.model}</code></div> : null}
-                    {a.effort ? <div className="muted">effort {a.effort}</div> : null}
-                    {a.fallback ? <div className="muted">fallback <code>{a.fallback}</code></div> : null}
-                  </td>
-                  <td>
-                    <RunsOn row={a} />
-                    {page.providers.find((p) => p.id === a.provider)?.needs_model && <ModelStatus row={a} onSaved={setPage} />}
-                  </td>
-                  <td>{a.set_at ? <>{when(a.set_at)}<div className="muted">{a.reason}{a.set_by ? ` (${a.set_by})` : ""}</div></>
-                                : <span className="muted">never</span>}</td>
-                </tr>
-              ))}
+              {page.agents.map((a) => {
+                const asks = page.providers.find((p) => p.id === a.provider)?.needs_model ?? false;
+                const chip = checkChip(a.check);
+                return (
+                  <tr key={a.agent} data-testid={`agent-row-${a.agent}`} aria-current={open === a.agent ? "true" : undefined}>
+                    <td><strong>{a.label}</strong></td>
+                    {/* a line a row: the model is in "Runs on now"; its id, effort, fallback and last change with its reason
+                        are in the side panel, and every change in the list below */}
+                    <td data-testid={`agent-set-${a.agent}`}>{a.provider_label}</td>
+                    <td className="nowrap">
+                      <RunsOn row={a} brief />
+                      {/* the provider's last answer about the model; its words and Test are in the side panel */}
+                      {asks && (
+                        <> <span className={`chip ${chip.tone}`} title={a.check ? `${a.check.said} (${when(a.check.at)})` : ""}
+                                 data-testid={`row-check-${a.agent}`}><span className="chip-dot" />{chip.label}</span></>
+                      )}
+                    </td>
+                    <td>
+                      <button type="button" className="btn small" onClick={() => show(a.agent)} aria-expanded={open === a.agent}
+                              aria-label={`Change ${a.label}`} data-testid={`agent-open-${a.agent}`}>Change</button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       </Panel>
       <Panel title="Changes">
-        {page.history.length === 0 ? <p className="muted">No change yet.</p> : (
-          <ul className="plain-list" data-testid="admin-agent-history">
-            {page.history.map((h) => (
-              <li key={`${h.agent}-${h.at}`}>
-                {when(h.at)} · <strong>{h.agent}</strong> → {h.provider}{h.model ? ` · ${h.model}` : ""} · {h.reason}
-                <span className="muted"> ({h.by})</span>
-              </li>
-            ))}
-          </ul>
+        {page.history.length === 0 ? <p className="muted m-0">No change yet.</p> : (
+          <>
+            <ul className="plain-list" data-testid="admin-agent-history">
+              {page.history.slice(0, RECENT).map((h) => <ChangeLine key={`${h.agent}-${h.at}`} h={h} />)}
+            </ul>
+            {page.history.length > RECENT && (
+              <details className="model-more" data-testid="admin-agent-history-more">
+                <summary>All {page.history.length} changes</summary>
+                <ul className="plain-list">
+                  {page.history.slice(RECENT).map((h) => <ChangeLine key={`${h.agent}-${h.at}`} h={h} />)}
+                </ul>
+              </details>
+            )}
+          </>
         )}
       </Panel>
+      {row && (
+        <SidePanel title={row.label} label={`Agent ${row.label}`} onClose={close} testId="agent-panel"
+                   position={`${at + 1} of ${page.agents.length}`}
+                   onPrev={at > 0 ? () => show(page.agents[at - 1].agent) : null}
+                   onNext={at < page.agents.length - 1 ? () => show(page.agents[at + 1].agent) : null}>
+          <AgentDetail row={row} page={page} onSaved={setPage} />
+        </SidePanel>
+      )}
+      {open === EVERY && (
+        <SidePanel title="Switch every agent" label="Switch every agent" onClose={close} testId="agent-panel">
+          <p className="mt-0" id="every-now" tabIndex={-1}>Running now on <strong>{now.join(", ")}</strong>.</p>
+          {/* after a preset the focus moves to what every agent runs on now */}
+          <Presets page={page} onSaved={(next) => { setPage(next); focusSoon("every-now"); }} />
+          <h3 className="mt-16">Or one model for every agent</h3>
+          <p className="muted mt-0 mb-8">
+            Puts all {page.agents.length} agents on one model at once, for example back on the in-house model (&ldquo;as the
+            server&apos;s environment says&rdquo;) if Claude on Bedrock stops answering, and onto Claude again later.
+          </p>
+          <ModelForm page={page} onSaved={setPage} />
+          <p className="muted mt-16 mb-0">Each agent&apos;s change is kept with who made it and why, in the page&apos;s Changes.</p>
+        </SidePanel>
+      )}
+      {open === CHAIN && (
+        <SidePanel title="When a model cannot answer" label="When a model cannot answer" onClose={close} testId="agent-panel">
+          <FailoverChain key={page.chain.set_at ?? "none"} page={page} onSaved={setPage} />
+        </SidePanel>
+      )}
     </>
   );
 }
