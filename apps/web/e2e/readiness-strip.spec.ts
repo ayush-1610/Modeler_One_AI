@@ -66,7 +66,8 @@ async function oneStrip(page: Page, n: number): Promise<Locator> {
   const strip = strips.first();
   await expect(strip).toBeVisible();
   await expect(strip).toHaveAttribute("data-count", String(n));
-  await expect(strip.getByTestId("step-blocked-count")).toHaveText(`Start is not finished: ${n} things still need you there.`);
+  // the sentence opens the strip (a page may add its own words after it: Inputs' "Nothing is sent to the model…")
+  await expect(strip.getByTestId("step-blocked-count")).toHaveText(new RegExp(`^Start is not finished: ${n} things still need you there\\.`));
   await expect(strip.getByTestId("step-blocked-first").locator("> li")).toHaveCount(3);
   const more = strip.getByTestId("step-blocked-more");
   await expect(more.locator("summary")).toHaveText(`Show all ${n}`);
@@ -113,29 +114,17 @@ for (const width of [1440, 390]) {
     await page.locator("[data-readiness-strip] summary").click();
     await page.screenshot({ path: test.info().outputPath(`ux12-run-${width}.jpg`), quality: 70, fullPage: true });
 
-    // Inputs (opened on an area the room does not take over): Start's blockers are said once, with the same count, in the
-    // banner the one-way-in keeps (D4, UX-03 IN-05: "Nothing is sent to the model until it is")
+    // Inputs (opened on an area the room does not take over): the same strip, the same count, with the one-way-in's words
+    // (D4, UX-03 IN-05: "Nothing is sent to the model until it is"); the paragraph banner that listed them all is gone
     await page.goto(`/projects/${id}/inputs?tab=compound`);
     await expect(page.getByTestId("tab-compound")).toHaveAttribute("aria-selected", "true");   // the workspace has read the page
-    const banner = page.getByTestId("inputs-start-not-done");
-    await expect(banner).toHaveCount(1);
-    await expect(banner).toContainText(`Start is not finished (${n} left)`);
-    await expect(banner).toContainText("Nothing is sent to the model until it is");
-    await expect(page.locator(".banner", { hasText: reasons[0] })).toHaveCount(1);
-    await expect(page.getByTestId("step-waiting").filter({ hasText: reasons[0] })).toHaveCount(0);
+    const inputs = await oneStrip(page, n);
+    await expect(inputs).toHaveAttribute("data-testid", "inputs-start-not-done");
+    await expect(inputs.getByTestId("step-blocked-count")).toContainText("Nothing is sent to the model until it is.");
+    await saidOnce(page, reasons);
+    await expect(page.locator(".banner", { hasText: reasons[0] })).toHaveCount(0);
+    await page.locator("[data-readiness-strip] summary").click();
     await page.screenshot({ path: test.info().outputPath(`ux12-inputs-${width}.jpg`), quality: 70, fullPage: true });
   });
 }
 
-// Inputs' banner is drawn by `app/projects/[projectId]/inputs/page.tsx`, which UX-09 holds while this lands: once it is free,
-// the banner becomes the same strip (`<StepBlocked step="inputs" testId="inputs-start-not-done" …>`, keeping IN-05's words),
-// and this test runs.
-test.fixme("Inputs shows the same strip, not a paragraph banner listing Start's blockers", async ({ page, request }) => {
-  const id = await delivered(request);
-  const reasons = await startReasons(request, id);
-  await page.goto(`/projects/${id}/inputs?tab=compound`);
-  const strip = await oneStrip(page, reasons.length);
-  await expect(strip).toHaveAttribute("data-testid", "inputs-start-not-done");
-  await expect(strip).toContainText("Nothing is sent to the model until it is");
-  await saidOnce(page, reasons);
-});

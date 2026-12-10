@@ -1,11 +1,10 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { InputsWorkspace } from "@/components/inputs/InputsWorkspace";
 import { ProjectReadOnlyNotice } from "@/components/kit/ReadOnlyNotice";
+import { StepBlocked } from "@/components/kit/StepBlocked";
 import { StepWaiting } from "@/components/kit/StepWaiting";
-import { getSteps, STEP_ROUTES } from "@/lib/pipeline";
-import { Icon } from "@/components/kit/icons";
+import { getSteps } from "@/lib/pipeline";
 import { serverGet } from "@/lib/api";
 
 /** Step 2 · Inputs (redesign §3.2), in place of P2–P4's per-item acceptance: one workspace, its areas in a bar that stays
@@ -14,8 +13,8 @@ import { serverGet } from "@/lib/api";
  *  status word (slice 2: the page writes all three as they change). The step bar scrolls away with the page here.
  *
  *  Start's lock is on sending to the model, not on Inputs (the owner's D4, 2026-11-27; plan 2026-11-27-one-way-in step
- *  5, replacing decision 7 of 2026-10-29): Inputs opens while Start waits on the person, with a banner that says what
- *  Start still needs and that nothing is sent to the model until it is finished. */
+ *  5, replacing decision 7 of 2026-10-29): Inputs opens while Start waits on the person, with the readiness strip that
+ *  says what Start still needs and that nothing is sent to the model until it is finished (UX-12). */
 export default async function InputsPage({ params, searchParams }: {
   params: Promise<{ projectId: string }>; searchParams: Promise<{ tab?: string; only?: string; status?: string }>;
 }) {
@@ -49,14 +48,13 @@ export default async function InputsPage({ params, searchParams }: {
                            <StepWaiting projectId={projectId} current="inputs" />
                            {/* shared with the person to read: said once, and "Add data" is shown disabled (UX-09) */}
                            <ProjectReadOnlyNotice projectId={projectId} />
-                          {waiting && (
-                            // the data can be gathered and confirmed now; it is sent to the model once Start is finished (D4)
-                            <div className="banner warn" role="status" data-testid="inputs-start-not-done">
-                              <Icon name="alert" /> Start is not finished ({start.reasons.length} left): {start.reasons.join(" · ")}.
-                              {" "}Nothing is sent to the model until it is.{" "}
-                              <Link href={STEP_ROUTES.start(projectId)} prefetch={false} data-testid="inputs-finish-start">Finish Start</Link>.
-                            </div>
-                          )}
+                           {waiting && (
+                             // the data can be gathered and confirmed now; it is sent to the model once Start is finished (D4,
+                             // UX-03 IN-05), said by the same readiness strip as Review & sign and Run (UX-12): its way there
+                             // is the room's question section, where Start is now (T18c)
+                             <StepBlocked projectId={projectId} step="inputs" testId="inputs-start-not-done"
+                                          note="Nothing is sent to the model until it is." />
+                           )}
                          </>
                        )} />
     </main>

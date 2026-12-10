@@ -7,7 +7,7 @@
 // What the API said is never printed as it came ("S0 completeness (MS-01 §2.2); …": round 3, OWN-8): the list above says
 // each check; only with no such list is it said, in the same words (lib/words.ts `readinessText`).
 // One readiness strip (UX-12; H1 plan task 9, C02, R09): the count, the first three items and "Show all n" for the rest, the
-// same on every page that mounts it (Review & sign, Run), so a long list (Start's often has 13 or more) no longer fills the
+// same on every page that mounts it (Inputs, Review & sign, Run), so a long list (Start's often has 13 or more) no longer fills the
 // page; each item keeps its link. Start is the Data room's question section (T18c), so its way there says "Go to the
 // question" (UX-03 ST-37).
 
@@ -24,11 +24,15 @@ const ORDER: StepId[] = ["start", "inputs", "review", "run"];
 const FIRST = 3;
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function StepBlocked({ projectId, step, title, detail, fallback, testId }: {
+export function StepBlocked({ projectId, step, title, note, detail, fallback, testId }: {
   projectId: string;
   /** The step this page belongs to; the first earlier step that is not done is the one to finish. */
   step: StepId;
-  title: string;
+  /** The page's heading for a blocked step; none where the page itself opens (Inputs, while Start waits: D4). */
+  title?: string;
+  /** What the page says after the count, in the same sentence run (Inputs: "Nothing is sent to the model until it is.",
+   *  UX-03 IN-05). */
+  note?: string;
   /** What the API said: shown small, in words, only when no list of what the earlier step waits on says it already. */
   detail?: string | null;
   /** What is said when every earlier step is done but this one still cannot start (what it lacks, in words). */
@@ -57,11 +61,12 @@ export function StepBlocked({ projectId, step, title, detail, fallback, testId }
   return (
     <section className="card step-blocked" data-testid={testId ?? "step-blocked"}
              {...(waiting ? { "data-readiness-strip": waiting.step, "data-count": n } : {})}>
-      <h2>{title}</h2>
+      {title && <h2>{title}</h2>}
       {waiting ? (
         <>
           <p className="muted" data-testid="step-blocked-count">{waiting.label} is not finished
-            {n ? <>: <strong>{n}</strong> {n === 1 ? "thing still needs" : "things still need"} you there.</> : ". It has not been worked on yet."}</p>
+            {n ? <>: <strong>{n}</strong> {n === 1 ? "thing still needs" : "things still need"} you there.</> : ". It has not been worked on yet."}
+            {note && <> {note}</>}</p>
           {n > 0 && (
             <div data-testid="step-blocked-reasons">
               <ul data-testid="step-blocked-first" className={n > FIRST ? "mb-6" : undefined}>{reasons.slice(0, FIRST).map(item)}</ul>
