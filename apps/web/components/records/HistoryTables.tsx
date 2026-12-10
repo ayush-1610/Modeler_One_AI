@@ -3,7 +3,12 @@
 // History's two lists of events (P-21, the console redesign's slice 7), as console tables with a text filter and
 // sortable heads: the project's audit trail (`GET /audit`) and its signatures (`GET /signatures`, R-N09, which holds
 // the decisions on its campaigns' escalations the audit trail's filter leaves out). Read only: nothing is decided here.
+// An audit row opens on its before → after (UX-07), through D-15's rule: an event about a blinded study shows no value,
+// says why, and has the digits of its reason masked, as the API masks an intake decision's reason.
 
+import { Fragment } from "react";
+
+import { WITHHELD } from "@/components/delivery/shared";
 import { Table } from "@/components/kit/Table";
 import { Clip } from "@/components/kit/Clip";
 import type { Schema } from "@/lib/api";
@@ -13,12 +18,80 @@ type Signature = Schema<"SignatureRegister">["signatures"][number];
 
 const when = (iso: string) => iso.slice(0, 19).replace("T", " ");
 
-export function AuditTable({ events, projectId }: { events: AuditEvent[]; projectId: string }) {
+/** What D-15 leaves of a person's words about a blinded study: every digit masked (the API's `intake_decisions.mask`). */
+const masked = (text: string) => text.replace(/\d/g, "•");
+
+/** The studies D-15 withholds now (`GET /blinding`'s `blinded`: none when blinding is off or the plan is signed), or
+ *  null when they could not be read, and then no event's values are shown. */
+export type Blinded = readonly string[] | null;
+
+/** Why an event's before → after is withheld (D-15), or null when it may be shown: it names a blinded study (in its
+ *  record, its values or its reason), or the API masked its reason (an intake decision about a blinded study's values
+ *  or a file that holds them). `record`: the event's record without the project's id. The API returns an event's
+ *  values as recorded, so the mask is applied here. */
+function withheldWhy(e: AuditEvent, record: string, blinded: Blinded): string | null {
+  if (blinded === null) return "whether a study is blinded could not be read, so no value is shown";
+  if (!blinded.length) return null;
+  const said = `${record} ${JSON.stringify(e.before ?? null)} ${JSON.stringify(e.after ?? null)} ${e.reason ?? ""}`.toLowerCase();
+  const named = blinded.filter((s) => said.includes(s.toLowerCase()));
+  if (named.length) return `it names ${named.length === 1 ? "study" : "studies"} ${named.join(", ")}, blinded until the plan is signed (D-15)`;
+  if (e.resource_type === "intake" && e.reason?.includes("•")) return "it is about a blinded study's values, blinded until the plan is signed (D-15)";
+  return null;
+}
+
+function show(value: unknown): string {
+  if (value === null || value === undefined) return "—";
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** An event's before → after, field by field when either side is an object (a field only one side has is "—" on the
+ *  other), else as one line. */
+function lines(before: unknown, after: unknown): { field: string; before: unknown; after: unknown }[] {
+  const b = isRecord(before) ? before : null, a = isRecord(after) ? after : null;
+  if ((b || a) && (b || before == null) && (a || after == null)) {
+    return [...new Set([...Object.keys(b ?? {}), ...Object.keys(a ?? {})])].map((k) => ({ field: k, before: b?.[k], after: a?.[k] }));
+  }
+  return [{ field: "", before, after }];
+}
+
+/** One side of a field's before → after: "—" where that side has none; struck or marked only where the two differ. */
+function Side({ value, tone, same }: { value: unknown; tone: string; same: boolean }) {
+  if (value === undefined || value === null) return <span className="muted">—</span>;
+  return <span className={same ? undefined : tone}><Clip text={show(value)} /></span>;
+}
+
+function AuditChange({ e, why }: { e: AuditEvent; why: string | null }) {
+  if (e.before == null && e.after == null) return <span className="muted">—</span>;
+  return (
+    <details data-testid={`audit-change-${e.seq}`}>
+      <summary className="nowrap">before → after</summary>
+      {why ? <p className="delivery-withheld m-4-0" data-testid={`audit-withheld-${e.seq}`}>{WITHHELD}: {why}.</p> : (
+        // a definition list, not a table: the audit table's rows stay its own (a filter or a count reads them)
+        <dl className="kv-list m-4-0">
+          {lines(e.before, e.after).map((l) => (
+            <Fragment key={l.field}>
+              <dt>{l.field ? <code>{l.field}</code> : "value"}</dt>
+              <dd><Side value={l.before} tone="diff-del" same={show(l.before) === show(l.after)} /> → <Side value={l.after}
+                    tone="diff-add" same={show(l.before) === show(l.after)} /></dd>
+            </Fragment>
+          ))}
+        </dl>
+      )}
+    </details>
+  );
+}
+
+export function AuditTable({ events, projectId, blinded }: { events: AuditEvent[]; projectId: string; blinded: Blinded }) {
   const own = (id: string) => (id.startsWith(`${projectId}/`) ? id.slice(projectId.length + 1) : id);
+  const why = new Map(events.map((e) => [e.seq, withheldWhy(e, own(e.resource_id), blinded)]));
+  // a withheld event's reason as the viewer may read it: its digits masked, in the row and in what the filter matches
+  const reason = (e: AuditEvent) => (e.reason && why.get(e.seq) ? masked(e.reason) : e.reason);
   return (
     <Table caption="Audit trail" rows={events} rowKey={(e) => String(e.seq)} rowTestId={(e) => `audit-${e.seq}`} testId="audit-table"
            filter={{ placeholder: "Filter events (who, action, record, reason)", testId: "audit-filter",
-                     text: (e) => `${e.actor} ${e.action} ${e.resource_type} ${e.resource_id} ${e.reason ?? ""}` }}
+                     text: (e) => `${e.actor} ${e.action} ${e.resource_type} ${e.resource_id} ${reason(e) ?? ""}` }}
            columns={[
              { key: "seq", label: "#", num: true, sort: (e) => e.seq, render: (e) => e.seq },
              { key: "when", label: "When", sort: (e) => e.occurred_at, render: (e) => <span className="nowrap">{when(e.occurred_at)}</span> },
@@ -26,7 +99,8 @@ export function AuditTable({ events, projectId }: { events: AuditEvent[]; projec
              { key: "action", label: "Action", sort: (e) => e.action, render: (e) => <code>{e.action}</code> },
              { key: "record", label: "Record", sort: (e) => `${e.resource_type}:${e.resource_id}`,
                render: (e) => <code>{e.resource_type}:{own(e.resource_id)}</code> },
-             { key: "reason", label: "Reason", render: (e) => <Clip text={e.reason} /> },
+             { key: "reason", label: "Reason", render: (e) => <Clip text={reason(e)} /> },
+             { key: "change", label: "Change", render: (e) => <AuditChange e={e} why={why.get(e.seq) ?? null} /> },
            ]}
            empty="No events yet." />
   );

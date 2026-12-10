@@ -13,6 +13,29 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### History says only what it shows (UX-07, R05, C17 part) (2026-12-10)
+- **Changed (web, read only):** the History page (`app/projects/[projectId]/history/page.tsx`,
+  `components/records/HistoryTables.tsx`).
+  - **Signatures** names each chain it reads, with its state: "Signatures: chain verifies" (`GET /signatures`
+    `chain_verifies`) and "Audit trail: chain verifies", or "chain broken at event n" from `GET /audit`
+    `first_broken_index` (counted from 1, the chain's `#`). The header's chip also says where a broken chain breaks.
+  - **Versions** has a "Made from" cell per artifact (`derived_from`: its first three inputs, linked, and how many
+    more; "nothing recorded" when empty). The page's claim "Every output is a version that names the inputs it was
+    made from" shows only when every version names its inputs; it is gone otherwise, which is true of every project
+    today (an uploaded document is made from nothing recorded). `GET /artifacts` is now read on every tab for this (no content).
+  - **Audit trail:** a row opens on its before → after, field by field.
+- **Why:** R05: the page claimed provenance it did not show, and Signatures did not say whether the chain its
+  signatures are read from verifies. Both chips read the company's one audit chain (the API's two reads of it): there
+  is no separate signature chain, and `GET /signatures` gives no `first_broken_index`, so its chip says only "BROKEN".
+- **D-15:** `GET /audit` masks only an intake decision's reason; it returns every event's `before`/`after` as recorded,
+  so a Data room value entered for a blinded study (`dataroom.enter`, `after.value`) reached the browser. The page now
+  reads `GET /blinding` on the audit tab and shows no value of an event that names a blinded study (in its record, its
+  values or its reason) or whose reason the API masked: it says "withheld (blinded)" with why, and the row's reason has
+  its digits masked, in the cell and in what the filter matches. If the blinding cannot be read, no event's values are
+  shown and the failed read is named. The API still sends those values: a backend follow-up, not changed here.
+- **Impact:** read only; no endpoint, request, signing or audit change. Tests: `e2e/records.spec.ts` (each chain named,
+  "Made from" checked against `GET /artifacts`, a row's before → after; a new test with a blinded study's value withheld, its reason masked).
+
 ### Signatures: a MAP's signature counts only in the project that staged it (UX-02, PR #240) (2026-12-10)
 - **Fixed (authorization):** a campaign start (`run_guard.map_signed`) took any `map_approval` signature whose
   `record_sha256` matched the MAP's bytes, found anywhere in the company's audit chain. It also took any MAP document
