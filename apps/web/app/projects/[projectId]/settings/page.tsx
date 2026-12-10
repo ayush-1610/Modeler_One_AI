@@ -15,7 +15,7 @@ export const metadata = { title: "Project settings · Modeler One" };
 
 export default async function ProjectSettings({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params;
-  const [live, liveMembers, liveBlinding, archived] = await Promise.all([getProject(projectId), getMembers(projectId), getBlinding(projectId), getArchived(projectId)]);
+  const [live, liveMembers, liveBlinding, { archived }] = await Promise.all([getProject(projectId), getMembers(projectId), getBlinding(projectId), getArchived(projectId)]);
   const base = `/projects/${encodeURIComponent(projectId)}`;
   const members = liveMembers.data;
   const blinding = liveBlinding.data;

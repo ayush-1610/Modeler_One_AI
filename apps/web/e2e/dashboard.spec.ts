@@ -54,3 +54,42 @@ test("Home and Projects read each project's steps from the list, and the side na
   await page.goto(`/projects/${projectId}/dataroom?section=question`);
   await expect(page.getByTestId("nav-history")).toHaveAttribute("href", `/projects/${projectId}/history`);
 });
+
+// The project's Overview (UX-15, R14): one primary action, the next step's, which the steps table and "Waiting on you"
+// do not repeat; the activity as five sentences, each with its raw record one link away; the question edited where it is
+// set (UX-03 ST-43: the room's question section, not the retired Start address).
+test("the Overview shows one primary action and five activity sentences with their raw records", async ({ page, request }) => {
+  const started = await request.post("/api/v1/projects:initiate", { headers: AUTH, multipart: {
+    drug_name: "Overviewine", extract: "false",
+    files: { name: "proposal.md", mimeType: "text/markdown", buffer: Buffer.from("# Proposal\nPBPK model.") } } });
+  const projectId = (await started.json()).data.project_id as string;
+  const audit = await request.get(`/api/v1/projects/${projectId}/audit`, { headers: AUTH });
+  expect(((await audit.json()).data.events as unknown[]).length).toBeGreaterThan(5);   // more than the Overview shows
+
+  await page.goto(`/projects/${projectId}`);
+  const main = page.getByRole("main");
+  // one primary action, and its words once on the page
+  await expect(main.locator(".btn.primary")).toHaveCount(1);
+  await expect(page.getByTestId("overview-next")).toHaveText("Confirm the brief");
+  await expect(page.getByTestId("overview-next")).toHaveAttribute("href", `/projects/${projectId}/dataroom?section=question`);
+  await expect(main.getByRole("link", { name: "Confirm the brief" })).toHaveCount(1);
+  await expect(page.getByTestId("overview-step-start").getByRole("link", { name: "Open" }))
+    .toHaveAttribute("href", `/projects/${projectId}/dataroom?section=question`);
+
+  // the question is edited in the room's question section, not through the retired Start address
+  await expect(page.getByTestId("overview-edit-question")).toHaveText("Edit the question");
+  await expect(page.getByTestId("overview-edit-question")).toHaveAttribute("href", `/projects/${projectId}/dataroom?section=question`);
+  await expect(page.getByTestId("overview-questions")).not.toContainText("Start");
+
+  // five sentences, newest first, each with its raw record on History's audit trail
+  const rows = page.getByTestId("overview-activity").locator("tbody tr");
+  await expect(rows).toHaveCount(5);
+  for (const row of await rows.all()) {
+    await expect(row.locator("td").nth(1)).not.toHaveText(/^\s*$/);
+    await expect(row.getByRole("link", { name: /^Raw record/ })).toHaveAttribute("href", `/projects/${projectId}/history?tab=audit`);
+  }
+  await page.screenshot({ path: test.info().outputPath("overview.png"), fullPage: true });
+  await rows.first().getByRole("link", { name: /^Raw record/ }).click();
+  await page.waitForURL(new RegExp(`/projects/${projectId}/history\\?tab=audit$`));
+  await expect(page.getByTestId("audit-table")).toBeVisible();
+});
