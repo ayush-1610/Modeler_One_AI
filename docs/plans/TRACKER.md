@@ -166,6 +166,7 @@ Each line links to where the decision is recorded; do not copy the decision here
   volunteers" as 0 % women) waits as "available only in a withheld file"; a room decision stores only its first evidence
   item, so a row can be held back when a visible file says the same.
 - Test gap (T18c): adding a `sim.*` value in the room is untested (no fixture project has a settings row).
+- From the UX chat (2026-12-10; back end, waits on the owner): GET /audit returns a blinded file's before/after values unmasked; UX-07 masks them on the page only (general bug, D-15 security). The room's model-risk rating never reaches the project record (`questions[].modelRisk`), so lists show the assumed "medium" (general bug; backend I-1).
 
 ## Done (newest first, one line each)
 - 2026-12-10, owner: UI cleanup (UX-xx) runs only in the "Product audit and frontend evolution" chat and reports there; this chat continues the T-rows (T66, then T30) and does not wait on it. UX code stays off T-tasks; T66 is a walkthrough (docs only), so it may run meanwhile.
