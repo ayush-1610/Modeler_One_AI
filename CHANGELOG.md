@@ -13,6 +13,29 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### One readiness strip: blockers shown once, the same everywhere (UX-12) (2026-12-11)
+- **Changed (front end, H1 plan Task 9; the audit's C02, R09):** `apps/web/components/kit/StepBlocked.tsx`, the panel that
+  says what an unfinished earlier step still needs on Review & sign and Run, is now one compact readiness strip. It shows
+  the count ("Start is not finished: 16 things still need you there."), the first three items, and a folded "Show all n"
+  with the rest. Each item keeps its link (an Inputs check still opens the area where it is settled). The panel carries
+  `data-readiness-strip` and `data-count`, so a test can check that a page has one strip and what its count is. Before,
+  Start's full list (13 to 16 items on a fresh project) filled the page on both steps.
+- **Reworded (UX-03 ST-37, the StepBlocked row):** the strip's way to an unfinished Start says "Go to the question". Start
+  has been the Data room's question section since T18c, so "Go to Start" named a page that no longer exists.
+- **Not changed:** what blocks a step, and where it is read from (`GET /steps`, the same reasons). Every reason is still
+  on the page, behind "Show all n". StepWaiting ("Waiting on you", UX-03 IN-04/DR-04: different data) is kept as it was.
+- **Not done here:** Inputs' "Start is not finished (n left): …" banner (`data-testid="inputs-start-not-done"`, kept by
+  UX-03 IN-05, one-way-in D4) is drawn by `app/projects/[projectId]/inputs/page.tsx`, which UX-09 holds. It still lists
+  Start's blockers as one paragraph. The new spec checks that Inputs has one banner with the same count. Its strip
+  assertion is a `test.fixme` until that file is free; then the banner becomes the same strip, keeping its test ID and
+  words.
+- **Test:** `apps/web/e2e/readiness-strip.spec.ts` (new), on the Exampleamide delivery (`e2e/fixtures/dataroom.py`, software
+  test data) with Start unfinished, at 1440 and 390 px. Review & sign and Run each show one strip with Start's count, three
+  items, "Show all n" opening the other n − 3, and "Go to the question". No banner, paragraph or "Waiting on you" line on
+  the page repeats the list. Inputs shows its one banner with the same count. Screenshots:
+  `docs/product-experience-audit/screenshots/ux12-*.jpg`.
+- **Impact:** front end only; no API, science, signing or D-15 change.
+
 ### Admin console: settings as current → change → history; Agents and models shorter (UX-21) (2026-12-11)
 - **Changed (front end, H1 plan Task 18; the audit's C29, A05, A07, proposal P4 option A):**
   - **Agents and models** (`apps/web/components/admin/AgentModels.tsx`) is a table plus a side panel (kit `SidePanel`).
