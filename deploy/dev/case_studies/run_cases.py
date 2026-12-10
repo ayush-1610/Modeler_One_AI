@@ -84,7 +84,7 @@ def run_case(base: str, case: dict) -> dict:
 
     step("sign the MAP", *api(base, "POST", f"/api/v1/projects/{project_id}/signatures", {
         "meaning": "Approved", "record_type": "map_approval",
-        "record_id": prep["map_id"], "record_sha256": prep["map_sha256"]}))
+        "record_id": f"{project_id}/{prep['map_id']}", "record_sha256": prep["map_sha256"]}))
 
     st, body = step("start campaign", *api(base, "POST", f"/api/v1/projects/{project_id}/campaigns", {
         "compound": case["compound"], "map_id": prep["map_id"], "cpf_uri": prep["cpf_uri"],

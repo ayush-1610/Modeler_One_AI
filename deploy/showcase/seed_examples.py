@@ -158,7 +158,7 @@ def create(base: str, ex: Example, log: dict[str, Any]) -> dict[str, Any] | None
         return None
     prep = body["data"]
     st, body = api(base, "POST", f"/api/v1/projects/{pid}/signatures", {
-        "meaning": "Approved", "record_type": "map_approval", "record_id": prep["map_id"],
+        "meaning": "Approved", "record_type": "map_approval", "record_id": f"{pid}/{prep['map_id']}",
         "record_sha256": prep["map_sha256"]})
     if not step("sign the MAP", st, body, (201,)):
         return None

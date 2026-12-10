@@ -8,6 +8,7 @@ step-up). The role is checked before the step-up, so a person who may not sign i
 
 from __future__ import annotations
 
+import hashlib
 import time
 
 import pytest
@@ -18,7 +19,7 @@ from modeler_api.main import app
 
 SHA = "b" * 64
 URL = "/api/v1/projects/proj-1/signatures"
-MAP_APPROVAL = {"meaning": "Approved", "record_type": "map_approval", "record_id": "map_1a2b3c4d", "record_sha256": SHA}
+MAP_APPROVAL = {"meaning": "Approved", "record_type": "map_approval", "record_id": "proj-1/map_1a2b3c4d", "record_sha256": SHA}
 H = {"Authorization": "Bearer tok"}
 
 
@@ -59,10 +60,15 @@ def test_the_role_is_checked_before_the_step_up():
 
 
 @pytest.mark.req("T-06")
-def test_a_reviewer_approves_a_map_at_signatures():
-    r = _as("modeler-reviewer").post(URL, json=MAP_APPROVAL, headers=H)
+def test_a_reviewer_approves_a_map_at_signatures(tmp_path, api_settings):
+    api_settings(read_root=str(tmp_path))
+    staged = tmp_path / "t1" / "prep" / "proj-1" / "q1" / "map.json"   # the project's MAP, as campaign:prepare stages it
+    staged.parent.mkdir(parents=True)
+    staged.write_bytes(b'{"map": "staged"}')
+    sha = hashlib.sha256(staged.read_bytes()).hexdigest()
+    r = _as("modeler-reviewer").post(URL, json={**MAP_APPROVAL, "record_sha256": sha}, headers=H)
     assert r.status_code == 201, r.text
-    assert r.json()["record_sha256"] == SHA
+    assert r.json()["record_sha256"] == sha
 
 
 @pytest.mark.req("T-06")

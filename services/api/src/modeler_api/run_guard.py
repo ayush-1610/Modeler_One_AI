@@ -1,10 +1,11 @@
 """What a campaign start checks before anything runs (run integrity, 2026-10-18).
 
 The MAP is the signed contract the campaign follows (MS-01; ICH M15). A pilot or production deployment starts a
-campaign only on a MAP a person signed: the MAP document itself (Approve and Sign in the model plan, P5), or an
-approval signature recorded on its exact bytes (`campaign:prepare` followed by a `map_approval` signature; every
-signature is an audit event, `modeler_api.part11.record_signature`). A development deployment (tests, the reference
-runs in CI) may start an unsigned one: its DEV verifier signs nothing that counts.
+campaign only on a MAP a person signed for that project: the MAP document itself (Approve and Sign in the model plan,
+P5), or an approval signature recorded on its exact bytes (`campaign:prepare` followed by a `map_approval` signature;
+every signature is an audit event, `modeler_api.part11.record_signature`). Either signature must be recorded under the
+project the campaign starts in (T65): another project's signature on the same MAP does not count. A development
+deployment (tests, the reference runs in CI) may start an unsigned one: its DEV verifier signs nothing that counts.
 
 The signed MAP also fixes each stage's time: MS-01's share of the campaign budget the person set in the plan. Outside
 development a start cannot override it stage by stage (the owner's decision, 2026-10-18); a campaign that needs more
@@ -18,7 +19,6 @@ departs from it is refused; a development run records the differences at S0.
 from __future__ import annotations
 
 import hashlib
-import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import unquote, urlparse
@@ -43,33 +43,74 @@ def _file_bytes(uri: str) -> bytes | None:
     return path.read_bytes() if path.is_file() else None
 
 
-def map_signed(settings: Settings, tenant_id: str, map_uri: str) -> bool:
-    """Whether a person signed the MAP at `map_uri`: its document carries the signature, or the audit trail holds a
-    `map_approval` signature on its SHA-256."""
-    data = _map_bytes(map_uri) if map_uri else None
+def prep_folder(project_id: str, name: str) -> str:
+    """Where a project stages a campaign's inputs (`campaign:prepare`, `plan:sign`), under the tenant's root. The
+    project is in the path, so two projects' staged MAPs never share a folder and a MAP's approval can be checked
+    against the bytes its own project staged (T65)."""
+    return f"prep/{project_id}/{name}"
+
+
+def staged_map(settings: Settings, tenant_id: str, project_id: str, sha256: str) -> bool:
+    """Whether the project staged a MAP whose bytes hash to `sha256` (`prep/{project_id}/*/map.json`)."""
+    if not settings.read_root:
+        return False
+    folder = Path(settings.read_root) / tenant_id / prep_folder(project_id, "")
+    return any(hashlib.sha256(path.read_bytes()).hexdigest() == sha256 for path in folder.glob("*/map.json")
+               if path.is_file())
+
+
+def _in_prep(settings: Settings, tenant_id: str, project_id: str, uri: str) -> bool:
+    """Whether `uri` is a file the project staged: under `prep/{project_id}/`, where only the server writes. A MAP the
+    start reads from anywhere else (an uploaded copy marked SIGNED, another project's folder) is never its signed MAP."""
+    parsed = urlparse(uri)
+    if parsed.scheme != "file":
+        return False
+    folder = (Path(settings.read_root) / tenant_id / prep_folder(project_id, "")).resolve()
+    return Path(unquote(parsed.path)).resolve().is_relative_to(folder)
+
+
+def map_signed(settings: Settings, tenant_id: str, project_id: str, map_uri: str) -> bool:
+    """Whether a person signed the MAP at `map_uri` for this project: the MAP is one the project staged
+    (`prep/{project_id}/`), and the audit trail holds a signature recorded
+    under the project (its record id starts with "{project_id}/") either on the document's signed content (Approve
+    and Sign in the model plan: `map` or `map-deviation`, the signature the document names) or on the file's SHA-256
+    (`map_approval`, after `campaign:prepare`). A signature another project gave never counts (T65)."""
+    if not map_uri or not settings.read_root or not _in_prep(settings, tenant_id, project_id, map_uri):
+        return False
+    data = _map_bytes(map_uri)
     if data is None:
         return False
+    from pbpk_domain.campaign.map import MapDocument, MapStatus
+
     try:
-        doc = json.loads(data)
+        doc = MapDocument.model_validate_json(data)
     except ValueError:
-        return False
-    if doc.get("status") == "SIGNED" and doc.get("signature"):
-        return True
-    if not settings.read_root:
         return False
     from modeler_project import FileProjectStore
 
-    sha = hashlib.sha256(data).hexdigest()
-    return any(r.event.action == "signature.create" and r.event.resource_type == "map_approval"
-               and (r.event.after or {}).get("record_sha256") == sha
-               for r in FileProjectStore(settings.read_root).audit(tenant_id).records())
+    prefix = f"{project_id}/"
+    signature = doc.signature if doc.status is MapStatus.SIGNED else None
+    content_sha = doc.content_sha256() if signature is not None else None
+    file_sha = hashlib.sha256(data).hexdigest()
+    for record in FileProjectStore(settings.read_root).audit(tenant_id).records():
+        event = record.event
+        if event.action != "signature.create" or not event.resource_id.startswith(prefix):
+            continue
+        after = event.after or {}
+        if event.resource_type == "map_approval" and after.get("record_sha256") == file_sha:
+            return True
+        if (signature is not None and event.resource_type in ("map", "map-deviation")
+                and after.get("record_sha256") == content_sha == signature.content_sha256
+                and after.get("signature_id") == signature.signature_id):
+            return True
+    return False
 
 
-def require_signed_map(settings: Settings, tenant_id: str, map_uri: str) -> None:
-    """409 unless the MAP is signed, on a pilot or production deployment."""
+def require_signed_map(settings: Settings, tenant_id: str, project_id: str, map_uri: str) -> None:
+    """409 unless the MAP is signed for this project, on a pilot or production deployment."""
     if runtime_env().deployment_kind == "development":
         return
-    if not map_signed(settings, tenant_id, map_uri):
+    if not map_signed(settings, tenant_id, project_id, map_uri):
         raise HTTPException(status_code=409, detail="This campaign's MAP is not signed. Approve and sign it in the model "
                                                     "plan before the campaign can start.")
 

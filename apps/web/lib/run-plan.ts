@@ -18,6 +18,12 @@ export function startBody(p: Prepared): Schema<"CampaignStartRequest"> {
   };
 }
 
+/** The record a MAP's approval signs: one of this project's MAPs, "{project}/{map_id}". The API refuses an approval that
+ *  names another project or signs bytes this project did not stage, and a start counts only its own project's (T65). */
+export function mapRecord(projectId: string, p: Prepared): { record_id: string; record_sha256: string } {
+  return { record_id: `${projectId}/${p.map_id}`, record_sha256: p.map_sha256 };
+}
+
 /** What the signer reads before signing, in words; `blockers` are what the applications still need (no signature). */
 export function planFacts(p: Prepared) {
   return {

@@ -29,6 +29,7 @@ from modeler_api.deps import Reader, StoreDep, Writer, blinded_sources, blinded_
 from modeler_api.execution import RunnerDep
 from modeler_api.part11 import record_signature
 from modeler_api.responses import answers, envelope
+from modeler_api.run_guard import prep_folder
 from modeler_api.views.plan import DraftStart, KidneyStart, PlacementPreview, PlanPage, PlanSigned, ReviewPage
 from modeler_contracts.ports import CampaignRunner
 from modeler_project import ArtifactKind, ProjectStore, Workspace
@@ -652,7 +653,7 @@ def sign_plan(project_id: str, body: SignRequest, principal: MiddLead, store: St
     # the campaign's inputs, staged like campaign:prepare: the campaign CPF (with the plan's fit policies), the
     # signed MAP, and the observed PK of the judged studies (with their origin)
     write = FileWriteStore(settings.read_root)
-    prep = f"prep/plan-v{version.version}"
+    prep = prep_folder(project_id, f"plan-v{version.version}")
     run_cpf = campaign_cpf(plan, cpf)
     cpf_bytes = run_cpf.model_dump_json().encode("utf-8")
     map_bytes = signed.model_dump_json().encode("utf-8")

@@ -13,6 +13,45 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Signatures: a MAP's signature counts only in the project that staged it (T65) (2026-12-10)
+- **Fixed (authorization):** a campaign start (`run_guard.map_signed`) took any `map_approval` signature whose
+  `record_sha256` matched the MAP's bytes, found anywhere in the company's audit chain. It also took any MAP document
+  marked SIGNED at whatever `map_uri` the start named. `POST /projects/{id}/signatures` did not tie the approval's
+  `record_id` or bytes to the project in the address. So a reviewer of project A could approve project B's MAP by its
+  hash, and a project could start on a MAP another project signed. Now:
+  - **At signing:** a `map_approval` must name a MAP of this project (`record_id` "{project_id}/…", else 422). Its
+    `record_sha256` must be the bytes of a MAP this project staged (`prep/{project_id}/*/map.json`, else 409). Both
+    checks run after the reviewer-role check and before the step-up.
+  - **At start:** a pilot or production start counts only a signature recorded under its own project (record id
+    "{project_id}/…"). That is either a `map_approval` on the file's bytes, or the `map` / `map-deviation` signature
+    from Approve and Sign. For the second, the event's `record_sha256` must equal the document's recomputed content
+    hash and the hash its signature states, and its `signature_id` must be the one the document names. The start also
+    reads its MAP only from the project's own prep folder (`prep/{project_id}/`), where only the server writes. A
+    document that only says SIGNED, a copy kept elsewhere (an uploaded file, another project's folder), or one whose
+    content changed after signing, no longer starts.
+- **Fixed (data integrity):** `campaign:prepare` staged into `prep/{question_id}/` and `plan:sign` into
+  `prep/plan-v{n}/`, one folder per company. Two projects with the same question id or plan version overwrote each
+  other's staged CPF, MAP and observed data. Both now stage under `prep/{project_id}/…` (`run_guard.prep_folder`).
+- **Changed (Run page, scripts):** the MAP's approval signs `record_id` "{project}/{map_id}" (`lib/run-plan.ts`,
+  `mapRecord`). The showcase seeder (`deploy/showcase/seed_examples.py`) and the case-study runner
+  (`deploy/dev/case_studies/run_cases.py`) send the same id.
+  The project's signature register (which lists record ids starting with the project's) now shows these approvals;
+  before, it left them out.
+- **Why:** found by T64's independent code review and its security review (pre-existing; the owner asked for it on its
+  own, 2026-12-10).
+- **Impact:** after deploy, two things no longer start: a MAP approved before this change (its record id has no
+  project), and a staged MAP in the old shared folders. Prepare and approve such a campaign again. Approve and Sign
+  MAPs keep their signature events (record id "{project}/plan-v{n}") and still start. No API field changed, so
+  `docs/api/openapi.json` is unchanged. No locked file changed (`run_guard.py`, `signatures_api.py`, `write_api.py`
+  and `plan_api.py` are not in `locked-files.json`). Development deployments still start unsigned MAPs. Tests:
+  `services/api/tests/test_map_project_scope.py` (6, T-06). `test_run_integrity.py`, `test_signature_roles.py`,
+  `test_write_api.py` and `test_model_system_campaign.py` now use the project's prep folder, and
+  `e2e/run-plan.spec.ts` has one new pure test.
+- **Not changed (for the owner):** `/signatures` still accepts record types that have their own signing endpoint
+  (`escalation`, `deviation`, `map`, `map-deviation`, `intake-confirmation`, `dataroom-publication`). Any member can
+  post an `escalation` that the register lists as a decision, or a `map` signature, which the start no longer trusts
+  on its own (it needs the signed document in the project's prep folder). Refusing them is the owner's decision.
+
 ### Signatures: a MAP is approved only by a MIDD lead, and only after the plan is shown (T64) (2026-12-10)
 - **Fixed (authorization):** `POST /projects/{id}/signatures` signed a `map_approval` (the approval `run_guard.map_signed`
   accepts before a pilot or production campaign starts) for any project member with a fresh step-up, while `plan:sign`

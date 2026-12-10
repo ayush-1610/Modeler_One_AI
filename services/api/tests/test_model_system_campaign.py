@@ -69,7 +69,7 @@ def test_a_verapamil_campaign_is_planned_built_and_judged_per_analyte(client, tm
                     headers=AUTH)
     assert r.status_code == 200
     prep = r.json()["data"]
-    assert prep["model_system_sha256"] == system.sha256 and prep["system_uri"].endswith("prep/q/system.json")
+    assert prep["model_system_sha256"] == system.sha256 and prep["system_uri"].endswith("prep/verapamil/q/system.json")
     map_doc = MapDocument.model_validate_json(Path(prep["map_uri"].removeprefix("file://")).read_text(encoding="utf-8"))
     assert map_doc.model_system_sha256 == system.sha256
     plan: dict = {}

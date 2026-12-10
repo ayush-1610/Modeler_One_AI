@@ -2,7 +2,8 @@
 
 A signature is accepted only from an authenticated principal who is a member of the project and whose token
 proves a recent step-up (acr=loa2, auth_time within 300 s). The signature binds to the record's SHA-256. A MAP's
-approval (`map_approval`) also needs the MIDD lead's role, as `plan:sign` does (T64).
+approval (`map_approval`) also needs the MIDD lead's role, as `plan:sign` does (T64), and must name a MAP of this
+project ("{project_id}/…") whose bytes the project staged (T65).
 """
 
 from __future__ import annotations
@@ -15,10 +16,11 @@ from pydantic import BaseModel, Field
 
 from modeler_api.auth import CurrentPrincipal, ensure_step_up, require_project
 from modeler_api.compliance.signatures import SignatureMeaning, Signer, sign_after_step_up
-from modeler_api.config import SettingsDep
+from modeler_api.config import Settings, SettingsDep
 from modeler_api.deps import Reader, StoreDep, project_campaigns, workspace_for
 from modeler_api.part11 import record_signature
 from modeler_api.responses import answers, answers_without_envelope, envelope
+from modeler_api.run_guard import staged_map
 from modeler_api.views.campaigns import SignatureCreated, SignatureRegister
 
 router = APIRouter(prefix="/api/v1", tags=["signatures"])
@@ -45,6 +47,8 @@ def create_signature(project_id: str, request: SignatureRequest, principal: Curr
         # before the step-up: a person who may not sign is not asked to confirm their identity first
         raise HTTPException(status_code=403, detail="Only a MIDD lead (the reviewer role) approves a MAP, as signing it "
                                                     "on Review & sign requires.")
+    if request.record_type == "map_approval":
+        _require_projects_map(settings, principal.tenant_id, project_id, request)
     ensure_step_up(principal)                # 403 STEP_UP_REQUIRED / STEP_UP_STALE
     signature = sign_after_step_up(
         signer=Signer(user_id=principal.user_id, printed_name=principal.printed_name),
@@ -59,6 +63,19 @@ def create_signature(project_id: str, request: SignatureRequest, principal: Curr
         "auth_method": signature.auth_method,
         "signed_by": principal.user_id,
     }
+
+
+def _require_projects_map(settings: Settings, tenant_id: str, project_id: str, request: SignatureRequest) -> None:
+    """A MAP's approval names one of this project's MAPs and signs bytes the project staged (T65). The campaign start
+    accepts only a signature recorded under its own project (`run_guard.map_signed`); without this, a reviewer of one
+    project could approve another project's MAP in the same company by its hash. Checked before the step-up, as the
+    role is."""
+    if not request.record_id.startswith(f"{project_id}/"):
+        raise HTTPException(status_code=422, detail=f"A MAP's approval names this project's MAP: its record id is "
+                                                    f"\"{project_id}/<map id>\".")
+    if not staged_map(settings, tenant_id, project_id, request.record_sha256):
+        raise HTTPException(status_code=409, detail="This is not a MAP this project staged, or it changed since it was "
+                                                    "prepared. Prepare the campaign again and approve the MAP it shows.")
 
 
 # an escalation decision signs "{campaign_id}-{stage}" (`escalations.resolve_escalation`)
