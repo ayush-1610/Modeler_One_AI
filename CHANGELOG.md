@@ -76,6 +76,19 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   ruleset, acceptance or signing change. Tests: `e2e/rated-risk.spec.ts` (5 pure tests and one browser flow: "not
   rated", then rated "high" in the Data room, then "high" in both headers).
 
+### Console: a campaign keeps its project in the sidebar (UX-17, R18) (2026-12-10)
+- **Changed (front end):** on `/campaigns/{id}` the sidebar showed the portfolio's navigation, though the breadcrumbs
+  already placed the campaign under its project's Run. Now the sidebar shows the project's own navigation there, as on
+  the project's pages: its name, Add data, Overview, the four steps with Run the current one, its records and its
+  Members and Settings. A campaign with no project keeps the portfolio's sidebar.
+- **How:** `useCampaignProject` (in `components/shell/Breadcrumbs.tsx`) reads the campaign's project once; the
+  breadcrumbs and `SideNav` both call it, and the page's query cache shares the read, so no API call was added (the e2e
+  test counts one read of the campaign). No back-end, API or locked-file change.
+- **Test:** `e2e/campaign-tabs.spec.ts` seeds a campaign of a new project and expects the project's sidebar (name, Run
+  current, Overview and Compounds links), the breadcrumbs Projects / project / Run / campaign, and one campaign read;
+  the existing campaign of no project expects no project sidebar. Screenshot:
+  `docs/product-experience-audit/screenshots/ux17-campaign-nav.jpg`. Seeded software test data, no engine run.
+
 ### UX-01 follow-up: /signatures refusals in the API contract (2026-12-10)
 - **Changed (API contract only, no behaviour):** PR #239 (UX-01/UX-02, 3b0244bd) changed what
   `POST /projects/{project_id}/signatures` refuses but left `docs/api/openapi.json` as it was (CLAUDE.md: a contract

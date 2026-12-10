@@ -3,8 +3,8 @@
 // The console's sidebar (design-review/PRODUCT_SITEMAP.md §1–§4; the Graphite layout, design-review/DECISIONS.md D-I4
 // choice 3): fixed and always open on a desktop, a menu below 1024 px, never opened by hover. On top, always: the
 // product's mark to Home, Start from proposal, Search (⌘K) and the main links with Your work's count. Under them, from
-// the address: the portfolio's, a project's (its four steps with where each stands, its records, Add data) or the
-// platform administration's. Help, then the person, at the foot.
+// the address: the portfolio's, a project's (its four steps with where each stands, its records, Add data; a
+// campaign's page shows its project's, R18) or the platform administration's. Help, then the person, at the foot.
 //
 // Links only the pages that exist (docs/plans/2026-11-23-console-redesign-implementation.md): Home, Your work, Projects,
 // Campaigns and Help since slice 2; the project Overview, Compounds and Members since slice 3 (Settings came with the
@@ -20,6 +20,7 @@ import { Icon, type IconName } from "@/components/kit/icons";
 import { AddData, stepOf } from "@/components/library/AddData";
 import { useWorkCount } from "@/components/portfolio/useWork";
 import { Account } from "@/components/shell/Account";
+import { useCampaignProject } from "@/components/shell/Breadcrumbs";
 import { Search } from "@/components/shell/Search";
 import { useResource } from "@/lib/hooks";
 import { STEP_ROUTES, type StepId, type StepRow } from "@/lib/pipeline";
@@ -212,7 +213,11 @@ function AdminNav({ path }: { path: string }) {
 export function SideNav({ open, user }: { open: boolean; user?: string | null }) {
   const path = usePathname();
   const match = /^\/projects\/([^/]+)/.exec(path)?.[1];
-  const project = match && match !== "start" ? decodeURIComponent(match) : null;
+  // a campaign keeps its project (R18): on `/campaigns/{id}` the project's own navigation, its Run step the current one,
+  // from the campaign read the breadcrumbs make (one read between them)
+  const owner = useCampaignProject(path);
+  const project = match && match !== "start" ? decodeURIComponent(match) : owner;
+  const projectPath = !match && owner ? `/projects/${encodeURIComponent(owner)}/campaigns` : path;
   // the console's link only for the platform's owner (the API's own answer; it refuses everyone else in any case)
   const admin = useResource("/api/v1/me", {}, { select: (d) => d.admin }).data === true;
   return (
@@ -225,7 +230,7 @@ export function SideNav({ open, user }: { open: boolean; user?: string | null })
         <MainNav path={path} />
       </div>
       <div className="sn-scroll">
-        {project ? <ProjectNav projectId={project} path={path} />
+        {project ? <ProjectNav projectId={project} path={projectPath} />
           // the console's own navigation only for the platform's owner: anyone else at an admin address finds the app's
           // 404 and nothing of the console (admin-console.spec.ts)
           : path.startsWith("/admin") && admin ? <AdminNav path={path} />
