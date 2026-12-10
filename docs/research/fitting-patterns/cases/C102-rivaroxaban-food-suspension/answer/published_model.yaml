@@ -1,0 +1,32 @@
+# BLINDED answer key for C102 (never given to the strategist). FS-02, UNVERIFIED.
+# Values and wording as published; pages are PDF pages 1-14 of sources/s40262-013-0090-5.pdf.
+# The base model (lipophilicity, permeabilities, diffusion coefficient, clearance) is C101's answer key; it is not
+# repeated here.
+case_id: C102-rivaroxaban-food-suspension
+status: UNVERIFIED
+base_model: 'the C101 adult model, unchanged: "All other compound-specific parameters (including the adjusted
+  lipophilicity parameter) and clearance were the same as in the intravenous model" (p. 5)'
+fitted_parameters:
+- name: gastric emptying time under fed conditions (adults)
+  value: 'a fitted function (no numeric value given): "emptying from the stomach is slow during the first 2 h and then
+    accelerates so that emptying is almost complete 5 h after drug administration"'
+  how: 'fitted to the food-effect study of rivaroxaban 10 mg administered as two 5 mg tablets (Study E)'
+  ref: p. 5, 2.5
+model_choices:
+- 'Fed state: meal energy content uniformly distributed between 593 kcal (high-carbohydrate "continental" breakfast)
+  and 1,051 kcal (high-fat "American" breakfast); solid and liquid components estimated equal, 50 % each (p. 5)'
+- 'Solubility used: FeSSIF 80 mg/L for the fed state (Table 2, p. 4)'
+- 'Fed gastric emptying in populations: Weibull-type function A(time) = A0 x exp(-time^beta / alpha), log-normal alpha
+  (geometric SD 1.74) and beta (geometric SD 1.32), parameterised from more than 100 gastric emptying profiles after
+  593-1,051 kcal meals [48] (Table 3, p. 7)'
+- 'Suspension and tablet contain the same micronised drug (same particle model) (p. 5)'
+- 'Qualification by visual predictive check against independent data (p. 5, p. 8)'
+published_results:
+- 'Tablets fed (Fig 3c-d): "most of the observed data points were located between the simulated geometric mean and the
+  predicted 90 % percentile"; "a slight mismatch ... indicating that the distinct lag time observed in some individuals
+  after administration of the immediate-release tablet under fed conditions was not adequately represented in the
+  model" (p. 8)'
+- 'Suspension 10 and 20 mg fasted, 20 mg fed: "well described by the model as assessed by VPC. Most experimental data
+  points were within the 90 % prediction interval"; "A slight trend towards underestimating the inter-individual
+  variability"; no food delay with the suspension (p. 8)'
+- 'No numeric predicted/observed ratios are reported'

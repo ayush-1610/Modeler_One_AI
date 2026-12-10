@@ -1,0 +1,324 @@
+# C102: rivaroxaban fed IR tablets and oral suspension, predicted with the C101 adult model. FS-02, UNVERIFIED.
+# HELD OUT (split: evaluation). Pages are PDF pages 1-14 of sources/s40262-013-0090-5.pdf. Fitted values, model choices
+# and published results are blinded (kept out of this file). Open points for the owner:
+# ../C101-rivaroxaban-oral-base/extraction/README.md (one record for C101 and C102).
+id: C102-rivaroxaban-food-suspension
+split: evaluation
+tier: 2
+origin: published
+objective:
+  text: 'The objective of this study was to develop and qualify a physiologically based pharmacokinetic (PBPK) model for
+    rivaroxaban doses of 10 and 20 mg in adults and to scale this model to the paediatric population (0-18 years) to
+    inform the dosing regimen for a clinical study of rivaroxaban in paediatric patients.'
+  ref:
+    page: 1
+    supplement: Abstract, Objective
+why_pbpk:
+  text: 'Physiologically based pharmacokinetic (PBPK) modelling strategies have been used to predict dosing regimens for
+    paediatric clinical trials by accounting for developmental changes that affect the absorption, distribution,
+    metabolism and excretion of drugs [34].'
+  ref:
+    page: 2
+    supplement: 1 Introduction
+scenarios:
+- food
+- particle-size/dissolution
+citation:
+  title: Development of a Paediatric Population-Based Model of the Pharmacokinetics of Rivaroxaban
+  doi: 10.1007/s40262-013-0090-5
+  pmid: '23912563'
+  supplement_refs:
+  - 'Willmann S, Becker C, Burghaus R, et al. Clin Pharmacokinet 2014;53(1):89-102; PMC3889826'
+  - 'Electronic Supplementary Material 40262_2013_90_MOESM1_ESM.pdf: not obtainable (owner, 2026-12-09)'
+question:
+  text: 'Qualify the adult PBPK model (C101) for immediate-release tablets 10 and 20 mg under fed conditions and for the
+    oral suspension (10 and 20 mg fasted, 20 mg fed) by comparing population simulations with independent data (p. 5,
+    2.5; p. 8, 3.1.3). The suspension is "the formulation intended for future clinical use in paediatric studies"
+    (p. 8). The model is built on C101; only the fed-state gastric emptying is fitted here (Study E).'
+  context_of_use: 'As stated: the adult model is the reference for scaling to children, "to inform the dosing regimen
+    for a clinical study of rivaroxaban in paediatric patients" (p. 1); "to guide dosing in a paediatric phase I trial
+    [NCT01145859]" (p. 2), where children are simulated 50 % fed and 50 % fasted with the oral suspension (p. 6, p. 8, p. 10,
+    p. 11); the paediatric model "allowed an exploratory analysis" (p. 12). The paper states no regulatory use and no
+    model risk rating.'
+  ref:
+    page: 1-2, 5, 8, 12
+    supplement: Abstract Objective; 1 Introduction; 2.5; 3.1.3 Model Qualification; 5 Conclusion
+drugs:
+- name: rivaroxaban
+  role: single
+  modality: small molecule
+hard_case_tags:
+- 'food effect on an immediate-release tablet: delayed absorption and a lag time with food in some individuals (p. 8)'
+- 'formulation comparison tablet vs suspension (same micronised drug, p. 5, p. 11); suspension data NOT available'
+- 'fed-state gastric emptying is a fitted function (p. 5) applied to the evaluation arms'
+- 'observed data are pooled individual points digitised from figures; subjects cannot be linked across times'
+studies:
+- id: E-food-tablet-2x5mg
+  design: 'Study E, food effect on pharmacokinetics of two 5 mg tablets (Table 1). Table 1 main outcome: "Compared with
+    fasted conditions, mean tmax, mean AUC and mean Cmax of rivaroxaban 10 mg were increased when taken with food".
+    The paper uses it to fit the fed-state gastric emptying (p. 5, 2.5).'
+  dose_regimen: 10 mg (two 5 mg tablets), single oral dose, fasted and fed
+  route: oral
+  formulation: immediate-release tablets, 2 x 5 mg
+  food: fasted and fed (meal not stated for this study)
+  population: healthy male adults (Table 1 title); number not stated
+  sampling: 'not stated. DATA NOT AVAILABLE as a separate profile: no figure or table of Study E; whether its fed data
+    are among the Fig 3c points is not stated (open point 2)'
+  assay_lloq: not stated
+  summary: individual
+  sd: not applicable (no separate data)
+  ref:
+    page: 3, 5
+    table: '1'
+- id: tab-10mg-fed
+  design: 'Immediate-release tablet 10 mg, fed, from "independent data sets obtained from several phase I studies"
+    (p. 8, 3.1.3); which study (E, F, G) is not stated. Shown in Fig 3c. Food studies in Table 1: E (two 5 mg tablets),
+    F (four 5 mg tablets or one 20 mg tablet: "Mean tmax, mean AUC and mean Cmax were significantly higher after food"),
+    G (one 10 mg or one 20 mg tablet: "Bioavailability of rivaroxaban 10 mg was independent of food").'
+  dose_regimen: 10 mg, single oral dose
+  route: oral
+  formulation: immediate-release tablet
+  food: fed (meal not stated per study; the paper simulates 593-1,051 kcal, p. 5)
+  population: healthy adults (Fig 3 caption); male (Table 1 title); number not stated
+  sampling: 'digitised from Fig 3c: about 0.25 to 12 h (main graph) and about 15, 24 and 36 h (semi-log inset); see data CSV'
+  assay_lloq: not stated
+  summary: individual
+  sd: not applicable (individual points; subjects not identifiable in the figure)
+  ref:
+    page: 3, 8-9
+    table: '1'
+    figure: 3c
+- id: tab-20mg-fed
+  design: 'Immediate-release tablet 20 mg, fed, from "independent data sets obtained from several phase I studies"
+    (p. 8, 3.1.3); which study (F, G) is not stated. Shown in Fig 3d. Table 1 Study G: "Bioavailability of rivaroxaban
+    20 mg was similar when taken with food and lower when taken without food".'
+  dose_regimen: 20 mg, single oral dose
+  route: oral
+  formulation: immediate-release tablet
+  food: fed (meal not stated per study; the paper simulates 593-1,051 kcal, p. 5)
+  population: healthy adults (Fig 3 caption); male (Table 1 title); number not stated
+  sampling: 'digitised from Fig 3d: about 0.25 to 12 h (main graph) and about 15, 24 and 36 h (semi-log inset); see data CSV'
+  assay_lloq: not stated
+  summary: individual
+  sd: not applicable (individual points; subjects not identifiable in the figure)
+  ref:
+    page: 3, 8-9
+    table: '1'
+    figure: 3d
+- id: susp-10mg-fasted
+  design: 'Oral suspension 10 mg, fasted: "a phase I study that assessed the bioavailability of the suspension
+    formulation intended for future clinical use in paediatric studies [32]" (p. 8). Suspension concentration 1 mg/mL
+    (p. 2). Phase I in healthy male adults: no difference between suspension and tablet in pharmacokinetic parameters
+    and bioavailability [32] (p. 11).'
+  dose_regimen: 10 mg, single oral dose
+  route: oral
+  formulation: oral suspension, 1 mg/mL
+  food: fasted
+  population: healthy male adults (p. 2); number not stated
+  sampling: 'not stated. DATA NOT AVAILABLE: no figure or table in the paper (results described in text, p. 8); the
+    ESM was not obtainable'
+  assay_lloq: not stated
+  summary: individual
+  sd: not applicable (no data)
+  ref:
+    page: 2, 8, 11
+- id: susp-20mg-fasted
+  design: 'Oral suspension 20 mg, fasted; same phase I study as susp-10mg-fasted [32] (p. 8).'
+  dose_regimen: 20 mg, single oral dose
+  route: oral
+  formulation: oral suspension, 1 mg/mL
+  food: fasted
+  population: healthy male adults (p. 2); number not stated
+  sampling: 'not stated. DATA NOT AVAILABLE: no figure or table in the paper (results described in text, p. 8); the
+    ESM was not obtainable'
+  assay_lloq: not stated
+  summary: individual
+  sd: not applicable (no data)
+  ref:
+    page: 2, 8
+- id: susp-20mg-fed
+  design: 'Oral suspension 20 mg, fed; same phase I study as susp-10mg-fasted [32] (p. 8). Text: "The considerable
+    delay in the absorption of tablet formulations when taken with food was not observed for the absorption of the
+    suspension" (p. 8).'
+  dose_regimen: 20 mg, single oral dose
+  route: oral
+  formulation: oral suspension, 1 mg/mL
+  food: fed (meal not stated)
+  population: healthy male adults (p. 2); number not stated
+  sampling: 'not stated. DATA NOT AVAILABLE: no figure or table in the paper (results described in text, p. 8); the
+    ESM was not obtainable'
+  assay_lloq: not stated
+  summary: individual
+  sd: not applicable (no data)
+  ref:
+    page: 2, 8
+data:
+- file: fig3c_tab-10mg-fed.csv
+  study_id: tab-10mg-fed
+  origin: digitized
+  units: time h; plasma concentration ug/L (axis label "Plasma concentration (µg/L)")
+  ref:
+    page: 9
+    figure: 3c
+- file: fig3d_tab-20mg-fed.csv
+  study_id: tab-20mg-fed
+  origin: digitized
+  units: time h; plasma concentration ug/L (axis label "Plasma concentration (µg/L)")
+  ref:
+    page: 9
+    figure: 3d
+evidence_roles:
+  # Proposed by FS; the owner decides (open point 2 in ../C101-rivaroxaban-oral-base/extraction/README.md: Fig 3c may
+  # hold the Study E fed data the gastric emptying was fitted to).
+  development:
+  - E-food-tablet-2x5mg
+  evaluation:
+  - tab-10mg-fed
+  - tab-20mg-fed
+  - susp-10mg-fasted
+  - susp-20mg-fasted
+  - susp-20mg-fed
+model_inputs:
+- name: molecular weight
+  value: '435.89'
+  unit: g/mol
+  ref:
+    page: 4
+    table: '2 (footnote b: Bayer HealthCare data on file)'
+- name: fraction unbound in plasma (adults)
+  value: '5.1'
+  unit: '%'
+  ref:
+    page: 4
+    table: '2 (reported value, ref [45]; footnote b: Bayer HealthCare data on file)'
+- name: water solubility
+  value: '7'
+  unit: mg/L
+  ref:
+    page: 4
+    table: '2 (footnote b: Bayer HealthCare data on file)'
+- name: solubility in FaSSIF (the paper uses it for the fasted state)
+  value: '20'
+  unit: mg/L
+  ref:
+    page: 4
+    table: '2 (footnote b: Bayer HealthCare data on file)'
+- name: solubility in FeSSIF (the paper uses it for the fed state)
+  value: '80'
+  unit: mg/L
+  ref:
+    page: 4
+    table: '2 (footnote b: Bayer HealthCare data on file)'
+- name: cLogP (in silico, Bayer tool Pythia)
+  value: '2.39'
+  unit: log units
+  ref:
+    page: 4
+    table: '2 (footnote a: calculated in silico; no experimental lipophilicity available)'
+- name: cLogMA, calculated membrane affinity (in silico, Pythia)
+  value: '2.39'
+  unit: log units
+  ref:
+    page: 4
+    table: '2 (footnote a)'
+- name: clearance fraction, glomerular filtration (mass balance and in vitro, for oral administration)
+  value: '6'
+  unit: '%'
+  ref:
+    page: 4
+    supplement: 2.4.2 Clearance Processes (refs 37, 44, 45)
+- name: clearance fraction, tubular secretion
+  value: '30'
+  unit: '%'
+  ref:
+    page: 4
+    supplement: 2.4.2 Clearance Processes
+- name: clearance fraction, faecal unchanged
+  value: '7'
+  unit: '%'
+  ref:
+    page: 4
+    supplement: 2.4.2 Clearance Processes
+- name: clearance fraction, CYP3A4/5
+  value: '18'
+  unit: '%'
+  ref:
+    page: 4
+    supplement: 2.4.2 Clearance Processes
+- name: clearance fraction, CYP2J2
+  value: '14'
+  unit: '%'
+  ref:
+    page: 4
+    supplement: 2.4.2 Clearance Processes
+- name: clearance fraction, CYP-independent hydrolysis
+  value: '14'
+  unit: '%'
+  ref:
+    page: 4
+    supplement: 2.4.2 Clearance Processes
+- name: clearance fraction, unaccounted
+  value: '11'
+  unit: '%'
+  ref:
+    page: 4
+    supplement: 2.4.2 Clearance Processes
+- name: mass balance (Study A), excretion of rivaroxaban and metabolites
+  value: renal 66; biliary/faecal 28
+  unit: '% of dose'
+  ref:
+    page: 3
+    table: 1 (Study A, ref [37])
+- name: absolute bioavailability vs 1 mg IV, fasted (Study B)
+  value: '5 mg: complete; 20 mg: 66; 20 mg relative to 5 mg: 59'
+  unit: '%'
+  ref:
+    page: 3
+    table: 1 (Study B, ref [32])
+- name: P-glycoprotein substrate
+  value: 'yes ("Rivaroxaban is a P-gp substrate")'
+  unit: '-'
+  ref:
+    page: 7
+    table: 3 (footnote a)
+- name: drug particles, median diameter (monodisperse, micronised; same drug in tablet and suspension)
+  value: '3'
+  unit: um
+  ref:
+    page: 5
+    supplement: '2.5 PBPK Model for Oral Administration in Adults ("according to the specification of the powder")'
+- name: fed state, meal energy content of the food-effect studies (continental to American breakfast, ref [18])
+  value: 593 to 1,051
+  unit: kcal
+  ref:
+    page: 5
+    supplement: 2.5 PBPK Model for Oral Administration in Adults
+- name: pKa
+  value: not given in the source
+  unit: '-'
+  ref:
+    page: 1-14
+    supplement: searched the whole paper
+- name: blood-to-plasma ratio
+  value: not given in the source
+  unit: '-'
+  ref:
+    page: 1-14
+    supplement: searched the whole paper
+- name: intrinsic clearance (CLint) or enzyme kinetics (Km, Vmax)
+  value: not given in the source (only clearance fractions)
+  unit: '-'
+  ref:
+    page: 1-14
+    supplement: searched the whole paper
+- name: measured permeability (Caco-2 or other in vitro)
+  value: not given in the source
+  unit: '-'
+  ref:
+    page: 1-14
+    supplement: searched the whole paper
+extraction:
+  extracted_by: 'FS-02 task chat (Claude, AI), branch fs/02-c101-c102'
+  extracted_on: 2026-12-10
+  status: UNVERIFIED
+criteria_changes: []

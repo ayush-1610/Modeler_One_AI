@@ -33,6 +33,28 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   from a withheld file already holds its whole study (T61 `held_studies`), so (2) is the row-level check behind that
   rule (rows resting on chips the study's values do not carry). No API contract change; no locked file changed. Tests:
   `packages/project-model/tests/test_dataroom.py` (T62 section, F-402).
+### FS benchmark: tier-2 cases C101 / C102 rivaroxaban (FS-02, batch 1)
+- **What:** two published-paper cases from Willmann 2014 (Clin Pharmacokinet, PMID 23912563; the owner's PDF, CC BY-NC,
+  copied unedited into each `sources/`) under `docs/research/fitting-patterns/cases/`: `C101-rivaroxaban-oral-base`
+  (development: IV Study B, oral solution Study C, site of absorption Study D, IR tablets 10 / 20 mg fasted) and
+  `C102-rivaroxaban-food-suspension` (evaluation, held out: IR tablets 10 / 20 mg fed, suspension 10 / 20 mg fasted and
+  20 mg fed; Study E's gastric-emptying fit as development). `case.yaml` holds only values the paper gives as measured,
+  in silico, "data on file", mass-balance / in vitro fractions or powder specification, each with PDF page and table;
+  pKa, B:P, CLint and in vitro permeability are recorded "not given". Fitted values, model choices and published
+  results are only in `answer/published_model.yaml`. Observed data: Fig 2 and Fig 3a–d digitised (675 points, one CSV per
+  arm, axis calibration in each header) by `C101-rivaroxaban-oral-base/extraction/digitise.py` (gridline calibration
+  from the PDF's vector lines, markers from a 600-dpi render, mapping with `pbpk_domain.digitize`); oral solution, site
+  of absorption and suspension arms are "data not available" (ESM not obtainable). Proposed, unfrozen `criteria.yaml`
+  per case (exposure 0.67–1.5-fold and GMFE ≤ 2 proposed; M15 risk "medium" proposed by FS, not stated in the paper).
+  Record and open points: `C101-rivaroxaban-oral-base/extraction/README.md`. Tests:
+  `tests/validation/test_rivaroxaban_cases.py`. Everything UNVERIFIED.
+- **Why:** the first tier-2 cases (published PK-Sim model, client-style inputs, observed clinical PK), approved by the
+  owner 2026-12-09.
+- **Impact:** benchmark case data only; no product package, locked or SME-governed file, engine run or frozen criterion.
+  Open for the owner: whether the fasted tablets (Fig 3a–b) are development (proposed; the dissolution was fitted on
+  fasted tablet AUCs) and whether Fig 3c is clean evaluation (Study E's fed data may be in it); C102 is not tagged
+  `IR/XR` because no suspension data are available. `sources/` holds the paper with the published results: FS-03 must
+  blind it.
 
 ### Data room — D-15 write side, the remainders: values from a withheld file are not sent (T61; owner, 2026-12-09) (2026-12-09)
 - **What:** (1) "Send to the model" (`dataroom.publish.plan_publication`) sends no value read from a file D-15 withholds,
@@ -15486,3 +15508,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-10 (desktop session, branch `admin-console-refinement`) | Claude Opus 5.5 | T63: admin console refined as one product (grouped nav, needs-attention overview, company tabs, usage grouping, confirmed sensitive actions, tables that fit); baseline, design, plan, validation and proposals in `docs/admin-transformation/` |
 | 2026-12-09 (cloud task session, branch `fs/09-gap-search`) | per commit trailer | FS-09: targeted search for the empty coverage columns; C113–C124 proposed from 8 open-access PK-Sim papers, full texts in `incoming/batch-04/`, coverage rows marked P, UNVERIFIED (docs only; no locked file, no behaviour change) |
 | 2026-12-09 (cloud task session, branch `claude/t62-withheld-write-gaps`) | per commit trailer | T62: D-15: slot-review choices from a file withheld since no longer stand (rejected at the next send, audited); a visible study's rows read only from a withheld file are not sent (no locked file changed) |
+| 2026-12-10 (cloud task session, branch `fs/02-c101-c102`) | per commit trailer | FS-02 batch 1: C101 / C102 rivaroxaban tier-2 cases (extraction, Fig 2 / 3 digitised, proposed criteria, UNVERIFIED; no locked file changed) |

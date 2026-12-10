@@ -1,0 +1,126 @@
+# digitised, UNVERIFIED (FS-02, 2026-12-10). Source: sources/s40262-013-0090-5.pdf (Willmann 2014, PMID 23912563),
+# Fig 3d, PDF page 9: individually observed plasma concentrations (dots) after IR tablet 20 mg, fed, healthy adults.
+# Main graph linear 0-12 h; semi-log inset 12-36 h (inset points at or before 12.5 h repeat the main graph and are
+# not taken). Pixels are of the page rendered at 600 dpi (pypdfium2, scale 600/72, origin top-left).
+# Mapping pixel -> data: pbpk_domain.digitize (two reference points per axis, below). dx_h / dy_ug_per_L: data units
+# per pixel at that point (digitisation resolution). marker_visible: share of the marker disc not hidden by other
+# markers; markers fully hidden behind others cannot be recovered, so the count is a lower bound. Subjects are not
+# identifiable: points are pooled individual observations, not linked across times. Method: see
+# C101-rivaroxaban-oral-base/extraction/README.md.
+# calibration main: x linear pixel 1996.04 = 0 h, pixel 4500.89 = 12 h; y linear pixel 5454.01 = 0 ug/L, pixel 4694.78 = 600 ug/L (least squares over 7 x and 4 y gridlines; max residual x 0.392 pt, y 0.001 pt; marker radius 1.92 pt)
+# calibration inset: x linear pixel 4063.04 = 12 h, pixel 4444.42 = 36 h; y log pixel 4996.38 = 0.001 ug/L, pixel 4582.17 = 10000 ug/L (least squares over 3 x and 8 y gridlines; max residual x 0.101 pt, y 0.153 pt; marker radius 0.84 pt)
+study_id,figure,graph,time_h,conc_ug_per_L,pixel_x,pixel_y,dx_h,dy_ug_per_L,marker_visible,status
+tab-20mg-fed,Fig 3d,main,0.239,4.748,2046,5448,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,0.498,5.538,2100,5447,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,0.498,30.04,2100,5416,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,0.752,47.42,2153,5394,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,0.757,0.7967,2154,5453,0.0048,0.79,0.51,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,0.757,13.44,2154,5437,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,0.757,30.04,2154,5416,0.0048,0.79,0.62,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,0.757,72.71,2154,5362,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,0.987,8.699,2202,5443,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,0.987,51.37,2202,5389,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,0.987,94.05,2202,5335,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,0.987,140.7,2202,5276,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,0.991,33.2,2203,5412,0.0048,0.79,0.85,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,0.991,128,2203,5292,0.0048,0.79,0.49,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,1.504,9.49,2310,5442,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,1.504,33.99,2310,5411,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,1.504,60.07,2310,5378,0.0048,0.79,0.49,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,1.504,72.71,2310,5362,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,1.504,136.7,2310,5281,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,1.504,158.1,2310,5254,0.0048,0.79,0.50,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,1.504,170.7,2310,5238,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,1.504,242.6,2310,5147,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,1.509,228.4,2311,5165,0.0048,0.79,0.68,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,1.993,5.538,2412,5447,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,1.993,30.04,2412,5416,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,1.993,55.33,2412,5384,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,1.993,89.31,2412,5341,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,1.993,213.4,2412,5184,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,1.993,238.7,2412,5152,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,1.993,276.6,2412,5104,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,1.998,200.7,2413,5200,0.0048,0.79,0.50,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,1.998,257.6,2413,5128,0.0048,0.79,0.75,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.481,24.5,2514,5423,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.481,49,2514,5392,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.481,98,2514,5330,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.481,174.7,2514,5233,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.481,315.3,2514,5055,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.486,11.86,2515,5439,0.0048,0.79,0.42,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.486,73.5,2515,5361,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.486,267.1,2515,5116,0.0048,0.79,0.97,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.486,290,2515,5087,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.999,30.04,2622,5416,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.999,78.24,2622,5355,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.999,102.7,2622,5324,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.999,128,2622,5292,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.999,166,2622,5244,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.999,213.4,2622,5184,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.999,230.8,2622,5162,0.0048,0.79,0.75,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.999,251.3,2622,5136,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.999,282.1,2622,5097,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,2.999,311.4,2622,5060,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,3.004,58.49,2623,5380,0.0048,0.79,0.89,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,3.004,198.4,2623,5203,0.0048,0.79,0.70,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,3.004,269.5,2623,5113,0.0048,0.79,0.46,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,3.004,297.1,2623,5078,0.0048,0.79,0.43,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,4.005,64.02,2832,5373,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,4.005,94.05,2832,5335,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,4.005,132,2832,5287,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,4.005,183.4,2832,5222,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,4.005,234.7,2832,5157,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,4.005,260.8,2832,5124,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,4.005,294,2832,5082,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,4.005,328,2832,5039,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,4.005,400.7,2832,4947,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,4.005,553.2,2832,4754,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,4.010,117.8,2833,5305,0.0048,0.79,0.68,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,4.010,170.7,2833,5238,0.0048,0.79,0.49,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,4.010,211.8,2833,5186,0.0048,0.79,0.97,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,4.010,278.2,2833,5102,0.0048,0.79,0.59,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,4.010,313,2833,5058,0.0048,0.79,0.60,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,5.993,102.7,3247,5324,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,5.993,149.4,3247,5265,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,5.993,172.3,3247,5236,0.0048,0.79,0.63,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,5.993,185.7,3247,5219,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,5.993,210.2,3247,5188,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,5.993,234.7,3247,5157,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,5.993,268.7,3247,5114,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,5.993,379.3,3247,4974,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,5.998,130.4,3248,5289,0.0048,0.79,0.86,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,5.998,253.7,3248,5133,0.0048,0.79,0.61,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,8.000,116.2,3666,5307,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,8.005,91.68,3667,5338,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,8.005,140.7,3667,5276,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,8.005,192.8,3667,5210,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,8.005,217.3,3667,5179,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,8.005,247.4,3667,5141,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,8.010,67.18,3668,5369,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,12.001,48.21,4501,5393,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,12.001,72.71,4501,5362,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,12.005,28.46,4502,5418,0.0048,0.79,0.88,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,12.005,86.94,4502,5344,0.0048,0.79,0.33,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,12.005,99.58,4502,5328,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,12.005,124.1,4502,5297,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,main,12.005,174.7,4502,5233,0.0048,0.79,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,14.829,29.37,4108,4732,0.0629,1.14,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,14.892,17.71,4109,4745,0.0629,0.689,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,14.892,48.71,4109,4719,0.0629,1.9,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,14.892,110.3,4109,4698,0.0629,4.29,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,14.955,74.73,4110,4708,0.0629,2.91,0.75,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,15.207,25.14,4114,4736,0.0629,0.978,0.31,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,23.954,6.96,4253,4769,0.0629,0.271,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,24.017,11.54,4254,4756,0.0629,0.449,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,24.017,19.14,4254,4743,0.0629,0.745,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,24.017,31.75,4254,4730,0.0629,1.24,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,24.017,77.69,4254,4707,0.0629,3.02,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,24.143,5.301,4256,4776,0.0629,0.206,0.55,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,35.910,1.034,4443,4818,0.0629,0.0402,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,35.910,2.844,4443,4792,0.0629,0.111,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,35.910,4.717,4443,4779,0.0629,0.184,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,35.973,0.6235,4444,4831,0.0629,0.0243,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,35.973,1.715,4444,4805,0.0629,0.0667,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,35.973,7.236,4444,4768,0.0629,0.282,0.40,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,35.973,9.502,4444,4761,0.0629,0.37,1.00,digitised UNVERIFIED
+tab-20mg-fed,Fig 3d,inset,35.973,16.38,4444,4747,0.0629,0.638,1.00,digitised UNVERIFIED

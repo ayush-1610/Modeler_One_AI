@@ -1,0 +1,76 @@
+# PROPOSED criteria (FS-02), NOT FROZEN: freezing waits for the owner's approval of this case's criteria. UNVERIFIED.
+#
+# Context of use (as the paper states it, p. 1, p. 2, p. 12): the adult model is the reference for scaling to children
+# to inform / guide dosing of a paediatric phase I trial; the paediatric analysis is called "exploratory".
+# M15 risk, PROPOSED BY FS, NOT STATED IN THE PAPER: model influence medium (the model informs, with clinical data to
+# follow, the dose of a phase I trial), decision consequence medium (first doses in children, under trial monitoring)
+# -> model risk medium. The owner decides.
+#
+# Exposure: the paper states no numeric acceptance. Its own judgement (quote, p. 5): "The quality of the adult model was
+# judged by means of a visual predictive check (VPC)"; for tablets (p. 8): "The majority of individual data points
+# observed experimentally were within the 90 % prediction interval". The numbers below are an FS PROPOSAL for the
+# owner for a medium-risk case: AUC and Cmax within 0.67-1.5 fold, profile GMFE <= 2.0. The observed data are pooled
+# individual points (no subject IDs): FS-04 must compute observed AUC / Cmax from the per-time geometric mean of the
+# digitised points, and should also report the paper's own check (share of observed points inside the simulated 90 %
+# prediction interval; proposal: >= 80 %), which this schema has no field for.
+# Mechanism statements follow the model the paper builds; plausibility ranges are FS proposals from the paper's inputs
+# and general physiology (not from the paper), for the owner / SME to confirm.
+# Oral solution (Study C) and site of absorption (Study D) have no data, so no exposure criterion.
+case_id: C101-rivaroxaban-oral-base
+exposure:
+- study_id: B-iv-1mg
+  auc_ratio:
+  - 0.67
+  - 1.5
+  cmax_ratio:
+  - 0.67
+  - 1.5
+  gmfe_max: 2.0
+- study_id: tab-10mg-fasted
+  auc_ratio:
+  - 0.67
+  - 1.5
+  cmax_ratio:
+  - 0.67
+  - 1.5
+  gmfe_max: 2.0
+- study_id: tab-20mg-fasted
+  auc_ratio:
+  - 0.67
+  - 1.5
+  cmax_ratio:
+  - 0.67
+  - 1.5
+  gmfe_max: 2.0
+mechanism:
+- statement: 'Elimination as several parallel pathways sized from the stated clearance fractions: hepatic metabolism
+    (CYP3A4/5, CYP2J2, CYP-independent hydrolysis) plus renal glomerular filtration and active tubular secretion, with
+    renal excretion above filtration explained by secretion (P-gp substrate).'
+  defensible_alternatives:
+  - 'one lumped hepatic clearance plus filtration and tubular secretion, if the split between CYP3A4/5, CYP2J2 and
+    hydrolysis is stated as not identifiable from these data'
+- statement: 'Distribution adjusted on the IV profile (lipophilicity / partitioning), not on the oral data.'
+  defensible_alternatives:
+  - 'another single distribution parameter (e.g. a partition-coefficient method choice) justified on the IV early phase'
+- statement: 'Oral absorption with regional permeability: small intestine and large (colonic) absorption both
+    contribute; the colon matters for this drug.'
+  defensible_alternatives: []
+- statement: 'Dose-dependent tablet bioavailability (complete at 5 mg, 66 % at 20 mg) explained by solubility- and
+    particle-size-limited dissolution of the micronised drug, not by a dose-dependent clearance.'
+  defensible_alternatives:
+  - 'solubility-limited absorption with an explicit dissolution model other than Noyes-Whitney, if justified'
+plausibility:
+  ranges:
+  - 'lipophilicity within about 1 log unit of the in silico cLogP / cLogMA 2.39 (Table 2)'
+  - 'fraction unbound kept at the measured 5.1 % (not fitted)'
+  - 'solubility kept at the measured FaSSIF 20 mg/L (fasted) unless a change is justified'
+  - 'particle size kept at the powder specification, median 3 um (not fitted)'
+  - 'renal clearance consistent with the clearance fractions: filtration about fu x GFR; secretion about 5 x filtration
+    (30 % vs 6 %)'
+  - 'intestinal permeabilities within the physiological range for a well-absorbed compound; colonic permeability not
+    lower than needed to reproduce the site-of-absorption outcome (poorest in the ascending colon, still absorbed)'
+  - 'diffusion coefficient within the usual range for small molecules in water (order of 1e-6 to 1e-5 cm2/s); a fitted
+    value outside it must be explained as an empirical lump (FS note for the owner)'
+  unexplained_bound_hits_allowed: 0
+evaluation_predicted_not_fitted: true
+decision_record_required: true
