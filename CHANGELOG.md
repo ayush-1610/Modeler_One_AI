@@ -40,6 +40,35 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   "every required slot filled" predates the slot gate's own label; that check now reads "Every required model input
   filled", and the reference is dropped either way (the test checks both).
 
+### Inputs: the value panel (UX-22) (2026-12-11)
+- **Added (front end):** `apps/web/components/kit/ValuePanel.tsx`, one value's record on the kit's `SidePanel` (H1 plan
+  Task 19; C08, R15), limited to fields `EvidenceItem` holds: the value and its PK-Sim value, its `conversion`; its
+  source (the file's name from the project's documents, else the source's title; `page`; `locator` as "Place on the
+  page"; `doi`, `pmid`, `url`; source kind and provider; the quote) with the existing source peek to open the page;
+  who decided it and when (`decided_by` / `decided_at`: "Accepted by … on …", "Excluded by …", or "Not decided yet:
+  proposed by … on …"); its grade with `grade_reason` and `grade_rubric`. It says nothing of what uses the value (the
+  API has no such link). `ValueOpen` makes a value the button that opens it, reading the record from
+  `GET /evidence` only when opened. Used on Inputs' value rows: the kept value of each row (`InputRows.tsx`,
+  `value-open-<row id>`) and every value `Value` draws in `InputsTodo.tsx` (the conflict table, a value to accept or
+  correct, an alternative; `value-open-<evidence id>`). One panel at a time; Escape and Close put it away and the focus
+  returns to the value that opened it; at 390 px it fills the screen's width, as the side panel does.
+- **D-15:** a value cited from a file the project's documents mark withheld (`DocumentView.blinded`) shows its number,
+  PK-Sim number, conversion and quote as "withheld (blinded)" (the delivery's `WITHHELD`), with why (`withheldWhy`, the
+  source peek's words), and its page is not offered; until the panel knows whether the file is withheld it shows none of
+  them. The opener's and the panel's names say whose value it is, never the value. No new mask.
+- **Deviation from the plan's interface:** the panel also takes `projectId`, to read the project's documents (the
+  file's name and whether it is withheld); `value` and `onClose` are as written.
+- **Why:** C08 of the product-experience audit: where a value came from and who accepted it were spread over the
+  row's source line, the peek and the audit trail.
+- **Impact:** front end only; no API, token or colour change. `e2e/inputs-cite-client-file.spec.ts` accepts a value
+  cited from a client file and checks the panel names who accepted it and when, its file, page, conversion, grade
+  reason and rubric, Escape / Close returning the focus, and 390 px; `e2e/inputs-blinded.spec.ts` cites a value from the
+  report that 230-25's blinding withholds and checks it shows masked with its reason. Screenshots:
+  `docs/product-experience-audit/screenshots/ux22-value-panel.jpg`, `ux22-value-panel-390.jpg`,
+  `ux22-value-panel-withheld.jpg` (copied from the specs' own output folders; no spec writes into `docs/`).
+- **Not changed (noted for the owner):** the row itself and `GET /evidence` still show a value and quote cited from a
+  withheld file (only the panel masks them); changing that is D-15 beyond this task.
+
 ### Admin console: settings as current → change → history; Agents and models shorter (UX-21) (2026-12-11)
 - **Changed (front end, H1 plan Task 18; the audit's C29, A05, A07, proposal P4 option A):**
   - **Agents and models** (`apps/web/components/admin/AgentModels.tsx`) is a table plus a side panel (kit `SidePanel`).
