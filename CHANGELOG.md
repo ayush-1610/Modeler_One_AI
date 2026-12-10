@@ -13,6 +13,19 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Console: a campaign keeps its project in the sidebar (UX-17, R18) (2026-12-10)
+- **Changed (front end):** on `/campaigns/{id}` the sidebar showed the portfolio's navigation, though the breadcrumbs
+  already placed the campaign under its project's Run. Now the sidebar shows the project's own navigation there, as on
+  the project's pages: its name, Add data, Overview, the four steps with Run the current one, its records and its
+  Members and Settings. A campaign with no project keeps the portfolio's sidebar.
+- **How:** `useCampaignProject` (in `components/shell/Breadcrumbs.tsx`) reads the campaign's project once; the
+  breadcrumbs and `SideNav` both call it, and the page's query cache shares the read, so no API call was added (the e2e
+  test counts one read of the campaign). No back-end, API or locked-file change.
+- **Test:** `e2e/campaign-tabs.spec.ts` seeds a campaign of a new project and expects the project's sidebar (name, Run
+  current, Overview and Compounds links), the breadcrumbs Projects / project / Run / campaign, and one campaign read;
+  the existing campaign of no project expects no project sidebar. Screenshot:
+  `docs/product-experience-audit/screenshots/ux17-campaign-nav.jpg`. Seeded software test data, no engine run.
+
 ### Signatures: a MAP's signature counts only in the project that staged it (UX-02, PR #240) (2026-12-10)
 - **Fixed (authorization):** a campaign start (`run_guard.map_signed`) took any `map_approval` signature whose
   `record_sha256` matched the MAP's bytes, found anywhere in the company's audit chain. It also took any MAP document
