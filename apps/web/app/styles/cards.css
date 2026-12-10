@@ -161,8 +161,6 @@
 .profile-chart .series.fit-sim { color: var(--sim); }
 .profile-legend .swatch.swatch-obs { background: var(--obs); }
 .profile-legend .swatch.swatch-sim { background: var(--sim); }
-.release-plot .fit { stroke: var(--sim); }
-.release-plot .pt { fill: var(--obs); }
 
 /* a subject's values: one set of columns for every table on a card */
 .delivery-values { table-layout: fixed; width: 100%; }

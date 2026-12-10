@@ -26,7 +26,9 @@ test("the library lists each document with what cites it, and finds, filters and
   await page.getByTestId("nav-library").click();
   await page.waitForURL(/\/library$/);
   const proposal = page.getByTestId("library-row-proposal.md");
-  await expect(proposal).toContainText("bind.fu = 9 %");
+  // UX-03 ST-46: what the project took is named in words, never by its internal id; the id still finds it
+  await expect(proposal).toContainText("Fraction unbound in plasma = 9 %");
+  await expect(proposal).not.toContainText("bind.fu");
   await expect(page.getByTestId("library-row-annex.md")).toContainText("Nothing taken from it yet");
   await page.getByTestId("library-search").fill("bind.fu");
   await expect(page.getByTestId("library-row-annex.md")).toHaveCount(0);

@@ -57,7 +57,6 @@
 
 /* files */
 .start-files { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
-.start-add-hint { margin: 8px 0 0; font-size: 13px; }
 
 /* the model risk */
 .risk-grid { display: grid; gap: 10px; margin-top: 4px; }
@@ -85,32 +84,24 @@
 
 /* the start page's drop zone (components/start/DropFiles): one mark per file, "Proposal", set with a click */
 .picked-mark { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; min-height: 24px; }
-/* one upload for the proposal and the client's files (components/start/FilePicker): each file says what it is */
 .file-picker { display: grid; gap: 10px; }
 .picked { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .picked li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; border-radius: var(--radius-sm);
   background: var(--raised); font-size: 13.5px; }
 .picked-name { font-weight: 600; overflow-wrap: anywhere; }
-.picked select { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm);
-  background: var(--surface); color: var(--ink); }
 .link-btn { all: unset; cursor: pointer; font-size: 13px; color: var(--brand-ink); text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--sim) 45%, transparent); text-underline-offset: 2px; }
 .link-btn:hover { text-decoration-color: currentColor; }
 .link-btn:focus-visible { outline: 2px solid var(--sim); outline-offset: 2px; border-radius: 3px; }
 
-/* page review 1: no side panel. What still needs the person is marked red on its own box, and Start is left from the bar
- * at the bottom only when nothing is. */
+/* page review 1: no side panel. What still needs the person is marked red on its own box. */
 .start-screen { display: grid; gap: 16px; }
-.start-top { display: grid; gap: 6px; justify-items: start; }
 .start-notice { margin: 0; font-size: 13px; }
 .sb-row.needs-you, .gate.needs-you, .risk-grid.needs-you, .risk-row.needs-you {
   border-left: 3px solid var(--fail); padding-left: 10px; background: color-mix(in srgb, var(--fail) 4%, transparent); }
 .needs-you > .inline-issue { margin: 2px 0; }
 .start-question.needs-you { border-left-color: var(--fail); }
-.start-continue { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
-  padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-size: 14px; }
-.start-continue.needs-you { border-color: color-mix(in srgb, var(--fail) 45%, var(--line)); color: var(--fail-ink, var(--ink)); }
-.app-adds, .pathway-list { margin: 2px 0 0; padding-left: 18px; font-size: 13px; display: grid; gap: 2px; }
+.pathway-list { margin: 2px 0 0; padding-left: 18px; font-size: 13px; display: grid; gap: 2px; }
 .pathway-edit { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .pathway-edit select, .pathway-edit input, .route-dose input { font: inherit; font-size: 14px; padding: 6px 8px;
   border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
@@ -123,7 +114,6 @@
 .risk-differs textarea { width: 100%; }
 
 /* tags at upload (plan 2026-11-03 §3.1): the tag and, for a clinical study, which one; the proposals after the upload */
-.tag-lede { margin: 0; font-size: 13px; max-width: var(--measure); }
 .tag-fields { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .tag-fields select, .tag-fields input { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--control-border, var(--line));
   border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); min-height: 32px; }
@@ -133,7 +123,6 @@
   background: var(--surface); border: 1px solid var(--line); font-size: 13.5px; }
 .tag-proposal { display: grid; gap: 6px; flex: 1 1 320px; }
 .btn.small { padding: 4px 10px; font-size: 13px; min-height: 32px; }
-.start-check { display: grid; gap: 8px; justify-items: start; }
 
 /* build D: what the intake agent proposed, pre-selected, with the words it rests on and a Confirm */
 .drafted { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }

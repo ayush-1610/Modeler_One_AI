@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Banner } from "@/components/kit";
+import { ReadOnlyControls } from "@/components/kit/ReadOnlyNotice";
 import { useResource } from "@/lib/hooks";
 import { mapRecord, maySignMap, planFacts, startBody, type Prepared } from "@/lib/run-plan";
 import { prepareCampaign, signMap, startCampaign } from "@/lib/writes";
@@ -83,7 +84,10 @@ export function RunCampaignButton({
     <div data-testid="run-plan">
       {!prepared && (
         <div className="row items-center gap-10">
-          <button className="btn primary" disabled={busy} onClick={prepare}>{busy ? "Preparing…" : "Prepare the plan"}</button>
+          {/* preparing is the project owner's (UX-09); signing the plan it shows is a reviewer's, never held here */}
+          <ReadOnlyControls projectId={projectId}>
+            <button className="btn primary" disabled={busy} onClick={prepare}>{busy ? "Preparing…" : "Prepare the plan"}</button>
+          </ReadOnlyControls>
           {step && <span className="muted">{step}</span>}
         </div>
       )}

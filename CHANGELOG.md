@@ -33,6 +33,46 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   `e2e/dataroom.spec.ts` opens each waiting decision from Needs you and checks its proposer line (no agent code), its
   action, and that each source opens in the drawer.
 
+### Start's leftovers: side navigation, Add data, the library, styles (UX-03, Start leftovers) (2026-12-11)
+- **What changed (front end only):** the Start rows of `docs/plans/UX-03-removal-list.md` that the room + Start work
+  (#253) parked because their files were outside its list (`docs/product-experience-audit/findings/removal-ST.md` §1 D, §2):
+  - **`/start` branches removed:** the side navigation's `stepAt` and Add data's `stepOf` no longer map a `/start` page
+    (none renders: `/projects/:id/start` is T18c's 308 to `/dataroom?section=question`, kept unchanged).
+  - **ST-35 reworded:** the side navigation marks "1 · Start" as the current step on the room's question section
+    (`?section=question`, followed as the room's rail changes it) and "Data room" on the room's other sections; before,
+    the question section marked no step current. The room's hero eyebrow is not changed here (the room's page file is
+    another task's).
+  - **ST-36 reworded** (`removal-ST.md`'s ID; the task brief called this SideNav row ST-37): a locked step's tooltip "Finish
+    Start first: …" gives Start's reasons in words (`stepReason`, then `lib/plain.ts`), as the step links' own tooltips
+    now do too; it showed the raw reasons.
+  - **ST-46 reworded:** the Documents table's "Data extracted / project contribution" names what a document gave in
+    words, never by its internal id: a brief field by the brief catalog's own label ("PubChem CID", "Products, row 1:
+    …"), a model input by its name (`paramLabel`: "Fraction unbound in plasma", not `bind.fu`), a dataset by its study.
+    The search still finds an id. "Relates to: Start" stays (the side navigation's name for step 1).
+  - **ST-47 reworded:** Add data's note for a document related to Start says "“Read the proposal again”, in the Data
+    room's “Question and Context of Use” section, reads it into the brief" (it named Start, a page that no longer
+    renders); the dead `/start` key goes. On the room, "Relates to" is still preselected as Start.
+  - **Dead CSS removed** (each checked by a search over `apps/web`): in `start.css`, `.start-top`, `.start-add-hint`,
+    `.start-check`, `.start-continue` (also its rules in `design.css` and `console.css`), `.app-adds`, `.tag-lede` and
+    `.picked select` (the deleted `FilePicker`'s); `start.css` keeps the classes the room and `/projects/start` still use.
+    The `.release-plot` rules in `client-data.css` and `cards.css` (the panel went with UX-03 Inputs, IN-120).
+- **Not done here:** removal-ST's ST-37 (`kit/StepBlocked.tsx`, UX-12), ST-43 (the Overview page, UX-15), Q2
+  (ST-30/31/34, parked).
+- **Why:** the owner's goal for UX-03: no leftovers of the retired Start screen, and no internal codes in labels.
+- **Impact:** no API, back-end, locked-file, ruleset or signing change; the T18c redirect is unchanged. Specs:
+  `library.spec.ts` (the contribution named in words, the id still found by search), `console-shell.spec.ts` (new:
+  ST-35's current step through the 308 and the rail, ST-36's tooltip). Screenshot:
+  `docs/product-experience-audit/screenshots/ux03-after-sidenav.jpg`.
+
+### Value panel: a source's address is a link only when it is http(s) (UX-22 follow-up) (2026-12-11)
+- **Fixed (front end, security):** the value panel (`components/kit/ValuePanel.tsx`, UX-22) drew a source's `url` as a
+  link as it was stored. A url is data read from a document or an agent, so a `javascript:` (or `data:`) address would
+  have run in the page on a click (XSS). `httpUrl()` now turns only an http(s) address into a link (also the link the
+  source peek opens); any other is shown as plain text. Links open with `rel="noopener noreferrer"`.
+- **Why:** an automated security review flagged it after UX-22 was merged.
+- **Impact:** an http(s) source is unchanged. Test: `e2e/value-panel-url.spec.ts` (pure). Parked: the API does not check a
+  source url's scheme when evidence is written (back end).
+
 ### Plain words for codes (UX-14) (2026-12-11)
 - **What changed (front end only; H1 plan task 11: R13, C17, C39):**
   - `lib/words.ts` gains `auditSentence` (an audit event as "who did what to which record", e.g. "Dev User uploaded a
@@ -59,6 +99,56 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Deviation from the plan:** the plan's example `checkLabel("every required slot filled (slot-first decision 3)")` →
   "every required slot filled" predates the slot gate's own label; that check now reads "Every required model input
   filled", and the reference is dropped either way (the test checks both).
+
+### Inputs: the value panel (UX-22) (2026-12-11)
+- **Added (front end):** `apps/web/components/kit/ValuePanel.tsx`, one value's record on the kit's `SidePanel` (H1 plan
+  Task 19; C08, R15), limited to fields `EvidenceItem` holds: the value and its PK-Sim value, its `conversion`; its
+  source (the file's name from the project's documents, else the source's title; `page`; `locator` as "Place on the
+  page"; `doi`, `pmid`, `url`; source kind and provider; the quote) with the existing source peek to open the page;
+  who decided it and when (`decided_by` / `decided_at`: "Accepted by … on …", "Excluded by …", or "Not decided yet:
+  proposed by … on …"); its grade with `grade_reason` and `grade_rubric`. It says nothing of what uses the value (the
+  API has no such link). `ValueOpen` makes a value the button that opens it, reading the record from
+  `GET /evidence` only when opened. Used on Inputs' value rows: the kept value of each row (`InputRows.tsx`,
+  `value-open-<row id>`) and every value `Value` draws in `InputsTodo.tsx` (the conflict table, a value to accept or
+  correct, an alternative; `value-open-<evidence id>`). One panel at a time; Escape and Close put it away and the focus
+  returns to the value that opened it; at 390 px it fills the screen's width, as the side panel does.
+- **D-15:** a value cited from a file the project's documents mark withheld (`DocumentView.blinded`) shows its number,
+  PK-Sim number, conversion and quote as "withheld (blinded)" (the delivery's `WITHHELD`), with why (`withheldWhy`, the
+  source peek's words), and its page is not offered; until the panel knows whether the file is withheld it shows none of
+  them. The opener's and the panel's names say whose value it is, never the value. No new mask.
+- **Deviation from the plan's interface:** the panel also takes `projectId`, to read the project's documents (the
+  file's name and whether it is withheld); `value` and `onClose` are as written.
+- **Why:** C08 of the product-experience audit: where a value came from and who accepted it were spread over the
+  row's source line, the peek and the audit trail.
+- **Impact:** front end only; no API, token or colour change. `e2e/inputs-cite-client-file.spec.ts` accepts a value
+  cited from a client file and checks the panel names who accepted it and when, its file, page, conversion, grade
+  reason and rubric, Escape / Close returning the focus, and 390 px; `e2e/inputs-blinded.spec.ts` cites a value from the
+  report that 230-25's blinding withholds and checks it shows masked with its reason. Screenshots:
+  `docs/product-experience-audit/screenshots/ux22-value-panel.jpg`, `ux22-value-panel-390.jpg`,
+  `ux22-value-panel-withheld.jpg` (copied from the specs' own output folders; no spec writes into `docs/`).
+- **Not changed (noted for the owner):** the row itself and `GET /evidence` still show a value and quote cited from a
+  withheld file (only the panel masks them); changing that is D-15 beyond this task.
+
+### A read-only cue where a person may not change the project (UX-09, R06, C36) (2026-12-11)
+- **What changed (front end only):** `lib/may-change.ts` answers whether the signed-in person may change a project:
+  `mayChange(members, roles, problem)` gives "yes", "no" or "unknown" from the API's own reads (the members read's
+  `you_change_it`, `/me`'s roles: a role without curator or reviewer changes no project). `components/kit/ReadOnlyNotice.tsx`
+  holds the notice (`<ReadOnlyNotice ownerName>`: "Read only. Shared with you to read: only the owner, Ana, changes it. A
+  reviewer it is shared with still signs its plan on Review & sign."), `ProjectReadOnlyNotice` (reads and shows it on
+  "no") and `ReadOnlyControls` (a fieldset with `display: contents`, disabled on "no", that also refuses a dropped file).
+  The Data room, Inputs and Run show the notice under the step bar and hold their primary write buttons: the Data room's
+  drop zone and Run (its delivery box: `DataRoom.tsx` wraps `Intake`), Inputs' "Add data" (`InputsWorkspace.tsx` wraps
+  `AddDataMenu`), and Run's "Prepare the plan" (`RunCampaignButton.tsx`, that button only). The Start page is gone
+  (UX-03), so the plan's four pages are three.
+- **Why:** before, a person a project was shared with to read was offered the drop, Run, Add data and Prepare, and each was
+  refused by the API (`NOT_OWNER`) only after the click (audit R06 / C36).
+- **Impact:** no API change; the API still refuses every change by a non-owner whatever the page shows. On a failed read
+  ("unknown") the controls stay and the API decides, as Review & sign does. No signing control is held anywhere: Review &
+  sign (`PlanCanvas.tsx`) is untouched, and on Run only "Prepare the plan" is held, never "Sign the plan and run". Known
+  limits: in the Data room the delivery box's "show the run's steps" toggle is held with the drop and Run (it sits in the
+  same component); the drop zone's look is unchanged (its click opens nothing). Tests: `e2e/may-change.spec.ts` (pure
+  `mayChange` cases; a project shared to read on the three pages; a failed members read; a reviewer still signs on Review
+  & sign). Screenshots: `docs/product-experience-audit/screenshots/ux09-*.jpg`.
 
 ### Admin console: settings as current → change → history; Agents and models shorter (UX-21) (2026-12-11)
 - **Changed (front end, H1 plan Task 18; the audit's C29, A05, A07, proposal P4 option A):**

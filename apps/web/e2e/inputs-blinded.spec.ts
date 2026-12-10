@@ -42,6 +42,18 @@ test("a study the delivery blinds shows no value, reason digit, page line or she
   await expect(section.getByTestId("delivery-total-files")).toHaveText("2", { timeout: 120_000 });
   await expect(section.getByTestId("delivery-running")).toHaveCount(0, { timeout: 120_000 });
 
+  // a compound value cited from the report's synopsis and accepted (UX-22): once 230-25 is blinded the report is withheld
+  // whole, so the value's panel masks it (made-up value 2.7, its quote copied from page 1)
+  type Doc_ = { name: string; sha256: string };
+  const reportSha = (await read<{ documents: Doc_[] }>("documents")).documents.find((d) => d.name.endsWith(".pdf"))!.sha256;
+  const synopsis = (await read<{ text: string }>(`documents/${reportSha}/pages/1`)).text;
+  const cited = synopsis.split("\n").map((l) => l.trim()).find((l) => l.length >= 20 && !l.includes("2.7"))!;
+  const logp = await request.post(`${api}/evidence`, { headers: AUTH, data: { req_id: "REQ-phys.logp", target: "phys.logp", value: 2.7,
+    source_type: "CLIENT_REPORT", doc_sha256: reportSha, page: 1, quote: cited, title: "the report" } });
+  expect(logp.ok(), await logp.text()).toBeTruthy();
+  const logpId = (await logp.json()).data.id as string;
+  expect((await request.post(`${api}/evidence/${logpId}:decide`, { headers: AUTH, data: { state: "ACCEPTED", reason: "checked" } })).ok()).toBeTruthy();
+
   // blinding on; 231-24 (the workbook's Fed sheet) and 230-25 (the report's table) entered for external validation
   const on = await request.put(`${api}/blinding`, { headers: AUTH, data: { on: true, reason: "external validation is blinded until the MAP is signed" } });
   expect(on.ok(), await on.text()).toBeTruthy();
@@ -133,6 +145,31 @@ test("a study the delivery blinds shows no value, reason digit, page line or she
     .replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(\+00:00|Z)?/g, "<time>");
   expect(await said("client-review")).not.toContain("35.6");
   expect(await said("audit?limit=2000")).not.toContain("35.6");
+
+  // --- the value panel (UX-22): the value cited from the withheld report shows masked with why, never its number, quote
+  // or conversion, and its page is not offered; neither the opener's name nor the panel's says the value ---
+  await page.goto(`/projects/${projectId}/inputs?tab=compound`);
+  const opener = page.getByTestId("value-open-phys.logp");
+  await expect(opener).toBeVisible({ timeout: 30_000 });
+  expect(await opener.getAttribute("aria-label")).not.toContain("2.7");
+  await opener.click();
+  const panel = page.getByTestId("value-panel");
+  await expect(panel.getByTestId("value-panel-withheld")).toContainText(
+    `withheld (blinded): ${pdf} is withheld until the plan is signed: it holds the values of study 230-25, blinded until the plan is signed`);
+  for (const field of ["value", "pksim", "conversion", "quote"]) {
+    await expect(panel.getByTestId(`value-panel-${field}`)).toHaveText("withheld (blinded)");
+  }
+  await expect(panel.getByTestId("value-panel-file")).toHaveText(pdf);
+  await expect(panel.getByTestId("value-panel-decided")).toContainText("Accepted by ");
+  await expect(panel.getByTestId("value-panel-peek")).toHaveCount(0);
+  const shown = await panel.innerText();
+  expect(shown).not.toContain("2.7");
+  expect(shown).not.toContain(cited);
+  expect(await panel.getAttribute("aria-label")).not.toContain("2.7");
+  await page.screenshot({ path: test.info().outputPath("11-value-panel-withheld.png") });
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(opener).toBeFocused();
 });
 
 // Round 4 (round 3's skeptic, blinding scope b): a study confirmed with the sheet form (a filled client-data template's)
