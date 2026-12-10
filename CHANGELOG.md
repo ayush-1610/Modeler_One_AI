@@ -13,6 +13,30 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### People and keys as rows with a side panel (UX-20) (2026-12-11)
+- **Changed (front end):** on the console's People page (and a company's People tab) and its Keys page, a person and a
+  key are rows; choosing one (`person-<username>-open`, `key-open-<id>`) opens the kit's `SidePanel` beside the list with
+  its facts, its history (a person: added; a key: added and by whom, made active, last test, retired), the routine
+  actions, then a danger section. A person's routine actions are roles and company with Save, and Enable for a disabled
+  person, with the reason typed beside them as before; the danger section holds Disable, Reset authenticator and New
+  password. A key's routine actions are Test and, while new, Make active (still confirmed naming the key it retires);
+  its danger section holds Retire. Each danger action is a `ConfirmAction` with `tone: "danger"` and its reason typed
+  inside the dialog (Make active's reason moved into its dialog too). Company names in the people list and the panel link
+  to the company's page (the audit's A06), plain on that company's own page. Escape (or Close) puts the panel away and
+  gives the focus back to the row; Previous and Next move between rows. A reset's notice or temporary password, shown once
+  above the list, makes the panel close and takes the focus. `ConfirmAction` gains `pressed` and `tip`, passed to its
+  opening button as `aria-pressed` and `title`; the one-click models and presets in `AgentModels.tsx` use them, so they
+  keep the `aria-pressed` and tooltip UX-19 had dropped (that call-site change only). Tests: two pure tests in
+  `e2e/admin-console.spec.ts` (each state's actions, the opener's attributes).
+- **Why:** C27 of the product-experience audit (H1 plan Task 17): a person's changes opened inside the table cell, and a
+  key's actions and reason filled a column, every row at once; the dangerous actions sat beside routine ones. UX-19 parked
+  the lost `aria-pressed` and tooltip.
+- **Impact:** front end only; the endpoints, request bodies, reasons and the API's step-up are unchanged, and no
+  confirmation was removed (the danger buttons no longer wait for a reason typed outside their dialog). Every action
+  of the rows before was found again in the panels on the admin harness (fake Keycloak directory), at 390 and 1440 px,
+  with the requests compared (163 checks); screenshots `docs/product-experience-audit/screenshots/ux20-*.jpg`. The
+  test ids of the actions are kept; `key-why-<id>` is gone (the reason is in the dialog).
+
 ### Empty states that start the work (UX-23) (2026-12-10)
 - **Changed (front end):** with no project yet, Home (`apps/web/components/portfolio/Home.tsx`) shows one sentence and
   one action, "Start from proposal" (`/projects/start`, the side navigation's way in), in the kit's `EmptyState`
