@@ -235,7 +235,7 @@ test("a made-up delivery goes from the Data room through Start and Inputs to a s
   await page.getByTestId("run-campaign").click();
   await page.waitForURL(/\/campaigns\/[^/]+$/);
   await expect(page.getByTestId("api-problem")).toHaveCount(0);
-  await expect(page.getByTestId("campaign-status")).toHaveText(/completed|escalated|awaiting_signature|aborted|failed/,
+  await expect(page.getByTestId("campaign-status")).toHaveText(/completed|escalated|awaiting signature|aborted|failed/,
     { timeout: CAMPAIGN_WAIT_MIN * 60_000 });
   await page.screenshot({ path: test.info().outputPath("campaign.png"), fullPage: true });
   await expect(page.getByTestId("campaign-status")).not.toHaveText(/aborted|failed/);

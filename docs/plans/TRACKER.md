@@ -167,7 +167,7 @@ Each line links to where the decision is recorded; do not copy the decision here
   volunteers" as 0 % women) waits as "available only in a withheld file"; a room decision stores only its first evidence
   item, so a row can be held back when a visible file says the same.
 - Test gap (T18c): adding a `sim.*` value in the room is untested (no fixture project has a settings row).
-- From the UX chat (2026-12-10; back end, waits on the owner): GET /audit unmasked values → T67 (owner, 2026-12-10). The room's model-risk rating never reaches the project record (`questions[].modelRisk`), so lists show the assumed "medium" (general bug; backend I-1; owner: waits for T66 to show whether the signed MAP has the wrong tier).
+- From the UX chat (2026-12-10; back end, waits on the owner): GET /audit unmasked values → T67 (owner, 2026-12-10). Also (UX-22, 2026-12-10; general bug, D-15 security; waits on the owner, proposed: fold into T67): a value cited from a client file that is later blinded is still returned by GET /evidence (value and quote) and drawn by the Inputs value row (`InputRows.tsx`); repro `e2e/inputs-blinded.spec.ts` on PR #257. The room's model-risk rating never reaches the project record (`questions[].modelRisk`), so lists show the assumed "medium" (general bug; backend I-1; owner: waits for T66 to show whether the signed MAP has the wrong tier).
 
 ## Done (newest first, one line each)
 - 2026-12-10, owner: UI cleanup (UX-xx) runs only in the "Product audit and frontend evolution" chat and reports there; this chat continues the T-rows (T66, then T30) and does not wait on it. UX code stays off T-tasks; T66 is a walkthrough (docs only), so it may run meanwhile.

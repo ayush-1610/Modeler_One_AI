@@ -10,7 +10,7 @@ import { getAudit, getSteps, STEP_ROUTES, type StepRow } from "@/lib/pipeline";
 import { NEXT, STEP_NAME, standing, workItems } from "@/lib/portfolio";
 import { headerRisk } from "@/lib/rated-risk";
 import { getArchived, getCampaigns, getEscalations, getMe, getMembers, getProject } from "@/lib/reads";
-import { stepReason } from "@/lib/words";
+import { auditSentence, stepReason } from "@/lib/words";
 
 // A project's Overview (P-10, the console redesign's slice 3): where it stands and what to do next. Its address was the
 // Run page's; Run is now /projects/{id}/campaigns, one click away in the side navigation and from the steps below.
@@ -119,14 +119,16 @@ export default async function ProjectOverview({ params }: { params: Promise<{ pr
               : events.length === 0 ? <div className="tbl-empty">Nothing recorded yet.</div> : (
                 <div className="tbl-scroll">
                   <table>
-                    <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">On</th></tr></thead>
+                    <thead><tr><th scope="col">When</th><th scope="col">What happened</th></tr></thead>
                     <tbody>
                       {events.map((e) => (
-                        <tr key={e.seq}>
+                        // a sentence (UX-14, C17): the actor, action and record only, never a value (D-15); the raw
+                        // record is on History
+                        <tr key={e.seq} data-testid={`activity-${e.seq}`}>
                           <td className="nowrap">{e.occurred_at.slice(0, 16).replace("T", " ")}</td>
-                          <td className="nowrap">{e.actor}</td>
-                          <td><code>{e.action}</code></td>
-                          <td className="muted">{e.resource_type} {e.resource_id}</td>
+                          <td title={`${e.action} · ${e.resource_type}:${e.resource_id}`}>
+                            {auditSentence({ ...e, resource_id: e.resource_id.startsWith(`${projectId}/`)
+                              ? e.resource_id.slice(projectId.length + 1) : e.resource_id })}</td>
                         </tr>
                       ))}
                     </tbody>
