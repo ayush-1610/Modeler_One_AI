@@ -73,7 +73,9 @@ function pathwayChanges(list: Row[], options: string[], labels: Record<string, s
   ];
 }
 
-function Pathways({ view, save, open, marks }: { view: BriefView; save: Save; open: Open; marks: Marks }) {
+/** The elimination and transport pathways (parity v2 S3b): drawn in Start's question block and, since `/start` leads to
+ *  the Data room, in the room's "What is modelled" (UX-25). */
+export function Pathways({ view, save, open, marks }: { view: BriefView; save: Save; open: Open; marks: Marks }) {
   const def = defOf(view, "scope.pathways");
   const labels = def.option_labels;
   const current = rows(view, labels);

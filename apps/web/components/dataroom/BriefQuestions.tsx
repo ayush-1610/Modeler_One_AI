@@ -3,11 +3,14 @@
 // The brief's question fields in the Data room (T18b-2; parity v2 S1b, S2b to S2d, S7a, S8): the drug's identity, the
 // BCS class, each field's Confirm with its source chip, the open questions (Answer, "Accept as a limitation"), "Read the
 // proposal again" and "Confirm all N drafts". The same brief, calls and rules as Start (no second write path); the pieces
-// are Start's own.
+// are Start's own. Since `/start` leads here (UX-25, parity v2 S7b and S6): "Fill from the Data room", the one way to retry
+// a brief redraft that failed after a send (the send's note points here), and who read the proposal (the intake agent's
+// status).
 
 import { useState } from "react";
 
 import { BriefList } from "@/components/brief/BriefList";
+import { IntakeStatus } from "@/components/brief/IntakeStatus";
 
 import { Card } from "./kit";
 import { Fields, HiddenMarks } from "@/components/start/Blocks";
@@ -54,6 +57,21 @@ export function BriefQuestions({ projectId }: { projectId: string }) {
     setNote(problem ?? (data?.agents ? "The intake agent is reading the documents; the screen fills in as it finishes."
       : `${data?.problem ? `${data.problem}. ` : ""}Code read the proposal again; each draft waits for you below.`));
   }
+  // S7b (UX-25): the room's confirmed question card and studies drafted into the brief, as on Start; a person's own value
+  // is never overwritten. It retries a redraft that failed after a send (T5's note names this button).
+  async function fillFromRoom() {
+    const { data, problem } = await run(() => send("post", "/api/v1/projects/{project_id}/brief:from-dataroom", { project_id: projectId }, {}),
+      BRIEF_CHANGED);
+    if (problem || !data) {
+      setNote(problem ?? "The Data room could not be read.");
+      return;
+    }
+    const drafted = data.drafted.length;
+    const kept = data.kept.length;
+    setNote((drafted ? `The Data room drafted ${drafted} ${drafted === 1 ? "field" : "fields"} into the brief; each waits for you below.`
+      : "Nothing new from the Data room: the brief already holds what it says.")
+      + (kept ? ` ${kept} ${kept === 1 ? "value" : "values"} you or a document set ${kept === 1 ? "was" : "were"} kept.` : ""));
+  }
   const drafts = [...new Set(view.start.issues.filter((i) => i.message.endsWith("confirm the draft, or change it")).map((i) => i.path))];
   async function confirmAll() {
     const problem = await save(drafts.map((path): BriefChange =>
@@ -72,6 +90,12 @@ export function BriefQuestions({ projectId }: { projectId: string }) {
         <div className="row">
           <button type="button" className="btn" disabled={busy || view.extraction_running} onClick={readAgain} data-testid="brief-read">
             {view.extraction_running ? "Reading the proposal…" : "Read the proposal again"}</button>
+          {view.start.room?.confirmed_card && (
+            <button type="button" className="btn" disabled={busy || view.extraction_running} onClick={fillFromRoom}
+                    data-testid="brief-fill-from-room"
+                    title="Draft the question, applications, products, scenarios and populations the room's confirmed card and studies state">
+              Fill from the Data room</button>
+          )}
           {drafts.length > 1 && (
             <button type="button" className="btn" disabled={busy} data-testid="brief-confirm-all" onClick={confirmAll}
                     title="Each draft is kept as it is shown, recorded as confirmed by you">
@@ -82,6 +106,7 @@ export function BriefQuestions({ projectId }: { projectId: string }) {
           <p className="start-notice muted" data-testid="brief-notice">
             {view.extraction_running ? "The intake agent is reading the documents; the screen fills in as it finishes." : note}</p>
         )}
+        <IntakeStatus view={view} testId="brief-intake" />
         <div className="sb-rows">
           <div className="sb-row">
             <div className="sb-label">Drug</div>
