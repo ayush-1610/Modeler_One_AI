@@ -1,11 +1,15 @@
 // Help (the redesign's P-30; the owner, 2026-11-24: the pages we are missing, and the steps for the AI model keys):
 // the user guide, docs/USING_THE_TOOL.md, drawn from the repository the server runs, so the page and the guide never
-// differ. Its contents on the side; each section has its own address (/help#<section>).
+// differ. Its contents on the side; each section has its own address (/help#<section>). Each person reads the guide for
+// their roles (audit R08): the sections marked for administrators (keys, people, the server) only an administrator sees,
+// and only they get the link to the server's runbook (`helpSections`).
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { Hero } from "@/components/kit";
+import { serverGet } from "@/lib/api";
+import { helpSections } from "@/lib/help-sections";
 import { markdown } from "@/lib/markdown";
 
 export const metadata = { title: "Help · Modeler One" };
@@ -34,12 +38,16 @@ export default async function HelpPage() {
       </main>
     );
   }
-  const { body, headings } = markdown(source.replace(/^# .*\n/, ""));
+  const me = await serverGet("/api/v1/me", {});          // no answer: the guide without the administrators' sections
+  const roles = me.data?.roles ?? [];
+  const admin = roles.includes("modeler-admin");
+  const { body, headings } = markdown(helpSections(source.replace(/^# .*\n/, ""), roles));
   const sections = headings.filter((h) => h.level === 2);
   return (
     <main data-testid="help-page">
       <Hero eyebrow="Help" title="Using Modeler One"
-            lede="The user guide: running the tool, the Data room, the AI models and their keys, Inputs, Review & sign." />
+            lede={admin ? "The user guide: the Data room, Inputs, Review & sign, and for administrators the AI model keys, people and companies, and the server."
+                        : "The user guide: the Data room, Inputs, Review & sign."} />
       <div className="help-layout">
         <nav className="help-toc" aria-label="Sections of the guide" data-testid="help-toc">
           <ul>{sections.map((h) => <li key={h.id}><a href={`#${h.id}`}>{h.text}</a></li>)}</ul>
