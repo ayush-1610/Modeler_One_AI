@@ -32,10 +32,10 @@ type Option = Schema<"SlotOptionView">;
 const CHOOSE = "/api/v1/projects/{project_id}/slots/{slot_id}/choose" as const;
 const VERIFY = "/api/v1/projects/{project_id}/slots:verify" as const;
 const OUTCOME: Record<string, string> = {
-  matched: "matched", differs: "differs", not_found: "not found", not_checked: "not checked", unavailable: "lookup unavailable",
+  matched: "matched", differs: "differs", not_found: "not found", not_checked: "not checked", unavailable: "lookup unavailable", pending: "check pending",
 };
 const OUTCOME_CLASS: Record<string, string> = {
-  matched: "verified", differs: "conflict", not_found: "empty", not_checked: "entered", unavailable: "empty",
+  matched: "verified", differs: "conflict", not_found: "empty", not_checked: "entered", unavailable: "empty", pending: "empty",
 };
 // why the person takes a value other than the suggested one: picked with one click (the owner's rule 2: nothing to type)
 const PICK_REASONS = [

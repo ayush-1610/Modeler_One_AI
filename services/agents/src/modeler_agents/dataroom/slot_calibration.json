@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-10",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "delivery": "HGL-MET-101 data package",
+  "files": 11,
+  "characters": 29463,
+  "note": "stage wall time 27.5 min; 22 verdicts, 4 looked up",
+  "slot_agents": {
+    "calls": 78,
+    "input_tokens": 423479,
+    "output_tokens": 38014,
+    "seconds": 1419.8
+  },
+  "public_lookups": {
+    "count": 4,
+    "pending": [],
+    "calls": 16,
+    "input_tokens": 21835,
+    "output_tokens": 1448,
+    "seconds": 101.0
+  }
+}

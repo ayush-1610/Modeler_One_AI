@@ -437,7 +437,7 @@ def slot_lookup(ws: Any, budget: Any = None) -> Any:
     replace this to answer offline. With no model the public lookup answers "lookup unavailable", never a value.
     `budget`: a Data room run's paid caps (`_paid_budget`), which A2's calls then count towards and stop at (T53)."""
     from modeler_agents.slots.public_lookup import public_lookup
-    from modeler_agents.slots.verify import combined, pubchem_lookup
+    from modeler_agents.slots.verify import combined, pubchem_lookup, timed
 
     pubchem, _openfda, _chembl = structured_clients()
     model, _problem = project_model("A2", ws)
@@ -447,7 +447,7 @@ def slot_lookup(ws: Any, budget: Any = None) -> Any:
         model = guard_paid(model, budget, platform_settings.PAID_PROVIDERS, "A2")
     read_root = get_settings().read_root
     cache = platform_settings._folder(read_root) / "public_cache" if read_root else None
-    return combined(pubchem_lookup(pubchem), public_lookup(model, cache_root=cache))
+    return timed(combined(pubchem_lookup(pubchem), public_lookup(model, cache_root=cache)))
 
 
 def verify_slots(room: Any, lookup: Any, *, compound: str, gfr_ceiling: float | None = None) -> Any:
@@ -610,8 +610,14 @@ def room_slot_check(room: Any, budget: Any = None) -> str:
     if not drug.strip():
         return "not checked against public sources: Start names the drug first"
     got = verify_slots(room, slot_lookup(room.ws, budget), compound=drug, gfr_ceiling=workspace_gfr_ceiling(room.ws))
-    n = sum(len(v) for v in got.values())
-    return f"{n} {'value' if n == 1 else 'values'} checked against public sources"
+    from modeler_agents.slots.verify import pending_slots
+
+    pending = pending_slots(got)
+    n = sum(len(v) for v in got.values()) - len(pending)
+    said = f"{n} {'value' if n == 1 else 'values'} checked against public sources"
+    if pending:
+        said += f"; {len(pending)} still pending (not finished in time): {', '.join(pending)}"
+    return said
 
 
 def dataroom_estimate(store) -> dict[str, Any]:
@@ -620,13 +626,17 @@ def dataroom_estimate(store) -> dict[str, Any]:
     from modeler_agents.dataroom.cost import estimate, files_to_do
 
     models: dict[str, tuple[str, str]] = {}
-    for agent in DATAROOM_AGENTS:
+    for agent in (*DATAROOM_AGENTS, "A2"):         # A2: the slot stage's public lookups
         model, _problem = project_model(agent, store.ws)
         if model is not None:
             first = model.models[0] if hasattr(model, "models") else model
             models[agent] = (str(getattr(first, "provider", "")), str(getattr(first, "model", "")))
     root = str(store.ws.store.root)
     caps = platform_settings.PaidCaps(root).current()
-    return estimate(files_to_do(store), models, platform_settings.PAID_PROVIDERS) | {
+    from modeler_agents.dataroom.stages import _used_files
+
+    to_do = files_to_do(store)
+    # the slot agents read every file the room uses once the run has read these (an upper bound: some are sorted out)
+    return estimate(to_do, models, platform_settings.PAID_PROVIDERS, pool_files=len(_used_files(store)) + len(to_do)) | {
         "run_cap_usd": caps["run_usd"], "month_cap_usd": caps["month_usd"],
         "month_spent_usd": platform_settings.PaidSpend(root).month_usd()}

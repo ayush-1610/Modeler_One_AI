@@ -2,7 +2,7 @@
 
 Per slot the slot agents filled (`DataRoomStore.put_slot_candidates`, T14/T16), the person sees the candidate from the
 client's files and, beside it, what the verifier (T15, with T38's public lookups) found: ``matched`` (one value),
-``differs`` (both values, both sources), ``not_found``, ``not_checked`` or ``unavailable``. The person only confirms:
+``differs`` (both values, both sources), ``not_found``, ``not_checked``, ``unavailable`` or ``pending`` (the lookup did not finish in time). The person only confirms:
 [Accept] takes the suggested value, or they pick one of the two shown side by side. Each choice is a room decision
 (`slot:<slot id>`, audited as the person's) and goes to the CPF as theirs: an evidence item the person proposes and
 accepts, with the chosen value's own source (the client's file and page, or the public source's URL or DOI), the other
@@ -61,7 +61,7 @@ PREFIX = "slot:"                           # a slot choice's room decision id
 EVIDENCE_PREFIX = "ev-sr"                  # the evidence ids a slot choice gives (never "ev-dr": a send does not supersede it)
 FILE = "file"                              # the option of the candidate from the client's files
 STUDY = "study"                            # a study slot's choice: keep the study record's value (T43)
-Outcome = Literal["matched", "differs", "not_found", "not_checked", "unavailable", ""]
+Outcome = Literal["matched", "differs", "not_found", "not_checked", "unavailable", "pending", ""]
 _STOP = {"the", "of", "and", "or", "with", "for", "base", "free", "salt", "form", "as", "in", "a", "an", "to", "mg", "tablet",
          "tablets", "oral", "solution", "hydrochloride", "hcl", "sodium", "potassium"}
 

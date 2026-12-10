@@ -74,6 +74,11 @@ def test_every_agents_paid_calls_are_metered_once_and_a_run_moves_them_behind_it
     assert len(metered) == 3 and [r["agent"] for r in capped] == ["A8"] and run.run_spent == pytest.approx(1.0)
 
 
+# the slot stage's calibration with nothing in it: the tests below this one's own arithmetic count the other stages only
+_NO_SLOTS = {"date": "-", "model": "-", "delivery": "-", "files": 1, "slot_agents": {"calls": 0, "input_tokens": 0, "output_tokens": 0,
+             "seconds": 0}, "public_lookups": {"count": 0, "calls": 0, "input_tokens": 0, "output_tokens": 0, "seconds": 0}}
+
+
 def test_a_paid_runs_estimate_follows_the_measured_ratios_and_prices_only_the_paid_agents():
     """Recalibrated on Claude's calibration run of 2026-11-29 (`usage_report.DELIVERY_CLAUDE`): the delivery the guard
     put at $3.70 to $5.01 cost $0.67."""
@@ -82,7 +87,7 @@ def test_a_paid_runs_estimate_follows_the_measured_ratios_and_prices_only_the_pa
     # ten files of 40,000 characters (10,000 tokens each) on Claude Opus 5.5
     files = [(f"f{i}.pdf", 40_000) for i in range(10)]
     opus = {a: ("bedrock", "anthropic.claude-opus-5-5") for a in ("A6", "A7", "A8", "A9", "A10")}
-    got = estimate(files, opus, PAID)
+    got = estimate(files, opus, PAID, calibration=_NO_SLOTS)
     assert got["paid"] and (got["calls_low"], got["calls_high"]) == (60, 100)
     # 6 to 10 calls a file, each 4,300 tokens of instructions and half the file's 10,000 tokens
     assert (got["input_tokens_low"], got["input_tokens_high"]) == (558_000, 930_000)
@@ -97,11 +102,11 @@ def test_a_paid_runs_estimate_follows_the_measured_ratios_and_prices_only_the_pa
     assert 0.6 < share_in < 0.65 and sum(s for s, _o in SHARES.values()) == pytest.approx(1.0)
     mixed = {**{a: ("nvidia", "nvidia/nemotron-3-ultra-550b-a55b") for a in opus}, "A8": opus["A8"]}
     high = (share_in * got["input_tokens_high"] * sent + share_out * 60_000 * 20) / 1e6
-    assert estimate(files, mixed, PAID)["usd_high"] == pytest.approx(high, abs=0.01)
-    free = estimate(files, {a: ("litellm", "qwen-coder") for a in opus}, PAID)
+    assert estimate(files, mixed, PAID, calibration=_NO_SLOTS)["usd_high"] == pytest.approx(high, abs=0.01)
+    free = estimate(files, {a: ("litellm", "qwen-coder") for a in opus}, PAID, calibration=_NO_SLOTS)
     assert not free["paid"] and free["usd"] == 0.0
     # a very large file is read through the tools, a page at a time: its tokens are capped
-    assert estimate([("big.pdf", 10_000_000)], opus, PAID)["input_tokens_high"] == round(10 * (4_300 + 20_000 / 2))
+    assert estimate([("big.pdf", 10_000_000)], opus, PAID, calibration=_NO_SLOTS)["input_tokens_high"] == round(10 * (4_300 + 20_000 / 2))
 
 
 def test_the_presets_delivery_estimate_is_what_the_claude_calibration_cost():
@@ -130,3 +135,61 @@ def test_the_estimate_counts_only_the_files_still_to_read(tmp_path):
     assert 0 < len(read) <= 10 and all(chars > 0 for chars in read.values())
     seed(store, by="test")                            # triage and extraction stored: nothing left to read
     assert files_to_do(store) == []
+
+
+# --- the slot stage in the estimate (T59) ----------------------------------------------------------------------------
+
+def _calibration(**over):
+    """A calibration record shaped as a run writes it; the figures are test data, not a measurement."""
+    base = {"date": "2026-01-01", "model": "test/model-1", "delivery": "test delivery", "files": 4, "characters": 100_000,
+            "slot_agents": {"calls": 80, "input_tokens": 400_000, "output_tokens": 40_000, "seconds": 1_200.0},
+            "public_lookups": {"count": 10, "pending": [], "calls": 30, "input_tokens": 50_000, "output_tokens": 5_000,
+                               "seconds": 300.0}}
+    return base | over
+
+
+def test_the_estimate_counts_the_slot_stage_with_its_basis_from_the_recorded_calibration(tmp_path):
+    from modeler_agents.dataroom import slot_calibration
+
+    path = tmp_path / "cal.json"
+    path.write_text(__import__("json").dumps(_calibration()), encoding="utf-8")
+    cal = slot_calibration.load(path)
+    opus = {a: ("bedrock", "anthropic.claude-opus-5-5") for a in ("A6", "A7", "A8", "A9", "A10", "A2")}
+    files = [(f"f{i}.pdf", 40_000) for i in range(8)]
+    without = estimate(files, opus, PAID, calibration=_NO_SLOTS)
+    got = estimate(files, opus, PAID, calibration=cal)
+    slots = got["slots"]
+    # 8 files read where the calibration read 4: twice its calls, tokens and minutes; the lookups are as they were
+    assert slots["calibrated"] and (slots["calls"], slots["input_tokens"], slots["output_tokens"]) == (160, 800_000, 80_000)
+    assert slots["agent_minutes"] == 40.0 and slots["lookups"] == 10 and slots["lookup_minutes"] == 5.0
+    assert slots["minutes"] == 45.0
+    for said in ("2026-01-01", "test/model-1", "test delivery", "not finished", "pending by name"):
+        assert said in slots["basis"]
+    assert slots["basis"] in got["basis"]                                # the run's basis line carries it
+    assert slots["usd"] > 0 and got["usd_high"] == pytest.approx(without["usd_high"] + slots["usd"], abs=0.01)
+
+
+def test_the_slot_stage_is_not_priced_on_a_free_model_and_never_guessed_without_a_calibration(tmp_path, monkeypatch):
+    from modeler_agents.dataroom import slot_calibration
+    from modeler_agents.dataroom.cost import slot_stage
+
+    free = {a: ("nvidia", "nvidia/nemotron-3-ultra-550b-a55b") for a in ("A6", "A7", "A8", "A9", "A10", "A2")}
+    got = estimate([("a.pdf", 4_000)], free, PAID, calibration=_calibration())
+    assert got["slots"]["usd"] == 0.0 and got["slots"]["minutes"] > 0
+    monkeypatch.setattr(slot_calibration, "PATH", tmp_path / "missing.json")
+    unmeasured = slot_stage(5, free, PAID)
+    assert unmeasured["calibrated"] is False and unmeasured["minutes"] is None and "not measured" in unmeasured["basis"]
+
+
+@pytest.mark.skipif(__import__("modeler_agents.dataroom.slot_calibration", fromlist=["load"]).load() is None,
+                    reason="no calibration run is recorded yet (T59 waits on the live run): the estimate then says 'not measured'")
+def test_the_committed_calibration_is_a_recorded_run_and_its_figures_are_what_the_estimate_uses():
+    from modeler_agents.dataroom import slot_calibration
+    from modeler_agents.dataroom.cost import slot_stage
+
+    cal = slot_calibration.load()
+    assert cal["date"] and cal["model"] and cal["delivery"] and cal["files"] > 0
+    got = slot_stage(cal["files"], {}, PAID)
+    assert got["calls"] == cal["slot_agents"]["calls"] and got["input_tokens"] == cal["slot_agents"]["input_tokens"]
+    assert got["agent_minutes"] == pytest.approx(cal["slot_agents"]["seconds"] / 60, abs=0.05)
+    assert cal["date"] in got["basis"] and cal["model"] in got["basis"]

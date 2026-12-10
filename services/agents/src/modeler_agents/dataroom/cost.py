@@ -31,6 +31,8 @@ import hashlib
 from collections.abc import Collection, Mapping
 from typing import Any
 
+from modeler_agents.dataroom import slot_calibration
+from modeler_agents.slots.verify import CHECK_LIMIT_S, LOOKUP_LIMIT_S
 from modeler_agents.usage_report import CACHE_SHARE, DEAREST, DELIVERY_TOKENS, PRICES, price_key
 from modeler_project.dataroom.store import DataRoomStore
 
@@ -72,9 +74,53 @@ def files_to_do(store: DataRoomStore) -> list[tuple[str, int]]:
     return out
 
 
-def estimate(files: list[tuple[str, int]], models: Mapping[str, tuple[str, str]], paid: Collection[str]) -> dict[str, Any]:
+def _paid_usd(model: tuple[str, str], paid: Collection[str], input_tokens: float, output_tokens: float) -> float:
+    """What `input_tokens` and `output_tokens` cost on `model` (provider, id): nothing when it is not a paid provider."""
+    if model[0] not in paid:
+        return 0.0
+    p_in, p_write, p_read, p_out = PRICES[price_key(model[1]) or DEAREST]
+    uncached, read, written = CACHE_SHARE
+    return (input_tokens * (uncached * p_in + read * p_read + written * p_write) + output_tokens * p_out) / 1e6
+
+
+def slot_stage(pool_files: int, models: Mapping[str, tuple[str, str]], paid: Collection[str],
+               calibration: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The slot stage's share of the estimate (T59): the five slot agents over `pool_files` files on A8's model, then the
+    verifier's public lookups on A2's, each figure read from the recorded calibration run (`slot_calibration`), with the
+    time limits the public checks run under. Not calibrated: it says so and counts nothing."""
+    cal = calibration if calibration is not None else slot_calibration.load()
+    if cal is None:
+        return {"calibrated": False, "files": pool_files, "minutes": None, "usd": 0.0,
+                "basis": "the slot stage (five A8 agents over the files, then A2's public lookups) is not measured: no "
+                         "calibration run is recorded, so nothing is counted for it"}
+    a, lk, n = cal["slot_agents"], cal["public_lookups"], int(cal["files"])
+    scale = pool_files / n
+    calls, tokens_in, tokens_out = a["calls"] * scale, a["input_tokens"] * scale, a["output_tokens"] * scale
+    agent_s = a["seconds"] * scale
+    per_lookup = lk["seconds"] / lk["count"] if lk["count"] else 0.0
+    lookups = int(lk["count"])
+    lookup_s = min(lookups * per_lookup, CHECK_LIMIT_S)
+    usd = _paid_usd(models.get("A8", ("", "")), paid, tokens_in, tokens_out) \
+        + _paid_usd(models.get("A2", ("", "")), paid, lk["input_tokens"], lk["output_tokens"])
+    return {"calibrated": True, "files": pool_files, "calls": round(calls), "input_tokens": round(tokens_in),
+            "output_tokens": round(tokens_out), "agent_minutes": round(agent_s / 60, 1), "lookups": lookups,
+            "lookup_minutes": round(lookup_s / 60, 1), "minutes": round((agent_s + lookup_s) / 60, 1), "usd": round(usd, 2),
+            "calibration": {"date": cal["date"], "model": cal["model"], "delivery": cal["delivery"], "files": n},
+            "basis": (f"measured on one calibration run, {cal['date']}, {cal['model']}, {cal['delivery']} ({n} files): the "
+                      f"five slot agents took {a['calls']} model calls, {a['input_tokens']:,} input and "
+                      f"{a['output_tokens']:,} output tokens in {a['seconds'] / 60:.1f} min, scaled by files "
+                      f"({pool_files} here); {lk['count']} public lookups took {lk['seconds'] / 60:.1f} min "
+                      f"({lk['calls']} calls), counted as {lookups} lookups, none longer than {LOOKUP_LIMIT_S} s and all together "
+                      f"at most {CHECK_LIMIT_S // 60} min: a check not finished then is shown as pending by name; assumed: "
+                      "time and tokens grow with the number of files, a slower or dearer model than the calibration's "
+                      "changes them, and the tokens are priced as the agents' cache took them")}
+
+
+def estimate(files: list[tuple[str, int]], models: Mapping[str, tuple[str, str]], paid: Collection[str],
+             pool_files: int | None = None, calibration: dict[str, Any] | None = None) -> dict[str, Any]:
     """The run's estimate: `files` as `files_to_do` gives them, `models` each agent's (provider, model id) it starts on,
-    `paid` the providers that cost money. Dollars only for the agents on a paid model."""
+    `paid` the providers that cost money, `pool_files` the files the slot agents will read (the files already read and
+    used, and these; default: `files`). Dollars only for the agents on a paid model."""
     per_file = [min(chars / CHARS_PER_TOKEN, READ_CAP_TOKENS) for _path, chars in files]
     calls = tuple(round(c * len(files)) for c in CALLS_PER_FILE)
     inputs = tuple(round(sum(c * (PROMPT_TOKENS + t / 2) for t in per_file)) for c in CALLS_PER_FILE)
@@ -92,15 +138,16 @@ def estimate(files: list[tuple[str, int]], models: Mapping[str, tuple[str, str]]
         p_sent = uncached * p_in + read * p_read + written * p_write          # a token sent, as the cache took it
         for i in (0, 1):
             usd[i] += (share_in * inputs[i] * p_sent + share_out * outputs[i] * p_out) / 1e6
-    low, high = (round(u, 2) for u in usd)
+    slots = slot_stage(len(files) if pool_files is None else pool_files, models, paid, calibration)
+    low, high = (round(u + slots["usd"], 2) for u in usd)
     return {"paid": any(a["paid"] for a in agents), "files": len(files), "characters": sum(c for _p, c in files),
             "calls_low": calls[0], "calls_high": calls[1], "input_tokens_low": inputs[0], "input_tokens_high": inputs[1],
             "output_tokens_low": outputs[0], "output_tokens_high": outputs[1], "usd_low": low, "usd_high": high,
-            "usd": round((low + high) / 2, 2), "agents": agents,
+            "usd": round((low + high) / 2, 2), "agents": agents, "slots": slots,
             "basis": ("tokens ≈ characters / 4 of each file's text; per file 6 to 10 model calls, each sending the "
                       "instructions (about 4,300 tokens) and half the file's text read so far, and 2,600 to 6,000 "
                       "output tokens, thinking included (measured on Claude's calibration run of 2026-11-29); the input "
                       "priced as Claude's prompt cache took it there (about 74 % read from the cache); each agent's "
-                      "measured share (extraction about 63 % of the input) at its model's list price; not counted: the "
-                      "slot stage's five conversations on A8's model over the files used and A2's public lookups (T53, "
-                      "not measured yet)")}
+                      "measured share (extraction about 63 % of the input) at its model's list price. The slot stage "
+                      "(five A8 conversations over the files used, then A2's public lookups, T53) is counted apart, "
+                      f"added to the dollars: {slots['basis']}")}
