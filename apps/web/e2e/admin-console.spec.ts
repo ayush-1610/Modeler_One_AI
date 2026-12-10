@@ -6,7 +6,9 @@
 import { expect, test } from "@playwright/test";
 import { attentionItems, companyTab, engineAttention, usageBy, withQuery } from "../lib/admin-console";
 import { ANOTHER_MODEL, checkChip, firstModel, modelOptions, pickList } from "../lib/agent-models";
-import { confirmButton, REASON_LABEL } from "../components/admin/Confirm";
+import { confirmButton, openerAttrs, REASON_LABEL } from "../components/admin/Confirm";
+import { personActions } from "../components/admin/People";
+import { keyActions } from "../components/admin/ProviderKeys";
 import { cloudServices, filesGoConsequence, giveProjectsConsequence, makeActiveConsequence, switchAllConsequence }
   from "../lib/admin-consequence";
 
@@ -185,4 +187,26 @@ test("a high-consequence action's dialog names its scope and where client files 
   expect(giveProjectsConsequence("Ana", { name: "Dev User", projects: 1 }, true)).toContain("Dev User's 1 project,");
   expect(giveProjectsConsequence("Ana", null, true)).toBe(
     "Ana becomes a member and the owner of every project of this company, in place of each one's owner now: the only one who changes it.");
+});
+
+// H1 plan Task 17 (UX-20, the audit's C27): a person and a key are rows that open the kit's side panel. Every action the
+// row offered before is in the panel (the preservation list): a person's Save and, when disabled, Enable as routine
+// changes; Disable, Reset authenticator and New password in the danger section. A key's Test, and Make active while new,
+// as routine; Retire as the danger; nothing for a retired key. The danger section's actions are confirmed as dangers with
+// their reason in the dialog (checked in the browser on the admin harness: the console needs a role the e2e sign-in lacks).
+test("a person's and a key's panel keeps every action of its row, the danger ones last", () => {
+  expect(personActions(true)).toEqual({ routine: ["save"], danger: ["disable", "totp", "password"] });
+  expect(personActions(false)).toEqual({ routine: ["save", "enable"], danger: ["totp", "password"] });
+  expect(keyActions("new")).toEqual({ routine: ["test", "activate"], danger: ["retire"] });
+  expect(keyActions("active")).toEqual({ routine: ["test"], danger: ["retire"] });
+  expect(keyActions("retired")).toEqual({ routine: [], danger: [] });
+});
+
+// UX-19's parked gap, fixed in UX-20: a confirmed choice drawn as a button (a one-click model, a preset) keeps its
+// aria-pressed and its tooltip; a caller that gives neither gets the button it had, with no empty attribute.
+test("a confirmed choice's button keeps aria-pressed and its tooltip, and gains nothing when given neither", () => {
+  expect(openerAttrs()).toEqual({});
+  expect(openerAttrs(false, "qwen-coder, effort low")).toEqual({ "aria-pressed": false, title: "qwen-coder, effort low" });
+  expect(openerAttrs(true)).toEqual({ "aria-pressed": true });
+  expect(openerAttrs(undefined, "")).toEqual({});
 });
