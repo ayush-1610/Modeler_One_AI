@@ -5,6 +5,7 @@ import { preloadSteps, StepWaiting } from "@/components/kit/StepWaiting";
 import { RunCampaignButton } from "@/components/RunCampaignButton";
 import { Panel } from "@/components/kit/Panel";
 import { RiskBadge } from "@/components/kit/Badge";
+import { ProjectReadOnlyNotice } from "@/components/kit/ReadOnlyNotice";
 import { StatusIndicator } from "@/components/kit/StatusIndicator";
 import { serverGet } from "@/lib/api";
 import { headerRisk } from "@/lib/rated-risk";
@@ -58,6 +59,9 @@ export default async function ProjectCampaignsPage({ params }: { params: Promise
       <Hero tone="run" title="Run" lede="Run a modelling campaign on PK-Sim and follow this project's campaigns."
             actions={<span data-testid="run-risk">{risk.problem ? <span className="chip neutral" title={risk.problem}>risk not read</span> : <RiskBadge rating={risk.tier} />}</span>} />
       <StepWaiting projectId={project.id} current="run" />
+      {/* shared with the person to read: said once, and "Prepare the plan" is shown disabled (UX-09); no signing control
+          is held */}
+      <ProjectReadOnlyNotice projectId={project.id} />
       {(liveStudies.problem || liveCampaigns.problem) && (
         <ApiProblem problem={(liveStudies.problem ?? liveCampaigns.problem)!} />
       )}

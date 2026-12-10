@@ -69,6 +69,27 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Not changed (noted for the owner):** the row itself and `GET /evidence` still show a value and quote cited from a
   withheld file (only the panel masks them); changing that is D-15 beyond this task.
 
+### A read-only cue where a person may not change the project (UX-09, R06, C36) (2026-12-11)
+- **What changed (front end only):** `lib/may-change.ts` answers whether the signed-in person may change a project:
+  `mayChange(members, roles, problem)` gives "yes", "no" or "unknown" from the API's own reads (the members read's
+  `you_change_it`, `/me`'s roles: a role without curator or reviewer changes no project). `components/kit/ReadOnlyNotice.tsx`
+  holds the notice (`<ReadOnlyNotice ownerName>`: "Read only. Shared with you to read: only the owner, Ana, changes it. A
+  reviewer it is shared with still signs its plan on Review & sign."), `ProjectReadOnlyNotice` (reads and shows it on
+  "no") and `ReadOnlyControls` (a fieldset with `display: contents`, disabled on "no", that also refuses a dropped file).
+  The Data room, Inputs and Run show the notice under the step bar and hold their primary write buttons: the Data room's
+  drop zone and Run (its delivery box: `DataRoom.tsx` wraps `Intake`), Inputs' "Add data" (`InputsWorkspace.tsx` wraps
+  `AddDataMenu`), and Run's "Prepare the plan" (`RunCampaignButton.tsx`, that button only). The Start page is gone
+  (UX-03), so the plan's four pages are three.
+- **Why:** before, a person a project was shared with to read was offered the drop, Run, Add data and Prepare, and each was
+  refused by the API (`NOT_OWNER`) only after the click (audit R06 / C36).
+- **Impact:** no API change; the API still refuses every change by a non-owner whatever the page shows. On a failed read
+  ("unknown") the controls stay and the API decides, as Review & sign does. No signing control is held anywhere: Review &
+  sign (`PlanCanvas.tsx`) is untouched, and on Run only "Prepare the plan" is held, never "Sign the plan and run". Known
+  limits: in the Data room the delivery box's "show the run's steps" toggle is held with the drop and Run (it sits in the
+  same component); the drop zone's look is unchanged (its click opens nothing). Tests: `e2e/may-change.spec.ts` (pure
+  `mayChange` cases; a project shared to read on the three pages; a failed members read; a reviewer still signs on Review
+  & sign). Screenshots: `docs/product-experience-audit/screenshots/ux09-*.jpg`.
+
 ### Admin console: settings as current → change → history; Agents and models shorter (UX-21) (2026-12-11)
 - **Changed (front end, H1 plan Task 18; the audit's C29, A05, A07, proposal P4 option A):**
   - **Agents and models** (`apps/web/components/admin/AgentModels.tsx`) is a table plus a side panel (kit `SidePanel`).
