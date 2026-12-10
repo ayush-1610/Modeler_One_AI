@@ -853,10 +853,8 @@ function Workspace({ projectId, initialTab, initialOnly, initialStatus, steps }:
       {tab === "individuals" && (
         <TabPanel prefix="inputs" id="individuals">
           {areaLine("individuals")}
-          {!only && <BriefList projectId={projectId} group="populations" testId="inputs-populations"
-                     fields={["kind", "age_range", "sex", "ethnicity", "impairment_class", "genotype", "species"]}
-                     title="The populations the proposal names"
-                     lede="The populations the predictions are made for; each study below is simulated in its own individual." />}
+          {/* the proposal's populations are the question's, kept with it in the Data room's question section (parity I7a,
+              T18c; UX-03 IN-68): not listed again here */}
           {panelTodo("individuals").filter((t) => t.kind !== "demographics" && t.kind !== "proposal").length > 0 && (
             <InputRows rows={[]} todo={panelTodo("individuals").filter((t) => t.kind !== "demographics" && t.kind !== "proposal")}
                        projectId={projectId} run={run} empty="" />

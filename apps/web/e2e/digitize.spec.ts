@@ -62,7 +62,8 @@ test("a figure is digitized against calibrated axes, its overlay checked, and th
   expect((await request.post(`/api/v1/projects/${projectId}/requirements:derive`, { headers: { Authorization: "Bearer dev" } })).ok()).toBeTruthy();
 
   await page.goto(`/projects/${projectId}/inputs?tab=studies`);
-  await page.getByTestId("open-digitizer").click();
+  await page.getByTestId("inputs-add-data").click();                       // the head's Add data opens the digitizer (UX-03 IN-87)
+  await page.getByTestId("add-digitize").click();
   const canvas = page.locator(".figure canvas");
   await expect(canvas).toBeVisible();
   await expect.poll(async () => (await canvas.evaluate((c: HTMLCanvasElement) => c.width))).toBe(W);
