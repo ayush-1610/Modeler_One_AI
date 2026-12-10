@@ -47,10 +47,18 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   `services/api/tests/test_map_project_scope.py` (7, T-06). `test_run_integrity.py`, `test_signature_roles.py`,
   `test_write_api.py` and `test_model_system_campaign.py` now use the project's prep folder, and
   `e2e/run-plan.spec.ts` has one new pure test.
-- **Not changed (for the owner):** `/signatures` still accepts record types that have their own signing endpoint
-  (`escalation`, `deviation`, `map`, `map-deviation`, `intake-confirmation`, `dataroom-publication`). Any member can
-  post an `escalation` that the register lists as a decision, or a `map` signature, which the start no longer trusts
-  on its own (it needs the signed document as the server staged it). Refusing them is the owner's decision.
+- **Fixed (authorization), the owner's decision 2026-12-10:** `POST /projects/{id}/signatures` now refuses (422) the
+  record types that have their own signing endpoint: `escalation` (`escalation:decide` / `escalation:resolve`),
+  `deviation` (`/campaigns/{id}/deviations`), `map` and `map-deviation` (`plan:sign`, Review & sign),
+  `intake-confirmation` (the delivery subject's `:confirm`) and `dataroom-publication` (`dataroom/publish`). The
+  refusal names where the record is signed and comes before the role check and the step-up. Before, any project
+  member could sign one of them on any bytes, and the signature register listed it beside the real ones (a forged
+  escalation decision, MAP signature or intake confirmation). `map_approval` and free-form record types are still
+  accepted. No caller in the repository posts one of the refused types: the Run page, the showcase seeder and the
+  case-study runner send `map_approval`, and the e2e flows send `test` / `test-record`. `test_auth.py` and
+  `test_part11_postgres.py` posted `map` only as a sample record type and now post `artifact`. Tests:
+  `test_signature_roles.py`, one per refused type (6, T-06). Signatures of these types already in an audit chain
+  stay as they are.
 
 ### Signatures: a MAP is approved only by a MIDD lead, and only after the plan is shown (T64) (2026-12-10)
 - **Fixed (authorization):** `POST /projects/{id}/signatures` signed a `map_approval` (the approval `run_guard.map_signed`

@@ -3,7 +3,8 @@
 A MAP's approval is a MIDD lead's: `plan:sign` asks for `modeler-reviewer`, and the same approval sent straight to
 `/signatures` (record type `map_approval`, the one `run_guard.map_signed` accepts) must ask for it too, or a curator
 who owns the project approves their own plan. Other record types keep today's rule (a project member with a fresh
-step-up). The role is checked before the step-up, so a person who may not sign is not sent to confirm their identity.
+step-up), except those signed on their own endpoint, which are refused here (T65, the owner 2026-12-10). The role
+and the refusal come before the step-up, so a person who may not sign is not sent to confirm their identity.
 """
 
 from __future__ import annotations
@@ -75,3 +76,29 @@ def test_a_reviewer_approves_a_map_at_signatures(tmp_path, api_settings):
 def test_other_record_types_keep_todays_rule():
     body = {**MAP_APPROVAL, "record_type": "artifact", "record_id": "proj-1/x"}
     assert _as("modeler-curator").post(URL, json=body, headers=H).status_code == 201
+
+
+# Record types signed on their own endpoint, each after that endpoint's own checks (the owner, 2026-12-10, T65): sent
+# to `/signatures` instead, any member signed them on any bytes, and the signature register listed a forged escalation
+# decision, MAP or intake confirmation beside the real ones.
+OWN_ENDPOINT = {
+    "escalation": "escalation:decide",
+    "deviation": "/deviations",
+    "map": "plan:sign",
+    "map-deviation": "plan:sign",
+    "intake-confirmation": ":confirm",
+    "dataroom-publication": "dataroom/publish",
+}
+
+
+@pytest.mark.req("T-06")
+@pytest.mark.parametrize("record_type", sorted(OWN_ENDPOINT))
+def test_a_record_type_with_its_own_signing_endpoint_is_refused(record_type, tmp_path, api_settings):
+    from modeler_project import FileProjectStore
+
+    api_settings(read_root=str(tmp_path))
+    body = {**MAP_APPROVAL, "record_type": record_type, "record_id": "proj-1/plan-v1"}
+    r = _as("modeler-reviewer", "modeler-curator", acr="loa1").post(URL, json=body, headers=H)
+    assert r.status_code == 422, r.text                          # before the step-up, whatever the signer's roles
+    assert OWN_ENDPOINT[record_type] in r.json()["detail"]       # says where this record is signed
+    assert not [e for e in FileProjectStore(str(tmp_path)).audit("t1").records() if e.event.action == "signature.create"]

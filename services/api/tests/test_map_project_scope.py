@@ -162,8 +162,8 @@ def test_a_signed_map_document_needs_its_own_signature_event(env):
 
 
 def test_a_start_reads_its_map_only_from_what_the_server_staged(env):
-    # a copy marked SIGNED, kept outside prep (an uploaded file), with a `map` signature any member may post at
-    # /signatures on its content hash: the start never reads it as the project's signed MAP
+    # a copy marked SIGNED, kept outside prep (an uploaded file): the start never reads it as the project's signed MAP,
+    # whatever signature its content hash has (`/signatures` refuses a `map` record since T65; an older one may stand)
     root, runner = env
     signed = _stage(root, "proj-a", "Drug-A", signed_as="proj-a")
     from pathlib import Path

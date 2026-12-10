@@ -3,7 +3,9 @@
 A signature is accepted only from an authenticated principal who is a member of the project and whose token
 proves a recent step-up (acr=loa2, auth_time within 300 s). The signature binds to the record's SHA-256. A MAP's
 approval (`map_approval`) also needs the MIDD lead's role, as `plan:sign` does (T64), and must name a MAP of this
-project ("{project_id}/…") whose bytes the project staged (T65).
+project ("{project_id}/…") whose bytes the project staged (T65). A record type signed on its own endpoint (an
+escalation decision, a deviation, a MAP signed in the model plan, an intake confirmation, the Data room's publication) is
+refused here (T65, the owner 2026-12-10).
 """
 
 from __future__ import annotations
@@ -35,13 +37,28 @@ class SignatureRequest(BaseModel):
 
 # Record types only one role may sign here. A MAP's approval (`map_approval`, the signature `run_guard.map_signed`
 # accepts) is a MIDD lead's, as `plan:sign` requires (T64, the owner 2026-12-10): without this, a curator who owns the
-# project approved their own MAP through this endpoint. Every other record type keeps a member's signature.
+# project approved their own MAP through this endpoint. Every other type accepted here keeps a member's signature.
 SIGNER_ROLE = {"map_approval": "modeler-reviewer"}
+
+# Record types signed only on their own endpoint, after that endpoint's checks (T65, the owner 2026-12-10). Sent here,
+# any member signed them on any bytes: the signature register listed the forged escalation decision, MAP or intake
+# confirmation beside the real ones. The value says where each is signed. `map_approval` and free-form types stay.
+OWN_ENDPOINT = {
+    "escalation": "POST /campaigns/{campaign_id}/stages/{stage}/escalation:decide or escalation:resolve",
+    "deviation": "POST /campaigns/{campaign_id}/deviations",
+    "map": "POST /projects/{project_id}/plan:sign (Review & sign)",
+    "map-deviation": "POST /projects/{project_id}/plan:sign (Review & sign)",
+    "intake-confirmation": "POST /projects/{project_id}/delivery/…:confirm",
+    "dataroom-publication": "POST /projects/{project_id}/dataroom/publish",
+}
 
 
 @router.post("/projects/{project_id}/signatures", status_code=201, **answers_without_envelope(SignatureCreated))
 def create_signature(project_id: str, request: SignatureRequest, principal: CurrentPrincipal, settings: SettingsDep) -> dict:
     require_project(project_id, principal)   # 403 for a project the principal is not a member of
+    if request.record_type in OWN_ENDPOINT:  # before the step-up, as the role is
+        raise HTTPException(status_code=422, detail=f"A \"{request.record_type}\" record is signed only on "
+                                                    f"{OWN_ENDPOINT[request.record_type]}, not here.")
     role = SIGNER_ROLE.get(request.record_type)
     if role is not None and role not in principal.roles:
         # before the step-up: a person who may not sign is not asked to confirm their identity first
