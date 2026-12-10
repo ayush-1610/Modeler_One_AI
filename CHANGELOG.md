@@ -13,6 +13,38 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### One CPF value has one writer: the slot review and the room never both stand silently (T71) (2026-12-11)
+- **Why (T66 R-21, validation project 1):** the person accepted the slot agent's reference solubility (350 mg/mL in
+  water, no pH) in the slot review and, in the room, chose "> 300 mg/mL in phosphate buffer pH 6.8" with T26's bound
+  (use 300 mg/mL). The send dropped the room's solubility because the slot review's choice "stands" (T17) but kept the
+  room's pH, which is its own CPF id: the signed record held 350 mg/mL (water) with pH 6.8 (another medium), while the
+  MAP's limitations said "use 300 mg/mL, a lower bound". And the room's own suggestion, the water solubility, has no pH,
+  so it blocked the send ("the reference solubility has no pH"): a gap since T26.
+- **What changed (`dataroom/publish.py` `plan_publication`):**
+  - A slot-review choice and a room value a person chose (a room decision, or an entry) that differ on one CPF id block
+    the send, naming both ("two values are chosen and one is sent: 350 mg/mL in the slot review (chosen by …, from …) and
+    300 mg/ml in the room (chosen in Decisions)") and how either one wins: reject the slot review's choice on Inputs, or
+    give the room the same value. A room value only read from a file still gives way to the slot review's choice (T17);
+    the note now names both values. The same value in both: the slot review's stands, as before.
+  - The reference solubility and its pH go as one pair from one writer, in every case: the slot review's solubility (or
+    pH) goes with the room's other member only when the room gives that member too, the same value from the same file,
+    or the room has none and the person entered the other one; otherwise the send blocks ("not one pair", both named).
+    A slot-review solubility with no pH anywhere blocks as the room's own does ("has no pH").
+  - `_slot_items` (the standing slot-review items by CPF id) beside `_slot_choices`; `_same_value` compares in the unit
+    the CPF stores (`parameter_units.to_storage_unit`), else as written.
+- **What changed (`dataroom/assemble.py`, the "Reference solubility" decision):** the room suggests a solubility whose
+  own line gives the pH it was measured at (stated, or by a convention not left aside) and that the send can use as it
+  stands (a number, or a lower bound the dose dissolves at, dose number ≤ 1, T26): a number before a bound, water first,
+  a stated pH before one by convention. With none, the water solubility (else the first) as before, and the card asks
+  for the pH ("once chosen, enter that pH on the Reference pH row"). On project 1 the suggestion is now "> 300 mg/mL
+  pH 6.8" with the bound used (300 mg/mL, labelled a lower bound), sendable with its own pH.
+- **Impact:** a send that mixed the slot review's value with the room's pH, or left two disagreeing choices of one value
+  behind, now blocks with both named; the room's suggested solubility is sendable. No locked file, ruleset, API shape or
+  UI changed. Tests (`test_dataroom.py`, T-71): project 1's facts — the suggestion states its pH and is sendable; the
+  350-water + pH 6.8 mix cannot be sent (`publish` refuses) and is sent as the room's pair once the slot choice is
+  rejected; the agreeing choice goes with the room's pH; the pair never comes from two writers (another file's equal
+  number included); a differing entered value blocks, a file read gives way with both values said.
+
 ### The analysis set fails loud when the CSR's exclusions are not read; a subject excluded by hand (T68) (2026-12-11)
 - **What changed (science; Data room clinical sets, T66 row A: R-09, R-18, R-26; F-11, F-20, F-38):**
   - `dataroom/assemble.py` `clinical_reports`: the room finds a study's clinical study report (a CSR, its synopsis) by
@@ -55,6 +87,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   its own, so while it is open the send also lists it under "decisions waiting", and both go when the person settles.
   A subject is excluded from the study in every period (a crossover's comparison is within subject, as the CSR's n = 22
   has it); the period is kept as where the reason happened.
+
 ### A salt dose with no free-base value never reaches the send (T69, from T66 row B) (2026-12-11)
 - **What changed (science: the dose PK-Sim is given; R-19, R-24, R-28; F-07, F-31):**
   - `dataroom/dosecard.py`: the dose card works with the MW pair the CPF will hold. A free-base MW a person accepted in
@@ -16368,3 +16401,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-10 (cloud task session, branch `claude/t67-audit-masks`) | per commit trailer | T67: GET /audit masks a blinded study's before / after (and reason) for intake, Data room and document events; read-side only, chain untouched (no locked file changed) |
 | 2026-12-10 (Claude Code on the owner's Mac, Opus 5.5, branch `t66-reality-check`) | per commit trailer | T66: validation project 1 end to end through the web UI on the server (`main` be972cae, real PK-Sim): 29 findings labelled, 5 T30 blockers proposed for the owner, the rest parked; docs only (no code or locked file changed) |
 | 2026-12-11 (desktop side session, branch `claude/t69-salt-dose-guard-8c88a4`) | Claude Opus 5.5 | T69: a salt dose with no free-base value never reaches the send (InputDose missing, the send blocked); the dose card uses the slot review's base MW; the slot agents' dose is in T43's study guard (no locked file changed) |
+| 2026-12-11 (desktop side session, branch `claude/t71-one-writer-per-input-db2f34`) | Claude Opus 5.5 | T71: one CPF value has one writer: a slot-review choice and a room decision that differ block the send naming both; the reference solubility and its pH go as one pair from one writer; the room suggests only a solubility with its pH (no locked file changed) |

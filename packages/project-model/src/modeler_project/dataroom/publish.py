@@ -93,6 +93,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import uuid
 from collections.abc import Iterable
@@ -160,15 +161,52 @@ class Publication(BaseModel):
     notes: tuple[str, ...] = ()           # what is sent otherwise than the files might suggest, in words (never blocks)
 
 
-def _slot_choices(ws: Workspace, withheld: RoomWithheld | None = None) -> dict[str, str]:
-    """The CPF ids whose value a person chose in the slot review (T17) and that still stands (its item accepted), with who
-    chose it. A choice rejected since (on Inputs) no longer keeps a send's value out, nor one read from a file D-15
-    withholds now (`withheld`; T62: values read from a withheld file are not sent, `chosen_since`)."""
+def _slot_items(ws: Workspace, withheld: RoomWithheld | None = None) -> dict[str, EvidenceItem]:
+    """The values a person chose in the slot review (T17) that still stand (their item accepted), by canonical CPF id. A
+    choice rejected since (on Inputs) no longer keeps a send's value out, nor one read from a file D-15 withholds now
+    (`withheld`; T62: values read from a withheld file are not sent, `chosen_since`)."""
     from modeler_project import evidence_register
 
-    return {parameters.canonical(i.target): i.decided_by or "" for i in evidence_register.items(ws)
+    return {parameters.canonical(i.target): i for i in evidence_register.items(ws)
             if i.id.startswith("ev-sr") and i.state is EvidenceState.ACCEPTED
             and not (withheld and withheld.file(i.source.doc_sha256))}
+
+
+def _slot_choices(ws: Workspace, withheld: RoomWithheld | None = None) -> dict[str, str]:
+    """`_slot_items`' CPF ids, with who chose each."""
+    return {k: i.decided_by or "" for k, i in _slot_items(ws, withheld).items()}
+
+
+def _same_value(target: str, a: EvidenceItem, b: EvidenceItem) -> bool:
+    """Whether two items give one value of `target` (T71): equal in the unit the CPF stores it in, else as written."""
+    from pbpk_domain.parameter_units import ConversionError, to_storage_unit
+
+    def raw(item: EvidenceItem) -> tuple[float | str | None, str]:
+        value = float(item.value) if isinstance(item.value, int | float) else item.value
+        return value, (item.unit or "").strip().lower()
+
+    try:
+        conv = [to_storage_unit(target, float(i.value), i.unit) for i in (a, b)
+                if isinstance(i.value, int | float)]
+    except ConversionError:
+        conv = []
+    # both in the stored unit, or both as written: never one converted beside one that is not
+    (va, ua), (vb, ub) = ((c.value, c.unit or "") for c in conv) if len(conv) == 2 else (raw(a), raw(b))
+    if isinstance(va, float) and isinstance(vb, float):
+        return ua == ub and math.isclose(va, vb, rel_tol=1e-9, abs_tol=1e-12)
+    return (va, ua) == (vb, ub)
+
+
+def _shown(value: Any, unit: str | None) -> str:
+    """A value with its unit, as a person reads it."""
+    return f"{value:g} {unit or ''}".strip() if isinstance(value, int | float) else f"{value} {unit or ''}".strip()
+
+
+def _picked_words(item: EvidenceItem) -> str:
+    """A slot review's choice in words: its value, who chose it and where it is from (T71)."""
+    where = item.source.title or item.source.url or item.source.doi or ""
+    return (f"{_shown(item.value, item.unit)} in the slot review (chosen by {item.decided_by or 'a person'}"
+            + (f", from {where}" if where else "") + ")")
 
 
 def from_data_room(item_id: str) -> bool:
@@ -840,6 +878,8 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
     literature = literature_files(view)
     decisions = {d.id: d for d in view.decisions}
     chosen = {d.id: d.chosen or d.suggested for d in view.decisions}
+    # the values a person chose in the slot review (T17): each stands for its CPF id, and the room's is not sent beside it
+    slot = _slot_items(ws, withheld) if ws is not None else {}
     convention = decisions.get(MEDIA_CONVENTION)
     ref_solubility = None
     if chosen.get("solubility-ref") and view.solubility:
@@ -883,13 +923,46 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
         evidence = [e for e in evidence if e.target not in pair]
         unseen |= pair
     names = {r.name for r in rows if r.block == "compound" and r.value is not None} - unseen
-    if "phys.solubility.ref" in names and "phys.solubility.ref_ph" not in names:
-        blocked.append("the reference solubility has no pH: choose a solubility with its pH, or enter the pH")
-    elif ref_solubility is not None and "phys.solubility.ref" not in names | unseen:
+    ref, ref_ph = "phys.solubility.ref", "phys.solubility.ref_ph"
+    picked = {k: slot[k] for k in (ref, ref_ph) if k in slot}     # the pair's members chosen in the slot review (T17)
+    if ref in names | picked.keys() and ref_ph not in names | picked.keys():
+        if ref in picked and ref not in names:
+            blocked.append(f"the reference solubility has no pH: {_picked_words(picked[ref])} has none; choose its pH "
+                           "there, or enter the pH it was measured at (Reference pH)")
+        else:
+            blocked.append("the reference solubility has no pH: choose a solubility with its pH, or enter the pH")
+    elif ref_solubility is not None and ref not in names | unseen | picked.keys():
         # a chosen solubility with no value (a bound left, words that are no number) is never sent as missing (T26)
         blocked.append(f"the reference solubility has no value ({ref_solubility.as_written!r} in "
                        f"{ref_solubility.medium or 'its medium'}): use a bound as the value, choose another solubility, "
                        "or enter one")
+    # the reference solubility and its pH are one pair from one writer (T71; T66 R-21): the slot review's member goes with
+    # the room's other member only when the room gives that member too, the same value from the same file (its own pair;
+    # a value that differs is asked below), or the room has none and the person entered the other one for it. Otherwise
+    # the two would be two measurements' halves
+    own = {r.name: r for r in rows if r.block == "compound"}
+    sent = {e.target: e for e in evidence}
+
+    def same_pair(m: str) -> bool:
+        """The slot review's member is the room's own: the same value, read from the same file (a value that only
+        coincides, from another medium, is not)."""
+        room, mine = sent.get(m), picked[m]
+        return (room is not None and _same_value(m, mine, room)
+                and (not mine.source.doc_sha256 or mine.source.doc_sha256 == room.source.doc_sha256))
+
+    for mine, other in ((ref, ref_ph), (ref_ph, ref)):
+        differs = mine in sent and not _same_value(mine, picked[mine], sent[mine]) if mine in picked else False
+        # a value that differs from the room's is asked below (two values chosen); here, the halves of two measurements
+        # a member the person entered goes with the slot review's when the room has no value of its own beside it
+        if (mine in picked and other in names - picked.keys() and not differs and not same_pair(mine)
+                and not (own[other].status == "entered" and mine not in names)):
+            room = own[other]
+            what = {ref: "solubility", ref_ph: "pH"}
+            blocked.append(
+                f"the reference solubility and its pH are not one pair: the {what[mine]}, {_picked_words(picked[mine])}, "
+                f"and the {what[other]}, {_shown(room.value, room.unit)} in the room ({room.label}). Send both from one "
+                f"source: reject the slot review's choice on Inputs (the room's pair is sent), or give the room the same "
+                f"{what[mine]}, from the same file")
     formulations: dict[str, str] = {}
     unseen_release: set[str] = set()   # products whose release only a withheld file gives (T61)
     fits: dict[str, tuple[dict[str, str], tuple[str, ...], str, tuple[Chip, ...]]] = {}
@@ -1094,16 +1167,33 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
     if ws is not None and hidden and (read := withheld_since(ws, withheld)):
         notes.append(f"{len(read)} value{'s' if len(read) > 1 else ''} an earlier send wrote from a file {HELD} since: "
                      f"no longer accepted at this send ({WITHHELD_SINCE})")
-    if ws is not None and withheld and (picked := chosen_since(ws, withheld)):
-        notes.append(f"{len(picked)} value{'s' if len(picked) > 1 else ''} chosen in the slot review from a file {HELD} "
+    if ws is not None and withheld and (since := chosen_since(ws, withheld)):
+        notes.append(f"{len(since)} value{'s' if len(since) > 1 else ''} chosen in the slot review from a file {HELD} "
                      f"since: not used, and no longer accepted at this send ({CHOSEN_SINCE}); choose again from a file you "
                      "can see")
-    if ws is not None and (chosen := _slot_choices(ws, withheld)):
-        # a value a person chose in the slot review (T17) stands: the send does not add a second one beside it
-        kept = [e for e in evidence if parameters.canonical(e.target) not in chosen]
-        notes += [f"{e.target}: not sent, the value chosen in the slot review by {chosen[parameters.canonical(e.target)]} "
-                  "stands" for e in evidence if parameters.canonical(e.target) in chosen]
-        evidence = kept
+    if slot:
+        # a value a person chose in the slot review (T17) stands: the send does not add a second one beside it. One the
+        # room holds as a person's too (a room decision, an entry) that differs is never left behind silently (T71; T66
+        # R-21): the send waits until the person keeps one. One the room only read from a file is said, both values
+        read = {r.name for r in rows if r.block == "compound" and r.status != "entered" and not r.decision}
+        for e in evidence:
+            mine = slot.get(parameters.canonical(e.target))
+            if mine is None:
+                continue
+            who = mine.decided_by or "a person"
+            if _same_value(parameters.canonical(e.target), mine, e):
+                notes.append(f"{e.target}: not sent, the value chosen in the slot review by {who} stands")
+            elif e.target in read:
+                notes.append(f"{e.target}: the room's {_shown(e.value, e.unit)} not sent; the value chosen in the slot "
+                             f"review by {who}, {_shown(mine.value, mine.unit)}, stands")
+            else:
+                row = own.get(e.target)
+                how = "entered" if row is not None and row.status == "entered" else "chosen in Decisions"
+                label = f"{row.label} ({e.target})" if row is not None else e.target
+                blocked.append(f"{label}: two values are chosen and one is sent: {_picked_words(mine)} and "
+                               f"{_shown(e.value, e.unit)} in the room ({how}). Keep the room's: reject the slot review's "
+                               "choice on Inputs; keep the slot review's: give the room the same value")
+        evidence = [e for e in evidence if parameters.canonical(e.target) not in slot]
     from modeler_project.evidence_register import refused_literature
 
     # a literature value of the client's own product's id is refused at write time (T43): said here, never sent

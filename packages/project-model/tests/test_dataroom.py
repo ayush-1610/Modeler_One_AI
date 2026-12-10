@@ -1054,18 +1054,19 @@ def test_a_data_row_is_no_statement_a_dose_is_a_mass_and_a_counted_list_gives_it
 # --- "Send to the model", right for the study it sends (plan 2026-11-24 §7, phase 4) ----------------------------------
 
 
-def _send_room(room, *, drop=(), files=(), decisions=None, entered=(), question=None, inputs_choices=True):
+def _send_room(room, *, drop=(), files=(), decisions=None, entered=(), question=None, inputs_choices=True, without=()):
     """The room "Send to the model" reads (`_published_room`: both products' releases read, the study fasted), with the
     synopsis's facts of the `drop` fields left out, more files ((name, text, triage topics, facts)), decisions other than
     the suggestions, values a person entered, another question card. Every other decision is made as suggested; with
-    `inputs_choices` False, the population, sex and meal template are left for Inputs (the owner's D1)."""
+    `inputs_choices` False, the population, sex and meal template are left for Inputs (the owner's D1). `without`: the
+    files (paths) whose reading is left out (their tables and facts)."""
     from modeler_intake.room_specs import FileTriage
 
     _published_room(room)
     base, docs, extractions = _published_room.last  # type: ignore[attr-defined]
     base, docs = list(base), dict(docs)
     extractions = [e.model_copy(update={"facts": [f for f in e.facts if f.field not in drop]}) if e.file == "D/synopsis.md"
-                   else e for e in extractions]
+                   else e for e in extractions if e.file not in without]
     for name, text, topics, facts in files:
         view, doc = _file(name, text.encode())
         if topics:
@@ -2473,15 +2474,17 @@ def test_the_slot_reviews_study_records_leave_a_blinded_arm_out(room, tmp_path, 
 # read only from a withheld file is not sent: the row is left out and said without its value; a visible source is used.
 
 
-def _slot_choice(ws, *, target: str, sha: str, value: float, unit: str, quote: str) -> str:
-    """A value a person chose in the slot review (T17: an accepted `ev-sr` item) read from the room file `sha`."""
+def _slot_choice(ws, *, target: str, sha: str, value: float, unit: str, quote: str, title: str = "synopsis.md") -> str:
+    """A value a person chose in the slot review (T17: an accepted `ev-sr` item) read from the room file `sha`; a value
+    with no unit is accepted as PK-Sim's, as `slot_review.choose` does."""
     from modeler_project.evidence import EvidenceItem, EvidenceState, SourceRef, SourceType
 
-    item = EvidenceItem(id="ev-sr-62a000000001", target=target, value=value, unit=unit, source_type=SourceType.CLIENT_REPORT,
-                        source=SourceRef(doc_sha256=sha, title="synopsis.md"), quote=quote, provider="CLIENT",
-                        proposed_by="u", note="chosen in the Data room review by u")
+    item = EvidenceItem(id=f"ev-sr-{target}", target=target, value=value, unit=unit or None,
+                        source_type=SourceType.CLIENT_REPORT, source=SourceRef(doc_sha256=sha, title=title), quote=quote,
+                        provider="CLIENT", proposed_by="u", note="chosen in the Data room review by u")
     evidence_register.propose(ws, item, actor="u")
-    evidence_register.decide(ws, item.id, state=EvidenceState.ACCEPTED, reason="chosen in the Data room review", by="u")
+    evidence_register.decide(ws, item.id, state=EvidenceState.ACCEPTED, reason="chosen in the Data room review", by="u",
+                             value_pksim=None if unit else value)
     return item.id
 
 
@@ -2763,3 +2766,174 @@ def test_a_compound_value_following_a_decision_on_withheld_evidence_is_not_sent(
     assert not {e.target for e in plan.evidence} & {"phys.solubility.ref", "phys.solubility.ref_ph"}
     said = [n for n in plan.notes if "decided on evidence only in a withheld file" in n]
     assert said and not any("0.2" in n or "6.5" in n for n in said)
+
+
+# --- T71: one CPF value has one writer (T66 R-21, validation project 1) -------------------------------------------------
+# On project 1 the person accepted the slot agent's reference solubility (350 mg/mL in water, no pH) in the slot review
+# and, in the room, chose "> 300 mg/mL in phosphate buffer pH 6.8" with T26's bound (use 300 mg/mL). The send kept the
+# slot review's 350 (T17: it "stands") and sent the room's pH 6.8 beside it: a value with another medium's pH. And the
+# room's own suggestion (the water solubility, which has no pH) blocked the send. Project 1's two solubilities, as its
+# drug substance summary states them (software test data in the made-up Exampleamide's room):
+
+_P1_SUMMARY = "drug substance summary.md"
+_P1_SOL = (_P1_SUMMARY, "Solubility in water: 350 mg/mL\nSolubility in phosphate buffer pH 6.8: > 300 mg/mL\n", (), [
+    Fact(field="substance.solubility", subject="water", value="350", unit="mg/mL", quote="Solubility in water: 350 mg/mL"),
+    Fact(field="substance.solubility", subject="phosphate buffer pH 6.8", value="> 300", unit="mg/mL",
+         quote="Solubility in phosphate buffer pH 6.8: > 300 mg/mL")])
+
+
+def _p1_room(room, *, decisions=None, entered=()):
+    """The room with project 1's solubilities only (the fixture's solubility table left unread)."""
+    return _send_room(room, files=[_P1_SOL], without=("D/sol.tsv",), decisions=decisions, entered=entered)
+
+
+def _p1_chosen(room, as_written: str, *, entered=()):
+    probe = _p1_room(room)
+    return _p1_room(room, entered=entered,
+                    decisions={"solubility-ref": {"chosen": _sol_index(probe, as_written), "by": "u", "reason": "x"}})
+
+
+def _p1_slot_choice(ws, view, *, target="phys.solubility.ref", value=350.0, unit="mg/mL",
+                    quote="Solubility in water: 350 mg/mL") -> str:
+    """The slot review's choice on project 1: the slot agent's water solubility, accepted by the person (T17)."""
+    summary = next(f.sha256 for f in view.files if f.name == _P1_SUMMARY)
+    return _slot_choice(ws, target=target, sha=summary, value=value, unit=unit, quote=quote, title=_P1_SUMMARY)
+
+
+@pytest.mark.req("T-71")
+def test_project_1_the_rooms_suggested_reference_solubility_states_its_ph_and_is_sendable(room):
+    view = _p1_room(room)
+    decision = next(d for d in view.decisions if d.id == "solubility-ref")
+    suggested = view.solubility[int(decision.suggested.split("-")[1])]
+    assert (suggested.as_written, suggested.ph) == ("> 300 mg/mL", 6.8)      # not the water solubility: it has no pH
+    (bound,) = [d for d in view.decisions if d.id.startswith("solubility-bound:")]
+    assert bound.suggested == "use"                                         # the dose dissolves even at the bound
+    plan = plan_publication(view, by="u")
+    assert plan.blocked == ()
+    sent = {e.target: e for e in plan.evidence}
+    ref, ph = sent["phys.solubility.ref"], sent["phys.solubility.ref_ph"]
+    assert (ref.value, ph.value) == (300.0, 6.8) and "lower_bound" in ref.flags
+    assert ref.source.doc_sha256 == ph.source.doc_sha256 and ref.source.locator == ph.source.locator   # one line, one pair
+
+
+@pytest.mark.req("T-71")
+def test_a_room_whose_solubilities_state_no_ph_asks_for_it_in_the_reference_solubility_card(room):
+    water_only = (_P1_SUMMARY, "Solubility in water: 350 mg/mL\n", (), [_P1_SOL[3][0]])
+    view = _send_room(room, files=[water_only], without=("D/sol.tsv",))
+    decision = next(d for d in view.decisions if d.id == "solubility-ref")
+    assert "pH" in decision.question and "Reference pH" in decision.question and "no pH" in decision.why
+
+
+@pytest.mark.req("T-71")
+def test_project_1_the_slot_reviews_water_solubility_and_the_rooms_ph_6_8_cannot_be_sent_together(room, tmp_path):
+    from modeler_project.evidence import EvidenceState
+
+    view = _p1_chosen(room, "> 300 mg/mL")
+    assert next(d for d in view.decisions if d.id.startswith("solubility-bound:")).chosen == "use"
+    ws = _t52_ws(tmp_path)
+    chosen = _p1_slot_choice(ws, view)
+    plan = plan_publication(view, by="u", ws=ws)
+    (said,) = [b for b in plan.blocked if "phys.solubility.ref" in b and "slot review" in b]
+    assert "350 mg/ml" in said.lower() and "300 mg/ml" in said.lower()       # both values named
+    assert "reject" in said and "Inputs" in said                             # and how either one wins
+    assert not any("stands" in n and "phys.solubility.ref" in n for n in plan.notes)
+    with pytest.raises(ValueError, match="slot review"):
+        publish(ws, view, by="u", reason="send", hidden=BlindedSources(), publication="pub-71")
+    # the room's pair wins once the slot review's choice is rejected (on Inputs): 300 mg/mL with its own pH 6.8
+    evidence_register.decide(ws, chosen, state=EvidenceState.REJECTED, by="u", reason="the room's decision is the one")
+    plan = plan_publication(view, by="u", ws=ws)
+    assert not any("slot review" in b or "solubility" in b for b in plan.blocked)
+    sent = {e.target: e.value for e in plan.evidence}
+    assert (sent["phys.solubility.ref"], sent["phys.solubility.ref_ph"]) == (300.0, 6.8)
+
+
+@pytest.mark.req("T-71")
+def test_a_slot_review_solubility_the_room_agrees_with_goes_with_the_rooms_ph_for_it(room, tmp_path):
+    # the slot review's choice wins the other way: the room chooses the same water solubility and the person enters its pH
+    view = _p1_chosen(room, "350 mg/mL", entered=[_entered("phys.solubility.ref_ph", 7.0)])
+    ws = _t52_ws(tmp_path)
+    _p1_slot_choice(ws, view)
+    plan = plan_publication(view, by="u", ws=ws)
+    assert not any("solubility" in b or "slot review" in b for b in plan.blocked), plan.blocked
+    sent = {e.target: e.value for e in plan.evidence}
+    assert "phys.solubility.ref" not in sent and sent["phys.solubility.ref_ph"] == 7.0       # the slot review's 350 stands
+    assert any(n.startswith("phys.solubility.ref: not sent, the value chosen in the slot review") for n in plan.notes)
+
+
+@pytest.mark.req("T-71")
+def test_the_reference_solubility_and_its_ph_never_come_from_two_writers(room, tmp_path):
+    # the slot review's pH beside the room's solubility of another medium (water, no pH): not one pair
+    view = _p1_chosen(room, "350 mg/mL")
+    ws = _t52_ws(tmp_path / "ph")
+    _p1_slot_choice(ws, view, target="phys.solubility.ref_ph", value=6.8, unit="",
+                    quote="Solubility in phosphate buffer pH 6.8: > 300 mg/mL")
+    plan = plan_publication(view, by="u", ws=ws)
+    (said,) = [b for b in plan.blocked if "not one pair" in b]
+    assert "350 mg/ml" in said.lower() and "6.8" in said
+    assert not any("has no pH" in b for b in plan.blocked)                   # the pH is there, from the other writer
+    # the slot review's solubility beside the room's pH of a bound left unused: not one pair either
+    made = {d.id: {"chosen": d.chosen, "by": "u", "reason": "x"} for d in _p1_chosen(room, "> 300 mg/mL").decisions}
+    view = _p1_room(room, decisions={k: v | {"chosen": "leave"} if k.startswith("solubility-bound:") else v
+                                     for k, v in made.items()})
+    assert next(r for r in view.inputs if r.name == "phys.solubility.ref").value is None       # the bound is not used
+    ws = _t52_ws(tmp_path / "bound")
+    _p1_slot_choice(ws, view)
+    plan = plan_publication(view, by="u", ws=ws)
+    (said,) = [b for b in plan.blocked if "not one pair" in b]
+    assert "350 mg/ml" in said.lower() and "6.8" in said
+    # the slot review's solubility and no pH anywhere: never sent without one
+    view = _send_room(room, without=("D/sol.tsv",))
+    assert not view.solubility
+    ws = _t52_ws(tmp_path / "none")
+    _slot_choice(ws, target="phys.solubility.ref", sha=next(f.sha256 for f in view.files if f.name == "synopsis.md"),
+                 value=350.0, unit="mg/mL", quote="solubility 350 mg/mL")
+    plan = plan_publication(view, by="u", ws=ws)
+    assert any("has no pH" in b and "slot review" in b for b in plan.blocked)
+    # the pH the person enters in the room for it: theirs, one pair
+    view = _send_room(room, without=("D/sol.tsv",), entered=[_entered("phys.solubility.ref_ph", 7.0)])
+    plan = plan_publication(view, by="u", ws=ws)
+    assert not any("pH" in b for b in plan.blocked), plan.blocked
+    assert {e.target: e.value for e in plan.evidence}["phys.solubility.ref_ph"] == 7.0
+
+
+@pytest.mark.req("T-71")
+def test_a_slot_review_choice_and_a_persons_value_in_the_room_that_differ_block_the_send_naming_both(room, tmp_path):
+    from modeler_project.evidence import EvidenceState
+
+    def slot_fu(ws, view):
+        return _slot_choice(ws, target="bind.fu", sha=next(f.sha256 for f in view.files if f.name == "synopsis.md"),
+                            value=0.62, unit="", quote="fu 0.62")
+
+    # a value a person entered in the room: two choices of one value, so the send asks which
+    view = _send_room(room, entered=[_entered("bind.fu", 0.5)])
+    ws = _t52_ws(tmp_path / "entered")
+    slot_fu(ws, view)
+    plan = plan_publication(view, by="u", ws=ws)
+    (said,) = [b for b in plan.blocked if "bind.fu" in b]
+    assert "0.62" in said and "0.5" in said and "slot review" in said
+    # a value only read from a file (no one chose it in the room): the slot review's choice stands, both values said
+    label = "Fraction unbound in plasma: 0.5\n"
+    view = _published_room(room, extra_facts=(
+        ("label.md", label, Fact(field="adme.fu", value="0.5", quote="Fraction unbound in plasma: 0.5")),))
+    ws = _t52_ws(tmp_path / "read")
+    item = slot_fu(ws, view)
+    plan = plan_publication(view, by="u", ws=ws)
+    assert not any("bind.fu" in b for b in plan.blocked)
+    (said,) = [n for n in plan.notes if n.startswith("bind.fu")]
+    assert "0.5" in said and "0.62" in said and "stands" in said
+    assert "bind.fu" not in {e.target for e in plan.evidence}
+    # rejected since (on Inputs): the room's value is sent
+    evidence_register.decide(ws, item, state=EvidenceState.REJECTED, by="u", reason="x")
+    assert next(e for e in plan_publication(view, by="u", ws=ws).evidence if e.target == "bind.fu").value == 0.5
+
+
+@pytest.mark.req("T-71")
+def test_a_slot_review_solubility_equal_in_number_but_from_another_file_is_not_the_rooms_pair(room, tmp_path):
+    # review finding: 350 mg/mL read elsewhere (another medium) only coincides with the room's water 350 mg/mL
+    view = _p1_chosen(room, "350 mg/mL", entered=[_entered("phys.solubility.ref_ph", 7.0)])
+    ws = _t52_ws(tmp_path)
+    synopsis = next(f.sha256 for f in view.files if f.name == "synopsis.md")
+    _slot_choice(ws, target="phys.solubility.ref", sha=synopsis, value=350.0, unit="mg/mL", quote="350 mg/mL in FaSSIF")
+    plan = plan_publication(view, by="u", ws=ws)
+    (said,) = [b for b in plan.blocked if "not one pair" in b]
+    assert "synopsis.md" in said and "7" in said
