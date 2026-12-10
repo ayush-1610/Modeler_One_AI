@@ -11,7 +11,7 @@
 // sign-in work, 2026-11-24); Agent activity since slice 7.
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -24,6 +24,7 @@ import { useCampaignProject } from "@/components/shell/Breadcrumbs";
 import { Search } from "@/components/shell/Search";
 import { useResource } from "@/lib/hooks";
 import { STEP_ROUTES, type StepId, type StepRow } from "@/lib/pipeline";
+import { plain } from "@/lib/plain";
 import { stepReason } from "@/lib/words";
 
 type Item = { href: string; label: string; icon?: IconName; active: boolean; testId?: string; sub?: boolean };
@@ -91,12 +92,15 @@ const STEP_LABEL: Record<StepId, string> = { start: "1 · Start", inputs: "2 · 
 const STATE_ICON: Record<StepRow["state"], IconName> = { done: "checkc", needs_you: "alert", running: "half", not_started: "dotc" };
 const STATE_WORD: Record<StepRow["state"], string> = { done: "done", needs_you: "needs you", running: "running", not_started: "not started" };
 const ORDER: StepId[] = ["start", "inputs", "review", "run"];
+/** A step's reasons as a person reads them: a check by its words, with no internal reference (UX-03 ST-36; lib/plain.ts). */
+const said = (s: StepRow) => s.reasons.map((r) => plain(stepReason(r, s.formulation)));
 
-/** The step a page belongs to, from its address (the step bar's `current`). */
-function stepAt(path: string, base: string): StepId | null {
+/** The step a page belongs to, from its address (the step bar's `current`). Start is the Data room's question section
+ *  (T18c: `/start` is a 308 to it, so no page of its own renders); the rest of the room is the Data step (UX-03 ST-35). */
+function stepAt(path: string, base: string, section: string | null): StepId | null {
   const rest = path.slice(base.length);
   if (rest.startsWith("/campaigns")) return "run";
-  if (rest.startsWith("/start")) return "start";
+  if (rest.startsWith("/dataroom") && section === "question") return "start";
   if (rest.startsWith("/inputs") || rest.startsWith("/dataroom")) return "inputs";
   if (rest.startsWith("/plan")) return "review";
   return null;
@@ -110,7 +114,9 @@ function StepsNav({ projectId, path }: { projectId: string; path: string }) {
   const steps = useResource("/api/v1/projects/{project_id}/steps", { project_id: projectId }, { select: (d) => d.steps });
   const rows: StepRow[] = steps.data ?? ORDER.map((step) => ({ step, label: step, state: "not_started", reasons: [], formulation: null } as unknown as StepRow));
   const known = steps.data !== null;
-  const current = stepAt(path, base);
+  // the room's rail changes the section through the history API, which useSearchParams follows (DataRoom.tsx)
+  const section = useSearchParams().get("section");
+  const current = stepAt(path, base, section);
   const start = rows.find((s) => s.step === "start");
   const locked = known && start !== undefined && start.state !== "done";
   return (
@@ -121,7 +127,7 @@ function StepsNav({ projectId, path }: { projectId: string; path: string }) {
           // Start's lock is on sending to the model (D4; plan 2026-11-27-one-way-in step 5): Inputs (the Data room) is open
           // before Start is done; Review & sign and Run wait for it
           const shut = locked && s.step !== "start" && s.step !== "inputs" && s.state === "not_started" && current !== s.step;
-          const title = s.reasons.length ? s.reasons.map((r) => stepReason(r, s.formulation)).join("\n") : `${STEP_LABEL[s.step]}: ${STATE_WORD[s.state]}`;
+          const title = s.reasons.length ? said(s).join("\n") : `${STEP_LABEL[s.step]}: ${STATE_WORD[s.state]}`;
           const href = s.step === "inputs" ? `${base}/dataroom` : STEP_ROUTES[s.step](encodeURIComponent(projectId));
           const icon = known ? <span className={`sn-icon state-${s.state}`} role="img" aria-label={STATE_WORD[s.state]}><Icon name={STATE_ICON[s.state]} /></span>
             : <span className="sn-icon" aria-hidden />;
@@ -130,7 +136,7 @@ function StepsNav({ projectId, path }: { projectId: string; path: string }) {
               {/* the step's own row carries its id and state (as the step bar's did): the Data step's two pages sit under it */}
               <div data-testid={`step-${s.step}`} data-state={known ? s.state : undefined}>
               {shut ? (
-                <span className="sn-item locked" aria-disabled="true" data-testid={`step-${s.step}-locked`} title={`Finish Start first: ${start!.reasons.join("; ")}`}>
+                <span className="sn-item locked" aria-disabled="true" data-testid={`step-${s.step}-locked`} title={`Finish Start first: ${said(start!).join("; ")}`}>
                   <span className="sn-icon" aria-hidden><Icon name="lock" /></span>
                   <span className="sn-text">{STEP_LABEL[s.step]}<span className="sn-state">after Start</span></span>
                 </span>
@@ -143,8 +149,10 @@ function StepsNav({ projectId, path }: { projectId: string; path: string }) {
               </div>
               {s.step === "inputs" && (
                 <ul>
-                  {/* the Data room's link was always in the sidebar, whatever Start's state (dataroom.spec.ts) */}
-                  <NavItem it={{ href: `${base}/dataroom`, label: "Data room", active: path.startsWith(`${base}/dataroom`), testId: "nav-dataroom", sub: true }} />
+                  {/* the Data room's link was always in the sidebar, whatever Start's state (dataroom.spec.ts); on the question
+                      section, Start is the current page instead */}
+                  <NavItem it={{ href: `${base}/dataroom`, label: "Data room", active: path.startsWith(`${base}/dataroom`) && current !== "start",
+                                 testId: "nav-dataroom", sub: true }} />
                   <NavItem it={{ href: `${base}/inputs`, label: "Inputs", active: path.startsWith(`${base}/inputs`), testId: "nav-inputs", sub: true }} />
                 </ul>
               )}
