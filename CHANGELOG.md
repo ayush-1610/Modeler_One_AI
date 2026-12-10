@@ -57,6 +57,79 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   value (D-15). Spec: `e2e/dashboard.spec.ts` checks one primary action, its words once, five sentences each with its
   raw-record link, and the question's link. Screenshot `docs/product-experience-audit/screenshots/ux15-overview.jpg`.
 
+### Data room: accepting a suggested value says what it records (UX-11) (2026-12-11)
+- **What changed (front end only):** in the Data room's model inputs (`components/dataroom/SlotMap.tsx`), the Accept
+  button of a slot's suggested value now has the accessible description "accepts the suggested value; no reason is
+  recorded" (a screen-reader-only note joined by `aria-describedby`). Where a slot has no suggested value and its
+  options show "Accept", that button says "accepts this value; no reason is recorded". "Pick this one" (which asks for
+  a reason) is unchanged. No keyboard shortcut accepts any option, as before; the test now holds that.
+- **Why:** audit row R24 (H1 plan task 8): accepting a suggested value sends no reason (`slots_api.py`), and the
+  button did not say so.
+- **Impact:** wording and accessibility only; the same request, endpoint and reason (empty) as before. Test: a new flow
+  in `e2e/slot-review.spec.ts` (the spec that covers Accept) checks the description, that "Pick this one" has none,
+  and that keys pressed away from the buttons choose nothing. Screenshot
+  `docs/product-experience-audit/screenshots/ux11-accept.jpg`.
+
+### Data room: one state per field (UX-13) (2026-12-11)
+- **What changed (front end only):** a brief field's row (`components/start/FieldRow.tsx`, drawn by the room's question
+  fields and the brief lists) shows one state when it is unset: "not set" when nothing holds it up, or, when the field
+  has an issue, only the red warning that names what is missing (for a required field "<label>: not set yet"), no longer
+  the grey "not set" above that warning. "not applicable", set values, drafts and open questions are unchanged.
+- **Why:** audit row R12 (H1 plan task 10): Start showed each blocker twice, the value's "not set" and a red warning
+  saying the same. Start is gone (UX-03) and its rows now draw the room's question fields.
+- **Impact:** display only; same calls, same issues. Plan gap: none of the fields the room draws with this row (PubChem
+  CID, SMILES, BCS class, population and product items) is Start-required, so the back end sends no "not set yet"
+  issue for them today; the row is right for when one does. Test: a new flow in `e2e/dataroom-brief-questions.spec.ts`
+  (the plan's `dataroom-to-start` spec is retired) counts one "not set" and no warning on an unset field, one "not set"
+  and one warning with an issue (given by changing the brief's answer in the browser: software test data), and the same
+  with an agent's open question. Screenshot `docs/product-experience-audit/screenshots/ux13-field.jpg`.
+
+### One readiness strip: blockers shown once, the same everywhere (UX-12) (2026-12-11)
+- **Changed (front end, H1 plan Task 9; the audit's C02, R09):** `apps/web/components/kit/StepBlocked.tsx`, which says
+  what an unfinished earlier step still needs, is now one compact readiness strip. It is the same on Inputs, Review & sign
+  and Run. It shows the count ("Start is not finished: 16 things still need you there."), the first three items, and a
+  folded "Show all n" with the rest. Each item keeps its link (an Inputs check still opens the area where it is settled).
+  The strip carries `data-readiness-strip` and `data-count`, so a test can check that a page has one strip and what its
+  count is. Before, Start's full list (13 to 16 items on a fresh project) filled Review & sign and Run, and Inputs said it
+  again as one long paragraph banner.
+  - New optional props: `note` (the page's own words after the count) and an optional `title` (none on Inputs, which
+    opens while Start waits: D4).
+- **Inputs (`app/projects/[projectId]/inputs/page.tsx`):** the "Start is not finished (n left): …" paragraph banner is
+  replaced by the same strip. It keeps the banner's test ID (`inputs-start-not-done`) and IN-05's words "Nothing is sent
+  to the model until it is." (UX-03 IN-05, one-way-in D4). UX-09's read-only notice is kept above it. The banner's
+  "Finish Start" link becomes the strip's "Go to the question", to the room's question section (`STEP_ROUTES.start`).
+- **Reworded (UX-03 ST-37, the StepBlocked row):** the strip's way to an unfinished Start says "Go to the question". Start
+  has been the Data room's question section since T18c, so "Go to Start" named a page that no longer exists.
+- **Not changed:** what blocks a step, and where it is read from (`GET /steps`, the same reasons). Every reason is still
+  on the page, behind "Show all n". StepWaiting ("Waiting on you", UX-03 IN-04/DR-04: different data) is kept as it was.
+- **Test:** `apps/web/e2e/readiness-strip.spec.ts` (new), on the Exampleamide delivery (`e2e/fixtures/dataroom.py`, software
+  test data) with Start unfinished, at 1440 and 390 px. Inputs, Review & sign and Run each show one strip with Start's
+  count, three items, "Show all n" opening the other n − 3, and "Go to the question". No banner, paragraph or "Waiting on
+  you" line on the page repeats the list. On Inputs the strip carries IN-05's words. `start-project.spec.ts` still finds
+  `inputs-start-not-done` with those words, and no strip once Start is finished. Screenshots:
+  `docs/product-experience-audit/screenshots/ux12-*.jpg`.
+- **Impact:** front end only; no API, science, signing or D-15 change.
+
+### Proposals shown one way (UX-24) (2026-12-11)
+- **What changed (front end only; H1 plan task 21, C21, first call site):** a new kit component
+  `components/kit/Proposal.tsx`, `<Proposal by value why sources actions />`: who proposes it in plain words ("Suggested
+  by …"), the value, why, its sources ("Evidence:", each a link to where it was read) and the person's actions. The Data
+  room's decision cards, which "Needs you" opens, show their suggestion through it, with "Choose the suggestion" as its
+  action; a decision with no suggestion (T28) is shown as before. Status words, test ids and the decision endpoints are
+  unchanged; on paper (the evidence report) the decision stays as it was.
+- **Deviation from the plan (recorded, for the owner):** the plan asks for "the agent's plain name" on each suggestion
+  (`agentName`, UX-14). A room decision is not proposed by an agent: the room's code proposes it by its rules from the
+  delivery as read (`modeler_project.dataroom.assemble`), and the API names no proposer per decision (`RoomDecision` has
+  no such field). Naming an agent would misstate who proposed it, so the proposal says "Suggested by the Data room's
+  rules". Naming the agents behind a decision needs a back-end field; that is the owner's to decide.
+- **D-15:** unchanged. The room's view already leaves out a withheld study's decisions and quotes (T47/T52), and a source
+  opens in the room's existing source drawer, whose file endpoints refuse a blinded file (409 BLINDED); the proposal
+  shows only what the view sends.
+- **Impact:** one look for a suggestion, ready for Inputs' call site (a later plan; Start no longer exists, UX-03). Its
+  look is the room's `.dr-suggest` until that second call site moves it to the kit's styles. Test:
+  `e2e/dataroom.spec.ts` opens each waiting decision from Needs you and checks its proposer line (no agent code), its
+  action, and that each source opens in the drawer.
+
 ### Start's leftovers: side navigation, Add data, the library, styles (UX-03, Start leftovers) (2026-12-11)
 - **What changed (front end only):** the Start rows of `docs/plans/UX-03-removal-list.md` that the room + Start work
   (#253) parked because their files were outside its list (`docs/product-experience-audit/findings/removal-ST.md` §1 D, §2):
@@ -16197,3 +16270,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-10 (desktop session, branch `worktree-t64-signing-role`) | Claude Opus 5.5 | Product experience audit (read-only, `docs/product-experience-audit/`); T64: MAP approval only by a MIDD lead and only after the plan is shown; the Run page start carries the model system |
 | 2026-12-10 (desktop side session, branch `t65-map-project-scope`, on T64) | Claude Opus 5.5 | T65: a MAP's signature counts only in the project that staged it (`/signatures` map_approval scoped to the project's staged MAPs; the start reads only a server-staged MAP and counts only its own project's signature); prepare and plan:sign stage under `prep/{project_id}/` |
 | 2026-12-10 (cloud task session, branch `claude/t67-audit-masks`) | per commit trailer | T67: GET /audit masks a blinded study's before / after (and reason) for intake, Data room and document events; read-side only, chain untouched (no locked file changed) |
+| 2026-12-10 (Claude Code on the owner's Mac, Opus 5.5, branch `t66-reality-check`) | per commit trailer | T66: validation project 1 end to end through the web UI on the server (`main` be972cae, real PK-Sim): 29 findings labelled, 5 T30 blockers proposed for the owner, the rest parked; docs only (no code or locked file changed) |

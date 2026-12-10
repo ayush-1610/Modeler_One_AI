@@ -1,5 +1,6 @@
 // The review queue (task T17): each slot the slot agents filled shows the verifier's outcome; accepting the molecular
 // weight's candidate stores it in the model inputs as the person's, and picking the second of two stores that one.
+// Accept says it records no reason, and no keyboard shortcut accepts any option (UX-11, audit R24).
 // Software test data (a made-up compound), a scripted public source, no LLM.
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
@@ -32,6 +33,21 @@ test("accepting the molecular weight's candidate stores it as the person's", asy
   await expect(page.getByTestId(`slot-chosen-${MW}`)).toContainText(/Chosen by .+: 300 g\/mol \(csr\.pdf, 3\)/);
   await expect(page.getByTestId(`slot-${MW}`)).toContainText("300 g/mol");
   await page.screenshot({ path: test.info().outputPath("slot-review-accept.png"), fullPage: true });
+});
+
+test("Accept says it records no reason, and no key accepts any option (UX-11, R24)", async ({ page, request }) => {
+  await seeded(page, request);
+  const accept = page.getByTestId(`slot-option-${MW}-file-accept`);
+  await expect(accept).toHaveAccessibleName("Accept");
+  await expect(accept).toHaveAccessibleDescription("accepts the suggested value; no reason is recorded");
+  const pick = page.getByTestId(`slot-option-${MW}-public-1-pick`);
+  await expect(pick).toHaveAccessibleDescription("");                     // picking the other asks for a reason
+  // No keyboard shortcut: keys pressed away from the buttons choose nothing.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  for (const key of ["Enter", " ", "a", "A", "y", "1", "2", "Control+Enter", "Meta+Enter"]) await page.keyboard.press(key);
+  await expect(page.getByTestId(`slot-chosen-${MW}`)).toHaveCount(0);
+  await expect(accept).toBeVisible();
+  await page.getByTestId(`slot-review-${MW}`).locator("xpath=ancestor::tr[1]").screenshot({ path: test.info().outputPath("slot-review-accept-says.png") });
 });
 
 test("picking the second of two stores that one", async ({ page, request }) => {

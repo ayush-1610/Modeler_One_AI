@@ -214,6 +214,36 @@ test("an extracted delivery shows its study and dissolution, a decision is taken
   await expect(page.getByTestId("file-row-subjects.csv").getByTestId("file-check-PERSONAL_DATA")).toHaveText("Personal data");
   await page.getByTestId("rail-overview").click();
 
+  // UX-24 (C21): each decision Needs you lists opens its card, where the suggestion is shown as every proposal is: who
+  // proposes it in plain words (the room's rules: no agent proposes a room decision, so none is named and no agent code
+  // shows), the option, why, and each source a link that opens where it was read
+  const room = (await (await request.get(api, { headers: AUTH })).json()).data as {
+    decisions: { id: string; chosen: string | null; on_inputs: boolean; suggested: string; evidence: unknown[] }[] };
+  const waiting = room.decisions.filter((d) => !d.chosen && !d.on_inputs && d.suggested);
+  expect(waiting.length).toBeGreaterThan(0);
+  expect(waiting.some((d) => d.evidence.length > 0)).toBeTruthy();
+  for (const d of waiting) {
+    await needs.getByTestId("needs-filter-decision").click();
+    await needs.getByTestId(`need-open-decision:${d.id}`).click();
+    const card = page.getByTestId(`decision-${d.id}`);
+    const proposal = card.getByTestId("decision-suggestion");
+    await expect(proposal.getByTestId("proposal-by")).toHaveText("Suggested by the Data room's rules");
+    await expect(proposal.getByTestId("proposal-by")).not.toContainText(/\bA\d+\b/);
+    await expect(proposal.getByTestId("proposal-value")).not.toBeEmpty();
+    await expect(proposal.getByTestId("decision-accept")).toBeVisible();
+    if (d.evidence.length) {
+      await proposal.getByTestId("source-chip").first().click();
+      await expect(page.getByTestId("source-drawer")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("source-drawer")).toHaveCount(0);
+      await proposal.screenshot({ path: test.info().outputPath("ux24-needs-you.png") });
+    } else {
+      await expect(proposal.getByTestId("proposal-sources")).toHaveCount(0);
+    }
+    await page.getByTestId("rail-overview").click();
+  }
+  await needs.getByTestId("needs-filter-all").click();
+
   // the page in its groups (plan 2026-11-26 §9): the study's design, its subject flow, and who is out and why
   await expect(page.getByTestId("rail-group-model_input")).toContainText("Clinical Study Design");
   await expect(page.getByTestId("rail-group-supporting")).toContainText("Metabolites and Other Analytes");
