@@ -48,8 +48,8 @@ test("Add data, from the sidebar at any step, says what each file relates to; a 
       files: { name: "proposal.md", mimeType: "text/markdown", buffer: Buffer.from("# Proposal\nAn IR tablet.") } } });
     const projectId = (await started.json()).data.project_id as string;
 
-    await page.goto(`/projects/${projectId}/start`);
-    await expect(page.getByTestId("start-files")).toContainText("proposal.md");
+    // T18c: Start's own file list is retired with the screen (/start redirects to the room); Add data is opened from the room
+    await page.goto(`/projects/${projectId}/dataroom?section=question`);
     await page.getByTestId("nav-add-data").click();
     const card = page.getByTestId("add-data");
     await expect(card.getByRole("dialog", { name: "Add data" })).toBeVisible();
@@ -69,7 +69,7 @@ test("Add data, from the sidebar at any step, says what each file relates to; a 
     await expect(page.getByTestId("add-data-done")).toContainText("f2.json: added as context");
     await page.getByTestId("add-data-close").click();
     await expect(card).toHaveCount(0);
-    await expect(page.getByTestId("start-files")).toContainText("f2.json");         // the page behind it is read again
+    // (the retired Start's "start-files" assertion: the Library's list below shows the added file instead)
 
     await page.getByTestId("nav-library").click();
     await page.waitForURL(/\/library$/);

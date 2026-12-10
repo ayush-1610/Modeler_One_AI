@@ -215,6 +215,7 @@ function RequestItem({ r }: { r: DataRequest }) {
   const acts = useRoomActs();
   const paper = usePaper();
   const [entering, setEntering] = useState(false);
+  const [rewording, setRewording] = useState<string | null>(null);   // T18c (I10a): the wording to the client, edited here
   const [problem, setProblem] = useState<string | null>(null);
   if (paper) {
     return (
@@ -239,8 +240,29 @@ function RequestItem({ r }: { r: DataRequest }) {
           </div>
         </div>
         <p className="muted dr-request-why">{r.why}</p>
-        {/* the wording to the client, as drafted (the owner's rule 2: nothing to type) */}
-        <p className="dr-request-wording" data-testid={`request-${r.id}-wording`}>{r.wording || r.why}</p>
+        {/* the wording to the client, as drafted; a person may reword it (T18c, I10a: the API's `wording`, as Inputs' request) */}
+        {rewording === null ? (
+          <>
+            <p className="dr-request-wording" data-testid={`request-${r.id}-wording`}>{r.wording || r.why}</p>
+            <div className="dr-actions">
+              <button type="button" className="btn small" data-testid={`request-${r.id}-reword`}
+                      onClick={() => setRewording(r.wording || r.why)}>Edit the wording</button>
+            </div>
+          </>
+        ) : (
+          <form className="dr-form-row" onSubmit={async (e) => {
+            e.preventDefault();
+            const got = await acts!.request(r.id, { wording: rewording });
+            setProblem(got.problem);
+            if (!got.problem) setRewording(null);
+          }}>
+            <textarea rows={3} value={rewording} aria-label={`Wording of ${r.id} to the client`} data-testid={`request-${r.id}-wording-input`}
+                      onChange={(e) => setRewording(e.target.value)} />
+            <button type="submit" className="btn primary small" disabled={acts?.busy || !rewording.trim()}
+                    data-testid={`request-${r.id}-wording-save`}>Save the wording</button>
+            <button type="button" className="btn ghost small" onClick={() => setRewording(null)}>Cancel</button>
+          </form>
+        )}
         {r.input && !entering && (
           <div className="dr-actions">
             <button type="button" className="btn small" onClick={() => setEntering(true)}>Enter the value yourself</button>

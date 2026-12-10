@@ -165,6 +165,24 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   tuned to results. **Impact:** tooling only; no product package, locked file or ruleset touched. FS-04 must refuse
   cases without a lock.
 
+### Data room — Inputs' pre-send rows move to the room; `/start` and the pre-send Inputs addresses redirect (T18c, option b; parity v2 I1a, I7a, I8, I10a, I12a, D3, S10) (2026-12-09)
+- **What (web only, no API change):**
+  - Needs you (I1a) gets a filter by kind and "Only what needs me" (read from `?status=` and `?only=`; off, it lists the data requests still open with the client).
+  - The question section lists the brief's populations (I7a): the same `BriefList` and brief calls as Inputs' Individuals.
+  - A new "Simulation settings" section (I8): the settings rows and the solver per study, the same rows and `evidence` call as Inputs.
+  - The data-request wording is editable (I10a, `acts.request` `wording`, in the API already).
+  - A status strip (I12a) shows each step and what waits on the person.
+  - Redirects: `/projects/:id/start` answers 308 to `dataroom?section=question` (`next.config.mjs`).
+    Inputs' `todo`, `settings` and `individuals` addresses (and the bare address) redirect to the room only while Start is not finished and the project holds no value, no study and no client file (nothing sent or entered), keeping `only` and `status`; after the send Inputs is the record page and is never redirected. Every other Inputs area is untouched.
+  - `STEP_ROUTES.start`, the Data plan's "Go to Start" and "To do" links (D3, D4, S10) follow the room.
+- **Why:** owner decision (b), 2026-12-09: only the pre-send rows move; Inputs stays the after-send record page. No second write path.
+- **Impact:** old bookmarks of `/start` and the pre-send To do, Settings and Individuals land in the room. I4 (dissolution) and I6a (observed) were already in the room (`dataroom.spec.ts`: `dissolution-chart`, `profile-chart`).
+- **Specs:** new `e2e/dataroom-pre-send.spec.ts` (one test per moved row, and the redirects). Start's screen is no longer reachable, so its UI specs are retired, each replaced by a room spec:
+  `start-prefilled` and `implied-drafts` → `dataroom-brief-questions` (S1b, S2b to S2d, S7a, S8); `start-step` → `dataroom-brief-questions` and `dataroom-what-modelled` (S5); `m15-suggestion` → `dataroom-model-risk` (S4b); `protected-text` ("not supported yet") → `dataroom-what-modelled`; `dataroom-to-start` (Start filled from the room's card) → `dataroom-brief-questions` (the card is the room's own).
+  Kept and retargeted: `start-project` (the new-project page lands on the room's question section, `/start` answers 308), `dataroom-to-map`, `library`, `project-frame`, `data-plan` D4.
+  A project past Start, or using Inputs' Delivery path, is never redirected. The Add data default step maps the room's address to Start.
+- **Note:** "add a `sim.*` value" shows only the rows the data plan owns on the settings tab (as Inputs); no project in the fixtures has one, so adding is not exercised.
+
 ### MAP — a study blocked at the send for multiple dose is a stated limitation (T48; owner decision (iii), 2026-12-09)
 - **What:** `publish.multiple_dose_block(study)` exposes the send's own multiple-dose reason (the send's block text is built
   from it, unchanged). `RoomBasis.multiple_dose` (`MdBlock`) holds each such study; `plan.room_limitations` states it:
@@ -15466,4 +15484,5 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branch `t50-sex-share`) | per commit trailer | T50: the individual's sex (majority, with its reason; a person chooses at 50 %) and the study's share of women carried into the VPC and virtual BE; locked `split.py` and `map.py` in their own PR for the owner's approval |
 | 2026-12-09 (cloud task session, branch `t61-withheld-write-side`) | per commit trailer | T61: D-15 write side: values from a withheld file not sent; the signed basis records no blinded study's NCA, BLQ, BE, decision reasons or withheld quotes; study records under `hidden`; datasets and values withheld since superseded; short ids not matched in ordinary words (no locked file changed) |
 | 2026-12-10 (desktop session, branch `admin-console-refinement`) | Claude Opus 5.5 | T63: admin console refined as one product (grouped nav, needs-attention overview, company tabs, usage grouping, confirmed sensitive actions, tables that fit); baseline, design, plan, validation and proposals in `docs/admin-transformation/` |
+| 2026-12-09 (cloud task session, branch `fs/09-gap-search`) | per commit trailer | FS-09: targeted search for the empty coverage columns; C113–C124 proposed from 8 open-access PK-Sim papers, full texts in `incoming/batch-04/`, coverage rows marked P, UNVERIFIED (docs only; no locked file, no behaviour change) |
 | 2026-12-09 (cloud task session, branch `claude/t62-withheld-write-gaps`) | per commit trailer | T62: D-15: slot-review choices from a file withheld since no longer stand (rejected at the next send, audited); a visible study's rows read only from a withheld file are not sent (no locked file changed) |

@@ -71,7 +71,7 @@ export function batches<T extends { file: { size: number } }>(list: T[]): T[][] 
 /** The step of the page a path shows, to preselect what added files relate to ("" where no step is open). */
 export function stepOf(path: string): string {
   const page = /^\/projects\/[^/]+(\/[^/]+)?/.exec(path)?.[1] ?? "";
-  return { "/start": "start", "/inputs": "inputs", "/plan": "review", "": "run" }[page] ?? "";
+  return { "/start": "start", "/dataroom": "start", "/inputs": "inputs", "/plan": "review", "": "run" }[page] ?? "";
 }
 
 export function AddData({ projectId, step: initial, onClose }: { projectId: string; step: string; onClose: () => void }) {
