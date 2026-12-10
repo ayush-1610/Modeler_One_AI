@@ -7,14 +7,16 @@ import { RiskBadge } from "@/components/kit/Badge";
 import { StatusIndicator } from "@/components/kit/StatusIndicator";
 import { serverGet } from "@/lib/api";
 import { getAudit, getSteps, STEP_ROUTES, type StepRow } from "@/lib/pipeline";
-import { NEXT, STEP_NAME, standing, workItems } from "@/lib/portfolio";
+import { STEP_NAME, standing, workItems } from "@/lib/portfolio";
 import { headerRisk } from "@/lib/rated-risk";
 import { getArchived, getCampaigns, getEscalations, getMe, getMembers, getProject } from "@/lib/reads";
 import { auditSentence, stepReason } from "@/lib/words";
 
 // A project's Overview (P-10, the console redesign's slice 3): where it stands and what to do next. Its address was the
 // Run page's; Run is now /projects/{id}/campaigns, one click away in the side navigation and from the steps below.
-// Nothing is decided here: each item links to the page where it is done.
+// Nothing is decided here: each item links to the page where it is done. One primary action (UX-15, R14): the next step's
+// button in the header; the steps table and "Waiting on you" do not repeat it. The activity is five sentences, each with
+// its raw record one link away on History. Nothing is added here that the Data room's Overview could not hold (OJ1(a)).
 
 const STATE_WORD: Record<StepRow["state"], string> = { done: "Done", needs_you: "Needs you", running: "Running", not_started: "Not started" };
 const STATE_CLASS: Record<StepRow["state"], string> = { done: "low", needs_you: "medium", running: "brand", not_started: "neutral" };
@@ -42,10 +44,14 @@ export default async function ProjectOverview({ params }: { params: Promise<{ pr
   const campaigns = liveCampaigns.data ?? [];
   const latest = campaigns.at(-1) ?? null;
   const me = liveMe.data ? { user_id: liveMe.data.user_id, roles: liveMe.data.roles } : null;
-  const work = workItems([{ ...project, steps: steps ?? undefined, owner: members?.owner ?? null, owner_name: members?.owner_name ?? null }],
-                         liveEscalations.data ?? [], campaigns, me).filter((w) => w.projectId === project.id);
-  // the audit read lists the newest first (project_api.get_audit)
-  const events = (liveAudit.data?.events ?? []).slice(0, 10);
+  // the one primary action: the step that waits, as the header's button (R14)
+  const nextHref = st.focus ? STEP_ROUTES[st.focus](encodeURIComponent(project.id)) : null;
+  const allWork = workItems([{ ...project, steps: steps ?? undefined, owner: members?.owner ?? null, owner_name: members?.owner_name ?? null }],
+                            liveEscalations.data ?? [], campaigns, me).filter((w) => w.projectId === project.id);
+  // the header's button already says it: "Waiting on you" lists the rest
+  const work = allWork.filter((w) => !(w.href === nextHref && w.what === st.next));
+  // the audit read lists the newest first (project_api.get_audit); five sentences, the rest on History
+  const events = (liveAudit.data?.events ?? []).slice(0, 5);
   const questions = project.questions ?? [];
   // until Start is done, a later step that has not begun does not open (as in the side navigation; page review 1)
   const startDone = (steps ?? []).find((x) => x.step === "start")?.state === "done";
@@ -63,7 +69,7 @@ export default async function ProjectOverview({ params }: { params: Promise<{ pr
               {project.exploratory && <span className="chip medium" data-testid="exploratory-chip"
                 title="Exploratory: its S4/S5 verdicts may rest on test data and stay labelled TEST ONLY">Exploratory</span>}
               <span data-testid="overview-risk">{risk.problem ? <span className="chip neutral" title={risk.problem}>risk not read</span> : <RiskBadge rating={risk.tier} />}</span>
-              {st.focus && <Link className="btn primary" href={STEP_ROUTES[st.focus](encodeURIComponent(project.id))} data-testid="overview-next">{st.next}</Link>}
+              {nextHref && <Link className="btn primary" href={nextHref} data-testid="overview-next">{st.next}</Link>}
             </>} />
       <ProjectNotices project={project} members={members} archived={archived} />
       {(liveSteps.problem || liveCampaigns.problem) && <ApiProblem problem={(liveSteps.problem ?? liveCampaigns.problem)!} />}
@@ -82,7 +88,7 @@ export default async function ProjectOverview({ params }: { params: Promise<{ pr
                       <td><span className={`chip ${STATE_CLASS[s.state]}`}>{STATE_WORD[s.state]}</span></td>
                       <td className="muted">{s.reasons[0] ? stepReason(s.reasons[0], s.formulation) : "—"}</td>
                       <td>{locked(s) ? <span className="muted" data-testid={`overview-step-${s.step}-locked`}>after Start</span>
-                        : <Link href={STEP_ROUTES[s.step](encodeURIComponent(project.id))}>{s.state === "done" ? "View" : NEXT[s.step]}</Link>}</td>
+                        : <Link href={STEP_ROUTES[s.step](encodeURIComponent(project.id))}>{s.state === "done" ? "View" : "Open"}</Link>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -92,8 +98,8 @@ export default async function ProjectOverview({ params }: { params: Promise<{ pr
           </section>
 
           <section className="tbl" aria-labelledby="questions-title" data-testid="overview-questions">
-            <div className="tbl-head"><h2 id="questions-title">Questions of interest</h2><span className="grow" /><Link href={`${base}/start`}>Edit on Start</Link></div>
-            {questions.length === 0 ? <div className="tbl-empty">No question of interest yet: it is set on Start.</div> : (
+            <div className="tbl-head"><h2 id="questions-title">Questions of interest</h2><span className="grow" /><Link href={STEP_ROUTES.start(encodeURIComponent(project.id))} data-testid="overview-edit-question">Edit the question</Link></div>
+            {questions.length === 0 ? <div className="tbl-empty">No question of interest yet: edit the question to set one.</div> : (
               <div className="tbl-scroll">
                 <table>
                   <thead><tr><th scope="col">Question</th><th scope="col">Application</th><th scope="col">Model risk</th><th scope="col">Stage</th><th scope="col" className="num">Failing criteria</th></tr></thead>
@@ -119,16 +125,18 @@ export default async function ProjectOverview({ params }: { params: Promise<{ pr
               : events.length === 0 ? <div className="tbl-empty">Nothing recorded yet.</div> : (
                 <div className="tbl-scroll">
                   <table>
-                    <thead><tr><th scope="col">When</th><th scope="col">What happened</th></tr></thead>
+                    <thead><tr><th scope="col">When</th><th scope="col">What happened</th><th scope="col"><span className="sr-only">Raw record</span></th></tr></thead>
                     <tbody>
                       {events.map((e) => (
                         // a sentence (UX-14, C17): the actor, action and record only, never a value (D-15); the raw
-                        // record is on History
+                        // record is behind the link, on History's audit trail (R14)
                         <tr key={e.seq} data-testid={`activity-${e.seq}`}>
                           <td className="nowrap">{e.occurred_at.slice(0, 16).replace("T", " ")}</td>
-                          <td title={`${e.action} · ${e.resource_type}:${e.resource_id}`}>
+                          <td data-testid={`activity-said-${e.seq}`}>
                             {auditSentence({ ...e, resource_id: e.resource_id.startsWith(`${projectId}/`)
                               ? e.resource_id.slice(projectId.length + 1) : e.resource_id })}</td>
+                          <td className="nowrap"><Link href={`${base}/history?tab=audit`} className="fs-12"
+                                aria-label={`Raw record of entry ${e.seq}`}>Raw record</Link></td>
                         </tr>
                       ))}
                     </tbody>
@@ -141,7 +149,7 @@ export default async function ProjectOverview({ params }: { params: Promise<{ pr
           <section className="panel" aria-labelledby="open-title" data-testid="overview-open">
             <div className="panel-head"><h2 id="open-title">Waiting on you</h2></div>
             <div className="panel-body">
-              {work.length === 0 ? <p className="muted m-0">Nothing here waits on you.</p> : (
+              {work.length === 0 ? <p className="muted m-0">{allWork.length > work.length ? "Nothing else waits on you." : "Nothing here waits on you."}</p> : (
                 <ul className="list-plain">
                   {work.map((w) => <li key={w.key}><Link href={w.href}>{w.what}</Link><span className="muted fs-12">{w.step}</span></li>)}
                 </ul>

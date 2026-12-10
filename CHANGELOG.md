@@ -13,6 +13,22 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### The overview's one primary action (UX-15) (2026-12-11)
+- **What changed (front end only; H1 plan task 12: R14; UX-03 row ST-43):** the project overview
+  (`app/projects/[projectId]/page.tsx`) has one primary action, the header's button for the step that waits. The steps
+  table's links read "Open" / "View" instead of repeating that action, and "Waiting on you" leaves out the item the button
+  already shows ("Nothing else waits on you." when it was the only one). Recent activity shows five sentences
+  (UX-14's `auditSentence`), not ten, each with a "Raw record" link to History's audit trail, where the raw record is;
+  the raw action is no longer in the cell's title. ST-43: "Edit on Start" → "Edit the question", linked straight to the
+  room's question section (`STEP_ROUTES.start`, no hop through the `/start` redirect); "No question of interest yet: it
+  is set on Start." → "No question of interest yet: edit the question to set one."
+- **Why:** the overview said "Confirm the brief" three times and gave about 40 % of its height to raw audit rows
+  (AUDIT_REPORT R14); the only link in the app that still went through the Start redirect (removal-ST ST-43).
+- **Impact:** presentation only; same reads, endpoints and routes. Nothing was added that the Data room's Overview
+  section could not hold (OJ1(a) retires this page later). A sentence names the actor, action and record only, never a
+  value (D-15). Spec: `e2e/dashboard.spec.ts` checks one primary action, its words once, five sentences each with its
+  raw-record link, and the question's link. Screenshot `docs/product-experience-audit/screenshots/ux15-overview.jpg`.
+
 ### Plain words for codes (UX-14) (2026-12-11)
 - **What changed (front end only; H1 plan task 11: R13, C17, C39):**
   - `lib/words.ts` gains `auditSentence` (an audit event as "who did what to which record", e.g. "Dev User uploaded a
