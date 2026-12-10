@@ -168,6 +168,8 @@ Each line links to where the decision is recorded; do not copy the decision here
 - Test gap (T18c): adding a `sim.*` value in the room is untested (no fixture project has a settings row).
 
 ## Done (newest first, one line each)
+- UX-01 + UX-02 (PR #239 with #240, merged 3b0244bd, 2026-12-10): a MAP is approved only by a modeler-reviewer, after the plan is shown (two-step run); a MAP's signature counts only in the project that staged it; /signatures refuses the six record types with their own endpoints. No locked file. See docs/plans/UX_TRACKER.md.
+- UX-03 removal list (docs only) on main at 6b97b753: under the coordinator's review, then the owner's row-by-row approval. H1 = UX-04 … UX-24 (proposed).
 - 2026-12-07: T3, validation project 1 through the web app on the Mac's Docker PK-Sim: signed MAP, campaign to S2 (perm.intestinal fitted on PK-Sim), aborted for the salt dose; 6 MUST, 17 SHOULD, 4 PARK in `validation/walkthroughs/2026-12-07-project-1-docker.md`.
 - 2026-12-07: T22, dissolution runs split by surfactant (0 % vs 0.5 % SLS), pH shift with its stages, batch kind or stability time point now land as their own profiles; the template has the five columns; verified on `main` (`15af321`, CI green).
 - 2026-12-06: T13, dissolution split into one profile per distinct condition (surfactant, batch kind, stability time point; a pH shift stays one profile with its stages), each with its dimensions and its Formulation; profile rule approved by you and merged (PR #226).
