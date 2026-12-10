@@ -1,14 +1,17 @@
 "use client";
 
 // The monthly limits (docs/plans/2026-11-10-admin-console.md, E; the owner's answer 2): a spend and a token limit per
-// company, project or person, each with this month's use. A limit warns the administrator at 80 % and when reached;
-// it never stops an agent. Paid models alone also have a hard cap, per run and per month, which pauses the Data room's
-// run (plan 2026-11-24 §2.4, the owner's decision D3). Each change needs a reason and a fresh step-up (the API asks; the
-// browser's session confirms the person and sends the change once more).
+// company, project or person, each with this month's use. A limit warns the administrator at the API's `warn_at` and
+// when reached; it never stops an agent. Paid models alone also have a hard cap, per run and per month, which pauses the
+// Data room's run (plan 2026-11-24 §2.4, the owner's decision D3). Each change needs a reason and a fresh step-up (the API
+// asks; the browser's session confirms the person and sends the change once more). Since H1 plan Task 18 (UX-21; the
+// audit's C29, A07) each setting reads as current → change → history: the limits, the form, their changes; then the
+// paid cap, its form and its changes (`paid.history`, returned and not shown before).
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { LimitLevel } from "@/components/admin/AdminParts";
+import { focusSoon } from "@/components/kit/focus";
 import { Panel } from "@/components/kit/Panel";
 import { send, type Schema } from "@/lib/api";
 import { percent, tokens, usd, when, type PricedAs } from "@/lib/admin";
@@ -21,6 +24,25 @@ const SCOPES: { id: Scope; label: string }[] = [
 ];
 
 const number = (text: string, whole = false) => (text.trim() === "" ? null : whole ? Math.round(Number(text)) : Number(text));
+
+/** The changes a list shows before "All … changes" opens the rest. */
+const RECENT = 5;
+
+/** A setting's changes, newest first: the latest few, then the rest behind "All … changes". */
+function Changes<T>({ items, line, testId }: { items: T[]; line: (item: T) => ReactNode; testId: string }) {
+  if (items.length === 0) return <p className="muted m-0" data-testid={testId}>No change yet.</p>;
+  return (
+    <>
+      <ul className="plain-list" data-testid={testId}>{items.slice(0, RECENT).map(line)}</ul>
+      {items.length > RECENT && (
+        <details className="files-go-history mt-8">
+          <summary>All {items.length} changes</summary>
+          <ul className="plain-list mt-8">{items.slice(RECENT).map(line)}</ul>
+        </details>
+      )}
+    </>
+  );
+}
 
 /** The hard cap on paid models only (plan 2026-11-24 §2.4; the owner's decision D3): a run's and a month's spend. Reaching
  *  one pauses the Data room's run; raising it here resumes the runs it paused. */
@@ -46,10 +68,16 @@ function PaidCap({ page, onSaved, priced }: { page: Page; onSaved: (next: Page) 
 
   return (
     <Panel title="Paid models: a hard cap">
-      <p className="muted">
+      <p className="muted mt-0">
         For {paid.providers.join(" and ")} only: reaching a cap <strong>pauses</strong> the Data room&apos;s run, which goes on
         where it stopped once the cap is raised or the agent is switched to a free model. Free and in-house models keep the
-        warn-only limits above. This month: {usd(paid.month_spent_usd)} of {usd(paid.month_usd)} spent on paid models
+        warn-only limits above.
+      </p>
+      <p data-testid="paid-cap-now">
+        Now: {usd(paid.run_usd)} a run and {usd(paid.month_usd)} a month{" "}
+        <span className="muted" data-testid="paid-cap-set">
+          {paid.set_by ? <>(set {when(paid.set_at)} by {paid.set_by}: {paid.reason})</> : <>(the defaults: {paid.reason})</>}
+        </span>. This month: {usd(paid.month_spent_usd)} of {usd(paid.month_usd)} spent on paid models
         {paid.paused_runs ? `; ${paid.paused_runs} ${paid.paused_runs === 1 ? "run is" : "runs are"} paused by the cap` : ""}.
       </p>
       <form className="admin-filter" onSubmit={(e) => { e.preventDefault(); void save(); }} data-testid="paid-cap-form">
@@ -60,9 +88,12 @@ function PaidCap({ page, onSaved, priced }: { page: Page; onSaved: (next: Page) 
         <button type="submit" className="btn primary" disabled={busy || !valid} data-testid="paid-cap-save">Change the cap</button>
       </form>
       {problem && <div className="banner err mt-10" data-testid="paid-cap-problem">{problem}</div>}
-      <p className="muted mb-0" data-testid="paid-cap-set">
-        {paid.set_by ? <>Set {when(paid.set_at)} by {paid.set_by}: {paid.reason}</> : <>The defaults: {paid.reason}.</>}
-      </p>
+      <h3 className="mt-16">Changes</h3>
+      <Changes items={paid.history} testId="paid-cap-history" line={(h) => (
+        <li key={h.at}>
+          {when(h.at)} · {usd(h.run_usd)} a run, {usd(h.month_usd)} a month · {h.reason}<span className="muted"> ({h.by})</span>
+        </li>
+      )} />
     </Panel>
   );
 }
@@ -104,6 +135,7 @@ export function Limits({ initial, priced }: { initial: Page; priced: PricedAs })
     setSubject(row.subject);
     setSpend(row.usd === null ? "" : String(row.usd));
     setCap(row.tokens === null ? "" : String(row.tokens));
+    focusSoon("limit-usd");             // the form below, filled with the limit: its first value takes the focus
   }
 
   return (
@@ -122,7 +154,7 @@ export function Limits({ initial, priced }: { initial: Page; priced: PricedAs })
                     <td>{l.label}<div className="muted">{l.scope}</div></td>
                     <td className="num">{l.usd === null ? "—" : <>{usd(l.used_usd)} of {usd(l.usd)}<div className="muted">{percent(l.usd_share)}</div></>}</td>
                     <td className="num">{l.tokens === null ? "—" : <>{tokens(l.used_tokens)} of {tokens(l.tokens)}<div className="muted">{percent(l.tokens_share)}</div></>}</td>
-                    <td><LimitLevel row={l} /></td>
+                    <td><LimitLevel row={l} warnAt={page.warn_at} /></td>
                     <td>{when(l.set_at)}<div className="muted">{l.reason} ({l.set_by})</div></td>
                     <td><button type="button" className="btn" onClick={() => edit(l)} data-testid={`limit-edit-${l.id}`}>Change</button></td>
                   </tr>
@@ -136,7 +168,6 @@ export function Limits({ initial, priced }: { initial: Page; priced: PricedAs })
           Tokens are those in and out. A month is a calendar month (UTC).
         </p>
       </Panel>
-      <PaidCap page={page} onSaved={setPage} priced={priced} />
       <Panel title="Set a limit">
         <form className="admin-filter" onSubmit={(e) => { e.preventDefault(); void save(false); }} data-testid="limit-form">
           <label>On
@@ -175,19 +206,16 @@ export function Limits({ initial, priced }: { initial: Page; priced: PricedAs })
         {problem && <div className="banner err mt-10" data-testid="limit-problem">{problem}</div>}
       </Panel>
       <Panel title="Changes">
-        {page.history.length === 0 ? <p className="muted">No change yet.</p> : (
-          <ul className="plain-list" data-testid="limit-history">
-            {page.history.map((h) => (
-              <li key={`${h.id}-${h.at}`}>
-                {when(h.at)} · <strong>{h.id}</strong> →{" "}
-                {h.usd === null && h.tokens === null ? "removed"
-                  : [h.usd !== null && `${usd(h.usd)} spend`, h.tokens !== null && `${tokens(h.tokens)} tokens`].filter(Boolean).join(", ")}
-                {" "}· {h.reason}<span className="muted"> ({h.by})</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <Changes items={page.history} testId="limit-history" line={(h) => (
+          <li key={`${h.id}-${h.at}`}>
+            {when(h.at)} · <strong>{h.id}</strong> →{" "}
+            {h.usd === null && h.tokens === null ? "removed"
+              : [h.usd !== null && `${usd(h.usd)} spend`, h.tokens !== null && `${tokens(h.tokens)} tokens`].filter(Boolean).join(", ")}
+            {" "}· {h.reason}<span className="muted"> ({h.by})</span>
+          </li>
+        )} />
       </Panel>
+      <PaidCap page={page} onSaved={setPage} priced={priced} />
     </>
   );
 }
