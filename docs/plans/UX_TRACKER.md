@@ -34,15 +34,15 @@ Status: `proposed` · `approved` · `running` · `review` (PR open) · `done` ·
 | UX-05 | H1 task 2: Exploratory and test-only, named (R16, C34) | done (#250) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
 | UX-06 | H1 task 3: Where the fold limits come from (R04, label only) | done (#243) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
 | UX-07 | H1 task 4: History says only what it shows (R05, C17 part) | done (#246) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
-| UX-08 | H1 task 5: Failed reads are named (R07) | running | `ux-truth` | see the plan | the owner approves it, then its checks pass |
+| UX-08 | H1 task 5: Failed reads are named (R07) | done (#266) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
 | UX-09 | H1 task 6: Controls a person may use (R06, C36) | done (#259) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
 | UX-10 | H1 task 7: Copy that matches the roles; Help by role (R08, approved) | done (#244) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
 | UX-11 | H1 task 8: Accepting a suggested value says what it records (R24) | done (#258) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
 | UX-12 | H1 task 9: One readiness strip (C02, R09) | done (#263) | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
 | UX-13 | H1 task 10: One state per field on Start (R12) | done (#262) | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
 | UX-14 | H1 task 11: Plain words (R13, C17 sentences, C39 one vocabulary) | done (#256) | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
-| UX-15 | H1 task 12: The overview's one primary action (R14) | running | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
-| UX-16 | H1 task 13: Disabled buttons say why (R19) | running | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
+| UX-15 | H1 task 12: The overview's one primary action (R14) | done (#265) | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
+| UX-16 | H1 task 13: Disabled buttons say why (R19) | done (#267) | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
 | UX-17 | H1 task 14: A campaign keeps its project (R18) | done (#248) | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
 | UX-18 | H1 task 15: Danger dialogs with the reason inside (C27 base) | done (#242) | `ux-admin` | see the plan | the owner approves it, then its checks pass |
 | UX-19 | H1 task 16: Confirm every high-consequence action (A02) and no canned reason (A03) | done (#251) | `ux-admin` | see the plan | the owner approves it, then its checks pass |
@@ -57,7 +57,6 @@ Status: `proposed` · `approved` · `running` · `review` (PR open) · `done` ·
 - UX-03 Q2, the one-way-in step 5 doors: needs the feature check and the owner's word (plan gap).
 - DR-75 and DR-62–65: need the SME (science).
 - The Run page's fold limits are a copy of the acceptance ruleset's AUC/Cmax limits, not read from it; a ruleset change would not reach the page (science).
-- UX-16's first example (the room's Send button) is a room surface: it runs after UX-03's rows (plan gap).
 
 - UX-01 follow-up done (#241, 4f152efd): `/signatures` 403/409/422 in `openapi.json` and `api-types.ts`.
 - **Owner (back end):** `GET /audit` returns blinded before/after values unmasked; History (UX-07) masks them in the page only (D-15, security).
@@ -100,6 +99,10 @@ Status: `proposed` · `approved` · `running` · `review` (PR open) · `done` ·
 - Brief fields in the Documents table show a rough name until the brief loads; a model input id with no `paramLabel` shows raw (general bug; UX-03 Start leftovers).
 - The room's hero reads "Step 2 of 4 · Data" on the question section; Add data preselects "Relates to: Start" on every room section (plan gaps; UX-03, Q2).
 - Proposal reuses the room's `.dr-suggest` styles; move to `kit.css` with the Inputs call site (plan gap; UX-24).
+
+- Home, `/work`, `/projects` and `/campaigns` do not yet show the unreadable-escalations count `getEscalations` now returns (general bug; UX-08).
+- `getArchived` still reads the project list: `GET /projects/{id}` has no `archived` field (plan gap, back end; UX-08).
+- Review & sign buttons with several conditions still give no reason when disabled: EstimationPlan's fit and group Save, PlanCanvas's move/unlock confirms, the canvas lists' proposal and violation reasons, RiskPicker's target and model-risk Save (plan gap; UX-16).
 
 **H1 numbering (owner, 2026-12-10):** the H1 plan's tasks 1–21 (`docs/product-experience-audit/H1_PLAN.md`, five
 slices) are UX-04 … UX-24: task N is UX-(N+3). All approved by the owner on 2026-12-10; those on the room, Start or
