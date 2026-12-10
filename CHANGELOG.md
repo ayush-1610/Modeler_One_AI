@@ -13,6 +13,20 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Data room: one state per field (UX-13) (2026-12-11)
+- **What changed (front end only):** a brief field's row (`components/start/FieldRow.tsx`, drawn by the room's question
+  fields and the brief lists) shows one state when it is unset: "not set" when nothing holds it up, or, when the field
+  has an issue, only the red warning that names what is missing (for a required field "<label>: not set yet"), no longer
+  the grey "not set" above that warning. "not applicable", set values, drafts and open questions are unchanged.
+- **Why:** audit row R12 (H1 plan task 10): Start showed each blocker twice, the value's "not set" and a red warning
+  saying the same. Start is gone (UX-03) and its rows now draw the room's question fields.
+- **Impact:** display only; same calls, same issues. Plan gap: none of the fields the room draws with this row (PubChem
+  CID, SMILES, BCS class, population and product items) is Start-required, so the back end sends no "not set yet"
+  issue for them today; the row is right for when one does. Test: a new flow in `e2e/dataroom-brief-questions.spec.ts`
+  (the plan's `dataroom-to-start` spec is retired) counts one "not set" and no warning on an unset field, one "not set"
+  and one warning with an issue (given by changing the brief's answer in the browser: software test data), and the same
+  with an agent's open question. Screenshot `docs/product-experience-audit/screenshots/ux13-field.jpg`.
+
 ### Admin console: settings as current → change → history; Agents and models shorter (UX-21) (2026-12-11)
 - **Changed (front end, H1 plan Task 18; the audit's C29, A05, A07, proposal P4 option A):**
   - **Agents and models** (`apps/web/components/admin/AgentModels.tsx`) is a table plus a side panel (kit `SidePanel`).

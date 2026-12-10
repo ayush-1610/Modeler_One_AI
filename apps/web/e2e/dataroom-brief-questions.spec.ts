@@ -1,6 +1,7 @@
 // The brief's question fields in the Data room (T18b-2; parity v2 S1b, S2b to S2d, S7a, S8, S12): each row is set in the
 // room's question section, stands after a reload, and is held by the brief (the same API Start writes to, no second path).
 // Agents are off, as in the other browser flows: code reads the proposal and drafts, each draft waits for a person.
+// One state per field (UX-13, audit R12): an unset field shows one "not set" and one warning, not both.
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 
@@ -137,4 +138,44 @@ test("S12: Send to the model is reachable from the Overview", async ({ page, req
   await expect(page.getByTestId("overview-send")).toBeVisible();
   await page.getByTestId("overview-send-go").click();
   await expect(page.getByTestId("publish")).toBeVisible();
+});
+
+// R12 (UX-13): one state per field. A row's "not set" and its warnings, counted in the row.
+async function states(page: Page, path: string) {
+  const row = page.getByTestId(`start-field-${path}`);
+  const text = await row.innerText();
+  return { notSet: (text.match(/not set/g) ?? []).length, warnings: await row.locator(".inline-issue, .start-question").count() };
+}
+
+test("R12 (UX-13): an unset field shows one \"not set\" and one warning, not both", async ({ page, request }) => {
+  const id = await room(request, page, "Unsetamide");
+  const path = "drug.smiles";
+  const row = page.getByTestId(`start-field-${path}`);
+  // nothing holds it up: "not set", no warning
+  await expect(row.locator(".sb-missing")).toHaveText("not set");
+  expect(await states(page, path)).toEqual({ notSet: 1, warnings: 0 });
+
+  // Something holds it up: only the warning, which names what is missing. The room's own fields are not Start-required,
+  // so the back end sends no such issue for them today; the brief's answer is changed in the browser (software test data)
+  // to give the row the issue a required field gets ("<label>: not set yet", modeler_project/steps.py).
+  await page.route(/\/api\/v1\/projects\/[^/]+\/brief(\?.*)?$/, async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const got = await route.fetch();
+    const body = await got.json();
+    const label = body.data.catalog.fields.find((f: { id: string }) => f.id === path).label as string;
+    body.data.start.issues.push({ path, message: `${label}: not set yet` });
+    await route.fulfill({ response: got, json: body });
+  });
+  await page.reload();
+  await expect(row.locator(".inline-issue")).toContainText("not set yet");
+  expect(await states(page, path)).toEqual({ notSet: 1, warnings: 1 });
+  await expect(page.getByTestId(`unset-${path}`)).toHaveCount(0);
+  await page.getByTestId("brief-drug").screenshot({ path: test.info().outputPath("ux13-field.png") });
+  await page.unroute(/\/api\/v1\/projects\/[^/]+\/brief(\?.*)?$/);
+
+  // an agent's open question on the unset field (the back end's own): "not set", and the question is the one warning
+  ask(id, path, "Is the SMILES the free base?");
+  await page.reload();
+  await expect(row.getByText("Is the SMILES the free base?")).toBeVisible();
+  expect(await states(page, path)).toEqual({ notSet: 1, warnings: 1 });
 });

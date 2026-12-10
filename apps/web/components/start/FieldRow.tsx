@@ -157,7 +157,8 @@ export function ValueInput({ def, value, onChange, suggestions, testId }: {
 }
 
 /** One field of the brief: its value with where it came from, and an edit in place. No reason is asked (D-27): the
- *  record keeps who changed it and when. */
+ *  record keeps who changed it and when. One state per field (UX-13, audit R12): an unset field says "not set", or,
+ *  when something holds it up, only the warning that says so (it names what is missing), never both. */
 export function FieldRow({ path, def, record, save, open, allowNotApplicable, suggestions, extra, issues = [], questions = [],
   onAnswer, confirmable }: {
   path: string; def: FieldDef; record: FieldRecord; save: Save; open: Open; allowNotApplicable?: boolean;
@@ -199,7 +200,8 @@ export function FieldRow({ path, def, record, save, open, allowNotApplicable, su
         ) : (
           <>
             {shown ? <span className="sb-text">{shown}</span>
-              : <span className="sb-missing">{record.status === "NOT_APPLICABLE" ? "not applicable" : "not set"}</span>}
+              : record.status === "NOT_APPLICABLE" ? <span className="sb-missing">not applicable</span>
+              : !issues.length && <span className="sb-missing" data-testid={`unset-${path}`}>not set</span>}
             <Source record={record} open={open} />
             {extra}
           </>
