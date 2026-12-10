@@ -13,6 +13,21 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Empty states that start the work (UX-23) (2026-12-10)
+- **Changed (front end):** with no project yet, Home (`apps/web/components/portfolio/Home.tsx`) shows one sentence and
+  one action, "Start from proposal" (`/projects/start`, the side navigation's way in), in the kit's `EmptyState`
+  (`home-empty`), instead of four counters at 0 and empty panels. The hero's "Create project" button is left out there,
+  so the page has one action; the empty state's button keeps the test id `dash-new-project`. Anything that still waits
+  on the person (an escalation) is listed under it. The empty state shows only when the campaigns were read too, so an
+  unreachable API is not taken for "no projects". The "Projects" button of the error page (`app/error.tsx`) and of the
+  404 page (`app/not-found.tsx`) now goes to `/projects`, not to Home.
+- **Why:** C32 of the product-experience audit (H1 plan Task 20): an empty Home showed one button and zeros, and the
+  error and 404 pages named "Projects" while leading to Home.
+- **Impact:** front end only; no API, token or colour change. With one project or more, Home is unchanged.
+  `e2e/shell.spec.ts` checks the empty Home on an empty read root (the DEV tenant's `projects.json` set aside and put
+  back) and the 404 page's `/projects` link. Screenshots: `docs/product-experience-audit/screenshots/ux23-home.jpg`,
+  `ux23-not-found.jpg`, `ux23-error.jpg`.
+
 ### Admin console: danger dialogs with the reason inside (UX-18) (2026-12-10)
 - **Added (front end):** `ConfirmAction` (`apps/web/components/admin/Confirm.tsx`) takes two optional props, the base of
   UX-19 and UX-20 (H1 plan Task 15). `tone: "danger"` draws the confirming button as `btn danger`: a new `.btn.danger`
