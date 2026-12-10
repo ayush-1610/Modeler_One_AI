@@ -45,7 +45,7 @@ export function SimSettings({ projectId }: { projectId: string }) {
         <p className="m-0">PK-Sim&apos;s default calculation methods and solver settings are used. Each study runs over its full sampling time.
           Dosing for predictions is set on Review &amp; sign.</p>
         <InputRows rows={rows} todo={todo as never} projectId={projectId} run={run}
-                   empty="PK-Sim's default calculation methods are used: nothing to set." />
+                   emptyTitle="Nothing to set" empty="PK-Sim's default calculation methods are used: nothing to set." />
         {notice && <div className={`banner ${notice.ok ? "ok" : "err"}`} role={notice.ok ? "status" : "alert"}>{notice.text}</div>}
       </Card>
       <Card title="Solver settings, per study" testId="sim-solver">
@@ -83,7 +83,7 @@ export function StatusStrip({ projectId }: { projectId: string }) {
   const waiting = rows.find((s) => s.state === "needs_you");
   return (
     <div className="dr-status-strip" data-testid="room-status-strip" role="status">
-      <ol className="dr-status-steps">
+      <ol className="dr-status-steps row" style={{ listStyle: "none", padding: 0, margin: "0 0 4px", gap: 20, flexWrap: "wrap" }}>
         {rows.map((s) => (
           <li key={s.step} data-testid={`status-step-${s.step}`} data-state={s.state}>
             <Link href={s.step === "start" ? STEP_ROUTES.start(projectId) : STEP_ROUTES[s.step](projectId)} prefetch={false}>{STEP_NAME[s.step]}</Link>
