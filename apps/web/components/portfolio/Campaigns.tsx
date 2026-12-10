@@ -2,11 +2,12 @@
 
 // Campaigns (P-05, the console redesign's slice 2): every campaign of the projects this person is a member of (the API
 // filters by membership since R-S01), without opening each project. A campaign's numbers on a software fixture are not
-// PBPK results; its own page says so.
+// PBPK results: its own page says so, and its row here (UX-05, R22).
 
 import Link from "next/link";
 import { useState } from "react";
 
+import { FixtureChip } from "@/components/campaign/FixtureChip";
 import { Table } from "@/components/kit/Table";
 import { StatusIndicator } from "@/components/kit/StatusIndicator";
 import type { Campaign } from "@/lib/types";
@@ -33,7 +34,7 @@ export function Campaigns({ campaigns, names }: { campaigns: Campaign[]; names: 
                render: (c) => c.project ? <Link href={`/projects/${encodeURIComponent(c.project)}`}>{names[c.project] ?? c.project}</Link>
                  : <span className="muted">not in a project</span> },
              { key: "compound", label: "Compound", sort: (c) => c.compound, render: (c) => c.compound },
-             { key: "status", label: "Status", sort: (c) => c.status, render: (c) => <StatusIndicator status={c.status} /> },
+             { key: "status", label: "Status", sort: (c) => c.status, render: (c) => <><StatusIndicator status={c.status} /> <FixtureChip engine={c.engine} /></> },
              { key: "stage", label: "Current stage", sort: (c) => c.currentStage, render: (c) => c.currentStage },
              { key: "budget", label: "Budget used", num: true, sort: pct, render: (c) => `${pct(c)} %` },
            ]}

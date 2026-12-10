@@ -7,6 +7,7 @@ import { PackageDownloads } from "@/components/PackageDownloads";
 import { RiskBadge } from "@/components/kit/Badge";
 import { StatusIndicator } from "@/components/kit/StatusIndicator";
 import { FeedbackDiagnosisView, FeedbackTimeline } from "@/components/campaign/Feedback";
+import { FixtureChip } from "@/components/campaign/FixtureChip";
 import { InfluenceHeatMap, LedgerTable } from "@/components/campaign/History";
 import { VbeCard } from "@/components/campaign/Vbe";
 import { OpenDecisionButton } from "@/components/campaign/OpenDecisionButton";
@@ -100,7 +101,7 @@ export default async function CampaignPage({ params, searchParams }: {
     <main>
       <Hero tone="run" eyebrow="Campaign" title={c.compound} lede={c.question}
             actions={<>{c.status && <span data-testid="campaign-status"><StatusIndicator status={c.status} /></span>}
-              <RiskBadge rating={c.modelRisk} /></>} />
+              <FixtureChip engine={c.engine} /><RiskBadge rating={c.modelRisk} /></>} />
       <dl className="kv-list kv-inline" data-testid="campaign-facts">
         <dt>Campaign</dt><dd><code>{c.id}</code></dd>
         <dt>Acceptance</dt><dd>within {foldLimit}-fold at {c.modelRisk} model risk
@@ -125,6 +126,20 @@ export default async function CampaignPage({ params, searchParams }: {
           <strong>TEST ONLY: no real observed data.</strong> {testOnly.map(([stage, d]) => `${stage}: ${d.label}`).join(" · ")}.
           {" "}A verdict judged on synthetic, illustrative or unrecorded data is not evidence; the S4/S5 evaluation cannot be
           signed in a project that is not exploratory.
+          {/* the studies each stage judged on data that is not real, or could not judge (UX-05, R16), by the ids this page
+              shows elsewhere (the influence map, the prediction): ids only, never a study's values (D-15) */}
+          <ul className="list-plain mt-8" data-testid="real-data-studies">
+            {testOnly.map(([stage, d]) => (
+              <li key={stage} data-testid={`real-data-studies-${stage}`}>
+                <strong>{stage}</strong>
+                <span>
+                  {d.notReal.length > 0 && <>not real data: {d.notReal.map((id, i) => <span key={id}>{i > 0 && ", "}<code>{id}</code></span>)}</>}
+                  {d.notReal.length > 0 && d.notEvaluable.length > 0 && " · "}
+                  {d.notEvaluable.length > 0 && <>not evaluable: {d.notEvaluable.map((id, i) => <span key={id}>{i > 0 && ", "}<code>{id}</code></span>)}</>}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       <AutoRefresh active={c.status === "RUNNING" || c.status === "QUEUED"} />
@@ -140,7 +155,7 @@ export default async function CampaignPage({ params, searchParams }: {
 
       {tab === "stages" && (
         <>
-          <Panel title="Stages" aside={`current: ${c.currentStage}`}>
+          <Panel title="Stages" aside={<>current: {c.currentStage} <FixtureChip engine={c.engine} /></>}>
             <div className="tbl-scroll">
               <table data-testid="campaign-stages">
                 <thead><tr><th scope="col">Stage</th><th scope="col">What it does</th><th scope="col">Status</th>
@@ -187,7 +202,7 @@ export default async function CampaignPage({ params, searchParams }: {
 
       {tab === "rounds" && (
         <>
-          <Panel title="Round history" aside="each round's agreement with the observed data">
+          <Panel title="Round history" aside={<>each round&apos;s agreement with the observed data <FixtureChip engine={c.engine} /></>}>
             {/* sortable by its heads; the default is the order the rounds ran, the newest 20 shown first (audit item 11) */}
             {rows.length === 0 ? <p className="muted m-0">No round has run yet.</p> : (<>
               {limitSource && (
