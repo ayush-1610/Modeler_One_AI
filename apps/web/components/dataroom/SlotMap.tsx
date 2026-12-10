@@ -9,6 +9,8 @@
 // The review queue (task T17): a slot a slot agent filled shows the verifier's outcome (matched / differs, both values and
 // both sources / not found) and the person only confirms: [Accept] the suggested value, or pick the other of two (with a
 // reason picked with one click). Each choice is the person's room decision and goes to the CPF as theirs.
+// Accept says what it records (UX-11, audit R24): its accessible description says no reason is recorded; only pressing
+// the button itself accepts, and no keyboard shortcut accepts this or any other option.
 // Every block (task T43): an Administration, Events or Individual slot's choice is the room decision only (the CPF holds
 // compound parameters); each arm's study record is shown beside it, and an arm that holds another value blocks the send
 // until the person keeps the study record's value here (with a reason picked with one click) or changes the study.
@@ -134,8 +136,11 @@ function ReviewCell({ slot, review, projectId }: { slot: SlotRow; review: Review
             {!o.offered && <div className="muted dr-small" data-testid={`${id(o)}-why-not`}>Not offered: {o.why_not}</div>}
             {o.offered && review.settle_here && review.chosen !== o.id && (
               o.id === review.suggested ? (
-                <button type="button" className="btn primary" disabled={busy} onClick={() => void choose(o.id, "")}
-                        data-testid={`${id(o)}-accept`}>Accept</button>
+                <>
+                  <button type="button" className="btn primary" disabled={busy} onClick={() => void choose(o.id, "")}
+                          aria-describedby={`${id(o)}-accept-says`} data-testid={`${id(o)}-accept`}>Accept</button>
+                  <span id={`${id(o)}-accept-says`} className="sr-only">accepts the suggested value; no reason is recorded</span>
+                </>
               ) : picking === o.id ? (
                 <div className="dr-reasons" role="group" aria-label="Why this value">
                   <span className="dr-reasons-label">Why this value</span>
@@ -147,9 +152,13 @@ function ReviewCell({ slot, review, projectId }: { slot: SlotRow; review: Review
                   </div>
                 </div>
               ) : (
-                <button type="button" className="btn" disabled={busy}
-                        onClick={() => (review.suggested ? setPicking(o.id) : void choose(o.id, ""))}
-                        data-testid={`${id(o)}-pick`}>{review.suggested ? "Pick this one" : "Accept"}</button>
+                <>
+                  <button type="button" className="btn" disabled={busy}
+                          onClick={() => (review.suggested ? setPicking(o.id) : void choose(o.id, ""))}
+                          aria-describedby={review.suggested ? undefined : `${id(o)}-accept-says`}
+                          data-testid={`${id(o)}-pick`}>{review.suggested ? "Pick this one" : "Accept"}</button>
+                  {!review.suggested && <span id={`${id(o)}-accept-says`} className="sr-only">accepts this value; no reason is recorded</span>}
+                </>
               )
             )}
           </li>
