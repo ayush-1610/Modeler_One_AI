@@ -56,8 +56,36 @@ OWN_ENDPOINT = {
 # variant ("Map", "map ", a zero-width or full-width character, "map_deviation") would read there as a refused type.
 _RECORD_TYPE = re.compile(r"^[a-z][a-z0-9_-]*$")
 
+# The refusals `create_signature` answers, for the API contract (docs/api/openapi.json): the contract only describes
+# them, it changes no answer. Each body is FastAPI's `{"detail": …}`; a step-up refusal's detail carries a `code`.
+_DETAIL_TEXT = {"type": "object", "required": ["detail"], "properties": {"detail": {"type": "string"}}}
+_REFUSALS: dict[int | str, dict[str, Any]] = {
+    403: {"description": "Refused before anything is signed: the caller is not a member of the project; a "
+                         "`map_approval` signer lacks the `modeler-reviewer` role (checked before the step-up); or the "
+                         "token has no recent step-up (`detail.code` STEP_UP_REQUIRED or STEP_UP_STALE).",
+          "content": {"application/json": {"schema": {
+              "type": "object", "required": ["detail"], "properties": {"detail": {"anyOf": [
+                  {"type": "string"},
+                  {"type": "object", "required": ["code", "message"],
+                   "properties": {"code": {"type": "string", "enum": ["STEP_UP_REQUIRED", "STEP_UP_STALE"]},
+                                  "message": {"type": "string"}}}]}}}}}},
+    409: {"description": "A `map_approval` signs bytes this project did not stage, or that changed since it was "
+                         "prepared.",
+          "content": {"application/json": {"schema": _DETAIL_TEXT}}},
+    422: {"description": "The request is invalid (`detail` lists the fields), or refused (`detail` says why): the record "
+                         "type is not lowercase letters, digits, \"-\" and \"_\"; the record type is signed only on its own "
+                         "endpoint (escalation, deviation, map, map-deviation, intake-confirmation, "
+                         "dataroom-publication, and their \"_\" spellings); or a `map_approval`'s record id does not "
+                         "name this project's MAP.",
+          "content": {"application/json": {"schema": {
+              "type": "object", "required": ["detail"], "properties": {"detail": {"anyOf": [
+                  {"type": "string"},
+                  {"type": "array", "items": {"$ref": "#/components/schemas/ValidationError"}}]}}}}}},
+}
 
-@router.post("/projects/{project_id}/signatures", status_code=201, **answers_without_envelope(SignatureCreated))
+
+@router.post("/projects/{project_id}/signatures", status_code=201, responses=_REFUSALS,
+             **answers_without_envelope(SignatureCreated))
 def create_signature(project_id: str, request: SignatureRequest, principal: CurrentPrincipal, settings: SettingsDep) -> dict:
     require_project(project_id, principal)   # 403 for a project the principal is not a member of
     # before the step-up, as the role is
