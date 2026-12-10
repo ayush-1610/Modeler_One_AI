@@ -54,8 +54,11 @@ def _cpf(logp_upper: float = 4.0) -> CPF:
 
 
 def _map(tmp_path, *, signed: bool) -> tuple[str, str]:
-    """A MAP generated from `_cpf()` (beside it as cpf.json), signed in the model plan or left a draft."""
-    (tmp_path / "cpf.json").write_text(_cpf().model_dump_json(), encoding="utf-8")
+    """A MAP generated from `_cpf()` (beside it as cpf.json) and staged where project p1 stages it: signed in p1's model
+    plan (with the signature event plan:sign records) or left a draft, as campaign:prepare leaves it."""
+    folder = tmp_path / "dev" / "prep" / "p1" / ("plan-v1" if signed else "q1")
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "cpf.json").write_text(_cpf().model_dump_json(), encoding="utf-8")
     studies = [StudyRecord(study_id="iv", n=12, design="SD", route=Route.IV_BOLUS, dose_mg=5.0,
                            formulation=FormulationKind.SOLUTION, food_state=FoodState.FASTED, n_timepoints=15)]
     doc = generate_map(compound="Drug-A", cpf=_cpf(), studies=studies, split=split_studies(studies, QuestionOfInterest()),
@@ -63,7 +66,10 @@ def _map(tmp_path, *, signed: bool) -> tuple[str, str]:
                        engine_image_digest="sha256:abcd", software_versions={"ospsuite": "12.4.4"})
     if signed:
         doc = doc.sign(printed_name="Dev User", signature_id="s1")
-    path = tmp_path / ("signed.json" if signed else "draft.json")
+        FileProjectStore(str(tmp_path)).audit("dev").append(
+            actor="dev", action="signature.create", resource_type="map", resource_id="p1/plan-v1",
+            reason="Dev User | Approved", after={"signature_id": "s1", "record_sha256": doc.content_sha256()})
+    path = folder / "map.json"
     path.write_bytes(doc.model_dump_json().encode("utf-8"))
     return path.as_uri(), hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -86,7 +92,7 @@ def test_a_pilot_starts_only_on_a_map_a_person_signed(client, tmp_path, monkeypa
     signed_uri, _ = _map(tmp_path, signed=True)            # signed in the model plan (P5)
     assert _start(http, signed_uri).status_code == 202
 
-    approval = {"meaning": "Approved", "record_type": "map_approval", "record_id": "map-1", "record_sha256": draft_sha}
+    approval = {"meaning": "Approved", "record_type": "map_approval", "record_id": "p1/map-1", "record_sha256": draft_sha}
     assert http.post("/api/v1/projects/p1/signatures", json=approval, headers=DEV).status_code == 201
     assert _start(http, draft_uri).status_code == 202      # campaign:prepare's MAP, approved by its own signature
     assert len(runner.started) == 2
@@ -140,11 +146,12 @@ def test_the_model_risk_must_be_said_at_the_start(client, tmp_path):
 @pytest.mark.req("F-404")
 def test_every_signature_is_an_audit_event(client, tmp_path):
     http, _runner = client
-    body = {"meaning": "Approved", "record_type": "map_approval", "record_id": "map-1", "record_sha256": "b" * 64}
+    _uri, sha = _map(tmp_path, signed=False)
+    body = {"meaning": "Approved", "record_type": "map_approval", "record_id": "p1/map-1", "record_sha256": sha}
     signed = http.post("/api/v1/projects/p1/signatures", json=body, headers=DEV).json()
     event = FileProjectStore(tmp_path).audit("dev").records()[-1].event
-    assert (event.action, event.resource_type, event.resource_id) == ("signature.create", "map_approval", "map-1")
-    assert event.after["signature_id"] == signed["signature_id"] and event.after["record_sha256"] == "b" * 64
+    assert (event.action, event.resource_type, event.resource_id) == ("signature.create", "map_approval", "p1/map-1")
+    assert event.after["signature_id"] == signed["signature_id"] and event.after["record_sha256"] == sha
 
 
 def test_the_run_step_follows_the_projects_campaigns(client, tmp_path):

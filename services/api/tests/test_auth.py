@@ -17,7 +17,7 @@ from modeler_api.main import app
 
 SHA = "a" * 64
 SIG_URL = "/api/v1/projects/proj-1/signatures"
-BODY = {"meaning": "Approved", "record_type": "map", "record_id": "map-1", "record_sha256": SHA}
+BODY = {"meaning": "Approved", "record_type": "artifact", "record_id": "proj-1/x", "record_sha256": SHA}
 
 
 class FakeVerifier:

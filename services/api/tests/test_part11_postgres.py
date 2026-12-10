@@ -194,7 +194,7 @@ def test_a_signature_through_the_api_is_a_row_once(database_url, tmp_path, api_s
     from modeler_api.main import app
 
     api_settings(read_root=str(tmp_path), dev_auth=True, part11_store="postgres", database_url=database_url)
-    body = {"meaning": "Approved", "record_type": "map", "record_id": "p1/plan-v1", "record_sha256": "c" * 64}
+    body = {"meaning": "Approved", "record_type": "artifact", "record_id": "p1/plan-v1", "record_sha256": "c" * 64}
     with TestClient(app) as client:
         answer = client.post("/api/v1/projects/p1/signatures", json=body, headers={"Authorization": "Bearer dev"})
     assert answer.status_code == 201, answer.text

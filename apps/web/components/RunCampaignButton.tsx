@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { Banner } from "@/components/kit";
 import { useResource } from "@/lib/hooks";
-import { maySignMap, planFacts, startBody, type Prepared } from "@/lib/run-plan";
+import { mapRecord, maySignMap, planFacts, startBody, type Prepared } from "@/lib/run-plan";
 import { prepareCampaign, signMap, startCampaign } from "@/lib/writes";
 
 /**
@@ -56,7 +56,7 @@ export function RunCampaignButton({
     try {
       if (signedSha !== p.map_sha256) {
         setStep("Signing the plan…");
-        const signed = await signMap(projectId, { record_id: p.map_id, record_sha256: p.map_sha256 });
+        const signed = await signMap(projectId, mapRecord(projectId, p));
         if (!signed.ok) {
           setError(`The plan was not signed: ${signed.error ?? "the identity check was not completed"}`);
           return;

@@ -3,7 +3,7 @@
 // Pure tests of lib/run-plan.ts: no page, no server.
 import { expect, test } from "@playwright/test";
 
-import { maySignMap, planFacts, startBody, type Prepared } from "../lib/run-plan";
+import { mapRecord, maySignMap, planFacts, startBody, type Prepared } from "../lib/run-plan";
 
 const PREPARED: Prepared = {
   map_id: "map_1a2b3c4d", compound: "Exampleamide", cpf_uri: "file:///p/cpf.json", cpf_sha256: "c".repeat(64),
@@ -19,6 +19,10 @@ test("the start carries the model system prepare staged", () => {
   expect(body.system_uri).toBe("file:///p/system.json");
   expect(body.system_sha256).toBe("e".repeat(64));
   expect(body).toMatchObject({ map_id: "map_1a2b3c4d", model_risk: "medium", cpf_sha256: "c".repeat(64) });
+});
+
+test("the MAP's approval names this project's MAP and signs the staged bytes", () => {
+  expect(mapRecord("proj-a", PREPARED)).toEqual({ record_id: "proj-a/map_1a2b3c4d", record_sha256: "d".repeat(64) });
 });
 
 test("a single compound's start sends no model system", () => {

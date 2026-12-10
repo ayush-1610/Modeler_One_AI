@@ -23,6 +23,7 @@ from modeler_api.config import SettingsDep
 from modeler_api.cpf_view import project_cpf_view
 from modeler_api.memberships import record_creator
 from modeler_api.responses import answers, envelope
+from modeler_api.run_guard import prep_folder
 from modeler_api.studies import StudiesUpload, observed_from_studies
 from modeler_api.views.read import CpfView
 from modeler_api.views.write import CampaignInputs, StudiesStored, SystemView
@@ -257,7 +258,7 @@ def prepare_campaign(project_id: str, question_id: str, body: PrepareRequest, pr
 
     # Stage a self-contained input set the single-node runner reads (build_round_snapshot writes its
     # snapshots and fitted-CPF versions next to the CPF, so keep them in the prep dir, not the canonical cpf/).
-    prep = f"prep/{question_id}"
+    prep = prep_folder(project_id, question_id)
     cpf_bytes = cpf.model_dump_json().encode("utf-8")
     map_bytes = map_doc.model_dump_json().encode("utf-8")
     observed_bytes = json.dumps(observed, ensure_ascii=False).encode("utf-8")

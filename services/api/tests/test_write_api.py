@@ -93,9 +93,9 @@ def test_full_guided_write_flow(tmp_path):
                json={"compound": "Renaldrug", "stages": ["S0", "S1"], "model_risk": "medium"}, headers=_auth())
     assert r.status_code == 200
     prep = r.json()["data"]
-    assert prep["cpf_uri"].endswith("prep/qoi-1/cpf.json")
-    assert prep["map_uri"].endswith("prep/qoi-1/map.json") and len(prep["map_sha256"]) == 64
-    assert prep["observed_uri"].endswith("prep/qoi-1/observed.json")
+    assert prep["cpf_uri"].endswith("prep/renal-demo/qoi-1/cpf.json")
+    assert prep["map_uri"].endswith("prep/renal-demo/qoi-1/map.json") and len(prep["map_sha256"]) == 64
+    assert prep["observed_uri"].endswith("prep/renal-demo/qoi-1/observed.json")
     assert any(s["study_id"] == "iv" for s in prep["studies"])
 
     # the staged observed data carries NCA-derived auc/cmax plus the raw profile the fit reads
