@@ -13,6 +13,8 @@
 //   where the consequence is read; the confirming button stays disabled while it is empty. The value stays the caller's
 //   (it sends it), so Cancel or Escape keeps it for the next try. A caller that moves its reason into the dialog drops
 //   the "no reason yet" condition from `disabled`, so the button that opens the dialog can be pressed.
+// Two more (UX-20), passed to the button that opens the dialog, for a choice among several drawn as buttons (a model, a
+// preset): `pressed` is its `aria-pressed`, `tip` its tooltip (`title`; the prop `title` is the dialog's).
 
 import { useState, type ReactNode } from "react";
 
@@ -31,19 +33,31 @@ export function confirmButton(tone?: "danger", reason?: Pick<ConfirmReason, "val
   return { className: tone === "danger" ? "btn danger" : "btn primary", disabled: reason !== undefined && !reason.value.trim() };
 }
 
-export function ConfirmAction({ label, title, consequence, confirmLabel, disabled, onConfirm, testId, className = "btn", tone, reason }: {
+/** What the opening button carries besides its label: `aria-pressed` and a tooltip, each only when given (a caller that
+ *  gives neither gets the button it had). */
+export function openerAttrs(pressed?: boolean, tip?: string): { "aria-pressed"?: boolean; title?: string } {
+  return { ...(pressed !== undefined ? { "aria-pressed": pressed } : {}), ...(tip ? { title: tip } : {}) };
+}
+
+export function ConfirmAction({ label, title, consequence, confirmLabel, disabled, onConfirm, testId, className = "btn", tone, reason,
+  pressed, tip }: {
   label: ReactNode; title: string; consequence: ReactNode; confirmLabel: string; disabled?: boolean;
   onConfirm: () => void | Promise<void>; testId: string; className?: string;
   /** "danger": the confirming button is drawn in the failure colours (an action that ends or takes away access) */
   tone?: "danger";
   /** the reason, typed inside the dialog; Confirm is disabled while it is empty */
   reason?: ConfirmReason;
+  /** the opening button's `aria-pressed` (one of several choices drawn as buttons); left out, it has none */
+  pressed?: boolean;
+  /** the opening button's tooltip (`title`) */
+  tip?: string;
 }) {
   const [open, setOpen] = useState(false);
   const confirm = confirmButton(tone, reason);
   return (
     <>
-      <button type="button" className={className} disabled={disabled} onClick={() => setOpen(true)} data-testid={testId}>{label}</button>
+      <button type="button" className={className} disabled={disabled} onClick={() => setOpen(true)} data-testid={testId}
+              {...openerAttrs(pressed, tip)}>{label}</button>
       {open && (
         <Dialog title={title} size="narrow" onClose={() => setOpen(false)} testId={`${testId}-dialog`}>
           <p className="mt-0">{consequence}</p>

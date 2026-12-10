@@ -6,7 +6,9 @@
 import { expect, test } from "@playwright/test";
 import { attentionItems, companyTab, engineAttention, usageBy, withQuery } from "../lib/admin-console";
 import { ANOTHER_MODEL, checkChip, firstModel, modelOptions, pickList } from "../lib/agent-models";
-import { confirmButton, REASON_LABEL } from "../components/admin/Confirm";
+import { confirmButton, openerAttrs, REASON_LABEL } from "../components/admin/Confirm";
+import { personActions } from "../components/admin/People";
+import { keyActions } from "../components/admin/ProviderKeys";
 import { cloudServices, filesGoConsequence, giveProjectsConsequence, makeActiveConsequence, switchAllConsequence }
   from "../lib/admin-consequence";
 
@@ -185,4 +187,79 @@ test("a high-consequence action's dialog names its scope and where client files 
   expect(giveProjectsConsequence("Ana", { name: "Dev User", projects: 1 }, true)).toContain("Dev User's 1 project,");
   expect(giveProjectsConsequence("Ana", null, true)).toBe(
     "Ana becomes a member and the owner of every project of this company, in place of each one's owner now: the only one who changes it.");
+});
+
+// H1 plan Task 18 (UX-21; the audit's C29, A07, proposal P4): the console's settings read as current → change → history,
+// and what they say comes from the API's answer, never a figure or a claim the page assumed. The helpers are required in
+// each test (a dynamic import skips the spec's transform), not imported at the top, so this block stays apart from the
+// file's other changes.
+test("a setting says what the API reports: the models' marks, the keys missing, the failover list", async () => {
+  const { capabilitiesSentence, chainSentence, noKeySentence } = require("../components/admin/AgentModels") as typeof import("../components/admin/AgentModels");
+  const qwen = { id: "qwen-coder", label: "Qwen Coder", provider: "litellm", tools: true, reads_scans: false, has_active_key: true };
+  const claude = { id: "claude", label: "Claude", provider: "bedrock", tools: true, reads_scans: true, has_active_key: false };
+  const plain = { id: "plain", label: "Plain", provider: "openai_compat", tools: false, reads_scans: false, has_active_key: false };
+
+  // "tools ✓" only where the model's `tools` says so: a model that calls none is named
+  expect(capabilitiesSentence([qwen, claude])).toBe(
+    "Every one-click model calls tools; only Claude reads a scanned page itself (the others read its OCR text).");
+  expect(capabilitiesSentence([qwen, claude, plain])).toContain("Plain calls no tools;");
+  expect(capabilitiesSentence([qwen, claude, plain])).not.toContain("Every one-click model calls tools");
+  expect(capabilitiesSentence([qwen])).toContain("none reads a scanned page itself");
+  expect(capabilitiesSentence([claude])).toContain("every one reads a scanned page itself");
+  expect(capabilitiesSentence([])).toBe("");
+
+  // one banner for the models whose provider has no active key, each provider named once; none when all have one
+  const providers: Record<string, string> = { bedrock: "Claude on Amazon Bedrock", openai_compat: "Another service" };
+  const label = (p: string) => providers[p] ?? p;
+  expect(noKeySentence([qwen], label)).toBeNull();
+  expect(noKeySentence([qwen, claude, plain, { ...claude, id: "claude-2", label: "Claude 2" }], label)).toBe(
+    "No active key for Claude on Amazon Bedrock and Another service: Claude, Plain and Claude 2 cannot be chosen until one is added.");
+
+  // the failover list in one sentence: in order, a model with no key named as skipped, or none listed
+  const byId: Record<string, typeof qwen> = { "qwen-coder": qwen, claude };
+  const name = (id: string) => byId[id]?.label ?? id;
+  const key = (id: string) => byId[id]?.has_active_key ?? false;
+  expect(chainSentence([], name, key)).toBe("No model is listed: an agent whose model cannot answer stops and says why.");
+  expect(chainSentence(["qwen-coder"], name, key)).toBe("An agent whose model cannot answer goes on with Qwen Coder, in that order.");
+  expect(chainSentence(["qwen-coder", "claude"], name, key)).toBe(
+    "An agent whose model cannot answer goes on with Qwen Coder and Claude, in that order. Claude has no active key and is skipped.");
+});
+
+test("a limit warns at the API's warn_at, and a client permission shows where it stands, an ended one too", async () => {
+  const { warnedAt } = require("../components/admin/AdminParts") as typeof import("../components/admin/AdminParts");
+  const { grantState } = require("../components/admin/FilesGo") as typeof import("../components/admin/FilesGo");
+  // the share the API returns, never a fixed 80 %; without it (the overview), no figure at all
+  expect(warnedAt(0.8)).toBe("at 80 % of a limit and when it is reached");
+  expect(warnedAt(0.75)).toBe("at 75 % of a limit and when it is reached");
+  expect(warnedAt(undefined)).toBe("as the use nears a limit and when it is reached");
+  expect(warnedAt(null)).not.toMatch(/\d/);
+
+  // from the API's in_force: in force (until its end, or none), ended (its end passed), or set aside (in-house only)
+  expect(grantState({ in_force: true, expires: "2027-01-31" }, false)).toEqual({ word: "in force until 2027-01-31", tone: "low" });
+  expect(grantState({ in_force: true, expires: "" }, false)).toEqual({ word: "in force, no end date", tone: "low" });
+  expect(grantState({ in_force: false, expires: "2026-11-30" }, false)).toEqual({ word: "ended 2026-11-30", tone: "high" });
+  expect(grantState({ in_force: false, expires: "" }, false).word).toBe("not in force");
+  expect(grantState({ in_force: false, expires: "2027-01-31" }, true)).toEqual({ word: "not used: in-house only", tone: "neutral" });
+});
+
+// H1 plan Task 17 (UX-20, the audit's C27): a person and a key are rows that open the kit's side panel. Every action the
+// row offered before is in the panel (the preservation list): a person's Save and, when disabled, Enable as routine
+// changes; Disable, Reset authenticator and New password in the danger section. A key's Test, and Make active while new,
+// as routine; Retire as the danger; nothing for a retired key. The danger section's actions are confirmed as dangers with
+// their reason in the dialog (checked in the browser on the admin harness: the console needs a role the e2e sign-in lacks).
+test("a person's and a key's panel keeps every action of its row, the danger ones last", () => {
+  expect(personActions(true)).toEqual({ routine: ["save"], danger: ["disable", "totp", "password"] });
+  expect(personActions(false)).toEqual({ routine: ["save", "enable"], danger: ["totp", "password"] });
+  expect(keyActions("new")).toEqual({ routine: ["test", "activate"], danger: ["retire"] });
+  expect(keyActions("active")).toEqual({ routine: ["test"], danger: ["retire"] });
+  expect(keyActions("retired")).toEqual({ routine: [], danger: [] });
+});
+
+// UX-19's parked gap, fixed in UX-20: a confirmed choice drawn as a button (a one-click model, a preset) keeps its
+// aria-pressed and its tooltip; a caller that gives neither gets the button it had, with no empty attribute.
+test("a confirmed choice's button keeps aria-pressed and its tooltip, and gains nothing when given neither", () => {
+  expect(openerAttrs()).toEqual({});
+  expect(openerAttrs(false, "qwen-coder, effort low")).toEqual({ "aria-pressed": false, title: "qwen-coder, effort low" });
+  expect(openerAttrs(true)).toEqual({ "aria-pressed": true });
+  expect(openerAttrs(undefined, "")).toEqual({});
 });
