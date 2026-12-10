@@ -29,7 +29,7 @@ T64 (PR #239): R02, R03, C18's signing path.
   add nothing to the Overview that has no home in the Data room's Overview section.
 - Blinded studies (D-15): every new surface renders values through the existing masks (`components/delivery/ValueSource.tsx`,
   `kit/SourcePeek.tsx`); a blinded value never appears in a sentence, tooltip or diff.
-- Every commit: a CHANGELOG entry under `[Unreleased]`; each slice: a tracker row (T67–T71; T65 and T66 are taken); typecheck, build, `make lint`,
+- Every commit: a CHANGELOG entry under `[Unreleased]`; each slice: its row in `docs/plans/UX_TRACKER.md` (UX numbers given when the owner approves; never T-numbers, never `TRACKER.md`); typecheck, build, `make lint`,
   `make test` (the 11 known Mac failures named, nothing else), the named e2e specs, before/after screenshots.
 - Pure tests run with a config that starts no server (a temporary `pure.config.tmp.ts`, `testDir: "./e2e"`, never
   committed); browser flows with `PLAYWRIGHT_CHROMIUM_EXECUTABLE` set to the installed Chrome.
@@ -45,7 +45,7 @@ T64 (PR #239): R02, R03, C18's signing path.
 
 ---
 
-## Slice 1: Truth (branch `t67-truth`, tracker T67)
+## Slice 1: Truth (branch `ux-truth`)
 
 ### Task 1: The risk a person rated (R01)
 **Files:** create `apps/web/lib/rated-risk.ts`; modify `components/projects/ProjectsTable.tsx:73`,
@@ -127,7 +127,7 @@ linked from Help for admins); test: extend `e2e/auth-pages.spec.ts`.
 - [ ] Steps: test expects the button's accessible description "accepts the suggested value; no reason is recorded" →
   fail → add it (and no keyboard accept for any other option) → pass → commit.
 
-## Slice 2: Decide once (branch `t68-decide-once`, tracker T68)
+## Slice 2: Decide once (branch `ux-decide-once`)
 
 ### Task 9: One readiness strip (C02, R09)
 **Files:** `components/kit/StepBlocked.tsx`, `components/kit/StepWaiting.tsx`; the Inputs banner listing Start's blockers
@@ -165,7 +165,7 @@ activity; test `e2e/plain-words.spec.ts` (pure).
 - [ ] Steps: test expects the project's nav on `/campaigns/{id}` → fail → implement (the project from the campaign read the
   crumbs already make) → pass → commit.
 
-## Slice 3: Admin (branch `t69-admin`, tracker T69)
+## Slice 3: Admin (branch `ux-admin`)
 Browser checks run on the admin harness of `docs/admin-transformation/README.md` (a test verifier holding `modeler-admin`,
 a scratch read root); the repo's admin e2e stays the 404 test plus pure tests.
 
@@ -198,7 +198,7 @@ grants with basis, by, at); test: pure tests for any new helper.
 - [ ] Steps: a preservation list of the Agents page's actions → implement a table + side panel; `tools ✓` from
   `ModelChoice.tools` → the page under 1,500 px at 1440 with no action lost → commit.
 
-## Slice 4: Provenance (branch `t70-provenance`, tracker T70)
+## Slice 4: Provenance (branch `ux-provenance`)
 
 ### Task 19: The value panel (C08, limited to fields that exist; R15)
 **Files:** create `components/kit/ValuePanel.tsx` (on kit `SidePanel`, reusing `delivery/ValueSource.tsx`'s source and
@@ -209,7 +209,7 @@ DOI), `decided_by`/`decided_at`, `grade_reason` and `grade_rubric`, `conversion`
 - [ ] Steps: tests (the panel names who accepted the value and when; a blinded value shows masked with its reason) fail →
   implement → pass, keyboard and 390 px → commit.
 
-## Slice 5: First use and agents (branch `t71-first-use`, tracker T71)
+## Slice 5: First use and agents (branch `ux-first-use`)
 
 ### Task 20: Empty states that start the work (C32)
 **Files:** `components/portfolio/Home.tsx` (no projects: one sentence and "Start from proposal"), `app/error.tsx`,
