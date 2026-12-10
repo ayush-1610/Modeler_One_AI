@@ -8,6 +8,7 @@
 import { useState } from "react";
 
 import { InlineIssue } from "@/components/kit";
+import { Button } from "@/components/kit/Button";
 import { useReadOnly } from "@/components/plan/ReadOnly";
 import type { Envelope, Schema } from "@/lib/api";
 import { planApi, type PlanView } from "@/lib/plan";
@@ -206,7 +207,8 @@ function VbePanel({ projectId, app, all, apply }: { projectId: string; app: Pinn
       {!readOnly && <div className="row gap-8 mt-8">
         <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="why this design (required)"
                aria-label="why this VBE design" className="flex-1 minw-220" data-testid="vbe-reason" />
-        <button type="button" className="btn tiny primary" disabled={!reason.trim()} onClick={save} data-testid="vbe-save">Save</button>
+        <Button type="button" className="btn tiny primary" disabled={!reason.trim()} why={!reason.trim() && "Type a reason first"} hint onClick={save}
+                data-testid="vbe-save">Save</Button>
       </div>}
       {problem && <InlineIssue severity="error">{problem}</InlineIssue>}
     </fieldset>
@@ -219,10 +221,10 @@ function AddApplication({ projectId, template, all, apply }: { projectId: string
   return (
     <div className="row gap-8">
       <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="why add it (required)" aria-label={`why add ${template}`} />
-      <button type="button" className="btn tiny" disabled={!reason.trim()} data-testid={`add-${template}`}
+      <Button type="button" className="btn tiny" disabled={!reason.trim()} why={!reason.trim() && "Type a reason first"} data-testid={`add-${template}`}
               onClick={() => apply(() => planApi.structure(projectId, "applications", [...asPayload(all, template, null), { template, inputs: {} }],
                                                           reason.trim()))}>
-        Add the {template === "vbe-crossover" ? "VBE" : template} application</button>
+        Add the {template === "vbe-crossover" ? "VBE" : template} application</Button>
     </div>
   );
 }
@@ -235,8 +237,8 @@ function Acknowledge({ projectId, violation, apply }: { projectId: string; viola
   return (
     <span className="review-exclude">
       <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="acknowledge, with why" aria-label={`acknowledge ${violation.target}`} />
-      <button type="button" className="btn tiny" disabled={!reason.trim()} data-testid={`acknowledge-${violation.target}`}
-              onClick={() => apply(() => planApi.acknowledge(projectId, violation.id, reason.trim()))}>Acknowledge</button>
+      <Button type="button" className="btn tiny" disabled={!reason.trim()} why={!reason.trim() && "Type a reason first"} data-testid={`acknowledge-${violation.target}`}
+              onClick={() => apply(() => planApi.acknowledge(projectId, violation.id, reason.trim()))}>Acknowledge</Button>
     </span>
   );
 }

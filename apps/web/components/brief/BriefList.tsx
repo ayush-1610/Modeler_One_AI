@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { BRIEF_CHANGED } from "@/components/inputs/after";
 import { InlineIssue } from "@/components/kit";
+import { Button } from "@/components/kit/Button";
 import { SourcePeek } from "@/components/kit/SourcePeek";
 import { Fields } from "@/components/start/Blocks";
 import { narrow, send } from "@/lib/api";
@@ -80,7 +81,7 @@ export function BriefList({ projectId, group, fields, title, lede, testId, addAt
             <div className="row gap-6">
               <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="why it goes (kept with the brief)"
                      aria-label={`why ${noun} ${i + 1} goes`} className="flex-1" />
-              <button type="button" className="btn" disabled={!reason.trim()} onClick={() => remove(i)}>Remove it</button>
+              <Button type="button" className="btn" disabled={!reason.trim()} why={!reason.trim() && "Type a reason first"} onClick={() => remove(i)}>Remove it</Button>
               <button type="button" className="btn" onClick={() => setRemoving(null)}>Keep it</button>
             </div>
           ) : (

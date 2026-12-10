@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { InlineIssue } from "@/components/kit";
+import { Button } from "@/components/kit/Button";
 import { Block, Fields } from "@/components/start/Blocks";
 import { NeedsYou, Seg } from "@/components/start/FieldRow";
 import type { BriefView } from "@/lib/brief";
@@ -133,8 +134,9 @@ function Suggestion({ dimension, stored, suggested, differs, reasoned, who, save
           <textarea id={`${testId}-reason`} rows={2} value={reason} data-testid={`${testId}-reason`}
                     onChange={(e) => setReason(e.target.value)} />
           <div className="row">
-            <button type="button" className="btn" disabled={!reason.trim()} data-testid={`${testId}-keep`} onClick={keep}>
-              Keep {differs.rating}</button>
+            <Button type="button" className="btn" disabled={!reason.trim()} why={!reason.trim() && "Say why first"} hint
+                    data-testid={`${testId}-keep`} onClick={keep}>
+              Keep {differs.rating}</Button>
           </div>
         </>
       )}

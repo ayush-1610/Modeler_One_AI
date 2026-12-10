@@ -13,6 +13,26 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Disabled buttons say why (UX-16) (2026-12-11)
+- **What changed (front end only):** a new kit button, `components/kit/Button.tsx`, takes a `why` prop: while the button
+  is disabled, what it waits for is joined to it by `aria-describedby` (screen-reader-only text, also the pointer's
+  title), or shown as a short hint beside it (`hint`) where the row has room. The buttons that stayed disabled with no
+  stated reason now use it: Review & sign's "Draft with the plan agent" ("The plan is signed", "Agents are off on this
+  server", "A draft is already running"), the blinding switch, the parameter fit's Save ("Tick a stage first") and
+  "Fix again", the food-effect switch, the estimation plan's reason-gated changes and S2 clearance switches, the VBE
+  Save (with a hint), "Add the … application" and "Acknowledge" ("Type a reason first"); the Data room's "Enter" ("Pick
+  where it comes from first"), "Use this value" ("Pick a value first", "Pick why this one first") and "Send to the
+  model" ("Settle what still keeps it from being sent first", then "Pick why now first"), each with a hint; the model
+  risk's "Keep …" ("Say why first", with a hint); a brief list's "Remove it"; and on Inputs a dataset's "Leave it out" /
+  "Use it again" and "Reveal for this check" ("Type a reason first").
+- **Why:** audit row R19 (H1 plan task 13; `findings/A_frontend_map.md`, "Disabled controls with no stated reason").
+- **Impact:** wording and accessibility only. Each button is enabled and disabled exactly as before (`disabled` is the
+  caller's, passed through), nothing is said while it can be pressed, and no request, signature or step-up changes.
+  Tests: `e2e/dataroom-to-map.spec.ts` (Send: "Pick why now first", and no description once why now is picked),
+  `e2e/dataroom-solubility-ph.spec.ts` (Enter; Send while something blocks it), `e2e/dataroom-model-risk.spec.ts`
+  (Keep), `e2e/blinding.spec.ts` (Review & sign's draft and blinding switch; Inputs' Reveal). Screenshots
+  `docs/product-experience-audit/screenshots/ux16-*.jpg`.
+
 ### Data room: accepting a suggested value says what it records (UX-11) (2026-12-11)
 - **What changed (front end only):** in the Data room's model inputs (`components/dataroom/SlotMap.tsx`), the Accept
   button of a slot's suggested value now has the accessible description "accepts the suggested value; no reason is

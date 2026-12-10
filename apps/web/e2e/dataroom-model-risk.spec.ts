@@ -94,6 +94,7 @@ test("S4b: a suggested rating is taken, or kept with a reason, in the room", asy
   const differs = page.getByTestId("risk-consequence-differs");
   await expect(differs).toContainText("or keep medium, and say why");
   await expect(page.getByTestId("risk-consequence-keep")).toBeDisabled();
+  await expect(page.getByTestId("risk-consequence-keep")).toHaveAccessibleDescription("Say why first");     // UX-16
   await page.getByTestId("risk-consequence-reason").fill("The dose is also confirmed in a clinical study before use");
   await page.getByTestId("risk-consequence-keep").click();
   await expect(page.getByTestId("risk-consequence-kept")).toHaveText("Kept medium: The dose is also confirmed in a clinical study before use");
