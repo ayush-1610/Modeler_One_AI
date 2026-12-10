@@ -1,0 +1,52 @@
+# PROPOSED criteria (FS-02), NOT FROZEN: freezing waits for the owner's approval of this case's criteria. UNVERIFIED.
+# split: evaluation (held out). The fed tablets are predicted with the C101 model, never fitted to.
+#
+# Context of use (as the paper states it, p. 1, p. 2, p. 12): the adult model, qualified fed and fasted and for the
+# suspension, is the reference for scaling to children dosed with the suspension, 50 % fed / 50 % fasted, to guide
+# dosing of a paediatric phase I trial; the paediatric analysis is called "exploratory".
+# M15 risk, PROPOSED BY FS, NOT STATED IN THE PAPER: model influence medium, decision consequence medium -> model risk
+# medium. The owner decides.
+#
+# Exposure: the paper states no numeric acceptance. Its own judgement (quotes, p. 8): fed tablets "most of the observed
+# data points were located between the simulated geometric mean and the predicted 90 % percentile"; suspension "Most
+# experimental data points were within the 90 % prediction interval". The numbers below are an FS PROPOSAL for the
+# owner: AUC and Cmax within 0.67-1.5 fold, profile GMFE <= 2.0 (as C101). The observed data are pooled individual
+# points: FS-04 computes observed AUC / Cmax from the per-time geometric mean of the digitised points (rows with
+# at_zero_line = true treated as censored, never in a geometric mean) and should also
+# report the share of observed points inside the simulated 90 % prediction interval (proposal: >= 80 %).
+# Suspension arms have no data (ESM not obtainable), so no exposure criterion; they cannot be scored.
+# Mechanism statements follow the model the paper builds; plausibility ranges are FS proposals for the owner / SME.
+case_id: C102-rivaroxaban-food-suspension
+exposure:
+- study_id: tab-10mg-fed
+  auc_ratio:
+  - 0.67
+  - 1.5
+  cmax_ratio:
+  - 0.67
+  - 1.5
+  gmfe_max: 2.0
+- study_id: tab-20mg-fed
+  auc_ratio:
+  - 0.67
+  - 1.5
+  cmax_ratio:
+  - 0.67
+  - 1.5
+  gmfe_max: 2.0
+mechanism:
+- statement: 'The food effect on the tablet arises from the fed state itself (higher solubility in fed intestinal fluid,
+    FeSSIF 80 vs FaSSIF 20 mg/L, and slower fed gastric emptying), with every C101 compound parameter unchanged.'
+  defensible_alternatives:
+  - 'a fed-state change in another physiological parameter (e.g. bile-salt driven solubility or intestinal transit),
+    stated with evidence, if the compound parameters stay as in C101'
+- statement: 'No compound parameter is re-fitted to the fed tablet data (they are evaluation data).'
+  defensible_alternatives: []
+plausibility:
+  ranges:
+  - 'every compound parameter equals the C101 result (no re-fit on evaluation data)'
+  - 'fed-state solubility kept at the measured FeSSIF 80 mg/L unless a change is justified'
+  - 'fed gastric emptying within published physiological ranges for a 593-1,051 kcal meal (the meals the paper names)'
+  unexplained_bound_hits_allowed: 0
+evaluation_predicted_not_fitted: true
+decision_record_required: true

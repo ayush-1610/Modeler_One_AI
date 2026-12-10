@@ -23,7 +23,8 @@ export type StepRow = Schema<"StepRow">;
 
 /** Where each step is worked on. */
 export const STEP_ROUTES: Record<StepId, (projectId: string) => string> = {
-  start: (p) => `/projects/${p}/start`,
+  // T18c: Start is the room's question section
+  start: (p) => `/projects/${p}/dataroom?section=question`,
   inputs: (p) => `/projects/${p}/inputs`,
   review: (p) => `/projects/${p}/plan`,
   run: (p) => `/projects/${p}/campaigns`,

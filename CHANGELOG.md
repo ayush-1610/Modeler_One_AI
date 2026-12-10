@@ -13,6 +13,50 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Data room — D-15, two more write-side gaps: slot choices and a study's own rows from a withheld file (T62) (2026-12-09)
+- **Fixed:** (1) a value a person chose in the slot review (`ev-sr`) from a file withheld since stayed accepted and kept
+  the room's own value out of the send. Now the send's plan (`dataroom.publish.plan_publication`) no longer lets such a
+  choice stand (`_slot_choices(ws, withheld)`): the room's value from a file the person can see is sent instead (none:
+  T61's "available only in a withheld file"); the plan counts the choices, without their values; the next send rejects
+  each through the register, "superseded by publication <id>: its file was withheld after it was chosen in the slot
+  review" (`chosen_since`, audited); once the MAP is signed the person chooses again in the review. A study slot's choice
+  from such a file no longer blocks the send or says its value (`slot_review.study_differences(withheld=)`), and the slot
+  row no longer shows it as chosen (`withheld.withhold_review`). (2) A visible study's own inputs row (fed or fasted,
+  water with the dose, meal times, dose, demographics) read only from a withheld file was not checked row by row. Now
+  such a row (not entered by a person) is left out of the send and said "<arm>: <row>: available only in a withheld file
+  (withheld until the MAP is signed (D-15)): not sent; use a value from a file you can see, or Reveal for this check",
+  without its value; a visible source of the same thing is used (the study's statement beside an arm's own words); an arm
+  whose fed or fasted or dose only a withheld file gives, and a study whose meal times only one gives, block with those
+  words instead of "does not say"; water not sent is said as before (PK-Sim's default, never silent).
+- **Why:** the owner's rule (2026-12-09): values read from a withheld file are not sent; T61 parked both paths.
+- **Impact:** with nothing withheld, the plan and the writes are unchanged. In rooms `assemble` builds today a study fact
+  from a withheld file already holds its whole study (T61 `held_studies`), so (2) is the row-level check behind that
+  rule (rows resting on chips the study's values do not carry). No API contract change; no locked file changed. Tests:
+  `packages/project-model/tests/test_dataroom.py` (T62 section, F-402).
+### FS benchmark: tier-2 cases C101 / C102 rivaroxaban (FS-02, batch 1)
+- **What:** two published-paper cases from Willmann 2014 (Clin Pharmacokinet, PMID 23912563; the owner's PDF, CC BY-NC,
+  copied unedited into each `sources/`) under `docs/research/fitting-patterns/cases/`: `C101-rivaroxaban-oral-base`
+  (development: IV Study B, oral solution Study C, site of absorption Study D, IR tablets 10 / 20 mg fasted) and
+  `C102-rivaroxaban-food-suspension` (evaluation, held out: IR tablets 10 / 20 mg fed, suspension 10 / 20 mg fasted and
+  20 mg fed; Study E's gastric-emptying fit as development). `case.yaml` holds only values the paper gives as measured,
+  in silico, "data on file", mass-balance / in vitro fractions or powder specification, each with PDF page and table;
+  pKa, B:P, CLint and in vitro permeability are recorded "not given". Fitted values, model choices and published
+  results are only in `answer/published_model.yaml`. Observed data: Fig 2 and Fig 3a–d digitised (675 points, one CSV per
+  arm, axis calibration in each header; markers on the 0 axis flagged `at_zero_line`, censored) by
+  `C101-rivaroxaban-oral-base/extraction/digitise.py` and `write_csv.py` (gridline calibration
+  from the PDF's vector lines, markers from a 600-dpi render, mapping with `pbpk_domain.digitize`); oral solution, site
+  of absorption and suspension arms are "data not available" (ESM not obtainable). Proposed, unfrozen `criteria.yaml`
+  per case (exposure 0.67–1.5-fold and GMFE ≤ 2 proposed; M15 risk "medium" proposed by FS, not stated in the paper).
+  Record and open points: `C101-rivaroxaban-oral-base/extraction/README.md`. Tests:
+  `tests/validation/test_rivaroxaban_cases.py`. Everything UNVERIFIED.
+- **Why:** the first tier-2 cases (published PK-Sim model, client-style inputs, observed clinical PK), approved by the
+  owner 2026-12-09.
+- **Impact:** benchmark case data only; no product package, locked or SME-governed file, engine run or frozen criterion.
+  Open for the owner: whether the fasted tablets (Fig 3a–b) are development (proposed; the dissolution was fitted on
+  fasted tablet AUCs) and whether Fig 3c is clean evaluation (Study E's fed data may be in it); C102 is not tagged
+  `IR/XR` because no suspension data are available. `sources/` holds the paper with the published results: FS-03 must
+  blind it.
+
 ### Data room — D-15 write side, the remainders: values from a withheld file are not sent (T61; owner, 2026-12-09) (2026-12-09)
 - **What:** (1) "Send to the model" (`dataroom.publish.plan_publication`) sends no value read from a file D-15 withholds,
   whatever it is: a compound value only such a file gives is not sent and said "available only in a withheld file
@@ -75,6 +119,29 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Why:** CI on main was red on the spec; the vault test failed in every cloud chat (root).
 - **Impact:** tests only; a new stage changes one place, not a literal.
 
+### Admin console — one product: grouped navigation, what needs attention, a company by tab, confirmed actions (T63; owner request and approved design, 2026-12-10)
+- **What:** the platform owner's console (`/admin`) refined without changing what it can do. Its nine links in four
+  groups (Overview; Companies and people; AI agents; Operations), page and browser-tab titles matching them ("Models"
+  is "Agents and models"). The overview lists **what needs attention** from the reads it already has (the store, the
+  master key, AI-service keys and their last test, agents off, the Keycloak connection, the engine not answering or
+  not PK-Sim), each linked to the page that puts it right; the engine check streams in its own Suspense boundary, so
+  the overview no longer depends on it (measured: counters at 0.4 s, the engine line at 6.7 s with a 6 s engine). A
+  company's page is three tabs in the address (`?tab=overview|people|settings`): use and projects; people's accounts,
+  use and given projects; where its files may go, then disabling it in a danger zone; Keycloak is read only on People.
+  Usage shows one grouping at a time (`?by=agent|person|project|company|day`) in one full-width table, the company
+  filter suggests companies, and company names in usage and the pipeline open the company. Disabling or enabling a
+  company, disabling a person, resetting an authenticator, a new password and retiring a key are confirmed in the kit's
+  dialog first, which says what will happen; Cancel sends nothing and keeps the reason. Tables fit at 1440 px
+  (`.admin-table`, tokens in/out in one column); the last run is a caption, not a KPI figure.
+- **Why:** the console hid its own problems on sub-pages, mixed a company's use, accounts and a destructive action in
+  one 2,300 px scroll, cut off table columns at 1440 px, and took five sensitive actions in one click
+  (`docs/admin-transformation/BASELINE_AUDIT.md`).
+- **Impact:** web only, `/admin` only. No API, route, role, step-up, reason or audit change; `openapi.json` untouched;
+  every existing test id kept. New optional query parameters `tab` and `by` fall back to the defaults. New pure logic
+  `lib/admin-console.ts` with tests in `e2e/admin-console.spec.ts`. Not built, pending the owner:
+  `docs/admin-transformation/NEW_FEATURE_PROPOSALS.md` (an audit-trail viewer, usage paging, people search, a shorter
+  Agents and models page).
+
 ### Science — the individual's sex and the study's sex share, both kept (T50; owner decision (ii), 2026-12-09; UNVERIFIED)
 - **What:** `Demographics` (`dom/campaign/split.py`, LOCKED, owner-approved row) gains two optional fields:
   `proportion_of_females` (%, 0–100; PK-Sim's Population Settings `ProportionOfFemales`, harvested from the golden
@@ -120,6 +187,24 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Why:** every benchmark case needs one checked format, and pass criteria must be fixed before a run so they cannot be
   tuned to results. **Impact:** tooling only; no product package, locked file or ruleset touched. FS-04 must refuse
   cases without a lock.
+
+### Data room — Inputs' pre-send rows move to the room; `/start` and the pre-send Inputs addresses redirect (T18c, option b; parity v2 I1a, I7a, I8, I10a, I12a, D3, S10) (2026-12-09)
+- **What (web only, no API change):**
+  - Needs you (I1a) gets a filter by kind and "Only what needs me" (read from `?status=` and `?only=`; off, it lists the data requests still open with the client).
+  - The question section lists the brief's populations (I7a): the same `BriefList` and brief calls as Inputs' Individuals.
+  - A new "Simulation settings" section (I8): the settings rows and the solver per study, the same rows and `evidence` call as Inputs.
+  - The data-request wording is editable (I10a, `acts.request` `wording`, in the API already).
+  - A status strip (I12a) shows each step and what waits on the person.
+  - Redirects: `/projects/:id/start` answers 308 to `dataroom?section=question` (`next.config.mjs`).
+    Inputs' `todo`, `settings` and `individuals` addresses (and the bare address) redirect to the room only while Start is not finished and the project holds no value, no study and no client file (nothing sent or entered), keeping `only` and `status`; after the send Inputs is the record page and is never redirected. Every other Inputs area is untouched.
+  - `STEP_ROUTES.start`, the Data plan's "Go to Start" and "To do" links (D3, D4, S10) follow the room.
+- **Why:** owner decision (b), 2026-12-09: only the pre-send rows move; Inputs stays the after-send record page. No second write path.
+- **Impact:** old bookmarks of `/start` and the pre-send To do, Settings and Individuals land in the room. I4 (dissolution) and I6a (observed) were already in the room (`dataroom.spec.ts`: `dissolution-chart`, `profile-chart`).
+- **Specs:** new `e2e/dataroom-pre-send.spec.ts` (one test per moved row, and the redirects). Start's screen is no longer reachable, so its UI specs are retired, each replaced by a room spec:
+  `start-prefilled` and `implied-drafts` → `dataroom-brief-questions` (S1b, S2b to S2d, S7a, S8); `start-step` → `dataroom-brief-questions` and `dataroom-what-modelled` (S5); `m15-suggestion` → `dataroom-model-risk` (S4b); `protected-text` ("not supported yet") → `dataroom-what-modelled`; `dataroom-to-start` (Start filled from the room's card) → `dataroom-brief-questions` (the card is the room's own).
+  Kept and retargeted: `start-project` (the new-project page lands on the room's question section, `/start` answers 308), `dataroom-to-map`, `library`, `project-frame`, `data-plan` D4.
+  A project past Start, or using Inputs' Delivery path, is never redirected. The Add data default step maps the room's address to Start.
+- **Note:** "add a `sim.*` value" shows only the rows the data plan owns on the settings tab (as Inputs); no project in the fixtures has one, so adding is not exercised.
 
 ### MAP — a study blocked at the send for multiple dose is a stated limitation (T48; owner decision (iii), 2026-12-09)
 - **What:** `publish.multiple_dose_block(study)` exposes the send's own multiple-dose reason (the send's block text is built
@@ -15440,3 +15525,7 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branch `fs/05-osp-tier1`) | per commit trailer | FS-05: tier-1 OSP re-fit cases (converter, five cases, proposed criteria, UNVERIFIED; no locked file changed) |
 | 2026-12-09 (cloud task session, branch `t50-sex-share`) | per commit trailer | T50: the individual's sex (majority, with its reason; a person chooses at 50 %) and the study's share of women carried into the VPC and virtual BE; locked `split.py` and `map.py` in their own PR for the owner's approval |
 | 2026-12-09 (cloud task session, branch `t61-withheld-write-side`) | per commit trailer | T61: D-15 write side: values from a withheld file not sent; the signed basis records no blinded study's NCA, BLQ, BE, decision reasons or withheld quotes; study records under `hidden`; datasets and values withheld since superseded; short ids not matched in ordinary words (no locked file changed) |
+| 2026-12-10 (desktop session, branch `admin-console-refinement`) | Claude Opus 5.5 | T63: admin console refined as one product (grouped nav, needs-attention overview, company tabs, usage grouping, confirmed sensitive actions, tables that fit); baseline, design, plan, validation and proposals in `docs/admin-transformation/` |
+| 2026-12-09 (cloud task session, branch `fs/09-gap-search`) | per commit trailer | FS-09: targeted search for the empty coverage columns; C113–C124 proposed from 8 open-access PK-Sim papers, full texts in `incoming/batch-04/`, coverage rows marked P, UNVERIFIED (docs only; no locked file, no behaviour change) |
+| 2026-12-09 (cloud task session, branch `claude/t62-withheld-write-gaps`) | per commit trailer | T62: D-15: slot-review choices from a file withheld since no longer stand (rejected at the next send, audited); a visible study's rows read only from a withheld file are not sent (no locked file changed) |
+| 2026-12-10 (cloud task session, branch `fs/02-c101-c102`) | per commit trailer | FS-02 batch 1: C101 / C102 rivaroxaban tier-2 cases (extraction, Fig 2 / 3 digitised, proposed criteria, UNVERIFIED; no locked file changed) |

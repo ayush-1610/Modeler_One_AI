@@ -64,3 +64,24 @@
   background: var(--raised, #f4f4f6); user-select: all; overflow-wrap: anywhere; }
 .code-block { margin: 8px 0; padding: 10px 12px; border-radius: 8px; background: var(--raised, #f4f4f6);
   font-family: var(--font-mono, ui-monospace, monospace); font-size: 13px; overflow-x: auto; white-space: pre; }
+
+/* the overview's "Needs attention" (docs/admin-transformation/DESIGN.md): a line per item, its tone in words and colour,
+ * the page that puts it right at the end; on a phone the link wraps under the text */
+.attention-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.attention-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; padding: 10px 0; font-size: 14px;
+  line-height: 20px; border-top: 1px solid var(--c-border-soft); }
+.attention-item:first-child { border-top: 0; padding-top: 0; }
+.attention-item:last-child { padding-bottom: 0; }
+.attention-text { flex: 1 1 320px; min-width: 0; overflow-wrap: anywhere; }
+.attention-go { white-space: nowrap; font-weight: 600; }
+
+/* a company's page by tab (docs/admin-transformation/DESIGN.md): a project's id under its name, never broken mid-word;
+ * disabling the company last on Settings, its card edged in the failure line so it reads as consequential */
+.admin-name { min-width: 160px; }
+.admin-name code { white-space: nowrap; }
+.danger-zone { margin-top: 20px; }
+.danger-zone > .card { border-color: var(--c-fail-line); }
+/* the console's usage tables: many number columns, so tighter cells and headers that may take two lines; scoped to
+ * `.admin-table`, so no other table of the product changes */
+.admin-table th, .admin-table td { padding-left: var(--sp-3); padding-right: var(--sp-3); }
+.admin-table th.num { white-space: normal; }

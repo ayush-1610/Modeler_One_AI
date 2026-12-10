@@ -17,6 +17,7 @@ import { Requirements } from "./requirements";
 import { Checks, Clinical, Dissolution, Formulation, Observed, Solubility, ValueTable } from "./science";
 import { DataNeeds } from "./DataNeeds";
 import { SlotMap } from "./SlotMap";
+import { SimSettings } from "./PreSend";
 import { Decisions, Inputs, Plan, Requests } from "./work";
 
 export const OVERVIEW_ID = "overview";
@@ -247,6 +248,7 @@ export function LayoutBody({ section, room, run, projectId, go, stage = "read" }
       case "adme": case "other_values": return pick([...all, ...studyValues], section.values).length
         ? <Card key={part} title="Values" testId={`values-${section.id}`}><ValueTable values={pick([...all, ...studyValues], section.values)} label={section.title} /></Card> : null;
       case "slots": return <SlotMap key={part} projectId={projectId} />;
+      case "settings": return <SimSettings key={part} projectId={projectId} />;
       case "needs": return <DataNeeds key={part} projectId={projectId} />;
       case "files": return <Files key={part} room={room} run={run} checks={placed} />;
       case "requests": return <Requests key={part} room={room} />;

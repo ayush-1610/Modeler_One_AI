@@ -14,7 +14,7 @@ test("the Overview says where the project stands; Run, Compounds, Members and Se
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Framamide");
   await expect(page.getByTestId("nav-overview")).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("overview-steps").locator("tbody tr")).toHaveCount(4);
-  await expect(page.getByTestId("overview-next")).toHaveAttribute("href", new RegExp(`/projects/${id}/(start|inputs|plan|campaigns)`));
+  await expect(page.getByTestId("overview-next")).toHaveAttribute("href", new RegExp(`/projects/${id}/(start|inputs|plan|campaigns|dataroom)`));
   await expect(page.getByTestId("overview-questions")).toBeVisible();
   await expect(page.getByTestId("overview-activity")).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("overview.png"), fullPage: true });

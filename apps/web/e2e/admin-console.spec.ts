@@ -4,6 +4,7 @@
 // is unchanged and is checked in services/api/tests/test_admin_api.py, with the console's own answers.
 // (Changed 2026-11-11, audit item 12: this test used to expect the "platform's owner only" refusal card, which is gone.)
 import { expect, test } from "@playwright/test";
+import { attentionItems, companyTab, engineAttention, usageBy, withQuery } from "../lib/admin-console";
 import { ANOTHER_MODEL, checkChip, firstModel, modelOptions, pickList } from "../lib/agent-models";
 
 test("a person who is not the platform's owner gets no console link and finds no page at its address", async ({ page }) => {
@@ -63,4 +64,65 @@ test("an agent's model the list lacks can be typed through the list's last optio
   expect(modelOptions(models, "groq", "x-ai/grok-5")).toEqual(["openai/gpt-oss-120b", "x-ai/grok-5", ANOTHER_MODEL]);
   expect(modelOptions(models, "openai_compat")).toEqual([]);              // typed from the start
   expect(models.groq).not.toContain(ANOTHER_MODEL);
+});
+
+// The console refinement (docs/admin-transformation/DESIGN.md): a company's tab and the usage grouping come from the
+// address, and an unknown value falls back to the default rather than a missing page.
+test("the console's tabs and groupings are read from the address, an unknown one falling back", () => {
+  expect(companyTab("people")).toBe("people");
+  expect(companyTab("settings")).toBe("settings");
+  expect(companyTab("x")).toBe("overview");
+  expect(companyTab(undefined)).toBe("overview");
+  expect(usageBy("day")).toBe("day");
+  expect(usageBy("nope")).toBe("agent");
+  expect(usageBy(undefined)).toBe("agent");
+  // the costs switch keeps the page's other choices; an empty one is left out
+  expect(withQuery("/admin/usage", { by: "day", since: undefined, tenant_id: "", priced_as: "claude-opus-5-5" }))
+    .toBe("/admin/usage?by=day&priced_as=claude-opus-5-5");
+  expect(withQuery("/admin", {})).toBe("/admin");
+});
+
+// The overview's "Needs attention": what the console's own reads already say is wrong, each linked to the page that
+// fixes it; nothing when all is well.
+test("the console's overview lists what needs attention from the reads it already has", () => {
+  const key = (provider: string, state: string, test_ok: boolean | null = true) => ({ provider, state, test_ok });
+  const healthy = { agents: { enabled: true, problem: null }, store: true, oidc: true,
+                    keys: { master_key: true, master_problem: null, keys: [key("anthropic", "active"), key("keycloak", "active")] } };
+  expect(attentionItems(healthy)).toEqual([]);
+
+  const broken = attentionItems({ agents: { enabled: false, problem: "MODELER_LLM_PROVIDER not set" }, store: true, oidc: true,
+                                  keys: { master_key: false, master_problem: null, keys: [] } });
+  expect(broken.map((a) => a.id)).toEqual(["master-key", "no-ai-key", "agents-off", "keycloak"]);
+  expect(broken.find((a) => a.id === "agents-off")).toMatchObject({ tone: "warn", href: "/admin/models" });
+  expect(broken.find((a) => a.id === "agents-off")?.text).toContain("MODELER_LLM_PROVIDER not set");
+  // the API's own words already say the agents are off: said once, not twice
+  const said = attentionItems({ ...healthy, agents: { enabled: false, problem: "agents are off (MODELER_LLM_PROVIDER not set)" } });
+  expect(said[0].text).toBe("Agents are off (MODELER_LLM_PROVIDER not set).");
+  expect(attentionItems({ ...healthy, agents: { enabled: false, problem: null } })[0].text).toBe("The agents are off.");
+  // the master key's problem in the API's words, as a sentence
+  expect(attentionItems({ ...healthy, keys: { ...healthy.keys, master_key: false, master_problem: "no master key: set it" } })[0].text)
+    .toBe("No master key: set it.");
+  expect(broken.find((a) => a.id === "master-key")).toMatchObject({ tone: "err", href: "/admin/keys" });
+  expect(broken.find((a) => a.id === "keycloak")).toMatchObject({ href: "/admin/people" });
+
+  // a Keycloak key alone is not an AI service's key; the development sign-in needs no Keycloak connection
+  const onlyKeycloak = attentionItems({ ...healthy, agents: { enabled: false, problem: null }, oidc: false,
+                                       keys: { ...healthy.keys, keys: [key("keycloak", "active")] } });
+  expect(onlyKeycloak.map((a) => a.id)).toEqual(["no-ai-key", "agents-off"]);
+  // agents that run from the server's environment (MODELER_LLM_PROVIDER and its key) need no stored key
+  const fromEnvironment = attentionItems({ ...healthy, keys: { ...healthy.keys, keys: [key("keycloak", "active")] } });
+  expect(fromEnvironment).toEqual([]);
+  // an active key whose last test failed; a retired one that failed is not counted
+  const failed = attentionItems({ ...healthy, keys: { ...healthy.keys, keys: [key("anthropic", "active", false), key("groq", "retired", false), key("keycloak", "active")] } });
+  expect(failed.map((a) => a.id)).toEqual(["key-test-failed"]);
+  expect(attentionItems({ ...healthy, store: false }).map((a) => a.id)).toEqual(["store"]);
+  // a read that failed adds nothing (the page shows that read's own problem)
+  expect(attentionItems({ agents: null, store: null, keys: null, oidc: false })).toEqual([]);
+
+  expect(engineAttention({ reachable: false, kind: "pksim" })).toMatchObject({ id: "engine", tone: "err", href: "/admin/system" });
+  expect(engineAttention({ reachable: true, kind: "software-fixture" })).toMatchObject({ tone: "warn" });
+  expect(engineAttention({ reachable: true, kind: "software-fixture" })?.text).toContain("never PBPK results");
+  expect(engineAttention({ reachable: true, kind: "unknown" })).toMatchObject({ tone: "warn" });
+  expect(engineAttention({ reachable: true, kind: "pksim" })).toBeNull();
+  expect(engineAttention(null)).toBeNull();
 });

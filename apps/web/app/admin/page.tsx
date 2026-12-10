@@ -1,9 +1,14 @@
 import Link from "next/link";
 
 import { LimitWarnings, PricingSwitch, UsageKpis } from "@/components/admin/AdminParts";
+import { NeedsAttention } from "@/components/admin/Attention";
 import { ApiProblem, Hero } from "@/components/kit";
 import { Panel } from "@/components/kit/Panel";
-import { getOverview, hideUnlessAdmin, pricedAs } from "@/lib/admin";
+import { getKeys, getOverview, hideUnlessAdmin, pricedAs } from "@/lib/admin";
+import { attentionItems } from "@/lib/admin-console";
+import { oidcConfig } from "@/lib/oidc";
+
+export const metadata = { title: "Admin console · Modeler One" };
 
 const LEDE = "The platform at a glance: the limits reached, what every company's agents used, and what the platform runs on. " +
   "Read-only: each look is recorded on the audit trail.";
@@ -12,10 +17,11 @@ const LEDE = "The platform at a glance: the limits reached, what every company's
  *  slice 8: the companies are their own page, P-24). */
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ priced_as?: string }> }) {
   const priced = pricedAs((await searchParams).priced_as);
-  const live = await getOverview(priced);
+  const [live, keys] = await Promise.all([getOverview(priced), getKeys()]);
   hideUnlessAdmin(live.problem);
   const data = live.data;
   const agents = data?.system.agents;
+  const attention = attentionItems({ agents, store: data?.system.store ?? null, keys: keys.data, oidc: Boolean(oidcConfig()) });
   const disabled = data?.companies.filter((c) => c.disabled).length ?? 0;
 
   return (
@@ -26,7 +32,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       {data && (
         <>
           <LimitWarnings warnings={data.warnings} month={data.month} priced={priced} />
-          <nav className="counters" aria-label="The platform at a glance" data-testid="admin-counters">
+          <NeedsAttention items={attention} />
+          <nav className="counters mt-16" aria-label="The platform at a glance" data-testid="admin-counters">
             <Link className="counter" href={`/admin/companies?priced_as=${priced}`} prefetch={false} data-testid="admin-count-companies">
               <span className="counter-label">Companies</span><span className="counter-value">{data.companies.length}</span>
               <span className="counter-sub">{disabled ? `${disabled} disabled` : "all enabled"}</span>

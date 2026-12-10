@@ -33,7 +33,7 @@ from modeler_project.blinded_sources import BlindedSources
 from modeler_project.blinding import study_key
 from modeler_project.dataroom.model import DataRoomView, Withheld
 from modeler_project.dataroom.publish import ONLY_WITHHELD, USE_VISIBLE
-from modeler_project.dataroom.slot_review import SlotReview
+from modeler_project.dataroom.slot_review import FILE, SlotReview
 
 WHY = "blinded until the MAP is signed (D-15)"
 LINE = "withheld until the MAP is signed (D-15)"
@@ -327,8 +327,8 @@ def withhold_review(review: SlotReview, file_sha256: str | None, w: RoomWithheld
         # the candidate's value, its quote, and every word the verifier wrote about it (its reason, check and flags name
         # the value and its file; a public value's `within` compares with it) are left out (security review, T47)
         update["options"] = tuple(o.model_copy(update={"within": None}) if o.kind == "public" else o
-                                  for o in review.options if o.id != "file")
-        if review.suggested == "file":
+                                  for o in review.options if o.id != FILE)
+        if review.suggested == FILE:
             update["suggested"] = None
         # values from a withheld file are not sent (the owner, 2026-12-09; T61): the slot says where the value is, never
         # the value; the person uses a file they can see, or the audited reveal
@@ -336,10 +336,16 @@ def withhold_review(review: SlotReview, file_sha256: str | None, w: RoomWithheld
         where = f"the file's value is {LINE}" if others else f"{ONLY_WITHHELD}: the file's value is {LINE}"
         update["reason"] = where
         update["check"] = ""
+        if review.chosen == FILE:
+            # a choice taken from the file before it was withheld no longer stands (T62): not shown as chosen, and a study
+            # slot's records are not read against its value
+            update |= {"chosen": None, "chosen_by": "", "chosen_at": "", "chosen_reason": "", "study": (),
+                       "study_differs": False}
         flags = [f"{where}: the file holds the values of {', '.join(w.by(file_sha256))}"
                  + ("" if others else f"; {USE_VISIBLE}")]
-    arms = tuple(a for a in review.study if not w.names(a.arm))
-    if len(arms) != len(review.study):
+    study = update.get("study", review.study)
+    arms = tuple(a for a in study if not w.names(a.arm))
+    if len(arms) != len(study):
         update["study"] = arms
         flags.append(f"the arms of a blinded study are {LINE}")
     if flags != list(review.flags):

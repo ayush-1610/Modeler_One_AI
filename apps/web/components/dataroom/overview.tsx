@@ -4,6 +4,7 @@
 // headline numbers, the sections with their dots, the conflicts first; every file with its type, pages, purpose and
 // reason, scans read by OCR, turned pages and duplicates grouped.
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { narrow } from "@/lib/api";
@@ -200,12 +201,35 @@ function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
     const got = await acts.settle(n.decision ?? "", take, n.path ?? "", n.seen ?? "", value);
     setProblems((was) => ({ ...was, [n.id]: got.problem ?? "" }));
   };
-  const items = room.needs_you ?? [];
+  // T18c (I1a): a status filter (by kind) and "Only what needs me", read from ?status= and ?only= as Inputs' To do was; with
+  // "only" off, the data requests still open with the client are listed after what is the person's own
+  const search = useSearchParams();
+  const [kind, setKind] = useState<string>(((k) => (k && k in NEED_KIND ? k : ""))(search.get("status")));
+  const [only, setOnly] = useState(search.get("only") !== "0");
+  const mine = room.needs_you ?? [];
+  const items = mine.filter((n) => !kind || n.kind === kind);
+  const waitingOnClient = only ? [] : room.requests.filter((r) => r.status === "open");
+  const kinds = [...new Set(mine.map((n) => n.kind))];
   const onInputs = room.decisions.some((d) => d.on_inputs);
   const titles = new Map((room.layout ?? []).flatMap((g) => g.sections.map((s) => [s.id, s.title] as const)));
   const shown = paper ? items : items.slice(0, 10);
   return (
     <Card title="Needs you" testId="needs-you" aside={<span className="muted dr-small">Each opens where it is done; a brief item is settled here</span>}>
+      {!paper && (
+        <div className="dr-actions" data-testid="needs-controls">
+          <div className="dr-seg" role="group" aria-label="Show">
+            <button type="button" aria-pressed={kind === ""} className={kind === "" ? "on" : ""} data-testid="needs-filter-all" onClick={() => setKind("")}>
+              All <span className="status-num">{mine.length}</span></button>
+            {kinds.map((k) => (
+              <button key={k} type="button" aria-pressed={kind === k} className={kind === k ? "on" : ""} data-testid={`needs-filter-${k}`}
+                      onClick={() => setKind(k)}>{NEED_KIND[k][1]} <span className="status-num">{mine.filter((n) => n.kind === k).length}</span></button>
+            ))}
+          </div>
+          <label className="only-mine">
+            <input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} data-testid="needs-only" /> Only what needs me
+          </label>
+        </div>
+      )}
       {items.length ? (
         <ul className="dr-list">
           {shown.map((n) => (
@@ -240,7 +264,15 @@ function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
             </li>
           ))}
         </ul>
-      ) : <p className="muted m-0" data-testid="needs-you-none">Nothing in this delivery waits for you.</p>}
+      ) : <p className="muted m-0" data-testid="needs-you-none">{kind ? "Nothing of this kind waits for you." : "Nothing in this delivery waits for you."}</p>}
+      {waitingOnClient.length > 0 && (
+        <div data-testid="needs-waiting-client">
+          <h4 className="dr-sections-group-title">Waiting on the client</h4>
+          <ul className="dr-list">
+            {waitingOnClient.map((r) => <li key={r.id} data-testid={`waiting-${r.id}`}><strong>{r.id}</strong> {r.title}</li>)}
+          </ul>
+        </div>
+      )}
       {!paper && items.length > shown.length && <p className="muted">and {items.length - shown.length} more, each in its section</p>}
       {onInputs && (
         <p className="muted dr-small m-0" data-testid="needs-you-inputs">The population, sex, meal template and release model are chosen on
