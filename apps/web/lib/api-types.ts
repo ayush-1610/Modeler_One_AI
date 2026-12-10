@@ -23060,13 +23060,41 @@ export interface operations {
                     "application/json": components["schemas"]["SignatureCreated"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Refused before anything is signed: the caller is not a member of the project; a `map_approval` signer lacks the `modeler-reviewer` role (checked before the step-up); or the token has no recent step-up (`detail.code` STEP_UP_REQUIRED or STEP_UP_STALE). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: string | {
+                            /** @enum {string} */
+                            code: "STEP_UP_REQUIRED" | "STEP_UP_STALE";
+                            message: string;
+                        };
+                    };
+                };
+            };
+            /** @description A `map_approval` signs bytes this project did not stage, or that changed since it was prepared. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        detail: string;
+                    };
+                };
+            };
+            /** @description The request is invalid (`detail` lists the fields), or refused (`detail` says why): the record type is not lowercase letters, digits, "-" and "_"; the record type is signed only on its own endpoint (escalation, deviation, map, map-deviation, intake-confirmation, dataroom-publication, and their "_" spellings); or a `map_approval`'s record id does not name this project's MAP. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": {
+                        detail: string | components["schemas"]["ValidationError"][];
+                    };
                 };
             };
         };
