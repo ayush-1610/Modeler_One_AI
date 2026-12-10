@@ -85,6 +85,24 @@ class RoomRunEstimateAgent(View):
     paid: bool
 
 
+class RoomRunSlotEstimate(View):
+    """The slot stage's share of the estimate (T59): read from the recorded calibration run, `calibrated` false when none is
+    recorded (then nothing is counted and `minutes` is null)."""
+
+    calibrated: bool
+    files: int
+    minutes: float | None
+    usd: float
+    basis: str
+    calls: int | None = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    agent_minutes: float | None = None
+    lookups: int | None = None
+    lookup_minutes: float | None = None
+    calibration: dict[str, str | int] | None = None
+
+
 class RoomRunEstimate(View):
     """What the next run is expected to cost on paid models (`modeler_agents.dataroom.cost`; plan 2026-11-24 §2.4), from
     the files still to read and their sizes: tokens ≈ characters / 4, per file 8.5 to 10 calls and 9,000 to 13,000
@@ -104,6 +122,7 @@ class RoomRunEstimate(View):
     usd_low: float
     usd_high: float
     agents: list[RoomRunEstimateAgent]
+    slots: RoomRunSlotEstimate
     basis: str
     run_cap_usd: float
     month_cap_usd: float

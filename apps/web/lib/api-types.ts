@@ -14173,6 +14173,7 @@ export interface components {
             paid: boolean;
             /** Run Cap Usd */
             run_cap_usd: number;
+            slots: components["schemas"]["RoomRunSlotEstimate"];
             /** Usd */
             usd: number;
             /** Usd High */
@@ -14230,6 +14231,39 @@ export interface components {
             total: number;
             /** Where */
             where: string;
+        };
+        /**
+         * RoomRunSlotEstimate
+         * @description The slot stage's share of the estimate (T59): read from the recorded calibration run, `calibrated` false when none is
+         *     recorded (then nothing is counted and `minutes` is null).
+         */
+        RoomRunSlotEstimate: {
+            /** Agent Minutes */
+            agent_minutes?: number | null;
+            /** Basis */
+            basis: string;
+            /** Calibrated */
+            calibrated: boolean;
+            /** Calibration */
+            calibration?: {
+                [key: string]: string | number;
+            } | null;
+            /** Calls */
+            calls?: number | null;
+            /** Files */
+            files: number;
+            /** Input Tokens */
+            input_tokens?: number | null;
+            /** Lookup Minutes */
+            lookup_minutes?: number | null;
+            /** Lookups */
+            lookups?: number | null;
+            /** Minutes */
+            minutes: number | null;
+            /** Output Tokens */
+            output_tokens?: number | null;
+            /** Usd */
+            usd: number;
         };
         /** RoomRunStage */
         RoomRunStage: {
