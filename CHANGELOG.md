@@ -47,6 +47,16 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     data checklist to file a value under" (no data-plan item owns a `sim.*` id). So **Inputs' Settings tab stays
     (IN-74..IN-77 not removed)**; the spec stops there with `test.fixme` and the page's reason, and runs to the end once
     a `sim.*` value can be filed.
+  - **IN-120 removed (coordinator, same PR):** the dead `Dissolution` / `ProfileRow` / `ReleasePlot` panel ("Propose as
+    release model") in `components/client/ClientFiles.tsx`: exported, imported nowhere. The POST
+    `dissolution/{id}:propose` route stays: the product card's release line (IN-59) uses it.
+  - **IN-97 reworded:** "Agent A4" in Client files' titles and notices is "the reading agent", as the reading tray names
+    it.
+  - **IN-119 reworded:** a filled client-data template's read-only card no longer says its path "is not available yet".
+    It says what to do now: read the file again in Client files (a link opens the file there), after which its sheet form
+    appears on the card with Confirm. The card path labels on the card and in the studies table say "read its file again
+    first". No signing call or Part 11 path changed. To do's line for the same card (`lib/inputsWork.ts`, outside this
+    task's files) still says "not available yet".
 - **Kept, as the corrections say:** IN-04 "Waiting on you", IN-05 "Start is not finished", both confirm paths (IN-116),
   IN-64 the brief's products. Untouched: the Delivery path and its signing, the spot check, "Reveal for this check",
   D-15 masking, the release-model confirmation, T54 units, T50 sex, T51 readiness, the T18c redirects.
@@ -54,9 +64,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   readiness read from the slot map (T51).
 - **Impact:** no API, back-end, locked-file, ruleset or signing change. E2E specs updated for the moved controls
   (`client-data`, `inputs-frame`, `inputs-task-first`, `inputs-owner-job`, `model-inputs`, `inputs-workspace`,
-  `model-system`, `digitize`, `digitize-pdf-figure`, `inputs-blinded`). Not done here: IN-120 and the "Agent A4" reword
-  (IN-97) are in `components/client/ClientFiles.tsx`, outside this task's files; IN-90 waits on Q2; IN-33/95, IN-86 and
-  IN-119 wait on the owner (Q9). Screenshots: `docs/product-experience-audit/screenshots/ux03-after-inputs-*.jpg`.
+  `model-system`, `digitize`, `digitize-pdf-figure`, `inputs-blinded`). Not done here: IN-90 waits on Q2; IN-33/95 and IN-86
+  are owner questions the coordinator parked (Q9). Screenshots: `docs/product-experience-audit/screenshots/ux03-after-inputs-*.jpg`.
 
 ### Admin console: danger dialogs with the reason inside (UX-18) (2026-12-10)
 - **Added (front end):** `ConfirmAction` (`apps/web/components/admin/Confirm.tsx`) takes two optional props, the base of

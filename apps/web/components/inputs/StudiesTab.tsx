@@ -373,7 +373,7 @@ function StudyList({ subjects, studies, env, unpromised, only, onShow }: {
               // card says (round 7: this said "Confirm and sign" while its card said signing waits)
               { key: "confirm", label: "Confirmed with", render: (s) => <span className="muted fs-13" data-testid={`study-confirm-with-${s.key}`}>
                 {viaSheet(s) ? "the sheet form" : s.blinded && !s.done ? "waits until the plan is signed"
-                  : s.path === "delivery" ? "Confirm and sign" : s.path === "sheet-form" ? "Confirm" : "not available yet"}</span> },
+                  : s.path === "delivery" ? "Confirm and sign" : s.path === "sheet-form" ? "Confirm" : "read its file again first"}</span> },
               { key: "role", label: "Role", render: (s) => { const r = inModel(s)?.role; return r ? <span className="fs-13">{r} · {ROLE[r] ?? r.toLowerCase()}</span> : <span className="muted">—</span>; } },
               { key: "open", label: "", render: (s) => (
                 <button type="button" className="btn small" aria-expanded={isOpen(s)} aria-label={`${isOpen(s) ? "Close" : "Open"} the card of ${s.label}`}
