@@ -7,6 +7,7 @@ The agents describe (tables, quoted facts); code reads, checks and computes (`ex
 from __future__ import annotations
 
 from modeler_project.dataroom.assemble import Inputs, assemble
+from modeler_project.dataroom.dosecard import SlotMw
 from modeler_project.dataroom.model import DataRoomView, MadeBy
 from modeler_project.dataroom.store import DataRoomStore
 
@@ -24,7 +25,31 @@ def room_inputs(store: DataRoomStore) -> Inputs:
              and (d := store.doc(f.sha256)) is not None}
     return Inputs(files=files, docs=docs, question=question, question_confirmed=confirmed, extractions=extractions,
                   decisions=store.decisions(), entered=store.entered(), request_edits=store.request_edits(),
-                  reviews=store.reviews(), writing=store.writing(), scans=scans)
+                  reviews=store.reviews(), writing=store.writing(), scans=scans, slot_mw=slot_mw(store))
+
+
+def slot_mw(store: DataRoomStore) -> SlotMw | None:
+    """The free base's molecular weight a person accepted in the slot review (T17), the value the CPF will hold (a slot
+    choice stands over the room's at the send), for the dose card (T69); None when none stands or it is not in g/mol.
+    Its file is the dose's source too, so a send that withholds that file (D-15) does not send the dose worked from it."""
+    from modeler_project import evidence_register
+    from modeler_project.dataroom.model import Chip
+    from modeler_project.dataroom.slot_review import EVIDENCE_PREFIX
+    from modeler_project.evidence import EvidenceState
+    from pbpk_domain import parameters
+
+    standing = [i for i in evidence_register.items(store.ws)
+                if i.id.startswith(EVIDENCE_PREFIX) and i.state is EvidenceState.ACCEPTED
+                and parameters.canonical(i.target) == "phys.mw" and isinstance(i.value, int | float) and i.value > 0
+                and (i.unit or "").replace(" ", "").lower() in ("g/mol", "da")]
+    if not standing:
+        return None
+    item = max(standing, key=lambda i: i.decided_at.isoformat() if i.decided_at else "")
+    src = item.source
+    file = next((f for f in store.files() if src.doc_sha256 and f.sha256 == src.doc_sha256), None)
+    chip = Chip(file=file.path, sha256=file.sha256, part=f"p{src.page}" if src.page else "body", line=1,
+                text=item.quote) if file is not None else None
+    return SlotMw(value=float(item.value), by=item.decided_by or "", source=chip)
 
 
 def room_view(store: DataRoomStore) -> DataRoomView:
@@ -96,4 +121,5 @@ def made_summary(made: tuple[MadeBy, ...]) -> str:
             + ". Code read and checked every value; a modeler confirms each.")
 
 
-__all__ = ["DataRoomStore", "DataRoomView", "Inputs", "assemble", "made_by", "made_summary", "room_inputs", "room_view"]
+__all__ = ["DataRoomStore", "DataRoomView", "Inputs", "assemble", "made_by", "made_summary", "room_inputs", "room_view",
+           "slot_mw"]

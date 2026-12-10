@@ -47,7 +47,7 @@ from modeler_project.dataroom.clinical import (
 )
 from modeler_project.dataroom.detectors import detect
 from modeler_project.dataroom.dosecard import DECISION as DOSE_BASIS
-from modeler_project.dataroom.dosecard import basis_decision, dose_card
+from modeler_project.dataroom.dosecard import SlotMw, base_ratio, basis_decision, dose_card, held_back
 from modeler_project.dataroom.extract import (
     COUNT_FIELDS,
     check_fact,
@@ -147,7 +147,8 @@ def _same_study(a: str, b: str) -> bool:
 
 class Inputs:
     """What the Data room is assembled from (the store's state): the files and their read documents, the question card,
-    the agents' answers per file, the modeler's decisions, values entered by a person, request edits."""
+    the agents' answers per file, the modeler's decisions, values entered by a person, request edits, and the free
+    base's molecular weight accepted in the slot review (`slot_mw`, the CPF's: the dose card works with it, T69)."""
 
     def __init__(self, *, files: Sequence[FileView], docs: Mapping[str, SourceDocument], question: QuestionCard | None = None,
                  question_confirmed: bool = False, extractions: Sequence[Extraction] = (),
@@ -155,7 +156,7 @@ class Inputs:
                  request_edits: Mapping[str, Mapping[str, str]] | None = None,
                  reviews: Mapping[str, Sequence[Mapping[str, Any]]] | None = None,
                  writing: Mapping[str, Mapping[str, str]] | None = None,
-                 scans: Mapping[str, SourceDocument] | None = None) -> None:
+                 scans: Mapping[str, SourceDocument] | None = None, slot_mw: SlotMw | None = None) -> None:
         self.files, self.docs, self.question, self.question_confirmed = files, docs, question, question_confirmed
         # the read documents of the files with a page read by OCR or not read (by sha256), for their grades (R2): a
         # file no agent could read has no extraction pointing into it, so it is not among `docs`
@@ -164,6 +165,7 @@ class Inputs:
         self.request_edits = dict(request_edits or {})
         self.reviews = dict(reviews or {})
         self.writing = dict(writing or {})
+        self.slot_mw = slot_mw
 
 
 def _agree(facts: Sequence[CheckedFact], tolerance: float) -> bool:
@@ -1459,8 +1461,11 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
     entered = {v.key: v for v in inputs.entered}
 
     # the dose in both bases (R14): PK-Sim's compound is the free base, so a salt dose is given as the base's
-    # (T25) a person's choice of the basis, decision `dose-basis`, over the files' words
-    dose_info, found = dose_card(facts, chosen=inputs.decisions.get(DOSE_BASIS))
+    # (T25) a person's choice of the basis, decision `dose-basis`, over the files' words; (T69) the free base's MW the CPF
+    # will hold (the slot review's) over the files' reading
+    dose_info, found = dose_card(facts, chosen=inputs.decisions.get(DOSE_BASIS), slot_mw=inputs.slot_mw)
+    # (T69) a salt's dose no free-base amount can be worked out for is never sent as written: the arms' dose is missing
+    salt_ratio, dose_held = base_ratio(dose_info), held_back(dose_info)
     problems += found
     # checks across the delivery (R03 simulated data, R07 lots, a file about another drug, personal data)
     drug_names = [f.fact.subject for f in facts if f.ok and f.fact.subject and f.fact.field.startswith(("substance.", "adme."))]
@@ -2139,13 +2144,17 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                                              and (dose_v.unit or "mg") == own_dose[1]):
                 # the arm states its own dose, unlike the study's one (1 mg IV against 3 mg oral in one crossover)
                 value, unit, written = own_dose
-                if (dose_info and dose_info.basis == "salt" and dose_info.dose_as_base_mg and dose_info.dose_as_salt_mg
-                        and unit == "mg"):
-                    ratio = dose_info.dose_as_base_mg / dose_info.dose_as_salt_mg
+                if dose_info and salt_ratio and unit == "mg":
                     inputs_rows.append(InputRow(block="protocol", owner=owner, name="InputDose", label="Dose",
-                                                value=round(value * ratio, 6), unit="mg", status="calculated",
+                                                value=round(value * salt_ratio, 6), unit="mg", status="calculated",
                                                 sources=((arm.source,) if arm.source else ()) + dose_info.sources,
                                                 note=f"the arm's {written} as the salt, given as the free base ({dose_info.rule})"))
+                elif dose_held or (salt_ratio and unit != "mg"):
+                    inputs_rows.append(InputRow(block="protocol", owner=owner, name="InputDose", label="Dose", unit=unit,
+                                                status="missing", sources=(arm.source,) if arm.source else (),
+                                                note=f"the arm's {written}: " + (dose_held or (
+                                                    f"a salt's dose in {unit}, not converted to the free base (only mg "
+                                                    "is); not sent as written"))))
                 else:
                     inputs_rows.append(InputRow(block="protocol", owner=owner, name="InputDose", label="Dose", value=value,
                                                 unit=unit, status="sponsor", sources=(arm.source,) if arm.source else (),
@@ -2156,6 +2165,24 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                 inputs_rows.append(InputRow(block="protocol", owner=owner, name="InputDose", label="Dose",
                                             value=dose_info.dose_as_base_mg, unit="mg", status="calculated",
                                             sources=dose_v.sources + dose_info.sources, note=dose_info.rule))
+            elif dose_v and dose_v.value is not None and dose_info and (dose_held or salt_ratio):
+                # (T69) another amount of a salt (a study's own dose beside the card's), or one no free-base amount can
+                # be worked out for: converted by the card's ratio when it is one mass in mg, else never sent as written
+                written = f"{dose_v.value} {dose_v.unit or 'mg'}"
+                if (salt_ratio and isinstance(dose_v.value, float) and (dose_v.unit or "mg") == "mg"
+                        and dose_v.status != "conflict"):
+                    inputs_rows.append(InputRow(
+                        block="protocol", owner=owner, name="InputDose", label="Dose", value=round(dose_v.value * salt_ratio, 6),
+                        unit="mg", status="calculated", sources=dose_v.sources + dose_info.sources,
+                        note=f"{written} as the salt, given as the free base ({dose_info.rule})"))
+                else:
+                    inputs_rows.append(InputRow(
+                        block="protocol", owner=owner, name="InputDose", label="Dose", unit=dose_v.unit or "mg",
+                        status="missing", sources=dose_v.sources, note=dose_held or (
+                            f"the files disagree on the salt's dose ({written} among them): settle it; not sent"
+                            if dose_v.status == "conflict" else
+                            f"a salt's dose of {written}, not converted to the free base (only one mass in mg is); not "
+                            "sent as written")))
             else:
                 inputs_rows.append(InputRow(block="protocol", owner=owner, name="InputDose", label="Dose",
                                             value=dose_v.value if dose_v else None,

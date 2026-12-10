@@ -534,7 +534,8 @@ def _dataset(study: RoomStudy, arm: Arm, set_name: str, *, view: DataRoomView, r
     get = {r.name: r for r in rows if r.owner in (sid, owner)}
     dose = get.get("InputDose")
     if dose is None or not isinstance(dose.value, float):
-        return None, f"{owner}: the dose is missing"
+        # T69: a salt's dose no free-base amount can be worked out for is missing, and its row says why
+        return None, f"{owner}: the dose is missing" + (f": {dose.note}" if dose is not None and dose.note else "")
     in_mg = dose_in_mg(dose.value, dose.unit)
     if in_mg is None:
         return None, f"{owner}: the dose's unit {dose.unit!r} is not a mass PK-Sim is given (mg, g, µg, or per kg)"

@@ -336,9 +336,9 @@ def withhold_review(review: SlotReview, file_sha256: str | None, w: RoomWithheld
         where = f"the file's value is {LINE}" if others else f"{ONLY_WITHHELD}: the file's value is {LINE}"
         update["reason"] = where
         update["check"] = ""
-        if review.chosen == FILE:
+        if review.chosen == FILE or (review.chosen is None and review.study):
             # a choice taken from the file before it was withheld no longer stands (T62): not shown as chosen, and a study
-            # slot's records are not read against its value
+            # slot's records are not read against its value; nor against the slot agents' dose no one chose yet (T69)
             update |= {"chosen": None, "chosen_by": "", "chosen_at": "", "chosen_reason": "", "study": (),
                        "study_differs": False}
         flags = [f"{where}: the file holds the values of {', '.join(w.by(file_sha256))}"

@@ -24,7 +24,12 @@ parameters; the route, regimen, meals and individual are the study record's, per
 room decision `slot:<id>` with the value chosen (the owner, 2026-12-09: no CPF change). The study record the send would
 write is read beside it: an arm whose record holds another value shows both, and the send is blocked until the person
 settles it (`study_differences`): they keep the study record's value here (`STUDY`), or change the study. Writing the
-study record from the review is a follow-up. The dose and the families stay on Inputs.
+study record from the review is a follow-up. The families stay on Inputs.
+
+The dose (T69): the slot agents' free-base dose is read against each arm's record before anyone accepts it (T66: they
+had 389.9288 mg of metformin, the record 500 mg of its hydrochloride, and nothing compared the two). A record that holds
+another dose blocks the send until the person keeps the record's dose here (saying why) or changes the study (the dose
+basis, the molecular weights); accepting the agents' dose is their room decision, as for every study slot.
 
 A combination product is caught by its brand name too (T43): a brand the room's own files declare as the compound with
 another ingredient ("ZITUVIMET (sitagliptin and metformin HCl)") marks its label file and every text naming it as
@@ -61,6 +66,7 @@ PREFIX = "slot:"                           # a slot choice's room decision id
 EVIDENCE_PREFIX = "ev-sr"                  # the evidence ids a slot choice gives (never "ev-dr": a send does not supersede it)
 FILE = "file"                              # the option of the candidate from the client's files
 STUDY = "study"                            # a study slot's choice: keep the study record's value (T43)
+DOSE = "administration.dose"               # compared with the records before anyone accepts it (T69)
 Outcome = Literal["matched", "differs", "not_found", "not_checked", "unavailable", "pending", ""]
 _STOP = {"the", "of", "and", "or", "with", "for", "base", "free", "salt", "form", "as", "in", "a", "an", "to", "mg", "tablet",
          "tablets", "oral", "solution", "hydrochloride", "hcl", "sodium", "potassium"}
@@ -334,8 +340,17 @@ def _accepted(store: DataRoomStore) -> dict[str, EvidenceItem]:
 
 
 def _study_slot(slot: Slot) -> bool:
-    """A slot whose value is the study record's (T43): no CPF id, the dose (Inputs, with the salt rule) excepted."""
-    return slot.building_block in STUDY_BLOCKS and not slot.cpf_keys and slot.id != "administration.dose"
+    """A slot whose value is the study record's (T43): no CPF id; the dose too (T69)."""
+    return slot.building_block in STUDY_BLOCKS and not slot.cpf_keys
+
+
+def _compared(review: SlotReview) -> SlotOption | None:
+    """The value a study slot's row reads against the records: the person's choice, else for the dose the agents' own
+    suggestion (T69)."""
+    picked = review.chosen if review.chosen != STUDY else None
+    if picked is None and review.slot_id == DOSE and review.chosen is None:
+        picked = review.suggested
+    return next((o for o in review.options if o.id == picked), None) if picked else None
 
 
 def _study_choice(slot_id: str, option: SlotOption, *, keep: bool = False) -> str:
@@ -430,7 +445,7 @@ def _study_row(slot: Slot, candidate: dict[str, Any], verdict: dict[str, Any] | 
         chosen = STUDY
     else:
         chosen = next((o.id for o in options if o.offered and _study_choice(slot.id, o) == made), None)
-    option = next((o for o in options if o.id == chosen), None)
+    option = next((o for o in options if o.id == (chosen or (suggested if slot.id == DOSE and chosen is None else None))), None)
     study = tuple(_study_values(slot, option, records)) if option is not None and records is not None else ()
     differs = _differs(study)
     return SlotReview(
@@ -496,6 +511,9 @@ def _held(slot: Slot, record: dict[str, Any]) -> tuple[bool, float | str | None]
             return bool(demographics), demographics.get("weight_kg")
         case "individual.height":
             return bool(demographics), demographics.get("height_cm")
+        case "administration.dose":
+            # the dose PK-Sim is given, the free base's in mg; a dose per kg of body weight is not compared
+            return not record.get("dose_per_kg"), record.get("dose_mg")
     return False, None     # species, ethnicity, number of subjects, the co-drug's dose and start: not on the record
 
 
@@ -536,7 +554,7 @@ def _same(slot: Slot, option: SlotOption, value: float | str | None) -> bool:
 # the units the record holds an individual's values in (PK-Sim's OriginData: year(s), kg, cm); a choice in another unit is
 # not compared (the agent takes only these, T41)
 _RECORD_UNITS = {"individual.age": ("y", "yr", "yrs", "year", "years", "year(s)"), "individual.weight": ("kg",),
-                 "individual.height": ("cm",)}
+                 "individual.height": ("cm",), DOSE: ("mg",)}
 
 
 def _study_values(slot: Slot, option: SlotOption, records: list[dict[str, Any]]) -> list[StudyValue]:
@@ -584,14 +602,14 @@ def study_differences(store: DataRoomStore, records: list[dict[str, Any]], *, wi
     A value chosen from a file D-15 withholds now (`withheld`) no longer stands: it neither blocks nor is said (T62)."""
     out = []
     for slot_id, (review, candidate) in _rows(store, records).items():
-        if not review.study_differs:
+        if not review.study_differs or (option := _compared(review)) is None:
             continue
-        option = next(o for o in review.options if o.id == review.chosen)
         if withheld and option.id == FILE and withheld.file(candidate_file(store, candidate)):
             continue
         label = slot_catalog.get(slot_id).label
         arms = "; ".join(f"{v.arm}: {v.value}" for v in review.study if v.differs)
-        out.append(f"{label}: {_shown(option.value)} {option.unit}".rstrip() + f" was accepted in the slot review, the study "
+        how = "was accepted in the slot review" if review.chosen else "is what the slot agents read (the slot review)"
+        out.append(f"{label}: {_shown(option.value)} {option.unit}".rstrip() + f" {how}, the study "
                    f"record says {arms}: keep the study record's value in the review, or change the study")
     return out
 
@@ -649,9 +667,8 @@ def _choose_study(store: DataRoomStore, review: SlotReview, option_id: str, *, b
         if not why:
             raise ReviewError("say why the study record's value stands")
         differing = _rows(store, study_records(store, hidden=hidden) if records is None else records).get(review.slot_id)
-        if differing is None or not differing[0].study_differs:
+        if differing is None or not differing[0].study_differs or (option := _compared(differing[0])) is None:
             raise ReviewError("no accepted value differs from the study record: nothing to keep")
-        option = next(o for o in differing[0].options if o.id == differing[0].chosen)
         return store.decide(PREFIX + review.slot_id, _study_choice(review.slot_id, option, keep=True), by=by, reason=why)
     option = next((o for o in review.options if o.id == option_id), None)
     if option is None:

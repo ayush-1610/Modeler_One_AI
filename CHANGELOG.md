@@ -13,6 +13,40 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### A salt dose with no free-base value never reaches the send (T69, from T66 row B) (2026-12-11)
+- **What changed (science: the dose PK-Sim is given; R-19, R-24, R-28; F-07, F-31):**
+  - `dataroom/dosecard.py`: the dose card works with the MW pair the CPF will hold. A free-base MW a person accepted in
+    the slot review (`SlotMw`, read by `dataroom.slot_mw` from the accepted `ev-sr` `phys.mw` item) is the base's on the
+    card, over the files' reading; a molecular weight the files state with no form word that is that base plus a known
+    counterion (`identity.salt_of`: 165.62 = 129.16 + HCl 36.461) is the salt's. The rule says where the base's MW came
+    from. New `held_back(card)`: while a salt is in play and the dose is not the base's, the reason a dose no free-base
+    amount can be worked out for is not sent; `base_ratio(card)`: base per salt amount.
+  - `dataroom/assemble.py` (InputDose): such a dose is **missing** with that reason, never the as-written salt mass — the
+    study's dose, an arm's own dose, and a study's other amount of the salt (converted by the card's ratio when it is
+    one mass in mg; a dose in another unit, or one the files disagree on, is missing). `Inputs(slot_mw=…)`.
+  - `dataroom/publish.py` `_dataset`: "the dose is missing" carries the row's reason, so the send's block says it plainly.
+  - `dataroom/slot_review.py`: `administration.dose` is a study slot (T43's guard). The slot agents' free-base dose is read
+    against each arm's record **before anyone accepts it**; a record holding another dose blocks the send ("Dose (free
+    base): 80 mg is what the slot agents read (the slot review), the study record says EX-01-A: 100 …") until the person
+    keeps the record's dose (with a reason) or changes the study. A dose per kg is not compared.
+  - `dataroom/withheld.py` `withhold_review`: the agents' dose from a withheld file (D-15) is not read against the records,
+    so it neither blocks nor says it differs.
+- **Why:** T66 (validation project 1, proved from the server's stored data) sent both arms as 500 mg of metformin
+  hydrochloride beside the CPF's free-base MW 129.16 — a 28 % overdose (T19 sent 389.9288 mg). The reading gave "MW
+  165.62" with no salt or base word and no salt fact; the card took 165.62 for the base's, raised DOSE_BASIS_NEEDS_MW and
+  had no base dose; InputDose then went out as written, and nothing blocked. The slot agents had 389.9288 mg, but the
+  dose slot was kept out of the study guard, so nothing compared them.
+- **Impact:** a room whose salt dose cannot be converted now blocks its send with a plain message instead of overdosing
+  the model; with the free base's MW accepted in the slot review (T66: 129.16) and the basis "the salt's", the arms carry
+  389.93 mg. Rooms with no salt in play, or with both molecular weights read, are unchanged. A room whose dose slot
+  disagrees with the records waits for a person. No API field, locked file, ruleset or CPF schema changed. Campaign
+  `camp_cf8fd1b4ffc94bfc890fdd3f8966379c` (500 mg) remains no fitting evidence. Not run on PK-Sim (the change is the
+  send's input; the server's engine is not touched).
+- **Tests (T-69):** `test_dataroom.py`: `test_a_salt_dose_with_no_free_base_value_blocks_the_send` (T66's unformed MW, the
+  base's MW missing, the salt's MW missing), `test_the_slot_reviews_base_mw_with_a_salt_basis_sends_the_free_base_dose`
+  (389.93 mg in the dataset), `test_the_slot_agents_dose_that_the_study_record_does_not_hold_blocks_the_send`,
+  `test_the_slot_agents_dose_from_a_withheld_file_neither_blocks_nor_says_it_differs`.
+
 ### Failed reads are named, and an unknown cost is asked (UX-08) (2026-12-11)
 - **What changed (front end only; H1 plan task 5: R07; B_api_ui API-17, -18, -19, -20):**
   - `lib/reads.ts`: `getEscalations` and `getCampaigns` also return `unreadable`, how many stored records the API could
@@ -16291,3 +16325,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-10 (desktop side session, branch `t65-map-project-scope`, on T64) | Claude Opus 5.5 | T65: a MAP's signature counts only in the project that staged it (`/signatures` map_approval scoped to the project's staged MAPs; the start reads only a server-staged MAP and counts only its own project's signature); prepare and plan:sign stage under `prep/{project_id}/` |
 | 2026-12-10 (cloud task session, branch `claude/t67-audit-masks`) | per commit trailer | T67: GET /audit masks a blinded study's before / after (and reason) for intake, Data room and document events; read-side only, chain untouched (no locked file changed) |
 | 2026-12-10 (Claude Code on the owner's Mac, Opus 5.5, branch `t66-reality-check`) | per commit trailer | T66: validation project 1 end to end through the web UI on the server (`main` be972cae, real PK-Sim): 29 findings labelled, 5 T30 blockers proposed for the owner, the rest parked; docs only (no code or locked file changed) |
+| 2026-12-11 (desktop side session, branch `claude/t69-salt-dose-guard-8c88a4`) | Claude Opus 5.5 | T69: a salt dose with no free-base value never reaches the send (InputDose missing, the send blocked); the dose card uses the slot review's base MW; the slot agents' dose is in T43's study guard (no locked file changed) |

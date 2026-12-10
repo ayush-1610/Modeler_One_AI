@@ -1888,6 +1888,152 @@ def test_a_salt_dose_reaches_pk_sim_as_the_free_base_and_a_person_can_correct_it
     assert all(r.value == 500.0 for r in view.inputs if r.name == "InputDose")
 
 
+# --- T69: a salt dose with no free-base value never reaches the send ---------------------------------------------------
+# T66 (validation project 1): the reading gave "MW 165.62" with no salt or base word and no salt fact; the dose card took
+# it for the base's, found no salt MW, and InputDose went out as written, 500 mg of metformin hydrochloride, beside the
+# CPF's free-base MW 129.16 (the slot review's): a 28 % overdose.
+
+SALT_DOSE = "Each subject received 500 mg metformin hydrochloride with 240 mL of water after an overnight fast."
+# T66's line: the file states both forms, the reading kept the first number with no word of its form
+T66_MW = ("Molecular weight: 165.62 g/mol (hydrochloride); 129.16 g/mol (free base).", "Molecular weight: 165.62 g/mol",
+          "165.62", "metformin")
+
+
+def _salt_room(room, mws):
+    """The room fixture with project 1's dose, 500 mg of the hydrochloride, and the molecular weights `mws` (each: the
+    line written, the fact's quote, value and subject) as the reading gave them."""
+    files, docs, question, extractions = room
+    old = next(f for f in files if f.name == "synopsis.md")
+    notes = NOTES.replace("Each subject received 100 mg with 240 mL of water after an overnight fast.", SALT_DOSE)
+    notes += "".join(f"{line}\n" for line, *_ in mws)
+    synopsis, doc = _file("synopsis.md", notes.encode())
+    files = [synopsis if f.name == "synopsis.md" else f for f in files]
+    docs = {**{k: v for k, v in docs.items() if k != old.sha256}, synopsis.sha256: doc}
+    facts = [f for f in extractions[3].facts if f.field not in ("study.dose", "study.water")] + [
+        Fact(field="study.dose", subject="EX-01", value="500", unit="mg",
+             quote="Each subject received 500 mg metformin hydrochloride"),
+        Fact(field="study.water", subject="EX-01", value="240", unit="mL", quote="metformin hydrochloride with 240 mL of water"),
+    ] + [Fact(field="substance.mw", subject=subject, value=value, unit="g/mol", quote=quote) for _l, quote, value, subject in mws]
+    return files, docs, question, [*extractions[:3], Extraction(file="D/synopsis.md", facts=facts)]
+
+
+@pytest.mark.req("T-69")
+@pytest.mark.parametrize("mws", [
+    [T66_MW],                                                                               # T66: no form word
+    [("MW of the hydrochloride: 165.62 g/mol.", "MW of the hydrochloride: 165.62 g/mol", "165.62",
+      "metformin hydrochloride")],                                                          # the base's MW missing
+    [("MW of the free base: 129.16 g/mol.", "MW of the free base: 129.16 g/mol", "129.16", "metformin free base")],
+], ids=["t66-no-form-word", "no-base-mw", "no-salt-mw"])
+def test_a_salt_dose_with_no_free_base_value_blocks_the_send(room, mws):
+    view = _published_room(_salt_room(room, mws))
+    card = view.dose_card
+    assert card.basis == "salt" and card.dose_as_base_mg is None               # the person chose "the salt's" (suggested)
+    doses = [r for r in view.inputs if r.name == "InputDose"]
+    assert doses and all(r.value is None and r.status == "missing" and "free base" in r.note for r in doses)
+    plan = plan_publication(view, by="user:m")
+    assert plan.datasets == ()                                                  # no 500 mg dataset: nothing is sent
+    said = [b for b in plan.blocked if "dose" in b.lower()]
+    assert said and all("free base" in b and "500 mg" in b for b in said)
+
+
+def _salt_store(tmp_path, room, mws):
+    """`_salt_room` as a project's Data room store (files, read documents, extractions, the question confirmed and every
+    decision taken as suggested), so the room is assembled as the API assembles it, with the slot review beside it."""
+    from modeler_project.dataroom.store import DataRoomStore
+
+    view = _published_room(_salt_room(room, mws))
+    files, docs, extractions = _published_room.last  # type: ignore[attr-defined]
+    store = DataRoomStore(_t52_ws(tmp_path))
+    store.set_files(list(files))
+    for sha, doc in docs.items():
+        store.put_doc(sha, doc)
+    merged: dict[str, Extraction] = {}
+    for e in extractions:
+        got = merged.get(e.file)
+        merged[e.file] = e if got is None else got.model_copy(update={"tables": [*got.tables, *e.tables],
+                                                                      "facts": [*got.facts, *e.facts]})
+    sha_of = {f.path: f.sha256 for f in files}
+    for path, e in merged.items():
+        store.put_extraction(e, sha_of[path], agent={"agent": "test", "model": "recorded"})
+    store.set_question(room[2], by="user:m", confirmed=True)
+    for d in view.decisions:
+        if d.chosen:
+            store.decide(d.id, d.chosen, by="user:m", reason="as suggested")
+    return store, sha_of["D/synopsis.md"]
+
+
+@pytest.mark.req("T-69")
+def test_the_slot_reviews_base_mw_with_a_salt_basis_sends_the_free_base_dose(room, tmp_path):
+    from modeler_project.dataroom import room_view
+
+    store, synopsis = _salt_store(tmp_path, room, [T66_MW])
+    before = plan_publication(room_view(store), by="user:m")
+    assert before.datasets == ()                       # T66's reading alone: the salt's MW is not known, nothing is sent
+    # the slot review's free-base MW, accepted (the CPF's MW): the dose card works with the pair the CPF will hold
+    _slot_choice(store.ws, target="phys.mw", sha=synopsis, value=129.16, unit="g/mol", quote="129.16 g/mol (free base)")
+    view = room_view(store)
+    card = view.dose_card
+    assert card.mw_base == 129.16 and card.mw_salt == 165.62 and card.dose_as_base_mg == pytest.approx(389.93, abs=0.01)
+    assert "slot review" in card.rule
+    assert not [p for p in view.problems if p.code == "DOSE_BASIS_NEEDS_MW"]
+    doses = [r for r in view.inputs if r.name == "InputDose"]
+    assert doses and all(r.value == pytest.approx(389.93, abs=0.01) and r.status == "calculated" for r in doses)
+    # the slot agents' dose (T66: 389.9288 mg of the free base) agrees with the records now: the study guard is quiet
+    store.put_slot_candidates("administration", [DOSE_CANDIDATE | {
+        "value": 389.9288, "quote": "500 mg metformin hydrochloride", "stated_value": 500, "stated_unit": "mg",
+        "stated_form": "salt", "salt": "hydrochloride"}], agent={"model": "recorded", "label": "recorded", "prompt": "t"})
+    plan = plan_publication(view, by="user:m", ws=store.ws)
+    assert plan.datasets and all(d.study["dose_mg"] == pytest.approx(389.93, abs=0.01) for d in plan.datasets)
+    assert not [b for b in plan.blocked if "dose" in b.lower()]
+
+
+DOSE_CANDIDATE = {"slot_id": "administration.dose", "unit": "mg", "file": "synopsis.md", "reason": "test", "form": "base"}
+
+
+@pytest.mark.req("T-69")
+def test_the_slot_agents_dose_that_the_study_record_does_not_hold_blocks_the_send(room, tmp_path):
+    # T43's guard, now for the dose too: the slot agents' dose is compared with each arm's record before anyone accepts it
+    from modeler_project.dataroom.slot_review import STUDY, choose, reviews
+    from modeler_project.dataroom.store import DataRoomStore
+
+    view = _published_room(room)                                             # the arms are sent with 100 mg
+    store = DataRoomStore(_t52_ws(tmp_path))
+    agent = {"model": "recorded", "label": "recorded", "prompt": "test", "by": "u1"}
+    store.put_slot_candidates("administration", [DOSE_CANDIDATE | {"value": 100, "quote": "received 100 mg"}], agent=agent)
+    assert not [b for b in plan_publication(view, by="user:m", ws=store.ws).blocked if "slot review" in b]
+    store.put_slot_candidates("administration", [DOSE_CANDIDATE | {"value": 80, "quote": "received 80 mg"}], agent=agent)
+    records = [d.study for d in plan_publication(view, by="user:m", ws=store.ws, study_guard=False).datasets]
+    row = reviews(store, records)["administration.dose"]
+    assert row.lands == "decision" and row.chosen is None and row.study_differs
+    blocked = [b for b in plan_publication(view, by="user:m", ws=store.ws).blocked if "slot review" in b]
+    assert len(blocked) == 1 and "Dose (free base): 80 mg" in blocked[0] and "EX-01-A: 100" in blocked[0]
+    # the person keeps the study record's dose, saying why: the send no longer waits on it
+    choose(store, "administration.dose", STUDY, by="u1", reason="the CSR doses 100 mg", records=records)
+    assert not [b for b in plan_publication(view, by="user:m", ws=store.ws).blocked if "slot review" in b]
+
+
+@pytest.mark.req("T-69")
+def test_the_slot_agents_dose_from_a_withheld_file_neither_blocks_nor_says_it_differs(tmp_path):
+    from modeler_intake.room import read_file
+    from modeler_project.dataroom.slot_review import reviews_with_files, study_differences
+    from modeler_project.dataroom.store import DataRoomStore
+    from modeler_project.dataroom.withheld import withhold_review
+
+    store = DataRoomStore(_t52_ws(tmp_path))
+    doc = read_file("csr.txt", b"Each subject received 80 mg.\n").document
+    store.set_files([FileView(path="D/csr.txt", name="csr.txt", sha256=doc.file_sha256, kind="text")])
+    store.put_doc(doc.file_sha256, doc)
+    store.put_slot_candidates("administration", [DOSE_CANDIDATE | {"value": 80, "quote": "received 80 mg", "file": "D/csr.txt"}],
+                              agent={"name": "administration", "version": "1"})
+    records = [{"study_id": "S1-A", "route": "oral", "dose_mg": 100.0}]
+    assert study_differences(store, records)                             # the agents' dose blocks while its file is seen
+    w = RoomWithheld({"ZZ-99": "why"}, {doc.file_sha256: ("ZZ-99",)})
+    assert study_differences(store, records, withheld=w) == []
+    review, sha = reviews_with_files(store, records)["administration.dose"]
+    shown = withhold_review(review, sha, w)
+    assert not shown.study_differs and shown.study == () and "80" not in shown.model_dump_json()
+
+
 @pytest.mark.req("T-41")
 def test_a_route_accepted_in_the_slot_review_that_the_study_record_does_not_hold_blocks_the_send(room, tmp_path):
     # T43: the arms are sent as oral; a person accepted an IV bolus in the slot review: both are shown, the send waits
