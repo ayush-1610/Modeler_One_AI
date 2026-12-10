@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "createdAt": "2026-12-09T22:21:49.183Z",
+        "reason": "Modeler One's own brand font (apps/web/app/fonts, tokens.css); owner's binding Graphite decision per findings/C_product_design.md; the gallery must match the product"
+      }
+    ]
+  }
+}

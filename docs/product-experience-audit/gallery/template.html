@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modeler One · design directions</title>
+<style>
+@font-face { font-family: "Plus Jakarta Sans"; src: url("PlusJakartaSans-latin-var.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("JetBrainsMono-latin-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+:root {
+  --c-canvas:#F4F4F5; --c-surface:#FFFFFF; --c-surface-2:#F4F4F5; --c-surface-3:#E9E9EC; --c-border:#E4E4E7; --c-border-soft:#EFEFF1;
+  --c-border-2:#D4D4D8; --c-ink:#18181B; --c-ink-2:#3F3F46; --c-ink-3:#52525B; --c-ink-muted:#6B6B74; --c-accent-tint:#ECECEE;
+  --c-focus:#2563EB; --c-source:#2563EB; --c-run:#1D4ED8; --c-run-bg:#E8F0FE;
+  --c-pass:#166534; --c-pass-bg:#DCFCE7; --c-pass-dot:#16A34A; --c-warn:#92400E; --c-warn-bg:#FEF3C7; --c-warn-line:#E8C16A; --c-warn-dot:#F59E0B;
+  --c-fail:#991B1B; --c-fail-bg:#FEE2E2; --c-fail-line:#F0A9A3; --c-fail-dot:#DC2626; --c-flash:#FEF3C7;
+  --rad-sm:6px; --rad-md:10px; --rad-lg:14px;
+  --elev-1:0 1px 2px rgba(24,24,27,.05),0 6px 18px -8px rgba(24,24,27,.14);
+  --elev-2:0 2px 6px rgba(24,24,27,.06),0 24px 48px -16px rgba(24,24,27,.28);
+  --sans:"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--c-canvas); color: var(--c-ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+body { margin: 0; }
+a { color: var(--c-ink); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 32px 28px 80px; }
+header.top { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end; padding-bottom: 24px; border-bottom: 1px solid var(--c-border); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; margin-bottom: 18px; }
+.mark { width: 28px; height: 28px; border-radius: 8px; background: var(--c-ink); display: grid; place-items: center; }
+h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 8px; font-weight: 700; max-width: 24ch; }
+.lede { color: var(--c-ink-3); max-width: 68ch; margin: 0; }
+.note { font-size: 13px; color: var(--c-warn); background: var(--c-warn-bg); border: 1px solid var(--c-warn-line); border-radius: var(--rad-md); padding: 8px 12px; max-width: 360px; }
+nav.toc { display: flex; gap: 6px; margin: 20px 0 0; flex-wrap: wrap; }
+nav.toc a { text-decoration: none; padding: 6px 12px; border-radius: var(--rad-md); color: var(--c-ink-2); font-size: 14px; }
+nav.toc a:hover { background: var(--c-surface-3); }
+section { margin-top: 48px; }
+h2 { font-size: 22px; letter-spacing: -.01em; margin: 0 0 6px; }
+.sub { color: var(--c-ink-3); margin: 0 0 20px; max-width: 72ch; }
+.card { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--rad-lg); box-shadow: var(--elev-1); }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 2px 9px; border-radius: 999px; background: var(--c-surface-2); color: var(--c-ink-2); white-space: nowrap; }
+.chip.dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.chip.pass { background: var(--c-pass-bg); color: var(--c-pass); } .chip.warn { background: var(--c-warn-bg); color: var(--c-warn); }
+.chip.fail { background: var(--c-fail-bg); color: var(--c-fail); } .chip.run { background: var(--c-run-bg); color: var(--c-run); }
+.btn { font: inherit; font-size: 14px; font-weight: 600; border-radius: var(--rad-md); padding: 8px 14px; border: 1px solid var(--c-border-2); background: var(--c-surface); color: var(--c-ink); cursor: pointer; }
+.btn.primary { background: var(--c-ink); color: #fff; border-color: var(--c-ink); }
+.btn.danger { background: var(--c-surface); color: var(--c-fail); border-color: var(--c-fail-line); }
+.btn.sm { padding: 4px 10px; font-size: 13px; }
+.src { color: var(--c-source); text-decoration: underline; text-underline-offset: 2px; }
+.mono { font-family: var(--mono); font-size: 13px; }
+
+/* hybrids */
+.hybrids { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.hy { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.hy h3 { margin: 0; font-size: 17px; } .hy p { margin: 0; color: var(--c-ink-3); font-size: 14px; }
+.hy .parts { display: flex; flex-wrap: wrap; gap: 6px; }
+.hy .parts button { font: inherit; font-size: 12.5px; border: 1px solid var(--c-border); background: var(--c-surface-2); border-radius: 999px; padding: 2px 9px; cursor: pointer; }
+.hy .score { font-size: 13px; color: var(--c-ink-3); margin-top: auto; padding-top: 8px; border-top: 1px solid var(--c-border-soft); }
+.hy .score b { color: var(--c-ink); font-size: 20px; }
+
+/* mock screens */
+.tabs { display: inline-flex; gap: 2px; background: var(--c-surface-3); padding: 3px; border-radius: var(--rad-md); margin-bottom: 14px; flex-wrap: wrap; }
+.tabs button { font: inherit; font-size: 14px; border: 0; background: none; padding: 6px 14px; border-radius: 8px; cursor: pointer; color: var(--c-ink-2); }
+.tabs button[aria-selected="true"] { background: var(--c-surface); color: var(--c-ink); font-weight: 600; box-shadow: 0 1px 2px rgba(24,24,27,.1); }
+.mock { display: none; } .mock.on { display: block; }
+.mockcap { font-size: 14px; color: var(--c-ink-3); margin: 0 0 12px; max-width: 80ch; }
+.frame { display: grid; grid-template-columns: 220px 1fr; background: var(--c-canvas); border: 1px solid var(--c-border); border-radius: var(--rad-lg); overflow: hidden; min-height: 620px; font-size: 14px; }
+.side { padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; }
+.side .g { font-size: 12px; color: var(--c-ink-muted); padding: 12px 8px 4px; }
+.side a { text-decoration: none; padding: 6px 8px; border-radius: 8px; color: var(--c-ink-2); display: flex; justify-content: space-between; align-items: center; }
+.side a.cur { background: var(--c-surface); color: var(--c-ink); font-weight: 600; box-shadow: 0 1px 2px rgba(24,24,27,.08); }
+.side .ct { font-size: 11.5px; background: var(--c-warn-bg); color: var(--c-warn); border-radius: 999px; padding: 0 7px; }
+.side .lock { color: var(--c-ink-muted); }
+.page { background: var(--c-surface); margin: 8px 8px 8px 0; border-radius: 12px; border: 1px solid var(--c-border); padding: 18px 22px; min-width: 0; }
+.crumbs { font-size: 13px; color: var(--c-ink-3); margin-bottom: 14px; }
+.ph { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.ph h3 { font-size: 24px; margin: 0; letter-spacing: -.01em; } .ph p { margin: 2px 0 0; color: var(--c-ink-3); }
+.ready { margin: 14px 0; border: 1px solid var(--c-warn-line); background: var(--c-flash); border-radius: var(--rad-md); padding: 9px 12px; display: flex; gap: 10px; align-items: center; font-size: 14px; }
+.ready b { font-weight: 600; } .ready .more { margin-left: auto; }
+.cols { display: grid; grid-template-columns: 1fr 300px; gap: 14px; }
+.pn { border: 1px solid var(--c-border); border-radius: 12px; overflow: hidden; }
+.pn > h4 { margin: 0; font-size: 15px; padding: 10px 14px; border-bottom: 1px solid var(--c-border-soft); display: flex; justify-content: space-between; }
+.pn > h4 a { font-weight: 500; font-size: 13px; }
+table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+table.t th { text-align: left; font-weight: 600; color: var(--c-ink-3); font-size: 12.5px; padding: 7px 14px; background: var(--c-surface-2); }
+table.t td { padding: 8px 14px; border-top: 1px solid var(--c-border-soft); vertical-align: top; }
+.pn .body { padding: 10px 14px; }
+.tl { list-style: none; margin: 0; padding: 0; } .tl li { padding: 8px 14px; border-top: 1px solid var(--c-border-soft); font-size: 13.5px; }
+.tl li:first-child { border-top: 0; } .tl time { color: var(--c-ink-muted); font-size: 12.5px; display: block; }
+.spine { display: flex; gap: 6px; margin: 4px 0 14px; }
+.spine span { flex: 1; font-size: 13px; padding: 6px 10px; border-radius: 8px; background: var(--c-surface-2); color: var(--c-ink-3); display: flex; gap: 6px; align-items: center; }
+.spine span.cur { background: var(--c-ink); color: #fff; font-weight: 600; } .spine span.w::before { content: "!"; font-weight: 700; color: var(--c-warn); }
+.three { display: grid; grid-template-columns: 260px 1fr 320px; gap: 0; border: 1px solid var(--c-border); border-radius: 12px; overflow: hidden; min-height: 470px; }
+.three > div { min-width: 0; } .three > div + div { border-left: 1px solid var(--c-border); }
+.q { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+.q li { padding: 9px 12px; border-top: 1px solid var(--c-border-soft); display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; }
+.q li.sel { background: var(--c-accent-tint); box-shadow: inset 3px 0 0 var(--c-ink); }
+.q small { grid-column: 2; color: var(--c-ink-3); } .q .chip { align-self: start; }
+.paneh { font-size: 12.5px; color: var(--c-ink-3); padding: 8px 12px; background: var(--c-surface-2); display: flex; justify-content: space-between; }
+.det { padding: 14px 16px; } .det h4 { font-size: 16px; margin: 0 0 4px; } .det p { margin: 6px 0; color: var(--c-ink-2); }
+.opt { border: 1px solid var(--c-border); border-radius: var(--rad-md); padding: 9px 12px; margin: 8px 0; display: grid; grid-template-columns: 18px 1fr; gap: 8px; }
+.opt.on { border-color: var(--c-ink); box-shadow: inset 0 0 0 1px var(--c-ink); }
+.opt i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--c-ink-3); margin-top: 3px; } .opt.on i { border: 4px solid var(--c-ink); }
+.reason { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.kbd { font-family: var(--mono); font-size: 11.5px; border: 1px solid var(--c-border-2); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; color: var(--c-ink-2); }
+.srcpane table { font-family: var(--mono); font-size: 12px; border-collapse: collapse; width: 100%; }
+.srcpane td, .srcpane th { border: 1px solid var(--c-border-soft); padding: 4px 6px; text-align: right; }
+.srcpane th { background: var(--c-surface-2); font-weight: 400; color: var(--c-ink-3); }
+.srcpane td.hit { background: #DBEAFE; outline: 2px solid var(--c-source); outline-offset: -2px; }
+.doc { display: grid; grid-template-columns: 230px 1fr; gap: 18px; }
+.outline { font-size: 13.5px; list-style: none; padding: 0; margin: 0; position: sticky; top: 0; }
+.outline li { padding: 6px 8px; border-radius: 8px; display: flex; gap: 8px; align-items: center; }
+.outline li.cur { background: var(--c-accent-tint); font-weight: 600; }
+.d { width: 8px; height: 8px; border-radius: 50%; flex: none; } .d.p { background: var(--c-pass-dot); } .d.w { background: var(--c-warn-dot); } .d.g { background: var(--c-border-2); }
+.reading { max-width: 680px; } .reading h4 { font-size: 15px; margin: 18px 0 6px; } .reading p { margin: 4px 0; color: var(--c-ink-2); }
+.sig { margin-top: 18px; border: 1px solid var(--c-ink); border-radius: 12px; padding: 14px 16px; display: grid; gap: 8px; }
+.health { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.att { list-style: none; margin: 0; padding: 0; }
+.att li { display: grid; grid-template-columns: 10px 1fr auto; gap: 10px; align-items: center; padding: 9px 14px; border-top: 1px solid var(--c-border-soft); font-size: 13.5px; }
+.att li:first-child { border-top: 0; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.kpis div { border: 1px solid var(--c-border); border-radius: 12px; padding: 10px 12px; font-size: 13px; color: var(--c-ink-3); } .kpis b { display: block; font-size: 22px; color: var(--c-ink); }
+.withpanel { display: grid; grid-template-columns: 1fr 330px; gap: 14px; }
+.panel { border: 1px solid var(--c-border); border-radius: 12px; box-shadow: var(--elev-2); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
+.panel dl { display: grid; grid-template-columns: 110px 1fr; gap: 4px 10px; margin: 0; } .panel dt { color: var(--c-ink-3); } .panel dd { margin: 0; }
+.danger { border-top: 1px solid var(--c-fail-line); padding-top: 10px; margin-top: auto; }
+
+/* gallery */
+.filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+.filters button { font: inherit; font-size: 13px; border: 1px solid var(--c-border); background: var(--c-surface); border-radius: 999px; padding: 4px 12px; cursor: pointer; color: var(--c-ink-2); }
+.filters button[aria-pressed="true"] { background: var(--c-ink); color: #fff; border-color: var(--c-ink); }
+.filters .sep { width: 1px; height: 20px; background: var(--c-border); margin: 0 6px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 14px; }
+.cc { padding: 12px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.cc:hover { border-color: var(--c-border-2); }
+.cc svg { width: 100%; height: auto; border-radius: 8px; background: var(--c-canvas); display: block; }
+.cc .nm { font-weight: 600; font-size: 14.5px; line-height: 1.3; }
+.cc .meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12.5px; color: var(--c-ink-3); }
+.cc .sc { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--c-ink); }
+.st-core { background: var(--c-ink); color: #fff; } .st-shortlist { background: var(--c-pass-bg); color: var(--c-pass); }
+.st-eliminated, .st-backend-blocked { background: var(--c-fail-bg); color: var(--c-fail); } .st-deferred, .st-alternative { background: var(--c-warn-bg); color: var(--c-warn); }
+.matrix { overflow-x: auto; } .matrix table { min-width: 1100px; }
+.matrix td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.bar { display: inline-block; height: 6px; border-radius: 3px; background: var(--c-ink); vertical-align: middle; margin-left: 6px; }
+dialog.drawer { margin: 0 0 0 auto; height: 100vh; max-height: 100vh; width: min(560px, 100vw); border: 0; padding: 0; box-shadow: var(--elev-2); }
+dialog.drawer::backdrop { background: rgba(24,24,27,.28); }
+.dw { padding: 22px 24px 40px; display: flex; flex-direction: column; gap: 12px; }
+.dw h3 { margin: 0; font-size: 20px; } .dw dl { margin: 0; display: grid; grid-template-columns: 130px 1fr; gap: 8px 14px; font-size: 14px; }
+.dw dt { color: var(--c-ink-3); } .dw dd { margin: 0; }
+.sbars { display: grid; grid-template-columns: 90px 1fr 24px; gap: 4px 8px; font-size: 12.5px; align-items: center; }
+.sbars i { display: block; height: 6px; border-radius: 3px; background: var(--c-surface-3); } .sbars i span { display: block; height: 100%; border-radius: 3px; background: var(--c-ink); }
+.foot { margin-top: 56px; font-size: 13px; color: var(--c-ink-3); border-top: 1px solid var(--c-border); padding-top: 16px; }
+@media (max-width: 1000px) { .hybrids { grid-template-columns: 1fr; } .frame { grid-template-columns: 1fr; } .side { display: none; } .cols, .withpanel, .doc { grid-template-columns: 1fr; } .three { grid-template-columns: 1fr; } .three > div + div { border-left: 0; border-top: 1px solid var(--c-border); } header.top { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div>
+    <div class="brand"><span class="mark"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 13 6 4l3 6 2-3 3 6" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Modeler One</div>
+    <h1>Where the interface can go next</h1>
+    <p class="lede">40 directions for the web app and the admin console, judged against what the product already does well. Each keeps the Graphite look, every page's capabilities and every check (reason, step-up, audit). Pick a direction, a combination, or single items; nothing is built until you do.</p>
+    <nav class="toc" aria-label="On this page"><a href="#rec">Recommended combinations</a><a href="#screens">Four screens</a><a href="#all">All 40 directions</a><a href="#matrix">Comparison</a></nav>
+  </div>
+  <p class="note">Every name, number and file on this page is made up (the test drug Exampleamide) or a design-stage estimate. None is a PK-Sim result.</p>
+</header>
+
+<section id="rec">
+  <h2>Recommended combinations</h2>
+  <p class="sub">Directions combine. Each set starts with the correctness items, which are not up for choice, and carries an admin treatment. Revised after an independent critique (findings/E_critique.md).</p>
+  <div class="hybrids" id="hybrids"></div>
+</section>
+
+<section id="screens">
+  <h2>Four screens, as they could look</h2>
+  <p class="sub">Same made-up project in each. The product's own tokens, fonts and components; no new colours.</p>
+  <div class="tabs" role="tablist" aria-label="Screens">
+    <button role="tab" aria-selected="true" data-m="m1">Readiness and history · H1</button>
+    <button role="tab" aria-selected="false" data-m="m2">Data room workbench · H2</button>
+    <button role="tab" aria-selected="false" data-m="m3">Review &amp; sign as a dossier · H3</button>
+    <button role="tab" aria-selected="false" data-m="m4">Admin overview and a key · all</button>
+  </div>
+
+  <div class="mock on" id="m1" role="tabpanel">
+    <p class="mockcap">Today the same 13 blockers appear on five pages and "Confirm the brief" three times on this one; the risk badge says medium before anyone rated it. Here: one readiness strip, one primary action, the risk as rated, and history as sentences with the raw record one click away. Drawn on today's project overview; under the owner's OJ1(a) the same strip and history move to the Data room's Overview section.</p>
+    <div class="frame">
+      <div class="side">
+        <a>Home</a><a>Your work <span class="ct">3</span></a><a>Projects</a><a>Campaigns</a>
+        <div class="g">Exampleamide PBPK</div>
+        <a class="cur">Overview</a><a>1 · Start <span class="ct">13</span></a><a>2 · Data room <span class="ct">6</span></a><a class="lock">3 · Review &amp; sign</a><a class="lock">4 · Run</a>
+        <div class="g">Records</div><a>Compounds</a><a>Documents</a><a>History</a><a>Agent activity</a><a>Members</a><a>Settings</a>
+      </div>
+      <div class="page">
+        <div class="crumbs">Projects / Exampleamide PBPK</div>
+        <div class="ph"><div><h3>Exampleamide PBPK</h3><p>Exampleamide · owned by Dev User · Health Canada</p></div>
+          <div style="display:flex;gap:8px;align-items:center"><span class="chip">Model risk: not rated</span><button class="btn primary">Confirm the question</button></div></div>
+        <div class="ready"><b>Before the plan can be built:</b> 13 items on Start, 6 decisions in the Data room. <a class="more" href="#m1">Show all 19</a></div>
+        <div class="cols">
+          <div style="display:grid;gap:14px">
+            <div class="pn"><h4>Steps</h4><table class="t"><tr><th>Step</th><th>State</th><th>What it waits on</th></tr>
+              <tr><td>1 · Start</td><td><span class="chip warn">Needs you</span></td><td>the question and the model risk</td></tr>
+              <tr><td>2 · Data room</td><td><span class="chip warn">Needs you</span></td><td>6 decisions; 41 of 44 inputs found</td></tr>
+              <tr><td>3 · Review &amp; sign</td><td><span class="chip">Not started</span></td><td>opens when 1 and 2 are done</td></tr>
+              <tr><td>4 · Run</td><td><span class="chip">Not started</span></td><td>a campaign starts once the plan is signed</td></tr></table></div>
+            <div class="pn"><h4>Recent activity <a href="#m1">Full history</a></h4><ul class="tl">
+              <li><time>10 Dec 03:37</time>The Data room read 10 files from <b>Exampleamide delivery.zip</b>; 6 steps wait for an AI model.</li>
+              <li><time>10 Dec 03:37</time>Dev User uploaded <b>Exampleamide delivery.zip</b> (10 files).</li>
+              <li><time>10 Dec 03:36</time>Dev User started the project from <b>proposal.md</b>. <a href="#m1" class="src">Raw record</a></li></ul></div>
+          </div>
+          <div style="display:grid;gap:14px;align-content:start">
+            <div class="pn"><h4>The question</h4><div class="body">Does the reformulated Exampleamide tablet perform like the reference product in vivo? <span class="chip warn">Draft</span></div></div>
+            <div class="pn"><h4>Latest campaign</h4><div class="body" style="color:var(--c-ink-3)">None yet. It runs once the plan is signed.</div></div>
+            <div class="pn"><h4>Records</h4><div class="body" style="display:grid;gap:4px"><a>Compounds (1)</a><a>Documents (11)</a><a>Members (1)</a></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mock" id="m2" role="tabpanel">
+    <p class="mockcap">Step 2 is one place (the room, as already decided in T18), and checking a value no longer means leaving it: the decision queue on the left, the decision in the middle, the client's own table on the right with the cell lit. Every decision still takes a reason.</p>
+    <div class="frame">
+      <div class="side">
+        <a>Home</a><a>Your work <span class="ct">3</span></a><a>Projects</a>
+        <div class="g">Exampleamide PBPK</div><a class="cur">1 · Data room <span class="ct">19</span></a><a class="lock">2 · Review &amp; sign</a><a class="lock">3 · Run</a>
+        <div class="g">Records</div><a>Documents</a><a>History</a>
+      </div>
+      <div class="page">
+        <div class="crumbs">Projects / Exampleamide PBPK / Data room</div>
+        <div class="spine" aria-label="Steps (the owner's three, OJ6a)"><span class="cur">1 · Data room</span><span>2 · Review &amp; sign</span><span>3 · Run</span></div>
+        <div class="three">
+          <div><div class="paneh"><span>Needs you · 9</span><span><span class="kbd">j</span> <span class="kbd">k</span></span></div><ul class="q">
+            <li><span class="chip">Question</span>Confirm the question<small>Question and context of use</small></li>
+            <li class="sel"><span class="chip warn">Settle</span>EX-01: the client's NCA is not reproduced<small>Observed PK and BE outcome</small></li>
+            <li><span class="chip warn">Settle</span>LOT-X pH 6.8: mean row differs from the units<small>In vitro release</small></li>
+            <li><span class="chip">Decide</span>Applications of the question<small>Question and context of use</small></li>
+            <li><span class="chip">Decide</span>Analysis set for EX-01<small>Observed PK and BE outcome</small></li>
+            <li><span class="chip">Decide</span>Release of Exampleamide 100 mg<small>In vitro release</small></li>
+            <li><span class="chip">Decide</span>Reference solubility<small>Drug substance</small></li></ul></div>
+          <div class="det"><h4>EX-01: the client's NCA is not reproduced</h4>
+            <p>Subject 6, period 1: AUC0–t ours <span class="mono">120.6</span> vs the client's <span class="mono">123.7</span> h·ng/mL (−2.4 %, inside the 1–5 % band: investigate).</p>
+            <div class="opt on"><i></i><div><b>Keep the client's value</b><br><span style="color:var(--c-ink-3)">A setting differs (the client used linear-up log-down).</span></div></div>
+            <div class="opt"><i></i><div><b>Use ours</b><br><span style="color:var(--c-ink-3)">Recomputed from the subject's concentrations.</span></div></div>
+            <div class="reason"><span class="chip">Confirmed with the client</span><span class="chip">Method difference, documented</span><span class="chip">Other…</span></div>
+            <div style="display:flex;gap:8px"><button class="btn primary">Settle with this reason</button><button class="btn">Ask the client</button></div>
+            <p style="font-size:12.5px;color:var(--c-ink-muted)"><span class="kbd">a</span> choose · <span class="kbd">r</span> reason · decisions are recorded with your name</p></div>
+          <div class="srcpane"><div class="paneh"><span class="src">PK EX-01.tsv</span><span>rows 12–16</span></div><div style="padding:10px">
+            <table><tr><th>subj</th><th>per</th><th>Cmax</th><th>AUC0-t</th></tr><tr><td>5</td><td>1</td><td>41.2</td><td>118.9</td></tr>
+            <tr><td>6</td><td>1</td><td>42.0</td><td class="hit">123.7</td></tr><tr><td>6</td><td>2</td><td>39.8</td><td>121.1</td></tr><tr><td>7</td><td>1</td><td>44.5</td><td>126.0</td></tr></table>
+            <p style="font-size:12.5px;color:var(--c-ink-3);margin:10px 0 0">The client's cell, as delivered. Our recomputation: <span class="mono">120.6</span> from 14 samples.</p></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mock" id="m3" role="tabpanel">
+    <p class="mockcap">Review &amp; sign read as the ICH M15 package takes shape: an outline with each section's readiness, the plan read top to bottom, and the signature at the end saying what it means. "Run campaign" elsewhere comes here rather than signing in one click.</p>
+    <div class="frame">
+      <div class="side"><a>Home</a><a>Projects</a><div class="g">Exampleamide PBPK</div><a>1 · Data room</a><a class="cur">2 · Review &amp; sign</a><a class="lock">3 · Run</a><div class="g">Records</div><a>History</a></div>
+      <div class="page">
+        <div class="crumbs">Projects / Exampleamide PBPK / Review &amp; sign</div>
+        <div class="doc">
+          <ul class="outline" aria-label="Dossier"><li><span class="d p"></span>Question and context of use</li><li><span class="d p"></span>Model risk (ICH M15)</li><li class="cur"><span class="d p"></span>Model inputs</li><li><span class="d p"></span>Observed data</li><li><span class="d p"></span>Acceptance criteria</li><li><span class="d p"></span>Simulations planned</li><li><span class="d g"></span>Signature (a MIDD lead's)</li></ul>
+          <div class="reading">
+            <h4>Model risk</h4><p>Influence <b>medium</b>, consequence <b>medium</b> → tier <b>medium</b>. Rated by Dev User on 10 Dec, with the reasons written on Start.</p>
+            <h4>Model inputs</h4>
+            <table class="t"><tr><th>Value</th><th>As used</th><th>Source</th><th>Accepted by</th></tr>
+              <tr><td>Molar mass</td><td class="mono">129.16 g/mol</td><td><a class="src">Label.md p1</a> (salt corrected)</td><td>Dev User</td></tr>
+              <tr><td>Lipophilicity</td><td class="mono">logP 2.1</td><td><a class="src">10.1/made-up</a></td><td>Dev User</td></tr>
+              <tr><td>Reference solubility</td><td class="mono">0.21 mg/mL</td><td><a class="src">Solubility.tsv C2</a></td><td>Dev User</td></tr></table>
+            <h4>Acceptance criteria</h4><p>From the acceptance ruleset for a medium tier (marked UNVERIFIED until the SME signs it).</p>
+            <div class="sig"><b>Sign the model analysis plan</b><span style="color:var(--c-ink-3)">Meaning: approval, by a MIDD lead (reviewer role). Your identity provider asks you to confirm it is you; the plan's hash is recorded with your name and the time.</span><div><button class="btn primary">Sign the plan</button></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mock" id="m4" role="tabpanel">
+    <p class="mockcap">Admin overview as one list of what needs attention (limits, keys due, paused runs, expiring file permissions and disabled companies folded in), a row of health chips each linking to the page that fixes it, and a key opened in a side panel: routine actions first, Retire in its own danger section with the reason typed in its dialog.</p>
+    <div class="frame">
+      <div class="side"><div class="g">Platform administration</div><a class="cur">Overview <span class="ct">4</span></a>
+        <div class="g">Companies and people</div><a>Companies</a><a>People</a>
+        <div class="g">AI agents</div><a>Agents and models <span class="ct">1</span></a><a>Keys <span class="ct">1</span></a><a>Limits</a><a>Usage and cost</a>
+        <div class="g">Operations</div><a>Intake pipeline</a><a>Diagnostics</a></div>
+      <div class="page">
+        <div class="ph"><div><h3>Overview</h3><p>Every company on this deployment.</p></div></div>
+        <div class="health"><span class="chip pass dot">API</span><span class="chip pass dot">Store</span><span class="chip warn dot">Master key: not set</span><span class="chip warn dot">Sign-in: not connected</span><span class="chip run dot">Engine: checking…</span></div>
+        <div class="withpanel">
+          <div>
+            <div class="pn"><h4>Needs attention (4)</h4><ul class="att">
+              <li><span class="d w"></span><span>The Anthropic key is due for rotation (activated 92 days ago).</span><a>Keys</a></li>
+              <li><span class="d w"></span><span>Acme Pharma has used 84 % of its monthly limit.</span><a>Limits</a></li>
+              <li><span class="d w"></span><span>2 Data room runs are paused by the spending cap.</span><a>Usage</a></li>
+              <li><span class="d g"></span><span>Beta Bio's permission to send files to a cloud model ends in 6 days.</span><a>Beta Bio</a></li></ul></div>
+            <div class="kpis"><div><b>2</b>companies</div><div><b>7</b>people signed in</div><div><b>3</b>projects</div><div><b>$41.20</b>agent cost this month</div></div>
+            <div class="pn" style="margin-top:14px"><h4>Keys</h4><table class="t"><tr><th>Service</th><th>State</th><th>Tested</th></tr>
+              <tr style="background:var(--c-accent-tint)"><td>Anthropic · …7Q2a</td><td><span class="chip pass">active</span> <span class="chip warn">due</span></td><td>9 Dec, ok</td></tr>
+              <tr><td>GroqCloud · …w81c</td><td><span class="chip">standby</span></td><td>2 Dec, ok</td></tr></table></div>
+          </div>
+          <aside class="panel" aria-label="Key details"><b style="font-size:15px">Anthropic key …7Q2a</b>
+            <dl><dt>State</dt><dd>active since 9 Sep</dd><dt>Used by</dt><dd>7 of 10 agents</dd><dt>Last test</dt><dd>9 Dec 10:02, answered</dd><dt>Added by</dt><dd>Owner, reason "pilot start"</dd></dl>
+            <div style="display:flex;gap:8px"><button class="btn sm">Test now</button><button class="btn sm">Make another key active…</button></div>
+            <details><summary>Changes (3)</summary><p style="margin:6px 0 0;color:var(--c-ink-3)">9 Sep activated · 9 Sep tested · 8 Sep added</p></details>
+            <div class="danger"><button class="btn danger sm">Retire this key…</button><p style="margin:6px 0 0;font-size:12.5px;color:var(--c-ink-3)">Agents on it stop until another key is active. You type the reason in the next step.</p></div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="all">
+  <h2>All 40 directions</h2>
+  <p class="sub">The miniature is today's layout; what each direction changes is drawn in ink, the rest stays grey. Open a card for its full specification and scores. C34 to C40 were added from the independent critique.</p>
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section id="matrix">
+  <h2>Comparison</h2>
+  <p class="sub">Design-stage judgements on the brief's weights; not measurements. A high total cannot buy back a failed gate (lost capability, misleading data, a weakened check), and no direction here fails one. Without the admin weight the order changes (DESIGN_CONCEPTS.md, bias check).</p>
+  <div class="card matrix"><table class="t" id="mtable"></table></div>
+</section>
+
+<p class="foot">Generated from <span class="mono">gallery/concepts.py</span>. Evidence behind each problem statement: <span class="mono">findings/</span> and <span class="mono">AUDIT_REPORT.md</span> in this folder.</p>
+</div>
+
+<dialog class="drawer" id="drawer" aria-labelledby="dwh"><div class="dw" id="dw"></div></dialog>
+
+<script>
+const DATA = /*DATA*/null;
+const C = Object.fromEntries(DATA.concepts.map(c => [c.id, c]));
+const LABEL = {domain:"Domain",preserve:"Preserve",admin:"Admin",ia:"IA",ux:"UX",visual:"Visual",theme:"Theme",api:"API/data",a11y:"A11y",perf:"Perf",maint:"Maint",responsive:"Resp."};
+const COL = {g:"#D4D4D8", i:"#18181B", w:"#F59E0B", p:"#16A34A", b:"#2563EB", l:"#E4E4E7"};
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+function thumb(t) {
+  const base = '<rect x="0" y="0" width="22" height="75" fill="#ECECEE"/><rect x="3" y="4" width="16" height="3" rx="1" fill="#D4D4D8"/><rect x="3" y="10" width="12" height="2" rx="1" fill="#D4D4D8"/><rect x="3" y="14" width="14" height="2" rx="1" fill="#D4D4D8"/><rect x="3" y="18" width="10" height="2" rx="1" fill="#D4D4D8"/><rect x="24" y="2" width="94" height="71" rx="3" fill="#fff" stroke="#E4E4E7" stroke-width=".5"/>';
+  const boxes = t.split(";").map(b => { const [x,y,w,h,k] = b.split(","); return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="${COL[k]}"${k==="g"?' opacity=".55"':''}/>`; }).join("");
+  return `<svg viewBox="0 0 120 75" aria-hidden="true">${base}${boxes}</svg>`;
+}
+const statusChip = s => `<span class="chip st-${s}">${s}</span>`;
+function hybridScore(h) {
+  const ids = [...h.parts, ...h.admin]; const dims = Object.keys(DATA.weights);
+  const avg = Object.fromEntries(dims.map(d => [d, ids.reduce((a, id) => a + C[id].scores[d], 0) / ids.length]));
+  return (dims.reduce((a, d) => a + avg[d] * DATA.weights[d], 0) / 10).toFixed(1);
+}
+document.getElementById("hybrids").innerHTML = DATA.hybrids.map(h => `<div class="card hy"><h3>${h.id} · ${esc(h.name)}</h3><p>${esc(h.summary)}</p>
+  <div class="parts">${h.parts.map(id => `<button data-open="${id}">${id} ${esc(C[id].name)}</button>`).join("")}</div>
+  <div class="parts">${h.admin.map(id => `<button data-open="${id}">Admin: ${esc(C[id].name)}</button>`).join("")}</div>
+  <div class="score"><b>${hybridScore(h)}</b> / 100 average of its parts (estimate)</div></div>`).join("");
+const fams = [...new Set(DATA.concepts.map(c => c.family))], sts = [...new Set(DATA.concepts.map(c => c.status))];
+let fam = null, st = null;
+function renderFilters() {
+  const f = document.getElementById("filters");
+  f.innerHTML = `<button aria-pressed="${!fam}" data-f="">All families</button>` + fams.map(x => `<button aria-pressed="${fam===x}" data-f="${x}">${x}</button>`).join("")
+    + `<span class="sep"></span><button aria-pressed="${!st}" data-s="">Any status</button>` + sts.map(x => `<button aria-pressed="${st===x}" data-s="${x}">${x}</button>`).join("");
+}
+function renderGrid() {
+  const list = DATA.concepts.filter(c => (!fam || c.family === fam) && (!st || c.status === st));
+  document.getElementById("grid").innerHTML = list.map(c => `<button class="card cc" data-open="${c.id}">${thumb(c.thumb)}
+    <span class="nm">${c.id} ${esc(c.name)}</span><span class="meta"><span>${c.family}</span>${statusChip(c.status)}<span class="sc">${c.total}</span></span></button>`).join("")
+    || `<p class="sub">No direction has this family and status.</p>`;
+}
+document.addEventListener("click", e => {
+  const o = e.target.closest("[data-open]"); if (o) return openDrawer(o.dataset.open);
+  const f = e.target.closest("[data-f]"); if (f) { fam = f.dataset.f || null; renderFilters(); renderGrid(); }
+  const s = e.target.closest("[data-s]"); if (s) { st = s.dataset.s || null; renderFilters(); renderGrid(); }
+  const t = e.target.closest("[role=tab]"); if (t) { document.querySelectorAll("[role=tab]").forEach(b => b.setAttribute("aria-selected", b === t));
+    document.querySelectorAll(".mock").forEach(m => m.classList.toggle("on", m.id === t.dataset.m)); }
+});
+const dlg = document.getElementById("drawer");
+dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+function openDrawer(id) {
+  const c = C[id]; const row = (k, v) => `<dt>${k}</dt><dd>${esc(v)}</dd>`;
+  document.getElementById("dw").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="chip">${c.family}</span><button class="btn sm" onclick="drawer.close()">Close</button></div>
+    <h3 id="dwh">${c.id} ${esc(c.name)}</h3>${thumb(c.thumb).replace("<svg", '<svg style="max-width:360px;border-radius:10px;background:#F4F4F5"')}
+    <p style="margin:0">${esc(c.philosophy)}</p>
+    <dl>${row("Problem", c.problem)}${row("Users", c.users)}${row("Navigation", c.nav)}${row("Layout", c.layout)}${row("Interaction", c.interaction)}${row("Data", c.data)}${row("Admin", c.admin)}
+    ${row("Benefits", c.pros)}${row("Drawbacks", c.cons)}${row("Complexity", c.complexity)}${row("Backend", c.backend)}${row("Main risk", c.risks)}
+    ${row("Theme", "Graphite tokens, fonts, logo and kit components kept; light only")}${row("Preservation", "Every capability, endpoint, reason, step-up and audit event kept")}</dl>
+    <div><b>Scores</b> <span style="color:var(--c-ink-3);font-size:13px">(estimates; weighted ${c.total})</span></div>
+    <div class="sbars">${Object.entries(c.scores).map(([d, v]) => `<span>${LABEL[d]}</span><i><span style="width:${v*10}%"></span></i><span>${v}</span>`).join("")}</div>
+    <div>${statusChip(c.status)} <span style="font-size:14px">${esc(c.verdict)}</span></div>`;
+  dlg.showModal();
+}
+const dims = Object.keys(DATA.weights);
+document.getElementById("mtable").innerHTML = `<tr><th>Direction</th><th>Status</th>${dims.map(d => `<th>${LABEL[d]} ${DATA.weights[d]}</th>`).join("")}<th>Weighted</th></tr>`
+  + [...DATA.concepts].sort((a, b) => b.total - a.total).map(c => `<tr><td><a href="#all" data-open="${c.id}">${c.id} ${esc(c.name)}</a></td><td>${statusChip(c.status)}</td>${dims.map(d => `<td class="n">${c.scores[d]}</td>`).join("")}<td class="n"><b>${c.total}</b><span class="bar" style="width:${(c.total-60)*2}px"></span></td></tr>`).join("");
+renderFilters(); renderGrid();
+</script>
+</body>
+</html>
