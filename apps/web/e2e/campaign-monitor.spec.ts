@@ -10,7 +10,7 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
 import { dropEscalations } from "./fixtures/escalations";
 
 const AUTH = { Authorization: "Bearer dev" };
-const TERMINAL = /completed|escalated|awaiting_signature|aborted|failed/;
+const TERMINAL = /completed|escalated|awaiting signature|aborted|failed/;
 
 const REPO = resolve(__dirname, "../../..");
 

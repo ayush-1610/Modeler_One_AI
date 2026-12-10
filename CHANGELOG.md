@@ -13,6 +13,33 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Plain words for codes (UX-14) (2026-12-11)
+- **What changed (front end only; H1 plan task 11: R13, C17, C39):**
+  - `lib/words.ts` gains `auditSentence` (an audit event as "who did what to which record", e.g. "Dev User uploaded a
+    file to the Data room (…)"; an action with no words gives the action itself, never a blank; the software's own
+    entries, "code:data-room" or "system:…", read "The system (data room)"), `agentName` ("A5" →
+    "the plan agent", from the agents' registry `modeler_api.platform_settings.AGENTS`; an unknown code as sent),
+    `recordStatusText` (a record's status enum in words, "AWAITING_SIGNATURE" → "awaiting signature") and `upperFirst`.
+    `checkLabel` now drops an internal reference such as "(slot-first decision n)" from a check it has no words for,
+    through UX-03's `lib/plain.ts` (no second implementation).
+  - History's audit trail: one "What happened" column with the sentence and a "Raw record" disclosure (the action and
+    the record's id as stored) in place of the Who, Action and Record columns; the filter matches the sentence and the
+    raw record. UX-07's before → after and its D-15 masking are unchanged.
+  - The project overview's Recent activity: When and the sentence (the raw action in the cell's title).
+  - `kit/StatusIndicator`: an icon and the status in words (design system §5.3), never the raw enum.
+  - "Draft with A5" → "Draft with the plan agent" (and its message); "Run the campaign (P6)" → "Run the campaign";
+    the campaign's "Prediction (S6)" / "Package (S7)" tabs and panels → "Prediction" / "Package", "Report and package".
+- **Why:** internal codes (agents, phases, stages, audit action ids, status enums) in labels read as noise to the people
+  who review the record (AUDIT_REPORT R13; DESIGN_CONCEPTS C17, C39).
+- **Impact:** wording only; no endpoint, request, route or record changes. A sentence names the actor, the action and the
+  record only, never a value or a reason, so a blinded study's numbers (D-15) cannot reach it. The owner's status words
+  (`STATUS_WORD`) and "UNVERIFIED" are unchanged (`recordStatusText` keeps "UNVERIFIED" in capitals). Specs: new pure
+  `e2e/plain-words.spec.ts`; `records.spec.ts` checks the sentence and the raw record; the campaign status regexes in
+  `feedback`, `campaign-monitor`, `model-plan` and `dataroom-to-map` specs read "awaiting signature".
+- **Deviation from the plan:** the plan's example `checkLabel("every required slot filled (slot-first decision 3)")` →
+  "every required slot filled" predates the slot gate's own label; that check now reads "Every required model input
+  filled", and the reference is dropped either way (the test checks both).
+
 ### Admin console: settings as current → change → history; Agents and models shorter (UX-21) (2026-12-11)
 - **Changed (front end, H1 plan Task 18; the audit's C29, A05, A07, proposal P4 option A):**
   - **Agents and models** (`apps/web/components/admin/AgentModels.tsx`) is a table plus a side panel (kit `SidePanel`).

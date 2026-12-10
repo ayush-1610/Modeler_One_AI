@@ -4,7 +4,9 @@
 // sortable heads: the project's audit trail (`GET /audit`) and its signatures (`GET /signatures`, R-N09, which holds
 // the decisions on its campaigns' escalations the audit trail's filter leaves out). Read only: nothing is decided here.
 // An audit row opens on its before → after (UX-07), through D-15's rule: an event about a blinded study shows no value,
-// says why, and has the digits of its reason masked, as the API masks an intake decision's reason.
+// says why, and has the digits of its reason masked, as the API masks an intake decision's reason. Each event reads as a
+// sentence (UX-14, C17: `lib/words.ts` `auditSentence`, which names the actor, action and record only, never a value),
+// its raw record (the action and the record's id as stored) one click away.
 
 import { Fragment } from "react";
 
@@ -12,6 +14,7 @@ import { WITHHELD } from "@/components/delivery/shared";
 import { Table } from "@/components/kit/Table";
 import { Clip } from "@/components/kit/Clip";
 import type { Schema } from "@/lib/api";
+import { auditSentence } from "@/lib/words";
 
 type AuditEvent = Schema<"AuditTrail">["events"][number];
 type Signature = Schema<"SignatureRegister">["signatures"][number];
@@ -88,17 +91,22 @@ export function AuditTable({ events, projectId, blinded }: { events: AuditEvent[
   const why = new Map(events.map((e) => [e.seq, withheldWhy(e, own(e.resource_id), blinded)]));
   // a withheld event's reason as the viewer may read it: its digits masked, in the row and in what the filter matches
   const reason = (e: AuditEvent) => (e.reason && why.get(e.seq) ? masked(e.reason) : e.reason);
+  const said = (e: AuditEvent) => auditSentence({ ...e, resource_id: own(e.resource_id) });
   return (
     <Table caption="Audit trail" rows={events} rowKey={(e) => String(e.seq)} rowTestId={(e) => `audit-${e.seq}`} testId="audit-table"
            filter={{ placeholder: "Filter events (who, action, record, reason)", testId: "audit-filter",
-                     text: (e) => `${e.actor} ${e.action} ${e.resource_type} ${e.resource_id} ${reason(e) ?? ""}` }}
+                     text: (e) => `${said(e)} ${e.actor} ${e.action} ${e.resource_type} ${e.resource_id} ${reason(e) ?? ""}` }}
            columns={[
              { key: "seq", label: "#", num: true, sort: (e) => e.seq, render: (e) => e.seq },
              { key: "when", label: "When", sort: (e) => e.occurred_at, render: (e) => <span className="nowrap">{when(e.occurred_at)}</span> },
-             { key: "who", label: "Who", sort: (e) => e.actor, render: (e) => e.actor },
-             { key: "action", label: "Action", sort: (e) => e.action, render: (e) => <code>{e.action}</code> },
-             { key: "record", label: "Record", sort: (e) => `${e.resource_type}:${e.resource_id}`,
-               render: (e) => <code>{e.resource_type}:{own(e.resource_id)}</code> },
+             { key: "what", label: "What happened", sort: (e) => said(e), render: (e) => (
+               <>
+                 <span data-testid={`audit-said-${e.seq}`}>{said(e)}</span>
+                 <details className="fs-12" data-testid={`audit-raw-${e.seq}`}>
+                   <summary className="muted nowrap">Raw record</summary>
+                   <code>{e.action}</code> <code>{e.resource_type}:{own(e.resource_id)}</code>
+                 </details>
+               </>) },
              { key: "reason", label: "Reason", render: (e) => <Clip text={reason(e)} /> },
              { key: "change", label: "Change", render: (e) => <AuditChange e={e} why={why.get(e.seq) ?? null} /> },
            ]}

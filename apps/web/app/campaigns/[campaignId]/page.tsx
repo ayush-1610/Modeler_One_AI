@@ -28,7 +28,7 @@ const STAGE_ORDER = ["S0", "S1", "S2", "S3", "S4", "S5", "S6", "S7"];
 const TABS = ["stages", "fit", "rounds", "feedback", "prediction", "package"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_LABEL: Record<Tab, string> = {
-  stages: "Stages", fit: "Fit", rounds: "Rounds", feedback: "Feedback", prediction: "Prediction (S6)", package: "Package (S7)",
+  stages: "Stages", fit: "Fit", rounds: "Rounds", feedback: "Feedback", prediction: "Prediction", package: "Package",
 };
 
 function minutes(s: number) {
@@ -272,7 +272,7 @@ export default async function CampaignPage({ params, searchParams }: {
 
       {tab === "prediction" && prediction && (
         <>
-          <Panel title="Prediction (S6)" aside="what the validated model's predictions rest on">
+          <Panel title="Prediction" aside="what the validated model's predictions rest on">
             {Object.entries(prediction.sensitivity ?? {}).length > 0 && (
               <div className="tbl-scroll">
                 <table>
@@ -319,16 +319,16 @@ export default async function CampaignPage({ params, searchParams }: {
 
       {tab === "package" && (
         !c.package ? (
-          <Panel title="Report and package (S7)">
+          <Panel title="Report and package">
             <p className="muted m-0" data-testid="package-none">No package yet: S7 writes the report and the package once the
               campaign reaches it.</p>
           </Panel>
         ) : !pkg ? (
-          <Panel title="Report and package (S7)">
+          <Panel title="Report and package">
             <ApiProblem problem={pkgLive?.problem ?? "The package could not be read."} />
           </Panel>
         ) : (
-          <Panel title="Report and package (S7)" testId="campaign-package"
+          <Panel title="Report and package" testId="campaign-package"
                  aside={pkg.reproduction?.passes ? "reproduced" : "not reproduced"}>
             <p className="muted mt-0">
               {pkg.exportable

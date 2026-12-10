@@ -52,8 +52,12 @@ test("History in tabs with the signature register, and Agent activity with a run
   await expect(audit).toContainText("signature.create");
   await page.getByTestId("audit-filter").fill("signature.create");
   await expect(audit.locator("tbody tr")).toHaveCount(1);
-  // an audit row opens on its before → after (UX-07): the signature's fields as it recorded them
+  // the event reads as a sentence (UX-14), its raw record one click away
   const signedRow = audit.locator("tbody tr").first();
+  await expect(signedRow.locator("[data-testid^='audit-said-']")).toHaveText(/ signed the test record \(records-e2e\)$/);
+  await signedRow.getByText("Raw record").click();
+  await expect(signedRow.locator("[data-testid^='audit-raw-']")).toContainText(`test-record:records-e2e`);
+  // an audit row opens on its before → after (UX-07): the signature's fields as it recorded them
   await signedRow.getByText("before → after").click();
   const change = signedRow.locator("[data-testid^='audit-change-']");
   await expect(change.locator("dt", { hasText: "meaning" })).toBeVisible();
@@ -136,6 +140,8 @@ test("a blinded study's value is withheld in the audit trail's before → after,
   await page.getByTestId("audit-filter").fill("dataroom.enter");
   const row = audit.locator("tbody tr");
   await expect(row).toHaveCount(1);
+  // its sentence names who entered which value, never the value (D-15)
+  await expect(row.locator("[data-testid^='audit-said-']")).toContainText(`entered a value in the Data room (study.${study}.n_completed)`);
   await row.getByText("before → after").click();
   const withheld = row.locator("[data-testid^='audit-withheld-']");
   await expect(withheld).toContainText(`withheld (blinded): it names study ${study}, blinded until the plan is signed (D-15)`);
