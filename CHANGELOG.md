@@ -39,8 +39,11 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   either presses of the button, which after a send stayed "Send to the model", enabled, with the reason still picked
   (F-26), or the browser sending a request again whose answer was lost (Chrome does that at most twice, which makes
   three). The walk's evidence (one 403 in the console; three sends 3 s and 7 s apart, each finished within its second)
-  does not tell these apart; the server's API log does (GETs of the room between the POSTs, or three POSTs in a row).
-  The change closes both.
+  does not tell these apart. The owner pressed Send once (asked in the T66 chat: "I pressed Send only once; the three
+  sends came from the app"), so the request after the step-up was most likely sent again on its way (the browser, or
+  another hop resending it) rather than pressed again; the server's API log for 2026-12-10 20:30:15–20:31:00 UTC would
+  confirm it (three POSTs in a row, no GET of the room between them). Any resend of the same request carries the same
+  `intent`, so the change closes it, and the card's sent state closes re-presses too.
 - **Impact:** a press is signed once. A deliberate "Send again" still sends and signs again, as before. Publications
   recorded before this change have no `intent` and read as before (`last.by` from the people list, `manifestation`
   ""). API contract: `RoomPublish.intent`, `RoomPublished.repeated`, `RoomPublication.last` (`PublicationSent`);
