@@ -29022,6 +29022,9 @@
             "title": "Run Cap Usd",
             "type": "number"
           },
+          "slots": {
+            "$ref": "#/components/schemas/RoomRunSlotEstimate"
+          },
           "usd": {
             "title": "Usd",
             "type": "number"
@@ -29049,6 +29052,7 @@
           "usd_low",
           "usd_high",
           "agents",
+          "slots",
           "basis",
           "run_cap_usd",
           "month_cap_usd",
@@ -29162,6 +29166,135 @@
           "kind"
         ],
         "title": "RoomRunPause",
+        "type": "object"
+      },
+      "RoomRunSlotEstimate": {
+        "additionalProperties": false,
+        "description": "The slot stage's share of the estimate (T59): read from the recorded calibration run, `calibrated` false when none is\nrecorded (then nothing is counted and `minutes` is null).",
+        "properties": {
+          "agent_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Minutes"
+          },
+          "basis": {
+            "title": "Basis",
+            "type": "string"
+          },
+          "calibrated": {
+            "title": "Calibrated",
+            "type": "boolean"
+          },
+          "calibration": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibration"
+          },
+          "calls": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calls"
+          },
+          "files": {
+            "title": "Files",
+            "type": "integer"
+          },
+          "input_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Tokens"
+          },
+          "lookup_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lookup Minutes"
+          },
+          "lookups": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lookups"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "output_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Tokens"
+          },
+          "usd": {
+            "title": "Usd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "calibrated",
+          "files",
+          "minutes",
+          "usd",
+          "basis"
+        ],
+        "title": "RoomRunSlotEstimate",
         "type": "object"
       },
       "RoomRunStage": {

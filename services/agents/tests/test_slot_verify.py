@@ -267,3 +267,50 @@ def test_a_reworded_bounds_flag_alone_is_not_rewritten():
     assert verify.recheck_bounds(room, gfr_ceiling=None) == []
     assert room.verdicts["adme"]["verdicts"][0]["flags"] == [old]
     assert verify.recheck_bounds(room, gfr_ceiling=17.39) == ["adme.gfr_fraction"]
+
+
+# --- the public checks' time limit (T59) -----------------------------------------------------------------------------
+
+def test_a_lookup_that_does_not_finish_is_pending_by_name_and_does_not_block_the_other_slots():
+    import threading
+
+    gate = threading.Event()
+
+    def lookup(slot, compound):
+        if slot.id == "compound.lipophilicity":
+            gate.wait(5)                                   # never answers within its time
+        return [PUBCHEM_MW] if slot.id == "compound.molecular_weight" else []
+
+    try:
+        got = verify.verify([_cand("compound.lipophilicity", 1.2, "dimensionless"),
+                             _cand("compound.molecular_weight", 129.2, "g/mol")], "metformin",
+                            verify.timed(lookup, each_s=0.05, total_s=5))
+    finally:
+        gate.set()
+    slow, fast = got
+    assert slow.outcome == "pending" and "compound.lipophilicity" in slow.reason and "did not finish" in slow.reason
+    assert slow.outcome not in ("matched", "not_found") and not slow.public
+    assert fast.outcome == "matched"                       # the next slot was still checked
+    assert verify.pending_slots({"compound": got}) == ["compound.lipophilicity"]
+
+
+def test_once_the_checks_total_time_is_used_up_later_slots_are_pending_without_being_asked():
+    clock = iter([0.0, 10.0])                            # the first call at 0 s, the second at 10 s of the 5 s allowed
+    asked = []
+
+    def lookup(slot, compound):
+        asked.append(slot.id)
+        return []
+
+    got = verify.verify([_cand("compound.molecular_weight", 129.2, "g/mol"), _cand("compound.lipophilicity", 1.2, "dimensionless")],
+                        "metformin", verify.timed(lookup, each_s=1, total_s=5, clock=lambda: next(clock)))
+    assert [v.outcome for v in got] == ["not_found", "pending"] and asked == ["compound.molecular_weight"]
+    assert "compound.lipophilicity" in got[1].reason and "not started" in got[1].reason
+
+
+def test_a_failure_inside_the_time_limit_keeps_its_own_outcome():
+    def broken(slot, compound):
+        raise verify.LookupUnavailable("lookup unavailable: no model")
+
+    (v,) = verify.verify([_cand("compound.molecular_weight", 129.2, "g/mol")], "metformin", verify.timed(broken))
+    assert v.outcome == "unavailable"

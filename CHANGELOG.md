@@ -195,6 +195,25 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   is invented: the unit is the one the file wrote on that line, converted at the send by the harvested units only. No
   locked file changed. Tests: `packages/project-model/tests/test_dataroom_units.py`.
 
+### Data room — the estimate counts the slot stage; the public checks have a time limit and name what is pending (T59) (2026-12-09)
+- **What:** (1) `dataroom.cost.estimate` takes the slot stage in (`slot_stage`): the five A8 agents over the files the slot
+  agents will read, then A2's public lookups, each figure read from `dataroom/slot_calibration.json` (a recorded run, with
+  its date, model, delivery and files; `slot_calibration.load`), added to the dollars and given as `estimate["slots"]` with its
+  minutes and its basis (what is measured, what is assumed); the run's basis line carries it. With no calibration recorded the
+  stage says "not measured" and counts nothing. `agent_jobs.dataroom_estimate` passes the pool size and A2's model. (2) The
+  verifier's lookups run under `verify.timed` (180 s each, 900 s together; `LOOKUP_LIMIT_S`, `CHECK_LIMIT_S`): a check not
+  finished in time is outcome `pending` ("pending: the public check for compound.solubility did not finish in 180 s"), never
+  "not found" or verified, later slots go on, and once the total time is used up the rest are pending without being asked.
+  `room_slot_check`'s note lists them by slot id. The slot map labels the outcome "check pending". A calibration harness:
+  `slot_calibration.Recorder` and the live test `services/api/tests/test_t59_calibration_live.py` (runs in parts).
+- **Why:** T53's live run: the agents took 27 min and the public check did not finish in 30; the estimate said nothing of it.
+- **Impact:** the estimate's dollars rise by the slot stage once a calibration is recorded; API: the run estimate gains `slots` (openapi and api-types regenerated); the
+  outcome is a string in the stored verdicts); no locked file changed. Tests: `test_slot_verify.py` (pending by name, other
+  slots go on, total time), `test_spend.py` (the estimate includes the slot stage with its basis, from a calibration file).
+- **Calibration run: NOT YET RECORDED.** The live run on NVIDIA Nemotron with the HGL-MET-101 delivery stopped at its first
+  stage: the test company has no recorded permission to send files to NVIDIA (`data_permissions`; Admin → Companies → Where its
+  files may go), and the run did not bypass that check. The provider answers through the proxy (checked with one short message). Model, files, minutes and cost go
+  here once the owner records the permission or says how to proceed; until then the committed-calibration test is skipped.
 ### Data room — the slot agents run in the room's run, so the review queue has candidates (T53; T19-M1) (2026-12-09)
 - **What:** the room's run gains a stage, `slots` ("Proposing the model's inputs", on A8's model), after the check and
   before the writing (`modeler_agents/slots/stage.py`, `fill_slots`; `dataroom/run.py` `RUN_STAGES`). It runs the
