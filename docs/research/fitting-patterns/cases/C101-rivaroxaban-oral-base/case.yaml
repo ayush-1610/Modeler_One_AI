@@ -49,8 +49,8 @@ drugs:
   modality: small molecule
 hard_case_tags:
 - 'dose-dependent oral bioavailability: complete at 5 mg, 66 % at 20 mg (fasted, Table 1 Study B)'
-- 'particle-size dependent dissolution of a micronised drug (tablet), Noyes-Whitney (p. 5)'
-- 'absorption from the large intestine contributes significantly (p. 11)'
+- 'micronised drug, median particle diameter 3 um, in the tablet and the suspension (p. 5)'
+- 'relative bioavailability depends on the site of absorption, poorest in the ascending colon (Table 1 Study D)'
 - 'renal tubular secretion, P-gp substrate (Table 3 footnote a, p. 7; section 2.7.4, p. 6)'
 - 'several clearance pathways from mass balance and in vitro fractions (p. 4)'
 - 'observed data are pooled individual points digitised from figures; subjects cannot be linked across times'
@@ -75,10 +75,8 @@ studies:
     figure: '2'
 - id: C-oral-solution-5-10mg
   design: 'Study C, pharmacokinetics across a wide dose range [16] (Table 1: "1.25-80 mg administered as oral solution
-    or tablet"); the arms used: oral solution 5 and 10 mg (p. 8). Text: "A slight trend towards an overestimation of
-    time to reach maximum (peak) plasma concentration ... After administration of the 10 mg dose, a slight
-    underestimation of the plasma concentration measured 24 h after administration (C24h) value was evident.
-    Experimental data for this time point were not available for the 5 mg dose."'
+    or tablet"); the arms used: oral solution 5 and 10 mg, fasted (p. 8). "Experimental data for this time point [24 h] were not
+    available for the 5 mg dose" (p. 8).'
   dose_regimen: 5 mg and 10 mg, single oral dose
   route: oral
   formulation: oral solution
@@ -188,13 +186,13 @@ model_inputs:
   ref:
     page: 4
     table: '2 (footnote b: Bayer HealthCare data on file)'
-- name: solubility in FaSSIF (the paper uses it for the fasted state)
+- name: solubility in FaSSIF
   value: '20'
   unit: mg/L
   ref:
     page: 4
     table: '2 (footnote b: Bayer HealthCare data on file)'
-- name: solubility in FeSSIF (the paper uses it for the fed state)
+- name: solubility in FeSSIF
   value: '80'
   unit: mg/L
   ref:

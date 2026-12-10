@@ -76,7 +76,13 @@ folder; numpy, pdfplumber, pypdfium2, Pillow and `pbpk_domain.digitize`).
 3. **Mapping.** Disc centres (pixels) → data with `pbpk_domain.digitize.digitize`; `dx` / `dy` in the CSV are its
    resolution (data units per pixel).
 4. **Inset.** Inset points after 12.5 h are taken (the inset's 12-h points repeat the main graph's).
-5. **Check.** `overlays/` holds, per panel, the marker pixels (grey) and every digitised point (red: main graph; blue:
+5. **CSV.** `write_csv.py` (this folder) writes one CSV per arm from the digitiser output, with both calibrations in the
+   header. `at_zero_line = true` marks a main-graph marker whose centre is within one marker radius of the 0 µg/L axis
+   (it may be zero, below the LLOQ or small; its reading can be slightly negative): censored, never in a geometric mean.
+6. **Inset exclusion.** Main-graph detection skips a hand-set box around the inset (from 22 pt left of the inset to
+   14 pt below its lowest label). No marker in these figures lies in it (the overlays show the closest, the 8-h columns
+   of Fig 3a and 3c, 15–20 µg/L below it); a reuse on other figures must check this.
+7. **Check.** `overlays/` holds, per panel, the marker pixels (grey) and every digitised point (red: main graph; blue:
    inset). Only marker pixels are drawn (no simulated curves). The owner or SME compares them with the PDF figure.
 
 | Panel | Arm | Main-graph points | Inset points (> 12.5 h) | Concentration range (µg/L) |
@@ -87,5 +93,5 @@ folder; numpy, pdfplumber, pypdfium2, Pillow and `pbpk_domain.digitize`).
 | Fig 3c (p. 9) | tablet 10 mg fed (C102) | 118 | 21 | 0.56–332 |
 | Fig 3d (p. 9) | tablet 20 mg fed (C102) | 94 | 20 | 0.62–553 |
 
-Markers with `marker_visible` < 0.4 (16 of 675) are the least certain: mostly overlapped by others; one could be a
+Rows with `at_zero_line = true`: 1 (Fig 2), 4 (3a), 6 (3b), 6 (3c), 7 (3d). Markers with `marker_visible` < 0.4 (16 of 675) are the least certain: mostly overlapped by others; one could be a
 merged blob read as two. The owner or SME checks them on the overlay.

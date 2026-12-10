@@ -34,7 +34,8 @@ question:
   text: 'Qualify the adult PBPK model (C101) for immediate-release tablets 10 and 20 mg under fed conditions and for the
     oral suspension (10 and 20 mg fasted, 20 mg fed) by comparing population simulations with independent data (p. 5,
     2.5; p. 8, 3.1.3). The suspension is "the formulation intended for future clinical use in paediatric studies"
-    (p. 8). The model is built on C101; only the fed-state gastric emptying is fitted here (Study E).'
+    (p. 8). The
+    case starts from the C101 model.'
   context_of_use: 'As stated: the adult model is the reference for scaling to children, "to inform the dosing regimen
     for a clinical study of rivaroxaban in paediatric patients" (p. 1); "to guide dosing in a paediatric phase I trial
     [NCT01145859]" (p. 2), where children are simulated 50 % fed and 50 % fasted with the oral suspension (p. 6, p. 8, p. 10,
@@ -50,13 +51,12 @@ drugs:
 hard_case_tags:
 - 'food effect on an immediate-release tablet: delayed absorption and a lag time with food in some individuals (p. 8)'
 - 'formulation comparison tablet vs suspension (same micronised drug, p. 5, p. 11); suspension data NOT available'
-- 'fed-state gastric emptying is a fitted function (p. 5) applied to the evaluation arms'
+- 'fed-state physiology (meal 593-1,051 kcal, p. 5) with no fed profile of its own to fit to'
 - 'observed data are pooled individual points digitised from figures; subjects cannot be linked across times'
 studies:
 - id: E-food-tablet-2x5mg
   design: 'Study E, food effect on pharmacokinetics of two 5 mg tablets (Table 1). Table 1 main outcome: "Compared with
-    fasted conditions, mean tmax, mean AUC and mean Cmax of rivaroxaban 10 mg were increased when taken with food".
-    The paper uses it to fit the fed-state gastric emptying (p. 5, 2.5).'
+    fasted conditions, mean tmax, mean AUC and mean Cmax of rivaroxaban 10 mg were increased when taken with food".'
   dose_regimen: 10 mg (two 5 mg tablets), single oral dose, fasted and fed
   route: oral
   formulation: immediate-release tablets, 2 x 5 mg
@@ -169,7 +169,7 @@ data:
     figure: 3d
 evidence_roles:
   # Proposed by FS; the owner decides (open point 2 in ../C101-rivaroxaban-oral-base/extraction/README.md: Fig 3c may
-  # hold the Study E fed data the gastric emptying was fitted to).
+  # hold Study E's fed data).
   development:
   - E-food-tablet-2x5mg
   evaluation:
@@ -197,13 +197,13 @@ model_inputs:
   ref:
     page: 4
     table: '2 (footnote b: Bayer HealthCare data on file)'
-- name: solubility in FaSSIF (the paper uses it for the fasted state)
+- name: solubility in FaSSIF
   value: '20'
   unit: mg/L
   ref:
     page: 4
     table: '2 (footnote b: Bayer HealthCare data on file)'
-- name: solubility in FeSSIF (the paper uses it for the fed state)
+- name: solubility in FeSSIF
   value: '80'
   unit: mg/L
   ref:

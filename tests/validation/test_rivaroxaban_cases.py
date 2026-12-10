@@ -72,6 +72,8 @@ def test_every_csv_carries_figure_calibration_and_status(name):
         assert all(r["study_id"] == d["study_id"] and r["status"] == "digitised UNVERIFIED" for r in rows)
         assert {r["graph"] for r in rows} == {"main", "inset"}
         assert all(float(r["time_h"]) > 12.5 for r in rows if r["graph"] == "inset")
+        # a value read at or below the 0 axis is flagged, never left as a plain concentration
+        assert all(r["at_zero_line"] == "true" for r in rows if float(r["conc_ug_per_L"]) <= 0)
 
 
 @pytest.mark.parametrize("name", sorted(SPLITS))
@@ -94,5 +96,10 @@ def test_fitted_values_only_in_answer(name):
             text = "\n".join(line for line in text.splitlines() if line.startswith("#"))
         tokens = set(re.findall(r"(?<![\w.])\d+(?:\.\d+)?(?![\w.])", text))
         assert not set(FITTED) & tokens, path.name
+    # published model choices stay out of the strategist's case record too
+    case_text = (CASES / name / "case.yaml").read_text(encoding="utf-8")
+    body = "\n".join(line for line in case_text.splitlines() if not line.lstrip().startswith("#"))
+    for word in ("Noyes", "fitted", "optimised", "adjusted", "the paper uses", "Rodgers", "lipophilicity value"):
+        assert word not in body, word
     answer = (CASES / "C101-rivaroxaban-oral-base" / "answer" / "published_model.yaml").read_text(encoding="utf-8")
     assert all(v in answer for v in FITTED)

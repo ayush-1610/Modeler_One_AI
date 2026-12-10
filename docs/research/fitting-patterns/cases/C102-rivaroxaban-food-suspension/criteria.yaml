@@ -11,7 +11,8 @@
 # data points were located between the simulated geometric mean and the predicted 90 % percentile"; suspension "Most
 # experimental data points were within the 90 % prediction interval". The numbers below are an FS PROPOSAL for the
 # owner: AUC and Cmax within 0.67-1.5 fold, profile GMFE <= 2.0 (as C101). The observed data are pooled individual
-# points: FS-04 computes observed AUC / Cmax from the per-time geometric mean of the digitised points and should also
+# points: FS-04 computes observed AUC / Cmax from the per-time geometric mean of the digitised points (rows with
+# at_zero_line = true treated as censored, never in a geometric mean) and should also
 # report the share of observed points inside the simulated 90 % prediction interval (proposal: >= 80 %).
 # Suspension arms have no data (ESM not obtainable), so no exposure criterion; they cannot be scored.
 # Mechanism statements follow the model the paper builds; plausibility ranges are FS proposals for the owner / SME.

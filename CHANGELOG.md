@@ -42,7 +42,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   in silico, "data on file", mass-balance / in vitro fractions or powder specification, each with PDF page and table;
   pKa, B:P, CLint and in vitro permeability are recorded "not given". Fitted values, model choices and published
   results are only in `answer/published_model.yaml`. Observed data: Fig 2 and Fig 3a–d digitised (675 points, one CSV per
-  arm, axis calibration in each header) by `C101-rivaroxaban-oral-base/extraction/digitise.py` (gridline calibration
+  arm, axis calibration in each header; markers on the 0 axis flagged `at_zero_line`, censored) by
+  `C101-rivaroxaban-oral-base/extraction/digitise.py` and `write_csv.py` (gridline calibration
   from the PDF's vector lines, markers from a 600-dpi render, mapping with `pbpk_domain.digitize`); oral solution, site
   of absorption and suspension arms are "data not available" (ESM not obtainable). Proposed, unfrozen `criteria.yaml`
   per case (exposure 0.67–1.5-fold and GMFE ≤ 2 proposed; M15 risk "medium" proposed by FS, not stated in the paper).
