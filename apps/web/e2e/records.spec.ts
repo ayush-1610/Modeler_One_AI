@@ -1,13 +1,14 @@
 // A project's records in the console (the redesign's slice 7): History in four tabs whose choice is in the address
 // (the audit trail with its filter, the signatures given on the project's records (R-N09), every artifact's versions,
-// what is out of date), the chain's state in the header; and Agent activity (R-N05): each agent run on the project,
+// what is out of date), the chain's state in the header and each chain named on Signatures (UX-07), an audit row opened on
+// its before → after, a blinded study's value withheld there with its reason (D-15); and Agent activity (R-N05): each agent run on the project,
 // opened on its steps. The agent run is seeded in the API's read root: software test data, no model called.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-import { AUTH, finishStart } from "./fixtures/inputs";
+import { AUTH, finishStart, projectWithInputs } from "./fixtures/inputs";
 
 const PROPOSAL = "# Proposal\nPBPK model of Recordamide. Oral tablet, 50 mg, in healthy adults.";
 
@@ -51,6 +52,13 @@ test("History in tabs with the signature register, and Agent activity with a run
   await expect(audit).toContainText("signature.create");
   await page.getByTestId("audit-filter").fill("signature.create");
   await expect(audit.locator("tbody tr")).toHaveCount(1);
+  // an audit row opens on its before → after (UX-07): the signature's fields as it recorded them
+  const signedRow = audit.locator("tbody tr").first();
+  await signedRow.getByText("before → after").click();
+  const change = signedRow.locator("[data-testid^='audit-change-']");
+  await expect(change.locator("dt", { hasText: "meaning" })).toBeVisible();
+  await expect(change).toContainText("Reviewed");
+  await expect(change).toContainText("a".repeat(64));
 
   // the signatures given on the project's records
   await page.getByTestId("history-tab-signatures").click();
@@ -59,10 +67,29 @@ test("History in tabs with the signature register, and Agent activity with a run
   await expect(signature).toContainText("Reviewed");
   await expect(signature).toContainText(`${projectId}/records-e2e`);
   await expect(signature).toContainText("aaaaaaaaaaaa…");
+  // each chain the tab reads, named, with whether it verifies (UX-07)
+  const chains = page.getByTestId("signature-chain");
+  await expect(chains.getByTestId("chain-signatures")).toHaveText("Signatures: chain verifies");
+  await expect(chains.getByTestId("chain-audit")).toHaveText("Audit trail: chain verifies");
 
   // every artifact's versions, one opened on its changes; and what is out of date
   await page.getByTestId("history-tab-versions").click();
-  await page.getByRole("link", { name: "brief/main" }).click();
+  // what each version was made from (UX-07), as the API records it (`derived_from`); the page claims that every output
+  // names its inputs only when every version does (the uploaded proposal is made from nothing, so here it does not)
+  type Ref = { kind: string; id: string; version: number };
+  const listed = (await (await request.get(`/api/v1/projects/${projectId}/artifacts`, { headers: AUTH })).json())
+    .data.artifacts as { kind: string; id: string; derived_from: Ref[] }[];
+  const artifacts = page.getByTestId("history-artifacts");
+  await expect(artifacts.getByRole("columnheader", { name: "Made from" })).toBeVisible();
+  const brief = listed.find((a) => a.kind === "brief" && a.id === "main")!;
+  expect(brief.derived_from.length).toBeGreaterThan(0);
+  const [first] = brief.derived_from;
+  await expect(artifacts.getByTestId("made-from-brief/main").getByRole("link", { name: `${first.kind}/${first.id}@v${first.version}` }))
+    .toBeVisible();
+  const source = listed.find((a) => a.derived_from.length === 0)!;
+  await expect(artifacts.getByTestId(`made-from-${source.kind}/${source.id}`)).toHaveText("nothing recorded");
+  await expect(page.getByTestId("history-claim")).toHaveCount(0);
+  await artifacts.getByRole("link", { name: "brief/main", exact: true }).click();
   await expect(page.getByTestId("history-versions")).toContainText("v1");
   await expect(page.getByTestId("history-tab-versions")).toHaveAttribute("aria-current", "page");
   await page.getByTestId("history-tab-stale").click();
@@ -86,4 +113,34 @@ test("History in tabs with the signature register, and Agent activity with a run
   await expect(steps.getByTestId("run-step-2")).toContainText("calls search_europe_pmc");
   await expect(steps.getByTestId("run-step-3")).toContainText("a tool call refused");
   await expect(steps.getByTestId("run-step-4")).toContainText("Nothing more to propose.");
+});
+
+test("a blinded study's value is withheld in the audit trail's before → after, with its reason (D-15)", async ({ page, request }) => {
+  const projectId = await projectWithInputs(request, "Blindrecordamide", [
+    { study_id: "iv-100", route: "iv_infusion", dose_mg: 100 }, { study_id: "po-10", route: "oral", dose_mg: 10 },
+    { study_id: "po-50", route: "oral", dose_mg: 50 }, { study_id: "po-100", route: "oral", dose_mg: 100 },
+  ]);
+  const on = await request.put(`/api/v1/projects/${projectId}/blinding`, { headers: AUTH,
+    data: { on: true, reason: "ICH M15 §4.1: the plan is fixed before the external data are seen" } });
+  expect(on.ok(), await on.text()).toBeTruthy();
+  const blinded = (await on.json()).data.blinded as string[];
+  expect(blinded.length).toBeGreaterThan(0);
+  const study = blinded[0];
+  // a person enters a blinded study's value in the Data room: the audit event's after holds the number (made-up data)
+  const entered = await request.post(`/api/v1/projects/${projectId}/dataroom/entered`, { headers: AUTH, data: {
+    key: `study.${study}.n_completed`, label: "completers", value: 731, unit: "", reason: "731 completed, Table 2" } });
+  expect(entered.ok(), await entered.text()).toBeTruthy();
+
+  await page.goto(`/projects/${projectId}/history`);
+  const audit = page.getByTestId("audit-table");
+  await page.getByTestId("audit-filter").fill("dataroom.enter");
+  const row = audit.locator("tbody tr");
+  await expect(row).toHaveCount(1);
+  await row.getByText("before → after").click();
+  const withheld = row.locator("[data-testid^='audit-withheld-']");
+  await expect(withheld).toContainText(`withheld (blinded): it names study ${study}, blinded until the plan is signed (D-15)`);
+  // the number appears nowhere on the row: not in the diff, not in the reason
+  await expect(row).not.toContainText("731");
+  await expect(row).toContainText("••• completed, Table •");
+  await page.screenshot({ path: test.info().outputPath("history-blinded.png"), fullPage: true });
 });
