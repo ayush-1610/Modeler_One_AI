@@ -13,6 +13,18 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Campaign page: the fold limit says where it comes from (UX-06) (2026-12-10)
+- **Changed (label only, R04/C40):** the campaign page's Acceptance line and the Rounds tab now say beside the
+  fold limit, and beside the AUC and Cmax verdicts it judges, that it is "the acceptance ruleset's AUC and Cmax limit
+  for a {tier} model risk, UNVERIFIED until the SME signs it", linking to the project's plan
+  (`app/campaigns/[campaignId]/page.tsx`). **Why:** the page shows 1.25 / 1.5 / 2-fold as if settled, but they are the
+  `max_fold` values of `pbpk_acceptance_criteria.yaml` (2026.2-draft, status UNVERIFIED), which no SME has signed.
+  **Impact:** no value changes; the page still copies the limits rather than reading the ruleset, so the label claims
+  no more than that. The round's overall Verdict column and the feedback tab's ratios stay unlabelled: a round's gate
+  can also judge drug-interaction ratios (Guest criteria at medium risk) and the internal PE target, which this limit
+  does not describe. The label is left out for a model risk outside low / medium / high. Test: the illustrative
+  example in `e2e/campaign-monitor.spec.ts` expects "UNVERIFIED" beside the limit and on the Rounds tab.
+
 ### Signatures: a MAP's signature counts only in the project that staged it (UX-02, PR #240) (2026-12-10)
 - **Fixed (authorization):** a campaign start (`run_guard.map_signed`) took any `map_approval` signature whose
   `record_sha256` matched the MAP's bytes, found anywhere in the company's audit chain. It also took any MAP document

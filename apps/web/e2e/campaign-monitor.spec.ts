@@ -80,6 +80,13 @@ test("the illustrative example runs, but its verdicts are shown as test only (pl
   await page.waitForURL(/\/campaigns\/[^/]+$/);
   await expect(page.getByTestId("campaign-status")).toHaveText(TERMINAL, { timeout: 8 * 60_000 });
   await expect(page.getByTestId("real-data-warning")).toContainText("TEST ONLY: no real observed data");
+  // the fold limit says where it comes from and that the SME has not signed it (UX-06, R04/C40): a label, the values unchanged
+  const source = page.getByTestId("campaign-facts").getByTestId("fold-limit-source");
+  await expect(source).toContainText(/the acceptance ruleset's AUC and Cmax limit for a (low|medium|high) model risk/);
+  await expect(source).toContainText("UNVERIFIED until the SME signs it");
+  await expect(source.getByRole("link")).toHaveAttribute("href", `/projects/${projectId}/plan`);
   await page.getByTestId("campaign-tab-rounds").click();                    // each round's judged studies (slice 6)
   await expect(page.getByText(/0 of 1 real/).first()).toBeVisible();
+  // the same words beside the AUC and Cmax verdicts that limit judges
+  await expect(page.getByTestId("round-limit-source")).toContainText("UNVERIFIED until the SME signs it");
 });
