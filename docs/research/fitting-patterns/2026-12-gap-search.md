@@ -1,5 +1,7 @@
 # Gap search: published PBPK cases for the empty coverage columns (FS-09)
 
+**Owner decision (2026-12-10):** C113–C123 approved; C124 dropped; hold-outs C114, C116, C120 (3 of 11).
+
 Status: **UNVERIFIED** throughout. Written 2026-12-09 by FS-09 (docs risk). Targets from `coverage.md`, "Gaps":
 none for PGx, renal impairment, hepatic impairment; one each for DDI-induction, observed paediatric PK, EHC and
 other special populations. No `cases/<id>/` folder was created; extraction is FS-02, after the owner approves.
