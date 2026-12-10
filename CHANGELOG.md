@@ -67,6 +67,45 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   `model-system`, `digitize`, `digitize-pdf-figure`, `inputs-blinded`). Not done here: IN-90 waits on Q2; IN-33/95 and IN-86
   are owner questions the coordinator parked (Q9). Screenshots: `docs/product-experience-audit/screenshots/ux03-after-inputs-*.jpg`.
 
+### Data room and Start: the removal list's room and Start rows (UX-03, room + Start) (2026-12-10)
+- **What changed (front end only):** the owner-approved list `docs/plans/UX-03-removal-list.md`, with its corrections
+  section and the coordinator's review applied, for the DR- and ST- rows. No API, back-end, locked-file or ruleset change.
+  - **Removed, Start (ST-01, ST-02, ST-06 to ST-17):** the unreachable `/projects/[projectId]/start` page and its loading
+    skeleton, `StartScreen.tsx` (with ST-07's "The Data room says otherwise" panel; `steps.room_advice` is kept, it feeds
+    S7b), `FilePicker.tsx`, `Blocks.DrugAndFiles`, `Blocks.Problem`, `ShortBrief.ShortBrief`. Kept: `Pathways`, `Stated`,
+    `RiskPicker`, `ScopeGates`, `FieldRow`, `Blocks.Block/Fields/HiddenMarks`, `DropFiles`, all used by the room or
+    `/projects/start`. The 308 `/start` → `/dataroom?section=question` (T18c) is unchanged.
+  - **Removed, Data room:** dead no-layout code (DR-20 flat rail, DR-42 "Needs attention first", DR-43 flat Sections,
+    DR-70 per-section requests; `SECTION_AREA` and `conflicts()` in `lib/dataroom.ts`); DR-41 the Overview's
+    "Sections" card; DR-38 Needs you's "chosen on Inputs" footer; and, the owner's Q5 (slot-first decision 2), the
+    pool-only sections DR-93 Formulation Differences, DR-94 Solid-State, DR-96 Study Conduct, DR-100 Other Delivered
+    Facts (`POOL_ONLY` in `lib/dataroom.ts`). A Needs you item whose section is not drawn says "Kept with the files"
+    instead of "Open".
+  - **Merged:** DR-88 (the owner's Q4): the room's "PK-Sim inputs" table is no longer drawn; its Enter (T54 units),
+    Pick one (T27) and Withdraw stay, for the rows that need a person only, in "Values to enter or settle before the
+    send" beside "Send to the model" (where Needs you's conflicts open), with a link to the slot map. DR-30: the
+    "inputs found" tile counts the slot map's required inputs (`isGap`), on the Overview and the report cover. DR-72,
+    DR-99: the substance and literature "Values" tables go (the slot map's Compound and ADME rows); Label and
+    Literature PK, left empty, is hidden with the pool-only sections. DR-26: the question card is drawn only in
+    Question and Context of Use (Needs you opens it). DR-27: the card's checklist is no longer shown or edited (kept
+    in the card). DR-61: "What the question is for" goes (the applications' decision card; Needs you's Decide items
+    now open their card). DR-97: "Who is out" stays in the subject flow. DR-40: "What you will see here" goes (each
+    section's "It holds"). ST-23: the brief cards' quote lines open in `kit/SourcePeek` (`components/brief/
+    useCitationPeek.tsx`, shared by the three cards).
+  - **Reworded (§5):** "(slot-first decision n)", "(R03)/(R07)" and "D-nn" are stripped on screen (`lib/plain.ts`;
+    `lib/words.ts` names the check "every required slot filled"); "(D-15)" (DR-102) and "(D3)" (DR-86) removed; DR-66
+    no internal draft id; DR-29 and DR-35 without "Start" ("Keep the brief's"; testids unchanged); ST-45 "Go to the
+    question"; ST-39 the room calls step 2 "Data", as the side navigation does.
+- **Why:** the owner's goal for UX-03: the room shows the slot-first design only, with no leftovers of the read-everything
+  model and no duplicates.
+- **Impact:** kept and re-checked: S7b, I3a, I5g/I9c (Inputs untouched), D-15 masking, T50, T51, T54, the T18c
+  redirects, the signed send. The printed evidence report keeps its flat sections (DR-125, the owner's). Before the
+  send, the room's read compound values are no longer listed one by one (only their conflicts and actions); the slot
+  map shows the CPF. Specs: `dataroom.spec.ts`, `dataroom-to-map.spec.ts`, `data-plan.spec.ts`,
+  `dataroom-blinded.spec.ts` updated; `dataroom-applications-link.spec.ts` rewritten (DR-61's link is gone: it now
+  opens the applications' card from Needs you); `acceptance.spec.ts` drops the `/start` page. No retired spec revived.
+  Screenshots: `docs/product-experience-audit/screenshots/ux03-after-*.jpg`.
+
 ### Empty states that start the work (UX-23) (2026-12-10)
 - **Changed (front end):** with no project yet, Home (`apps/web/components/portfolio/Home.tsx`) shows one sentence and
   one action, "Start from proposal" (`/projects/start`, the side navigation's way in), in the kit's `EmptyState`

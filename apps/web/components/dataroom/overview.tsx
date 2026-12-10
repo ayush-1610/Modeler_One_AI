@@ -1,8 +1,8 @@
 "use client";
 
-// The Data room's Overview and Files (plan 2026-11-21 v2 §5 steps 3-5): the question card (confirmed or edited), four
-// headline numbers, the sections with their dots, the conflicts first; every file with its type, pages, purpose and
-// reason, scans read by OCR, turned pages and duplicates grouped.
+// The Data room's Overview and Files (plan 2026-11-21 v2 §5 steps 3-5): four headline numbers, what needs you first and
+// the way to the send (the question card is drawn once, in its section; the rail lists the sections: UX-03); every file
+// with its type, pages, purpose and reason, scans read by OCR, turned pages and duplicates grouped.
 
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -10,12 +10,14 @@ import { useState } from "react";
 import { narrow } from "@/lib/api";
 import type { BriefView } from "@/lib/brief";
 import { useResource } from "@/lib/hooks";
+import { plain } from "@/lib/plain";
 
-import { PURPOSE, baseName, conflicts, fullCard, roleColour, type FileView, type NeedItem, type Problem, type QuestionCard as Card_, type Room, type Run } from "@/lib/dataroom";
+import { PURPOSE, baseName, fullCard, roleColour, shownLayout, type FileView, type NeedItem, type Problem, type QuestionCard as Card_, type Room, type Run } from "@/lib/dataroom";
 
 import { useRoomActs } from "./acts";
-import { Card, Dot, Nothing, Row, Sources, StatusTag, Table, usePaper } from "./kit";
+import { Card, Nothing, Row, Sources, Table, usePaper } from "./kit";
 import type { RoomStage } from "./layout";
+import { SLOTS, isGap } from "./SlotMap";
 
 const ROLES: Card_["products"][number]["role"][] = ["reference", "test", "original", "reformulated", "other"];
 
@@ -53,18 +55,6 @@ function QuestionForm({ card, onDone }: { card: Card_ | null; onDone: () => void
         ))}
         <button type="button" className="btn small" onClick={() => setDraft({ ...draft, products: [...draft.products, { name: "", role: "test", note: "" }] })}>Add a product</button>
       </fieldset>
-      {draft.checklist.length > 0 && (
-        <fieldset className="dr-field">
-          <legend>Checklist ({draft.checklist.length})</legend>
-          <ul className="dr-checklist">
-            {draft.checklist.map((c) => (
-              <li key={c.id}><span>{c.label}</span>
-                <button type="button" className="btn small" onClick={() => setDraft({ ...draft, checklist: draft.checklist.filter((x) => x.id !== c.id) })}
-                        aria-label={`Remove ${c.label}`}>Remove</button></li>
-            ))}
-          </ul>
-        </fieldset>
-      )}
       {problem && <div className="banner err" role="alert">{problem}</div>}
       <div className="dr-actions">
         <button type="submit" className="btn primary" disabled={acts?.busy || !draft.question.trim()}>Save and confirm</button>
@@ -76,8 +66,8 @@ function QuestionForm({ card, onDone }: { card: Card_ | null; onDone: () => void
 }
 
 /** No card yet (the question agent has not run): one question card (the owner's D3; plan 2026-11-27-one-way-in step 4),
- *  so the form starts from Start's question and context of use as drafted from the proposal (A1) or set there, and
- *  confirming it here confirms them on Start too. */
+ *  so the form starts from the brief's question and context of use as drafted from the proposal (A1) or set there, and
+ *  confirming it here confirms them in the brief too. */
 function QuestionFromBrief({ projectId }: { projectId: string }) {
   const brief = useResource("/api/v1/projects/{project_id}/brief", { project_id: projectId }, {
     select: (d) => {
@@ -86,7 +76,7 @@ function QuestionFromBrief({ projectId }: { projectId: string }) {
     },
   });
   if (!brief.data && !brief.problem) {
-    return <Card title="The question" testId="question-card"><Nothing>Reading Start&apos;s question…</Nothing></Card>;
+    return <Card title="The question" testId="question-card"><Nothing>Reading the brief&apos;s question…</Nothing></Card>;
   }
   const from = brief.data;
   const drafted = Boolean(from?.question.trim());
@@ -95,7 +85,7 @@ function QuestionFromBrief({ projectId }: { projectId: string }) {
   return (
     <Card title="The question" testId="question-card">
       <p className="dr-lede" data-testid="question-from-brief">
-        {drafted ? "Start's question, as drafted from the proposal: confirm it here and Start has it too."
+        {drafted ? "The question as drafted from the proposal: confirm it here and the brief has it too."
           : "No question card yet: the question agent drafts it when it runs, or write it here."}</p>
       <QuestionForm key={drafted ? "brief" : "empty"} card={card} onDone={() => undefined} />
     </Card>
@@ -107,7 +97,6 @@ export function QuestionCard({ room }: { room: Room }) {
   const acts = useRoomActs();
   const paper = usePaper();
   const [editing, setEditing] = useState(false);
-  const [list, setList] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   if (!card && !paper && acts) return <QuestionFromBrief projectId={acts.projectId} />;
   if (editing) {
@@ -136,16 +125,6 @@ export function QuestionCard({ room }: { room: Room }) {
           ))}
         </ul>
       )}
-      {card.checklist.length > 0 && (paper ? (
-        <ul className="dr-checklist">{card.checklist.map((c) => <li key={c.id}>{c.label}</li>)}</ul>
-      ) : (
-        <>
-          <button type="button" className="dr-link" aria-expanded={list} onClick={() => setList(!list)}>
-            {list ? "Hide" : "Show"} the checklist of {card.checklist.length} inputs
-          </button>
-          {list && <ul className="dr-checklist">{card.checklist.map((c) => <li key={c.id}>{c.label}{c.why && <span className="muted"> · {c.why}</span>}</li>)}</ul>}
-        </>
-      ))}
       {problem && <div className="banner err" role="alert">{problem}</div>}
       {acts && !paper && (
         <div className="dr-actions">
@@ -162,12 +141,16 @@ export function QuestionCard({ room }: { room: Room }) {
   );
 }
 
-export function Headline({ room }: { room: Room }) {
+/** The headline numbers (the Overview and the report's cover). The inputs are counted on the slot map, the single source
+ *  of readiness (T51; UX-03, DR-30): the required PK-Sim inputs, and how many of them no gap holds up. */
+export function Headline({ room, projectId }: { room: Room; projectId: string }) {
+  const slots = useResource(SLOTS, { project_id: projectId });
   const read = room.files.filter((f) => f.state === "read" || f.state === "partly_read").length;
-  const filled = room.inputs.filter((r) => r.status !== "missing").length;
+  const required = (slots.data?.slots ?? []).filter((s) => s.required);
+  const filled = required.filter((s) => !isGap(s)).length;
   const tiles: [string, string, string][] = [
     ["files", String(read), read === 1 ? "file read" : "files read"],
-    ["inputs", room.inputs.length ? `${filled} of ${room.inputs.length}` : "0", "inputs found"],
+    ["inputs", slots.data ? `${filled} of ${required.length}` : "…", "required inputs filled"],
     ["requests", String(room.requests.filter((r) => r.status === "open").length), "data requests open"],
     ["decisions", String(room.decisions.filter((d) => !d.chosen && !d.on_inputs).length), "decisions waiting"],
   ];
@@ -183,12 +166,14 @@ const NEED_KIND: Record<NeedItem["kind"], [string, string]> = {
   not_in_brief: ["warn", "Apply"], two_values: ["bad", "Settle"],
 };
 
-const TAKE: Record<"apply" | "room" | "start", string> = { apply: "Apply", room: "Use the room's", start: "Keep Start's" };
+// a brief item: the room's value against the brief's (Start's step), each kept or applied here (S9; UX-03, DR-35)
+const TAKE: Record<"apply" | "room" | "start", string> = { apply: "Apply", room: "Use the room's", start: "Keep the brief's" };
 
 /** What needs a person first (plan 2026-11-26 §9, slice 5d), as code lists it (`room.needs_you`): the question, what
  *  holds an error, what disagrees, the checks to settle, then the decisions waiting. Each opens the one section where it
- *  is done; a brief item (P6) is settled here, with its own buttons. The population, sex and meal template are Inputs'
- *  (D1): said, not listed. */
+ *  is done; a brief item (P6) is settled here, with its own buttons. A fact the page shows no section for (pool only,
+ *  slot-first decision 2) is listed without one; a decision opens its card. The population, sex, meal template and
+ *  release model are Inputs' (D1): the sections that hold their facts say so. */
 function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
   const paper = usePaper();
   const acts = useRoomActs();
@@ -210,8 +195,9 @@ function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
   const items = mine.filter((n) => !kind || n.kind === kind);
   const waitingOnClient = only ? [] : room.requests.filter((r) => r.status === "open");
   const kinds = [...new Set(mine.map((n) => n.kind))];
-  const onInputs = room.decisions.some((d) => d.on_inputs);
-  const titles = new Map((room.layout ?? []).flatMap((g) => g.sections.map((s) => [s.id, s.title] as const)));
+  const titles = new Map(shownLayout(room.layout ?? []).flatMap((g) => g.sections.map((s) => [s.id, s.title] as const)));
+  // a section the page does not show (pool only) has no "Open": the item says where its facts are kept
+  const shownAt = (n: NeedItem) => titles.has(n.section);
   const shown = paper ? items : items.slice(0, 10);
   return (
     <Card title="Needs you" testId="needs-you" aside={<span className="muted dr-small">Each opens where it is done; a brief item is settled here</span>}>
@@ -236,11 +222,11 @@ function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
             <li key={n.id} className="dr-flag dr-need" data-testid={`need-${n.id}`} data-kind={n.kind}>
               <span className={`dr-tag ${n.severity === "error" ? "bad" : NEED_KIND[n.kind][0]} small`}>{NEED_KIND[n.kind][1]}</span>
               <span className="dr-need-body">
-                <span><strong>{n.title}</strong>{(n.count ?? 1) > 1 ? <span className="muted"> ({n.count})</span> : null}</span>
-                {n.detail && <span className="muted dr-small">{n.detail}</span>}
+                <span><strong>{plain(n.title)}</strong>{(n.count ?? 1) > 1 ? <span className="muted"> ({n.count})</span> : null}</span>
+                {n.detail && <span className="muted dr-small">{plain(n.detail)}</span>}
                 {(n.values ?? []).map((v) => (
                   <span key={v.side} className="dr-small" data-testid={`need-value-${v.side}-${n.id}`}>
-                    {v.side === "start" ? "Start" : "The room"}: {v.value}{v.by ? ` (${v.by})` : ""}
+                    {v.side === "start" ? "The brief" : "The room"}: {v.value}{v.by ? ` (${v.by})` : ""}
                   </span>
                 ))}
                 {(n.sources ?? []).length > 0 && <Sources chips={n.sources ?? []} max={2} />}
@@ -254,12 +240,15 @@ function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
                   ))}
                 </span>
               )}
-              {!paper && !(n.takes ?? []).length && (
+              {!paper && !(n.takes ?? []).length && shownAt(n) && (
                 <span className="dr-need-open">
                   <span className="muted dr-small">{titles.get(n.section) ?? ""}</span>
-                  <button type="button" className="btn small" onClick={() => go(n.section)} data-testid={`need-open-${n.id}`}
-                          aria-label={`Open ${titles.get(n.section) ?? "its section"}: ${n.title}`}>Open</button>
+                  <button type="button" className="btn small" onClick={() => go(n.kind === "decision" ? n.id : n.section)} data-testid={`need-open-${n.id}`}
+                          aria-label={`Open ${titles.get(n.section) ?? "its section"}: ${plain(n.title)}`}>Open</button>
                 </span>
+              )}
+              {!paper && !(n.takes ?? []).length && !shownAt(n) && (
+                <span className="dr-need-open muted dr-small" data-testid={`need-pool-${n.id}`}>Kept with the files: no model input takes it</span>
               )}
             </li>
           ))}
@@ -274,37 +263,6 @@ function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
         </div>
       )}
       {!paper && items.length > shown.length && <p className="muted">and {items.length - shown.length} more, each in its section</p>}
-      {onInputs && (
-        <p className="muted dr-small m-0" data-testid="needs-you-inputs">The population, sex, meal template and release model are chosen on
-          Inputs: Clinical Study Design and In Vitro Release Input show the delivery&apos;s facts behind them.</p>
-      )}
-    </Card>
-  );
-}
-
-/** Before a file arrives (plan 2026-11-26 §9, slice 5c): each group, what it means, and what each of its sections will
- *  hold, each with nothing yet. */
-function WillHold({ room, go }: { room: Room; go: (section: string) => void }) {
-  return (
-    <Card title="What you will see here" testId="overview-will-hold">
-      <p className="muted dr-small m-0">Every file of the delivery is read and kept. What the model needs is checked, with its
-        source, before it goes to Inputs.</p>
-      {(room.layout ?? []).map((g) => (
-        <div key={g.id} className="dr-sections-group" data-testid={`will-hold-${g.id}`}>
-          <h4 className="dr-sections-group-title">{g.title}</h4>
-          <p className="dr-small m-0-0-6">{g.meaning}</p>
-          <ul className="dr-sections">
-            {g.sections.map((s) => (
-              <li key={s.id}>
-                <button type="button" onClick={() => go(s.id)} data-testid={`will-hold-section-${s.id}`}>
-                  <span className="dr-sections-title"><Dot status="empty" />{s.title}</span>
-                  <span className="dr-sections-finding">{s.holds}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
     </Card>
   );
 }
@@ -321,64 +279,17 @@ function SendFromOverview({ room, go }: { room: Room; go: (section: string) => v
   );
 }
 
+/** The Overview (UX-03): the headline numbers once a file is read, what needs you first (the question to write or confirm
+ *  among it), and the way to the send. The question card is in Question and Context of Use (DR-26); the rail lists every
+ *  section with its dot and, while it is empty, what it will hold (DR-40, DR-41). */
 export function Overview({ room, go, stage = "read" }: { room: Room; go: (section: string) => void; stage?: RoomStage }) {
   const paper = usePaper();
-  const first = conflicts(room);
-  const reading = stage === "reading";
-  if (stage === "empty" && !paper && (room.layout ?? []).length) {
-    return <><QuestionCard room={room} /><SendFromOverview room={room} go={go} /><WillHold room={room} go={go} /></>;
-  }
+  const acts = useRoomActs();
   return (
     <>
-      <QuestionCard room={room} />
-      <Headline room={room} />
-      {(room.layout ?? []).length > 0 && <NeedsYou room={room} go={go} />}
+      {stage !== "empty" && acts && <Headline room={room} projectId={acts.projectId} />}
+      <NeedsYou room={room} go={go} />
       {!paper && <SendFromOverview room={room} go={go} />}
-      {!(room.layout ?? []).length && first.length > 0 && (
-        <Card title="Needs attention first" testId="overview-conflicts">
-          <ul className="dr-list">
-            {first.slice(0, paper ? undefined : 6).map((c, i) => (
-              <li key={i} className="dr-flag" data-testid="conflict"><StatusTag status="conflict" />
-                <span className="dr-flag-body"><span><strong>{c.label}</strong> · {c.detail}</span>{c.chips.length > 0 && <Sources chips={c.chips} />}</span></li>
-            ))}
-          </ul>
-          {!paper && first.length > 6 && <p className="muted">and {first.length - 6} more in their sections</p>}
-        </Card>
-      )}
-      {!paper && (room.layout ?? []).length > 0 && (
-        <Card title="Sections" testId="overview-sections">
-          {(room.layout ?? []).map((g) => (
-            <div key={g.id} className="dr-sections-group" data-testid={`overview-group-${g.id}`}>
-              <h4 className="dr-sections-group-title">{g.title}</h4>
-              <ul className="dr-sections">
-                {g.sections.map((s) => (
-                  <li key={s.id}>
-                    <button type="button" onClick={() => go(s.id)} data-testid={`overview-section-${s.id}`}>
-                      <span className="dr-sections-title"><Dot status={s.status} reading={reading} />{s.title}</span>
-                      <span className="dr-sections-finding">{s.finding || (s.count ? "" : reading ? "Fills in as the files are read"
-                        : "Nothing in this delivery yet")}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </Card>
-      )}
-      {!paper && !(room.layout ?? []).length && (
-        <Card title="Sections" testId="overview-sections">
-          <ul className="dr-sections">
-            {room.sections.map((s) => (
-              <li key={s.id}>
-                <button type="button" onClick={() => go(s.id)} data-testid={`overview-section-${s.id}`}>
-                  <span className="dr-sections-title"><Dot status={s.status} />{s.title}</span>
-                  <span className="dr-sections-finding">{s.finding}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
     </>
   );
 }
@@ -419,10 +330,10 @@ function notes(file: FileView): string[] {
   return out;
 }
 
-/** Why a file is withheld (D-15, T47): the studies whose values it holds, and that it opens once the MAP is signed. */
+/** Why a file is withheld (D-15, T47; the decision's number is not shown: UX-03, DR-102): the studies whose values it holds, and that it opens once the MAP is signed. */
 function blindedWhy(f: FileView): string {
   const by = f.blinded_by.length ? f.blinded_by.join(", ") : "a blinded study";
-  return `Holds the values of ${by}, blinded until the MAP is signed (D-15): not opened in the room until then.`;
+  return `Holds the values of ${by}, blinded until the MAP is signed: not opened in the room until then.`;
 }
 
 /** A check about a whole file, shown as a tag on its row (slice 5d). */
@@ -470,11 +381,11 @@ export function Files({ room, run, checks }: { room: Room; run: Run | null; chec
       </Card>
       {room.withheld.length > 0 && (
         <Card title="Withheld until the MAP is signed" testId="files-withheld"
-              aside={<span className="muted dr-small">D-15: blinded studies&apos; values are not shown in the room</span>}>
+              aside={<span className="muted dr-small">Blinded studies&apos; values are not shown in the room</span>}>
           <ul className="dr-list">
             {room.withheld.map((w) => (
               <li key={w.study} data-testid={`withheld-${w.study}`}>
-                <span>Study {w.study}: its values are withheld ({w.why}){w.files.length > 0 ? `; ${w.files.length === 1 ? "its file" : `its ${w.files.length} files`} not opened here` : ""}.</span>
+                <span>Study {w.study}: its values are withheld ({plain(w.why)}){w.files.length > 0 ? `; ${w.files.length === 1 ? "its file" : `its ${w.files.length} files`} not opened here` : ""}.</span>
               </li>
             ))}
           </ul>

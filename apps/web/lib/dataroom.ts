@@ -65,13 +65,21 @@ export const SECTION_STATE: Record<Section["status"], string> = {
   ok: "Done", attention: "To confirm", missing: "Missing", empty: "Nothing yet",
 };
 
+/** The sections of the read-everything room that no PK-Sim input takes (UX-03, the owner's approval of 2026-12-10;
+ *  slot-first decision 2: facts no slot takes stay in the pool, as context for the MAP, with no screen of their own):
+ *  Formulation Differences (Q1/Q2), Solid-State and Particle Characterization, Study Conduct and Deviations (its "who is
+ *  out" is Clinical Study Design's subject flow), Other Delivered Facts, and Label and Literature PK (its values are the
+ *  slot map's ADME rows). Every file stays read, kept and cited in Source Records. */
+export const POOL_ONLY = new Set(["supporting/formulation_differences", "supporting/solid_state", "supporting/conduct",
+                                  "supporting/literature", "supporting/other_context"]);
+
+/** The API's groups as the page shows them: without the pool-only sections (a group left with none goes too). */
+export function shownLayout(api: readonly LayoutGroup[]): LayoutGroup[] {
+  return api.map((g) => ({ ...g, sections: g.sections.filter((s) => !POOL_ONLY.has(s.ref)) })).filter((g) => g.sections.length > 0);
+}
+
 export const AREA: Record<DataRequest["area"], string> = {
   A: "Formulation and manufacturing", B: "In vitro", C: "Drug substance and disposition", D: "Clinical",
-};
-
-/** Which data requests each section ends with (plan §5: "data requests at the bottom"). */
-export const SECTION_AREA: Partial<Record<string, DataRequest["area"]>> = {
-  substance: "C", adme: "C", formulation: "A", solubility: "B", dissolution: "B", clinical: "D", observed: "D",
 };
 
 export const BLOCK: Record<InputRow["block"], string> = {
@@ -196,23 +204,3 @@ export function when(iso: string | null | undefined): string {
 
 /** The numbers written in a text ("4 h and 10 h" → 4, 10): where a meal is marked on a chart. */
 export const numbersIn = (text: string) => (text.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
-
-/** Every conflict the room holds: a value whose sources disagree, and a client number our recomputation does not give. */
-export function conflicts(room: Room): { label: string; detail: string; chips: Chip[] }[] {
-  const out: { label: string; detail: string; chips: Chip[] }[] = [];
-  const values = [...room.substance, ...room.adme, ...room.products, ...room.studies.flatMap((s) => s.facts)];
-  for (const v of values.filter((x) => x.status === "conflict")) {
-    out.push({ label: propertyOf(v), detail: [v, ...v.others].map((o) => valueText(o.value, o.unit)).join(" vs "),
-               chips: [...v.sources, ...v.others.flatMap((o) => o.sources)] });
-  }
-  const differs = new Set(["NCA_DIFFERS", "MEAN_ROW_DIFFERS", "RSD_ROW_DIFFERS", "COMPLETERS_DIFFER", "DOSED_DIFFERS"]);
-  for (const s of room.studies) {
-    for (const p of s.problems.filter((x) => differs.has(x.code))) out.push({ label: s.study_id, detail: p.message, chips: p.where ? [p.where] : [] });
-  }
-  for (const d of room.dissolution) {
-    for (const p of d.problems.filter((x) => differs.has(x.code))) {
-      out.push({ label: `Dissolution ${d.batch}, ${d.medium}`, detail: p.message, chips: p.where ? [p.where] : [] });
-    }
-  }
-  return out;
-}

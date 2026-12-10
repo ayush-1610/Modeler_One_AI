@@ -34,7 +34,7 @@ test("D4: with no plan yet the section says so and links to Start", async ({ pag
   const id = (await made.json()).data.id as string;
   await page.goto(`/projects/${id}/dataroom?section=needs`);
   await expect(page.getByTestId("data-plan-none")).toBeVisible();
-  await expect(page.getByTestId("data-plan-none").getByRole("link", { name: "Go to Start" })).toHaveAttribute("href", `/projects/${id}/dataroom?section=question`);
+  await expect(page.getByTestId("data-plan-none").getByRole("link", { name: "Go to the question" })).toHaveAttribute("href", `/projects/${id}/dataroom?section=question`);
 });
 
 test("the old /data-plan address answers 308 to the room's section", async ({ request }) => {

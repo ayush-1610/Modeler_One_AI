@@ -14,6 +14,8 @@ import { narrow, type Envelope, type Schema } from "@/lib/api";
 import { useMutation, useResource, type After } from "@/lib/hooks";
 import { STEP_ROUTES } from "@/lib/pipeline";
 import { plain } from "@/lib/plain";
+import { STEP_NAME } from "@/lib/portfolio";
+import { stepReason } from "@/lib/words";
 
 import { Card, Nothing } from "./kit";
 
@@ -73,9 +75,9 @@ export function SimSettings({ projectId }: { projectId: string }) {
 const STATE_WORD: Record<Schema<"StepRow">["state"], string> = {
   done: "done", needs_you: "waits on you", running: "running", not_started: "not started",
 };
-const STEP_NAME: Record<Schema<"StepRow">["step"], string> = { start: "Start", inputs: "Inputs", review: "Review & sign", run: "Run" };
-
-/** I12a: the status strip, one chip per step with what it waits on. Start is the room's question section. */
+/** I12a: the status strip, one chip per step with what it waits on. Start is the room's question section. Each step has
+ *  the side navigation's name (UX-03, ST-39: "Data", not "Inputs"); a reason is said in words, without the check's
+ *  reference (§5: "every required slot filled (slot-first decision 3)"). */
 export function StatusStrip({ projectId }: { projectId: string }) {
   const steps = useResource(STEPS, { project_id: projectId }, { select: (d) => d.steps });
   const rows = steps.data;
@@ -93,7 +95,7 @@ export function StatusStrip({ projectId }: { projectId: string }) {
       </ol>
       {waiting && waiting.reasons.length > 0 && (
         <p className="m-0 dr-small" data-testid="status-waiting"><strong>{STEP_NAME[waiting.step]} waits on you:</strong>{" "}
-          {waiting.reasons.map(plain).join(" · ")}</p>
+          {waiting.reasons.map((r) => plain(stepReason(r, waiting.formulation))).join(" · ")}</p>
       )}
     </div>
   );

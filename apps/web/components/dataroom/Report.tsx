@@ -109,7 +109,7 @@ export function Report({ projectId, project }: { projectId: string; project: str
                 )}
               </div>
             ) : <p className="dr-note">No question card yet.</p>}
-            <Headline room={r} />
+            <Headline room={r} projectId={projectId} />
             <ol className="dr-cover-contents">
               {r.sections.map((s) => <li key={s.id}><strong>{s.title}</strong> · {s.finding}</li>)}
             </ol>
@@ -120,7 +120,7 @@ export function Report({ projectId, project }: { projectId: string; project: str
                 <h2 className="dr-title">{s.title}</h2>
                 {s.finding && <p className="dr-finding">{s.finding}</p>}
               </header>
-              <SectionBody id={s.id} room={r} run={null} projectId={projectId} go={noop} withRequests={false} />
+              <SectionBody id={s.id} room={r} run={null} projectId={projectId} go={noop} />
             </section>
           ))}
           <MadeBy room={r} />
