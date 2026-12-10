@@ -13,7 +13,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
-### Signatures: a MAP's signature counts only in the project that staged it (T65) (2026-12-10)
+### Signatures: a MAP's signature counts only in the project that staged it (UX-02, PR #240) (2026-12-10)
 - **Fixed (authorization):** a campaign start (`run_guard.map_signed`) took any `map_approval` signature whose
   `record_sha256` matched the MAP's bytes, found anywhere in the company's audit chain. It also took any MAP document
   marked SIGNED at whatever `map_uri` the start named. `POST /projects/{id}/signatures` did not tie the approval's
@@ -37,7 +37,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   (`deploy/dev/case_studies/run_cases.py`) send the same id.
   The project's signature register (which lists record ids starting with the project's) now shows these approvals;
   before, it left them out.
-- **Why:** found by T64's independent code review and its security review (pre-existing; the owner asked for it on its
+- **Why:** found by UX-01's (PR #239) independent code review and its security review (pre-existing; the owner asked for it on its
   own, 2026-12-10).
 - **Impact:** after deploy, a MAP approved on the Run page before this change no longer starts (its record id has no
   project): prepare and approve it again. A MAP signed in the model plan before this change still starts in its own
@@ -63,7 +63,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   automated security review of the refusal. Tests: `test_signature_roles.py`, one per refused type (6) and one per
   lookalike (8), T-06. Signatures of these types already in an audit chain stay as they are.
 
-### Signatures: a MAP is approved only by a MIDD lead, and only after the plan is shown (T64) (2026-12-10)
+### Signatures: a MAP is approved only by a MIDD lead, and only after the plan is shown (UX-01, PR #239) (2026-12-10)
 - **Fixed (authorization):** `POST /projects/{id}/signatures` signed a `map_approval` (the approval `run_guard.map_signed`
   accepts before a pilot or production campaign starts) for any project member with a fresh step-up, while `plan:sign`
   asks for the MIDD lead's role (`modeler-reviewer`). A curator who owned the project could approve their own MAP this
