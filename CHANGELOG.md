@@ -67,6 +67,70 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   `model-system`, `digitize`, `digitize-pdf-figure`, `inputs-blinded`). Not done here: IN-90 waits on Q2; IN-33/95 and IN-86
   are owner questions the coordinator parked (Q9). Screenshots: `docs/product-experience-audit/screenshots/ux03-after-inputs-*.jpg`.
 
+### Empty states that start the work (UX-23) (2026-12-10)
+- **Changed (front end):** with no project yet, Home (`apps/web/components/portfolio/Home.tsx`) shows one sentence and
+  one action, "Start from proposal" (`/projects/start`, the side navigation's way in), in the kit's `EmptyState`
+  (`home-empty`), instead of four counters at 0 and empty panels. The hero's "Create project" button is left out there,
+  so the page has one action; the empty state's button keeps the test id `dash-new-project`. Anything that still waits
+  on the person (an escalation) is listed under it. The empty state shows only when the campaigns were read too, so an
+  unreachable API is not taken for "no projects". The "Projects" button of the error page (`app/error.tsx`) and of the
+  404 page (`app/not-found.tsx`) now goes to `/projects`, not to Home.
+- **Why:** C32 of the product-experience audit (H1 plan Task 20): an empty Home showed one button and zeros, and the
+  error and 404 pages named "Projects" while leading to Home.
+- **Impact:** front end only; no API, token or colour change. With one project or more, Home is unchanged.
+  `e2e/shell.spec.ts` checks the empty Home on an empty read root (the DEV tenant's `projects.json` set aside and put
+  back) and the 404 page's `/projects` link. Screenshots: `docs/product-experience-audit/screenshots/ux23-home.jpg`,
+  `ux23-not-found.jpg`, `ux23-error.jpg`.
+
+### Exploratory projects, test-only studies and fixture runs, named (UX-05) (2026-12-10)
+- **Added (front end, R16/C34):** an "Exploratory" chip (`exploratory-chip`) in the project Overview's header and in
+  the Projects list's name cell when `project.exploratory`. Under a campaign's TEST ONLY banner, the study ids of each
+  stage it lists: "not real data" (`realData[stage].notReal`) and "not evaluable" (`notEvaluable`)
+  (`real-data-studies`). These are ids only, as the page already shows them in the influence map and the prediction
+  table. No blinded value is shown (D-15 withholds values, not ids).
+- **Added (R22):** the campaign record already names its engine (`CampaignRecord.engine.kind`, "software-fixture" for
+  `stub_engine.py` and `analytical_engine.py`, set by the orchestrator through `modeler_contracts.runtime.engine_kind`).
+  A run on a fixture now shows a "software fixture, not a PK-Sim result" chip (`components/campaign/FixtureChip.tsx`)
+  in four places: the campaign's header, beside the Stages and Round history verdicts, in the Campaigns list's status
+  cell, and in the project's Run list and Overview "Latest campaign". The existing engine banner is unchanged.
+- **Why:** the audit found that an exploratory project, the studies behind a TEST ONLY verdict and a stub-engine run
+  were not named where people read the verdicts and the lists. A fixture's numbers are never PK-Sim results (CLAUDE.md).
+- **Impact:** labels only. No API, route, ruleset or verdict change. A PK-Sim run, or a campaign with no recorded
+  engine, shows no chip. Deviation from the plan: the chip is `chip medium`, not a bare `chip`, because a bare
+  `.chip` has no background. Test: `e2e/campaign-monitor.spec.ts` checks the illustrative run for the Exploratory chip
+  on the Overview and in the Projects list, the template's study id under TEST ONLY, and the fixture chip in the
+  header, the Stages and Rounds tabs, `/campaigns` and the Run list (on the stub engine; none when
+  `E2E_ENGINE_COMMAND` names PK-Sim). It also checks the Dapagliflozin real-data run for no Exploratory chip and no
+  test-only list. Screenshots: `docs/product-experience-audit/screenshots/ux05-*.jpg`.
+
+### Admin console: every high-consequence action confirmed, no canned reason (UX-19) (2026-12-10)
+- **What changed (front end):** six console actions now open a confirming dialog (`ConfirmAction`) before anything is
+  sent, each naming its scope (H1 plan Task 16; the audit's A02, A03):
+  - **Make active** on a key (`ProviderKeys.tsx`) names the service's active key that it retires at once, and says when
+    the new key has not been tested or failed its test.
+  - **A preset**, **"Switch every agent"** and **an agent's one-click model** (`AgentModels.tsx`) say how many agents
+    move and which cloud services their client files go to, only where a company has recorded its client's permission.
+  - **Give a person projects** (`GiveProjects.tsx`) names whose projects and whether the owner changes. The owner box
+    now starts unticked: ticked, the person replaces each project's owner.
+  - **Where its files may go** (`FilesGo.tsx`) names the services, for every person and project of the company.
+- The sentences come from a new `apps/web/lib/admin-consequence.ts` (`makeActiveConsequence`, `switchAllConsequence`,
+  `filesGoConsequence`, `giveProjectsConsequence`, `cloudServices`).
+- **"one-click switch" is no longer sent unchosen.** A preset and an agent's one-click model used to send that fixed
+  reason with no reason asked. Their dialog now asks for the reason (`<testId>-why`) and offers "one-click switch" as a
+  chip that only fills the field. Confirm stays disabled until a reason is typed or chosen.
+- Enter in the Give and Switch forms no longer sends: only the dialog's button does.
+- **Why:** these actions retire a key, move every agent, hand over project ownership or send client files to a cloud
+  service, and none was confirmed. A reason the page wrote for the person broke the kit's Part 11 rule: the person
+  states why.
+- **Impact:** a confirmation added, none removed. Request bodies, endpoints, step-up and audit are unchanged. The only
+  difference in what is sent is that the reason for a preset or one-click change is the one the person typed or picked.
+  Every action is still reachable. The test ids stay on the buttons, and the dialogs are `-dialog`, `-confirm`,
+  `-cancel` (and `-why`). The in-use model keeps its marked button. Pure test in `e2e/admin-console.spec.ts`. On the
+  admin harness (real API, synthetic data, ports 8044/3044) at 390 and 1440 px, 87 of 87 checks passed: each dialog
+  names its scope and fits at 390 px; Escape sends no request and gives focus back to its button; the reason chip fills
+  the field without sending; Confirm then sends the chosen reason to the same endpoint. Screenshots:
+  `docs/product-experience-audit/screenshots/ux19-*.jpg` (six dialogs).
+
 ### Admin console: danger dialogs with the reason inside (UX-18) (2026-12-10)
 - **Added (front end):** `ConfirmAction` (`apps/web/components/admin/Confirm.tsx`) takes two optional props, the base of
   UX-19 and UX-20 (H1 plan Task 15). `tone: "danger"` draws the confirming button as `btn danger`: a new `.btn.danger`
@@ -142,6 +206,29 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   current, Overview and Compounds links), the breadcrumbs Projects / project / Run / campaign, and one campaign read;
   the existing campaign of no project expects no project sidebar. Screenshot:
   `docs/product-experience-audit/screenshots/ux17-campaign-nav.jpg`. Seeded software test data, no engine run.
+
+### History says only what it shows (UX-07, R05, C17 part) (2026-12-10)
+- **Changed (web, read only):** the History page (`app/projects/[projectId]/history/page.tsx`,
+  `components/records/HistoryTables.tsx`).
+  - **Signatures** names each chain it reads, with its state: "Signatures: chain verifies" (`GET /signatures`
+    `chain_verifies`) and "Audit trail: chain verifies", or "chain broken at event n" from `GET /audit`
+    `first_broken_index` (counted from 1, the chain's `#`). The header's chip also says where a broken chain breaks.
+  - **Versions** has a "Made from" cell per artifact (`derived_from`: its first three inputs, linked, and how many
+    more; "nothing recorded" when empty). The page's claim "Every output is a version that names the inputs it was
+    made from" shows only when every version names its inputs; it is gone otherwise, which is true of every project
+    today (an uploaded document is made from nothing recorded). `GET /artifacts` is now read on every tab for this (no content).
+  - **Audit trail:** a row opens on its before → after, field by field.
+- **Why:** R05: the page claimed provenance it did not show, and Signatures did not say whether the chain its
+  signatures are read from verifies. Both chips read the company's one audit chain (the API's two reads of it): there
+  is no separate signature chain, and `GET /signatures` gives no `first_broken_index`, so its chip says only "BROKEN".
+- **D-15:** `GET /audit` masks only an intake decision's reason; it returns every event's `before`/`after` as recorded,
+  so a Data room value entered for a blinded study (`dataroom.enter`, `after.value`) reached the browser. The page now
+  reads `GET /blinding` on the audit tab and shows no value of an event that names a blinded study (in its record, its
+  values or its reason) or whose reason the API masked: it says "withheld (blinded)" with why, and the row's reason has
+  its digits masked, in the cell and in what the filter matches. If the blinding cannot be read, no event's values are
+  shown and the failed read is named. The API still sends those values: a backend follow-up, not changed here.
+- **Impact:** read only; no endpoint, request, signing or audit change. Tests: `e2e/records.spec.ts` (each chain named,
+  "Made from" checked against `GET /artifacts`, a row's before → after; a new test with a blinded study's value withheld, its reason masked).
 
 ### UX-01 follow-up: /signatures refusals in the API contract (2026-12-10)
 - **Changed (API contract only, no behaviour):** PR #239 (UX-01/UX-02, 3b0244bd) changed what

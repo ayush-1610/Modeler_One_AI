@@ -3,15 +3,20 @@
 // Each agent's model, chosen in the console (docs/plans/2026-11-10-admin-console.md, C). A change needs a reason and a
 // fresh step-up (the API asks for it; the browser's session confirms the person and sends the change once more).
 // Each agent's row offers three one-click models (plan 2026-11-21 v2 §9): Qwen Coder, Claude and gpt-oss-120b on
-// GroqCloud; a click is kept with the reason "one-click switch" and who made it. "More…" keeps the detailed form for any
-// other choice (a model, an effort, a fallback). Since plan 2026-11-28-one-journey P21 (the audit's LLM-02) the model is
-// picked from its provider's own ids, the provider is asked about it on save (an id it does not serve is refused in its
-// words) and on the row's Test, and its answer is the row's status.
+// GroqCloud. "More…" keeps the detailed form for any other choice (a model, an effort, a fallback). Since plan
+// 2026-11-28-one-journey P21 (the audit's LLM-02) the model is picked from its provider's own ids, the provider is asked
+// about it on save (an id it does not serve is refused in its words) and on the row's Test, and its answer is the row's
+// status. Since H1 plan Task 16 (UX-19; the audit's A02, A03) a one-click model, a preset and "Switch every agent" are
+// confirmed first, in a dialog naming how many agents move and where their client files go; the one-click and preset
+// dialogs ask for the reason, offering "one-click switch" as a chip that only fills the field: no reason is sent that the
+// person did not choose or type.
 
 import Link from "next/link";
 import { useState } from "react";
 
+import { ConfirmAction } from "@/components/admin/Confirm";
 import { Panel } from "@/components/kit/Panel";
+import { cloudServices, switchAllConsequence } from "@/lib/admin-consequence";
 import { ANOTHER_MODEL, checkChip, firstModel, modelOptions, pickList } from "@/lib/agent-models";
 import { send, type Schema } from "@/lib/api";
 import { when } from "@/lib/admin";
@@ -21,8 +26,14 @@ type Page = Schema<"AgentsPage">;
 type Row = Page["agents"][number];
 type Choice = Page["choices"][number];
 
-/** The reason a one-click change is kept with (the API records who made it). */
+/** The reason offered for a one-click change or a preset: a chip in its dialog that fills the field, never sent unless
+ *  the person picks it (Part 11: the person states why; the page never states it for them). */
 const ONE_CLICK = "one-click switch";
+
+/** The cloud services a provider id (or several) sends client files to, by the page's provider names. */
+function servicesOf(page: Page, providers: string[]): string[] {
+  return cloudServices(providers, (id) => page.providers.find((p) => p.id === id)?.label ?? id);
+}
 
 function RunsOn({ row }: { row: Row }) {
   const r = row.runs_on;
@@ -120,19 +131,21 @@ function Capabilities({ choice }: { choice: Choice }) {
 }
 
 /** The three one-click models on an agent's row. The active one is marked; one whose provider has no active key is
- *  disabled and says where to add one. */
+ *  disabled and says where to add one. Another one opens a dialog with the change and its reason; Confirm sends it. */
 function OneClick({ row, page, onSaved }: { row: Row; page: Page; onSaved: (p: Page) => void }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
 
   async function pick(c: Choice) {
     if (c.id === row.choice) return;
     setBusy(c.id);
     setProblem(null);
     const env = await send("put", "/api/v1/admin/agents/{agent}", { agent: row.agent },
-                           { provider: c.provider, model: c.model, effort: c.effort, fallback: "", reason: ONE_CLICK });
+                           { provider: c.provider, model: c.model, effort: c.effort, fallback: "", reason: reason.trim() });
     setBusy(null);
     if (env.errors?.length || !env.data) { setProblem(env.errors?.[0]?.message ?? "no answer"); return; }
+    setReason("");
     onSaved(env.data);
   }
 
@@ -141,18 +154,31 @@ function OneClick({ row, page, onSaved }: { row: Row; page: Page; onSaved: (p: P
       <div className="model-pick" role="group" aria-label={`Model for ${row.label}`} data-testid={`agent-choices-${row.agent}`}>
         {page.choices.map((c) => {
           const on = c.id === row.choice;
-          return (
-            <button key={c.id} type="button" className={`model-choice${on ? " on" : ""}`} aria-pressed={on}
-                    disabled={!c.has_active_key || busy !== null} onClick={() => void pick(c)}
-                    title={c.has_active_key ? `${c.model}${c.effort ? `, effort ${c.effort}` : ""}` : "Add a key under Keys"}
-                    data-testid={`agent-choice-${row.agent}-${c.id}`}>
+          const name = (
+            <>
               <span className="model-choice-name">
                 {c.label}{on && <span className="model-choice-on"> · in use</span>}
                 {busy === c.id && <span className="model-choice-on"> · switching…</span>}
               </span>
               <Capabilities choice={c} />
               {!c.has_active_key && <span className="model-choice-note">Add a key under Keys</span>}
-            </button>
+            </>
+          );
+          // the model in use: marked, and a press changes nothing
+          if (on) {
+            return (
+              <button key={c.id} type="button" className="model-choice on" aria-pressed disabled={!c.has_active_key || busy !== null}
+                      title={c.has_active_key ? `${c.model}${c.effort ? `, effort ${c.effort}` : ""}` : "Add a key under Keys"}
+                      data-testid={`agent-choice-${row.agent}-${c.id}`}>
+                {name}
+              </button>
+            );
+          }
+          return (
+            <ConfirmAction key={c.id} className="model-choice" disabled={!c.has_active_key || busy !== null} onConfirm={() => pick(c)}
+                           testId={`agent-choice-${row.agent}-${c.id}`} label={name} title={`Put ${row.label} on ${c.label}?`}
+                           confirmLabel="Switch" reason={{ value: reason, onChange: setReason, suggestions: [ONE_CLICK] }}
+                           consequence={`${c.model}${c.effort ? `, effort ${c.effort}` : ""}. ${switchAllConsequence(1, servicesOf(page, [c.provider]))}`} />
           );
         })}
       </div>
@@ -240,35 +266,39 @@ function AgentEditor({ row, page, onSaved }: { row: Row; page: Page; onSaved: (p
 function Presets({ page, onSaved }: { page: Page; onSaved: (p: Page) => void }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
 
   async function apply(id: string) {
     setBusy(id);
     setProblem(null);
-    const env = await send("post", "/api/v1/admin/agents:preset", {}, { preset: id, reason: ONE_CLICK });
+    const env = await send("post", "/api/v1/admin/agents:preset", {}, { preset: id, reason: reason.trim() });
     setBusy(null);
     if (env.errors?.length || !env.data) { setProblem(env.errors?.[0]?.message ?? "no answer"); return; }
+    setReason("");
     onSaved(env.data);
   }
 
   return (
     <Panel title="Presets">
       <p className="muted mt-0">
-        One click puts every agent on a preset; the next run of each takes it. The cost is an estimate for one delivery of
-        about ten files, until the first Claude run measures it.
+        A preset puts every agent on its models once confirmed; the next run of each takes it. The cost is an estimate for
+        one delivery of about ten files, until the first Claude run measures it.
       </p>
       <div className="model-pick" role="group" aria-label="Presets" data-testid="agent-presets">
         {page.presets.map((p) => (
-          <button key={p.id} type="button" className={`model-choice${p.current ? " on" : ""}`} aria-pressed={p.current}
-                  disabled={p.missing_keys.length > 0 || busy !== null} onClick={() => void apply(p.id)}
-                  title={p.what} data-testid={`agent-preset-${p.id}`}>
-            <span className="model-choice-name">
-              {p.label}{p.current && <span className="model-choice-on"> · in use</span>}
-              {busy === p.id && <span className="model-choice-on"> · switching…</span>}
-            </span>
-            <span className="model-caps">{p.usd_per_delivery > 0 ? `≈ $${p.usd_per_delivery.toFixed(2)} a delivery` : "no charge"}</span>
-            <span className="model-choice-note">{p.what}</span>
-            {p.missing_keys.length > 0 && <span className="model-choice-note">Add a key under Keys first</span>}
-          </button>
+          <ConfirmAction key={p.id} className={`model-choice${p.current ? " on" : ""}`} disabled={p.missing_keys.length > 0 || busy !== null}
+                         onConfirm={() => apply(p.id)} testId={`agent-preset-${p.id}`} title={`Put every agent on “${p.label}”?`}
+                         confirmLabel="Switch every agent" reason={{ value: reason, onChange: setReason, suggestions: [ONE_CLICK] }}
+                         consequence={`${p.what} ${switchAllConsequence(page.agents.length, servicesOf(page, p.providers))}`}
+                         label={<>
+                           <span className="model-choice-name">
+                             {p.label}{p.current && <span className="model-choice-on"> · in use</span>}
+                             {busy === p.id && <span className="model-choice-on"> · switching…</span>}
+                           </span>
+                           <span className="model-caps">{p.usd_per_delivery > 0 ? `≈ $${p.usd_per_delivery.toFixed(2)} a delivery` : "no charge"}</span>
+                           <span className="model-choice-note">{p.what}</span>
+                           {p.missing_keys.length > 0 && <span className="model-choice-note">Add a key under Keys first</span>}
+                         </>} />
         ))}
       </div>
       {problem && <div className="banner err mt-10" data-testid="agent-preset-problem">{problem}</div>}
@@ -293,6 +323,7 @@ function SwitchEveryAgent({ page, onSaved }: { page: Page; onSaved: (p: Page) =>
   const efforts = effortsFor(page, provider);
   const usable = !needsModel || Boolean(chosen?.has_active_key);
   const now = [...new Set(page.agents.map((a) => (a.runs_on.enabled ? `${a.runs_on.provider} · ${a.runs_on.model}` : "off")))];
+  const server = page.environment;         // what "as the server's environment says" runs on
 
   function changeProvider(next: string) {
     setProvider(next);
@@ -323,7 +354,8 @@ function SwitchEveryAgent({ page, onSaved }: { page: Page; onSaved: (p: Page) =>
         server&apos;s environment says&rdquo;) if Claude on Bedrock stops answering, and onto Claude again later. Running
         now on: <strong data-testid="agents-now">{now.join(", ")}</strong>.
       </p>
-      <form className="admin-filter" onSubmit={(e) => { e.preventDefault(); void save(); }} data-testid="switch-every-agent">
+      {/* Enter in the form sends nothing: only the dialog's confirming button switches */}
+      <form className="admin-filter" onSubmit={(e) => e.preventDefault()} data-testid="switch-every-agent">
         <label>Provider
           <select value={provider} onChange={(e) => changeProvider(e.target.value)} data-testid="switch-provider">
             {page.providers.map((p) => (
@@ -352,8 +384,13 @@ function SwitchEveryAgent({ page, onSaved }: { page: Page; onSaved: (p: Page) =>
         )}
         <label>Why<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="kept with each agent's change"
                          data-testid="switch-reason" /></label>
-        <button type="submit" className="btn primary" data-testid="switch-submit"
-                disabled={busy || !usable || !reason.trim() || (needsModel && !model.trim())}>Switch every agent</button>
+        <ConfirmAction className="btn primary" testId="switch-submit" label="Switch every agent" confirmLabel="Switch every agent"
+                       disabled={busy || !usable || !reason.trim() || (needsModel && !model.trim())} onConfirm={save}
+                       title={`Put every agent on “${chosen?.label ?? provider}${needsModel ? ` · ${model.trim()}` : ""}”?`}
+                       consequence={provider === "off" || (provider === "environment" && !server.enabled)
+                         ? `All ${page.agents.length} agents stop using a model from their next run: each step goes on its manual path.`
+                         : switchAllConsequence(page.agents.length,
+                                                servicesOf(page, [provider === "environment" ? server.provider ?? "" : provider]))} />
       </form>
       {problem && <div className="banner err mt-10" data-testid="switch-problem">{problem}</div>}
       {done && <div className="banner ok mt-10" data-testid="switch-done">{done}</div>}
@@ -450,11 +487,9 @@ export function AgentModels({ initial }: { initial: Page }) {
       <FailoverChain key={page.chain.set_at ?? "none"} page={page} onSaved={setPage} />
       <Panel title="Each agent's model">
         <p className="muted mt-0">
-          One click puts an agent on Qwen Coder (the in-house model), Claude, gpt-oss-120b (on GroqCloud) or Nemotron
-          Ultra (NVIDIA&apos;s API catalog); the change
-          is kept with who made it. Each uses its provider&apos;s active key (<Link href="/admin/keys">Keys</Link>), and the
-          next run takes it: nothing
-          restarts. Every one calls tools; only Claude reads a scanned page itself (the others read its OCR text).
+          A click, then Switch with a reason, puts an agent on Qwen Coder (the in-house model), Claude, gpt-oss-120b (on
+          GroqCloud) or Nemotron Ultra (NVIDIA&apos;s API catalog); the change is kept with who made it and why. Each uses
+          its provider&apos;s active key (<Link href="/admin/keys">Keys</Link>), and the next run takes it: nothing restarts. Every one calls tools; only Claude reads a scanned page itself (the others read its OCR text).
           &ldquo;More…&rdquo; sets any other model its provider lists (a key&apos;s Test under Keys lists them), its effort
           (how much the model thinks, and so its cost and speed) or, on Claude, a fallback model. Saving asks the provider
           whether it serves the model: one it does not serve is refused in its words; its answer is the row&apos;s status,
