@@ -40,6 +40,32 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   and one warning with an issue (given by changing the brief's answer in the browser: software test data), and the same
   with an agent's open question. Screenshot `docs/product-experience-audit/screenshots/ux13-field.jpg`.
 
+### One readiness strip: blockers shown once, the same everywhere (UX-12) (2026-12-11)
+- **Changed (front end, H1 plan Task 9; the audit's C02, R09):** `apps/web/components/kit/StepBlocked.tsx`, which says
+  what an unfinished earlier step still needs, is now one compact readiness strip. It is the same on Inputs, Review & sign
+  and Run. It shows the count ("Start is not finished: 16 things still need you there."), the first three items, and a
+  folded "Show all n" with the rest. Each item keeps its link (an Inputs check still opens the area where it is settled).
+  The strip carries `data-readiness-strip` and `data-count`, so a test can check that a page has one strip and what its
+  count is. Before, Start's full list (13 to 16 items on a fresh project) filled Review & sign and Run, and Inputs said it
+  again as one long paragraph banner.
+  - New optional props: `note` (the page's own words after the count) and an optional `title` (none on Inputs, which
+    opens while Start waits: D4).
+- **Inputs (`app/projects/[projectId]/inputs/page.tsx`):** the "Start is not finished (n left): …" paragraph banner is
+  replaced by the same strip. It keeps the banner's test ID (`inputs-start-not-done`) and IN-05's words "Nothing is sent
+  to the model until it is." (UX-03 IN-05, one-way-in D4). UX-09's read-only notice is kept above it. The banner's
+  "Finish Start" link becomes the strip's "Go to the question", to the room's question section (`STEP_ROUTES.start`).
+- **Reworded (UX-03 ST-37, the StepBlocked row):** the strip's way to an unfinished Start says "Go to the question". Start
+  has been the Data room's question section since T18c, so "Go to Start" named a page that no longer exists.
+- **Not changed:** what blocks a step, and where it is read from (`GET /steps`, the same reasons). Every reason is still
+  on the page, behind "Show all n". StepWaiting ("Waiting on you", UX-03 IN-04/DR-04: different data) is kept as it was.
+- **Test:** `apps/web/e2e/readiness-strip.spec.ts` (new), on the Exampleamide delivery (`e2e/fixtures/dataroom.py`, software
+  test data) with Start unfinished, at 1440 and 390 px. Inputs, Review & sign and Run each show one strip with Start's
+  count, three items, "Show all n" opening the other n − 3, and "Go to the question". No banner, paragraph or "Waiting on
+  you" line on the page repeats the list. On Inputs the strip carries IN-05's words. `start-project.spec.ts` still finds
+  `inputs-start-not-done` with those words, and no strip once Start is finished. Screenshots:
+  `docs/product-experience-audit/screenshots/ux12-*.jpg`.
+- **Impact:** front end only; no API, science, signing or D-15 change.
+
 ### Start's leftovers: side navigation, Add data, the library, styles (UX-03, Start leftovers) (2026-12-11)
 - **What changed (front end only):** the Start rows of `docs/plans/UX-03-removal-list.md` that the room + Start work
   (#253) parked because their files were outside its list (`docs/product-experience-audit/findings/removal-ST.md` §1 D, §2):
