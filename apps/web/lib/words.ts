@@ -4,6 +4,8 @@
 // vocabulary entry is keyed by that entry as the API sends it (harvested, never invented); an entry with no word here is
 // shown as sent, its underscores turned to spaces.
 
+import { plain } from "./plain";
+
 /** The four status words: only these on chips, counts and filters (design "Status words"). */
 export type Status = "missing" | "to_confirm" | "to_decide" | "done";
 export const STATUS_WORD: Record<Status, string> = {
@@ -34,6 +36,8 @@ export const withArticle = (noun: string) => `${/^[aeiou]/i.test(noun) ? "an" : 
 /** A label inside a sentence: its first letter in lower case unless it starts a name in capitals ("PK summary table"
  *  stays, never "pK summary table"; final review round 6). */
 export const lowerFirst = (label: string) => (/^[A-Z][a-z]/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label);
+/** A phrase that starts a sentence: its first letter in capitals ("the plan agent" → "The plan agent"). */
+export const upperFirst = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
 // --- the model checks (the readiness report) and the step bar's line ---------------------------------------------------
 
@@ -86,10 +90,11 @@ const CHECKS: Record<string, { label: string; waiting: string; fix: string; area
 };
 const checkKey = (raw: string) => raw.replace(/\s*\([^)]*\)\s*$/, "");
 
-/** A model check's label in words ("Minimum compound data (6 missing)" with its detail's count). */
+/** A model check's label in words ("Minimum compound data (6 missing)" with its detail's count); a check with no words
+ *  here is shown as sent, without its internal reference ("(slot-first decision 3)", "(D-29)": `lib/plain.ts`). */
 export function checkLabel(raw: string, detail: string[] = [], ok = true): string {
   const known = CHECKS[checkKey(raw)];
-  if (!known) return spaced(raw);
+  if (!known) return plain(spaced(raw));
   return !ok && checkKey(raw) === "S0 completeness" && detail.length ? `${known.label} (${detail.length} missing)` : known.label;
 }
 /** What gives a tablet study its formulation as the project stands (the API's `FormulationWayView`, on the Inputs step
@@ -1261,3 +1266,109 @@ export function factsInText(fields: string[]): string {
 export const findingsInline = (findings: { code: string; location: string; message: string }[],
                                constants: { field: string; cite: Record<string, unknown> }[] = []) =>
   findings.map((f) => layoutFindingText(f, constants).replace(/\.$/, "")).map((t) => `${t.charAt(0).toLowerCase()}${t.slice(1)}`).join("; ");
+
+// --- plain words for internal codes: agents, record statuses and audit events (UX-14: R13, C17, C39) -------------------
+
+/** Each agent by what it does, from the agents' registry (`modeler_api.platform_settings.AGENTS`, whose labels the admin
+ *  console shows: "A5 · drafts the model plan" is the plan agent). A code the registry does not hold is shown as sent,
+ *  never given an invented name. */
+const AGENT_NAME: Record<string, string> = {
+  A1: "the proposal agent", A2: "the literature agent", A3: "the observed-data agent", A4: "the reading agent",
+  A5: "the plan agent", A6: "the Data room's question agent", A7: "the Data room's sorting agent",
+  A8: "the Data room's extraction agent", A9: "the Data room's checking agent", A10: "the Data room's findings agent",
+};
+/** An agent's code in words: "A5" → "the plan agent"; an unknown code as sent. */
+export const agentName = (code: string) => AGENT_NAME[code.trim().toUpperCase()] ?? code;
+
+/** A record's status (a campaign, a stage, an artifact) in plain words: the enum as the API sends it
+ *  ("AWAITING_SIGNATURE") never reaches the screen. These are not the owner's four words of Inputs (`STATUS_WORD`),
+ *  which stay as they are; an unknown status is shown as sent, its underscores turned to spaces. */
+const RECORD_STATUS: Record<string, string> = {
+  PASSED: "passed", ACCEPTED: "accepted", COMPLETED: "completed", RUNNING: "running", ESCALATED: "escalated",
+  REJECTED: "rejected", FAILED: "failed", ABORTED: "aborted", PROPOSED: "proposed", PENDING: "pending", SKIPPED: "skipped",
+  AWAITING_SIGNATURE: "awaiting signature", APPROVED: "approved", DRAFT: "draft", STALE: "out of date",
+  SUPERSEDED: "superseded", IN_REVIEW: "in review",
+};
+/** "UNVERIFIED" (an SME-governed ruleset not yet signed) is never softened: it stays in capitals wherever it comes. */
+export const recordStatusText = (status: string) =>
+  (status.toUpperCase() === "UNVERIFIED" ? "UNVERIFIED" : RECORD_STATUS[status.toUpperCase()] ?? spaced(status).toLowerCase());
+
+/** What an audit event's record is, by its resource type: an artifact's kind (`modeler_project.artifacts.ArtifactKind`),
+ *  a signed record's `record_type` (`modeler_api`), or the store that wrote it. Any other type is shown as sent. */
+const RECORD_KIND: Record<string, string> = {
+  document: "the file", brief: "the brief", requirements: "the data plan", feasibility: "the feasibility check",
+  evidence: "a value", access_request: "an access request", dataset: "the dataset", client_submission: "the client's files",
+  dissolution: "a dissolution profile", cpf: "the compound parameter framework", study_catalog: "the study catalog",
+  readiness: "the readiness check", model_plan: "the model plan", map: "the Model Analysis Plan",
+  "map-deviation": "a deviation from the MAP", campaign: "the campaign", escalation: "a decision on an escalation",
+  deviation: "a deviation", "dataroom-publication": "the Data room's values sent to the model",
+  "intake-confirmation": "a delivery's values", project: "the project", dataroom: "the Data room", intake: "the delivery",
+};
+/** A record's id as a person reads it: `main@v2` → "main, version 2"; a long hash shortened (the raw record keeps it). */
+function recordIdText(id: string): string {
+  const versioned = /^(.*)@v(\d+)$/.exec(id);
+  const text = versioned ? `${versioned[1]}, version ${versioned[2]}` : id;
+  return text.replace(/\b[0-9a-f]{32,}\b/g, (hash) => `${hash.slice(0, 8)}…`);
+}
+const recordText = (type: string, id: string) => {
+  const kind = RECORD_KIND[type] ?? (type.trim() ? `the ${spaced(type).replace(/-/g, " ")}` : "a record");
+  return id ? `${kind} (${recordIdText(id)})` : kind;
+};
+
+/** What each action did, as a verb phrase about its record in words (`r`) or its id. Each says what the API does where
+ *  it writes that action; an action not here is shown as recorded, since a wrong sentence is worse than a code (C17). */
+const AUDIT_DID: Record<string, (r: string, id: string) => string> = {
+  "artifact.create": (r) => `created ${r}`,
+  "artifact.revise": (r) => `revised ${r}`,
+  "artifact.approve": (r) => `approved ${r}`,
+  "signature.create": (r) => `signed ${r}`,
+  "blinding.set": () => "changed the blinding setting",
+  "dataset.reveal": (r) => `opened the blinded values of ${r} for a check`,
+  "project.archive": () => "archived the project",
+  "project.restore": () => "restored the project",
+  "project.member.add": () => "added a member to the project",
+  "project.member.remove": () => "removed a member from the project",
+  "project.owner.set": () => "changed the project's owner",
+  "dataroom.upload": (_r, id) => `uploaded a file to the Data room (${recordIdText(id)})`,
+  "dataroom.enter": (_r, id) => `entered a value in the Data room (${recordIdText(id)})`,
+  "dataroom.withdraw": (_r, id) => `withdrew a value in the Data room (${recordIdText(id)})`,
+  "dataroom.decide": (_r, id) => `made a decision in the Data room (${recordIdText(id)})`,
+  "dataroom.request": (_r, id) => `changed a data request (${recordIdText(id)})`,
+  "dataroom.question.confirm": () => "confirmed the Data room's question",
+  "dataroom.publish": () => "sent the Data room's values to the model",
+  "dataroom.run": () => "asked for a Data room run",
+  "dataroom.run.start": () => "started a Data room run",
+  "dataroom.run.resume": () => "resumed the Data room run",
+  "dataroom.run.interrupted": () => "recorded that the Data room run was interrupted",
+  "document.tag": (r) => `tagged ${r}`,
+  "document.propose_tag": (r) => `proposed a tag for ${r}`,
+  "document.relate": (r) => `linked ${r} to another file`,
+  "document.withdraw": (r) => `withdrew ${r}`,
+  "document.restore": (r) => `restored ${r}`,
+  "intake.run": () => "read a delivery",
+  "intake.confirm": () => "confirmed a delivery's values",
+  "intake.land": () => "loaded a delivery's confirmed values into the project",
+  "intake.mapping.propose": () => "proposed a table layout",
+  "intake.mapping.edit": () => "changed a table layout",
+  "intake.mapping.approve": () => "approved a table layout",
+  "intake.mapping.reject": () => "rejected a table layout",
+  "intake.spot_check": () => "spot-checked a delivery's values",
+};
+/** Who did it: a person as recorded; the software's own entries ("code", "code:data-room", "system:dataroom-resume") as
+ *  the system, with the part of it that acted when the entry names one. */
+function actorText(actor: string): string {
+  if (!actor.trim()) return "Someone";
+  const own = /^(?:code|system)(?::(.+))?$/.exec(actor.trim());
+  return own ? `The system${own[1] ? ` (${own[1].replace(/[-_]/g, " ")})` : ""}` : actor;
+}
+
+/** An audit event as a sentence (C17): who did what to which record, "Dev User uploaded a file to the Data room (…)".
+ *  It names the actor, the action and the record only, never a value or a reason, so a blinded study's numbers (D-15)
+ *  cannot reach it. An action with no words here gives the action itself, never a blank. Dropping the project's own
+ *  prefix from the record's id is the caller's. */
+export function auditSentence(e: { action: string; actor: string; resource_type: string; resource_id: string }): string {
+  const did = AUDIT_DID[e.action];
+  const who = actorText(e.actor);
+  if (!did) return `${who}: ${e.action || "an unnamed action"} on ${recordText(e.resource_type, e.resource_id)}`;
+  return `${who} ${did(recordText(e.resource_type, e.resource_id), e.resource_id)}`;
+}

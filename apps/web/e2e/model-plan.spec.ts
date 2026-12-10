@@ -119,6 +119,6 @@ test("the plan canvas: drag and drop with reasons, the live validator, approve a
   await page.getByTestId("run-campaign").click();
   await page.waitForURL(/\/campaigns\/[^/]+$/);
   await expect(page.getByRole("heading", { name: "Planamide" })).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("campaign-status")).toHaveText(/completed|escalated|awaiting_signature|aborted|failed/,
+  await expect(page.getByTestId("campaign-status")).toHaveText(/completed|escalated|awaiting signature|aborted|failed/,
                                                                { timeout: 8 * 60_000 });
 });
