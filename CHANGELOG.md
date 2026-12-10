@@ -42,6 +42,25 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   (`openapi.json` unchanged); one string of the send's notes reworded and its API test updated. Browser spec
   `e2e/dataroom-start-restored.spec.ts`.
 
+### UX-01 follow-up: /signatures refusals in the API contract (2026-12-10)
+- **Changed (API contract only, no behaviour):** PR #239 (UX-01/UX-02, 3b0244bd) changed what
+  `POST /projects/{project_id}/signatures` refuses but left `docs/api/openapi.json` as it was (CLAUDE.md: a contract
+  change updates it in the same commit; the Data room coordinator's review, `docs/plans/UX-03-coordinator-review.md`,
+  "Other"). The route now declares its refusals (`responses=` in `signatures_api.py`), with descriptions:
+  - **403:** not a member of the project; a `map_approval` signer without `modeler-reviewer` (checked before the
+    step-up); no recent step-up (`detail.code` STEP_UP_REQUIRED / STEP_UP_STALE).
+  - **409:** a `map_approval` on bytes the project did not stage, or that changed.
+  - **422:** a malformed request (`detail` lists the fields, as before), or a refusal (`detail` is a sentence): a record
+    type that is not lowercase ASCII; one of the six types signed on their own endpoint (escalation, deviation, map,
+    map-deviation, intake-confirmation, dataroom-publication, and their "_" spellings); a `map_approval` whose record id
+    is not this project's MAP. The 422 body was typed as `HTTPValidationError` alone; it is now
+    `{detail: string | ValidationError[]}`.
+- **Why:** clients (the web app, the T-56 kit) read refusals from the contract; three of them were missing and the
+  422's string `detail` contradicted its declared type.
+- **Impact:** `docs/api/openapi.json` and `apps/web/lib/api-types.ts` regenerated (`UPDATE_SNAPSHOTS=1 uv run pytest
+  tests/architecture/test_openapi_contract.py`, `npm --prefix apps/web run api-types`); only this operation's responses
+  changed. No answer, status or check changed.
+
 ### Signatures: a MAP's signature counts only in the project that staged it (UX-02, PR #240) (2026-12-10)
 - **Fixed (authorization):** a campaign start (`run_guard.map_signed`) took any `map_approval` signature whose
   `record_sha256` matched the MAP's bytes, found anywhere in the company's audit chain. It also took any MAP document
