@@ -1,6 +1,7 @@
-// "Confirm the applications in Decisions" leads to the applications' decision card (T17, from T3-S5: it opened Clinical
-// Study Design, the old "decisions" address, where no applications card is). The made-up Exampleamide's delivery
-// (software test data, never client data), no LLM.
+// A decision waiting in Needs you opens its own card (T17, from T3-S5: "Confirm the applications in Decisions" opened
+// Clinical Study Design, the old "decisions" address, where no applications card is). Since UX-03 (DR-61) the
+// requirements' "What the question is for" link is gone: the applications are their decision card, which Needs you's
+// Decide item opens. The made-up Exampleamide's delivery (software test data, never client data), no LLM.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,7 +19,7 @@ function fixture(...args: string[]): Record<string, unknown> {
   return JSON.parse(printed.trim().split("\n").pop()!) as Record<string, unknown>;
 }
 
-test("the requirements' link opens the applications' decision card", async ({ page, request }) => {
+test("Needs you's decision item opens the applications' decision card", async ({ page, request }) => {
   const started = await request.post("/api/v1/projects:initiate", { headers: AUTH, multipart: {
     drug_name: "Exampleamide", extract: "false",
     files: { name: "proposal.md", mimeType: "text/markdown", buffer: Buffer.from("# Proposal\nOral tablet, 100 mg.") } } });
@@ -34,9 +35,9 @@ test("the requirements' link opens the applications' decision card", async ({ pa
                     { timeout: 120_000 }).toBe("done");
   fixture("seed", join(process.env.E2E_DATA_DIR!, "read-root"), projectId);
 
-  await page.goto(`/projects/${projectId}/dataroom?section=requirements`);
-  await page.getByTestId("requirements-choose").click();
+  await page.goto(`/projects/${projectId}/dataroom`);
+  await page.getByTestId("need-open-decision:applications").click();
   const card = page.getByTestId("decision-applications");
   await expect(card).toBeInViewport();
-  await expect(page).not.toHaveURL(/section=(design|decisions)\b/);
+  await expect(page).toHaveURL(/section=question\b/);
 });

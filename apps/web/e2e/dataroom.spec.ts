@@ -48,12 +48,14 @@ test("a delivery dropped in the Data room is read with agents off, each stage sa
   await page.getByTestId("nav-dataroom").click();
   await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/dataroom$`));
   await expect(page.getByTestId("dataroom-run")).toBeDisabled();             // nothing to read yet
-  // before a file arrives (plan 2026-11-26 §9, slice 5c): each group and what each section will hold, nothing asked yet
+  // before a file arrives (plan 2026-11-26 §9, slice 5c): what needs you (the question) and the way to the send; the rail
+  // lists the sections, each saying what it will hold (UX-03: no second list of the sections on the Overview, DR-40/41)
   await expect(page.getByTestId("section-finding")).toContainText("No file yet");
-  const will = page.getByTestId("overview-will-hold");
-  await expect(will.locator("[data-testid^='will-hold-section-']")).toHaveCount(16);
-  await expect(will.getByTestId("will-hold-model_input")).toContainText("parameterise, calibrate or validate the model");
-  await expect(will.getByTestId("will-hold-section-release")).toContainText("The dissolution profile chosen as each product's release input");
+  await expect(page.getByTestId("need-question")).toBeVisible();
+  await expect(page.getByTestId("overview-send")).toBeVisible();
+  await expect(page.getByTestId("overview-will-hold")).toHaveCount(0);
+  await expect(page.getByTestId("overview-sections")).toHaveCount(0);
+  await expect(page.getByTestId("question-card")).toHaveCount(0);              // drawn once, in its section (DR-26)
   await expect(page.getByTestId("headline")).toHaveCount(0);
   await expect(page.getByTestId("rail-requests")).toHaveAttribute("title", "Data Requests: Nothing yet");   // nothing is missing from no delivery
   await shot(page, "dataroom-empty");
@@ -158,7 +160,6 @@ test("while a run reads the delivery, the page says how many files and for how l
   // a section with nothing yet is being read; one that holds something keeps its own state
   await expect(page.getByTestId("rail-release")).toHaveAttribute("title", "In Vitro Release Input: Reading");
   await expect(page.getByTestId("rail-files")).not.toHaveAttribute("title", /Reading/);
-  await expect(page.getByTestId("overview-section-release")).toContainText("Fills in as the files are read");
   await shot(page, "dataroom-reading");
   // the room is read again while the run goes on, so its sections fill in as each file's answers land
   const again = page.waitForRequest((r) => new URL(r.url()).pathname === api && r.method() === "GET", { timeout: 15_000 });
@@ -185,10 +186,12 @@ test("an extracted delivery shows its study and dissolution, a decision is taken
                     { timeout: 120_000 }).toBe("done");
   fixture("seed", join(process.env.E2E_DATA_DIR!, "read-root"), projectId);
 
-  // the overview: the question to confirm, the headline numbers, and what needs you (plan 2026-11-26 §9, slice 5d)
+  // the overview: the headline numbers and what needs you, the question to confirm among it (plan 2026-11-26 §9, slice
+  // 5d); the question card itself is in its section (UX-03, DR-26)
   await page.goto(`/projects/${projectId}/dataroom`);
-  await expect(page.getByTestId("question-text-shown")).toContainText("reformulated Exampleamide tablet");
   await expect(page.getByTestId("headline-files")).toContainText("11");
+  // the inputs counted on the slot map, the single source of readiness (T51; UX-03, DR-30)
+  await expect(page.getByTestId("headline-inputs")).toContainText(/\d+ of \d+required inputs filled/);
   // five of the room, and which applications the question has (the requirement drafts, D5); the population, sex, meal
   // template and release model are chosen on Inputs (the owner's D1), so not counted here
   await expect(page.getByTestId("headline-decisions")).toContainText("6");
@@ -196,11 +199,15 @@ test("an extracted delivery shows its study and dissolution, a decision is taken
   await expect(needs.getByTestId("need-question")).toContainText("Confirm the question");
   await expect(needs.locator("[data-kind='conflict']")).toHaveCount(2);              // the client's NCA, a mean row
   await expect(needs.getByTestId("need-check:PERSONAL_DATA:")).toContainText("Personal data in the delivery");
-  await expect(needs.getByTestId("needs-you-inputs")).toContainText("chosen on Inputs");
+  await expect(needs.getByTestId("needs-you-inputs")).toHaveCount(0);             // the "Chosen on Inputs" cards say it (DR-38)
+  await shot(page, "dataroom-overview");
+  await needs.getByTestId("need-open-question").click();
+  await expect(page.getByTestId("section-question")).toBeVisible();
+  await expect(page.getByTestId("question-text-shown")).toContainText("reformulated Exampleamide tablet");
   await page.getByTestId("question-confirm").click();
   await expect(page.getByTestId("question-confirmed")).toBeVisible();
+  await page.getByTestId("rail-overview").click();
   await expect(needs.getByTestId("need-question")).toHaveCount(0);
-  await shot(page, "dataroom-overview");
   // each opens the one section where it is done: the personal data on its file's row
   await needs.getByTestId("need-open-check:PERSONAL_DATA:").click();
   await expect(page.getByTestId("section-files")).toBeVisible();
@@ -210,6 +217,10 @@ test("an extracted delivery shows its study and dissolution, a decision is taken
   // the page in its groups (plan 2026-11-26 §9): the study's design, its subject flow, and who is out and why
   await expect(page.getByTestId("rail-group-model_input")).toContainText("Clinical Study Design");
   await expect(page.getByTestId("rail-group-supporting")).toContainText("Metabolites and Other Analytes");
+  // the read-everything sections no PK-Sim input takes are not drawn (UX-03, Q5; slot-first decision 2): pool only
+  for (const gone of ["formulation_differences", "solid_state", "conduct", "literature", "other_context"]) {
+    await expect(page.getByTestId(`rail-${gone}`)).toHaveCount(0);
+  }
   await page.getByTestId("rail-design").click();
   await expect(page.getByTestId("set-modeling")).toContainText("6");
   await expect(page.getByTestId("set-auc")).toContainText("5");
@@ -262,7 +273,8 @@ test("an extracted delivery shows its study and dissolution, a decision is taken
 
   // a value's source: the synopsis page with the line highlighted, then a sheet with its cell
   await page.getByTestId("rail-substance").click();
-  await page.getByTestId("value-substance.mw").getByTestId("source-chip").first().click();
+  // (the dose card's: the substance "Values" table is the slot map's Compound rows since UX-03, DR-72)
+  await page.getByTestId("dose-card").getByTestId("source-chip").first().click();
   const drawer = page.getByTestId("source-drawer");
   await expect(drawer).toContainText("EX-01 synopsis.pdf");
   await expect(drawer.getByTestId("source-page").locator("img")).toBeVisible();
@@ -275,10 +287,14 @@ test("an extracted delivery shows its study and dissolution, a decision is taken
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("source-drawer")).toHaveCount(0);
 
-  // the PK-Sim inputs end with what "Send to the model" would send, and what still blocks it
+  // beside "Send to the model": only the values a person still enters or settles (UX-03, DR-88; the slot map lists every
+  // PK-Sim input), what the send would send, and what still blocks it
   await page.getByTestId("rail-scenarios").click();
-  await expect(page.getByTestId("input-phys.mw")).toContainText("412.5 g/mol");
+  await expect(page.getByTestId("inputs-to-settle")).toBeVisible();
+  await expect(page.getByTestId("input-phys.mw")).toHaveCount(0);
   await expect(page.getByTestId("publish-blocked")).toContainText("decisions waiting");
+  await page.getByTestId("inputs-to-slots").click();
+  await expect(page.getByTestId("section-slots")).toBeVisible();
 
   // the evidence report, laid out for paper
   await page.goto(`/projects/${projectId}/dataroom/report`);

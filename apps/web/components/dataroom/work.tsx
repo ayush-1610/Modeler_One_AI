@@ -1,8 +1,8 @@
 "use client";
 
 // What the modeler settles in the Data room (plan 2026-11-21 v2 §5 steps 6, 7, 9; §7): the decisions with their options
-// and evidence, the data requests coded A-D with their wording to the client, the simulation plan, the PK-Sim inputs by
-// building block (the one place PK-Sim's own names are shown), and "Send to the model", signed.
+// and evidence, the data requests coded A-D with their wording to the client, the simulation plan, the values a person
+// still enters or settles before the send (the slot map lists every PK-Sim input: UX-03), and "Send to the model", signed.
 
 import { createContext, useContext, useState } from "react";
 
@@ -12,6 +12,7 @@ import {
   type DataRequest, type Decision, type InputRow, type Publication, type Room,
 } from "@/lib/dataroom";
 import { useMutation, useResource } from "@/lib/hooks";
+import { plain } from "@/lib/plain";
 import { ENTERED_REASONS, OTHER_OPTION_REASONS, PICK_REASONS, SEND_REASONS, WITHDRAW_REASONS } from "@/lib/reasons";
 
 import { PUBLICATION, ROOM, useRoomActs } from "./acts";
@@ -287,19 +288,12 @@ function requestsText(room: Room): string {
   return lines.join("\n").trim();
 }
 
-export function Requests({ room, area }: { room: Room; area?: DataRequest["area"] }) {
+export function Requests({ room }: { room: Room }) {
   const paper = usePaper();
   const [copied, setCopied] = useState(false);
-  const list = area ? room.requests.filter((r) => r.area === area) : room.requests;
-  if (!list.length) return area ? null : <Nothing>No data request: nothing is missing or contradictory.</Nothing>;
+  const list = room.requests;
+  if (!list.length) return <Nothing>No data request: nothing is missing or contradictory.</Nothing>;
   const groups = (["A", "B", "C", "D"] as const).filter((a) => list.some((r) => r.area === a));
-  if (area) {
-    return (
-      <Card title="Data requests from this section">
-        <ul className="dr-requests">{list.map((r) => <RequestItem key={r.id} r={r} />)}</ul>
-      </Card>
-    );
-  }
   return (
     <>
       {!paper && (
@@ -360,37 +354,54 @@ export function Plan({ room }: { room: Room }) {
 const EnterableContext = createContext<ReadonlySet<string>>(new Set());
 const ALWAYS_ENTERABLE = new Set(["phys.solubility.ref", "phys.solubility.ref_ph"]);
 
+type Ways = { enter: boolean; pick: boolean; withdraw: boolean };
+
+/** What a person may do on a room input row: enter it (a missing input a request names, a conflict, or a number read
+ *  with no unit: T54, the send blocks a value its parameter needs a unit for until it has one), pick one of the values
+ *  the sources state (a conflict, T27), or withdraw a value they entered (not a decision's choice, which Decisions
+ *  changes). */
+function waysOf(r: InputRow, enterable: ReadonlySet<string>): Ways {
+  const unitless = r.block === "compound" && typeof r.value === "number" && !r.unit && r.status !== "entered";
+  const requested = enterable.has(r.name) || ALWAYS_ENTERABLE.has(r.name);
+  return {
+    enter: (requested && r.status === "missing") || r.status === "conflict" || unitless,
+    pick: r.status === "conflict" && r.choices.length > 1,
+    withdraw: r.status === "entered" && !r.decision,
+  };
+}
+
+/** Why a row waits for a person, in words (the page's list; on paper the row's status tag says it). */
+function waitsFor(r: InputRow): string {
+  if (r.status === "conflict") return "The sources disagree";
+  if (r.status === "missing") return "Not in the files";
+  if (r.status === "entered") return "Entered by a person";
+  return "Read with no unit";
+}
+
 function InputLine({ r }: { r: InputRow }) {
   const acts = useRoomActs();
   const paper = usePaper();
   const [entering, setEntering] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const enterable = (useContext(EnterableContext).has(r.name) || ALWAYS_ENTERABLE.has(r.name)) && !paper && acts !== null;
-  // a value a person entered (not a decision's choice, which Decisions changes) is taken back here, with the reason
-  const withdrawable = r.status === "entered" && !r.decision && !paper && acts !== null;
-  // a conflict blocks the send: its sides are picked here (T27), whatever a data request names
   const [picking, setPicking] = useState(false);
-  const pickable = r.status === "conflict" && r.choices.length > 1 && !paper && acts !== null;
-  // a conflict, or a number read with no unit, can be entered with its unit: the send blocks a value its parameter needs
-  // a unit for until it has one (T54; the server names the input), and the row must offer the way out
-  const unitless = r.block === "compound" && typeof r.value === "number" && !r.unit && r.status !== "entered";
-  const enterHere = (r.status === "conflict" || unitless) && !paper && acts !== null;
+  const [problem, setProblem] = useState<string | null>(null);
+  const live = !paper && acts !== null;
+  const ways = waysOf(r, useContext(EnterableContext));
   return (
     <>
       <Row testId={`input-${r.name}`} highlight={r.status === "missing"} cells={[
         <span key="n" className="dr-file"><code className="dr-pk">{r.block === "target" ? METRIC[r.name] ?? r.name : pkName(r.name)}</code>
           <span className="dr-file-kind">{r.block === "target" ? targetLabel(r) : r.label}</span></span>,
         <span key="v" className="dr-value">{valueText(r.value, r.unit)}</span>,
-        <StatusTag key="s" status={r.status} />,
+        live ? <span key="s" className="muted dr-small">{waitsFor(r)}</span> : <StatusTag key="s" status={r.status} />,
         <span key="o" className="dr-sources">
           <Sources chips={r.sources} />
-          {((enterable && r.status === "missing") || enterHere) && !entering && !picking && (
+          {live && ways.enter && !entering && !picking && (
             <button type="button" className="btn small" onClick={() => setEntering(true)} data-testid={`enter-open-${r.name}`}>Enter</button>)}
-          {withdrawable && !withdrawing && (
+          {live && ways.withdraw && !withdrawing && (
             <button type="button" className="btn small ghost" onClick={() => { setProblem(null); setWithdrawing(true); }}
                     data-testid={`withdraw-open-${r.name}`}>Withdraw</button>)}
-          {pickable && !picking && !entering && (
+          {live && ways.pick && !picking && !entering && (
             <button type="button" className="btn small" onClick={() => setPicking(true)} data-testid={`pick-open-${r.name}`}
                     aria-label={`Pick one: ${r.label}`}>Pick one</button>)}
         </span>,
@@ -444,13 +455,13 @@ function Publish({ projectId }: { projectId: string }) {
           {p.blocked.length > 0 ? (
             <div className="dr-blocked" data-testid="publish-blocked">
               <h4>What still keeps it from being sent</h4>
-              <ul>{p.blocked.map((b) => <li key={b}>{b}</li>)}</ul>
+              <ul>{p.blocked.map((b) => <li key={b}>{plain(b)}</li>)}</ul>
             </div>
           ) : <p className="dr-note">Nothing blocks it. Sending asks you to confirm your identity: it is signed.</p>}
           {p.notes.length > 0 && (
             <div className="dr-note" data-testid="publish-notes">
               <h4>Sent otherwise than the files might suggest</h4>
-              <ul>{p.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+              <ul>{p.notes.map((n) => <li key={n}>{plain(n)}</li>)}</ul>
             </div>
           )}
           <Reasons label="Why now" reasons={SEND_REASONS} picked={reason} onPick={setReason} busy={busy} testId="publish-reason" />
@@ -483,42 +494,18 @@ function targetLabel(r: InputRow): string {
   return `${METRIC[r.name] ?? r.name}${rest.replace(/\bauc set\b/, "AUC set")}`;
 }
 
+/** One building block of the room's inputs, every row as read: the printed evidence report's record (DR-125). */
 function InputBlock({ block, rows }: { block: InputRow["block"]; rows: InputRow[] }) {
-  const paper = usePaper();
   const missing = rows.filter((r) => r.status === "missing").length;
-  // the compound and any block with a missing input are open; the others fold to their count
-  const [open, setOpen] = useState(block === "compound" || missing > 0);
   const owners = [...new Set(rows.map((r) => r.owner))];
   return (
-    <Card title={BLOCK[block]} testId={`inputs-${block}`}
-          aside={(
-            <>
-              <span className="muted dr-small">{rows.length - missing} of {rows.length} filled</span>
-              {!paper && <button type="button" className="dr-link" aria-expanded={open} onClick={() => setOpen(!open)}
-                                 data-testid={`inputs-${block}-toggle`}>{open ? "Fold" : "Show"}</button>}
-            </>
-          )}>
-      {(open || paper) && (
-        <Table head={["PK-Sim name", "Value", "Status", "Source"]} label={`PK-Sim inputs: ${BLOCK[block]}`}>
-          {owners.map((o) => (
-            <OwnerRows key={o || "-"} owner={o} rows={rows.filter((r) => r.owner === o)} many={owners.length > 1 || Boolean(o)} />
-          ))}
-        </Table>
-      )}
+    <Card title={BLOCK[block]} testId={`inputs-${block}`} aside={<span className="muted dr-small">{rows.length - missing} of {rows.length} filled</span>}>
+      <Table head={["PK-Sim name", "Value", "Status", "Source"]} label={`PK-Sim inputs: ${BLOCK[block]}`}>
+        {owners.map((o) => (
+          <OwnerRows key={o || "-"} owner={o} rows={rows.filter((r) => r.owner === o)} many={owners.length > 1 || Boolean(o)} />
+        ))}
+      </Table>
     </Card>
-  );
-}
-
-export function Inputs({ room, projectId }: { room: Room; projectId: string }) {
-  if (!room.inputs.length) return <Nothing>No PK-Sim input yet.</Nothing>;
-  const blocks = (Object.keys(BLOCK) as InputRow["block"][]).filter((b) => room.inputs.some((r) => r.block === b));
-  return (
-    <>
-      <EnterableContext.Provider value={new Set(room.requests.map((q) => q.input).filter(Boolean))}>
-        {blocks.map((b) => <InputBlock key={b} block={b} rows={room.inputs.filter((r) => r.block === b)} />)}
-      </EnterableContext.Provider>
-      <Publish projectId={projectId} />
-    </>
   );
 }
 
@@ -528,5 +515,37 @@ function OwnerRows({ owner, rows, many }: { owner: string; rows: InputRow[]; man
       {many && owner && <tr className="dr-group"><th colSpan={4} scope="rowgroup">{owner}</th></tr>}
       {rows.map((r, i) => <InputLine key={`${r.name}-${i}`} r={r} />)}
     </>
+  );
+}
+
+/** The room's PK-Sim inputs and the send (UX-03, DR-88; the owner's answer to Q4, 2026-12-10). On the page the slot map
+ *  ("Model inputs by building block") is the one list of PK-Sim's inputs and their readiness (T51): only what a person
+ *  still does on the values the room read stays here, beside the send: pick one of the values the sources state (T27),
+ *  enter a value with its unit (T54), or withdraw one entered. The send's conflicts open here (Needs you). On paper, the
+ *  evidence report keeps every row as read (DR-125, the owner's to decide). */
+export function Inputs({ room, projectId, go }: { room: Room; projectId: string; go: (section: string) => void }) {
+  const paper = usePaper();
+  const enterable = new Set(room.requests.map((q) => q.input).filter(Boolean));
+  if (paper) {
+    if (!room.inputs.length) return <Nothing>No PK-Sim input yet.</Nothing>;
+    const blocks = (Object.keys(BLOCK) as InputRow["block"][]).filter((b) => room.inputs.some((r) => r.block === b));
+    return <>{blocks.map((b) => <InputBlock key={b} block={b} rows={room.inputs.filter((r) => r.block === b)} />)}</>;
+  }
+  const waiting = room.inputs.filter((r) => Object.values(waysOf(r, enterable)).some(Boolean));
+  return (
+    <EnterableContext.Provider value={enterable}>
+      <Card title="Values to enter or settle before the send" testId="inputs-to-settle"
+            aside={<button type="button" className="dr-link" onClick={() => go("slots")} data-testid="inputs-to-slots">
+              Every input: Model inputs by building block</button>}>
+        <p className="muted dr-small m-0">Each PK-Sim input&apos;s state and source is in Model inputs by building block. Here: a value the
+          sources disagree on, one to enter with its unit, and one a person entered.</p>
+        {waiting.length === 0 ? <Nothing>No value the room read waits for you.</Nothing> : (
+          <Table head={["PK-Sim name", "Value", "Why", "Source"]} label="Values to enter or settle before the send">
+            {waiting.map((r, i) => <InputLine key={`${r.name}-${i}`} r={r} />)}
+          </Table>
+        )}
+      </Card>
+      <Publish projectId={projectId} />
+    </EnterableContext.Provider>
   );
 }

@@ -126,21 +126,37 @@ export function UsageTable({ title, column, rows, testId, href, action }: {
   );
 }
 
-/** What a limit's level reads as: reached (100 %), or near it (80 %). */
-export function LimitLevel({ row }: { row: LimitRow }) {
-  const tone = row.level === "over" ? "high" : row.level === "warn" ? "medium" : "low";
-  const text = row.level === "over" ? "reached" : row.level === "warn" ? "near" : "within";
-  return <span className={`chip ${tone}`} data-testid={`limit-level-${row.id}`}><span className="chip-dot" />{text}</span>;
+/** When the administrator is warned of a limit (H1 plan Task 18, UX-21; the audit's A07): at the API's `warn_at` (a
+ *  share of the limit, `LimitsPage.warn_at`) and when it is reached, as the page says it; without the share (the
+ *  overview's read does not carry it), "as it nears", never a figure the page assumed. */
+export function warnedAt(warnAt?: number | null): string {
+  return warnAt == null ? "as the use nears a limit and when it is reached" : `at ${percent(warnAt)} of a limit and when it is reached`;
 }
 
-/** The limits this month's use is near (80 %) or has reached: for the administrator alone. Agents keep running. */
-export function LimitWarnings({ warnings, month, priced }: { warnings: LimitRow[]; month: string; priced: PricedAs }) {
+/** What a limit's level reads as: reached (100 %), or near it (from `warn_at`, named in the title when known). */
+export function LimitLevel({ row, warnAt }: { row: LimitRow; warnAt?: number | null }) {
+  const tone = row.level === "over" ? "high" : row.level === "warn" ? "medium" : "low";
+  const text = row.level === "over" ? "reached" : row.level === "warn" ? "near" : "within";
+  return (
+    <span className={`chip ${tone}`} data-testid={`limit-level-${row.id}`}
+          title={warnAt == null ? undefined : `near: from ${percent(warnAt)} of the limit; reached: at 100 %`}>
+      <span className="chip-dot" />{text}
+    </span>
+  );
+}
+
+/** The limits this month's use is near (from `warn_at`) or has reached: for the administrator alone. Agents keep running. */
+export function LimitWarnings({ warnings, month, priced, warnAt }: {
+  warnings: LimitRow[]; month: string; priced: PricedAs;
+  /** the share of a limit at which the administrator is warned (`LimitsPage.warn_at`); the overview has none */
+  warnAt?: number | null;
+}) {
   if (warnings.length === 0) return null;
   const reached = warnings.some((w) => w.level === "over");
   return (
     <div className={`banner ${reached ? "err" : "warn"} mb-16`} data-testid="limit-warnings">
-      <strong>{reached ? "A monthly limit is reached" : "A monthly limit is near"}</strong> ({month}; you are warned at 80 % and
-      at 100 %; the agents keep running, and the companies&apos; people see nothing of it):
+      <strong>{reached ? "A monthly limit is reached" : "A monthly limit is near"}</strong> ({month}; you are warned {warnedAt(warnAt)};
+      the agents keep running, and the companies&apos; people see nothing of it):
       <ul className="plain-list m-6-0-0">
         {warnings.map((w) => (
           <li key={w.id} data-testid={`limit-warning-${w.id}`}>

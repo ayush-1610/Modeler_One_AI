@@ -73,6 +73,6 @@ test("a report the delivery blinds is refused in the Data room, and its Files ro
   const row = page.getByTestId(`file-row-${report}`);
   await expect(row.getByTestId("file-blinded")).toHaveText("Blinded");
   await row.getByRole("button").first().click();
-  await expect(page.getByTestId("file-blinded-why")).toContainText("Holds the values of 230-25, blinded until the MAP is signed (D-15)");
+  await expect(page.getByTestId("file-blinded-why")).toContainText("Holds the values of 230-25, blinded until the MAP is signed: not opened");
   await expect(page.getByTestId("files-withheld")).toContainText("Study 230-25: its values are withheld");
 });

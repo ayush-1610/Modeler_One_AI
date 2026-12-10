@@ -5,15 +5,16 @@
 // m15.influence and m15.consequence, and the internal target. Moved exactly as it is on Start (the owner, 2026-12-09):
 // Start's own picker, the same brief, the same PUT and question calls (no second write path); the rule and its content
 // stay UNVERIFIED. Open questions on the model-risk fields the picker has no row for are answered here (T18b-2 left them
-// out of its "other questions").
+// out of its "other questions"). A value's source opens in the source peek (UX-03, ST-23).
 
 import { useState } from "react";
 
 import { Card, Nothing } from "./kit";
+import { useCitationPeek } from "@/components/brief/useCitationPeek";
 import { QuestionRow } from "@/components/start/FieldRow";
 import { RiskPicker, riskKey } from "@/components/start/RiskPicker";
 import { narrow, send } from "@/lib/api";
-import type { BriefView, Citation } from "@/lib/brief";
+import type { BriefView } from "@/lib/brief";
 import { useMutation, useResource, type After } from "@/lib/hooks";
 import { marks as startMarks, type BriefChange } from "@/lib/start";
 
@@ -32,7 +33,7 @@ export function ModelRisk({ projectId }: { projectId: string }) {
   const page = useResource(BRIEF, { project_id: projectId }, { select: (d) => narrow<BriefView>(d), poll: (d) => d.extraction_running });
   const { run } = useMutation();
   const [note, setNote] = useState<string | null>(null);
-  const [focus, setFocus] = useState<Citation | null>(null);
+  const { open, peek } = useCitationPeek(projectId);
   const view = page.data;
   if (page.problem) return <Card title="Model risk (ICH M15)" testId="room-risk"><div className="banner err" role="alert">{page.problem}</div></Card>;
   if (!view) return <Card title="Model risk (ICH M15)" testId="room-risk"><Nothing>Reading the brief…</Nothing></Card>;
@@ -47,7 +48,6 @@ export function ModelRisk({ projectId }: { projectId: string }) {
     if (problem) setNote(problem);
   }
   const marks = startMarks(view, answer);
-  const open = (c: Citation) => setFocus(c);
   const questions = view.brief.questions.filter((q) => q.status === "open" && RISK.test(q.field) && !IN_PICKER.has(q.field));
   return (
     <div data-testid="room-risk" className="start-screen">
@@ -59,7 +59,7 @@ export function ModelRisk({ projectId }: { projectId: string }) {
         </div>
       )}
       {note && <div className="banner err" role="alert" data-testid="room-risk-problem">{note}</div>}
-      {focus && <p className="muted" data-testid="room-risk-source">{focus.source}: “{focus.quote}”</p>}
+      {peek}
     </div>
   );
 }

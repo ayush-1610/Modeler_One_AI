@@ -5,7 +5,9 @@
 // on each project's Data room and Settings before, and the company's people no longer see it). In-house only until a
 // cloud service has the client's written permission, recorded here with its reference and its end. The agents that
 // read client files follow it from their next request. A fresh step-up and a reason; on the company's audit trail. Saving
-// is confirmed first, naming the services the files may go to (H1 plan Task 16, UX-19).
+// is confirmed first, naming the services the files may go to (H1 plan Task 16, UX-19). Since H1 plan Task 18 (UX-21; the
+// audit's C29, A07) every permission recorded is listed with its basis, who recorded it and when, an expired one too
+// (it was invisible: the sentence names only those in force), then Change, then the changes.
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,6 +19,15 @@ import { send, type Schema } from "@/lib/api";
 
 type Permissions = Schema<"DataPermissionsView">;
 type Grant = { on: boolean; reference: string; expires: string };
+
+/** Where a recorded permission stands: in force (until its end, or with none), ended (its end has passed, so the
+ *  service receives nothing), or set aside while the company is in-house only. From the API's `in_force`, never
+ *  recomputed here. */
+export function grantState(g: Pick<Schema<"DataGrant">, "in_force" | "expires">, inHouseOnly: boolean): { word: string; tone: "low" | "high" | "neutral" } {
+  if (inHouseOnly) return { word: "not used: in-house only", tone: "neutral" };
+  if (g.in_force) return { word: g.expires ? `in force until ${g.expires}` : "in force, no end date", tone: "low" };
+  return { word: g.expires ? `ended ${g.expires}` : "not in force", tone: "high" };
+}
 
 export function FilesGo({ tenantId, permissions: p }: { tenantId: string; permissions: Permissions }) {
   const router = useRouter();
@@ -55,6 +66,11 @@ export function FilesGo({ tenantId, permissions: p }: { tenantId: string; permis
   }
 
   const missingReference = Object.values(grants).some((g) => g.on && !g.reference.trim());
+  /** The end date of a recorded permission that is no longer in force (the API refuses an end in the past). */
+  const ended = (service: string) => {
+    const g = p.grants.find((x) => x.service === service);
+    return g && !g.in_force && !p.in_house_only && g.expires && grants[service]?.expires === g.expires ? g.expires : null;
+  };
   return (
     <Panel title="Where its files may go">
       <section className="files-go" data-testid="files-go" aria-label="Where this company's files may go">
@@ -66,6 +82,22 @@ export function FilesGo({ tenantId, permissions: p }: { tenantId: string; permis
           <span data-testid="files-go-said">{said}</span>{" "}
           {!open && <button type="button" className="btn small" onClick={start} data-testid="files-go-change">Change</button>}
         </p>
+        {p.grants.length > 0 && (
+          <ul className="plain-list" data-testid="files-go-grants" aria-label="The client permissions recorded">
+            {p.grants.map((g) => {
+              const state = grantState(g, p.in_house_only);
+              return (
+                <li key={g.service} data-testid={`files-go-grant-${g.service}`}>
+                  <strong>{g.label}</strong>{" "}
+                  <span className={`chip ${state.tone}`}><span className="chip-dot" />{state.word}</span>
+                  <div className="muted fs-13">
+                    {g.basis}: {g.reference}{g.by ? `; recorded by ${g.by}` : ""}{g.at ? ` on ${g.at.slice(0, 10)}` : ""}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
         {open && (
           <div className="files-go-form">
             <p className="muted m-0">
@@ -81,6 +113,11 @@ export function FilesGo({ tenantId, permissions: p }: { tenantId: string; permis
                   <li key={s.service} className="files-go-row">
                     <label><input type="checkbox" checked={g.on} onChange={(e) => set({ on: e.target.checked })}
                                   data-testid={`files-go-${s.service}`} /> {s.label}</label>
+                    {g.on && ended(s.service) && (
+                      <span className="muted fs-13" data-testid={`files-go-ended-${s.service}`}>
+                        This permission ended on {ended(s.service)}: give its new end, or untick it.
+                      </span>
+                    )}
                     {g.on && (
                       <>
                         <label>The client&apos;s permission<input value={g.reference} onChange={(e) => set({ reference: e.target.value })}

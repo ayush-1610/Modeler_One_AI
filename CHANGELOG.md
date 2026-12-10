@@ -42,6 +42,70 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Not changed (noted for the owner):** the row itself and `GET /evidence` still show a value and quote cited from a
   withheld file (only the panel masks them); changing that is D-15 beyond this task.
 
+### Admin console: settings as current → change → history; Agents and models shorter (UX-21) (2026-12-11)
+- **Changed (front end, H1 plan Task 18; the audit's C29, A05, A07, proposal P4 option A):**
+  - **Agents and models** (`apps/web/components/admin/AgentModels.tsx`) is a table plus a side panel (kit `SidePanel`).
+    The page shows one banner naming the providers with no active key and their one-click models (it was a note on each
+    model of every agent). It then shows two setting rows for every agent: "Running now on …" with the preset in use,
+    and the failover list in one sentence. Below them is the agents table (agent, set to, runs on now, the provider's
+    last answer) and the latest three changes, the rest behind "All … changes".
+  - Each row's **Change** opens the agent in the panel: its setting, where it runs, the provider's answer with **Test**,
+    its last change and reason; its one-click models; the form; its own changes. **Switch every agent** opens the
+    presets and the form for every agent. **Change the list** opens the failover editor and its last change.
+  - **One form** replaces the two (each agent's "More…" form and the "Switch every agent" form): for one agent it saves
+    as that agent's form did; for every agent it is confirmed as before.
+  - **`tools ✓`** comes from `ModelChoice.tools` (a model that calls none shows "no tools"). The capabilities sentence is
+    computed from `tools` and `reads_scans`, no longer written into the page.
+  - **Limits** (`Limits.tsx`, `app/admin/limits/page.tsx`, `AdminParts.tsx`) say the API's `warn_at` ("warned at 80 % of
+    a limit"), not a fixed 80 %. The overview's warning, whose read has no `warn_at`, gives no figure. The page reads
+    limits → set a limit → changes, then the paid cap: now (with who set it and why) → change → its changes. The paid
+    cap's history (`paid.history`, returned but not shown before) is new on the page. A limit's Change moves the focus to
+    the form it fills.
+  - **Where its files may go** (`FilesGo.tsx`) lists every recorded client permission with its state (in force until …,
+    ended …, not used: in-house only, from the API's `in_force`), its basis and reference, and who recorded it and when.
+    An expired one was invisible before. In the form, a ticked permission that has ended says so, since the API refuses
+    an end in the past.
+- **Why:** the Agents page was 5,144 px with 82 buttons; each agent repeated six one-click models and "Add a key under
+  Keys". "tools ✓" was hard-coded, the limits said 80 % whatever the API's threshold, and expired permissions and the
+  paid cap's history were not shown.
+- **Impact:** front end only. Endpoints, request bodies, reasons and step-up are unchanged. Every confirmation of UX-19
+  is kept: preset, one-click model and "Switch every agent", with their call sites untouched. No action is lost: the
+  harness preservation list (presets ×4; every-agent provider/model/effort/fallback/why/Switch; failover add, move
+  up/down, take out, why, save; per agent six one-click models, provider/model/effort/fallback/why/Save, Test; the Keys
+  link; the changes) found every one again. On the admin harness (real API, synthetic data, ports 8047/3047), 89 of 89
+  checks passed. The page is 1,413 px tall at 1440 (was 4,842 on the same harness) with 12 buttons (was 83). Escape
+  closes the panel and gives the focus back to the button that opened it. Escape in a dialog sends nothing and keeps the
+  panel open. After a save the focus stays in the panel. At 390 px there is no sideways scroll. The request bodies were
+  checked: PUT `/agents`, PUT `/agents/A3`, PUT `/agent-chain`, POST `/agents/A3:test`.
+  Test ids are kept (`switch-*` and `agent-*-{agent}` on the one form; `agents-now` moved to the setting row); new ones
+  are `agent-open-*`, `agent-panel`, `switch-open`, `chain-open`. Pure tests in `e2e/admin-console.spec.ts`
+  (`capabilitiesSentence`, `noKeySentence`, `chainSentence`, `warnedAt`, `grantState`). Screenshots:
+  `docs/product-experience-audit/screenshots/ux21-*.jpg`.
+
+### People and keys as rows with a side panel (UX-20) (2026-12-11)
+- **Changed (front end):** on the console's People page (and a company's People tab) and its Keys page, a person and a
+  key are rows; choosing one (`person-<username>-open`, `key-open-<id>`) opens the kit's `SidePanel` beside the list with
+  its facts, its history (a person: added; a key: added and by whom, made active, last test, retired), the routine
+  actions, then a danger section. A person's routine actions are roles and company with Save, and Enable for a disabled
+  person, with the reason typed beside them as before; the danger section holds Disable, Reset authenticator and New
+  password. A key's routine actions are Test and, while new, Make active (still confirmed naming the key it retires);
+  its danger section holds Retire. Each danger action is a `ConfirmAction` with `tone: "danger"` and its reason typed
+  inside the dialog (Make active's reason moved into its dialog too). Company names in the people list and the panel link
+  to the company's page (the audit's A06), plain on that company's own page. Escape (or Close) puts the panel away and
+  gives the focus back to the row; Previous and Next move between rows. A reset's notice or temporary password, shown once
+  above the list, makes the panel close and takes the focus. `ConfirmAction` gains `pressed` and `tip`, passed to its
+  opening button as `aria-pressed` and `title`; the one-click models and presets in `AgentModels.tsx` use them, so they
+  keep the `aria-pressed` and tooltip UX-19 had dropped (that call-site change only). Tests: two pure tests in
+  `e2e/admin-console.spec.ts` (each state's actions, the opener's attributes).
+- **Why:** C27 of the product-experience audit (H1 plan Task 17): a person's changes opened inside the table cell, and a
+  key's actions and reason filled a column, every row at once; the dangerous actions sat beside routine ones. UX-19 parked
+  the lost `aria-pressed` and tooltip.
+- **Impact:** front end only; the endpoints, request bodies, reasons and the API's step-up are unchanged, and no
+  confirmation was removed (the danger buttons no longer wait for a reason typed outside their dialog). Every action
+  of the rows before was found again in the panels on the admin harness (fake Keycloak directory), at 390 and 1440 px,
+  with the requests compared (163 checks); screenshots `docs/product-experience-audit/screenshots/ux20-*.jpg`. The
+  test ids of the actions are kept; `key-why-<id>` is gone (the reason is in the dialog).
+
 ### Inputs: the removal list's IN rows (UX-03, Inputs) (2026-12-10)
 - **What changed (front end only):** the Inputs rows of `docs/plans/UX-03-removal-list.md` (owner-approved, with the
   coordinator's corrections):
@@ -95,6 +159,45 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   (`client-data`, `inputs-frame`, `inputs-task-first`, `inputs-owner-job`, `model-inputs`, `inputs-workspace`,
   `model-system`, `digitize`, `digitize-pdf-figure`, `inputs-blinded`). Not done here: IN-90 waits on Q2; IN-33/95 and IN-86
   are owner questions the coordinator parked (Q9). Screenshots: `docs/product-experience-audit/screenshots/ux03-after-inputs-*.jpg`.
+
+### Data room and Start: the removal list's room and Start rows (UX-03, room + Start) (2026-12-10)
+- **What changed (front end only):** the owner-approved list `docs/plans/UX-03-removal-list.md`, with its corrections
+  section and the coordinator's review applied, for the DR- and ST- rows. No API, back-end, locked-file or ruleset change.
+  - **Removed, Start (ST-01, ST-02, ST-06 to ST-17):** the unreachable `/projects/[projectId]/start` page and its loading
+    skeleton, `StartScreen.tsx` (with ST-07's "The Data room says otherwise" panel; `steps.room_advice` is kept, it feeds
+    S7b), `FilePicker.tsx`, `Blocks.DrugAndFiles`, `Blocks.Problem`, `ShortBrief.ShortBrief`. Kept: `Pathways`, `Stated`,
+    `RiskPicker`, `ScopeGates`, `FieldRow`, `Blocks.Block/Fields/HiddenMarks`, `DropFiles`, all used by the room or
+    `/projects/start`. The 308 `/start` → `/dataroom?section=question` (T18c) is unchanged.
+  - **Removed, Data room:** dead no-layout code (DR-20 flat rail, DR-42 "Needs attention first", DR-43 flat Sections,
+    DR-70 per-section requests; `SECTION_AREA` and `conflicts()` in `lib/dataroom.ts`); DR-41 the Overview's
+    "Sections" card; DR-38 Needs you's "chosen on Inputs" footer; and, the owner's Q5 (slot-first decision 2), the
+    pool-only sections DR-93 Formulation Differences, DR-94 Solid-State, DR-96 Study Conduct, DR-100 Other Delivered
+    Facts (`POOL_ONLY` in `lib/dataroom.ts`). A Needs you item whose section is not drawn says "Kept with the files"
+    instead of "Open".
+  - **Merged:** DR-88 (the owner's Q4): the room's "PK-Sim inputs" table is no longer drawn; its Enter (T54 units),
+    Pick one (T27) and Withdraw stay, for the rows that need a person only, in "Values to enter or settle before the
+    send" beside "Send to the model" (where Needs you's conflicts open), with a link to the slot map. DR-30: the
+    "inputs found" tile counts the slot map's required inputs (`isGap`), on the Overview and the report cover. DR-72,
+    DR-99: the substance and literature "Values" tables go (the slot map's Compound and ADME rows); Label and
+    Literature PK, left empty, is hidden with the pool-only sections. DR-26: the question card is drawn only in
+    Question and Context of Use (Needs you opens it). DR-27: the card's checklist is no longer shown or edited (kept
+    in the card). DR-61: "What the question is for" goes (the applications' decision card; Needs you's Decide items
+    now open their card). DR-97: "Who is out" stays in the subject flow. DR-40: "What you will see here" goes (each
+    section's "It holds"). ST-23: the brief cards' quote lines open in `kit/SourcePeek` (`components/brief/
+    useCitationPeek.tsx`, shared by the three cards).
+  - **Reworded (§5):** "(slot-first decision n)", "(R03)/(R07)" and "D-nn" are stripped on screen (`lib/plain.ts`;
+    `lib/words.ts` names the check "every required slot filled"); "(D-15)" (DR-102) and "(D3)" (DR-86) removed; DR-66
+    no internal draft id; DR-29 and DR-35 without "Start" ("Keep the brief's"; testids unchanged); ST-45 "Go to the
+    question"; ST-39 the room calls step 2 "Data", as the side navigation does.
+- **Why:** the owner's goal for UX-03: the room shows the slot-first design only, with no leftovers of the read-everything
+  model and no duplicates.
+- **Impact:** kept and re-checked: S7b, I3a, I5g/I9c (Inputs untouched), D-15 masking, T50, T51, T54, the T18c
+  redirects, the signed send. The printed evidence report keeps its flat sections (DR-125, the owner's). Before the
+  send, the room's read compound values are no longer listed one by one (only their conflicts and actions); the slot
+  map shows the CPF. Specs: `dataroom.spec.ts`, `dataroom-to-map.spec.ts`, `data-plan.spec.ts`,
+  `dataroom-blinded.spec.ts` updated; `dataroom-applications-link.spec.ts` rewritten (DR-61's link is gone: it now
+  opens the applications' card from Needs you); `acceptance.spec.ts` drops the `/start` page. No retired spec revived.
+  Screenshots: `docs/product-experience-audit/screenshots/ux03-after-*.jpg`.
 
 ### Empty states that start the work (UX-23) (2026-12-10)
 - **Changed (front end):** with no project yet, Home (`apps/web/components/portfolio/Home.tsx`) shows one sentence and

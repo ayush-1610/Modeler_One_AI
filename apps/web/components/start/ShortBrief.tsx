@@ -3,26 +3,9 @@
 import { useState } from "react";
 
 import { InlineIssue } from "@/components/kit";
-import { Block, Fields } from "@/components/start/Blocks";
 import { NeedsYou, QuestionRow, Seg, Source } from "@/components/start/FieldRow";
 import type { BriefView } from "@/lib/brief";
 import { defOf, LINEAR_DRAFT, recordOf, valueOf, type BriefChange, type Marks, type Open, type Save } from "@/lib/start";
-
-const QUESTION = ["qoi.text", "qoi.context_of_use", "qoi.applications"];
-
-/** Each chosen application with its plain name and the data it adds to what the model needs (page review 1). */
-function ApplicationsAdd({ view }: { view: BriefView }) {
-  const chosen = (valueOf(view, "qoi.applications") as string[] | null) ?? [];
-  const apps = view.start.applications.filter((a) => chosen.some((c) => c === a.option || c === a.code));
-  if (!apps.length) return null;
-  return (
-    <ul className="app-adds" data-testid="start-app-adds">
-      {apps.map((a) => (
-        <li key={a.code}><strong>{a.name}</strong>{a.adds.length ? `: + ${a.adds.join(", ")}` : ": nothing beyond the core data"}</li>
-      ))}
-    </ul>
-  );
-}
 
 // --- the pathways: one list, each named enzyme, transporter or route with its kind --------------------------------
 
@@ -73,8 +56,8 @@ function pathwayChanges(list: Row[], options: string[], labels: Record<string, s
   ];
 }
 
-/** The elimination and transport pathways (parity v2 S3b): drawn in Start's question block and, since `/start` leads to
- *  the Data room, in the room's "What is modelled" (UX-25). */
+/** The elimination and transport pathways (parity v2 S3b), in the Data room's "What is modelled" (UX-25; the Start screen
+ *  that first drew them went with UX-03). */
 export function Pathways({ view, save, open, marks }: { view: BriefView; save: Save; open: Open; marks: Marks }) {
   const def = defOf(view, "scope.pathways");
   const labels = def.option_labels;
@@ -208,26 +191,5 @@ export function Stated({ path, label, view, save, open, marks }: {
       </div>
       <span />
     </div>
-  );
-}
-
-/** Block 2: the question and the drug's disposition, filled by the intake agent from the documents. Every value shows the
- *  words it was read from; the person changes only what is wrong. A field that waits on the person is marked red. */
-export function ShortBrief({ view, save, open, marks }: { view: BriefView; save: Save; open: Open; marks: Marks }) {
-  return (
-    <Block n={2} title="The question" testId="start-brief">
-      <Fields view={view} paths={QUESTION} save={save} open={open} marks={marks} confirmable={QUESTION}
-              extras={{ "qoi.applications": <ApplicationsAdd view={view} /> }} />
-      <h3 className="start-sub">The drug's disposition, as the proposal or the FDA label states it</h3>
-      <Fields view={view} paths={["drug.bcs_class"]} save={save} open={open} marks={marks} confirmable={["drug.bcs_class"]} />
-      <div className="sb-rows">
-        <Pathways key={`${recordOf(view, "scope.pathways").at ?? ""}|${recordOf(view, "scope.pathways_stated").at ?? ""}`}
-                  view={view} save={save} open={open} marks={marks} />
-        <Stated key={`n:${recordOf(view, "scope.nonlinearity").at ?? ""}`} path="scope.nonlinearity"
-                label="Nonlinearity stated (saturation, auto-induction)" view={view} save={save} open={open} marks={marks} />
-        <Stated key={`e:${recordOf(view, "scope.ehc").at ?? ""}`} path="scope.ehc" label="Enterohepatic recycling stated"
-                view={view} save={save} open={open} marks={marks} />
-      </div>
-    </Block>
   );
 }

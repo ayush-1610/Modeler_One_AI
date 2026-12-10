@@ -47,7 +47,7 @@ test("a made-up delivery goes from the Data room through Start and Inputs to a s
   await expect.poll(async () => (await (await request.get(`${room}/run`, { headers: AUTH })).json()).data.state,
                     { timeout: 120_000 }).toBe("done");
   fixture("seed", join(process.env.E2E_DATA_DIR!, "read-root"), projectId);
-  await page.goto(`/projects/${projectId}/dataroom`);
+  await page.goto(`/projects/${projectId}/dataroom?section=question`);
   await expect(page.getByTestId("question-text-shown")).toContainText("reformulated Exampleamide tablet");
   await page.getByTestId("question-confirm").click();
   await expect(page.getByTestId("question-confirmed")).toBeVisible();
