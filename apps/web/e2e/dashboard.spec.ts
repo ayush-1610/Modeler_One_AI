@@ -16,7 +16,7 @@ test("Home and Projects read each project's steps from the list, and the side na
   const row = page.getByTestId("home-projects").getByTestId(`project-row-${projectId}`);
   await expect(row).toBeVisible();
   await expect(row.getByRole("img", { name: /Start: .*, Data: .*, Review & sign: .*, Run: / })).toBeVisible();   // the four steps
-  await expect(row.getByRole("link", { name: "Confirm the brief" })).toHaveAttribute("href", `/projects/${projectId}/start`);
+  await expect(row.getByRole("link", { name: "Confirm the brief" })).toHaveAttribute("href", `/projects/${projectId}/dataroom?section=question`);
   await expect(page.getByTestId("kpi-projects")).toContainText(/\d+/);
   await expect(page.getByTestId("dash-attention")).toBeVisible();
   await expect(page.getByTestId("dash-risk")).toBeVisible();
@@ -51,6 +51,6 @@ test("Home and Projects read each project's steps from the list, and the side na
   await page.getByTestId("dash-view-list").click();                       // back to the table (remembered in this browser)
 
   // inside a project, the sidebar holds its own pages, History among them
-  await page.goto(`/projects/${projectId}/start`);
+  await page.goto(`/projects/${projectId}/dataroom?section=question`);
   await expect(page.getByTestId("nav-history")).toHaveAttribute("href", `/projects/${projectId}/history`);
 });

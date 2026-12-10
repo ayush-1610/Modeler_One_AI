@@ -91,6 +91,27 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   project in the address; any member may still post a record typed `escalation`, which the signature register lists as
   a decision though it decides nothing.
 
+### Data room — D-15 at row level: a row with a visible and a withheld source; a decision on withheld evidence (T63) (2026-12-10)
+- **Fixed:** (1) a row read from a file D-15 withholds and a file the person can see (a study's dose, fed or fasted,
+  meals, demographics; a compound value) was sent as one value, which could be the withheld file's. Now the send
+  (`dataroom.publish.plan_publication`, `_seen_row`) sends it from the visible file alone, with that file's value: a
+  conflict's sides read apart send the visible side (the conflict settled by the withheld side's leaving; two visible
+  sides stay a conflict among them); sources the room merged as agreeing send a text value (fed, fasted, a sex, a route)
+  from the visible chips, and a number (or words with numbers, the meal times) only where a visible chip writes each
+  number. A row whose visible value is not held apart (a calculated number, a conflict with no sides, a number no visible
+  word writes) goes as a row read only from a withheld file: not sent, said "available only in a withheld file" without
+  its value (T61 item 1). (2) A row that follows a room decision whose evidence only withheld files give (a person's
+  fed-or-fasted choice, the population, a compound value entered on the decision) was sent. Now, when the row has no
+  visible chip of its own, it is not sent, chosen or not, and said "<row>: decided on evidence only in a withheld file
+  (withheld until the MAP is signed (D-15)): not sent; give the decision evidence from a file you can see, or Reveal for
+  this check", without its value; an arm whose dose, population, sex, fed or fasted or meal times wait so is blocked with
+  those words. A proposal no one chose yet waits for the choice as before.
+- **Why:** the owner's rule (2026-12-09): values read from a withheld file are not sent; T62's security review found
+  both paths.
+- **Impact:** with nothing withheld, the plan and the writes are unchanged. Conservative by design: a visible value the
+  room merged with a withheld one and wrote differently (a unit converted, "male volunteers" as 0 % women) waits for a
+  person's entry or the reveal. No API contract change; no locked file changed. Tests:
+  `packages/project-model/tests/test_dataroom.py` (T63 section, F-402).
 ### Data room — D-15, two more write-side gaps: slot choices and a study's own rows from a withheld file (T62) (2026-12-09)
 - **Fixed:** (1) a value a person chose in the slot review (`ev-sr`) from a file withheld since stayed accepted and kept
   the room's own value out of the send. Now the send's plan (`dataroom.publish.plan_publication`) no longer lets such a
@@ -15587,6 +15608,7 @@ record it here so a reader knows which context produced which work.
 | 2026-12-10 (desktop session, branch `admin-console-refinement`) | Claude Opus 5.5 | T63: admin console refined as one product (grouped nav, needs-attention overview, company tabs, usage grouping, confirmed sensitive actions, tables that fit); baseline, design, plan, validation and proposals in `docs/admin-transformation/` |
 | 2026-12-09 (cloud task session, branch `fs/09-gap-search`) | per commit trailer | FS-09: targeted search for the empty coverage columns; C113–C124 proposed from 8 open-access PK-Sim papers, full texts in `incoming/batch-04/`, coverage rows marked P, UNVERIFIED (docs only; no locked file, no behaviour change) |
 | 2026-12-09 (cloud task session, branch `claude/t62-withheld-write-gaps`) | per commit trailer | T62: D-15: slot-review choices from a file withheld since no longer stand (rejected at the next send, audited); a visible study's rows read only from a withheld file are not sent (no locked file changed) |
+| 2026-12-10 (cloud task session, branch `claude/t63-withheld-row-level`) | per commit trailer | T63: D-15 at row level: a mixed row sent from its visible file with that file's value; a row on a decision whose evidence only a withheld file gives is not sent (no locked file changed) |
 | 2026-12-10 (cloud task session, branch `fs/02-c101-c102`) | per commit trailer | FS-02 batch 1: C101 / C102 rivaroxaban tier-2 cases (extraction, Fig 2 / 3 digitised, proposed criteria, UNVERIFIED; no locked file changed) |
 | 2026-12-10 (desktop session, branch `worktree-t64-signing-role`) | Claude Opus 5.5 | Product experience audit (read-only, `docs/product-experience-audit/`); T64: MAP approval only by a MIDD lead and only after the plan is shown; the Run page start carries the model system |
 | 2026-12-10 (desktop side session, branch `t65-map-project-scope`, on T64) | Claude Opus 5.5 | T65: a MAP's signature counts only in the project that staged it (`/signatures` map_approval scoped to the project's staged MAPs; the start reads only a server-staged MAP and counts only its own project's signature); prepare and plan:sign stage under `prep/{project_id}/` |

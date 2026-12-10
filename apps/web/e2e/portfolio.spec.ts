@@ -19,7 +19,7 @@ test("Your work lists each waiting step as a link, filters it, and the counts ag
   const row = page.getByTestId(`work-row-step-${projectId}-start`);
   await expect(row).toContainText("Confirm the brief");
   await expect(row).toContainText("To confirm");
-  await expect(page.getByTestId(`work-open-step-${projectId}-start`)).toHaveAttribute("href", `/projects/${projectId}/start`);
+  await expect(page.getByTestId(`work-open-step-${projectId}-start`)).toHaveAttribute("href", `/projects/${projectId}/dataroom?section=question`);
   // the count in the sidebar (one place since the Graphite layout, R2) and the page bar's notifications are the list's
   const rows = await page.getByTestId("work-table").locator("tbody tr").count();
   await expect(page.getByTestId("top-work")).toContainText(String(rows));
@@ -32,7 +32,7 @@ test("Your work lists each waiting step as a link, filters it, and the counts ag
   await expect(row).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("work.png"), fullPage: true });
   await page.getByTestId(`work-open-step-${projectId}-start`).click();
-  await page.waitForURL(new RegExp(`/projects/${projectId}/start$`));
+  await page.waitForURL(new RegExp(`/projects/${projectId}/dataroom\\?section=question$`));
 });
 
 test("Campaigns lists every campaign of the person's projects, and Help is in the shell", async ({ page, request }) => {

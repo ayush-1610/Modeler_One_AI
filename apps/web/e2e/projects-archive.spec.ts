@@ -19,8 +19,8 @@ test("a project is archived with a reason, hidden, shown on request and restored
   await page.getByTestId("projects-show-archived").click();
   await expect(page.getByTestId(`project-archived-${projectId}`)).toContainText("a test project, not client work");
 
-  await page.goto(`/projects/${projectId}/start`);                                     // … and kept: it opens by its address
-  await expect(page.getByTestId("start-drug-name")).toHaveText("Archivamide");
+  await page.goto(`/projects/${projectId}/dataroom?section=question`);                                     // … and kept: it opens by its address
+  await expect(page.getByTestId("brief-drug-name")).toHaveText("Archivamide");
 
   await page.goto("/projects");
   await page.getByTestId("projects-show-archived").click();
