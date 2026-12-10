@@ -56,9 +56,12 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   escalation decision, MAP signature or intake confirmation). `map_approval` and free-form record types are still
   accepted. No caller in the repository posts one of the refused types: the Run page, the showcase seeder and the
   case-study runner send `map_approval`, and the e2e flows send `test` / `test-record`. `test_auth.py` and
-  `test_part11_postgres.py` posted `map` only as a sample record type and now post `artifact`. Tests:
-  `test_signature_roles.py`, one per refused type (6, T-06). Signatures of these types already in an audit chain
-  stay as they are.
+  `test_part11_postgres.py` posted `map` only as a sample record type and now post `artifact`. A record type must
+  now be lowercase ASCII (`^[a-z][a-z0-9_-]*$`, else 422), and `_` counts as `-` when matching the refused types. The
+  register shows a type with `-` and `_` as spaces, so a lookalike (`Map`, `map ` with a trailing space, a zero-width
+  or full-width character, `map_deviation`) would otherwise read there as a refused type. This came from the
+  automated security review of the refusal. Tests: `test_signature_roles.py`, one per refused type (6) and one per
+  lookalike (8), T-06. Signatures of these types already in an audit chain stay as they are.
 
 ### Signatures: a MAP is approved only by a MIDD lead, and only after the plan is shown (T64) (2026-12-10)
 - **Fixed (authorization):** `POST /projects/{id}/signatures` signed a `map_approval` (the approval `run_guard.map_signed`

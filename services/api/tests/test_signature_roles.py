@@ -102,3 +102,17 @@ def test_a_record_type_with_its_own_signing_endpoint_is_refused(record_type, tmp
     assert r.status_code == 422, r.text                          # before the step-up, whatever the signer's roles
     assert OWN_ENDPOINT[record_type] in r.json()["detail"]       # says where this record is signed
     assert not [e for e in FileProjectStore(str(tmp_path)).audit("t1").records() if e.event.action == "signature.create"]
+
+
+@pytest.mark.req("T-06")
+@pytest.mark.parametrize("record_type", ["Map", "map ", "map\u200b", "ＭＡＰ", "map_deviation", "intake_confirmation",
+                                         "dataroom_publication", "Escalation"])
+def test_a_lookalike_of_a_refused_record_type_is_refused_too(record_type, tmp_path, api_settings):
+    # the register shows a record type with "-" and "_" as spaces: a variant would read as the real record there
+    from modeler_project import FileProjectStore
+
+    api_settings(read_root=str(tmp_path))
+    body = {**MAP_APPROVAL, "record_type": record_type, "record_id": "proj-1/plan-v1"}
+    r = _as("modeler-reviewer", acr="loa1").post(URL, json=body, headers=H)
+    assert r.status_code == 422, r.text
+    assert not [e for e in FileProjectStore(str(tmp_path)).audit("t1").records() if e.event.action == "signature.create"]

@@ -52,13 +52,22 @@ OWN_ENDPOINT = {
     "dataroom-publication": "POST /projects/{project_id}/dataroom/publish",
 }
 
+# A record type is lowercase ASCII, as every caller sends it: the register shows it with "-" and "_" as spaces, so a
+# variant ("Map", "map ", a zero-width or full-width character, "map_deviation") would read there as a refused type.
+_RECORD_TYPE = re.compile(r"^[a-z][a-z0-9_-]*$")
+
 
 @router.post("/projects/{project_id}/signatures", status_code=201, **answers_without_envelope(SignatureCreated))
 def create_signature(project_id: str, request: SignatureRequest, principal: CurrentPrincipal, settings: SettingsDep) -> dict:
     require_project(project_id, principal)   # 403 for a project the principal is not a member of
-    if request.record_type in OWN_ENDPOINT:  # before the step-up, as the role is
-        raise HTTPException(status_code=422, detail=f"A \"{request.record_type}\" record is signed only on "
-                                                    f"{OWN_ENDPOINT[request.record_type]}, not here.")
+    # before the step-up, as the role is
+    if not _RECORD_TYPE.match(request.record_type):
+        raise HTTPException(status_code=422, detail="A record type is lowercase letters, digits, \"-\" and \"_\", "
+                                                    "starting with a letter.")
+    own = OWN_ENDPOINT.get(request.record_type.replace("_", "-"))
+    if own is not None:
+        raise HTTPException(status_code=422, detail=f"A \"{request.record_type}\" record is signed only on {own}, "
+                                                    "not here.")
     role = SIGNER_ROLE.get(request.record_type)
     if role is not None and role not in principal.roles:
         # before the step-up: a person who may not sign is not asked to confirm their identity first
