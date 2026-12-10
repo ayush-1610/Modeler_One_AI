@@ -13,6 +13,35 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Data room: Start's hidden signed features restored in the question section (UX-25) (2026-12-10)
+- **What changed:** four features that only the Start screen drew, unreachable since `/start` became a 308 to the Data
+  room (T18c), now sit in the room's "Question and Context of Use" section (`docs/plans/UX-03-removal-list.md` §0, G1–G3
+  and I3c; parity v2 S7b, S3b, S6, I3c):
+  - **S7b "Fill from the Data room"** (`BriefQuestions.tsx`): beside "Read the proposal again", shown once the room's
+    question card is confirmed. Same call as Start (POST `/projects/{id}/brief:from-dataroom`, empty body) and the same
+    notice. The send's redraft-failed note (`dataroom_api.py` `REDRAFT_FAILED_NOTE`, the only back-end change) now
+    points to this button in the room instead of "on Start"; `steps.room_advice` is untouched.
+  - **S3b the elimination and transport pathways** (`WhatIsModelled.tsx`): Start's own `Pathways` editor (now exported
+    from `ShortBrief.tsx`), with its Confirm, "Add it" for a pathway the published model has, and the open questions
+    on `scope.pathways` / `scope.pathways_stated`. Same PUT brief as Start. Front end only: `steps.py` and `publish.py`
+    unchanged.
+  - **S6 the intake agent's status** (`components/brief/IntakeStatus.tsx`, moved out of `StartScreen.tsx`, which now
+    imports it): "off on this server" or "its last read did not finish, and why", in "The drug and the brief".
+  - **I3c the brief's products** (name, role, dosage form, strength, release; add and remove with a reason): the
+    existing `BriefList` on the existing brief group `products` and PUT brief, as Inputs shows it. No new API field.
+  - Confirming the room's question card (`acts.ts`) now reads the brief and the steps again, as a decision does: the
+    server drafts the brief from the confirmed card, and the button above is offered only once the card is confirmed.
+  - A pathway's source in "What is modelled" now opens in `kit/SourcePeek` (masks a blinded file's numbers, D-15),
+    not as a bare quote.
+- **Why:** the owner signed these as kept (T18 parity v2). Since the redirect, a project whose last open draft or
+  question was a pathways field could not be sent: Start (`start_problems`) waited on it and the room had no way to
+  answer it (`BriefQuestions` leaves `scope.*` to the cards that show them, and no card showed the pathways). A failed
+  redraft after a send told the person to use a button on a page nobody can reach.
+- **Impact:** every blocking scope question is answerable in the room (T18b-1's folded-in T55 rule), so the send
+  unblocks from the room. Start's code is kept (deleted later by UX-03, after this). No API contract change
+  (`openapi.json` unchanged); one string of the send's notes reworded and its API test updated. Browser spec
+  `e2e/dataroom-start-restored.spec.ts`.
+
 ### Signatures: a MAP's signature counts only in the project that staged it (UX-02, PR #240) (2026-12-10)
 - **Fixed (authorization):** a campaign start (`run_guard.map_signed`) took any `map_approval` signature whose
   `record_sha256` matched the MAP's bytes, found anywhere in the company's audit chain. It also took any MAP document
