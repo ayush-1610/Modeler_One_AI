@@ -145,7 +145,7 @@ h3 { font-size: var(--fs-sm); color: var(--c-ink-3); letter-spacing: 0; }
 .step-waiting { margin: 0 0 var(--sp-3); max-width: none; }
 
 /* ---------- panels: white, rounded, a hairline and a soft shadow ---------- */
-.card, .input-block, .start-block, .empty-state, .start-continue {
+.card, .input-block, .start-block, .empty-state {
   background: var(--c-surface); border: 1px solid var(--c-border-soft); border-radius: var(--rad-lg); box-shadow: var(--elev-1); }
 .card { padding: var(--sp-5); }
 .card + .card { margin-top: var(--sp-4); }

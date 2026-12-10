@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { InputsWorkspace } from "@/components/inputs/InputsWorkspace";
+import { ProjectReadOnlyNotice } from "@/components/kit/ReadOnlyNotice";
 import { StepWaiting } from "@/components/kit/StepWaiting";
 import { getSteps, STEP_ROUTES } from "@/lib/pipeline";
 import { Icon } from "@/components/kit/icons";
@@ -46,6 +47,8 @@ export default async function InputsPage({ params, searchParams }: {
                        steps={(
                          <>
                            <StepWaiting projectId={projectId} current="inputs" />
+                           {/* shared with the person to read: said once, and "Add data" is shown disabled (UX-09) */}
+                           <ProjectReadOnlyNotice projectId={projectId} />
                           {waiting && (
                             // the data can be gathered and confirmed now; it is sent to the model once Start is finished (D4)
                             <div className="banner warn" role="status" data-testid="inputs-start-not-done">

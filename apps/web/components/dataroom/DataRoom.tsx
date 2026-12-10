@@ -9,6 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { ReadOnlyControls } from "@/components/kit/ReadOnlyNotice";
 import { rulesLabel, shownLayout, type Chip, type LayoutGroup, type Room, type Run, type Section } from "@/lib/dataroom";
 import { readAgain, useResource } from "@/lib/hooks";
 
@@ -150,7 +151,10 @@ export function DataRoom({ projectId }: { projectId: string }) {
       <SourceProvider value={setChip}>
         {/* every section shown at once, never faded in as it scrolls into view (a working page, as Inputs) */}
         <div className="dr" data-testid="dataroom" data-no-reveal="">
-          <Intake projectId={projectId} run={run.data} files={room.data?.files.length ?? 0} uploads={uploads.data?.uploads.length ?? 0} />
+          {/* the delivery's drop and Run are a change: held where the person reads the project only (UX-09) */}
+          <ReadOnlyControls projectId={projectId}>
+            <Intake projectId={projectId} run={run.data} files={room.data?.files.length ?? 0} uploads={uploads.data?.uploads.length ?? 0} />
+          </ReadOnlyControls>
           {room.problem && <div className="banner err" role="alert">{room.problem}</div>}
           <StatusStrip projectId={projectId} />
           {room.data && (

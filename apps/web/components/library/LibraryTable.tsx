@@ -24,9 +24,11 @@ import { TAG_KINDS, TAG_LABELS, type TagKind, tagLabel } from "@/lib/fileTags";
 import { useMutation, useResource, type After } from "@/lib/hooks";
 import { STEP_ROUTES, type StepId } from "@/lib/pipeline";
 import { type SortState, useTableView } from "@/lib/tableView";
+import { paramLabel } from "@/lib/words";
 
 type Row = Schema<"LibraryRowView">;
 type Contribution = Schema<"ContributionView">;
+type Catalog = Schema<"BriefCatalog">;
 type Sort = "newest" | "oldest" | "name";
 const SORTS: Record<Sort, NonNullable<SortState>> = {
   newest: { col: "added", dir: "descending" }, oldest: { col: "added", dir: "ascending" }, name: { col: "name", dir: "ascending" },
@@ -51,7 +53,24 @@ const TAGGED: After = { reads: [LIBRARY, DOCUMENTS, "/api/v1/projects/{project_i
 const WITHDRAWN: After = { reads: [LIBRARY, DOCUMENTS, "/api/v1/projects/{project_id}/client-data", "/api/v1/projects/{project_id}/evidence",
                                    "/api/v1/projects/{project_id}/inputs", "/api/v1/projects/{project_id}/brief"] };
 
-function Uses({ projectId, row }: { projectId: string; row: Row }) {
+const GROUP_PATH = /^([a-z_]+)\[(\d+)\]\.([a-z0-9_]+)$/;
+
+/** What a document gave the project, named in words, never by its internal id (UX-03 ST-46): a brief field by the brief's
+ *  own label ("PubChem CID", "Products, row 1: Strength"), a model input by its name ("Fraction unbound in plasma"), an
+ *  observed dataset by its study. Until the brief's catalog is read, a brief field is named by its last part. */
+function targetText(c: Contribution, catalog: Catalog | null): string {
+  if (c.kind === "dataset") return `Study ${c.target}`;
+  if (c.kind === "value") return paramLabel(c.target);
+  const item = GROUP_PATH.exec(c.target);
+  const group = item ? catalog?.groups.find((g) => g.id === item[1]) : undefined;
+  const field = item ? group?.fields.find((f) => f.id === item[3]) : catalog?.fields.find((f) => f.id === c.target);
+  if (field && item && group) return `${group.label}, row ${Number(item[2]) + 1}: ${field.label}`;
+  if (field) return field.label;
+  const last = c.target.split(".").pop() ?? c.target;
+  return `${last.charAt(0).toUpperCase()}${last.slice(1)}`.replace(/_/g, " ");
+}
+
+function Uses({ projectId, row, catalog }: { projectId: string; row: Row; catalog: Catalog | null }) {
   const [all, setAll] = useState(false);
   if (!row.contributions.length) return <span className="muted">Nothing taken from it yet</span>;
   const shown = all ? row.contributions : row.contributions.slice(0, SHOWN);
@@ -61,7 +80,7 @@ function Uses({ projectId, row }: { projectId: string; row: Row }) {
         <li key={i}>
           <span className="chip neutral">{KIND[c.kind]}</span>{" "}
           <Link href={c.step === "start" ? STEP_ROUTES.start(projectId) : STEP_ROUTES.inputs(projectId)}>
-            <code>{c.target}</code></Link> = {c.value}
+            {targetText(c, catalog)}</Link> = {c.value}
           <span className="muted"> · {c.state.toLowerCase().replace(/_/g, " ")}{c.page ? ` · p.${c.page}` : ""}</span>
         </li>
       ))}
@@ -183,6 +202,8 @@ function ChangeDialog({ projectId, change, onClose }: { projectId: string; chang
 export function LibraryTable({ projectId }: { projectId: string }) {
   const page = useResource("/api/v1/projects/{project_id}/library", { project_id: projectId });
   const docs = useResource("/api/v1/projects/{project_id}/documents", { project_id: projectId });
+  // the brief's own field labels, to name what a document gave the brief (ST-46)
+  const catalog = useResource("/api/v1/projects/{project_id}/brief", { project_id: projectId }, { select: (d) => d.catalog }).data ?? null;
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("");
   const [source, setSource] = useState("");
@@ -195,10 +216,10 @@ export function LibraryTable({ projectId }: { projectId: string }) {
     const words = query.trim().toLowerCase();
     const hit = (r: Row) => !words || [r.name, r.role, r.added_by, r.relates_to?.task ?? "", r.withdrawn?.reason ?? "",
       r.retrieved ? `${r.retrieved.source} ${r.retrieved.pmid} ${r.retrieved.doi} ${HELD[r.retrieved.held] ?? ""}` : "",
-      ...r.contributions.map((c) => `${c.target} ${c.value}`)].join(" ").toLowerCase().includes(words);
+      ...r.contributions.map((c) => `${c.target} ${targetText(c, catalog)} ${c.value}`)].join(" ").toLowerCase().includes(words);
     return rows.filter((r) => hit(r) && (!role || r.role === role) && (!source || r.source === source)
       && (!status || (status === "withdrawn") === Boolean(r.withdrawn)));
-  }, [rows, query, role, source, status]);
+  }, [rows, query, role, source, status, catalog]);
   // the Sort select and the column heads drive one order (the 2026-11-11 audit, item 11); newest first, as before
   const view = useTableView({ rows: filtered, keys: LIBRARY_KEYS, pageSize: 50, initialSort: SORTS.newest,
                               filterKey: `${query}|${role}|${source}|${status}` });
@@ -274,7 +295,7 @@ export function LibraryTable({ projectId }: { projectId: string }) {
                   <td><RelatesTo projectId={projectId} row={r} /></td>
                   <td>{r.format} · {r.n_pages} p.</td>
                   <td className="num">{r.versions}</td>
-                  <td><Uses projectId={projectId} row={r} /></td>
+                  <td><Uses projectId={projectId} row={r} catalog={catalog} /></td>
                   <td>
                     <button type="button" className="btn tiny" data-testid={`library-${r.withdrawn ? "restore" : "withdraw"}-${r.name}`}
                             onClick={() => setChange({ row: r, action: r.withdrawn ? "restore" : "withdraw" })}>

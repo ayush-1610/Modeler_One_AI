@@ -7,6 +7,7 @@ import { send, type Schema } from "@/lib/api";
 import { useResource } from "@/lib/hooks";
 
 import { PeekButton } from "@/components/kit/SourcePeek";
+import { ValueOpen } from "@/components/kit/ValuePanel";
 
 import { formulationLine, paramLabel, unitText } from "@/lib/words";
 
@@ -166,7 +167,7 @@ function AlternativeLine({ a, projectId }: { a: Alternative; projectId: string }
   return (
     <li className="source-line">
       <div className="row gap-8">
-        <Value e={e} />
+        <Value e={e} projectId={projectId} />
         <PeekButton projectId={projectId} source={{ ...e.source, quote: e.quote }} label={paramLabel(e.target)}
                     testId={`peek-${e.id}`} />
         <span className={`chip ${a.relation === "conflicts" ? "high" : "medium"}`}>
@@ -252,6 +253,9 @@ function InputRow({ row, name, items, projectId, run }: { row: Row; name: string
   const agree = row.sources.length - 1;
   // a value PK-Sim calculates (DERIVED, no value of ours: the intestinal permeability the client does not give)
   const calculated = row.status === "DERIVED" && row.value === null;
+  // the value in the model opens its record in the value panel (UX-22): the kept source's
+  const opened = (shown: ReactNode) => (kept
+    ? <ValueOpen projectId={projectId} evidenceId={kept.id} name={name} testId={`value-open-${row.id}`}>{shown}</ValueOpen> : shown);
   return (
     <div className={`input-row ${row.state}`} data-testid={`record-${row.id}`} id={`row-${row.id}`}>
       <div className="input-head">
@@ -262,7 +266,8 @@ function InputRow({ row, name, items, projectId, run }: { row: Row; name: string
         <div className="input-value">
           {calculated ? <CalculatedNumber row={row} />
             : row.value === null ? (row.state === "empty" ? null : <span className="muted">—</span>)
-            : entry.kind === "neutral" ? <strong>neutral</strong> : <><strong>{typeof row.value === "number" ? +row.value.toPrecision(5) : row.value}</strong> {unitText(row.unit)}</>}
+            : entry.kind === "neutral" ? opened(<strong>neutral</strong>)
+            : <>{opened(<strong>{typeof row.value === "number" ? +row.value.toPrecision(5) : row.value}</strong>)} {unitText(row.unit)}</>}
         </div>
         <div className="input-source">
           {kept ? <>

@@ -68,10 +68,11 @@ export function batches<T extends { file: { size: number } }>(list: T[]): T[][] 
   return out;
 }
 
-/** The step of the page a path shows, to preselect what added files relate to ("" where no step is open). */
+/** The step of the page a path shows, to preselect what added files relate to ("" where no step is open). Start is the
+ *  Data room's question section (T18c: `/start` is a 308 there and renders nothing), so the room preselects Start. */
 export function stepOf(path: string): string {
   const page = /^\/projects\/[^/]+(\/[^/]+)?/.exec(path)?.[1] ?? "";
-  return { "/start": "start", "/dataroom": "start", "/inputs": "inputs", "/plan": "review", "": "run" }[page] ?? "";
+  return { "/dataroom": "start", "/inputs": "inputs", "/plan": "review", "": "run" }[page] ?? "";
 }
 
 export function AddData({ projectId, step: initial, onClose }: { projectId: string; step: string; onClose: () => void }) {
@@ -127,7 +128,7 @@ export function AddData({ projectId, step: initial, onClose }: { projectId: stri
             const as = `added as ${ADDED_AS[role]}`;
             if (reading.length) notes.push(`${reading.join(", ")}: ${as}; the agent reads it for data on Inputs`);
             const stored = list.map(({ file }) => file.name).filter((name) => !reading.includes(name));
-            if (stored.length) notes.push(`${stored.join(", ")}: ${as}${step === "start" ? "; “Read the proposal again” on Start reads it into the brief" : ""}`);
+            if (stored.length) notes.push(`${stored.join(", ")}: ${as}${step === "start" ? "; “Read the proposal again”, in the Data room's “Question and Context of Use” section, reads it into the brief" : ""}`);
             if (result.data.not_read.length) problems.push(...result.data.not_read);
           }
         }
