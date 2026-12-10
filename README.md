@@ -15,8 +15,10 @@ question of interest to a signed ICH M15 assessment table and a reviewer-reprodu
   results, server sizing
 - [docs/ARCHITECTURE_PACK.md](docs/ARCHITECTURE_PACK.md) — domain map, feature catalog, agents, validation strategy,
   open questions (v0.2)
-- [docs/USING_THE_TOOL.md](docs/USING_THE_TOOL.md) — the user guide: start the tool, load the worked examples, build a
-  model step by step (also the app's Help page)
+- [docs/USING_THE_TOOL.md](docs/USING_THE_TOOL.md) — the user guide: build a model step by step (also the app's Help
+  page, which shows each person the sections for their roles)
+- [docs/runbooks/RUNNING_THE_SERVER.md](docs/runbooks/RUNNING_THE_SERVER.md) — for administrators: start the tool, load
+  the worked examples, the server's keys, connect the console to Keycloak
 - [design-review/](design-review/README.md) — the console redesign: design system, page inventory, decisions
 
 ## Repository layout

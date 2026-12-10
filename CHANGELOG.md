@@ -13,6 +13,30 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Copy that matches the roles; Help for the person reading it (UX-10, audit R08) (2026-12-10)
+- **Fixed (copy):** the account page said "QA: no project access yet", and the no-access page "(the QA role opens none
+  yet)". The API gives QA every project of its company to read, and lets it change or sign none
+  (`modeler_api.memberships.reads_only`, `ownership.may_change`); with the curator or reviewer role, QA adds nothing.
+  Both pages now say that, from one list of role words (`apps/web/lib/help-sections.ts`, `ROLES` / `roleWords`). The
+  account page's reviewer line also says a reviewer creates projects and changes their own (the API's `Author` roles).
+  The no-access page lists QA among the roles to ask for, and a person who already holds a role is told to try again.
+- **Changed (Help):** `/help` shows each person the guide for their roles. Sections of `docs/USING_THE_TOOL.md` marked
+  `<!-- admin -->` under their heading (§1, the Data room's "Choosing the models", §6b AI model keys, §6c people and
+  companies, §6d what the agents cost, §9 the project doctor) are shown to `modeler-admin` only
+  (`helpSections(markdown, roles)`); the mark itself is never drawn. Without an answer from `/api/v1/me` the page
+  shows the guide without them.
+- **Moved (docs):** the guide's §1 (start the tool), §2 (load the worked examples) and the server steps of §6b (the
+  master key, the in-house model's key, the Claude calibration run, one model without the console) and §6c (connect the
+  console to Keycloak, the authenticator for everyone) moved to `docs/runbooks/RUNNING_THE_SERVER.md`, word for word.
+  The guide's administrators' sections link to it. Headings that keep their place keep their anchors (Admin → System
+  status still links `/help#6b-…`); the guide's other sections keep their numbers. README and
+  `docs/CONTINUATION_PACKAGE.md` point to the runbook.
+- **Why:** audit R08 (approved 2026-12-10): Help showed every role the `ssh adt-server` deployment steps, and the QA
+  role's words were false.
+- **Impact:** frontend and docs only; no API, route, redirect or locked file changed. A non-administrator's Help no
+  longer lists §1, §6b, §6c, §6d or §9, and its contents start at §3. Tests: `e2e/auth-pages.spec.ts` (4 pure tests,
+  and the browser Help test now checks a non-administrator's guide has no `ssh`).
+
 ### Signatures: a MAP's signature counts only in the project that staged it (UX-02, PR #240) (2026-12-10)
 - **Fixed (authorization):** a campaign start (`run_guard.map_signed`) took any `map_approval` signature whose
   `record_sha256` matched the MAP's bytes, found anywhere in the company's audit chain. It also took any MAP document

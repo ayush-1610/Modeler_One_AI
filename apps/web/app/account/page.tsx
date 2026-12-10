@@ -6,17 +6,10 @@ import { cookies } from "next/headers";
 
 import { ApiProblem, Hero } from "@/components/kit";
 import { serverGet } from "@/lib/api";
+import { roleWords } from "@/lib/help-sections";
 import { claims, COOKIE, oidcConfig } from "@/lib/oidc";
 
 export const metadata = { title: "Your account · Modeler One" };
-
-const ROLES: Record<string, string> = {
-  "modeler-viewer": "Viewer: reads the projects shared with you",
-  "modeler-curator": "Curator: creates projects and changes your own",
-  "modeler-reviewer": "Reviewer: signs the projects shared with you (MAP, records, escalation decisions)",
-  "modeler-qa": "QA: no project access yet",
-  "modeler-admin": "Administrator: the admin console (people, companies, keys, models, limits)",
-};
 
 const when = (seconds: unknown) =>
   typeof seconds === "number" ? new Date(seconds * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC" : "—";
@@ -45,10 +38,10 @@ export default async function AccountPage() {
           <section className="card" aria-labelledby="account-roles">
             <h2 id="account-roles">What you can do</h2>
             <ul className="plain-list" data-testid="account-roles">
-              {roles.length ? roles.map((r) => <li key={r}>{ROLES[r] ?? r}</li>) : <li>No Modeler One role yet: ask your administrator.</li>}
+              {roles.length ? roles.map((r) => <li key={r}>{roleWords(r, roles)}</li>) : <li>No Modeler One role yet: ask your administrator.</li>}
             </ul>
             <p className="muted">Roles are given in Admin → People. A project is changed only by its owner; the people it is
-              shared with read it, and a reviewer signs it.</p>
+              shared with read it, a reviewer signs it, and QA reads every project of the company.</p>
           </section>
           <section className="card" aria-labelledby="account-session">
             <h2 id="account-session">Sign-in and security</h2>
