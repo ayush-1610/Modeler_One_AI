@@ -17,7 +17,8 @@ DIMS = list(WEIGHTS)
 
 # field order: id, family, name, philosophy, problem, users, nav, layout, interaction, data, admin, pros, cons,
 # complexity, backend, risks, scores (12, in DIMS order), status, verdict, thumb
-F = "id family name philosophy problem users nav layout interaction data admin pros cons complexity backend risks scores status verdict thumb".split()
+F = ["id", "family", "name", "philosophy", "problem", "users", "nav", "layout", "interaction", "data", "admin", "pros",
+     "cons", "complexity", "backend", "risks", "scores", "status", "verdict", "thumb"]
 
 R = [
  ["C01", "Refine", "Existing language, refined",
@@ -415,8 +416,9 @@ md += ["", "**Bias check (from the independent critique):** the admin weight (15
        "ranking. Without it (other weights rescaled), the top ten are: "
        + ", ".join(f"{c['id']}" for c in alt[:10]) + ". The ranking has no dimension for regulated correctness; that is "
        "why the correctness items are 'core', outside the choice, rather than scored against layouts."]
-md += ["", "Status: **core** (a correctness or clarity fix that belongs in any direction) · **shortlist** (a directional choice for the owner) · keep-as-element (a part of a hybrid, not a direction) · merged "
-       "(folded into another) · alternative · deferred · backend-blocked · eliminated (with reason).", "",
+md += ["", ("Status: **core** (a correctness or clarity fix that belongs in any direction) · **shortlist** (a directional "
+            "choice for the owner) · keep-as-element (a part of a hybrid, not a direction) · merged (folded into another) "
+            "· alternative · deferred · backend-blocked · eliminated (with reason)."), "",
        "## Recommended combinations", ""]
 for h in HYBRIDS:
     md.append(f"- **{h['id']} {h['name']}**: {h['summary']} Product: {', '.join(h['parts'])}. Admin: {', '.join(h['admin'])}.")
