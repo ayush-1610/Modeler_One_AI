@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { FixtureChip } from "@/components/campaign/FixtureChip";
 import { ApiProblem, Hero } from "@/components/kit";
 import { ProjectNotices } from "@/components/project/ProjectNotices";
 import { RiskBadge } from "@/components/kit/Badge";
@@ -58,6 +59,9 @@ export default async function ProjectOverview({ params }: { params: Promise<{ pr
       <Hero title={project.name} testId="overview-head"
             lede={<>{project.compounds.join(", ") || "No compound yet"}{members?.owner_name ? <> · owned by <strong>{members.owner_name}</strong></> : null}</>}
             actions={<>
+              {/* an exploratory project may sign TEST ONLY verdicts (plan §9.4, UX-05 R16): named where the project is */}
+              {project.exploratory && <span className="chip medium" data-testid="exploratory-chip"
+                title="Exploratory: its S4/S5 verdicts may rest on test data and stay labelled TEST ONLY">Exploratory</span>}
               <span data-testid="overview-risk">{risk.problem ? <span className="chip neutral" title={risk.problem}>risk not read</span> : <RiskBadge rating={risk.tier} />}</span>
               {st.focus && <Link className="btn primary" href={STEP_ROUTES[st.focus](encodeURIComponent(project.id))} data-testid="overview-next">{st.next}</Link>}
             </>} />
@@ -148,7 +152,7 @@ export default async function ProjectOverview({ params }: { params: Promise<{ pr
               {!latest ? <p className="muted m-0">No campaign yet. It runs once the plan is signed.</p> : (
                 <dl className="kv-list">
                   <dt>Campaign</dt><dd><Link href={`/campaigns/${encodeURIComponent(latest.id)}`}><code>{latest.id}</code></Link></dd>
-                  <dt>Status</dt><dd><StatusIndicator status={latest.status} /></dd>
+                  <dt>Status</dt><dd><StatusIndicator status={latest.status} /> <FixtureChip engine={latest.engine} /></dd>
                   <dt>Stage</dt><dd>{latest.currentStage}</dd>
                 </dl>
               )}

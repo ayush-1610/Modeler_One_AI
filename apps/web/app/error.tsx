@@ -14,7 +14,7 @@ export default function PageError({ error, reset }: { error: Error & { digest?: 
             lede="Nothing was changed. Try again, or go back to the projects."
             actions={<>
               <button type="button" className="btn primary" onClick={reset}>Try again</button>
-              <Link className="btn" href="/">Projects</Link>
+              <Link className="btn" href="/projects">Projects</Link>
             </>} />
       <div className="banner err page-state-detail" role="alert">
         {error.message || "The page stopped while it was drawn."}

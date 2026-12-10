@@ -1,10 +1,10 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { StatusIndicator } from "@/components/kit/StatusIndicator";
 import { AuditTable, SignatureTable } from "@/components/records/HistoryTables";
 import { getArtifacts, getAudit, getHistory, getStale, type Change } from "@/lib/pipeline";
-import { getSignatures } from "@/lib/reads";
+import { getBlinding, getSignatures } from "@/lib/reads";
 import { ApiProblem, Hero } from "@/components/kit";
 import { Clip } from "@/components/kit/Clip";
 
@@ -12,7 +12,9 @@ import { Clip } from "@/components/kit/Clip";
 // address (?tab=): the audit trail (`GET /audit`), the signatures given on its records (`GET /signatures`, R-N09: the
 // decisions on its campaigns' escalations included, which the audit trail's filter leaves out), every artifact's
 // versions (`GET /artifacts`, a version's changes from `/history`), and what is out of date (`GET /stale`). Whether
-// the company's hash chain verifies is said in the header, on every tab. Nothing is ever deleted, only superseded.
+// the company's hash chain verifies is said in the header, on every tab, and where it breaks; Signatures names each chain
+// it reads (UX-07). Versions says what each was made from (`derived_from`), and the page claims that every output names
+// its inputs only when every version does. Nothing is ever deleted, only superseded.
 
 function show(value: unknown): string {
   if (value === null || value === undefined) return "—";
@@ -24,6 +26,19 @@ const ARTIFACTS_SHOWN = 25;
 const TABS = ["audit", "signatures", "versions", "stale"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_LABEL: Record<Tab, string> = { audit: "Audit trail", signatures: "Signatures", versions: "Versions", stale: "Out of date" };
+const MADE_FROM_SHOWN = 3;
+
+/** A hash chain's state in words: "verifies", or the first event whose link does not ("broken at event n", the API's
+ *  `first_broken_index` counted from 1, the company chain's `#`), or "BROKEN" where the read does not say where. */
+function chainWords(verifies: boolean, broken?: number | null): string {
+  if (verifies) return "chain verifies";
+  return broken === null || broken === undefined ? "chain BROKEN" : `chain broken at event ${broken + 1}`;
+}
+
+function ChainChip({ name, verifies, broken, testId }: { name: string; verifies?: boolean; broken?: number | null; testId: string }) {
+  if (verifies === undefined) return <span className="chip neutral" data-testid={testId}>{name}: chain not read</span>;
+  return <span className={`chip ${verifies ? "low" : "high"}`} data-testid={testId}>{name}: {chainWords(verifies, broken)}</span>;
+}
 
 function ChangeRow({ change }: { change: Change }) {
   return (
@@ -54,12 +69,15 @@ export default async function HistoryPage({
   const { tab: asked, kind, id, show: only, artifacts: artifactsAll } = await searchParams;
   // a version's link (?kind=&id=) opens Versions; else the tab asked for, else the audit trail
   const tab: Tab = TABS.find((t) => t === asked) ?? (kind && id ? "versions" : "audit");
-  const [audit, stale, artifacts, history, signatures] = await Promise.all([
+  const [audit, stale, artifacts, history, signatures, blinding] = await Promise.all([
     getAudit(projectId),
     getStale(projectId),
-    tab === "versions" ? getArtifacts(projectId) : Promise.resolve(null),
+    // on every tab: the page's claim that every output names its inputs is made only when every version does
+    getArtifacts(projectId),
     tab === "versions" && kind && id ? getHistory(projectId, kind, id) : Promise.resolve(null),
     tab === "signatures" ? getSignatures(projectId) : Promise.resolve(null),
+    // the studies D-15 withholds now: the audit trail's before → after shows none of their values
+    tab === "audit" ? getBlinding(projectId) : Promise.resolve(null),
   ]);
   const base = `/projects/${encodeURIComponent(projectId)}/history`;
   const here = (q: Record<string, string | undefined>) => {
@@ -69,20 +87,22 @@ export default async function HistoryPage({
   };
   // the artifacts by kind, with how many of each; one kind at a time when asked (`?show=evidence`)
   const kinds = new Map<string, number>();
-  for (const a of artifacts?.data ?? []) kinds.set(a.kind, (kinds.get(a.kind) ?? 0) + 1);
-  const matching = (artifacts?.data ?? []).filter((a) => !only || a.kind === only);
+  for (const a of artifacts.data ?? []) kinds.set(a.kind, (kinds.get(a.kind) ?? 0) + 1);
+  const matching = (artifacts.data ?? []).filter((a) => !only || a.kind === only);
   const listed = artifactsAll === "all" ? matching : matching.slice(0, ARTIFACTS_SHOWN);
   const staleRows = stale.data ?? [];
   const verifies = audit.data?.chain_verifies;
+  const madeFromAll = Boolean(artifacts.data?.length) && (artifacts.data ?? []).every((a) => a.derived_from.length > 0);
 
   return (
     <main>
       <Hero tone="history" eyebrow="Project record" title="History"
-            lede={<>Every output is a version that names the inputs it was made from. An edit makes a new version; what was made
-              from the old one is marked <strong>out of date</strong> with its reason, never deleted or silently redone.</>}
+            lede={<>{madeFromAll && <span data-testid="history-claim">Every output is a version that names the inputs it was made
+              from. </span>}An edit makes a new version; what was made from the old one is marked <strong>out of date</strong> with
+              its reason, never deleted or silently redone.</>}
             actions={verifies === undefined ? null : (
               <span className={`chip ${verifies ? "low" : "high"}`} data-testid="history-chain">
-                {verifies ? "hash chain verifies" : "hash chain BROKEN"}</span>
+                hash {chainWords(verifies, audit.data?.first_broken_index)}</span>
             )} />
 
       <nav className="tabs page-tabs" aria-label="History" data-testid="history-tabs">
@@ -98,7 +118,12 @@ export default async function HistoryPage({
 
       {tab === "audit" && (
         audit.problem ? <ApiProblem problem={audit.problem} />
-          : <AuditTable events={audit.data?.events ?? []} projectId={projectId} />
+          : (
+            <>
+              {blinding?.problem && <ApiProblem problem={blinding.problem} />}
+              <AuditTable events={audit.data?.events ?? []} projectId={projectId} blinded={blinding?.data ? blinding.data.blinded : null} />
+            </>
+          )
       )}
 
       {tab === "signatures" && (
@@ -106,6 +131,11 @@ export default async function HistoryPage({
           <>
             <p className="muted fs-13 mt-0">Every signature given on this project&apos;s records, decisions on its campaigns included,
               read from the company&apos;s hash-chained audit trail. Each binds its record&apos;s hash.</p>
+            <div className="row mb-16" data-testid="signature-chain">
+              <ChainChip name="Signatures" verifies={signatures?.data?.chain_verifies} testId="chain-signatures" />
+              <ChainChip name="Audit trail" verifies={audit.data?.chain_verifies} broken={audit.data?.first_broken_index}
+                         testId="chain-audit" />
+            </div>
             <SignatureTable signatures={signatures?.data?.signatures ?? []} />
           </>
         )
@@ -113,12 +143,12 @@ export default async function HistoryPage({
 
       {tab === "versions" && (
         <>
-          {artifacts?.problem && <ApiProblem problem={artifacts.problem} />}
-          <Panel title="Artifacts" aside={<span className="muted fs-13">{matching.length} of {artifacts?.data?.length ?? 0}</span>}
+          {artifacts.problem && <ApiProblem problem={artifacts.problem} />}
+          <Panel title="Artifacts" aside={<span className="muted fs-13">{matching.length} of {artifacts.data?.length ?? 0}</span>}
                  testId="history-artifacts">
             {kinds.size > 1 && (
               <nav className="filter-links" aria-label="Show artifacts of one kind" data-testid="history-kinds">
-                <a href={here({ show: undefined })} aria-current={!only}>All<span className="count">{artifacts?.data?.length ?? 0}</span></a>
+                <a href={here({ show: undefined })} aria-current={!only}>All<span className="count">{artifacts.data?.length ?? 0}</span></a>
                 {[...kinds].map(([k, n]) => (
                   <a key={k} href={here({ show: k })} aria-current={only === k}>{k}<span className="count">{n}</span></a>
                 ))}
@@ -129,13 +159,29 @@ export default async function HistoryPage({
                 <div className="tbl-scroll">
                   <table>
                     <thead><tr><th scope="col">Artifact</th><th scope="col" className="num">Version</th><th scope="col">Status</th>
-                      <th scope="col">Last change</th><th scope="col">By</th></tr></thead>
+                      <th scope="col">Made from</th><th scope="col">Last change</th><th scope="col">By</th></tr></thead>
                     <tbody>
                       {listed.map((a) => (
                         <tr key={`${a.kind}/${a.id}`}>
                           <td><Link href={here({ kind: a.kind, id: a.id })} prefetch={false}><code>{a.kind}/{a.id}</code></Link></td>
                           <td className="num">v{a.version}</td>
                           <td><StatusIndicator status={a.status} /></td>
+                          <td data-testid={`made-from-${a.kind}/${a.id}`}>
+                            {a.derived_from.length === 0 ? <span className="muted">nothing recorded</span> : (
+                              <>
+                                {a.derived_from.slice(0, MADE_FROM_SHOWN).map((r, i) => (
+                                  <Fragment key={`${r.kind}/${r.id}@v${r.version}`}>
+                                    {i > 0 && ", "}
+                                    <Link href={here({ kind: r.kind, id: r.id })} prefetch={false}><code>{r.kind}/{r.id}@v{r.version}</code></Link>
+                                  </Fragment>
+                                ))}
+                                {a.derived_from.length > MADE_FROM_SHOWN && (
+                                  <span className="muted" title={a.derived_from.map((r) => `${r.kind}/${r.id}@v${r.version}`).join(", ")}>
+                                    {" "}and {a.derived_from.length - MADE_FROM_SHOWN} more</span>
+                                )}
+                              </>
+                            )}
+                          </td>
                           <td><Clip text={a.reason} /></td>
                           <td className="muted">{a.created_by}</td>
                         </tr>

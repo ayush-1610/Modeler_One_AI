@@ -2,12 +2,14 @@
 
 // The providers' keys (docs/plans/2026-11-10-admin-console.md, D): added write-only (the browser never reads one
 // back), tested, made active (the provider's active key is then retired) and retired. Each change needs a reason and a
-// fresh step-up; the list shows a key by its last 4 characters.
+// fresh step-up; the list shows a key by its last 4 characters. Making a key active is confirmed first, naming the key it
+// retires (H1 plan Task 16, UX-19).
 
 import { useState } from "react";
 
 import { ConfirmAction } from "@/components/admin/Confirm";
 import { Panel } from "@/components/kit/Panel";
+import { makeActiveConsequence } from "@/lib/admin-consequence";
 import { send, type Schema } from "@/lib/api";
 import { when } from "@/lib/admin";
 
@@ -65,7 +67,8 @@ function AddKey({ page, onDone }: { page: Page; onDone: (p: Page) => void }) {
   );
 }
 
-function KeyActions({ k, onDone }: { k: Key; onDone: (p: Page) => void }) {
+/** `service`: the provider's name; `current`: the name of its active key, which making `k` active retires (null: none). */
+function KeyActions({ k, service, current, onDone }: { k: Key; service: string; current: string | null; onDone: (p: Page) => void }) {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -92,8 +95,10 @@ function KeyActions({ k, onDone }: { k: Key; onDone: (p: Page) => void }) {
       <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="why" aria-label="Why"
              data-testid={`key-why-${k.id}`} />
       {k.state === "new" && (
-        <button type="button" className="btn primary" disabled={busy || !reason.trim()} onClick={() => void act("activate")}
-                data-testid={`key-activate-${k.id}`}>Make active</button>
+        <ConfirmAction className="btn primary" disabled={busy || !reason.trim()} onConfirm={() => act("activate")}
+                       testId={`key-activate-${k.id}`} label="Make active" title={`Make ${k.label} the active key for ${service}?`}
+                       confirmLabel="Make it active"
+                       consequence={`${makeActiveConsequence(current)}${k.test_ok ? "" : k.tested_at ? " Its last test failed." : " It has not been tested."}`} />
       )}
       <ConfirmAction disabled={busy || !reason.trim()} onConfirm={() => act("retire")} testId={`key-retire-${k.id}`} label="Retire"
                      title={`Retire the key ${k.label}?`} confirmLabel="Retire it"
@@ -134,7 +139,8 @@ export function ProviderKeys({ initial }: { initial: Page }) {
                     <td>{when(k.added_at)}<div className="muted">{k.added_by}</div></td>
                     <td>{k.tested_at ? <>{k.test_ok ? "answers" : "failed"} · {when(k.tested_at)}
                       <div className="muted">{k.test_message}</div></> : <span className="muted">not tested</span>}</td>
-                    <td><KeyActions k={k} onDone={setPage} /></td>
+                    <td><KeyActions k={k} service={label(k.provider)} onDone={setPage}
+                                    current={page.keys.find((x) => x.provider === k.provider && x.state === "active" && x.id !== k.id)?.label ?? null} /></td>
                   </tr>
                 ))}
               </tbody>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { FixtureChip } from "@/components/campaign/FixtureChip";
 import { preloadSteps, StepWaiting } from "@/components/kit/StepWaiting";
 import { RunCampaignButton } from "@/components/RunCampaignButton";
 import { Panel } from "@/components/kit/Panel";
@@ -132,7 +133,7 @@ export default async function ProjectCampaignsPage({ params }: { params: Promise
               {campaigns.map((c) => (
                 <tr key={c.id}>
                   <td><Link href={`/campaigns/${c.id}`}><code>{c.id}</code></Link></td>
-                  <td>{c.status ? <StatusIndicator status={c.status} /> : "—"}</td>
+                  <td>{c.status ? <StatusIndicator status={c.status} /> : "—"} <FixtureChip engine={c.engine} /></td>
                   <td>{c.currentStage}</td>
                   <td>{c.compound}</td>
                 </tr>

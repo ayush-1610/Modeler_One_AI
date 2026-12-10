@@ -4,12 +4,15 @@
 // set by the administrator for all of the company's people and projects at once (the owner, 2026-11-24; it was a panel
 // on each project's Data room and Settings before, and the company's people no longer see it). In-house only until a
 // cloud service has the client's written permission, recorded here with its reference and its end. The agents that
-// read client files follow it from their next request. A fresh step-up and a reason; on the company's audit trail.
+// read client files follow it from their next request. A fresh step-up and a reason; on the company's audit trail. Saving
+// is confirmed first, naming the services the files may go to (H1 plan Task 16, UX-19).
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { ConfirmAction } from "@/components/admin/Confirm";
 import { Panel } from "@/components/kit/Panel";
+import { filesGoConsequence } from "@/lib/admin-consequence";
 import { send, type Schema } from "@/lib/api";
 
 type Permissions = Schema<"DataPermissionsView">;
@@ -93,8 +96,9 @@ export function FilesGo({ tenantId, permissions: p }: { tenantId: string; permis
             <label className="files-go-why">Why<input value={reason} onChange={(e) => setReason(e.target.value)}
                                                        placeholder="kept on its audit trail" data-testid="files-go-reason" /></label>
             <div className="files-go-acts">
-              <button type="button" className="btn primary" disabled={busy || !reason.trim() || missingReference}
-                      onClick={() => void save()} data-testid="files-go-save">Save</button>
+              <ConfirmAction className="btn primary" disabled={busy || !reason.trim() || missingReference} onConfirm={save}
+                             testId="files-go-save" label="Save" title="Change where this company's files may go?" confirmLabel="Save"
+                             consequence={filesGoConsequence(p.services.filter((s) => grants[s.service]?.on).map((s) => s.label))} />
               <button type="button" className="btn" onClick={() => setOpen(false)}>Cancel</button>
             </div>
             {problem && <div className="banner err" role="alert" data-testid="files-go-problem">{problem}</div>}

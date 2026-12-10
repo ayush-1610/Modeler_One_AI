@@ -13,7 +13,6 @@ import { AUTH, START_DONE } from "./fixtures/inputs";
 
 const REPO = resolve(__dirname, "../../..");
 const FIXTURE = join(__dirname, "fixtures", "dataroom.py");
-const SHOTS = resolve(REPO, "docs/product-experience-audit/screenshots");
 
 const PROPOSAL = `Technical proposal: PBPK modelling support for Exampleamide Tablets
 
@@ -119,7 +118,8 @@ test("S7b: 'Fill from the Data room' is offered once the card is confirmed, and 
   // the products in "What is modelled"
   await page.setViewportSize({ width: 1280, height: 2600 });
   await page.getByTestId("brief-drug").evaluate((el) => el.scrollIntoView({ block: "start" }));
-  await page.screenshot({ path: join(SHOTS, "ux25-dataroom-question.jpg"), quality: 70 });
+  // into the run's own output folder: a run never rewrites the committed docs screenshot
+  await page.screenshot({ path: test.info().outputPath("ux25-dataroom-question.jpg"), quality: 70 });
 });
 
 test("S3b: a pathways-only last draft is confirmed in 'What is modelled', and the send no longer waits on Start", async ({ page, request }) => {

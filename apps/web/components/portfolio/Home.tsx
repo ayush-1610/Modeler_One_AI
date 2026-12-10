@@ -7,7 +7,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Hero } from "@/components/kit";
+import { EmptyState, Hero } from "@/components/kit";
 import { Table } from "@/components/kit/Table";
 import { ProjectsTable } from "@/components/projects/ProjectsTable";
 import { RiskBadge } from "@/components/kit/Badge";
@@ -40,6 +40,34 @@ export function Home({ projects, campaigns, work, me, notice }: {
     { id: "kpi-open-questions", label: "Open questions", value: questions, sub: "of interest, across programs", href: "/projects", tone: "" },
   ];
 
+  const yourWork = (
+    <Table title="Your work" count={work.length} testId="dash-attention" rows={work.slice(0, 5)} rowKey={(w) => w.key}
+           actions={<Link href="/work">View all</Link>}
+           columns={[
+             { key: "what", label: "Item", render: (w) => <Link href={w.href}>{w.what}</Link> },
+             { key: "project", label: "Project", render: (w) => w.projectName ?? <span className="muted">Campaign not recorded yet</span> },
+             { key: "kind", label: "Status", render: (w) => <WorkKindChip kind={w.kind} /> },
+           ]}
+           empty="Nothing waits on you." />
+  );
+
+  // No project yet (C32, UX-23): one sentence and the one way in, instead of a row of zeros and empty panels. Only when
+  // the campaigns were read too: with the API unreachable every read fails, and an empty list must not pass for "none".
+  // Anything that still waits on this person (an escalation) stays listed under it.
+  if (projects.length === 0 && campaigns !== null) {
+    return (
+      <>
+        <Hero title="Home" testId="dash-hero" lede="What waits on you, what is running, and where each program stands." />
+        {notice}
+        <section aria-label="No project yet" data-testid="home-empty">
+          <EmptyState title="No project yet: name a drug and drop its proposal and data to start the first one."
+                      action={<Link className="btn primary" href="/projects/start" data-testid="dash-new-project">Start from proposal</Link>} />
+        </section>
+        {work.length > 0 && <div className="mt-16">{yourWork}</div>}
+      </>
+    );
+  }
+
   return (
     <>
       <Hero title="Home" testId="dash-hero" lede="What waits on you, what is running, and where each program stands."
@@ -57,14 +85,7 @@ export function Home({ projects, campaigns, work, me, notice }: {
 
       <div className="home-cols">
         <div>
-          <Table title="Your work" count={work.length} testId="dash-attention" rows={work.slice(0, 5)} rowKey={(w) => w.key}
-                 actions={<Link href="/work">View all</Link>}
-                 columns={[
-                   { key: "what", label: "Item", render: (w) => <Link href={w.href}>{w.what}</Link> },
-                   { key: "project", label: "Project", render: (w) => w.projectName ?? <span className="muted">Campaign not recorded yet</span> },
-                   { key: "kind", label: "Status", render: (w) => <WorkKindChip kind={w.kind} /> },
-                 ]}
-                 empty="Nothing waits on you." />
+          {yourWork}
           {/* the newest first: the API lists projects in the order they were created (no "updated" time is recorded yet) */}
           <ProjectsTable projects={[...active].reverse()} me={me} limit={8} testId="home-projects"
                          actions={<Link href="/projects" data-testid="home-all-projects">All projects</Link>} />

@@ -59,6 +59,8 @@ export function ProjectsTable({ projects, me, title = "Projects", limit, actions
     { key: "name", label: "Project", sort: (p) => p.name.toLowerCase(), render: (p) => (
       <>
         <Link href={`/projects/${encodeURIComponent(p.id)}`}>{p.name}</Link>
+        {/* may sign TEST ONLY verdicts (plan §9.4; UX-05, R16) */}
+        {p.exploratory && <> <span className="chip medium" data-testid="exploratory-chip">Exploratory</span></>}
         {p.archived && (
           <div className="muted fs-12" data-testid={`project-archived-${p.id}`}>
             archived by {p.archived.by} on {p.archived.at.slice(0, 10)}: {p.archived.reason}
