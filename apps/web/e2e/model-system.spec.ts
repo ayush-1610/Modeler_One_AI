@@ -48,7 +48,8 @@ test("a model system is shown, its dose fractions are edited, and a study names 
   // a study added on the Inputs step names what it measures and the product it gives, chosen from the system
   await page.getByTestId("tab-studies").click();                            // from the Compound area to Clinical studies
   await page.waitForURL(/\/inputs\?tab=studies$/);
-  await page.getByTestId("type-table").click();
+  await page.getByTestId("inputs-add-data").click();                       // the head's Add data opens the typed table (UX-03 IN-85)
+  await page.getByTestId("add-typed-table").click();
   await expect(page.getByTestId("typed-analyte")).toContainText("Metabolamide (judged at SM, SJ, S4, S5)");
   await expect(page.getByTestId("typed-product")).toContainText("Parentamide HCl 10 mg");
 });

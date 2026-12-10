@@ -299,9 +299,13 @@ export function ConfirmPath({ subject: s, env, observed, files, onShow }: {
       )}
       {path === "read-only" && s.row && (
         <>
-          <p className="inline-issue note" data-testid={`card-read-only-${s.key}`}>A filled client-data template: it is confirmed with the
-            sheet form on this card, which is not available yet. Read the file again from Client files. The delivery&apos;s reading is shown
-            for reference.</p>
+          {/* what the person can do now (UX-03 IN-119): read its file again, which puts its sheet form on this card to confirm */}
+          <p className="inline-issue note" data-testid={`card-read-only-${s.key}`}>A filled client-data template, confirmed with the
+            sheet form on this card. To confirm it, read its file again in Client files
+            {env.onFile && s.files.length > 0 && <>{" ("}{s.files.map((id, i) => (
+              <span key={id}>{i > 0 && ", "}<button type="button" className="link-btn" onClick={() => env.onFile!(id)}
+                data-testid={`card-read-only-open-${s.key}`}>open {env.fileName?.(id) ?? "its file"}</button></span>
+            ))}{")"}</>}: its sheet form then appears here, with Confirm. The delivery&apos;s reading below is for reference.</p>
           {s.blinded && !s.row.blinded
             ? <p className="delivery-withheld m-0" data-testid={`how-read-withheld-${s.key}`}>{withheld("the delivery")}</p>
             : <DeliveryReview projectId={projectId} row={s.row} mode="read" onMapping={setMapping} />}
@@ -336,7 +340,7 @@ export function CardHead({ subject: s, status, open, onToggle, children }: {
       {children}
       {/* a blinded card still to confirm names no path it cannot use: its chip says it waits (round 7) */}
       <span className="muted fs-13 card-path">{s.blinded && !s.done && !viaSheet(s) ? "" : `${viaSheet(s) ? "Confirmed with the sheet form"
-        : s.path === "delivery" ? "Confirm and sign" : s.path === "sheet-form" ? "Confirm" : "not available yet"} · `}
+        : s.path === "delivery" ? "Confirm and sign" : s.path === "sheet-form" ? "Confirm" : "read its file again first"} · `}
         {AREA_NAME[s.area as Tab]}</span>
     </header>
   );
