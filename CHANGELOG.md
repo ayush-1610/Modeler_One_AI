@@ -13,6 +13,24 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Admin console: danger dialogs with the reason inside (UX-18) (2026-12-10)
+- **Added (front end):** `ConfirmAction` (`apps/web/components/admin/Confirm.tsx`) takes two optional props, the base of
+  UX-19 and UX-20 (H1 plan Task 15). `tone: "danger"` draws the confirming button as `btn danger`: a new `.btn.danger`
+  rule in `console.css` that uses only the `--c-fail` tokens, since the kit had no danger button. `reason: { value,
+  onChange, label?, suggestions? }` puts the kit's `ReasonField` inside the dialog (`<testId>-why`). Confirm is disabled
+  while the reason is empty or only spaces. The value stays the caller's, so Cancel or Escape keeps it and sends
+  nothing. The `.confirm-reason` rule in `kit.css` lays out the field at full width.
+- **Why:** an admin should read the consequence and give the reason in one place, and an action that ends access
+  should look like one (C27).
+- **Impact:** no caller changes. All five existing dialogs (company enable/disable, key retire, person disable,
+  authenticator reset, new password) pass neither prop and look and work as before. The test ids `-dialog`,
+  `-confirm` and `-cancel` are unchanged. No API, auth, step-up or audit change. Pure test in
+  `e2e/admin-console.spec.ts` (`confirmButton`). On the admin harness at 1440 and 390 px: the existing company dialog is
+  unchanged, and the props, tried through a temporary uncommitted edit to the company page, give a danger button, the
+  field reached by the first Tab, and Confirm held until a reason is typed. In both cases Escape and Cancel send no
+  request and focus returns to the button that opened the dialog. Screenshot:
+  `docs/product-experience-audit/screenshots/ux18-danger-dialog.jpg`.
+
 ### Signatures: a MAP's signature counts only in the project that staged it (UX-02, PR #240) (2026-12-10)
 - **Fixed (authorization):** a campaign start (`run_guard.map_signed`) took any `map_approval` signature whose
   `record_sha256` matched the MAP's bytes, found anywhere in the company's audit chain. It also took any MAP document

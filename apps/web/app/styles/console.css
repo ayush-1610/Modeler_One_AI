@@ -173,6 +173,9 @@ h3 { font-size: var(--fs-sm); color: var(--c-ink-3); letter-spacing: 0; }
 .btn.primary:hover:not(:disabled) { background: var(--c-accent-hover); border-color: var(--c-accent-hover); color: var(--c-on-accent); }
 .btn.ghost { border-color: transparent; background: none; box-shadow: none; }
 .btn.ghost:hover:not(:disabled) { background: var(--c-accent-tint); border-color: transparent; }
+/* an action that ends or takes away access, in its confirming dialog (components/admin/Confirm.tsx, UX-18): failure tokens only */
+.btn.danger { background: var(--c-fail); border-color: var(--c-fail); color: var(--c-fail-bg); box-shadow: var(--elev-1); }
+.btn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--c-fail) 85%, var(--c-ink)); border-color: var(--c-fail); color: var(--c-fail-bg); }
 .btn.tiny, .btn.small { min-height: 30px; padding: 0 12px; border-radius: 8px; font-size: var(--fs-sm); }
 .btn .ico { flex: none; }
 /* a button that is only an icon (Previous page, Move up) is square; its accessible name is on the button */
