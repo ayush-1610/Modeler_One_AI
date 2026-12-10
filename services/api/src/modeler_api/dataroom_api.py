@@ -301,8 +301,9 @@ def _draft_brief(room: DataRoomStore, principal: Principal) -> None:
         draft_brief_from_room(room.ws, by=principal.user_id)
 
 
-REDRAFT_FAILED_NOTE = ("The inputs were sent and signed, but Start's brief could not be redrafted from the room. "
-                       "Use \"Fill from Data room\" on Start to retry; do not send again.")
+REDRAFT_FAILED_NOTE = ("The inputs were sent and signed, but the brief could not be redrafted from the room. "
+                       "Use \"Fill from the Data room\" in the room's \"Question and Context of Use\" section to retry; "
+                       "do not send again.")
 
 
 REFRESH_FAILED_NOTE = ("The inputs were sent and signed, but the inputs page could not be refreshed. Reload it; "

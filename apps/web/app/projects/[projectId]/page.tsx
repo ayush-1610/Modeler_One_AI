@@ -4,8 +4,10 @@ import { ApiProblem, Hero } from "@/components/kit";
 import { ProjectNotices } from "@/components/project/ProjectNotices";
 import { RiskBadge } from "@/components/kit/Badge";
 import { StatusIndicator } from "@/components/kit/StatusIndicator";
+import { serverGet } from "@/lib/api";
 import { getAudit, getSteps, STEP_ROUTES, type StepRow } from "@/lib/pipeline";
 import { NEXT, STEP_NAME, standing, workItems } from "@/lib/portfolio";
+import { headerRisk } from "@/lib/rated-risk";
 import { getArchived, getCampaigns, getEscalations, getMe, getMembers, getProject } from "@/lib/reads";
 import { stepReason } from "@/lib/words";
 
@@ -18,9 +20,10 @@ const STATE_CLASS: Record<StepRow["state"], string> = { done: "low", needs_you: 
 
 export default async function ProjectOverview({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params;
-  const [live, liveSteps, liveCampaigns, liveAudit, liveMembers, liveEscalations, liveMe, archived] = await Promise.all([
+  const [live, liveSteps, liveCampaigns, liveAudit, liveMembers, liveEscalations, liveMe, archived, liveBrief] = await Promise.all([
     getProject(projectId), getSteps(projectId), getCampaigns(projectId), getAudit(projectId), getMembers(projectId),
     getEscalations(), getMe(), getArchived(projectId),
+    serverGet("/api/v1/projects/{project_id}/brief", { project_id: projectId }),
   ]);
   const project = live.data;
   if (!project) {
@@ -45,6 +48,9 @@ export default async function ProjectOverview({ params }: { params: Promise<{ pr
   const questions = project.questions ?? [];
   // until Start is done, a later step that has not begun does not open (as in the side navigation; page review 1)
   const startDone = (steps ?? []).find((x) => x.step === "start")?.state === "done";
+  // the model risk a person rated (UX-04, R01): the brief's tier, where the Data room and Start save it, or a question's
+  // rating; never `project.risk`, the API's assumed "medium"
+  const risk = headerRisk(liveBrief, project);
   const locked = (s: StepRow) => !startDone && s.step !== "start" && s.state === "not_started";
 
   return (
@@ -52,7 +58,7 @@ export default async function ProjectOverview({ params }: { params: Promise<{ pr
       <Hero title={project.name} testId="overview-head"
             lede={<>{project.compounds.join(", ") || "No compound yet"}{members?.owner_name ? <> · owned by <strong>{members.owner_name}</strong></> : null}</>}
             actions={<>
-              <RiskBadge rating={project.risk} />
+              <span data-testid="overview-risk">{risk.problem ? <span className="chip neutral" title={risk.problem}>risk not read</span> : <RiskBadge rating={risk.tier} />}</span>
               {st.focus && <Link className="btn primary" href={STEP_ROUTES[st.focus](encodeURIComponent(project.id))} data-testid="overview-next">{st.next}</Link>}
             </>} />
       <ProjectNotices project={project} members={members} archived={archived} />

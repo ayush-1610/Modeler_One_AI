@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { IntakeStatus } from "@/components/brief/IntakeStatus";
 import { Hero } from "@/components/kit";
 import { SourcePeek } from "@/components/kit/SourcePeek";
 import { DrugAndFiles } from "@/components/start/Blocks";
@@ -13,7 +14,7 @@ import { narrow, send } from "@/lib/api";
 import type { BriefView, Citation, DocumentView } from "@/lib/brief";
 import { useMutation, useResource, type After } from "@/lib/hooks";
 import { STEP_ROUTES } from "@/lib/pipeline";
-import { intakeStopped, LINEAR_DRAFT, marks as startMarks, recordOf, type BriefChange } from "@/lib/start";
+import { LINEAR_DRAFT, marks as startMarks, recordOf, type BriefChange } from "@/lib/start";
 import { Icon } from "@/components/kit/icons";
 
 type Focus = { sha256: string | null; page: number; quote: string | null; title?: string; locator?: string } | null;
@@ -140,7 +141,7 @@ export function StartScreen({ projectId }: { projectId: string }) {
           </p>
         )}
       </div>
-      <IntakeStatus view={view} />
+      <IntakeStatus view={view} testId="start-intake" />
       <RoomAdvice view={view} />
       <DrugAndFiles projectId={projectId} view={view} documents={documents} save={save} open={open} marks={marks} />
       <ShortBrief view={view} save={save} open={open} marks={marks} />
@@ -186,34 +187,4 @@ function RoomAdvice({ view }: { view: BriefView }) {
       <ul>{advice.map((a) => <li key={a.path} data-testid={`start-room-advice-${a.path}`}>{a.message}</li>)}</ul>
     </div>
   );
-}
-
-/** Who read the proposal for Start (the owner, 2026-11-07: the model risk was left empty with no word why): the intake
- *  agent, or, when it is off or its last read did not finish, code and the ICH M15 rule alone. */
-function IntakeStatus({ view }: { view: BriefView }) {
-  if (view.extraction_running) return null;
-  const last = view.runs.find((r) => r.agent === "A1-proposal-intake");
-  if (!view.agents.enabled) {
-    return (
-      <p className="start-notice muted" data-testid="start-intake">
-        The intake agent is off on this server ({view.agents.problem ?? "no model configured"}): code read the proposal
-        and the FDA label, and the ICH M15 rule (UNVERIFIED) drafted the model risk. Each draft waits for you below.
-      </p>
-    );
-  }
-  if (last && last.status !== "COMPLETED") {
-    // why it stopped, in plain words (the owner, 2026-11-22: it stopped with no word why), and what it still filled
-    const error = typeof last.summary?.error === "string" ? last.summary.error : "";
-    // the failure's kind, kept in the run's record (P21): what to fix is said from it, not from the error's words
-    const failure = typeof last.summary?.failure === "string" ? last.summary.failure : "";
-    const accepted = typeof last.summary?.accepted === "number" ? last.summary.accepted : 0;
-    return (
-      <p className="start-notice muted" data-testid="start-intake">
-        The intake agent&apos;s last read ({last.model}) did not finish: {intakeStopped(last.status, error, failure)}.
-        {accepted > 0 ? ` It filled ${accepted} ${accepted === 1 ? "field" : "fields"}, each checked against its quote.` : ""}
-        {" "}Code drafted what it left, and the ICH M15 rule (UNVERIFIED) the model risk if it had none.
-      </p>
-    );
-  }
-  return null;
 }

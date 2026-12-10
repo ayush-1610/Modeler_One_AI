@@ -71,6 +71,13 @@ export default async function CampaignPage({ params, searchParams }: {
   const budgetPct = c.budgetSeconds > 0 ? Math.min(100, Math.round((c.elapsedSeconds / c.budgetSeconds) * 100)) : 0;
   // ICH M15 acceptance tiers: the stricter the model risk, the tighter the fold limit the model must meet.
   const foldLimit = c.modelRisk === "high" ? 1.25 : c.modelRisk === "low" ? 2 : 1.5;
+  // Where that limit comes from (UX-06, R04/C40), said beside it and beside the AUC and Cmax verdicts it judges. The values
+  // are copies of the acceptance ruleset's AUC/Cmax max_fold per tier (UNVERIFIED, SME-governed): this page does not read
+  // the ruleset, so the label names it and no more. Drug-interaction ratios are judged otherwise (Guest at medium risk).
+  const limitSource = ["low", "medium", "high"].includes(c.modelRisk) ? (
+    <>the acceptance ruleset&apos;s AUC and Cmax limit for a {c.modelRisk} model risk, UNVERIFIED until the SME signs it
+      {" "}(<Link href={`/projects/${encodeURIComponent(c.project)}/plan`} prefetch={false}>the plan</Link>)</>
+  ) : null;
   const rows = c.stages.flatMap((s) => s.rounds.map((r) => ({ stage: s.stage, ...r })));
   const prediction = c.prediction ?? null;
   const testOnly = Object.entries(c.realData ?? {}).filter(([, d]) => d.judged > 0 && !d.passable);
@@ -97,6 +104,7 @@ export default async function CampaignPage({ params, searchParams }: {
       <dl className="kv-list kv-inline" data-testid="campaign-facts">
         <dt>Campaign</dt><dd><code>{c.id}</code></dd>
         <dt>Acceptance</dt><dd>within {foldLimit}-fold at {c.modelRisk} model risk
+          {limitSource && <span className="muted" data-testid="fold-limit-source">: {limitSource}</span>}
           {c.internalTargetPe != null && (
             <span data-testid="internal-target"> and, for the internal studies, |prediction error| ≤ {c.internalTargetPe} % (the signed MAP)</span>
           )}</dd>
@@ -181,7 +189,10 @@ export default async function CampaignPage({ params, searchParams }: {
         <>
           <Panel title="Round history" aside="each round's agreement with the observed data">
             {/* sortable by its heads; the default is the order the rounds ran, the newest 20 shown first (audit item 11) */}
-            {rows.length === 0 ? <p className="muted m-0">No round has run yet.</p> : (
+            {rows.length === 0 ? <p className="muted m-0">No round has run yet.</p> : (<>
+              {limitSource && (
+                <p className="muted fs-13 mt-0" data-testid="round-limit-source">AUC and Cmax are judged within {foldLimit}-fold: {limitSource}.</p>
+              )}
               <SortableTable testId="round-history" label="Round history" noun="rounds" pageSize={20} tail
                              columns={[
                                { key: "stage", label: "Stage" },
@@ -211,7 +222,7 @@ export default async function CampaignPage({ params, searchParams }: {
                                  r.realData ? r.realData.real : null, r.verdict ?? null,
                                ],
                              }))} />
-            )}
+            </>)}
           </Panel>
           {(c.ledger?.entries.length ?? 0) > 0 && (
             <Panel title="Model development history" aside="each parameter change and the verdicts it moved">

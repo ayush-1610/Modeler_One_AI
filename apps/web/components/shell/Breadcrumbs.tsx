@@ -56,6 +56,16 @@ function crumbsFor(path: string, name: string | null): Crumb[] {
   return [];
 }
 
+/** On a campaign's page (`/campaigns/{id}`), its project's id, read from the campaign (P-16, R18); null elsewhere, while
+ *  it loads, or when the campaign has no project. The breadcrumbs and the sidebar both call it: one read, the page's
+ *  cache shares it. */
+export function useCampaignProject(path: string): string | null {
+  const cid = /^\/campaigns\/([^/]+)/.exec(path)?.[1];
+  const owner = useResource("/api/v1/campaigns/{campaign_id}", { campaign_id: cid ? decodeURIComponent(cid) : "" },
+                            { enabled: Boolean(cid), select: (d) => d.project as string }).data;
+  return cid && owner ? owner : null;
+}
+
 export function Breadcrumbs() {
   const path = usePathname();
   const id = /^\/projects\/([^/]+)/.exec(path)?.[1];
@@ -65,8 +75,7 @@ export function Breadcrumbs() {
   const admin = useResource("/api/v1/me", {}, { enabled: path.startsWith("/admin"), select: (d) => d.admin }).data === true;
   // a campaign sits under its project's Run (P-16): its project, read from the campaign, then the project's name
   const cid = /^\/campaigns\/([^/]+)/.exec(path)?.[1];
-  const owner = useResource("/api/v1/campaigns/{campaign_id}", { campaign_id: cid ? decodeURIComponent(cid) : "" },
-                            { enabled: Boolean(cid), select: (d) => d.project as string }).data;
+  const owner = useCampaignProject(path);
   const ownerName = useResource("/api/v1/projects/{project_id}", { project_id: owner ?? "" }, { enabled: Boolean(owner), select: (d) => d.name }).data;
   const crumbs = path.startsWith("/admin") && !admin ? []
     : cid && owner ? [["Projects", "/projects"], [ownerName ?? owner, `/projects/${encodeURIComponent(owner)}`],

@@ -256,7 +256,8 @@ def test_a_redraft_failure_after_the_send_is_stored_answers_200_with_the_fill_fr
     sent = c.post(f"{API}/publish", headers=H, json={"reason": "inputs confirmed"})
     assert sent.status_code == 200, sent.text
     data = sent.json()["data"]
-    assert any("Fill from Data room" in n for n in data["notes"]) and data["signature_id"]
+    # UX-25: the note names the room's button, where it is now (Start's page leads to the room)
+    assert any("Fill from the Data room" in n and "Question and Context of Use" in n for n in data["notes"]) and data["signature_id"]
     assert room_store.publication(data["publication"]) is not None and len(room_store.publications()) == 1
     assert "redraft exploded" in caplog.text
 

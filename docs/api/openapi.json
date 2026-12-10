@@ -47994,15 +47994,92 @@
             },
             "description": "Successful Response"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "properties": {
+                            "code": {
+                              "enum": [
+                                "STEP_UP_REQUIRED",
+                                "STEP_UP_STALE"
+                              ],
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Refused before anything is signed: the caller is not a member of the project; a `map_approval` signer lacks the `modeler-reviewer` role (checked before the step-up); or the token has no recent step-up (`detail.code` STEP_UP_REQUIRED or STEP_UP_STALE)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "detail"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "A `map_approval` signs bytes this project did not stage, or that changed since it was prepared."
+          },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "properties": {
+                    "detail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "items": {
+                            "$ref": "#/components/schemas/ValidationError"
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "detail"
+                  ],
+                  "type": "object"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "The request is invalid (`detail` lists the fields), or refused (`detail` says why): the record type is not lowercase letters, digits, \"-\" and \"_\"; the record type is signed only on its own endpoint (escalation, deviation, map, map-deviation, intake-confirmation, dataroom-publication, and their \"_\" spellings); or a `map_approval`'s record id does not name this project's MAP."
           }
         },
         "summary": "Create Signature",

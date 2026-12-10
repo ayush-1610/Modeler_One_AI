@@ -44,7 +44,8 @@ export function useActs(projectId: string): Acts {
     projectId,
     busy,
     question: (card, confirmed, reason = "") =>
-      run(() => send("put", "/api/v1/projects/{project_id}/dataroom/question", params, { card, confirmed, reason }), after),
+      // a confirmed card drafts the brief from the room (the brief's fields and the steps change: UX-25, S7b's button)
+      run(() => send("put", "/api/v1/projects/{project_id}/dataroom/question", params, { card, confirmed, reason }), afterDecision),
     decide: (id, chosen, reason) =>
       run(() => send("post", "/api/v1/projects/{project_id}/dataroom/decisions/{decision_id}", { ...params, decision_id: id },
                      { chosen, reason }), afterDecision),

@@ -6,6 +6,7 @@
 import { expect, test } from "@playwright/test";
 import { attentionItems, companyTab, engineAttention, usageBy, withQuery } from "../lib/admin-console";
 import { ANOTHER_MODEL, checkChip, firstModel, modelOptions, pickList } from "../lib/agent-models";
+import { confirmButton, REASON_LABEL } from "../components/admin/Confirm";
 
 test("a person who is not the platform's owner gets no console link and finds no page at its address", async ({ page }) => {
   await page.goto("/");
@@ -125,4 +126,19 @@ test("the console's overview lists what needs attention from the reads it alread
   expect(engineAttention({ reachable: true, kind: "unknown" })).toMatchObject({ tone: "warn" });
   expect(engineAttention({ reachable: true, kind: "pksim" })).toBeNull();
   expect(engineAttention(null)).toBeNull();
+});
+
+// H1 plan Task 15 (UX-18): a console action's confirming dialog can be drawn as a danger and ask for the reason inside
+// it. A caller that gives neither keeps the dialog it had (the page's primary, never disabled); a danger draws the
+// confirming button in the failure tokens; a reason asked for and not yet typed (spaces are none) disables Confirm.
+test("a confirming dialog is a danger only when asked, and holds Confirm until its reason is typed", () => {
+  expect(confirmButton()).toEqual({ className: "btn primary", disabled: false });
+  expect(confirmButton("danger")).toEqual({ className: "btn danger", disabled: false });
+  expect(confirmButton(undefined, { value: "" })).toEqual({ className: "btn primary", disabled: true });
+  expect(confirmButton("danger", { value: "" })).toEqual({ className: "btn danger", disabled: true });
+  expect(confirmButton("danger", { value: "   " }).disabled).toBe(true);
+  expect(confirmButton("danger", { value: "left the company" })).toEqual({ className: "btn danger", disabled: false });
+  // the field's name says the reason is kept, and holds the visible "Why"
+  expect(REASON_LABEL.startsWith("Why")).toBe(true);
+  expect(REASON_LABEL).toContain("audit trail");
 });

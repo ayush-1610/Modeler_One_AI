@@ -13,6 +13,137 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Admin console: danger dialogs with the reason inside (UX-18) (2026-12-10)
+- **Added (front end):** `ConfirmAction` (`apps/web/components/admin/Confirm.tsx`) takes two optional props, the base of
+  UX-19 and UX-20 (H1 plan Task 15). `tone: "danger"` draws the confirming button as `btn danger`: a new `.btn.danger`
+  rule in `console.css` that uses only the `--c-fail` tokens, since the kit had no danger button. `reason: { value,
+  onChange, label?, suggestions? }` puts the kit's `ReasonField` inside the dialog (`<testId>-why`). Confirm is disabled
+  while the reason is empty or only spaces. The value stays the caller's, so Cancel or Escape keeps it and sends
+  nothing. The `.confirm-reason` rule in `kit.css` lays out the field at full width.
+- **Why:** an admin should read the consequence and give the reason in one place, and an action that ends access
+  should look like one (C27).
+- **Impact:** no caller changes. All five existing dialogs (company enable/disable, key retire, person disable,
+  authenticator reset, new password) pass neither prop and look and work as before. The test ids `-dialog`,
+  `-confirm` and `-cancel` are unchanged. No API, auth, step-up or audit change. Pure test in
+  `e2e/admin-console.spec.ts` (`confirmButton`). On the admin harness at 1440 and 390 px: the existing company dialog is
+  unchanged, and the props, tried through a temporary uncommitted edit to the company page, give a danger button, the
+  field reached by the first Tab, and Confirm held until a reason is typed. In both cases Escape and Cancel send no
+  request and focus returns to the button that opened the dialog. Screenshot:
+  `docs/product-experience-audit/screenshots/ux18-danger-dialog.jpg`.
+
+### Data room: Start's hidden signed features restored in the question section (UX-25) (2026-12-10)
+- **What changed:** four features that only the Start screen drew, unreachable since `/start` became a 308 to the Data
+  room (T18c), now sit in the room's "Question and Context of Use" section (`docs/plans/UX-03-removal-list.md` §0, G1–G3
+  and I3c; parity v2 S7b, S3b, S6, I3c):
+  - **S7b "Fill from the Data room"** (`BriefQuestions.tsx`): beside "Read the proposal again", shown once the room's
+    question card is confirmed. Same call as Start (POST `/projects/{id}/brief:from-dataroom`, empty body) and the same
+    notice. The send's redraft-failed note (`dataroom_api.py` `REDRAFT_FAILED_NOTE`, the only back-end change) now
+    points to this button in the room instead of "on Start"; `steps.room_advice` is untouched.
+  - **S3b the elimination and transport pathways** (`WhatIsModelled.tsx`): Start's own `Pathways` editor (now exported
+    from `ShortBrief.tsx`), with its Confirm, "Add it" for a pathway the published model has, and the open questions
+    on `scope.pathways` / `scope.pathways_stated`. Same PUT brief as Start. Front end only: `steps.py` and `publish.py`
+    unchanged.
+  - **S6 the intake agent's status** (`components/brief/IntakeStatus.tsx`, moved out of `StartScreen.tsx`, which now
+    imports it): "off on this server" or "its last read did not finish, and why", in "The drug and the brief".
+  - **I3c the brief's products** (name, role, dosage form, strength, release; add and remove with a reason): the
+    existing `BriefList` on the existing brief group `products` and PUT brief, as Inputs shows it. No new API field.
+  - Confirming the room's question card (`acts.ts`) now reads the brief and the steps again, as a decision does: the
+    server drafts the brief from the confirmed card, and the button above is offered only once the card is confirmed.
+  - A pathway's source in "What is modelled" now opens in `kit/SourcePeek` (masks a blinded file's numbers, D-15),
+    not as a bare quote.
+- **Why:** the owner signed these as kept (T18 parity v2). Since the redirect, a project whose last open draft or
+  question was a pathways field could not be sent: Start (`start_problems`) waited on it and the room had no way to
+  answer it (`BriefQuestions` leaves `scope.*` to the cards that show them, and no card showed the pathways). A failed
+  redraft after a send told the person to use a button on a page nobody can reach.
+- **Impact:** every blocking scope question is answerable in the room (T18b-1's folded-in T55 rule), so the send
+  unblocks from the room. Start's code is kept (deleted later by UX-03, after this). No API contract change
+  (`openapi.json` unchanged); one string of the send's notes reworded and its API test updated. Browser spec
+  `e2e/dataroom-start-restored.spec.ts`.
+
+### The risk a person rated, in the project's header (UX-04, H1 Task 1, audit R01) (2026-12-10)
+- **Changed (web, front end only):** the project Overview's header (`/projects/{id}`) and the Run page's header
+  (`/projects/{id}/campaigns`) used to show `ProjectRecord.risk`. The API fills that with "medium" when no one rated the
+  project (`write_api.py` `ProjectCreate.risk`), so every project looked rated "medium". The headers now show the
+  highest ICH M15 tier a person rated: the brief's `acceptance.tier` (`GET /projects/{id}/brief`, where the Data room's
+  question section and Start save it), or a question's `modelRisk`, whichever is higher. With neither, they say "not
+  rated". If the brief cannot be read (anything but its 404 "no brief yet"), they say "risk not read", never "not
+  rated". New pure helper `apps/web/lib/rated-risk.ts` (`ratedRisk`, `briefRisk`, `highestRisk`, `headerRisk`).
+- **Not changed, blocked on back-end I-1:** the project lists, cards and the Home risk panel still show
+  `ProjectRecord.risk`. Step 1 of the task, run on a local API, found that rating a project in the Data room saves
+  only the brief's `acceptance.tier`: `GET /api/v1/projects` still returned `risk: "medium"` and `questions: []` for
+  the project rated "high". Switching the lists to `questions[].modelRisk` would show "not rated" for rated projects.
+- **Why:** a regulator-facing tool must not show a risk tier no one chose (R01). **Impact:** display only. No API,
+  ruleset, acceptance or signing change. Tests: `e2e/rated-risk.spec.ts` (5 pure tests and one browser flow: "not
+  rated", then rated "high" in the Data room, then "high" in both headers).
+
+### Console: a campaign keeps its project in the sidebar (UX-17, R18) (2026-12-10)
+- **Changed (front end):** on `/campaigns/{id}` the sidebar showed the portfolio's navigation, though the breadcrumbs
+  already placed the campaign under its project's Run. Now the sidebar shows the project's own navigation there, as on
+  the project's pages: its name, Add data, Overview, the four steps with Run the current one, its records and its
+  Members and Settings. A campaign with no project keeps the portfolio's sidebar.
+- **How:** `useCampaignProject` (in `components/shell/Breadcrumbs.tsx`) reads the campaign's project once; the
+  breadcrumbs and `SideNav` both call it, and the page's query cache shares the read, so no API call was added (the e2e
+  test counts one read of the campaign). No back-end, API or locked-file change.
+- **Test:** `e2e/campaign-tabs.spec.ts` seeds a campaign of a new project and expects the project's sidebar (name, Run
+  current, Overview and Compounds links), the breadcrumbs Projects / project / Run / campaign, and one campaign read;
+  the existing campaign of no project expects no project sidebar. Screenshot:
+  `docs/product-experience-audit/screenshots/ux17-campaign-nav.jpg`. Seeded software test data, no engine run.
+
+### UX-01 follow-up: /signatures refusals in the API contract (2026-12-10)
+- **Changed (API contract only, no behaviour):** PR #239 (UX-01/UX-02, 3b0244bd) changed what
+  `POST /projects/{project_id}/signatures` refuses but left `docs/api/openapi.json` as it was (CLAUDE.md: a contract
+  change updates it in the same commit; the Data room coordinator's review, `docs/plans/UX-03-coordinator-review.md`,
+  "Other"). The route now declares its refusals (`responses=` in `signatures_api.py`), with descriptions:
+  - **403:** not a member of the project; a `map_approval` signer without `modeler-reviewer` (checked before the
+    step-up); no recent step-up (`detail.code` STEP_UP_REQUIRED / STEP_UP_STALE).
+  - **409:** a `map_approval` on bytes the project did not stage, or that changed.
+  - **422:** a malformed request (`detail` lists the fields, as before), or a refusal (`detail` is a sentence): a record
+    type that is not lowercase ASCII; one of the six types signed on their own endpoint (escalation, deviation, map,
+    map-deviation, intake-confirmation, dataroom-publication, and their "_" spellings); a `map_approval` whose record id
+    is not this project's MAP. The 422 body was typed as `HTTPValidationError` alone; it is now
+    `{detail: string | ValidationError[]}`.
+- **Why:** clients (the web app, the T-56 kit) read refusals from the contract; three of them were missing and the
+  422's string `detail` contradicted its declared type.
+- **Impact:** `docs/api/openapi.json` and `apps/web/lib/api-types.ts` regenerated (`UPDATE_SNAPSHOTS=1 uv run pytest
+  tests/architecture/test_openapi_contract.py`, `npm --prefix apps/web run api-types`); only this operation's responses
+  changed. No answer, status or check changed.
+
+### Campaign page: the fold limit says where it comes from (UX-06) (2026-12-10)
+- **Changed (label only, R04/C40):** the campaign page's Acceptance line and the Rounds tab now say beside the
+  fold limit, and beside the AUC and Cmax verdicts it judges, that it is "the acceptance ruleset's AUC and Cmax limit
+  for a {tier} model risk, UNVERIFIED until the SME signs it", linking to the project's plan
+  (`app/campaigns/[campaignId]/page.tsx`). **Why:** the page shows 1.25 / 1.5 / 2-fold as if settled, but they are the
+  `max_fold` values of `pbpk_acceptance_criteria.yaml` (2026.2-draft, status UNVERIFIED), which no SME has signed.
+  **Impact:** no value changes; the page still copies the limits rather than reading the ruleset, so the label claims
+  no more than that. The round's overall Verdict column and the feedback tab's ratios stay unlabelled: a round's gate
+  can also judge drug-interaction ratios (Guest criteria at medium risk) and the internal PE target, which this limit
+  does not describe. The label is left out for a model risk outside low / medium / high. Test: the illustrative
+  example in `e2e/campaign-monitor.spec.ts` expects "UNVERIFIED" beside the limit and on the Rounds tab.
+
+### Copy that matches the roles; Help for the person reading it (UX-10, audit R08) (2026-12-10)
+- **Fixed (copy):** the account page said "QA: no project access yet", and the no-access page "(the QA role opens none
+  yet)". The API gives QA every project of its company to read, and lets it change or sign none
+  (`modeler_api.memberships.reads_only`, `ownership.may_change`); with the curator or reviewer role, QA adds nothing.
+  Both pages now say that, from one list of role words (`apps/web/lib/help-sections.ts`, `ROLES` / `roleWords`). The
+  account page's reviewer line also says a reviewer creates projects and changes their own (the API's `Author` roles).
+  The no-access page lists QA among the roles to ask for, and a person who already holds a role is told to try again.
+- **Changed (Help):** `/help` shows each person the guide for their roles. Sections of `docs/USING_THE_TOOL.md` marked
+  `<!-- admin -->` under their heading (§1, the Data room's "Choosing the models", §6b AI model keys, §6c people and
+  companies, §6d what the agents cost, §9 the project doctor) are shown to `modeler-admin` only
+  (`helpSections(markdown, roles)`); the mark itself is never drawn. Without an answer from `/api/v1/me` the page
+  shows the guide without them.
+- **Moved (docs):** the guide's §1 (start the tool), §2 (load the worked examples) and the server steps of §6b (the
+  master key, the in-house model's key, the Claude calibration run, one model without the console) and §6c (connect the
+  console to Keycloak, the authenticator for everyone) moved to `docs/runbooks/RUNNING_THE_SERVER.md`, word for word.
+  The guide's administrators' sections link to it. Headings that keep their place keep their anchors (Admin → System
+  status still links `/help#6b-…`); the guide's other sections keep their numbers. README and
+  `docs/CONTINUATION_PACKAGE.md` point to the runbook.
+- **Why:** audit R08 (approved 2026-12-10): Help showed every role the `ssh adt-server` deployment steps, and the QA
+  role's words were false.
+- **Impact:** frontend and docs only; no API, route, redirect or locked file changed. A non-administrator's Help no
+  longer lists §1, §6b, §6c, §6d or §9, and its contents start at §3. Tests: `e2e/auth-pages.spec.ts` (4 pure tests,
+  and the browser Help test now checks a non-administrator's guide has no `ssh`).
+
 ### Signatures: a MAP's signature counts only in the project that staged it (UX-02, PR #240) (2026-12-10)
 - **Fixed (authorization):** a campaign start (`run_guard.map_signed`) took any `map_approval` signature whose
   `record_sha256` matched the MAP's bytes, found anywhere in the company's audit chain. It also took any MAP document

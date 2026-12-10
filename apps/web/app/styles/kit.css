@@ -40,6 +40,9 @@ html[data-dialogs] { overflow: hidden; }
 .dialog-title { margin: 0 0 8px; }
 .dialog-title + .muted { margin-top: 0; }
 .dialog-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 14px; }
+/* the reason asked for inside a confirming dialog (components/admin/Confirm.tsx): its label above, the field full width */
+.confirm-reason { display: grid; gap: 4px; }
+.confirm-reason > .reason { display: grid; }
 
 /* ---- tabs, a table's labelled scroller, text for screen readers only ---- */
 .tabpanel { display: grid; gap: 16px; align-content: start; min-width: 0; }
