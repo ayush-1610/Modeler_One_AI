@@ -295,10 +295,16 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Impact:** the estimate's dollars rise by the slot stage once a calibration is recorded; API: the run estimate gains `slots` (openapi and api-types regenerated); the
   outcome is a string in the stored verdicts); no locked file changed. Tests: `test_slot_verify.py` (pending by name, other
   slots go on, total time), `test_spend.py` (the estimate includes the slot stage with its basis, from a calibration file).
-- **Calibration run: NOT YET RECORDED.** The live run on NVIDIA Nemotron with the HGL-MET-101 delivery stopped at its first
-  stage: the test company has no recorded permission to send files to NVIDIA (`data_permissions`; Admin → Companies → Where its
-  files may go), and the run did not bypass that check. The provider answers through the proxy (checked with one short message). Model, files, minutes and cost go
-  here once the owner records the permission or says how to proceed; until then the committed-calibration test is skipped.
+- **Calibration run (recorded in `dataroom/slot_calibration.json`):** 2026-12-10, NVIDIA `nvidia/nemotron-3-ultra-550b-a55b` (free
+  trial credits: $0), the HGL-MET-101 validation delivery, 12 files uploaded, 11 read and sorted and given to the slot agents
+  (29,463 characters). In parts: part 1 (read, question, triage; extraction ran 25 min and stopped at 2 of 9 files, the slot
+  stage does not need it, so it was left out) and part 2, the slot stage alone: **27.5 min**, the five A8 agents 78 calls,
+  423,479 input and 38,014 output tokens in 23.7 min; the verifier's 4 public lookups (of 22 verdicts, the rest not
+  checkable) 16 calls, 21,835 input and 1,448 output tokens in 1.7 min, none pending. Not measured: Claude (the deployment
+  model): no Claude key reached this environment, so its minutes and cost are the free model's tokens priced at Claude's list
+  prices by the estimate, and its speed is assumed the same; re-run the live test on Claude and replace the file. The CPF held
+  no extracted values (extraction not run), so the agents' "known values" input was empty. The test company's
+  data-permission register was given the owner's instruction for this run, in plain words (a throwaway test company).
 ### Data room — the slot agents run in the room's run, so the review queue has candidates (T53; T19-M1) (2026-12-09)
 - **What:** the room's run gains a stage, `slots` ("Proposing the model's inputs", on A8's model), after the check and
   before the writing (`modeler_agents/slots/stage.py`, `fill_slots`; `dataroom/run.py` `RUN_STAGES`). It runs the
