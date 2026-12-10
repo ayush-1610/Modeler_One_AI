@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import type { View as ClientView } from "@/components/client/types";
-import { DataTable, EmptyState, InlineIssue } from "@/components/kit";
+import { DataTable, EmptyState } from "@/components/kit";
 import { SidePanel } from "@/components/kit/SidePanel";
 import { SortHeader, TableFilter, TableMore } from "@/components/kit/SortableTable";
 import { SUBJECT } from "@/components/delivery/DeliveryReview";
@@ -25,7 +25,6 @@ import { MODEL, inputsAfter } from "./after";
 import { StudyCard, studyNames } from "./cards/StudyCard";
 import { type Run, TodoCard, type TodoItem } from "./InputsTodo";
 import { ObservedDatasets, datasetsWaiting, useDatasets } from "./ObservedDatasets";
-import { downloadTemplate } from "./TabFiles";
 
 type Group = Schema<"ReviewGroup">;
 type Card = Schema<"DeliverySubject">;
@@ -112,7 +111,7 @@ function StudiesTable({ studies, projectId, run, onIndividuals }: {
                   {fact(s, "formulation_name") ?? lowerFirst(valueWord(String(fact(s, "formulation") ?? "")))} · n {fact(s, "n")}
                   {!s.evaluable && !s.excluded && <div className="muted fs-12">no mean profile: not judged</div>}</td>
                 <td>{s.role ? <span className="chip neutral" title={s.role_source === "proposed"
-                  ? "proposed by the MS-01 split; changed on Review & sign, with a reason" : "the plan's placement"}>
+                  ? "proposed by the default split of the studies into calibration, validation and application; changed on Review & sign, with a reason" : "the plan's placement"}>
                   {s.role} · {ROLE[s.role] ?? s.role.toLowerCase()}</span> : <span className="muted">—</span>}</td>
                 <td><button type="button" className="link-btn" onClick={() => onIndividuals(s.study_id)} data-testid={`study-individual-${s.study_id}`}
                             aria-label={`${INDIVIDUAL[s.demographics]}: the individual of study ${s.study_id}, on Populations and individuals`}>
@@ -374,7 +373,7 @@ function StudyList({ subjects, studies, env, unpromised, only, onShow }: {
               // card says (round 7: this said "Confirm and sign" while its card said signing waits)
               { key: "confirm", label: "Confirmed with", render: (s) => <span className="muted fs-13" data-testid={`study-confirm-with-${s.key}`}>
                 {viaSheet(s) ? "the sheet form" : s.blinded && !s.done ? "waits until the plan is signed"
-                  : s.path === "delivery" ? "Confirm and sign" : s.path === "sheet-form" ? "Confirm" : "not available yet"}</span> },
+                  : s.path === "delivery" ? "Confirm and sign" : s.path === "sheet-form" ? "Confirm" : "read its file again first"}</span> },
               { key: "role", label: "Role", render: (s) => { const r = inModel(s)?.role; return r ? <span className="fs-13">{r} · {ROLE[r] ?? r.toLowerCase()}</span> : <span className="muted">—</span>; } },
               { key: "open", label: "", render: (s) => (
                 <button type="button" className="btn small" aria-expanded={isOpen(s)} aria-label={`${isOpen(s) ? "Close" : "Open"} the card of ${s.label}`}
@@ -413,8 +412,6 @@ export function StudiesTab({ studies, todo, projectId, run, options, onIndividua
 }) {
   const unpromised = client?.reconciliation.unpromised ?? [];
   const [typing, setTyping] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const template = async () => setProblem(await downloadTemplate(client?.template));
   useEffect(() => {
     if (intent?.what !== "type") return;
     setTyping(true);
@@ -464,17 +461,16 @@ export function StudiesTab({ studies, todo, projectId, run, options, onIndividua
       {only && studies.some((s) => s.regimen_missing) && (
         <StudiesTable studies={studies.filter((s) => s.regimen_missing)} projectId={projectId} run={run} onIndividuals={onIndividuals} />
       )}
-      {!only && (
+      {/* the typed table, opened from the head's "Add data" ("Type a table in"); the template is downloaded there too
+          (UX-03 IN-85: one place for each action on the page) */}
+      {!only && typing && (
         <section className="add-data" data-testid="add-data">
-          <h3>Add observed data</h3>
-          <div className="row gap-6">
-            <button type="button" className="btn small" onClick={template} data-testid="download-template">The client-data template</button>
-            <button type="button" className="btn small" onClick={() => setTyping(!typing)} data-testid="type-table" aria-expanded={typing}>
-              {typing ? "Close the typed table" : "Type a table in"}</button>
-            <span className="muted fs-13">Digitize a figure or find observed data with AI under Other observed data, below.</span>
+          <div className="spread">
+            <h3>Type a table in</h3>
+            <button type="button" className="btn small" onClick={() => setTyping(false)} data-testid="close-typed-table">
+              Close the typed table</button>
           </div>
-          {problem && <InlineIssue severity="error">{problem}</InlineIssue>}
-          {typing && <TypedTable projectId={projectId} run={run} options={options} />}
+          <TypedTable projectId={projectId} run={run} options={options} />
         </section>
       )}
       {!only && (

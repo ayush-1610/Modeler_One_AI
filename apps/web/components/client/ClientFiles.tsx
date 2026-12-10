@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-import { FILES, releaseAfter } from "@/components/inputs/after";
+import { FILES } from "@/components/inputs/after";
 import { PeekButton } from "@/components/kit/SourcePeek";
-import { Panel } from "@/components/kit/Panel";
 import { send, type Envelope, type Schema } from "@/lib/api";
 import { TAG_KINDS, TAG_LABELS, type TagKind } from "@/lib/fileTags";
 import type { After } from "@/lib/hooks";
@@ -13,7 +12,7 @@ import { tagWhyText, templateIssueText } from "@/lib/words";
 import { CleaningRecord } from "./CleaningRecord";
 import { SheetReader, type Study } from "./SheetReader";
 import {
-  CATEGORY_LABEL, type ClientFile, DATA_SHEETS, type Profile, READABLE, READABLE_DOCUMENTS, type SheetForm, type Triage,
+  CATEGORY_LABEL, type ClientFile, DATA_SHEETS, READABLE, READABLE_DOCUMENTS, type SheetForm, type Triage,
   type View, readSheets,
 } from "./types";
 
@@ -129,10 +128,10 @@ function DocumentReading({ projectId, file, agents, running, agentReading, act }
         </span>
         {/* the agent's button only while AI is on (design "Client files": agent buttons appear only while AI is on) */}
         {agents && <button className={`btn${last ? "" : " primary"}`} disabled={running} data-testid={`read-doc-${file.file}`}
-                title={agents ? "Agent A4 reads the file; code checks every value against its page" : "agents are off"}
+                title={agents ? "The reading agent reads the file; code checks every value against its page" : "agents are off"}
                 onClick={async () => setNotice(await act(() => send("post", "/api/v1/projects/{project_id}/client-data/{sid}:read",
                                                                     { project_id: projectId, sid: file.id }, {}), FILES)
-                  ?? "Agent A4 reads the file, after any file queued before it. What code accepts appears in its study or product, to confirm.")}>
+                  ?? "The reading agent reads the file, after any file queued before it. What code accepts appears in its study or product, to confirm.")}>
           {agentReading ? "Reading…" : last ? "Read again with AI" : "Read the data in this file with AI"}
         </button>}
       </div>
@@ -204,13 +203,13 @@ function FileCard({ projectId, file, agents, running, agentReading, act, onRetag
           {agents && spreadsheet && !file.template && undecided && (
             <button className="btn" disabled={running}
                     onClick={async () => setNotice(await act(() => send("post", "/api/v1/projects/{project_id}/client-data/{sid}:triage", { project_id: projectId, sid: file.id }), FILES)
-                      ?? "Agent A4 is sorting the unsorted sheets.")}>Sort the unsorted sheets with AI</button>
+                      ?? "The reading agent is sorting the unsorted sheets.")}>Sort the unsorted sheets with AI</button>
           )}
           {agents && spreadsheet && !file.template && unread > 0 && (
             <button className="btn" disabled={running}
                     data-testid={`read-agent-${file.file}`}
                     onClick={async () => setNotice(await act(() => send("post", "/api/v1/projects/{project_id}/client-data/{sid}:read", { project_id: projectId, sid: file.id }, {}), FILES)
-                      ?? "Agent A4 reads the data sheets, after any file queued before them. Each reading opens on its sheet once code has checked it.")}>
+                      ?? "The reading agent reads the data sheets, after any file queued before them. Each reading opens on its sheet once code has checked it.")}>
               {agentReading ? "Reading the sheets…" : `Read the ${unread} data sheets with AI`}
             </button>
           )}
@@ -256,100 +255,6 @@ function FileCard({ projectId, file, agents, running, agentReading, act, onRetag
     </div>
   );
 }
-
-/** Mean % dissolved (points) and the fitted PK-Sim Weibull curve, on a fixed 0–100 % scale. */
-function ReleasePlot({ p }: { p: Profile }) {
-  const W = 220, H = 90, tMax = Math.max(...p.times_min, 1);
-  const x = (t: number) => 6 + (t / tMax) * (W - 12);
-  const y = (v: number) => H - 6 - (Math.min(Math.max(v, 0), 110) / 110) * (H - 12);
-  const fit = p.fit && p.fit.t50_min && p.fit.shape ? p.fit : null;
-  const curve = fit ? Array.from({ length: 41 }, (_, i) => {
-    const t = (tMax * i) / 40, s = Math.max(t - fit.lag_min, 0);
-    return `${x(t).toFixed(1)},${y(100 * (1 - Math.exp(-Math.LN2 * (s / (fit.t50_min as number)) ** (fit.shape as number)))).toFixed(1)}`;
-  }).join(" ") : "";
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="release-plot" role="img" aria-label={`release of ${p.label}`}>
-      <line x1={6} x2={W - 6} y1={y(100)} y2={y(100)} className="ref" />
-      {curve && <polyline points={curve} className="fit" />}
-      {p.times_min.map((t, i) => <circle key={t} cx={x(t)} cy={y(p.mean[i])} r={2.5} className="pt" />)}
-    </svg>
-  );
-}
-
-function ProfileRow({ p, onPropose }: { p: Profile; onPropose: (formulation: string) => Promise<string | null> }) {
-  const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const fit = p.fit;
-  return (
-    <tr data-testid={`profile-${p.id}`}>
-      <td>{p.label}<div className="muted fs-12">n {p.n} · {p.files.join(", ")}</div>
-        {p.flags.length > 0 && <ul className="flags">{p.flags.map((f) => <li key={f}>{f}</li>)}</ul>}</td>
-      <td><ReleasePlot p={p} /></td>
-      <td>
-        <span className={`chip ${p.release_model === "Table" ? "high" : "low"}`}>{p.release_model.toLowerCase()}</span>
-        {fit && fit.t50_min !== null && (
-          <div className="series">t50 {+fit.t50_min.toPrecision(4)} min{fit.se_t50 !== null ? ` ± ${fit.se_t50.toPrecision(2)}` : ""} ·
-            shape {fit.shape === null ? "—" : +fit.shape.toPrecision(4)}{fit.se_shape !== null ? ` ± ${fit.se_shape.toPrecision(2)}` : ""} ·
-            RMSE {fit.rmse_percent} %</div>
-        )}
-        {fit && !fit.engine_confirmed && <div className="muted fs-12">equation not yet compared with PK-Sim&apos;s own curve</div>}
-      </td>
-      <td>
-        {p.release_model !== "Table" && (
-          <div className="row gap-4">
-            <input placeholder="formulation name" value={name} onChange={(e) => setName(e.target.value)} className="w-130" />
-            <button className="btn" disabled={!name.trim()} onClick={async () => setError(await onPropose(name))}>Propose as release model</button>
-          </div>
-        )}
-        {error && <div className="banner err">{error}</div>}
-      </td>
-    </tr>
-  );
-}
-
-/** The dissolution profiles, their Weibull fits and f2 (also on the Inputs step's Formulations tab). */
-export function Dissolution({ projectId, d, act }: {
-  projectId: string; d: View["dissolution"];
-  act: Act;
-}) {
-  const label = (id: string) => d.profiles.find((p) => p.id === id)?.label ?? id;
-  return (
-    <Panel title={`Dissolution (${d.profiles.length} profiles)`}>
-      <p className="muted m-0-0-6 fs-13">
-        Each profile is fitted with PK-Sim&apos;s Weibull release (t50, shape, lag 0). Which profile stands for release in
-        the body is a planning decision; proposing one makes its values flow into the formulation, for the review.
-      </p>
-      <table>
-        <thead><tr><th>Profile</th><th>Mean and fit</th><th>Release model</th><th>Use</th></tr></thead>
-        <tbody>
-          {d.profiles.map((p) => (
-            <ProfileRow key={p.id} p={p} onPropose={(formulation) =>
-              act(() => send("post", "/api/v1/projects/{project_id}/dissolution/{profile_id}:propose", { project_id: projectId, profile_id: p.id }, { formulation }), releaseAfter(projectId))} />
-          ))}
-        </tbody>
-      </table>
-      {d.comparisons.length > 0 && (
-        <table className="mt-10">
-          <thead><tr><th>Test vs reference</th><th>Condition</th><th className="num">f2</th><th>Verdict</th></tr></thead>
-          <tbody>
-            {d.comparisons.map((c) => (
-              <tr key={`${c.test}-${c.reference}`} data-testid="f2-row">
-                <td>{label(c.test)}<div className="muted fs-12">vs {label(c.reference)}</div></td>
-                <td>{c.condition}</td>
-                <td className="num">{c.f2 ?? "—"}</td>
-                <td>{c.applicable ? <span className={`chip ${c.similar ? "low" : "high"}`}>{c.similar ? "similar" : "not similar"}</span>
-                     : <span className="muted fs-13">{c.reasons.join("; ")}</span>}
-                  <div className="muted fs-11">{c.ruleset}</div></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {d.problems.length > 0 && <ul className="flags">{d.problems.map((x) => <li key={x}>{x}</li>)}</ul>}
-    </Panel>
-  );
-}
-
 
 /** The client's files: each sheet with what it holds and whether it is read, the agent's proposed readings, and the reader
  *  opened on one sheet. On Inputs each file's card opens under its row in Client files (plan 2026-11-14 slice 1): `files`

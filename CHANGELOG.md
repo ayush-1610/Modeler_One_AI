@@ -13,6 +13,60 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Inputs: the removal list's IN rows (UX-03, Inputs) (2026-12-10)
+- **What changed (front end only):** the Inputs rows of `docs/plans/UX-03-removal-list.md` (owner-approved, with the
+  coordinator's corrections):
+  - **IN-36 removed:** `StudyFix` in `InputsTodo.tsx` (a regimen / "Use the healthy adult default" form inside a to-do
+    item). Dead: regimen items are on Clinical studies, which leaves them out of its notes; demographics items are on
+    Populations and individuals, which leaves them out; To do's inline forms take only compound items (`INLINE_TODO`).
+    Checked by every caller of `TodoAction` / `TodoCard`. The same actions stay on the studies table and each study's
+    individual.
+  - **IN-68 removed:** "The populations the proposal names" on Populations and individuals: the room's question section
+    draws the same `BriefList` on the same brief (I7a, T18c).
+  - **IN-26 merged:** To do's filter chips (All / Missing / To confirm / To decide) are gone; the status line's buttons are
+    the page's one filter row. To do says "Only what is …" with "Show all" while it is narrowed, and keeps its
+    "Only what needs me" (the area's one checkbox, as on every area).
+  - **IN-27 merged:** "Go to Review & sign" in To do's ready box is gone; the status line's "Next: Review & sign" stays.
+  - **IN-43 (Q4):** To do's Model checks read only the slot map: "Every required slot is filled" (or not yet), its
+    blocking lines and "Not chosen from the data". The assembled readiness's own check list is no longer drawn there;
+    what else the Inputs step waits on stays said by "Waiting on you" above the page (IN-04, kept).
+  - **IN-44, IN-45, IN-46 reworded:** the slot map's routes and where they come from in words (no raw `routes_from`,
+    no `_`); "PK-Sim test load: …" as a sentence; "Source selection rules: source selection 1.0 (…)" as "The rules that
+    choose between sources: version …, <status>" (the status, e.g. UNVERIFIED, stays said).
+  - **IN-84 reworded:** a study's proposed role says "proposed by the default split of the studies into calibration,
+    validation and application" instead of "the MS-01 split".
+  - **IN-85, IN-87 merged:** Clinical studies' own "The client-data template", "Type a table in", "Find observed data with
+    AI" and "Digitize a figure" buttons are gone; the head's "Add data" has the same four and opens the same tools there.
+    The typed table and the digitizer each have their own "Close"; the observed-data agent's search is said under
+    "Other observed data" while it runs.
+  - **IN-60 merged:** a product card with one usable, confirmed dissolution profile offers its release once, on the
+    release line ("Use this profile as the release", now with the formulation's name field the profile's own line had);
+    that profile's line points there instead of a second "Use as release". Same POST `dissolution/{id}:propose`.
+  - **Q6:** new browser spec `e2e/dataroom-sim-value.spec.ts` tries to add a `sim.*` value in the room's settings
+    section. It cannot: the published model's `sim.*` rows show, but "Add a value" says "This input has no item on the
+    data checklist to file a value under" (no data-plan item owns a `sim.*` id). So **Inputs' Settings tab stays
+    (IN-74..IN-77 not removed)**; the spec stops there with `test.fixme` and the page's reason, and runs to the end once
+    a `sim.*` value can be filed.
+  - **IN-120 removed (coordinator, same PR):** the dead `Dissolution` / `ProfileRow` / `ReleasePlot` panel ("Propose as
+    release model") in `components/client/ClientFiles.tsx`: exported, imported nowhere. The POST
+    `dissolution/{id}:propose` route stays: the product card's release line (IN-59) uses it.
+  - **IN-97 reworded:** "Agent A4" in Client files' titles and notices is "the reading agent", as the reading tray names
+    it.
+  - **IN-119 reworded:** a filled client-data template's read-only card no longer says its path "is not available yet".
+    It says what to do now: read the file again in Client files (a link opens the file there), after which its sheet form
+    appears on the card with Confirm. The card path labels on the card and in the studies table say "read its file again
+    first". No signing call or Part 11 path changed. To do's line for the same card (`lib/inputsWork.ts`, outside this
+    task's files) still says "not available yet".
+- **Kept, as the corrections say:** IN-04 "Waiting on you", IN-05 "Start is not finished", both confirm paths (IN-116),
+  IN-64 the brief's products. Untouched: the Delivery path and its signing, the spot check, "Reveal for this check",
+  D-15 masking, the release-model confirmation, T54 units, T50 sex, T51 readiness, the T18c redirects.
+- **Why:** the owner's goal for the removal list: Inputs shows each piece of data and each action once, in words, with
+  readiness read from the slot map (T51).
+- **Impact:** no API, back-end, locked-file, ruleset or signing change. E2E specs updated for the moved controls
+  (`client-data`, `inputs-frame`, `inputs-task-first`, `inputs-owner-job`, `model-inputs`, `inputs-workspace`,
+  `model-system`, `digitize`, `digitize-pdf-figure`, `inputs-blinded`). Not done here: IN-90 waits on Q2; IN-33/95 and IN-86
+  are owner questions the coordinator parked (Q9). Screenshots: `docs/product-experience-audit/screenshots/ux03-after-inputs-*.jpg`.
+
 ### Empty states that start the work (UX-23) (2026-12-10)
 - **Changed (front end):** with no project yet, Home (`apps/web/components/portfolio/Home.tsx`) shows one sentence and
   one action, "Start from proposal" (`/projects/start`, the side navigation's way in), in the kit's `EmptyState`

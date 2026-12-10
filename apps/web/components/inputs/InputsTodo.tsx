@@ -11,7 +11,7 @@ import {
   unitText,
 } from "@/lib/words";
 
-import { MODEL, chooseAfter, correctAfter, evidenceAfter, identityAfter } from "./after";
+import { chooseAfter, correctAfter, evidenceAfter, identityAfter } from "./after";
 
 export type Ev = {
   id: string; target: string; value: number | string | null; unit: string | null; value_pksim: number | null;
@@ -286,35 +286,6 @@ export function Decide({ e, projectId, run, pathways, todo }: {
   );
 }
 
-// A study fact the model needs (D-29 demographics, a multiple-dose regimen), set on the study's dataset. The Studies tab
-// of the Inputs page (R3b) replaces this with the full study form.
-function StudyFix({ t, projectId, run }: { t: TodoItem; projectId: string; run: Run }) {
-  const [doses, setDoses] = useState("");
-  const [every, setEvery] = useState("");
-  const path = "/api/v1/projects/{project_id}/datasets/{dataset_id}:study" as const;
-  const params = { project_id: projectId, dataset_id: t.dataset_id ?? "" };
-  return (
-    <>
-      <p className="muted m-2-0 fs-13">{t.message}</p>
-      {t.dataset_id && t.kind === "demographics" && (
-        <button className="btn" onClick={() => void run(() => send("post", path, params, { demographics_choice: "healthy_adult_default" }),
-                                                        `${t.target}: the healthy adult default, listed as a limitation of the MAP.`, MODEL)}>
-          Use the healthy adult default
-        </button>
-      )}
-      {t.dataset_id && t.kind === "regimen" && (
-        <div className="row gap-6">
-          <input placeholder="number of doses" value={doses} onChange={(x) => setDoses(x.target.value)} aria-label={`doses for ${t.target}`} />
-          <input placeholder="interval (h)" value={every} onChange={(x) => setEvery(x.target.value)} aria-label={`interval for ${t.target}`} />
-          <button className="btn primary" disabled={!(Number(doses) > 0 && Number(every) > 0)}
-                  onClick={() => void run(() => send("post", path, params, { changes: { n_doses: Number(doses), dosing_interval_h: Number(every) } }),
-                                          `${t.target}: ${doses} doses every ${every} h.`, MODEL)}>Save</button>
-        </div>
-      )}
-    </>
-  );
-}
-
 function Datasets({ t }: { t: TodoItem }) {
   const rows = t.items as DatasetRow[];
   const meanless = rows.filter((d) => d.state !== "REJECTED" && !d.statistics.some((s) => s !== "individual"));
@@ -359,7 +330,8 @@ function FormulationHow({ way, projectId }: { way: FormulationWay | null | undef
 }
 
 /** What settles one open item, shown where the item is (its row or its tab): keep one of values in conflict, correct a
- *  misfiled value, call a pKa acidic or basic, check a held value, set a study's facts. Every change is recorded. */
+ *  misfiled value, call a pKa acidic or basic, check a held value. A study's facts (its regimen, its individual) are set
+ *  on Clinical studies and Populations and individuals, never here (UX-03 IN-36). Every change is recorded. */
 export function TodoAction({ t, projectId, run }: { t: TodoItem; projectId: string; run: Run }) {
   return (
     <>
@@ -389,7 +361,6 @@ export function TodoAction({ t, projectId, run }: { t: TodoItem; projectId: stri
           {(t.items as Ev[]).map((e) => <Decide key={e.id} e={e} projectId={projectId} run={run} pathways={t.pathways} todo={t} />)}
         </>
       )}
-      {(t.kind === "regimen" || t.kind === "demographics") && <StudyFix t={t} projectId={projectId} run={run} />}
       {t.kind === "proposal" && <p className="muted m-2-0 fs-13">{t.message}: on Individuals, under Proposed by the Data room</p>}
       {t.kind === "datasets" && <Datasets t={t} />}
       {t.kind === "formulation" && (

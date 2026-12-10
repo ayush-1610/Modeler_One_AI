@@ -46,9 +46,10 @@ test("model inputs flow in from the evidence, are checked, and hand over to Revi
   await expect(page.getByTestId("inputs-next")).toHaveText("Next: Review & sign");
   await page.getByTestId("tab-todo").click();
   await expect(page.getByTestId("inputs-ready")).toBeVisible();
-  // the model checks in words, keyed by their raw names
-  await expect(page.getByTestId("check-every planned simulation builds (software)")).toContainText("All planned simulations build");
-  await expect(page.getByTestId("check-every planned simulation builds (software)")).toHaveAttribute("data-ok", "true");
+  // the model checks read the slot map (UX-03 Q4, IN-43): every required slot filled, said in words
+  await expect(page.getByTestId("slot-readiness")).toHaveAttribute("data-ok", "true");
+  await expect(page.getByTestId("slot-readiness")).toContainText("Every required slot is filled");
+  await expect(page.getByTestId("slot-readiness").locator("p").first()).not.toContainText("_");   // routes in words (IN-44)
   await page.getByTestId("tab-compound").click();
   const logp = page.getByTestId("record-phys.logp");
   await expect(logp).toContainText("-1.56");

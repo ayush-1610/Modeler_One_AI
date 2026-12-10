@@ -57,7 +57,6 @@ async function snapshot(page: Page) {
       reading: [...document.querySelectorAll(".chip")].some((c) => c.textContent?.trim() === "Reading…"),
       missing: n(q("status-missing")), confirm: n(q("to-confirm-count")), decide: n(q("status-decide")),
       todo: badge("todo"), areas: Object.fromEntries(areas.map((a) => [a, badge(a)])) as Record<string, number>,
-      all: q("todo-filter-all") ? n(q("todo-filter-all")) : null,
       groups: q("still-missing") ? groups : null,
       studiesHead: head === null ? null : [...head.matchAll(/(\d+) (?:missing|to confirm|to decide)/g)].reduce((s, m) => s + Number(m[1]), 0),
       inModel: q("status-in-model")?.textContent ?? "",
@@ -68,7 +67,7 @@ type Snapshot = Awaited<ReturnType<typeof snapshot>>;
 
 /** The counts once the page has read every card and no file is being read again, checked to agree: the status line's
  *  open work = the To do badge = the
- *  sum of the area badges (= To do's "All" = the sum of its groups' open rows, on To do), and the Clinical studies head =
+ *  sum of the area badges (= the sum of To do's groups' open rows, on To do), and the Clinical studies head =
  *  its badge (on Clinical studies). Waits on the page's state, never on time. */
 async function agreed(page: Page): Promise<Snapshot> {
   let last: Snapshot | null = null;
@@ -77,7 +76,7 @@ async function agreed(page: Page): Promise<Snapshot> {
     if (s.checking) return "checking cards…";
     if (s.reading) return "files being read again…";
     const chain = [s.missing + s.confirm + s.decide, s.todo, Object.values(s.areas).reduce((a, b) => a + b, 0),
-                   ...(s.all === null ? [] : [s.all]), ...(s.groups === null ? [] : [s.groups.reduce((a, b) => a + b, 0)])];
+                   ...(s.groups === null ? [] : [s.groups.reduce((a, b) => a + b, 0)])];
     return `open ${chain.join(" = ")}${s.studiesHead === null ? "" : ` · studies ${s.studiesHead} = ${s.areas.studies}`}`;
   }, { message: "the status line, the area badges and To do count the same open work", timeout: 30_000 })
     .toMatch(/^open (\d+)(?: = \1)+(?: · studies (\d+) = \2)?$/);
