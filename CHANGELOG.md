@@ -60,6 +60,22 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   (`openapi.json` unchanged); one string of the send's notes reworded and its API test updated. Browser spec
   `e2e/dataroom-start-restored.spec.ts`.
 
+### The risk a person rated, in the project's header (UX-04, H1 Task 1, audit R01) (2026-12-10)
+- **Changed (web, front end only):** the project Overview's header (`/projects/{id}`) and the Run page's header
+  (`/projects/{id}/campaigns`) used to show `ProjectRecord.risk`. The API fills that with "medium" when no one rated the
+  project (`write_api.py` `ProjectCreate.risk`), so every project looked rated "medium". The headers now show the
+  highest ICH M15 tier a person rated: the brief's `acceptance.tier` (`GET /projects/{id}/brief`, where the Data room's
+  question section and Start save it), or a question's `modelRisk`, whichever is higher. With neither, they say "not
+  rated". If the brief cannot be read (anything but its 404 "no brief yet"), they say "risk not read", never "not
+  rated". New pure helper `apps/web/lib/rated-risk.ts` (`ratedRisk`, `briefRisk`, `highestRisk`, `headerRisk`).
+- **Not changed, blocked on back-end I-1:** the project lists, cards and the Home risk panel still show
+  `ProjectRecord.risk`. Step 1 of the task, run on a local API, found that rating a project in the Data room saves
+  only the brief's `acceptance.tier`: `GET /api/v1/projects` still returned `risk: "medium"` and `questions: []` for
+  the project rated "high". Switching the lists to `questions[].modelRisk` would show "not rated" for rated projects.
+- **Why:** a regulator-facing tool must not show a risk tier no one chose (R01). **Impact:** display only. No API,
+  ruleset, acceptance or signing change. Tests: `e2e/rated-risk.spec.ts` (5 pure tests and one browser flow: "not
+  rated", then rated "high" in the Data room, then "high" in both headers).
+
 ### UX-01 follow-up: /signatures refusals in the API contract (2026-12-10)
 - **Changed (API contract only, no behaviour):** PR #239 (UX-01/UX-02, 3b0244bd) changed what
   `POST /projects/{project_id}/signatures` refuses but left `docs/api/openapi.json` as it was (CLAUDE.md: a contract
