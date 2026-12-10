@@ -13,6 +13,19 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Data room: accepting a suggested value says what it records (UX-11) (2026-12-11)
+- **What changed (front end only):** in the Data room's model inputs (`components/dataroom/SlotMap.tsx`), the Accept
+  button of a slot's suggested value now has the accessible description "accepts the suggested value; no reason is
+  recorded" (a screen-reader-only note joined by `aria-describedby`). Where a slot has no suggested value and its
+  options show "Accept", that button says "accepts this value; no reason is recorded". "Pick this one" (which asks for
+  a reason) is unchanged. No keyboard shortcut accepts any option, as before; the test now holds that.
+- **Why:** audit row R24 (H1 plan task 8): accepting a suggested value sends no reason (`slots_api.py`), and the
+  button did not say so.
+- **Impact:** wording and accessibility only; the same request, endpoint and reason (empty) as before. Test: a new flow
+  in `e2e/slot-review.spec.ts` (the spec that covers Accept) checks the description, that "Pick this one" has none,
+  and that keys pressed away from the buttons choose nothing. Screenshot
+  `docs/product-experience-audit/screenshots/ux11-accept.jpg`.
+
 ### Start's leftovers: side navigation, Add data, the library, styles (UX-03, Start leftovers) (2026-12-11)
 - **What changed (front end only):** the Start rows of `docs/plans/UX-03-removal-list.md` that the room + Start work
   (#253) parked because their files were outside its list (`docs/product-experience-audit/findings/removal-ST.md` §1 D, §2):
