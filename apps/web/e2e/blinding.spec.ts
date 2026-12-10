@@ -12,6 +12,9 @@ test("external values are blinded until the MAP is signed, and revealed for a ch
   await page.goto(`/projects/${projectId}/plan`);
   const panel = page.getByTestId("blinding");
   await expect(panel).toContainText("Off");
+  // UX-16: a disabled button says what it waits for (the browser flows run with no LLM provider)
+  await expect(page.getByRole("button", { name: /^Draft with/ })).toHaveAccessibleDescription("Agents are off on this server");
+  await expect(panel.getByTestId("blinding-toggle")).toHaveAccessibleDescription("Type a reason first");
   await panel.getByPlaceholder("reason (MIDD lead)").fill("ICH M15 §4.1: the plan is fixed before the external data are seen");
   await panel.getByTestId("blinding-toggle").click();
   await expect(panel).toContainText(/On — \d+ external stud/);
@@ -26,6 +29,7 @@ test("external values are blinded until the MAP is signed, and revealed for a ch
   // two datasets of a study read apart), never a series' points
   await expect(card.locator(".series")).toHaveCount(0);
   await expect(card).not.toContainText("35");
+  await expect(blinded.getByRole("button", { name: /Reveal for this check/ })).toHaveAccessibleDescription("Type a reason first");
   await blinded.getByPlaceholder("why it must be seen now (required)").fill("check the transcription against the table");
   await blinded.getByRole("button", { name: "Reveal for this check" }).click();
   await expect(page.getByTestId(testId)).toHaveCount(0);

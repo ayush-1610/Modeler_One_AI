@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { InlineIssue, PageShell } from "@/components/kit";
+import { Button } from "@/components/kit/Button";
 import { Dialog } from "@/components/kit/Dialog";
 import { TabPanel, Tabs } from "@/components/kit/Tabs";
 import { D3Dag, STUDY_MIME, StudyChip } from "@/components/plan/D3Dag";
@@ -208,11 +209,11 @@ function BlindingPanel({ projectId }: { projectId: string }) {
       {!state.map_signed && !readOnly && (
         <div className="row gap-4">
           <input placeholder="reason (MIDD lead)" value={reason} onChange={(e) => setReason(e.target.value)} className="flex-1 minw-100" />
-          <button className="btn tiny" disabled={!reason.trim()} data-testid="blinding-toggle" onClick={async () => {
+          <Button className="btn tiny" disabled={!reason.trim()} why={!reason.trim() && "Type a reason first"} data-testid="blinding-toggle" onClick={async () => {
             const { problem } = await run(() => planApi.setBlinding(projectId, !state.on, reason), PLAN_CHANGED);
             if (!problem) setReason("");
             setError(problem);
-          }}>{state.on ? "Turn off" : "Turn on"}</button>
+          }}>{state.on ? "Turn off" : "Turn on"}</Button>
         </div>
       )}
       {error && <div className="banner err mt-4">{error}</div>}
@@ -355,9 +356,10 @@ export function PlanCanvas({ projectId, steps }: { projectId: string; steps?: Re
               You can read this plan. Changing it and signing it take a curator or a reviewer.</div>
           )}
           {!readOnly && <div className="row">
-            <button className="btn" disabled={!view.agents.enabled || view.running || signed}
+            <Button className="btn" disabled={!view.agents.enabled || view.running || signed}
+                    why={signed ? "The plan is signed" : !view.agents.enabled ? "Agents are off on this server" : view.running && "A draft is already running"}
                     onClick={async () => setMessage(await apply(() => planApi.draft(projectId)) ?? `${upperFirst(agentName("A5"))} is drafting the rationale; proposals appear in the changes.`)}>
-              Draft with {agentName("A5")}</button>
+              Draft with {agentName("A5")}</Button>
             <input placeholder="signature note" aria-label="signature note" value={note} onChange={(e) => setNote(e.target.value)} className="flex-1 minw-140" />
             <button className="btn primary" disabled={!canSign} data-testid="approve-and-sign"
                     title={canSign ? "generate the MAP from this plan and sign it (MIDD lead)"

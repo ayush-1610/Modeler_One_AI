@@ -48,6 +48,9 @@ test("an entered solubility keeps its pH row, the pH is entered there and withdr
   await ph.getByTestId("enter-open-phys.solubility.ref_ph").click();
   const form = page.getByTestId("enter-phys.solubility.ref_ph");
   await form.getByTestId("enter-value").fill("1.2");
+  // UX-16: the disabled buttons say what they wait for (the send: what blocks it, before why now)
+  await expect(form.getByRole("button", { name: "Enter" })).toHaveAccessibleDescription("Pick where it comes from first");
+  await expect(page.getByTestId("publish-send")).toHaveAccessibleDescription("Settle what still keeps it from being sent first");
   await form.getByTestId("enter-reason-1").click();                     // "Agreed with the client"
   await form.getByRole("button", { name: "Enter" }).click();
   await expect(ph).toContainText("1.2");

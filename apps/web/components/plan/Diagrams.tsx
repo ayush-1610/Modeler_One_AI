@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { Button } from "@/components/kit/Button";
 import { useReadOnly } from "@/components/plan/ReadOnly";
 import type { Schema } from "@/lib/api";
 import { ROLE_LABEL, type ParamNode, type PlanView } from "@/lib/plan";
@@ -46,9 +47,11 @@ function FitForm({ p, onSave, onRemove }: { p: ParamNode; onSave: FitSave; onRem
         <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="why (required)" className="flex-1" />
       </div>
       <div className="row gap-4">
-        <button className="btn tiny primary" disabled={!reason.trim() || !stages.length}
-                onClick={async () => setError(await onSave(p.id, { stages, lower: Number(lower), upper: Number(upper), scale, reason }))}>Save</button>
-        {p.fit && <button className="btn tiny" disabled={!reason.trim()} onClick={async () => setError(await onRemove(p.id, reason))}>Fix again</button>}
+        <Button className="btn tiny primary" disabled={!reason.trim() || !stages.length}
+                why={!reason.trim() ? "Type a reason first" : !stages.length && "Tick a stage first"}
+                onClick={async () => setError(await onSave(p.id, { stages, lower: Number(lower), upper: Number(upper), scale, reason }))}>Save</Button>
+        {p.fit && <Button className="btn tiny" disabled={!reason.trim()} why={!reason.trim() && "Type a reason first"}
+                          onClick={async () => setError(await onRemove(p.id, reason))}>Fix again</Button>}
         <button className="btn tiny" onClick={() => setOpen(false)}>Close</button>
       </div>
       <p className="muted fs-11 m-0">* not an MS-01 candidate at that stage (the validator warns)</p>
@@ -113,10 +116,10 @@ export function D2Absorption({ view, onFit, onUnfit, onStructure }: {
         </span>
         {!readOnly && <>
           <input placeholder="why change it" value={reason} onChange={(e) => setReason(e.target.value)} className="w-200" />
-          <button className="btn tiny" disabled={!reason.trim()}
+          <Button className="btn tiny" disabled={!reason.trim()} why={!reason.trim() && "Type a reason first"}
                   onClick={async () => setError(await onStructure("food_effect_in_question", !d.food_effect_in_question, reason))}>
             {d.food_effect_in_question ? "Not the question" : "Make it the question"}
-          </button>
+          </Button>
         </>}
         {error && <span className="banner err">{error}</span>}
       </div>

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { BlindedReason } from "@/components/delivery/BlindedReason";
 import { Digitizer } from "@/components/evidence/Digitizer";
 import { InlineIssue } from "@/components/kit";
+import { Button } from "@/components/kit/Button";
 import { TableFilter, TableMore } from "@/components/kit/SortableTable";
 import { narrow, send, upload, type Narrow, type Schema } from "@/lib/api";
 import type { DocumentView } from "@/lib/brief";
@@ -129,14 +130,14 @@ function LeaveOut({ d, name: which, projectId, run, onProblem }: {
       <input autoFocus className="flex-1 minw-180" placeholder={out ? "why use it again" : "why leave it out"} value={reason}
              onChange={(e) => setReason(e.target.value)} aria-label={`reason for the dataset of ${which}`}
              onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} />
-      <button className="btn" disabled={!reason.trim()} data-testid={`dataset-exclude-${d.id}`}
+      <Button className="btn" disabled={!reason.trim()} why={!reason.trim() && "Type a reason first"} data-testid={`dataset-exclude-${d.id}`}
               aria-label={`${out ? "Use it again" : "Leave it out"}: the dataset of ${which}`}
               onClick={async () => onProblem(await run(() => send("post", "/api/v1/projects/{project_id}/datasets/{dataset_id}:decide",
                                                                   { project_id: projectId, dataset_id: d.id },
                                                                   { state: out ? "PROPOSED" : "REJECTED", reason }),
                                                        out ? `${id} is used again.` : `${id} is left out: ${reason}.`, datasetAfter(projectId, d.id)))}>
         {out ? "Use it again" : "Leave it out"}
-      </button>
+      </Button>
       {/* named by its dataset: with both of 230-23's forms open, two "Cancel" read alike (final review round 7) */}
       <button type="button" className="link-btn" data-testid={`dataset-leave-cancel-${d.id}`} aria-label={`Cancel: the dataset of ${which}`}
               onClick={() => setOpen(false)}>Cancel</button>
@@ -164,11 +165,12 @@ function Reveal({ d, name, projectId, onRevealed, onProblem, compact = false, sa
       <div className="row mt-6">
         <input className="flex-1 minw-180" placeholder="why it must be seen now (required)" value={reason}
                onChange={(e) => setReason(e.target.value)} aria-label={`why the dataset of ${name} must be seen now`} />
-        <button className="btn" disabled={!reason.trim()} aria-label={`Reveal for this check: the dataset of ${name}`} onClick={async () => {
+        <Button className="btn" disabled={!reason.trim()} why={!reason.trim() && "Type a reason first"} aria-label={`Reveal for this check: the dataset of ${name}`}
+                onClick={async () => {
           const env = await send("post", "/api/v1/projects/{project_id}/datasets/{dataset_id}:reveal",
                                  { project_id: projectId, dataset_id: d.id }, { reason });
           if (env.data) { onRevealed(env.data as Listed); onProblem(null); } else onProblem(env.errors?.[0]?.message ?? "not revealed");
-        }}>Reveal for this check</button>
+        }}>Reveal for this check</Button>
       </div>
     </div>
   );

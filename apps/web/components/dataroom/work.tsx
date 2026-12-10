@@ -6,6 +6,7 @@
 
 import { createContext, useContext, useState } from "react";
 
+import { Button } from "@/components/kit/Button";
 import { Proposal } from "@/components/kit/Proposal";
 import { send } from "@/lib/api";
 import {
@@ -174,7 +175,8 @@ function EnterValue({ input, label, unit, onDone }: { input: string; label: stri
       <Reasons label="Where it comes from" reasons={ENTERED_REASONS} picked={reason} onPick={setReason} testId="enter-reason" />
       {problem && <div className="banner err" role="alert">{problem}</div>}
       <div className="dr-actions">
-        <button type="submit" className="btn primary" disabled={acts?.busy || !reason}>Enter</button>
+        <Button type="submit" className="btn primary" disabled={acts?.busy || !reason} why={!acts?.busy && !reason && "Pick where it comes from first"} hint>
+          Enter</Button>
         <button type="button" className="btn ghost" onClick={onDone}>Cancel</button>
       </div>
     </form>
@@ -212,8 +214,9 @@ function PickOne({ r, onDone }: { r: InputRow; onDone: () => void }) {
       <Reasons label="Why this one" reasons={PICK_REASONS} picked={reason} onPick={setReason} testId="pick-reason" />
       {problem && <div className="banner err" role="alert">{problem}</div>}
       <div className="dr-actions">
-        <button type="submit" className="btn primary" disabled={acts?.busy || picked === null || !reason}
-                data-testid="pick-use">Use this value</button>
+        <Button type="submit" className="btn primary" disabled={acts?.busy || picked === null || !reason} hint
+                why={!acts?.busy && (picked === null ? "Pick a value first" : !reason && "Pick why this one first")}
+                data-testid="pick-use">Use this value</Button>
         <button type="button" className="btn ghost" onClick={onDone}>Cancel</button>
       </div>
     </form>
@@ -482,8 +485,9 @@ function Publish({ projectId }: { projectId: string }) {
             setResult(got.problem ? { text: got.problem, ok: false }
               : { ok: true, text: `Sent as ${got.data?.publication}: ${got.data?.evidence} inputs and ${got.data?.datasets} datasets (${got.data?.skipped} already there, ${got.data?.superseded} earlier ones replaced). Signed ${got.data?.manifestation}.` });
           }}>
-            <button type="submit" className="btn primary" disabled={busy || p.blocked.length > 0 || !reason} data-testid="publish-send">
-              Send to the model</button>
+            <Button type="submit" className="btn primary" disabled={busy || p.blocked.length > 0 || !reason} data-testid="publish-send" hint
+                    why={!busy && (p.blocked.length > 0 ? "Settle what still keeps it from being sent first" : !reason && "Pick why now first")}>
+              Send to the model</Button>
           </form>
           {result && <div className={`banner ${result.ok ? "ok" : "err"}`} role={result.ok ? "status" : "alert"}>{result.text}</div>}
         </>

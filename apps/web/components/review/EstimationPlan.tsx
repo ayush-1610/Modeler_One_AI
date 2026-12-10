@@ -11,6 +11,7 @@
 import { Fragment, useState } from "react";
 
 import { EmptyState, InlineIssue } from "@/components/kit";
+import { Button } from "@/components/kit/Button";
 import { useReadOnly } from "@/components/plan/ReadOnly";
 import type { Envelope, Schema } from "@/lib/api";
 import { planApi } from "@/lib/plan";
@@ -103,8 +104,9 @@ function WithReason({ testId, label, ask, button, onDo }: {
   return (
     <span className="review-exclude">
       <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={`${ask} (required)`} aria-label={ask} />
-      <button type="button" className="btn tiny" disabled={!reason.trim()} onClick={async () => { if (!(await onDo(reason.trim()))) setOpen(false); }}>
-        {button}</button>
+      <Button type="button" className="btn tiny" disabled={!reason.trim()} why={!reason.trim() && "Type a reason first"}
+              onClick={async () => { if (!(await onDo(reason.trim()))) setOpen(false); }}>
+        {button}</Button>
       <button type="button" className="btn tiny" onClick={() => setOpen(false)}>Cancel</button>
     </span>
   );
@@ -226,21 +228,21 @@ function S2Elimination({ projectId, review, apply }: { projectId: string; review
         <input value={reason} onChange={(e) => setReason(e.target.value)} className="flex-1 minw-180"
                placeholder={next ? "why S2 may fit clearance (e.g. calibration), required" : "why S2 fits absorption only, required"}
                aria-label="why change clearance at S2" data-testid="s2-elimination-reason" />
-        <button type="button" className="btn tiny" disabled={!reason.trim()} data-testid="s2-elimination-toggle"
+        <Button type="button" className="btn tiny" disabled={!reason.trim()} why={!reason.trim() && "Type a reason first"} data-testid="s2-elimination-toggle"
                 onClick={async () => {
                   const failed = await apply(() => planApi.structure(projectId, "s2_elimination", next, reason.trim()),
                                              next ? "S2 may also fit elimination." : "S2 fits absorption only.");
                   setProblem(failed);
                   if (!failed) setReason("");
-                }}>{next ? "Allow clearance at S2" : "Absorption only at S2"}</button>
+                }}>{next ? "Allow clearance at S2" : "Absorption only at S2"}</Button>
         {s.chosen !== null && s.chosen !== undefined && (
-          <button type="button" className="btn tiny" disabled={!reason.trim()} data-testid="s2-elimination-default"
+          <Button type="button" className="btn tiny" disabled={!reason.trim()} why={!reason.trim() && "Type a reason first"} data-testid="s2-elimination-default"
                   onClick={async () => {
                     const failed = await apply(() => planApi.structure(projectId, "s2_elimination", null, reason.trim()),
                                                "Clearance at S2 follows the default.");
                     setProblem(failed);
                     if (!failed) setReason("");
-                  }}>Use the default</button>
+                  }}>Use the default</Button>
         )}
       </div>}
       {problem && <InlineIssue severity="error">{problem}</InlineIssue>}

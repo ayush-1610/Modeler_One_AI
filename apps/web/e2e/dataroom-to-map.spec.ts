@@ -93,7 +93,9 @@ test("a made-up delivery goes from the Data room through Start and Inputs to a s
   await expect(page.getByTestId("publish-blocked")).toHaveCount(0);
   await expect(page.getByTestId("publish-counts")).toContainText("2 observed datasets");
   await expect(page.getByTestId("publish-send")).toBeDisabled();                   // why now is picked first, with a click
+  await expect(page.getByTestId("publish-send")).toHaveAccessibleDescription("Pick why now first");     // UX-16: it says so
   await page.getByTestId("publish-reason-1").click();                             // "Confirmed with the client"
+  await expect(page.getByTestId("publish-send")).toHaveAccessibleDescription("");  // enabled: nothing is said
   await page.getByTestId("publish-send").click();
   await expect(page.getByTestId("publish").getByRole("status")).toContainText("Signed");
 
