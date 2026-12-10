@@ -6,6 +6,7 @@
 
 import { createContext, useContext, useState } from "react";
 
+import { Proposal } from "@/components/kit/Proposal";
 import { send } from "@/lib/api";
 import {
   AREA, BLOCK, METRIC, REQUEST_STATUS, valueText, when,
@@ -39,6 +40,11 @@ function Reasons({ label, reasons, picked, onPick, busy, testId }: {
 }
 
 // --- decisions ---------------------------------------------------------------------------------------------------------
+
+/** Who proposes a room decision's suggestion: the room's code, by its rules, from the delivery as read
+ *  (`modeler_project.dataroom.assemble`: "code ... proposes the decisions"). No agent proposes one and the API names
+ *  none per decision, so no agent's name is given here: naming one would misstate who proposed it (UX-24). */
+const PROPOSED_BY = "the Data room's rules";
 
 function DecisionCard({ d }: { d: Decision }) {
   const acts = useRoomActs();
@@ -76,20 +82,24 @@ function DecisionCard({ d }: { d: Decision }) {
               <span className="dr-suggest-label">Chosen</span><strong>{label(d.chosen)}</strong>
               <span className="muted">by {d.by}, {when(d.at)}{d.reason ? ` · ${d.reason}` : ""}</span>
             </div>
-          ) : (
+          ) : none ? (
+            // nothing proposed (T28: an arm or batch nothing ties): no proposal, the options below are open
             <div className="dr-suggest" data-testid="decision-suggestion">
               <span className="dr-suggest-label">Suggested</span>
-              <span className="dr-suggest-choice">{none ? "No suggestion" : suggested?.label ?? d.suggested}</span>
-              {suggested?.detail && <span className="dr-option-detail">{suggested.detail}</span>}
+              <span className="dr-suggest-choice">No suggestion</span>
               {d.why && <span className="dr-suggest-why">{d.why}</span>}
               {d.evidence.length > 0 && <span className="dr-sources">Evidence: <Sources chips={d.evidence} max={3} /></span>}
             </div>
-          )}
-          {!d.chosen && !none && (
-            <div className="dr-form-row">
-              <button type="button" className="btn primary" disabled={acts?.busy} onClick={() => void choose(d.suggested, "")}
-                      data-testid="decision-accept">Choose the suggestion</button>
-            </div>
+          ) : (
+            // the suggestion as every proposal is shown (UX-24, C21): who proposes it, the option, why, its sources
+            <Proposal testId="decision-suggestion" by={PROPOSED_BY}
+                      value={<>{suggested?.label ?? d.suggested}
+                        {suggested?.detail && <div className="dr-option-detail fw-400">{suggested.detail}</div>}</>}
+                      why={d.why}
+                      sources={d.evidence.length > 0 ? <Sources chips={d.evidence} max={3} /> : undefined}
+                      actions={
+                        <button type="button" className="btn primary" disabled={acts?.busy} onClick={() => void choose(d.suggested, "")}
+                                data-testid="decision-accept">Choose the suggestion</button>} />
           )}
           {(others > 0 || d.chosen) && (
             <details className="dr-fold" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>

@@ -13,6 +13,26 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Proposals shown one way (UX-24) (2026-12-11)
+- **What changed (front end only; H1 plan task 21, C21, first call site):** a new kit component
+  `components/kit/Proposal.tsx`, `<Proposal by value why sources actions />`: who proposes it in plain words ("Suggested
+  by …"), the value, why, its sources ("Evidence:", each a link to where it was read) and the person's actions. The Data
+  room's decision cards, which "Needs you" opens, show their suggestion through it, with "Choose the suggestion" as its
+  action; a decision with no suggestion (T28) is shown as before. Status words, test ids and the decision endpoints are
+  unchanged; on paper (the evidence report) the decision stays as it was.
+- **Deviation from the plan (recorded, for the owner):** the plan asks for "the agent's plain name" on each suggestion
+  (`agentName`, UX-14). A room decision is not proposed by an agent: the room's code proposes it by its rules from the
+  delivery as read (`modeler_project.dataroom.assemble`), and the API names no proposer per decision (`RoomDecision` has
+  no such field). Naming an agent would misstate who proposed it, so the proposal says "Suggested by the Data room's
+  rules". Naming the agents behind a decision needs a back-end field; that is the owner's to decide.
+- **D-15:** unchanged. The room's view already leaves out a withheld study's decisions and quotes (T47/T52), and a source
+  opens in the room's existing source drawer, whose file endpoints refuse a blinded file (409 BLINDED); the proposal
+  shows only what the view sends.
+- **Impact:** one look for a suggestion, ready for Inputs' call site (a later plan; Start no longer exists, UX-03). Its
+  look is the room's `.dr-suggest` until that second call site moves it to the kit's styles. Test:
+  `e2e/dataroom.spec.ts` opens each waiting decision from Needs you and checks its proposer line (no agent code), its
+  action, and that each source opens in the drawer.
+
 ### Plain words for codes (UX-14) (2026-12-11)
 - **What changed (front end only; H1 plan task 11: R13, C17, C39):**
   - `lib/words.ts` gains `auditSentence` (an audit event as "who did what to which record", e.g. "Dev User uploaded a
