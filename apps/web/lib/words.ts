@@ -80,6 +80,9 @@ const CHECKS: Record<string, { label: string; waiting: string; fix: string; area
                               fix: "Leave the test data out on Clinical studies.", area: "studies" },
   "every planned simulation builds": { label: "All planned simulations build", waiting: "the model can't be built yet",
                                        fix: "Follows once the values above are in.", area: "todo" },
+  // the slot gate (T51; `pm/inputs.py`, "(slot-first decision 3)" on the wire): the slot map's red gaps (UX-03 §5)
+  "every required slot filled": { label: "Every required model input filled", waiting: "a required model input is empty",
+                                  fix: "Fill it in the Data room, under Model inputs by building block.", area: "todo" },
 };
 const checkKey = (raw: string) => raw.replace(/\s*\([^)]*\)\s*$/, "");
 

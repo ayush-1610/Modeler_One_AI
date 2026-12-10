@@ -215,6 +215,7 @@ function OneClick({ row, page, onSaved }: { row: Row; page: Page; onSaved: (p: P
           return (
             <ConfirmAction key={c.id} className="model-choice" disabled={!c.has_active_key || busy !== null} onConfirm={() => pick(c)}
                            testId={`agent-choice-${row.agent}-${c.id}`} label={name} title={`Put ${row.label} on ${c.label}?`}
+                           pressed={false} tip={c.has_active_key ? `${c.model}${c.effort ? `, effort ${c.effort}` : ""}` : "Add a key under Keys"}
                            confirmLabel="Switch" reason={{ value: reason, onChange: setReason, suggestions: [ONE_CLICK] }}
                            consequence={`${c.model}${c.effort ? `, effort ${c.effort}` : ""}. ${switchAllConsequence(1, servicesOf(page, [c.provider]))}`} />
           );
@@ -254,6 +255,7 @@ function Presets({ page, onSaved }: { page: Page; onSaved: (p: Page) => void }) 
         {page.presets.map((p) => (
           <ConfirmAction key={p.id} className={`model-choice${p.current ? " on" : ""}`} disabled={p.missing_keys.length > 0 || busy !== null}
                          onConfirm={() => apply(p.id)} testId={`agent-preset-${p.id}`} title={`Put every agent on “${p.label}”?`}
+                         pressed={p.current} tip={p.what}
                          confirmLabel="Switch every agent" reason={{ value: reason, onChange: setReason, suggestions: [ONE_CLICK] }}
                          consequence={`${p.what} ${switchAllConsequence(page.agents.length, servicesOf(page, p.providers))}`}
                          label={<>

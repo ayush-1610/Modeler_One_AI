@@ -111,10 +111,17 @@ test("the area bar is high on every area, stays in view, and the page opens on T
   await page.getByTestId("to-confirm").click();
   await expect(page.getByTestId("to-confirm")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("tab-todo")).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByTestId("todo-filter-to_confirm")).toHaveAttribute("aria-pressed", "true");
+  // To do says it is narrowed, with the way back (UX-03 IN-26: the status line is the page's one filter row)
+  await expect(page.getByTestId("todo-narrowed")).toContainText("Only what is to confirm");
   await expect(page).toHaveURL(/\?tab=todo&status=to_confirm$/);
   await page.getByTestId("to-confirm").click();
-  await expect(page.getByTestId("todo-filter-all")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("to-confirm")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByTestId("todo-narrowed")).toHaveCount(0);
+  // "Show all" on To do drops the narrowing too
+  await page.getByTestId("to-confirm").click();
+  await page.getByTestId("todo-show-all").click();
+  await expect(page).toHaveURL(/\?tab=todo$/);
+  await expect(page.getByTestId("to-confirm")).toHaveAttribute("aria-pressed", "false");
   // "Only what needs me" is in the URL too, and a link to it opens the page as it was
   await page.getByTestId("todo-only").check();
   await expect(page).toHaveURL(/\?tab=todo&only=1$/);

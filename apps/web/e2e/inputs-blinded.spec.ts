@@ -111,7 +111,8 @@ test("a study the delivery blinds shows no value, reason digit, page line or she
   const raws: string[] = [];
   page.on("request", (r) => { if (r.url().includes("/raw")) raws.push(r.url()); });
   await page.getByTestId("tab-studies").click();
-  await page.getByTestId("open-digitizer").click();
+  await page.getByTestId("inputs-add-data").click();                       // the head's Add data opens the digitizer (UX-03 IN-87)
+  await page.getByTestId("add-digitize").click();
   const digitizer = page.getByTestId("digitizer");
   // it names the blinded study it waits for, and that the whole file waits, its other figures too (round 3)
   await expect(digitizer.getByTestId("digitize-withheld")).toContainText(

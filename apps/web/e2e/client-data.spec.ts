@@ -28,7 +28,8 @@ test("client files are read cell by cell, sorted, and what the checklist did not
 
   await page.goto(`/projects/${projectId}/inputs?tab=studies`);
   const download = page.waitForEvent("download");
-  await page.getByTestId("download-template").click();
+  await page.getByTestId("inputs-add-data").click();                       // the head's Add data downloads it (UX-03 IN-85)
+  await page.getByTestId("add-template").click();
   expect((await download).suggestedFilename()).toBe("ModelerOne_ClientData_v1.xlsx");
 
   await page.getByTestId("client-upload-studies").setInputFiles([join(dir, "client-template-filled.xlsx"), join(dir, "client-raw.xlsx")]);
@@ -71,9 +72,14 @@ test("client files are read cell by cell, sorted, and what the checklist did not
   await expect(testProfile).toContainText("t50 18 min");
   await expect(testProfile).not.toContainText("Test 10 mg");
   // confirmed is not yet a formulation: the card says its release is not set, and offers to set it
-  await expect(testCard.locator("[data-testid^='card-release-product']").first()).toContainText("the formulation's release is not set yet");
-  await testProfile.getByPlaceholder("formulation name").fill("Test10");
-  await testProfile.getByRole("button", { name: "Use as release" }).click();
+  const releaseLine = testCard.locator("[data-testid^='card-release-product']").first();
+  await expect(releaseLine).toContainText("the formulation's release is not set yet");
+  // one profile with a fit: offered once, on the release line, with the formulation's name (UX-03 IN-60); its own line
+  // under Dissolution points there instead of a second "Use as release"
+  await expect(testProfile.getByRole("button", { name: /Use as release/ })).toHaveCount(0);
+  await expect(testProfile.locator("[data-testid^='profile-use-above-']")).toBeVisible();
+  await releaseLine.getByPlaceholder("formulation name").fill("Test10");
+  await releaseLine.getByRole("button", { name: "Use this profile as the release of Test 10 mg" }).click();
   await expect(page.getByText(/Problems|Error/)).toHaveCount(0);
 
   // a dissolution sheet in the client's own layout: the guided reader finds the time and vessel columns

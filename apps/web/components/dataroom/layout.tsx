@@ -14,7 +14,7 @@ import { BriefQuestions } from "./BriefQuestions";
 import { ModelRisk } from "./ModelRisk";
 import { WhatIsModelled } from "./WhatIsModelled";
 import { Requirements } from "./requirements";
-import { Checks, Clinical, Dissolution, Formulation, Observed, Solubility, ValueTable } from "./science";
+import { Checks, Clinical, Dissolution, Observed, Solubility, ValueTable } from "./science";
 import { DataNeeds } from "./DataNeeds";
 import { SlotMap } from "./SlotMap";
 import { SimSettings } from "./PreSend";
@@ -104,7 +104,7 @@ function BeTable({ room }: { room: Room }) {
             b.within_limits ? "within the limits" : "outside the limits", csr(b)]} />
         ))}
       </Table>
-      <p className="muted dr-small">The CVw is computed by code: confirm it against the CRO&apos;s statement (D3).</p>
+      <p className="muted dr-small">The CVw is computed by code: confirm it against the CRO&apos;s statement.</p>
     </Card>
   );
 }
@@ -159,18 +159,6 @@ function OtherAnalytes({ room }: { room: Room }) {
   );
 }
 
-function Exclusions({ room }: { room: Room }) {
-  const rows = room.studies.flatMap((s) => Object.entries(s.excluded ?? {}).map(([subject, why]) => ({ study: s.study_id, subject, why })));
-  if (!rows.length) return null;
-  return (
-    <Card title="Who is out, and why" testId="conduct-exclusions">
-      <Table label="Exclusions" head={["Study", "Subject", "Why"]}>
-        {rows.map((r) => <Row key={`${r.study}-${r.subject}`} cells={[r.study, r.subject, r.why]} />)}
-      </Table>
-    </Card>
-  );
-}
-
 /** The choices made on Inputs (the owner's D1), the room's suggestion for each with why and its sources: on Clinical
  *  Study Design the population, sex and meal template (Inputs' Individuals), on In Vitro Release Input the release model
  *  (Inputs' Formulations). "Send to the model" carries them there as proposals; a person confirms or changes them. */
@@ -217,21 +205,19 @@ function EmptySection({ section, stage }: { section: LayoutSection; stage: RoomS
 export function LayoutBody({ section, room, run, projectId, go, stage = "read" }: {
   section: LayoutSection; room: Room; run: Run | null; projectId: string; go: (id: string) => void; stage?: RoomStage;
 }): ReactNode {
-  const all = [...room.substance, ...room.adme, ...room.products];
-  const studyValues = room.studies.flatMap((s) => s.facts);
   // the room's own checks placed here by code, each on what it concerns (slice 5d): the dose card's on the card, the files'
   // with the files, the rest in this section's Checks
   const placed = (section.checks ?? []).map((i) => room.problems[i]).filter((p): p is Problem => p !== undefined);
   const onCard = room.dose_card ? placed.filter((p) => DOSE_CHECKS.has(p.code)) : [];
+  // not drawn since UX-03 (the owner's approval, 2026-12-10): the substance and literature "Values" tables, whose values are
+  // the slot map's Compound and ADME rows (DR-72, DR-99), and the parts of the pool-only sections (`POOL_ONLY`: Q1/Q2
+  // composition, conduct facts and exclusions, other delivered facts; slot-first decision 2)
   const parts = section.parts.map((part) => {
     switch (part) {
       case "question": return <Fragment key={part}><QuestionCard room={room} /><BriefQuestions projectId={projectId} /><ModelRisk projectId={projectId} /><WhatIsModelled projectId={projectId} /></Fragment>;
-      case "requirements": return <Requirements key={part} room={room} go={go} />;
+      case "requirements": return <Requirements key={part} room={room} />;
       case "products": return pick(room.products, section.values).length
         ? <Card key={part} title="Values" testId={`values-${section.id}`}><ValueTable values={pick(room.products, section.values)} label={section.title} /></Card> : null;
-      case "composition": return <Formulation key={part} room={room} />;
-      case "substance": return pick(room.substance, section.values).length
-        ? <Card key={part} title="Values" testId={`values-${section.id}`}><ValueTable values={pick(room.substance, section.values)} label={section.title} /></Card> : null;
       case "solubility": return <Solubility key={part} room={room} />;
       case "dose_card": return <DoseCardView key={part} room={room} checks={onCard} />;
       case "dissolution": return <Dissolution key={part} room={room} only={section.dissolution} checks={section.id !== "release"} />;
@@ -239,14 +225,9 @@ export function LayoutBody({ section, room, run, projectId, go, stage = "read" }
       case "observed": return <Observed key={part} room={room} />;
       case "be": return <BeTable key={part} room={room} />;
       case "plan": return <Plan key={part} room={room} />;
-      case "inputs": return <Inputs key={part} room={room} projectId={projectId} />;
-      case "conduct_values": return pick(studyValues, section.values).length
-        ? <Card key={part} title="Facts" testId={`values-${section.id}`}><ValueTable values={pick(studyValues, section.values)} label={section.title} /></Card> : null;
-      case "exclusions": return <Exclusions key={part} room={room} />;
+      case "inputs": return <Inputs key={part} room={room} projectId={projectId} go={go} />;
       case "inputs_choices": return <InputsChoices key={part} room={room} projectId={projectId} release={section.id === "release"} />;
       case "other_analytes": return <OtherAnalytes key={part} room={room} />;
-      case "adme": case "other_values": return pick([...all, ...studyValues], section.values).length
-        ? <Card key={part} title="Values" testId={`values-${section.id}`}><ValueTable values={pick([...all, ...studyValues], section.values)} label={section.title} /></Card> : null;
       case "slots": return <SlotMap key={part} projectId={projectId} />;
       case "settings": return <SimSettings key={part} projectId={projectId} />;
       case "needs": return <DataNeeds key={part} projectId={projectId} />;

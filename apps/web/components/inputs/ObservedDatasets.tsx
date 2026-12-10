@@ -13,7 +13,7 @@ import { useResource } from "@/lib/hooks";
 import { useTableView } from "@/lib/tableView";
 import { datasetFlagText, datasetHolds, datasetNames, datasetSource, lowerFirst, pkParamText, unpromisedText, valueWord } from "@/lib/words";
 
-import { MODEL, SEARCH, datasetAfter, evidenceAfter } from "./after";
+import { MODEL, datasetAfter, evidenceAfter } from "./after";
 import type { Run } from "./InputsTodo";
 
 // a stored dataset (modeler_project.datasets.ObservedDataset), as the dataset routes answer it
@@ -340,7 +340,8 @@ export function StudyDatasets({ datasets, projectId, run, unpromised = [], said 
 
 /** The observed datasets on no study card (the literature, a digitized figure, a typed table, the published model, the
  *  observed-data agent), with their values, their source and where they stand; a digitized figure is used once its
- *  overlay is checked. The digitizer and the observed-data agent (only while AI is on) are here too. `except`: the
+ *  overlay is checked. The digitizer opens here from the head's "Add data" (and its close is here); the observed-data agent,
+ *  started there too (only while AI is on), is said here while it searches. `except`: the
  *  datasets shown on a study card. */
 export function ObservedDatasets({ projectId, run, digitize, except, unpromised = [] }: {
   projectId: string; run: Run;
@@ -370,25 +371,18 @@ export function ObservedDatasets({ projectId, run, digitize, except, unpromised 
   const datasets = except ? view.datasets.filter((d) => !except(String(d.study.study_id))) : view.datasets;
   return (
     <section className="observed" data-testid="observed-datasets">
-      <div className="spread">
-        <h3>Other observed data ({datasets.length})</h3>
-        <div className="row">
-          {/* the agent's button only while AI is on */}
-          {view.agents.enabled && (
-            <button type="button" className="btn" disabled={view.running} data-testid="find-observed"
-                    onClick={() => void run(() => send("post", "/api/v1/projects/{project_id}/evidence:research", { project_id: projectId },
-                                                       undefined, { agent: "A3" }),
-                                            "The observed-data agent is searching; datasets appear as it records them.", SEARCH)}>
-              {view.running ? "Searching…" : "Find observed data with AI"}
-            </button>
-          )}
-          <button type="button" className="btn" onClick={() => setDigitizing(!digitizing)} data-testid="open-digitizer">
-            {digitizing ? "Close the digitizer" : "Digitize a figure"}
-          </button>
-        </div>
-      </div>
+      {/* the digitizer and the observed-data agent are started from the head's "Add data" (UX-03 IN-87: one place for
+          each action on the page); the agent's search is said here while it runs */}
+      <h3>Other observed data ({datasets.length})</h3>
+      {view.running && <p className="muted m-0-0-8" role="status" data-testid="observed-searching">The observed-data agent is
+        searching; datasets appear here as it records them.</p>}
       {digitizing && (
         <div className="card" data-testid="digitizer-card">
+          <div className="spread">
+            <strong>Digitize a figure</strong>
+            <button type="button" className="btn small" onClick={() => setDigitizing(false)} data-testid="close-digitizer">
+              Close the digitizer</button>
+          </div>
           {documents.data ? <Digitizer key={initial?.sha ?? "pick"} projectId={projectId} documents={docs} initial={initial}
                                        onSaved={() => setDigitizing(false)} />
             : <p className="muted">Loading the documents…</p>}

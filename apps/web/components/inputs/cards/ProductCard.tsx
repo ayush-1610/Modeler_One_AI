@@ -44,6 +44,16 @@ const proposeRelease = (projectId: string, run: Run, p: Profile, name: string) =
                  { formulation: name }),
       `Its dissolution profile is proposed as the release of the formulation “${name}”; it flows into the model.`, releaseAfter(projectId));
 
+/** The one profile the card's release line offers with "Use this profile as the release" (one usable profile, its
+ *  product's data confirmed, no release set yet), or null. Its own line under Dissolution then offers no second "Use as
+ *  release" (UX-03 IN-60: the same POST twice on one card). */
+function offeredAbove(subject: Subject, profiles: Profile[], release: { name: string | null }): Profile | null {
+  const can = profiles.filter(usable);
+  if (release.name || can.length !== 1) return null;
+  const group = subject.groups.find((g) => g.kind === "product" && g.items.some((i) => i.id === can[0].id));
+  return group?.state === "confirmed" ? can[0] : null;
+}
+
 /** Whether a dissolution profile is this product's: its product as the profile names it, by the card's name or another
  *  name the sheet form gave it. */
 export function productOf(s: Subject) {
@@ -53,8 +63,10 @@ export function productOf(s: Subject) {
 
 /** One dissolution profile: drawn (unless its sheet's own reading draws it on the card already), its fit, and "Use as
  *  release" with the formulation's name. */
-function ProfileLine({ p, projectId, run, product, drawn, notes, short }: {
+function ProfileLine({ p, projectId, run, product, drawn, notes, short, above = false }: {
   p: Profile; projectId: string; run: Run; product: string; drawn: boolean;
+  /** the card's release line offers this profile as the release already: not offered again here */
+  above?: boolean;
   /** what the register says of this profile: a later file replaced it, or a file was kept over another */
   notes: string[];
   /** the name the card says it by (the sheet form's reading below names it in full) */
@@ -70,7 +82,9 @@ function ProfileLine({ p, projectId, run, product, drawn, notes, short }: {
       {p.files.length > 0 && <p className="muted m-0 fs-12" data-testid={`profile-files-${p.id}`}>From {p.files.join(", ")}</p>}
       {notes.length > 0 && <ul className="flags" data-testid={`profile-notes-${p.id}`}>{notes.map((n) => <li key={n}>{n}</li>)}</ul>}
       {drawn && fit && fit.t50_min !== null && <p className="m-0 fs-13">t50 {sig(fit.t50_min)} min · shape {sig(fit.shape)}</p>}
-      {p.release_model !== "Table" ? (
+      {above ? <p className="muted m-0 fs-12" data-testid={`profile-use-above-${p.id}`}>Its fit is offered as the release above
+        (&ldquo;Use this profile as the release&rdquo;).</p>
+        : p.release_model !== "Table" ? (
         <form className="row gap-6 profile-use" onSubmit={async (e) => {
           e.preventDefault();
           if (!name.trim()) return;
@@ -99,7 +113,7 @@ export const profileNotes = (p: Profile, problems: string[]) =>
 export const dissolutionNotes = (profiles: Profile[], problems: string[]) =>
   problems.filter((x) => !profiles.some((p) => x.startsWith(`${p.label}: `)));
 
-export function Dissolution({ profiles, comparisons, label, projectId, run, product, drawnIds = new Set(), testId, problems = [] }: {
+export function Dissolution({ profiles, comparisons, label, projectId, run, product, drawnIds = new Set(), testId, problems = [], above = null }: {
   profiles: Profile[]; comparisons: Comparison[]; label: (id: string) => string; projectId: string; run: Run;
   /** the product whose card this is ("" for the profiles of no product): its profiles are named without its name */
   product: string;
@@ -108,6 +122,8 @@ export function Dissolution({ profiles, comparisons, label, projectId, run, prod
   testId: string;
   /** the register's notes (a profile replaced by a later file, or kept over one; a file's rows not read) */
   problems?: string[];
+  /** the profile the card's release line offers as the release (`offeredAbove`) */
+  above?: string | null;
 }) {
   const mine = new Set(profiles.map((p) => p.id));
   const f2 = comparisons.filter((c) => mine.has(c.test));
@@ -122,7 +138,8 @@ export function Dissolution({ profiles, comparisons, label, projectId, run, prod
         formulation&apos;s release.</p>
       <ul className="profile-lines">
         {profiles.map((p) => <ProfileLine key={p.id} p={p} projectId={projectId} run={run} product={product} drawn={drawnIds.has(p.label)}
-                                          notes={profileNotes(p, problems)} short={short(p)} />)}
+                                          notes={profileNotes(p, problems)} short={short(p)}
+                                          above={p.id === above} />)}
       </ul>
       {f2.length > 0 && (
         <div className="table-scroll">
@@ -156,7 +173,9 @@ function ReleaseLine({ subject, profiles, release, env }: {
   subject: Subject; profiles: Profile[]; release: { name: string | null; needed: boolean }; env: CardEnv;
 }) {
   const [problem, setProblem] = useState<string | null>(null);
+  const [name, setName] = useState(subject.label);
   const can = profiles.filter(usable);
+  const offered = offeredAbove(subject, profiles, release);
   const id = releaseAnchor(subject);
   if (release.name) {
     return <p className="card-release m-0 fs-13" data-testid={id} id={id}>In the model as the formulation “{release.name}”: its release
@@ -187,14 +206,21 @@ function ReleaseLine({ subject, profiles, release, env }: {
             release of the formulation “{subject.label}” once you have confirmed the product&apos;s data on this card (&ldquo;Confirm&rdquo;,
             below); then &ldquo;Use this profile as the release&rdquo; is offered here</span>
         </div>
-      ) : can.length === 1 ? (
-        <div className="row gap-6 items-center">
-          <button type="button" className="btn primary" data-testid={`${id}-use`} aria-label={`Use this profile as the release of ${subject.label}`}
-                  onClick={async () => setProblem(await proposeRelease(env.projectId, env.run, can[0], subject.label))}>
-            Use this profile as the release</button>
-          <span className="muted fs-13">its Weibull fit (t50 {sig(can[0].fit?.t50_min)} min · shape {sig(can[0].fit?.shape)}) becomes the release
-            of the formulation “{subject.label}”</span>
-        </div>
+      ) : offered ? (
+        // the one place the card offers it (UX-03 IN-60), with the formulation's name its line under Dissolution gave
+        <form className="row gap-6 items-center" onSubmit={async (e) => {
+          e.preventDefault();
+          if (name.trim()) setProblem(await proposeRelease(env.projectId, env.run, offered, name.trim()));
+        }}>
+          <button type="submit" className="btn primary" data-testid={`${id}-use`} disabled={!name.trim()}
+                  aria-label={`Use this profile as the release of ${subject.label}`}>Use this profile as the release</button>
+          <span className="muted fs-13">its Weibull fit (t50 {sig(offered.fit?.t50_min)} min · shape {sig(offered.fit?.shape)}) becomes the release
+            of the formulation</span>
+          <label className="delivery-pick">Formulation
+            <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="formulation name"
+                   aria-label={`the formulation ${profileText(offered.label)} is the release of`} data-testid={`${id}-name`} />
+          </label>
+        </form>
       ) : can.length > 1 ? (
         <p className="muted m-0 fs-13">Choose the profile that best represents release in the body under Dissolution, below, and use it as the
           release.</p>
@@ -245,7 +271,8 @@ export function ProductCard({ subject, env, open, onToggle, profiles, comparison
           <ReleaseLine subject={subject} profiles={profiles} release={release} env={env} />
           <ConfirmPath subject={subject} env={env} files={<CardFiles subject={subject} env={env} />}
                        observed={<Dissolution profiles={profiles} comparisons={comparisons} label={label} projectId={env.projectId} run={env.run}
-                                              product={subject.label} drawnIds={drawn} testId={`card-dissolution-${subject.key}`} problems={problems} />} />
+                                              product={subject.label} drawnIds={drawn} testId={`card-dissolution-${subject.key}`} problems={problems}
+                                              above={offeredAbove(subject, profiles, release)?.id ?? null} />} />
         </div>
       )}
     </article>

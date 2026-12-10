@@ -1,0 +1,143 @@
+"""The audit trail as a reader may see it under D-15 (T67): an event about a blinded study, or about a file that holds a
+blinded study's values, has the digits of its reason and of its before and after masked while the study is blinded, as
+the delivery masks a decision's why (`intake_decisions.mask`). A read-side view only: the chain keeps every event as
+written, and `chain_verifies` and `row_hash` are computed on the stored record.
+
+Which events are about a withheld subject, by the rule of the page each comes from (no second list):
+- intake: the delivery's rule (`intake_decisions.blinded_audit`);
+- dataroom: the room's rule as the send applies it (`withheld_of`, `held_scope(held_studies)`): a decision the room
+  leaves out, an event on a withheld file, one whose resource, reason or values name a withheld study or a study whose
+  values rest on a withheld file (a value's key `study.n[EX-01]`), and a study the project's rule withholds though the
+  room never read it (`BlindedSources.withholds`);
+- document: an event on a file the project's rule or the room withholds;
+- dataset: an event on a dataset the project's rule withholds (`BlindedSources.holds`, as `deps.redact` reads it).
+A rule that cannot be read masks every event of its kind (hiding too much is the safe failure, TRACKER decisions).
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from collections.abc import Callable
+from typing import Any
+
+from modeler_api.deps import blinded_sources, model_risk, project_record
+from modeler_api.room_cache import room_of
+from modeler_project import ArtifactKind, intake_decisions, intake_review
+from modeler_project.blinded_sources import BlindedSources
+from modeler_project.dataroom import DataRoomStore
+from modeler_project.dataroom.withheld import LINE, RoomWithheld, held_decisions, held_scope, held_studies, withheld_of
+from modeler_project.intake_store import IntakeStore
+from modeler_project.ledger_view import LedgerView
+from modeler_project.workspace import Workspace
+
+log = logging.getLogger(__name__)
+_KEYED = re.compile(r"\[([^\]]+)\]")              # a room value's study, `study.n_completed[EX-01]`
+
+
+def masked(value: Any) -> Any:
+    """`value` with every digit masked, at any depth: a string's digits, and a number written as its masked digits (a
+    person or a run may have recorded a value). Keys, booleans and None stay: they are the record's shape, not its values."""
+    if isinstance(value, bool) or value is None:
+        return value
+    if isinstance(value, str):
+        return intake_decisions.mask(value)
+    if isinstance(value, int | float):
+        return intake_decisions.mask(str(value))
+    if isinstance(value, dict):
+        return {k: masked(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [masked(v) for v in value]
+    return value
+
+
+def withheld_events(ws: Workspace, events: list[Any]) -> Callable[[Any], bool]:
+    """Whether an event (an `AuditEvent` of this project) is about a subject D-15 withholds now. Nothing is when nothing
+    is blinded; each page's rule is read only when an event of its kind is listed."""
+    prefix = f"{ws.project_id}/"
+    kinds = {e.resource_type for e in events}
+    every: set[str] = set()                       # the kinds whose rule could not be read: all their events masked
+
+    def read(kind_set: set[str], fn: Callable[[], Any], empty: Any) -> Any:
+        if not kinds & kind_set:
+            return empty
+        try:
+            return fn()
+        except Exception:
+            log.exception("D-15 rule for %s events unreadable in project %s: their values are masked", kind_set, ws.project_id)
+            every.update(kind_set)
+            return empty
+
+    hidden: BlindedSources = read({"dataroom", "document", ArtifactKind.DATASET.value}, lambda: blinded_sources(ws),
+                                  BlindedSources())
+    intake: set[str] = read({"intake"}, lambda: _blinded_intake(ws), set())
+    room = read({"dataroom", "document"}, lambda: _room(ws, hidden), None) if hidden else None
+    files = set(hidden.files) | set(room[0].files if room else ())
+    documents = {f"doc-{sha[:12]}" for sha in files}
+    listed = RoomWithheld({s: LINE for s in hidden.listed}, {}) if hidden else RoomWithheld({}, {})
+
+    def about_room(rid: str, event: Any) -> bool:
+        words = (rid, event.reason, _text(event.before), _text(event.after))
+        if any(hidden.withholds(s) for s in _KEYED.findall(rid)) or any(listed.names(x) for x in words):
+            return True
+        if room is None:
+            return False
+        scope, decisions = room
+        return rid in decisions or scope.file(rid) or scope.held(rid) or any(scope.names(x) for x in words)
+
+    def about(event: Any) -> bool:
+        kind, rid = event.resource_type, event.resource_id.removeprefix(prefix)
+        if kind in every:
+            return True
+        if kind == "intake":
+            return rid in intake
+        if not hidden:
+            return False
+        if kind == "document":
+            return rid in documents
+        if kind == "dataroom":
+            return about_room(rid, event)
+        if kind == ArtifactKind.DATASET.value:
+            return _dataset_held(ws, hidden, rid.split("@", 1)[0])
+        return False
+
+    return about
+
+
+def _blinded_intake(ws: Workspace) -> set[str]:
+    """The intake events about a blinded study or a file holding its values (`intake_decisions.blinded_audit`): none while
+    nothing is blinded, and none asked for in a project the intake pipeline never wrote to."""
+    base = IntakeStore(ws).base
+    if base is None or not base.exists():
+        return set()
+    hidden = intake_review.blinded_subjects(ws, project_record(ws), model_risk(ws))
+    return intake_decisions.blinded_audit(ws, reader=LedgerView(ws), hidden=hidden) if hidden else set()
+
+
+def _room(ws: Workspace, hidden: BlindedSources) -> tuple[RoomWithheld, set[str]] | None:
+    """What the room withholds now as the send does (the rule's studies, every study whose values rest on a withheld file,
+    and the withheld files) and its decisions about them; None for a project without a room or nothing withheld in it."""
+    store = DataRoomStore(ws)
+    if store.base is None or not store.base.exists():
+        return None
+    view = room_of(store)
+    w = withheld_of(view, hidden)
+    if not w:
+        return None
+    scope = held_scope(w, held_studies(view, w))
+    return scope, held_decisions(view, scope)
+
+
+def _dataset_held(ws: Workspace, hidden: BlindedSources, dataset_id: str) -> bool:
+    """Whether the dataset's values are withheld now, by its latest version (as `deps.redact` reads it)."""
+    version = ws.latest(ArtifactKind.DATASET, dataset_id)
+    return hidden.holds(version.content if version is not None else {"id": dataset_id})
+
+
+def _text(value: Any) -> str:
+    """Every string and number of a before or after, joined, for `RoomWithheld.names`."""
+    if isinstance(value, dict):
+        return " ; ".join(_text(v) for v in value.values())
+    if isinstance(value, list | tuple):
+        return " ; ".join(_text(v) for v in value)
+    return "" if value is None or isinstance(value, bool) else str(value)

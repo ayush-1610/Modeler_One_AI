@@ -5,18 +5,19 @@
 // proposal again" and "Confirm all N drafts". The same brief, calls and rules as Start (no second write path); the pieces
 // are Start's own. Since `/start` leads here (UX-25, parity v2 S7b and S6): "Fill from the Data room", the one way to retry
 // a brief redraft that failed after a send (the send's note points here), and who read the proposal (the intake agent's
-// status).
+// status). A value's source opens in the source peek (UX-03, ST-23).
 
 import { useState } from "react";
 
 import { BriefList } from "@/components/brief/BriefList";
 import { IntakeStatus } from "@/components/brief/IntakeStatus";
+import { useCitationPeek } from "@/components/brief/useCitationPeek";
 
 import { Card } from "./kit";
 import { Fields, HiddenMarks } from "@/components/start/Blocks";
 import { QuestionRow } from "@/components/start/FieldRow";
 import { narrow, send } from "@/lib/api";
-import type { BriefView, Citation } from "@/lib/brief";
+import type { BriefView } from "@/lib/brief";
 import { useMutation, useResource, type After } from "@/lib/hooks";
 import { LINEAR_DRAFT, marks as startMarks, recordOf, type BriefChange } from "@/lib/start";
 
@@ -37,7 +38,7 @@ export function BriefQuestions({ projectId }: { projectId: string }) {
   const page = useResource(BRIEF, { project_id: projectId }, { select: (d) => narrow<BriefView>(d), poll: (d) => d.extraction_running });
   const { run, busy } = useMutation();
   const [note, setNote] = useState<string | null>(null);
-  const [focus, setFocus] = useState<Citation | null>(null);
+  const { open, peek } = useCitationPeek(projectId);
   const view = page.data;
   if (page.problem) return <Card title="The drug and the brief" testId="brief-questions"><div className="banner err" role="alert">{page.problem}</div></Card>;
   if (!view) return null;
@@ -81,7 +82,6 @@ export function BriefQuestions({ projectId }: { projectId: string }) {
   }
 
   const marks = startMarks(view, answer);
-  const open = (c: Citation) => setFocus(c);
   const shown = new Set([...IDENTITY, ...OFF_SCREEN, ...DISPOSITION]);
   const others = view.brief.questions.filter((q) => q.status === "open" && !shown.has(q.field) && !ELSEWHERE.test(q.field));
   return (
@@ -129,7 +129,7 @@ export function BriefQuestions({ projectId }: { projectId: string }) {
                  fields={["kind", "age_range", "sex", "ethnicity", "impairment_class", "genotype", "species"]}
                  title="The populations the proposal names"
                  lede="The populations the predictions are made for; each study is simulated in its own individual." />
-      {focus && <p className="muted" data-testid="brief-source">{focus.source}: “{focus.quote}”</p>}
+      {peek}
     </div>
   );
 }

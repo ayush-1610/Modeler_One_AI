@@ -11,6 +11,7 @@
 import { useMemo, useState } from "react";
 
 import type { Schema } from "@/lib/api";
+import { plain } from "@/lib/plain";
 import {
   METRIC, STATISTIC, num, numbersIn, propertyOf, roleHex, roleOf, valueText,
   type Dissolution as DissolutionView, type Problem, type Room, type Study, type Value,
@@ -34,7 +35,7 @@ export function Checks({ problems, title, testId, aside }: { problems: readonly 
         {problems.map((p, i) => (
           <li key={i} className="dr-flag" data-testid={`check-${p.code}`}>
             <span className={`dr-tag ${SEVERITY[p.severity][0]} small`}>{SEVERITY[p.severity][1]}</span>
-            <span className="dr-flag-body"><span>{sentence(p.message)}</span>{p.where && <Sources chips={[p.where]} />}</span>
+            <span className="dr-flag-body"><span>{sentence(plain(p.message))}</span>{p.where && <Sources chips={[p.where]} />}</span>
           </li>
         ))}
       </ul>

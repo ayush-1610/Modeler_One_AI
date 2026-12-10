@@ -11,11 +11,11 @@ import { useState } from "react";
 
 import { Card, Nothing } from "./kit";
 import { BriefList } from "@/components/brief/BriefList";
-import { SourcePeek, type PeekSource } from "@/components/kit/SourcePeek";
+import { useCitationPeek } from "@/components/brief/useCitationPeek";
 import { ScopeGates } from "@/components/start/ScopeGates";
 import { Pathways, Stated } from "@/components/start/ShortBrief";
 import { narrow, send } from "@/lib/api";
-import type { BriefView, Citation } from "@/lib/brief";
+import type { BriefView } from "@/lib/brief";
 import { useMutation, useResource, type After } from "@/lib/hooks";
 import { marks as startMarks, type BriefChange } from "@/lib/start";
 
@@ -31,8 +31,7 @@ export function WhatIsModelled({ projectId }: { projectId: string }) {
   const page = useResource(BRIEF, { project_id: projectId }, { select: (d) => narrow<BriefView>(d), poll: (d) => d.extraction_running });
   const { run } = useMutation();
   const [note, setNote] = useState<string | null>(null);
-  const docs = useResource("/api/v1/projects/{project_id}/documents", { project_id: projectId });
-  const [focus, setFocus] = useState<PeekSource | null>(null);
+  const { open, peek } = useCitationPeek(projectId);
   const view = page.data;
   if (page.problem) return <Card title="What is modelled" testId="what-modelled"><div className="banner err" role="alert">{page.problem}</div></Card>;
   if (!view) return <Card title="What is modelled" testId="what-modelled"><Nothing>Reading the brief…</Nothing></Card>;
@@ -47,10 +46,6 @@ export function WhatIsModelled({ projectId }: { projectId: string }) {
     if (problem) setNote(problem);
   }
   const marks = startMarks(view, answer);
-  // a quote from a file the project's library does not hold (a Data room file): its quote and where, not a stored page
-  const open = (c: Citation) => setFocus(docs.data && !docs.data.documents.some((d) => d.sha256 === c.doc_sha256)
-    ? { doc_sha256: null, page: c.page, quote: c.quote, title: c.source, locator: c.locator }
-    : { doc_sha256: c.doc_sha256, page: c.page, quote: c.quote });
   const at = (path: string) => view.brief.fields[path]?.at ?? "";
   return (
     <div data-testid="what-modelled" className="start-screen">
@@ -69,7 +64,7 @@ export function WhatIsModelled({ projectId }: { projectId: string }) {
                  title="The products the proposal names"
                  lede="Each product becomes its own formulation." />
       {note && <div className="banner err" role="alert" data-testid="what-modelled-problem">{note}</div>}
-      {focus && <SourcePeek projectId={projectId} source={focus} onClose={() => setFocus(null)} />}
+      {peek}
     </div>
   );
 }

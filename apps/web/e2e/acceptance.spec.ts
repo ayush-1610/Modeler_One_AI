@@ -77,7 +77,6 @@ function addresses(projectId: string): Record<string, string[]> {
     "/projects/[projectId]/members": [`${p}/members`],
     "/projects/[projectId]/plan": [`${p}/plan`],
     "/projects/[projectId]/settings": [`${p}/settings`],
-    "/projects/[projectId]/start": [`${p}/start`],
   };
 }
 

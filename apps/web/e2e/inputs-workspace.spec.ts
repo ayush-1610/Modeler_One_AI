@@ -100,14 +100,9 @@ test("the Inputs workspace: values flow in, open items are settled on their tab,
   await own.click();
   await expect(page.getByTestId("tab-individuals")).toHaveAttribute("aria-selected", "true");
   await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('[data-testid="individual-po-md"]')))).toBe(true);
-  // the proposal's populations are shown here, where the individuals are (page review 1, decision 3): one is added
-  const populations = page.getByTestId("inputs-populations");
-  await expect(populations).toContainText("The populations the proposal names · 0");
-  await populations.getByTestId("inputs-populations-add").click();
-  await populations.getByTestId("edit-populations[0].age_range").click();
-  await populations.getByTestId("input-populations[0].age_range").fill("18 to 45 years");
-  await populations.getByTestId("save-populations[0].age_range").click();
-  await expect(populations.getByTestId("inputs-populations-0")).toContainText("18 to 45 years");
+  // the proposal's populations are the question's: in the Data room's question section (I7a, dataroom-pre-send.spec.ts),
+  // not listed again here (UX-03 IN-68)
+  await expect(page.getByTestId("inputs-populations")).toHaveCount(0);
   await shot(page, "2-individuals");
 
   // the multiple-dose regimen, then a table typed in and a study left out
@@ -119,9 +114,10 @@ test("the Inputs workspace: values flow in, open items are settled on their tab,
   await study.getByLabel("interval for po-md").fill("24");
   await study.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("study-po-md")).toContainText("7 doses every 24 h");
-  await expect(page.getByTestId("study-po-md").locator('[title^="proposed by the MS-01 split"]')).toBeVisible();  // read-only
+  await expect(page.getByTestId("study-po-md").locator('[title^="proposed by the default split of the studies"]')).toBeVisible();  // read-only
 
-  await page.getByTestId("type-table").click();
+  await page.getByTestId("inputs-add-data").click();                       // the head's Add data opens the typed table (UX-03 IN-85)
+  await page.getByTestId("add-typed-table").click();
   const table = page.getByTestId("typed-table");
   await table.getByLabel("study id").fill("po-typed");
   await table.getByLabel("dose").fill("20");

@@ -64,7 +64,8 @@ test("a figure inside a PDF is picked from its figure list, cropped, digitized, 
   expect((await request.post(`/api/v1/projects/${projectId}/requirements:derive`, { headers: { Authorization: "Bearer dev" } })).ok()).toBeTruthy();
 
   await page.goto(`/projects/${projectId}/inputs?tab=studies`);
-  await page.getByTestId("open-digitizer").click();
+  await page.getByTestId("inputs-add-data").click();                       // the head's Add data opens the digitizer (UX-03 IN-87)
+  await page.getByTestId("add-digitize").click();
   const panel = page.getByTestId("digitizer");
   await expect(panel.getByTestId("figure-list")).toContainText("p.1 · Im1 · 800×600");
   await panel.getByTestId("figure-1-Im1").click();

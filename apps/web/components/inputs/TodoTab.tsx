@@ -13,15 +13,13 @@
 // 5): the layout dialog stays until the person closes it, and what was marked as not data stays listed with "Restore…".
 // A row says why it is not counted only where its group does not already say it (review CODE-9).
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { MappingReview } from "@/components/delivery/MappingReview";
 import { LiveRegion } from "@/components/kit/LiveRegion";
 import type { Schema } from "@/lib/api";
-import { STEP_ROUTES } from "@/lib/pipeline";
 import { GROUPS, GROUP_LEDE, GROUP_TITLE, INLINE_TODO, type Group, type Subject, type WorkItem, type WorkModel } from "@/lib/inputsWork";
-import { STATUS_TONE, STATUS_WORD, type Status, askStudies, plural } from "@/lib/words";
+import { STATUS_TONE, STATUS_WORD, type Status, askStudies, valueWord } from "@/lib/words";
 
 import { IssueCard } from "./ClientConfirm";
 import { ClientRequest } from "./ClientRequest";
@@ -166,6 +164,24 @@ function GroupList({ group, items, projectId, run, review, subjects, onOpen, fir
   );
 }
 
+/** Where the slot map's routes come from, in words (`slot_readiness.ProjectSlots.routes_from`; UX-03 IN-44). */
+const ROUTES_FROM: Record<string, string> = {
+  "study records": "the routes of the study records",
+  "the room's products": "the routes of the Data room's products",
+  "no product known: any route": "no product is known yet, so any route",
+};
+const routesText = (routes: string[]) => routes.map((r) => (r === "any" ? "any route" : valueWord(r))).join(", ");
+/** The readiness's word on loading the model into PK-Sim, in a sentence (UX-03 IN-45). */
+const engineLoad = (said: string) => (said.startsWith("not run here")
+  ? "Loading the model into PK-Sim is not tried on this page: it needs the engine on the server."
+  : `Loading the model into PK-Sim: ${said}.`);
+/** The source-selection rules' version and status, without the internal name ("source selection 1.0 (UNVERIFIED)";
+ *  UX-03 IN-46): the status stays said. */
+function ruleText(rule: string): string {
+  const m = /^source selection (\S+) \((.+)\)$/.exec(rule);
+  return m ? `The rules that choose between sources: version ${m[1]}, ${m[2]}.` : `The rules that choose between sources: ${rule}.`;
+}
+
 export function TodoTab({ projectId, work, run, status, only, onStatus, onOnly, readiness, slots, selectionRule, onOpen }: {
   projectId: string; work: WorkModel; run: Run;
   status: StatusFilter; only: boolean;
@@ -203,13 +219,9 @@ export function TodoTab({ projectId, work, run, status, only, onStatus, onOnly, 
   const orphans = marked.filter((m) => !notReadIn.has(m.group));
   const shownLayout = layout ? layout.list[layout.at] : null;
   const done = work.items.filter((i) => i.group === "done");
-  // an open check whose gap a group above lists already is not said again (final review OWN-14)
-  const openChecks = work.checks.filter((c) => !c.ok && !c.said);
-  const passed = work.checks.filter((c) => c.ok);
-  const filters: [StatusFilter, string, number][] = [
-    [null, "All", work.counts.open], ["missing", STATUS_WORD.missing, work.counts.missing],
-    ["to_confirm", STATUS_WORD.to_confirm, work.counts.to_confirm], ["to_decide", STATUS_WORD.to_decide, work.counts.to_decide],
-  ];
+  // the model checks read the slot map only (UX-03 Q4, IN-43: the room's slot map is the single source of readiness, T51);
+  // what else the step waits on is said by "Waiting on you" above the page (IN-04)
+  const blocking = slots?.blocking ?? [];
   return (
     <TodoVisitContext.Provider value={visit}>
     <section className="card todo-work" data-testid="still-missing">
@@ -219,13 +231,13 @@ export function TodoTab({ projectId, work, run, status, only, onStatus, onOnly, 
           <h2 className="m-0" id="todo-title" tabIndex={-1}>What needs you</h2>
           <p className="muted m-0">Start at the top: each group unblocks the ones below.</p>
         </div>
+        {/* narrowed by the status line's Missing / To confirm / To decide (UX-03 IN-26: one filter row on the page); said
+            here while it is, with the way back to every item */}
         <div className="todo-filters">
-          <div className="table-chips" role="group" aria-label="Show">
-            {filters.map(([id, label, n]) => (
-              <button key={label} type="button" aria-pressed={status === id} data-testid={`todo-filter-${id ?? "all"}`}
-                      onClick={() => onStatus(id)}>{label} <span className="status-num">{n}</span></button>
-            ))}
-          </div>
+          {status && (
+            <p className="muted m-0" data-testid="todo-narrowed">Only what is {STATUS_WORD[status].toLowerCase()}{" "}
+              <button type="button" className="link-btn" onClick={() => onStatus(null)} data-testid="todo-show-all">Show all</button></p>
+          )}
           <label className="only-mine">
             <input type="checkbox" checked={only} onChange={(e) => onOnly(e.target.checked)} data-testid="todo-only" />
             Only what needs me
@@ -236,12 +248,11 @@ export function TodoTab({ projectId, work, run, status, only, onStatus, onOnly, 
       {work.counts.open === 0 && (readiness?.ready ? (
         <div className="todo-ready" data-testid="inputs-ready">
           <h3 className="mt-0">Everything the model needs is here</h3>
-          <p className="m-0-0-8">Every value the model needs has a source, and every planned simulation builds.</p>
-          {/* the page's one primary is the status line's "Next" */}
-          <Link className="btn" href={STEP_ROUTES.review(projectId)} prefetch={false}>Go to Review &amp; sign</Link>
+          {/* the way on is the status line's "Next: Review & sign", the page's one primary (UX-03 IN-27) */}
+          <p className="m-0">Every value the model needs has a source, and every planned simulation builds.</p>
         </div>
       ) : (
-        <p className="muted" data-testid="todo-nothing">Nothing needs you here now.{openChecks.length ? " The model checks below say what is left." : ""}</p>
+        <p className="muted" data-testid="todo-nothing">Nothing needs you here now.{blocking.length ? " The model checks below say what is left." : ""}</p>
       ))}
 
       {groups.map(([group, items], n) => (
@@ -275,39 +286,23 @@ export function TodoTab({ projectId, work, run, status, only, onStatus, onOnly, 
 
       {!status && (
         <section className="todo-group" data-testid="todo-group-checks">
-          <h3>Model checks {openChecks.length > 0 && <span className="muted">({openChecks.length} open)</span>}</h3>
-          <ul className="checks" data-testid="readiness">
-            {openChecks.map((c) => (
-              <li key={c.raw} data-testid={`check-${c.raw}`} data-ok="false">
-                <strong>{c.label}</strong>{c.fix && <span className="muted"> · {c.fix}</span>}
-              </li>
-            ))}
-            {!only && passed.length > 0 && (
-              <li className="checks-passed">
-                <details>
-                  <summary>{plural(passed.length, "check passes", "checks pass")}</summary>
-                  <ul className="checks">
-                    {passed.map((c) => <li key={c.raw} data-testid={`check-${c.raw}`} data-ok="true"><span aria-hidden="true">✓ </span>{c.label}</li>)}
-                  </ul>
-                </details>
-              </li>
-            )}
-          </ul>
-          {!readiness && slots && (
+          <h3>Model checks {blocking.length > 0 && <span className="muted">({blocking.length} open)</span>}</h3>
+          {slots && (
             <div data-testid="slot-readiness" data-ok={slots.ready ? "true" : "false"}>
-              <p className="m-6-0-0"><strong>Every required slot filled</strong>
-                <span className="muted"> · as the Data room&apos;s slot map shows it (routes {slots.routes.join(", ").replace(/_/g, " ")}, {slots.routes_from})</span></p>
-              {slots.blocking.length > 0 && <ul className="checks">{slots.blocking.map((b) => <li key={b}>{b}</li>)}</ul>}
+              <p className="m-0"><strong>{slots.ready ? <><span aria-hidden="true">✓ </span>Every required slot is filled</>
+                : "Not every required slot is filled yet"}</strong>
+                <span className="muted"> · as the Data room&apos;s slot map shows it, for {routesText(slots.routes)} ({ROUTES_FROM[slots.routes_from] ?? slots.routes_from})</span></p>
+              {blocking.length > 0 && <ul className="checks" data-testid="readiness">{blocking.map((b) => <li key={b} data-ok="false">{b}</li>)}</ul>}
               {slots.listed.length > 0 && (
                 <details><summary className="muted">Not chosen from the data ({slots.listed.length})</summary>
                   <ul className="checks">{slots.listed.map((b) => <li key={b}>{b}</li>)}</ul></details>
               )}
             </div>
           )}
-          {readiness && <p className="muted fs-12 m-6-0-0">PK-Sim test load: {readiness.engine_dry_run}</p>}
+          {readiness && <p className="muted fs-12 m-6-0-0" data-testid="engine-load">{engineLoad(readiness.engine_dry_run)}</p>}
           <p className="muted fs-13 m-6-0-0">How values are chosen: when sources disagree, the client&apos;s value comes first, then the
             best-graded paper. Values are never averaged.</p>
-          <p className="muted fs-12 m-4-0-0" data-testid="selection-rule">Source selection rules: {selectionRule}</p>
+          <p className="muted fs-12 m-4-0-0" data-testid="selection-rule">{ruleText(selectionRule)}</p>
         </section>
       )}
 

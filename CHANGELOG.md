@@ -53,6 +53,123 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   (`capabilitiesSentence`, `noKeySentence`, `chainSentence`, `warnedAt`, `grantState`). Screenshots:
   `docs/product-experience-audit/screenshots/ux21-*.jpg`.
 
+### People and keys as rows with a side panel (UX-20) (2026-12-11)
+- **Changed (front end):** on the console's People page (and a company's People tab) and its Keys page, a person and a
+  key are rows; choosing one (`person-<username>-open`, `key-open-<id>`) opens the kit's `SidePanel` beside the list with
+  its facts, its history (a person: added; a key: added and by whom, made active, last test, retired), the routine
+  actions, then a danger section. A person's routine actions are roles and company with Save, and Enable for a disabled
+  person, with the reason typed beside them as before; the danger section holds Disable, Reset authenticator and New
+  password. A key's routine actions are Test and, while new, Make active (still confirmed naming the key it retires);
+  its danger section holds Retire. Each danger action is a `ConfirmAction` with `tone: "danger"` and its reason typed
+  inside the dialog (Make active's reason moved into its dialog too). Company names in the people list and the panel link
+  to the company's page (the audit's A06), plain on that company's own page. Escape (or Close) puts the panel away and
+  gives the focus back to the row; Previous and Next move between rows. A reset's notice or temporary password, shown once
+  above the list, makes the panel close and takes the focus. `ConfirmAction` gains `pressed` and `tip`, passed to its
+  opening button as `aria-pressed` and `title`; the one-click models and presets in `AgentModels.tsx` use them, so they
+  keep the `aria-pressed` and tooltip UX-19 had dropped (that call-site change only). Tests: two pure tests in
+  `e2e/admin-console.spec.ts` (each state's actions, the opener's attributes).
+- **Why:** C27 of the product-experience audit (H1 plan Task 17): a person's changes opened inside the table cell, and a
+  key's actions and reason filled a column, every row at once; the dangerous actions sat beside routine ones. UX-19 parked
+  the lost `aria-pressed` and tooltip.
+- **Impact:** front end only; the endpoints, request bodies, reasons and the API's step-up are unchanged, and no
+  confirmation was removed (the danger buttons no longer wait for a reason typed outside their dialog). Every action
+  of the rows before was found again in the panels on the admin harness (fake Keycloak directory), at 390 and 1440 px,
+  with the requests compared (163 checks); screenshots `docs/product-experience-audit/screenshots/ux20-*.jpg`. The
+  test ids of the actions are kept; `key-why-<id>` is gone (the reason is in the dialog).
+
+### Inputs: the removal list's IN rows (UX-03, Inputs) (2026-12-10)
+- **What changed (front end only):** the Inputs rows of `docs/plans/UX-03-removal-list.md` (owner-approved, with the
+  coordinator's corrections):
+  - **IN-36 removed:** `StudyFix` in `InputsTodo.tsx` (a regimen / "Use the healthy adult default" form inside a to-do
+    item). Dead: regimen items are on Clinical studies, which leaves them out of its notes; demographics items are on
+    Populations and individuals, which leaves them out; To do's inline forms take only compound items (`INLINE_TODO`).
+    Checked by every caller of `TodoAction` / `TodoCard`. The same actions stay on the studies table and each study's
+    individual.
+  - **IN-68 removed:** "The populations the proposal names" on Populations and individuals: the room's question section
+    draws the same `BriefList` on the same brief (I7a, T18c).
+  - **IN-26 merged:** To do's filter chips (All / Missing / To confirm / To decide) are gone; the status line's buttons are
+    the page's one filter row. To do says "Only what is …" with "Show all" while it is narrowed, and keeps its
+    "Only what needs me" (the area's one checkbox, as on every area).
+  - **IN-27 merged:** "Go to Review & sign" in To do's ready box is gone; the status line's "Next: Review & sign" stays.
+  - **IN-43 (Q4):** To do's Model checks read only the slot map: "Every required slot is filled" (or not yet), its
+    blocking lines and "Not chosen from the data". The assembled readiness's own check list is no longer drawn there;
+    what else the Inputs step waits on stays said by "Waiting on you" above the page (IN-04, kept).
+  - **IN-44, IN-45, IN-46 reworded:** the slot map's routes and where they come from in words (no raw `routes_from`,
+    no `_`); "PK-Sim test load: …" as a sentence; "Source selection rules: source selection 1.0 (…)" as "The rules that
+    choose between sources: version …, <status>" (the status, e.g. UNVERIFIED, stays said).
+  - **IN-84 reworded:** a study's proposed role says "proposed by the default split of the studies into calibration,
+    validation and application" instead of "the MS-01 split".
+  - **IN-85, IN-87 merged:** Clinical studies' own "The client-data template", "Type a table in", "Find observed data with
+    AI" and "Digitize a figure" buttons are gone; the head's "Add data" has the same four and opens the same tools there.
+    The typed table and the digitizer each have their own "Close"; the observed-data agent's search is said under
+    "Other observed data" while it runs.
+  - **IN-60 merged:** a product card with one usable, confirmed dissolution profile offers its release once, on the
+    release line ("Use this profile as the release", now with the formulation's name field the profile's own line had);
+    that profile's line points there instead of a second "Use as release". Same POST `dissolution/{id}:propose`.
+  - **Q6:** new browser spec `e2e/dataroom-sim-value.spec.ts` tries to add a `sim.*` value in the room's settings
+    section. It cannot: the published model's `sim.*` rows show, but "Add a value" says "This input has no item on the
+    data checklist to file a value under" (no data-plan item owns a `sim.*` id). So **Inputs' Settings tab stays
+    (IN-74..IN-77 not removed)**; the spec stops there with `test.fixme` and the page's reason, and runs to the end once
+    a `sim.*` value can be filed.
+  - **IN-120 removed (coordinator, same PR):** the dead `Dissolution` / `ProfileRow` / `ReleasePlot` panel ("Propose as
+    release model") in `components/client/ClientFiles.tsx`: exported, imported nowhere. The POST
+    `dissolution/{id}:propose` route stays: the product card's release line (IN-59) uses it.
+  - **IN-97 reworded:** "Agent A4" in Client files' titles and notices is "the reading agent", as the reading tray names
+    it.
+  - **IN-119 reworded:** a filled client-data template's read-only card no longer says its path "is not available yet".
+    It says what to do now: read the file again in Client files (a link opens the file there), after which its sheet form
+    appears on the card with Confirm. The card path labels on the card and in the studies table say "read its file again
+    first". No signing call or Part 11 path changed. To do's line for the same card (`lib/inputsWork.ts`, outside this
+    task's files) still says "not available yet".
+- **Kept, as the corrections say:** IN-04 "Waiting on you", IN-05 "Start is not finished", both confirm paths (IN-116),
+  IN-64 the brief's products. Untouched: the Delivery path and its signing, the spot check, "Reveal for this check",
+  D-15 masking, the release-model confirmation, T54 units, T50 sex, T51 readiness, the T18c redirects.
+- **Why:** the owner's goal for the removal list: Inputs shows each piece of data and each action once, in words, with
+  readiness read from the slot map (T51).
+- **Impact:** no API, back-end, locked-file, ruleset or signing change. E2E specs updated for the moved controls
+  (`client-data`, `inputs-frame`, `inputs-task-first`, `inputs-owner-job`, `model-inputs`, `inputs-workspace`,
+  `model-system`, `digitize`, `digitize-pdf-figure`, `inputs-blinded`). Not done here: IN-90 waits on Q2; IN-33/95 and IN-86
+  are owner questions the coordinator parked (Q9). Screenshots: `docs/product-experience-audit/screenshots/ux03-after-inputs-*.jpg`.
+
+### Data room and Start: the removal list's room and Start rows (UX-03, room + Start) (2026-12-10)
+- **What changed (front end only):** the owner-approved list `docs/plans/UX-03-removal-list.md`, with its corrections
+  section and the coordinator's review applied, for the DR- and ST- rows. No API, back-end, locked-file or ruleset change.
+  - **Removed, Start (ST-01, ST-02, ST-06 to ST-17):** the unreachable `/projects/[projectId]/start` page and its loading
+    skeleton, `StartScreen.tsx` (with ST-07's "The Data room says otherwise" panel; `steps.room_advice` is kept, it feeds
+    S7b), `FilePicker.tsx`, `Blocks.DrugAndFiles`, `Blocks.Problem`, `ShortBrief.ShortBrief`. Kept: `Pathways`, `Stated`,
+    `RiskPicker`, `ScopeGates`, `FieldRow`, `Blocks.Block/Fields/HiddenMarks`, `DropFiles`, all used by the room or
+    `/projects/start`. The 308 `/start` → `/dataroom?section=question` (T18c) is unchanged.
+  - **Removed, Data room:** dead no-layout code (DR-20 flat rail, DR-42 "Needs attention first", DR-43 flat Sections,
+    DR-70 per-section requests; `SECTION_AREA` and `conflicts()` in `lib/dataroom.ts`); DR-41 the Overview's
+    "Sections" card; DR-38 Needs you's "chosen on Inputs" footer; and, the owner's Q5 (slot-first decision 2), the
+    pool-only sections DR-93 Formulation Differences, DR-94 Solid-State, DR-96 Study Conduct, DR-100 Other Delivered
+    Facts (`POOL_ONLY` in `lib/dataroom.ts`). A Needs you item whose section is not drawn says "Kept with the files"
+    instead of "Open".
+  - **Merged:** DR-88 (the owner's Q4): the room's "PK-Sim inputs" table is no longer drawn; its Enter (T54 units),
+    Pick one (T27) and Withdraw stay, for the rows that need a person only, in "Values to enter or settle before the
+    send" beside "Send to the model" (where Needs you's conflicts open), with a link to the slot map. DR-30: the
+    "inputs found" tile counts the slot map's required inputs (`isGap`), on the Overview and the report cover. DR-72,
+    DR-99: the substance and literature "Values" tables go (the slot map's Compound and ADME rows); Label and
+    Literature PK, left empty, is hidden with the pool-only sections. DR-26: the question card is drawn only in
+    Question and Context of Use (Needs you opens it). DR-27: the card's checklist is no longer shown or edited (kept
+    in the card). DR-61: "What the question is for" goes (the applications' decision card; Needs you's Decide items
+    now open their card). DR-97: "Who is out" stays in the subject flow. DR-40: "What you will see here" goes (each
+    section's "It holds"). ST-23: the brief cards' quote lines open in `kit/SourcePeek` (`components/brief/
+    useCitationPeek.tsx`, shared by the three cards).
+  - **Reworded (§5):** "(slot-first decision n)", "(R03)/(R07)" and "D-nn" are stripped on screen (`lib/plain.ts`;
+    `lib/words.ts` names the check "every required slot filled"); "(D-15)" (DR-102) and "(D3)" (DR-86) removed; DR-66
+    no internal draft id; DR-29 and DR-35 without "Start" ("Keep the brief's"; testids unchanged); ST-45 "Go to the
+    question"; ST-39 the room calls step 2 "Data", as the side navigation does.
+- **Why:** the owner's goal for UX-03: the room shows the slot-first design only, with no leftovers of the read-everything
+  model and no duplicates.
+- **Impact:** kept and re-checked: S7b, I3a, I5g/I9c (Inputs untouched), D-15 masking, T50, T51, T54, the T18c
+  redirects, the signed send. The printed evidence report keeps its flat sections (DR-125, the owner's). Before the
+  send, the room's read compound values are no longer listed one by one (only their conflicts and actions); the slot
+  map shows the CPF. Specs: `dataroom.spec.ts`, `dataroom-to-map.spec.ts`, `data-plan.spec.ts`,
+  `dataroom-blinded.spec.ts` updated; `dataroom-applications-link.spec.ts` rewritten (DR-61's link is gone: it now
+  opens the applications' card from Needs you); `acceptance.spec.ts` drops the `/start` page. No retired spec revived.
+  Screenshots: `docs/product-experience-audit/screenshots/ux03-after-*.jpg`.
+
 ### Empty states that start the work (UX-23) (2026-12-10)
 - **Changed (front end):** with no project yet, Home (`apps/web/components/portfolio/Home.tsx`) shows one sentence and
   one action, "Start from proposal" (`/projects/start`, the side navigation's way in), in the kit's `EmptyState`
@@ -116,6 +233,29 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   names its scope and fits at 390 px; Escape sends no request and gives focus back to its button; the reason chip fills
   the field without sending; Confirm then sends the chosen reason to the same endpoint. Screenshots:
   `docs/product-experience-audit/screenshots/ux19-*.jpg` (six dialogs).
+
+### Audit trail — GET /audit masks a blinded study's before and after, not only the reason (T67; D-15) (2026-12-10)
+- **What changed:** `GET /projects/{id}/audit` masks every digit of an event's `before`, `after` and `reason` (numbers
+  as their masked digits) when the event is about a subject D-15 withholds now. Until now only an intake event's
+  `reason` was masked; `before` and `after` went out as written. The rule of the page each event comes from decides,
+  with no second list (`modeler_api/audit_masks.py`): intake events by the delivery's rule (`blinded_audit`, as
+  before); Data room events by the room's (`withheld_of`: a decision the room leaves out, an event on a withheld file,
+  or one whose resource, reason or values name a withheld study, e.g. `dataroom.enter` / `dataroom.withdraw` of
+  `study.n_completed[EX-01]`, a decision on EX-01, a send naming it), widened as the send widens it to every study
+  whose values rest on a withheld file (`held_scope(held_studies)`), and a room value keyed to a study the project's
+  rule blinds though the room never read it (`BlindedSources.withholds`); document events on a file the project's rule
+  or the room withholds; dataset events (`artifact.create` / `artifact.revise`, `dataset.reveal`) on a dataset the rule
+  withholds (`BlindedSources.holds`, as `deps.redact`). The room is read only when the trail lists a room or document
+  event and something is blinded. A rule that cannot be read masks every event of its kind and logs why (fail closed).
+- **Why:** the History page (UX-07) hid a blinded study's values, but the API behind it still sent them, so any API
+  reader saw what D-15 withholds (UX-07 finding; owner made it a task, 2026-12-10).
+- **Impact:** a read-side view only. The chain is untouched: `chain_verifies` and `row_hash` are computed on the
+  stored record as written; no locked file changed (the audit chain code included). Response shape unchanged
+  (`before` / `after` are `Any`; a masked number is sent as its masked digits, a string, which the History page shows
+  as text), so `docs/api/openapi.json` is unchanged. An unblinded project's events are returned
+  exactly as stored. Tests: `services/api/tests/test_audit_masks_api.py` (T-67: intake, room and document events
+  masked with the chain verifying and `row_hash` as stored; a room value of a study only the delivery blinds; an
+  unblinded project's events as written), tagged T-47 / F-402 (no new requirement id).
 
 ### Admin console: danger dialogs with the reason inside (UX-18) (2026-12-10)
 - **Added (front end):** `ConfirmAction` (`apps/web/components/admin/Confirm.tsx`) takes two optional props, the base of
@@ -15895,3 +16035,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-10 (cloud task session, branch `fs/02-c101-c102`) | per commit trailer | FS-02 batch 1: C101 / C102 rivaroxaban tier-2 cases (extraction, Fig 2 / 3 digitised, proposed criteria, UNVERIFIED; no locked file changed) |
 | 2026-12-10 (desktop session, branch `worktree-t64-signing-role`) | Claude Opus 5.5 | Product experience audit (read-only, `docs/product-experience-audit/`); T64: MAP approval only by a MIDD lead and only after the plan is shown; the Run page start carries the model system |
 | 2026-12-10 (desktop side session, branch `t65-map-project-scope`, on T64) | Claude Opus 5.5 | T65: a MAP's signature counts only in the project that staged it (`/signatures` map_approval scoped to the project's staged MAPs; the start reads only a server-staged MAP and counts only its own project's signature); prepare and plan:sign stage under `prep/{project_id}/` |
+| 2026-12-10 (cloud task session, branch `claude/t67-audit-masks`) | per commit trailer | T67: GET /audit masks a blinded study's before / after (and reason) for intake, Data room and document events; read-side only, chain untouched (no locked file changed) |

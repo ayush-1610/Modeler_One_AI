@@ -424,7 +424,7 @@ test("Next opens its row whatever To do is narrowed to", async ({ page }) => {
   await next.click();
   // the filter that hid it is dropped, and the row is brought into view
   await expect(page).toHaveURL(/[?&]tab=todo(?![^#]*status=)/);
-  await expect(page.getByTestId("todo-filter-all")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("todo-narrowed")).toHaveCount(0);
   const opened = page.getByTestId("layout-queue").locator(".just-opened");
   await expect(opened).toHaveCount(1);
   await expect(opened).toBeInViewport();
