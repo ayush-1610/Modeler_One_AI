@@ -24,6 +24,17 @@ type Item = Schema<"EvidenceItem">;
 /** A panel opened elsewhere on the page closes this one: one value's record at a time. */
 const OPENED = "value-panel-opened";
 
+/** The address as an http(s) link, or null for any other scheme (`javascript:`, `data:`, …) or a malformed one. */
+export function httpUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
 const num = (v: number | string | null) => (v === null ? "—" : typeof v === "number" ? String(+v.toPrecision(6)) : v);
 
 /** Who made a proposal or a decision, in words: the software's own rule, an agent's run, or the person's id. */
@@ -83,7 +94,10 @@ export function ValuePanel({ value: item, projectId, onClose }: {
     return () => window.removeEventListener(OPENED, other);
   }, []);
 
-  const link = s.url || (s.doi ? `https://doi.org/${s.doi}` : "");
+  // a source's url is data (read from a document or an agent): only an http(s) address becomes a link, never a
+  // `javascript:` or other scheme; anything else is shown as text
+  const webUrl = httpUrl(s.url);
+  const link = webUrl || (s.doi ? `https://doi.org/${s.doi}` : "");
   const masked = (shown: ReactNode) => (withheld ? <span className="muted">{known ? WITHHELD : "…"}</span> : shown);
   return (
     <SidePanel title={name} label={`The value of ${name}`} onClose={onClose} testId="value-panel">
@@ -111,7 +125,9 @@ export function ValuePanel({ value: item, projectId, onClose }: {
         {s.locator && <Row term="Place on the page" testId="value-panel-locator">{s.locator}</Row>}
         {s.doi && <Row term="DOI" testId="value-panel-doi"><a href={`https://doi.org/${s.doi}`} target="_blank" rel="noreferrer">{s.doi}</a></Row>}
         {s.pmid && <Row term="PubMed"><a href={`https://pubmed.ncbi.nlm.nih.gov/${s.pmid}/`} target="_blank" rel="noreferrer">{s.pmid}</a></Row>}
-        {s.url && <Row term="Link"><a href={s.url} target="_blank" rel="noreferrer">{s.url}</a></Row>}
+        {s.url && <Row term="Link">{webUrl
+          ? <a href={webUrl} target="_blank" rel="noopener noreferrer">{s.url}</a>
+          : <span data-testid="value-panel-url-text">{s.url}</span>}</Row>}
         <Row term="Kind">{SOURCE_KIND[item.source_type] ?? item.source_type.toLowerCase()} · {item.provider === "CLIENT" ? "the client's" : "literature"}</Row>
         {(item.quote || withheld) && <Row term="Quote" testId="value-panel-quote">{masked(item.quote ? <>“{item.quote}”</> : null)}</Row>}
       </dl>

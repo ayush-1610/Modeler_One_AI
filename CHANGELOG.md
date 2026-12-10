@@ -44,6 +44,15 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   ST-35's current step through the 308 and the rail, ST-36's tooltip). Screenshot:
   `docs/product-experience-audit/screenshots/ux03-after-sidenav.jpg`.
 
+### Value panel: a source's address is a link only when it is http(s) (UX-22 follow-up) (2026-12-11)
+- **Fixed (front end, security):** the value panel (`components/kit/ValuePanel.tsx`, UX-22) drew a source's `url` as a
+  link as it was stored. A url is data read from a document or an agent, so a `javascript:` (or `data:`) address would
+  have run in the page on a click (XSS). `httpUrl()` now turns only an http(s) address into a link (also the link the
+  source peek opens); any other is shown as plain text. Links open with `rel="noopener noreferrer"`.
+- **Why:** an automated security review flagged it after UX-22 was merged.
+- **Impact:** an http(s) source is unchanged. Test: `e2e/value-panel-url.spec.ts` (pure). Parked: the API does not check a
+  source url's scheme when evidence is written (back end).
+
 ### Plain words for codes (UX-14) (2026-12-11)
 - **What changed (front end only; H1 plan task 11: R13, C17, C39):**
   - `lib/words.ts` gains `auditSentence` (an audit event as "who did what to which record", e.g. "Dev User uploaded a
