@@ -26,8 +26,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     "{project_id}/…"). That is either a `map_approval` on the file's bytes, or the `map` / `map-deviation` signature
     from Approve and Sign. For the second, the event's `record_sha256` must equal the document's recomputed content
     hash and the hash its signature states, and its `signature_id` must be the one the document names. The start also
-    reads its MAP only from the project's own prep folder (`prep/{project_id}/`), where only the server writes. A
-    document that only says SIGNED, a copy kept elsewhere (an uploaded file, another project's folder), or one whose
+    reads its MAP only from a `map.json` the server staged under the tenant's `prep/`, where only `campaign:prepare`
+    and `plan:sign` write. A document that only says SIGNED, a copy kept elsewhere (an uploaded file), or one whose
     content changed after signing, no longer starts.
 - **Fixed (data integrity):** `campaign:prepare` staged into `prep/{question_id}/` and `plan:sign` into
   `prep/plan-v{n}/`, one folder per company. Two projects with the same question id or plan version overwrote each
@@ -39,18 +39,18 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   before, it left them out.
 - **Why:** found by T64's independent code review and its security review (pre-existing; the owner asked for it on its
   own, 2026-12-10).
-- **Impact:** after deploy, two things no longer start: a MAP approved before this change (its record id has no
-  project), and a staged MAP in the old shared folders. Prepare and approve such a campaign again. Approve and Sign
-  MAPs keep their signature events (record id "{project}/plan-v{n}") and still start. No API field changed, so
+- **Impact:** after deploy, a MAP approved on the Run page before this change no longer starts (its record id has no
+  project): prepare and approve it again. A MAP signed in the model plan before this change still starts in its own
+  project, from the old shared `prep/plan-v{n}/` (its signature event names the project), and in no other. No API field changed, so
   `docs/api/openapi.json` is unchanged. No locked file changed (`run_guard.py`, `signatures_api.py`, `write_api.py`
   and `plan_api.py` are not in `locked-files.json`). Development deployments still start unsigned MAPs. Tests:
-  `services/api/tests/test_map_project_scope.py` (6, T-06). `test_run_integrity.py`, `test_signature_roles.py`,
+  `services/api/tests/test_map_project_scope.py` (7, T-06). `test_run_integrity.py`, `test_signature_roles.py`,
   `test_write_api.py` and `test_model_system_campaign.py` now use the project's prep folder, and
   `e2e/run-plan.spec.ts` has one new pure test.
 - **Not changed (for the owner):** `/signatures` still accepts record types that have their own signing endpoint
   (`escalation`, `deviation`, `map`, `map-deviation`, `intake-confirmation`, `dataroom-publication`). Any member can
   post an `escalation` that the register lists as a decision, or a `map` signature, which the start no longer trusts
-  on its own (it needs the signed document in the project's prep folder). Refusing them is the owner's decision.
+  on its own (it needs the signed document as the server staged it). Refusing them is the owner's decision.
 
 ### Signatures: a MAP is approved only by a MIDD lead, and only after the plan is shown (T64) (2026-12-10)
 - **Fixed (authorization):** `POST /projects/{id}/signatures` signed a `map_approval` (the approval `run_guard.map_signed`
@@ -15578,4 +15578,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branch `claude/t62-withheld-write-gaps`) | per commit trailer | T62: D-15: slot-review choices from a file withheld since no longer stand (rejected at the next send, audited); a visible study's rows read only from a withheld file are not sent (no locked file changed) |
 | 2026-12-10 (cloud task session, branch `fs/02-c101-c102`) | per commit trailer | FS-02 batch 1: C101 / C102 rivaroxaban tier-2 cases (extraction, Fig 2 / 3 digitised, proposed criteria, UNVERIFIED; no locked file changed) |
 | 2026-12-10 (desktop session, branch `worktree-t64-signing-role`) | Claude Opus 5.5 | Product experience audit (read-only, `docs/product-experience-audit/`); T64: MAP approval only by a MIDD lead and only after the plan is shown; the Run page start carries the model system |
-| 2026-12-10 (desktop side session, branch `t65-map-project-scope`, on T64) | Claude Opus 5.5 | T65: a MAP's signature counts only in the project that staged it (`/signatures` map_approval scoped to the project's staged MAPs; the start reads the MAP from the project's prep folder and counts only its own project's signature); prepare and plan:sign stage under `prep/{project_id}/` |
+| 2026-12-10 (desktop side session, branch `t65-map-project-scope`, on T64) | Claude Opus 5.5 | T65: a MAP's signature counts only in the project that staged it (`/signatures` map_approval scoped to the project's staged MAPs; the start reads only a server-staged MAP and counts only its own project's signature); prepare and plan:sign stage under `prep/{project_id}/` |

@@ -161,7 +161,7 @@ def test_a_signed_map_document_needs_its_own_signature_event(env):
     assert refused.status_code == 409 and not runner.started
 
 
-def test_a_start_reads_its_map_only_from_the_projects_own_prep_folder(env):
+def test_a_start_reads_its_map_only_from_what_the_server_staged(env):
     # a copy marked SIGNED, kept outside prep (an uploaded file), with a `map` signature any member may post at
     # /signatures on its content hash: the start never reads it as the project's signed MAP
     root, runner = env
@@ -169,12 +169,31 @@ def test_a_start_reads_its_map_only_from_the_projects_own_prep_folder(env):
     from pathlib import Path
     from urllib.parse import unquote, urlparse
 
-    copy = root / TENANT / "projects" / "proj-a" / "blobs" / "upload"
+    staged = Path(unquote(urlparse(signed["map_uri"]).path))
+    copy = root / TENANT / "projects" / "proj-a" / "blobs" / "map.json"
     copy.parent.mkdir(parents=True)
-    copy.write_bytes(Path(unquote(urlparse(signed["map_uri"]).path)).read_bytes())
+    copy.write_bytes(staged.read_bytes())
     http = _as("proj-a")
-    refused = _start(http, "proj-a", {**signed, "map_uri": copy.as_uri()})
-    assert refused.status_code == 409 and not runner.started
-    escaped = signed["map_uri"].replace("/prep/proj-a/plan-v1/", "/prep/proj-a/../proj-a-x/")
+    assert _start(http, "proj-a", {**signed, "map_uri": copy.as_uri()}).status_code == 409
+    escaped = (staged.parent / ".." / ".." / ".." / "projects" / "proj-a" / "blobs" / "map.json").as_uri()
     assert _start(http, "proj-a", {**signed, "map_uri": escaped}).status_code == 409
+    assert not runner.started
     assert _start(http, "proj-a", signed).status_code == 202
+
+
+def test_a_plan_signed_before_t65_still_starts_in_its_own_project_only(env):
+    # Approve and Sign staged into the company's shared prep/plan-v{n}/ before T65; its event names the project
+    root, runner = env
+    signed = _stage(root, "proj-b", "Drug-B", signed_as="proj-b")
+    staged = signed["map_uri"].replace("/prep/proj-b/plan-v1/", "/prep/plan-v1/")
+    from pathlib import Path
+    from urllib.parse import unquote, urlparse
+
+    old = Path(unquote(urlparse(staged).path))
+    old.parent.mkdir(parents=True)
+    old.write_bytes(Path(unquote(urlparse(signed["map_uri"]).path)).read_bytes())
+    (old.parent / "cpf.json").write_bytes(Path(unquote(urlparse(signed["cpf_uri"]).path)).read_bytes())
+    legacy = {**signed, "map_uri": staged, "cpf_uri": (old.parent / "cpf.json").as_uri()}
+    http = _as("proj-a", "proj-b")
+    assert _start(http, "proj-a", legacy).status_code == 409 and not runner.started
+    assert _start(http, "proj-b", legacy).status_code == 202

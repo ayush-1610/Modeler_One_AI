@@ -59,23 +59,25 @@ def staged_map(settings: Settings, tenant_id: str, project_id: str, sha256: str)
                if path.is_file())
 
 
-def _in_prep(settings: Settings, tenant_id: str, project_id: str, uri: str) -> bool:
-    """Whether `uri` is a file the project staged: under `prep/{project_id}/`, where only the server writes. A MAP the
-    start reads from anywhere else (an uploaded copy marked SIGNED, another project's folder) is never its signed MAP."""
+def _staged_map_file(settings: Settings, tenant_id: str, uri: str) -> bool:
+    """Whether `uri` is a MAP the server staged: a `map.json` under the tenant's `prep/`, where only `campaign:prepare`
+    and `plan:sign` write. A MAP the start reads from anywhere else (an uploaded copy marked SIGNED) is never a signed
+    MAP. Which project it belongs to is the signature's to say (`map_signed`), so a model-plan MAP signed before T65,
+    staged in the old shared `prep/plan-v{n}/`, still starts in its own project and in no other."""
     parsed = urlparse(uri)
     if parsed.scheme != "file":
         return False
-    folder = (Path(settings.read_root) / tenant_id / prep_folder(project_id, "")).resolve()
-    return Path(unquote(parsed.path)).resolve().is_relative_to(folder)
+    path = Path(unquote(parsed.path)).resolve()
+    return path.name == "map.json" and path.is_relative_to((Path(settings.read_root) / tenant_id / "prep").resolve())
 
 
 def map_signed(settings: Settings, tenant_id: str, project_id: str, map_uri: str) -> bool:
-    """Whether a person signed the MAP at `map_uri` for this project: the MAP is one the project staged
-    (`prep/{project_id}/`), and the audit trail holds a signature recorded
+    """Whether a person signed the MAP at `map_uri` for this project: the MAP is one the server staged (under
+    `prep/`), and the audit trail holds a signature recorded
     under the project (its record id starts with "{project_id}/") either on the document's signed content (Approve
     and Sign in the model plan: `map` or `map-deviation`, the signature the document names) or on the file's SHA-256
     (`map_approval`, after `campaign:prepare`). A signature another project gave never counts (T65)."""
-    if not map_uri or not settings.read_root or not _in_prep(settings, tenant_id, project_id, map_uri):
+    if not map_uri or not settings.read_root or not _staged_map_file(settings, tenant_id, map_uri):
         return False
     data = _map_bytes(map_uri)
     if data is None:
