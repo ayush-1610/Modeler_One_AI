@@ -31,7 +31,7 @@ Status: `proposed` · `approved` · `running` · `review` (PR open) · `done` ·
 | UX-03 | Removal list for the Data room, Start and Inputs: remove / merge / keep, reason, back-end path, checked against T18-parity-v2 and the Decisions | approved; rows running (room + Start; Inputs) after UX-25 merged | docs on `main` | `docs/plans/UX-03-removal-list.md`; inventories in `docs/product-experience-audit/findings/removal-*.md` | the owner approves it row by row |
 | UX-25 | Restore Start's hidden signed features in the room (UX-03 G1–G3 and I3c; ID by the coordinator): the S7b button and the reworded send note; the pathways editor in "What is modelled" with scope questions answerable (G2 blocks T30); the intake-agent status; the brief's products | done (#245, merged in 2b841a0b) | see below | room question section, `dataroom_api.py` send note | every G row and I3c passes in the room; no ST row deleted before it merges |
 | UX-04 | H1 task 1: The risk a person rated (R01) | partly done (#247: Overview and Run headers; lists, cards and Home wait on back-end I-1, owner) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
-| UX-05 | H1 task 2: Exploratory and test-only, named (R16, C34) | running (batch 2) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
+| UX-05 | H1 task 2: Exploratory and test-only, named (R16, C34) | done (#250) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
 | UX-06 | H1 task 3: Where the fold limits come from (R04, label only) | done (#243) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
 | UX-07 | H1 task 4: History says only what it shows (R05, C17 part) | done (#246) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
 | UX-08 | H1 task 5: Failed reads are named (R07) | approved; after UX-03's rows | `ux-truth` | see the plan | the owner approves it, then its checks pass |
@@ -45,11 +45,11 @@ Status: `proposed` · `approved` · `running` · `review` (PR open) · `done` ·
 | UX-16 | H1 task 13: Disabled buttons say why (R19) | approved | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
 | UX-17 | H1 task 14: A campaign keeps its project (R18) | done (#248) | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
 | UX-18 | H1 task 15: Danger dialogs with the reason inside (C27 base) | done (#242) | `ux-admin` | see the plan | the owner approves it, then its checks pass |
-| UX-19 | H1 task 16: Confirm every high-consequence action (A02) and no canned reason (A03) | running (batch 2) | `ux-admin` | see the plan | the owner approves it, then its checks pass |
+| UX-19 | H1 task 16: Confirm every high-consequence action (A02) and no canned reason (A03) | done (#251) | `ux-admin` | see the plan | the owner approves it, then its checks pass |
 | UX-20 | H1 task 17: People and keys as rows with a side panel (C27) | approved | `ux-admin` | see the plan | the owner approves it, then its checks pass |
 | UX-21 | H1 task 18: Settings as current → change → history; Agents and models shorter (C29, P4 option A) | approved | `ux-admin` | see the plan | the owner approves it, then its checks pass |
 | UX-22 | H1 task 19: The value panel (C08, limited to fields that exist; R15) | approved; after UX-03's rows | `ux-provenance` | see the plan | the owner approves it, then its checks pass |
-| UX-23 | H1 task 20: Empty states that start the work (C32) | running (batch 2) | `ux-first-use` | see the plan | the owner approves it, then its checks pass |
+| UX-23 | H1 task 20: Empty states that start the work (C32) | done (#249) | `ux-first-use` | see the plan | the owner approves it, then its checks pass |
 | UX-24 | H1 task 21: Agents' proposals, one way (C21, first call site) | approved; after UX-03's rows | `ux-first-use` | see the plan | the owner approves it, then its checks pass |
 
 **Parked (labelled):**
@@ -69,6 +69,15 @@ Status: `proposed` · `approved` · `running` · `review` (PR open) · `done` ·
 - History's D-15 match by study id errs towards hiding ("po-10" hides "po-100") (plan gap; UX-07).
 - A plan's own risk tier can differ from the brief's after Review → Credibility (plan gap; UX-04).
 - `e2e/delivery.spec.ts:50` fails under parallel load and once in CI (socket hang up on spot-check draw); passes on rerun (general bug).
+
+- **T67 (coordinator, owner's yes):** `GET /audit` will mask blinded values on the server (the UX-07 finding).
+- Home: when only the projects read fails, the page shows the API problem and also "No project yet"; `app/page.tsx` would pass that read's problem to Home (plan gap; UX-23).
+- `ConfirmAction` does not pass `aria-pressed` or `title` to its button: unused one-click models and presets lose them (general bug; UX-19; for UX-20).
+- No data-checklist item owns a `sim.*` id, so no `sim.*` value can be filed in the room or on Inputs; Inputs' Settings tab (IN-74–77) stays until one can (plan gap; UX-03 Q6; `e2e/dataroom-sim-value.spec.ts` is a fixme until then).
+- Importing a published model (Alfentanil, also Midazolam, Ketoconazole, Itraconazole) answers 500: `published_model.REQUIREMENT_OF` has no `sim[` prefix (general bug, back end).
+- IN-43: Inputs' Model checks show only the slot map; other readiness checks (e.g. a solid study's formulation) show only in "Waiting on you" (science: SME to look).
+- UX-03 owner questions without a recommendation: IN-33/95 (not-read table actions shown twice), IN-86 (typed table offers "example data (test only)") (owner).
+- A browser spec wrote its screenshot into `docs/` on every run (UX-25's); fixed to the run's output folder.
 
 **H1 numbering (owner, 2026-12-10):** the H1 plan's tasks 1–21 (`docs/product-experience-audit/H1_PLAN.md`, five
 slices) are UX-04 … UX-24: task N is UX-(N+3). All approved by the owner on 2026-12-10; those on the room, Start or
