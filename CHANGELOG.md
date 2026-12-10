@@ -13,6 +13,34 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Admin console: every high-consequence action confirmed, no canned reason (UX-19) (2026-12-10)
+- **What changed (front end):** six console actions now open a confirming dialog (`ConfirmAction`) before anything is
+  sent, each naming its scope (H1 plan Task 16; the audit's A02, A03):
+  - **Make active** on a key (`ProviderKeys.tsx`) names the service's active key that it retires at once, and says when
+    the new key has not been tested or failed its test.
+  - **A preset**, **"Switch every agent"** and **an agent's one-click model** (`AgentModels.tsx`) say how many agents
+    move and which cloud services their client files go to, only where a company has recorded its client's permission.
+  - **Give a person projects** (`GiveProjects.tsx`) names whose projects and whether the owner changes. The owner box
+    now starts unticked: ticked, the person replaces each project's owner.
+  - **Where its files may go** (`FilesGo.tsx`) names the services, for every person and project of the company.
+- The sentences come from a new `apps/web/lib/admin-consequence.ts` (`makeActiveConsequence`, `switchAllConsequence`,
+  `filesGoConsequence`, `giveProjectsConsequence`, `cloudServices`).
+- **"one-click switch" is no longer sent unchosen.** A preset and an agent's one-click model used to send that fixed
+  reason with no reason asked. Their dialog now asks for the reason (`<testId>-why`) and offers "one-click switch" as a
+  chip that only fills the field. Confirm stays disabled until a reason is typed or chosen.
+- Enter in the Give and Switch forms no longer sends: only the dialog's button does.
+- **Why:** these actions retire a key, move every agent, hand over project ownership or send client files to a cloud
+  service, and none was confirmed. A reason the page wrote for the person broke the kit's Part 11 rule: the person
+  states why.
+- **Impact:** a confirmation added, none removed. Request bodies, endpoints, step-up and audit are unchanged. The only
+  difference in what is sent is that the reason for a preset or one-click change is the one the person typed or picked.
+  Every action is still reachable. The test ids stay on the buttons, and the dialogs are `-dialog`, `-confirm`,
+  `-cancel` (and `-why`). The in-use model keeps its marked button. Pure test in `e2e/admin-console.spec.ts`. On the
+  admin harness (real API, synthetic data, ports 8044/3044) at 390 and 1440 px, 87 of 87 checks passed: each dialog
+  names its scope and fits at 390 px; Escape sends no request and gives focus back to its button; the reason chip fills
+  the field without sending; Confirm then sends the chosen reason to the same endpoint. Screenshots:
+  `docs/product-experience-audit/screenshots/ux19-*.jpg` (six dialogs).
+
 ### Admin console: danger dialogs with the reason inside (UX-18) (2026-12-10)
 - **Added (front end):** `ConfirmAction` (`apps/web/components/admin/Confirm.tsx`) takes two optional props, the base of
   UX-19 and UX-20 (H1 plan Task 15). `tone: "danger"` draws the confirming button as `btn danger`: a new `.btn.danger`

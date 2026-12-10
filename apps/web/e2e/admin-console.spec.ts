@@ -7,6 +7,8 @@ import { expect, test } from "@playwright/test";
 import { attentionItems, companyTab, engineAttention, usageBy, withQuery } from "../lib/admin-console";
 import { ANOTHER_MODEL, checkChip, firstModel, modelOptions, pickList } from "../lib/agent-models";
 import { confirmButton, REASON_LABEL } from "../components/admin/Confirm";
+import { cloudServices, filesGoConsequence, giveProjectsConsequence, makeActiveConsequence, switchAllConsequence }
+  from "../lib/admin-consequence";
 
 test("a person who is not the platform's owner gets no console link and finds no page at its address", async ({ page }) => {
   await page.goto("/");
@@ -141,4 +143,46 @@ test("a confirming dialog is a danger only when asked, and holds Confirm until i
   // the field's name says the reason is kept, and holds the visible "Why"
   expect(REASON_LABEL.startsWith("Why")).toBe(true);
   expect(REASON_LABEL).toContain("audit trail");
+});
+
+// H1 plan Task 16 (UX-19, the audit's A02): each high-consequence action's dialog says its scope before anything is sent:
+// which key is retired, how many agents move and where their client files go, which company's files, whose projects and
+// whether the owner changes.
+test("a high-consequence action's dialog names its scope and where client files go", () => {
+  // making a key active retires the service's active key, by name, or says none is
+  expect(makeActiveConsequence("Nov 2026 rotation")).toContain("Every agent that runs on this service uses this key");
+  expect(makeActiveConsequence("Nov 2026 rotation")).toContain("The key active now, Nov 2026 rotation, is retired");
+  expect(makeActiveConsequence(null)).toContain("none is retired");
+  expect(makeActiveConsequence(null)).not.toContain("is retired at");
+
+  // the in-house model and "off" keep client files here; every other provider is a cloud service, named once
+  const names: Record<string, string> = { bedrock: "Claude on Amazon Bedrock", groq: "gpt-oss-120b on GroqCloud", nvidia: "NVIDIA API catalog" };
+  const label = (p: string) => names[p] ?? p;
+  expect(cloudServices(["litellm", "off"], label)).toEqual([]);
+  expect(cloudServices(["nvidia", "groq", "nvidia", "litellm"], label)).toEqual(["NVIDIA API catalog", "gpt-oss-120b on GroqCloud"]);
+
+  // agents moved: how many, and the cloud services their files reach only with a company's recorded permission
+  expect(switchAllConsequence(10, [])).toBe("All 10 agents run on it from their next run, and the client files they read stay on your server.");
+  const cloud = switchAllConsequence(10, ["NVIDIA API catalog", "gpt-oss-120b on GroqCloud"]);
+  expect(cloud).toContain("All 10 agents run on it from their next run.");
+  expect(cloud).toContain("go to NVIDIA API catalog and gpt-oss-120b on GroqCloud");
+  expect(cloud).toContain("recorded its client's written permission");
+  expect(cloud).toContain("any other company's files stay on your server");
+  expect(switchAllConsequence(1, ["Claude on Amazon Bedrock"]))
+    .toMatch(/^The agent runs on it from its next run\. Client files it reads go to Claude on Amazon Bedrock/);
+  expect(switchAllConsequence(3, ["a", "b", "c"])).toContain("go to a, b and c,");
+
+  // where a company's files may go: every person and project, in-house only or the services named
+  expect(filesGoConsequence([])).toContain("In-house only, for every person and project of this company");
+  expect(filesGoConsequence([])).toContain("sent to no cloud service");
+  const go = filesGoConsequence(["GroqCloud"]);
+  expect(go).toContain("For every person and project of this company");
+  expect(go).toContain("may be sent to GroqCloud, each on the client's written permission named here");
+
+  // giving projects: whose, how many, and whether the owner changes
+  expect(giveProjectsConsequence("Ana", { name: "Dev User", projects: 3 }, false))
+    .toBe("Ana becomes a member of Dev User's 3 projects, to read them (a reviewer among them can still sign). No owner changes.");
+  expect(giveProjectsConsequence("Ana", { name: "Dev User", projects: 1 }, true)).toContain("Dev User's 1 project,");
+  expect(giveProjectsConsequence("Ana", null, true)).toBe(
+    "Ana becomes a member and the owner of every project of this company, in place of each one's owner now: the only one who changes it.");
 });
