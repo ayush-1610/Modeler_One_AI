@@ -13,6 +13,84 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Signatures: a MAP's signature counts only in the project that staged it (UX-02, PR #240) (2026-12-10)
+- **Fixed (authorization):** a campaign start (`run_guard.map_signed`) took any `map_approval` signature whose
+  `record_sha256` matched the MAP's bytes, found anywhere in the company's audit chain. It also took any MAP document
+  marked SIGNED at whatever `map_uri` the start named. `POST /projects/{id}/signatures` did not tie the approval's
+  `record_id` or bytes to the project in the address. So a reviewer of project A could approve project B's MAP by its
+  hash, and a project could start on a MAP another project signed. Now:
+  - **At signing:** a `map_approval` must name a MAP of this project (`record_id` "{project_id}/…", else 422). Its
+    `record_sha256` must be the bytes of a MAP this project staged (`prep/{project_id}/*/map.json`, else 409). Both
+    checks run after the reviewer-role check and before the step-up.
+  - **At start:** a pilot or production start counts only a signature recorded under its own project (record id
+    "{project_id}/…"). That is either a `map_approval` on the file's bytes, or the `map` / `map-deviation` signature
+    from Approve and Sign. For the second, the event's `record_sha256` must equal the document's recomputed content
+    hash and the hash its signature states, and its `signature_id` must be the one the document names. The start also
+    reads its MAP only from a `map.json` the server staged under the tenant's `prep/`, where only `campaign:prepare`
+    and `plan:sign` write. A document that only says SIGNED, a copy kept elsewhere (an uploaded file), or one whose
+    content changed after signing, no longer starts.
+- **Fixed (data integrity):** `campaign:prepare` staged into `prep/{question_id}/` and `plan:sign` into
+  `prep/plan-v{n}/`, one folder per company. Two projects with the same question id or plan version overwrote each
+  other's staged CPF, MAP and observed data. Both now stage under `prep/{project_id}/…` (`run_guard.prep_folder`).
+- **Changed (Run page, scripts):** the MAP's approval signs `record_id` "{project}/{map_id}" (`lib/run-plan.ts`,
+  `mapRecord`). The showcase seeder (`deploy/showcase/seed_examples.py`) and the case-study runner
+  (`deploy/dev/case_studies/run_cases.py`) send the same id.
+  The project's signature register (which lists record ids starting with the project's) now shows these approvals;
+  before, it left them out.
+- **Why:** found by UX-01's (PR #239) independent code review and its security review (pre-existing; the owner asked for it on its
+  own, 2026-12-10).
+- **Impact:** after deploy, a MAP approved on the Run page before this change no longer starts (its record id has no
+  project): prepare and approve it again. A MAP signed in the model plan before this change still starts in its own
+  project, from the old shared `prep/plan-v{n}/` (its signature event names the project), and in no other. No API field changed, so
+  `docs/api/openapi.json` is unchanged. No locked file changed (`run_guard.py`, `signatures_api.py`, `write_api.py`
+  and `plan_api.py` are not in `locked-files.json`). Development deployments still start unsigned MAPs. Tests:
+  `services/api/tests/test_map_project_scope.py` (7, T-06). `test_run_integrity.py`, `test_signature_roles.py`,
+  `test_write_api.py` and `test_model_system_campaign.py` now use the project's prep folder, and
+  `e2e/run-plan.spec.ts` has one new pure test.
+- **Fixed (authorization), the owner's decision 2026-12-10:** `POST /projects/{id}/signatures` now refuses (422) the
+  record types that have their own signing endpoint: `escalation` (`escalation:decide` / `escalation:resolve`),
+  `deviation` (`/campaigns/{id}/deviations`), `map` and `map-deviation` (`plan:sign`, Review & sign),
+  `intake-confirmation` (the delivery subject's `:confirm`) and `dataroom-publication` (`dataroom/publish`). The
+  refusal names where the record is signed and comes before the role check and the step-up. Before, any project
+  member could sign one of them on any bytes, and the signature register listed it beside the real ones (a forged
+  escalation decision, MAP signature or intake confirmation). `map_approval` and free-form record types are still
+  accepted. No caller in the repository posts one of the refused types: the Run page, the showcase seeder and the
+  case-study runner send `map_approval`, and the e2e flows send `test` / `test-record`. `test_auth.py` and
+  `test_part11_postgres.py` posted `map` only as a sample record type and now post `artifact`. A record type must
+  now be lowercase ASCII (`^[a-z][a-z0-9_-]*$`, else 422), and `_` counts as `-` when matching the refused types. The
+  register shows a type with `-` and `_` as spaces, so a lookalike (`Map`, `map ` with a trailing space, a zero-width
+  or full-width character, `map_deviation`) would otherwise read there as a refused type. This came from the
+  automated security review of the refusal. Tests: `test_signature_roles.py`, one per refused type (6) and one per
+  lookalike (8), T-06. Signatures of these types already in an audit chain stay as they are.
+
+### Signatures: a MAP is approved only by a MIDD lead, and only after the plan is shown (UX-01, PR #239) (2026-12-10)
+- **Fixed (authorization):** `POST /projects/{id}/signatures` signed a `map_approval` (the approval `run_guard.map_signed`
+  accepts before a pilot or production campaign starts) for any project member with a fresh step-up, while `plan:sign`
+  asks for the MIDD lead's role (`modeler-reviewer`). A curator who owned the project could approve their own MAP this
+  way, from the Run page's one-click "Run campaign". The endpoint now refuses a `map_approval` from anyone without
+  `modeler-reviewer` (403, before the step-up, so no identity check is asked for in vain); every other record type keeps
+  today's rule. `auth.py` and `compliance/signatures.py` (locked) are unchanged.
+- **Changed (Run page):** the campaign start for uploaded studies no longer prepares, signs and starts in one click. "Prepare
+  the plan" stages the MAP and shows what it holds: the studies with their roles, those not evaluable (no observed
+  profile), those the model system does not evaluate, whether a model system is included, and what the applications still
+  need (which blocks the signature). Only a person with the reviewer role sees "Sign the plan and run", with what the
+  signature means; others are told a MIDD lead signs it. A failure names the step that failed; a start that fails after
+  the signature is retried without a second signature on the same MAP. If the person's roles cannot be read, the
+  signature is offered and the API decides (as Review & sign does).
+- **Fixed (science input):** the start dropped `system_uri` / `system_sha256` from `campaign:prepare`, so a multi-compound
+  (DDI) project's campaign started without its model system. The start now carries everything prepare staged
+  (`lib/run-plan.ts`, `startBody`).
+- **Why:** the product audit of 2026-12-10 (`docs/product-experience-audit/AUDIT_REPORT.md`, I-0, R02, R03); the owner
+  approved fixing it first, in its own change, as an exception to the audit's frontend-only rule.
+- **Impact:** a curator can no longer approve a MAP anywhere; the Run page needs a reviewer to sign (the development
+  sign-in holds the role, so local runs and the e2e flows are unchanged apart from the extra click). No API contract
+  field changed; no locked file changed. Tests: `services/api/tests/test_signature_roles.py` (4),
+  `apps/web/e2e/run-plan.spec.ts` (6 pure), `e2e/campaign-monitor.spec.ts` updated to the two steps.
+- **Not changed (found in review, pre-existing, for the owner):** `run_guard.map_signed` matches an approval by the MAP's
+  SHA-256 across the company's whole audit chain, not the project's, and `/signatures` does not tie `record_id` to the
+  project in the address; any member may still post a record typed `escalation`, which the signature register lists as
+  a decision though it decides nothing.
+
 ### Data room — D-15 at row level: a row with a visible and a withheld source; a decision on withheld evidence (T63) (2026-12-10)
 - **Fixed:** (1) a row read from a file D-15 withholds and a file the person can see (a study's dose, fed or fasted,
   meals, demographics; a compound value) was sent as one value, which could be the withheld file's. Now the send
@@ -15557,3 +15635,5 @@ record it here so a reader knows which context produced which work.
 | 2026-12-09 (cloud task session, branch `claude/t62-withheld-write-gaps`) | per commit trailer | T62: D-15: slot-review choices from a file withheld since no longer stand (rejected at the next send, audited); a visible study's rows read only from a withheld file are not sent (no locked file changed) |
 | 2026-12-10 (cloud task session, branch `claude/t63-withheld-row-level`) | per commit trailer | T63: D-15 at row level: a mixed row sent from its visible file with that file's value; a row on a decision whose evidence only a withheld file gives is not sent (no locked file changed) |
 | 2026-12-10 (cloud task session, branch `fs/02-c101-c102`) | per commit trailer | FS-02 batch 1: C101 / C102 rivaroxaban tier-2 cases (extraction, Fig 2 / 3 digitised, proposed criteria, UNVERIFIED; no locked file changed) |
+| 2026-12-10 (desktop session, branch `worktree-t64-signing-role`) | Claude Opus 5.5 | Product experience audit (read-only, `docs/product-experience-audit/`); T64: MAP approval only by a MIDD lead and only after the plan is shown; the Run page start carries the model system |
+| 2026-12-10 (desktop side session, branch `t65-map-project-scope`, on T64) | Claude Opus 5.5 | T65: a MAP's signature counts only in the project that staged it (`/signatures` map_approval scoped to the project's staged MAPs; the start reads only a server-staged MAP and counts only its own project's signature); prepare and plan:sign stage under `prep/{project_id}/` |

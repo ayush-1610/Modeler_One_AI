@@ -47,7 +47,7 @@ async def start_campaign(project_id: str, request: CampaignStartRequest, princip
     """Start a modeling campaign through the configured execution backend (local single-node, or Temporal). Outside
     development, only on a MAP a person signed and on the CPF it signed (`modeler_api.run_guard`)."""
     require_project(project_id, principal)
-    require_signed_map(settings, principal.tenant_id, request.map_uri)
+    require_signed_map(settings, principal.tenant_id, project_id, request.map_uri)
     require_signed_limits(request.stage_budgets_seconds)
     require_cpf_matches_map(request.cpf_uri, request.map_uri)
 
