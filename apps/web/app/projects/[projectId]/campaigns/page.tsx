@@ -5,6 +5,8 @@ import { RunCampaignButton } from "@/components/RunCampaignButton";
 import { Panel } from "@/components/kit/Panel";
 import { RiskBadge } from "@/components/kit/Badge";
 import { StatusIndicator } from "@/components/kit/StatusIndicator";
+import { serverGet } from "@/lib/api";
+import { headerRisk } from "@/lib/rated-risk";
 import { getCampaigns, getProject, getStudies } from "@/lib/reads";
 import { ApiProblem, Hero } from "@/components/kit";
 import { StepBlocked } from "@/components/kit/StepBlocked";
@@ -21,10 +23,11 @@ function points(study: { profile?: { times: number[] } | null }) {
 export default async function ProjectCampaignsPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params;
   preloadSteps(projectId); // the step bar's read runs beside the page's own, not after them (audit item 9)
-  const [live, liveStudies, liveCampaigns] = await Promise.all([
+  const [live, liveStudies, liveCampaigns, liveBrief] = await Promise.all([
     getProject(projectId),
     getStudies(projectId),
     getCampaigns(projectId),
+    serverGet("/api/v1/projects/{project_id}/brief", { project_id: projectId }),
   ]);
   const project = live.data;
   if (!project) {
@@ -46,11 +49,13 @@ export default async function ProjectCampaignsPage({ params }: { params: Promise
   // "Prepare the plan" stages the uploaded studies (campaign:prepare); the studies of Inputs run once the plan is signed on
   // Review & sign
   const runnable = Boolean(question && compound && uploaded.length > 0);
+  // the model risk a person rated (UX-04, R01), as on the Overview; never `project.risk`, the API's assumed "medium"
+  const risk = headerRisk(liveBrief, project);
 
   return (
     <main>
       <Hero tone="run" title="Run" lede="Run a modelling campaign on PK-Sim and follow this project's campaigns."
-            actions={<RiskBadge rating={project.risk} />} />
+            actions={<span data-testid="run-risk">{risk.problem ? <span className="chip neutral" title={risk.problem}>risk not read</span> : <RiskBadge rating={risk.tier} />}</span>} />
       <StepWaiting projectId={project.id} current="run" />
       {(liveStudies.problem || liveCampaigns.problem) && (
         <ApiProblem problem={(liveStudies.problem ?? liveCampaigns.problem)!} />
