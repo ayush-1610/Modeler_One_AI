@@ -32,9 +32,10 @@ API = "/api/v1/projects/p1/dataroom"
 class FakeVerifier:
     roles: tuple[str, ...] = ("modeler-curator",)
     step_up = True
+    sub = "u1"
 
     def verify(self, token):
-        return {"sub": "u1", "name": "Dev User", "tenant_id": "t1", "realm_access": {"roles": list(self.roles)},
+        return {"sub": self.sub, "name": "Dev User", "tenant_id": "t1", "realm_access": {"roles": list(self.roles)},
                 "projects": ["*"], "acr": "loa2" if self.step_up else "loa1", "auth_time": int(time.time())}
 
 
@@ -281,6 +282,60 @@ def _ready_to_send(c, store, monkeypatch):
     for d in c.get(API, headers=H).json()["data"]["decisions"]:
         room_store.decide(d["id"], d["suggested"], by="u1", reason="as suggested")
     return room_store
+
+
+def test_one_press_sent_three_times_is_one_publication_signed_once(setup, monkeypatch):
+    """T70 (T66 R-22): one press of "Send to the model" reached the API three times within one step-up and made three
+    signed publications. The press's intent makes a request sent again (the step-up's retry, a browser's resend of a
+    request whose answer was lost) the same send: answered with the first publication, nothing written or signed again,
+    even once the room has changed since (the first send blinded a study). A new press is a new send."""
+    c, store, verifier = setup
+    signed = []
+    room_store = _ready_to_send(c, store, monkeypatch)
+    monkeypatch.setattr(dataroom_api, "record_signature", lambda settings, tenant, signature: signed.append(signature))
+    press = {"reason": "inputs confirmed", "intent": "press-6f1c2a9e4b7d"}
+    answers = [c.post(f"{API}/publish", headers=H, json=press) for _ in range(3)]
+    assert [a.status_code for a in answers] == [200, 200, 200], answers[-1].text
+    first, *again = [a.json()["data"] for a in answers]
+    assert len(room_store.publications()) == 1 and len(signed) == 1
+    assert all(a["publication"] == first["publication"] and a["signature_id"] == first["signature_id"] for a in again)
+    assert [a["repeated"] for a in (first, *again)] == [False, True, True]
+    assert all((a["evidence"], a["datasets"], a["manifestation"]) == (first["evidence"], first["datasets"],
+                                                                         first["manifestation"]) for a in again)
+    publishes = [r.event for r in store.audit("t1").records() if r.event.action == "dataroom.publish"]
+    assert len(publishes) == 1
+    # the room reads who sent it and when: the send card says "Sent by … at …"
+    last = c.get(f"{API}/publication", headers=H).json()["data"]["last"]
+    assert last["publication"] == first["publication"] and last["by"] == "Dev User" and last["at"]
+    assert (last["evidence"], last["datasets"]) == (first["evidence"], first["datasets"])
+    # a new press is a new send, signed again; another person's intent is not theirs to repeat
+    second = c.post(f"{API}/publish", headers=H, json={"reason": "sent again", "intent": "press-0a1b2c3d4e5f"})
+    assert second.status_code == 200 and second.json()["data"]["repeated"] is False
+    assert len(room_store.publications()) == 2 and len(signed) == 2
+    verifier.sub = "u2"
+    stolen = c.post(f"{API}/publish", headers=H, json=press)
+    assert stolen.status_code == 409 and len(room_store.publications()) == 2 and len(signed) == 2
+    assert c.post(f"{API}/publish", headers=H, json={"reason": "x", "intent": "../../etc"}).status_code == 422
+
+
+def test_presses_sent_at_once_are_signed_once(setup, monkeypatch):
+    """The same press arriving twice at the same moment (two threads) still makes one publication: the check for an
+    earlier send of the press and the send itself are one step per project."""
+    import threading
+
+    c, store, _v = setup
+    signed = []
+    room_store = _ready_to_send(c, store, monkeypatch)
+    monkeypatch.setattr(dataroom_api, "record_signature", lambda settings, tenant, signature: signed.append(signature))
+    press = {"reason": "inputs confirmed", "intent": "press-1234567890ab"}
+    codes: list[int] = []
+    threads = [threading.Thread(target=lambda: codes.append(c.post(f"{API}/publish", headers=H, json=press).status_code))
+               for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert codes == [200, 200] and len(room_store.publications()) == 1 and len(signed) == 1
 
 
 def test_a_redraft_failure_after_the_send_is_stored_answers_200_with_the_fill_from_data_room_hint(setup, monkeypatch, caplog):

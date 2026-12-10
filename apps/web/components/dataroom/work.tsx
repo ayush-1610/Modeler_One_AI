@@ -4,7 +4,8 @@
 // and evidence, the data requests coded A-D with their wording to the client, the simulation plan, the values a person
 // still enters or settles before the send (the slot map lists every PK-Sim input: UX-03), and "Send to the model", signed.
 
-import { createContext, useContext, useState } from "react";
+import Link from "next/link";
+import { createContext, useContext, useRef, useState } from "react";
 
 import { Button } from "@/components/kit/Button";
 import { Proposal } from "@/components/kit/Proposal";
@@ -448,22 +449,45 @@ function InputLine({ r }: { r: InputRow }) {
   );
 }
 
+/** One press of "Send to the model" (T70): its id goes with the request and with every resend of that request (the
+ *  step-up's retry, a browser's resend of a request whose answer was lost), so the API makes one send of it, signed once
+ *  (T66 R-22: one press made three signed sends). Random, from the browser's own generator. */
+function pressId(): string {
+  return `press-${Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("")}`;
+}
+
 function Publish({ projectId }: { projectId: string }) {
   const paper = usePaper();
   const plan = useResource(PUBLICATION, { project_id: projectId });
   const { run, busy } = useMutation();
   const [reason, setReason] = useState("");
   const [result, setResult] = useState<{ text: string; ok: boolean } | null>(null);
+  // a press in flight, set at once: a second submit before the button is drawn disabled is not a second send (T70)
+  const sending = useRef(false);
+  // the press's id, kept until a send succeeds: a press again after one that got no answer (its request may have been
+  // sent and signed, the answer lost) is the same send. Nothing is stored under an id the API refused, so keeping it
+  // after a refusal changes nothing
+  const intent = useRef<string | null>(null);
   if (paper) return null;
   const p: Publication | null = plan.data;
+  const last = p?.last ?? null;
   return (
     <Card title="Send to the model" testId="publish">
       {plan.problem && <div className="banner err">{plan.problem}</div>}
       {p && (
         <>
+          {/* 12-04 F-26: what was sent, by whom and when; sending again is a new press, with its reason picked again */}
+          {last && (
+            <p className="dr-lede" data-testid="publish-sent">
+              <strong>Sent by {last.by} at {when(last.at)}</strong> (signed): {last.evidence}{" "}
+              {last.evidence === 1 ? "input" : "inputs"} and {last.datasets} observed {last.datasets === 1 ? "dataset" : "datasets"}{" "}
+              written. <Link href={`/projects/${encodeURIComponent(projectId)}/inputs`}>Go to Inputs</Link>
+            </p>
+          )}
           <p className="dr-lede" data-testid="publish-counts">
             {p.evidence.length} {p.evidence.length === 1 ? "input" : "inputs"} and {p.datasets.length} observed{" "}
-            {p.datasets.length === 1 ? "dataset" : "datasets"} will be sent, each with its source. Review &amp; sign then starts from them.
+            {p.datasets.length === 1 ? "dataset" : "datasets"} will be sent{last ? " if you send again" : ""}, each with its source.
+            Review &amp; sign then starts from them.
           </p>
           {p.blocked.length > 0 ? (
             <div className="dr-blocked" data-testid="publish-blocked">
@@ -480,14 +504,30 @@ function Publish({ projectId }: { projectId: string }) {
           <Reasons label="Why now" reasons={SEND_REASONS} picked={reason} onPick={setReason} busy={busy} testId="publish-reason" />
           <form className="dr-form-row" onSubmit={async (e) => {
             e.preventDefault();
-            const got = await run(() => send("post", "/api/v1/projects/{project_id}/dataroom/publish", { project_id: projectId }, { reason }),
-                                  { reads: [PUBLICATION, ROOM] });
-            setResult(got.problem ? { text: got.problem, ok: false }
-              : { ok: true, text: `Sent as ${got.data?.publication}: ${got.data?.evidence} inputs and ${got.data?.datasets} datasets (${got.data?.skipped} already there, ${got.data?.superseded} earlier ones replaced). Signed ${got.data?.manifestation}.` });
+            if (sending.current) return;
+            sending.current = true;
+            // one id for this press, the same in every resend of its request and in a press again after a failure
+            intent.current ??= pressId();
+            const press = { reason, intent: intent.current };
+            try {
+              const got = await run(() => send("post", "/api/v1/projects/{project_id}/dataroom/publish", { project_id: projectId }, press),
+                                    { reads: [PUBLICATION, ROOM] });
+              if (!got.problem) {
+                setReason("");
+                intent.current = null;            // the next press is a new send
+              }
+              // a press that reached the API more than once is answered with its one send (`repeated`): said so
+              setResult(got.problem ? { text: got.problem, ok: false } : {
+                ok: true,
+                text: `Sent as ${got.data?.publication}: ${got.data?.evidence} inputs and ${got.data?.datasets} datasets (${got.data?.skipped} already there, ${got.data?.superseded} earlier ones replaced). Signed ${got.data?.manifestation}.${got.data?.repeated ? " The request reached the server more than once: it was sent and signed once." : ""}`,
+              });
+            } finally {
+              sending.current = false;
+            }
           }}>
             <Button type="submit" className="btn primary" disabled={busy || p.blocked.length > 0 || !reason} data-testid="publish-send" hint
                     why={!busy && (p.blocked.length > 0 ? "Settle what still keeps it from being sent first" : !reason && "Pick why now first")}>
-              Send to the model</Button>
+              {last ? "Send again" : "Send to the model"}</Button>
           </form>
           {result && <div className={`banner ${result.ok ? "ok" : "err"}`} role={result.ok ? "status" : "alert"}>{result.text}</div>}
         </>

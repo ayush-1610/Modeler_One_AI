@@ -40,12 +40,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from modeler_api import agent_jobs, dataroom_runs, jobs
 from modeler_api.auth import Principal, ensure_step_up
 from modeler_api.compliance.signatures import SignatureMeaning, Signer, sign_after_step_up
-from modeler_api.config import SettingsDep
+from modeler_api.config import Settings, SettingsDep
 from modeler_api.deps import Reader, StoreDep, Writer, blinded_sources, workspace_for
 from modeler_api.part11 import record_signature
 from modeler_api.responses import Envelope, answers, envelope
 from modeler_api.room_cache import _Memo, room_of
 from modeler_api.views.dataroom import (
+    PublicationSent,
     RoomPublication,
     RoomPublished,
     RoomRun,
@@ -103,14 +104,18 @@ def _room(project_id: str, principal: Any, store: ProjectStore) -> DataRoomStore
     return room
 
 
-def _named(view: DataRoomView, principal: Any, store: ProjectStore) -> DataRoomView:
-    """The room with each decision's maker named as the people list names them (the record keeps the subject)."""
+def _people(principal: Any, store: ProjectStore) -> dict[str, str]:
+    """Each person's name by subject, as the people list names them, and the reader's own."""
     names = {principal.user_id: principal.printed_name}
-    try:
+    with contextlib.suppress(AttributeError, OSError, ValueError):   # a store with no file root keeps no people list
         names |= {p.subject: p.name for p in Memberships(store.root, principal.tenant_id,  # type: ignore[attr-defined]
                                                          store.audit(principal.tenant_id)).people()}
-    except (AttributeError, OSError, ValueError):   # a store with no file root keeps no people list
-        pass
+    return names
+
+
+def _named(view: DataRoomView, principal: Any, store: ProjectStore) -> DataRoomView:
+    """The room with each decision's maker named as the people list names them (the record keeps the subject)."""
+    names = _people(principal, store)
     if not any(d.by in names for d in view.decisions) and not any(v.by in names for n in view.needs_you for v in n.values):
         return view
     needs = tuple(n.model_copy(update={"values": tuple(v.model_copy(update={"by": names.get(v.by, v.by)}) for v in n.values)})
@@ -510,21 +515,52 @@ def _publication(plan: Publication, withheld: RoomWithheld) -> dict[str, Any]:
             "blocked": [line(b) for b in plan.blocked], "notes": [line(n) for n in plan.notes]}
 
 
+def _sent(room: DataRoomStore, principal: Any, store: ProjectStore) -> dict[str, Any] | None:
+    """The room's latest send, as the send card says it: "Sent by <name> at <time>" (T70, 12-04 F-26)."""
+    sends = room.publications()
+    if not sends:
+        return None
+    last = sends[-1]
+    written = last.get("written") or {}
+    by = str(last.get("by", ""))
+    return PublicationSent(publication=str(last.get("id", "")), at=str(last.get("at", "")),
+                           by=str(last.get("by_name") or _people(principal, store).get(by, by)),
+                           evidence=int(written.get("evidence", 0)), datasets=int(written.get("datasets", 0)),
+                           manifestation=str(last.get("manifestation", ""))).model_dump(mode="json")
+
+
 @router.get(f"{BASE}/publication", **answers(RoomPublication))
 def get_dataroom_publication(project_id: str, principal: Reader, store: StoreDep) -> dict[str, Any]:
     """What "Send to the model" would send now (evidence items and observed datasets), what blocks it (a study already
     in the project through Delivery or Inputs too), and what is sent otherwise than the files might suggest; nothing is
-    written."""
+    written. `last`: the room's latest send, who made it and when."""
     room = _room(project_id, principal, store)
     view, hidden = room_of(room), blinded_sources(room.ws)
-    return envelope(_publication(plan_publication(view, by=principal.user_id, ws=room.ws, hidden=hidden),
-                                 withheld_of(view, hidden)))
+    return envelope({**_publication(plan_publication(view, by=principal.user_id, ws=room.ws, hidden=hidden),
+                                    withheld_of(view, hidden)), "last": _sent(room, principal, store)})
 
 
 class RoomPublish(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     reason: str = Field(min_length=1, max_length=2000, description="why the inputs are sent now (kept with the signature)")
+    intent: str | None = Field(
+        default=None, pattern=r"^[A-Za-z0-9-]{8,64}$",
+        description="the press this request is (T70): one id per press of \"Send to the model\", the same each time that "
+                    "request is sent again (the step-up's retry, a browser's resend of a request whose answer was lost). "
+                    "A request with the intent of a send already made is answered with that send: nothing is written or "
+                    "signed again")
+
+
+def _repeated(record: dict[str, Any], said: Callable[[str], str]) -> dict[str, Any]:
+    """The answer to a press sent again: its publication, as first answered (the notes as the room says them now), with
+    nothing written or signed (T70)."""
+    written = record.get("written") or {}
+    return envelope({**{k: int(written.get(k, 0)) for k in ("evidence", "datasets", "skipped", "superseded")},
+                     "publication": str(record.get("id", "")), "basis_sha256": str(record.get("basis_sha256", "")),
+                     "notes": [said(n) for n in (record.get("basis") or {}).get("notes", [])],
+                     "signature_id": str(record.get("signature_id", "")),
+                     "manifestation": str(record.get("manifestation", "")), "repeated": True})
 
 
 @router.post(f"{BASE}/publish", **answers(RoomPublished))
@@ -537,16 +573,31 @@ def publish_dataroom(project_id: str, principal: Writer, store: StoreDep, settin
     (the confirmed question, the applications, every decision with its reason, the open data requests, the NCA values
     the data do not reproduce, the means' BLQ convention) is kept as the publication's record
     (`dataroom/publications/<id>.json`), and the signature covers its sha256. Once the send is stored, a failure of the brief redraft or the inputs refresh
-    still answers 200 with the stored result and says so in `notes` (use "Fill from Data room" to retry); it is logged."""
+    still answers 200 with the stored result and says so in `notes` (use "Fill from Data room" to retry); it is logged.
+    One press is one send (T70): a request carrying the `intent` of a send already made is answered with that send
+    (`repeated`), nothing written or signed again; the same intent from another person is refused (409)."""
     room = _room(project_id, principal, store)
     if not body.reason.strip():
         raise HTTPException(status_code=422, detail="say why the inputs are sent now")
+    # T70: one press is one send. The press sent again (T66 R-22: one press, three signed publications) is answered with
+    # the send it made, whatever the room holds since; checking for it and sending are one step per room
+    with room.sending():
+        return _publish(room, principal, store, settings, body)
+
+
+def _publish(room: DataRoomStore, principal: Principal, store: ProjectStore, settings: Settings,
+             body: RoomPublish) -> dict[str, Any]:
+    project_id = room.ws.project_id
     view, by, reason = room_of(room), principal.user_id, body.reason.strip()
     # D-15: a blinded study's arms are not written (T52); the lines are written from the whole room, and while anything
     # is withheld, their digits are masked (T47)
     hidden = blinded_sources(room.ws)
-    plan = plan_publication(view, by=by, ws=room.ws, hidden=hidden)
     said = _said(withheld_of(view, hidden))
+    if body.intent and (earlier := room.sent(body.intent)) is not None:
+        if earlier.get("by") != by:
+            raise HTTPException(status_code=409, detail="this press is another person's send: press Send again")
+        return _repeated(earlier, said)
+    plan = plan_publication(view, by=by, ws=room.ws, hidden=hidden)
     if plan.blocked:
         blocked = [said(b) for b in plan.blocked]
         raise HTTPException(status_code=409, detail={"code": "NOT_READY", "message": "not sent to the model: "
@@ -567,7 +618,9 @@ def publish_dataroom(project_id: str, principal: Writer, store: StoreDep, settin
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=said(str(exc))) from exc      # said under D-15, as the plan's lines
     room.put_publication(pub_id, publication_record(pub_id, basis=basis, plan=plan, written=written, by=by, reason=reason,
-                                                    signature_id=signature.signature_id, signed_record=record))
+                                                    signature_id=signature.signature_id, signed_record=record,
+                                                    intent=body.intent or "", by_name=principal.printed_name,
+                                                    manifestation=signature.manifestation()))
     counts = {k: written[k] for k in ("evidence", "datasets", "skipped", "superseded")}
     room.audit(actor=by, action="dataroom.publish", resource_id=f"publication/{pub_id}",
                after={**counts, "superseded_ids": written["superseded_evidence"] + written["superseded_datasets"],
@@ -585,7 +638,7 @@ def publish_dataroom(project_id: str, principal: Writer, store: StoreDep, settin
         log.exception("inputs refresh failed after the send was stored (project %s, publication %s)", project_id, pub_id)
         notes.append(REFRESH_FAILED_NOTE)
     return envelope({**counts, "publication": pub_id, "basis_sha256": digest, "notes": notes,
-                     "signature_id": signature.signature_id, "manifestation": signature.manifestation()})
+                     "signature_id": signature.signature_id, "manifestation": signature.manifestation(), "repeated": False})
 
 
 # --- the source viewer ---------------------------------------------------------------------------------------------

@@ -1495,7 +1495,7 @@ export interface paths {
          * Get Dataroom Publication
          * @description What "Send to the model" would send now (evidence items and observed datasets), what blocks it (a study already
          *     in the project through Delivery or Inputs too), and what is sent otherwise than the files might suggest; nothing is
-         *     written.
+         *     written. `last`: the room's latest send, who made it and when.
          */
         get: operations["get_dataroom_publication_api_v1_projects__project_id__dataroom_publication_get"];
         put?: never;
@@ -1525,6 +1525,8 @@ export interface paths {
          *     the data do not reproduce, the means' BLQ convention) is kept as the publication's record
          *     (`dataroom/publications/<id>.json`), and the signature covers its sha256. Once the send is stored, a failure of the brief redraft or the inputs refresh
          *     still answers 200 with the stored result and says so in `notes` (use "Fill from Data room" to retry); it is logged.
+         *     One press is one send (T70): a request carrying the `intent` of a send already made is answered with that send
+         *     (`repeated`), nothing written or signed again; the same intent from another person is refused (409).
          */
         post: operations["publish_dataroom_api_v1_projects__project_id__dataroom_publish_post"];
         delete?: never;
@@ -12890,6 +12892,25 @@ export interface components {
             value: string;
         };
         /**
+         * PublicationSent
+         * @description The room's latest send (T70, 12-04 F-26): who sent it, when, and what it wrote, so the send card says "Sent by …
+         *     at …" and offers "Send again".
+         */
+        PublicationSent: {
+            /** At */
+            at: string;
+            /** By */
+            by: string;
+            /** Datasets */
+            datasets: number;
+            /** Evidence */
+            evidence: number;
+            /** Manifestation */
+            manifestation: string;
+            /** Publication */
+            publication: string;
+        };
+        /**
          * PublishedModel
          * @description A published OSP model of the project's drug, which the Inputs step can take as a source.
          */
@@ -14093,7 +14114,7 @@ export interface components {
          * RoomPublication
          * @description What "Send to the model" would send now (`modeler_project.dataroom.publish.plan_publication`, nothing written),
          *     what keeps it from being sent, and what is sent otherwise than the files might suggest (a fasted arm's meals left
-         *     out, water not stated, a release a Weibull curve does not describe), in words.
+         *     out, water not stated, a release a Weibull curve does not describe), in words; and the room's latest send.
          */
         RoomPublication: {
             /** Blocked */
@@ -14102,11 +14123,17 @@ export interface components {
             datasets: components["schemas"]["PublicationItem"][];
             /** Evidence */
             evidence: components["schemas"]["PublicationItem"][];
+            last: components["schemas"]["PublicationSent"] | null;
             /** Notes */
             notes: string[];
         };
         /** RoomPublish */
         RoomPublish: {
+            /**
+             * Intent
+             * @description the press this request is (T70): one id per press of "Send to the model", the same each time that request is sent again (the step-up's retry, a browser's resend of a request whose answer was lost). A request with the intent of a send already made is answered with that send: nothing is written or signed again
+             */
+            intent?: string | null;
             /**
              * Reason
              * @description why the inputs are sent now (kept with the signature)
@@ -14131,6 +14158,8 @@ export interface components {
             notes: string[];
             /** Publication */
             publication: string;
+            /** Repeated */
+            repeated: boolean;
             /** Signature Id */
             signature_id: string;
             /** Skipped */

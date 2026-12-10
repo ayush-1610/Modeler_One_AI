@@ -13,6 +13,44 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### One press of "Send to the model" is one signed send (T70) (2026-12-11)
+- **What changed (API, project model, web; T66 R-22, 12-04 F-26):**
+  - `POST /projects/{id}/dataroom/publish` takes an optional `intent`: the press the request is (8 to 64 letters,
+    digits or hyphens). The publication's record keeps it, with `by_name` and the signature's `manifestation`. A
+    request whose intent a send of this room already carries is answered with that send (`repeated: true`): nothing is
+    written, signed or audited again, whatever the room holds since. The same intent from another person is refused
+    (409). Checking for an earlier send of the press and sending are one step per room (`DataRoomStore.sending`, an
+    flock on `dataroom/publications.lock`, which the room's cache does not read), so two arrivals at the same moment
+    are still one send. Every answer carries `repeated`.
+  - `GET /projects/{id}/dataroom/publication` adds `last`: the room's latest send (its publication, when, who by name,
+    the inputs and datasets it wrote, the signature as printed), or null before the first.
+  - The send card (`components/dataroom/work.tsx` `Publish`): each press makes one random id (the browser's
+    `crypto.getRandomValues`), sent with its request and with every resend of it, the step-up's retry included. A
+    second submit while one is in flight is dropped at once, not only once the button is drawn disabled. After a send
+    the card says "Sent by <name> at <time> (signed): n inputs and m observed datasets written. Go to Inputs", the
+    button reads "Send again", and the reason is cleared, so sending again is a new, deliberate press.
+- **Why:** on the server one press made three signed publications 3 s and 7 s apart (T66 R-22): the second rejected
+  both datasets ("blinded after it was sent", because the first send made the split propose the T arm for S5 at high
+  risk) and the third accepted them again. Three signatures for one approval in the audit trail, and an outcome that
+  flipped within 10 s. Root cause, as far as this repository shows it: the API signed and wrote a publication for every
+  request that arrived within the token's 300 s step-up, and nothing tied a request to the press that made it (the same
+  request three times gave three publications and three signatures, reproduced in the tests below). In the browser one
+  press sends one request, plus one retry after the step-up's 403, which wrote nothing. So the two extra requests were
+  either presses of the button, which after a send stayed "Send to the model", enabled, with the reason still picked
+  (F-26), or the browser sending a request again whose answer was lost (Chrome does that at most twice, which makes
+  three). The walk's evidence (one 403 in the console; three sends 3 s and 7 s apart, each finished within its second)
+  does not tell these apart; the server's API log does (GETs of the room between the POSTs, or three POSTs in a row).
+  The change closes both.
+- **Impact:** a press is signed once. A deliberate "Send again" still sends and signs again, as before. Publications
+  recorded before this change have no `intent` and read as before (`last.by` from the people list, `manifestation`
+  ""). API contract: `RoomPublish.intent`, `RoomPublished.repeated`, `RoomPublication.last` (`PublicationSent`);
+  `docs/api/openapi.json` and `apps/web/lib/api-types.ts` regenerated. No locked file changed: auth, signatures and
+  both audit chains are untouched. Not changed here: the D-15 rules and the S5 split (R33), and the over-masking of
+  digits on the send card (D2, parked).
+- **Tests:** `services/api/tests/test_dataroom_api.py` `test_one_press_sent_three_times_is_one_publication_signed_once`
+  and `test_presses_sent_at_once_are_signed_once`; `apps/web/e2e/dataroom-send-once.spec.ts` (one press through the
+  step-up, its request reaching the API three times: one publication and one signature; then "Sent by … at …" and
+  "Send again"). The e2e failed on the code before this change (3 publications for one press).
 ### One CPF value has one writer: the slot review and the room never both stand silently (T71) (2026-12-11)
 - **Why (T66 R-21, validation project 1):** the person accepted the slot agent's reference solubility (350 mg/mL in
   water, no pH) in the slot review and, in the room, chose "> 300 mg/mL in phosphate buffer pH 6.8" with T26's bound
@@ -16402,3 +16440,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-10 (Claude Code on the owner's Mac, Opus 5.5, branch `t66-reality-check`) | per commit trailer | T66: validation project 1 end to end through the web UI on the server (`main` be972cae, real PK-Sim): 29 findings labelled, 5 T30 blockers proposed for the owner, the rest parked; docs only (no code or locked file changed) |
 | 2026-12-11 (desktop side session, branch `claude/t69-salt-dose-guard-8c88a4`) | Claude Opus 5.5 | T69: a salt dose with no free-base value never reaches the send (InputDose missing, the send blocked); the dose card uses the slot review's base MW; the slot agents' dose is in T43's study guard (no locked file changed) |
 | 2026-12-11 (desktop side session, branch `claude/t71-one-writer-per-input-db2f34`) | Claude Opus 5.5 | T71: one CPF value has one writer: a slot-review choice and a room decision that differ block the send naming both; the reference solubility and its pH go as one pair from one writer; the room suggests only a solubility with its pH (no locked file changed) |
+| 2026-12-11 (desktop side session, branch `claude/t70-one-send-one-signature-ecedeb`) | Claude Opus 5.5 | T70: one press of "Send to the model" is one signed send (`intent` per press, idempotent publish under a per-room lock, "Sent by … at …" and "Send again"); no locked file changed |

@@ -25678,6 +25678,46 @@
         "title": "PublicationItem",
         "type": "object"
       },
+      "PublicationSent": {
+        "additionalProperties": false,
+        "description": "The room's latest send (T70, 12-04 F-26): who sent it, when, and what it wrote, so the send card says \"Sent by …\nat …\" and offers \"Send again\".",
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "datasets": {
+            "title": "Datasets",
+            "type": "integer"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "integer"
+          },
+          "manifestation": {
+            "title": "Manifestation",
+            "type": "string"
+          },
+          "publication": {
+            "title": "Publication",
+            "type": "string"
+          }
+        },
+        "required": [
+          "publication",
+          "at",
+          "by",
+          "evidence",
+          "datasets",
+          "manifestation"
+        ],
+        "title": "PublicationSent",
+        "type": "object"
+      },
       "PublishedModel": {
         "additionalProperties": false,
         "description": "A published OSP model of the project's drug, which the Inputs step can take as a source.",
@@ -28748,7 +28788,7 @@
       },
       "RoomPublication": {
         "additionalProperties": false,
-        "description": "What \"Send to the model\" would send now (`modeler_project.dataroom.publish.plan_publication`, nothing written),\nwhat keeps it from being sent, and what is sent otherwise than the files might suggest (a fasted arm's meals left\nout, water not stated, a release a Weibull curve does not describe), in words.",
+        "description": "What \"Send to the model\" would send now (`modeler_project.dataroom.publish.plan_publication`, nothing written),\nwhat keeps it from being sent, and what is sent otherwise than the files might suggest (a fasted arm's meals left\nout, water not stated, a release a Weibull curve does not describe), in words; and the room's latest send.",
         "properties": {
           "blocked": {
             "items": {
@@ -28771,6 +28811,16 @@
             "title": "Evidence",
             "type": "array"
           },
+          "last": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicationSent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "notes": {
             "items": {
               "type": "string"
@@ -28783,7 +28833,8 @@
           "evidence",
           "datasets",
           "blocked",
-          "notes"
+          "notes",
+          "last"
         ],
         "title": "RoomPublication",
         "type": "object"
@@ -28791,6 +28842,19 @@
       "RoomPublish": {
         "additionalProperties": false,
         "properties": {
+          "intent": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9-]{8,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the press this request is (T70): one id per press of \"Send to the model\", the same each time that request is sent again (the step-up's retry, a browser's resend of a request whose answer was lost). A request with the intent of a send already made is answered with that send: nothing is written or signed again",
+            "title": "Intent"
+          },
           "reason": {
             "description": "why the inputs are sent now (kept with the signature)",
             "maxLength": 2000,
@@ -28836,6 +28900,10 @@
             "title": "Publication",
             "type": "string"
           },
+          "repeated": {
+            "title": "Repeated",
+            "type": "boolean"
+          },
           "signature_id": {
             "title": "Signature Id",
             "type": "string"
@@ -28858,7 +28926,8 @@
           "basis_sha256",
           "notes",
           "signature_id",
-          "manifestation"
+          "manifestation",
+          "repeated"
         ],
         "title": "RoomPublished",
         "type": "object"
@@ -41171,7 +41240,7 @@
     },
     "/api/v1/projects/{project_id}/dataroom/publication": {
       "get": {
-        "description": "What \"Send to the model\" would send now (evidence items and observed datasets), what blocks it (a study already\nin the project through Delivery or Inputs too), and what is sent otherwise than the files might suggest; nothing is\nwritten.",
+        "description": "What \"Send to the model\" would send now (evidence items and observed datasets), what blocks it (a study already\nin the project through Delivery or Inputs too), and what is sent otherwise than the files might suggest; nothing is\nwritten. `last`: the room's latest send, who made it and when.",
         "operationId": "get_dataroom_publication_api_v1_projects__project_id__dataroom_publication_get",
         "parameters": [
           {
@@ -41230,7 +41299,7 @@
     },
     "/api/v1/projects/{project_id}/dataroom/publish": {
       "post": {
-        "description": "Send the room's confirmed inputs to the model: compound and release values as accepted evidence, each arm's mean\nprofile as an accepted observed dataset, so Review & sign starts from them. Signed with the token's recent step-up\n(403 `STEP_UP_REQUIRED`); refused (409 with every reason, nothing signed) while anything blocks it. Sending again\nadds only what changed, and what it replaces is rejected, superseded by this publication. What the send rested on\n(the confirmed question, the applications, every decision with its reason, the open data requests, the NCA values\nthe data do not reproduce, the means' BLQ convention) is kept as the publication's record\n(`dataroom/publications/<id>.json`), and the signature covers its sha256. Once the send is stored, a failure of the brief redraft or the inputs refresh\nstill answers 200 with the stored result and says so in `notes` (use \"Fill from Data room\" to retry); it is logged.",
+        "description": "Send the room's confirmed inputs to the model: compound and release values as accepted evidence, each arm's mean\nprofile as an accepted observed dataset, so Review & sign starts from them. Signed with the token's recent step-up\n(403 `STEP_UP_REQUIRED`); refused (409 with every reason, nothing signed) while anything blocks it. Sending again\nadds only what changed, and what it replaces is rejected, superseded by this publication. What the send rested on\n(the confirmed question, the applications, every decision with its reason, the open data requests, the NCA values\nthe data do not reproduce, the means' BLQ convention) is kept as the publication's record\n(`dataroom/publications/<id>.json`), and the signature covers its sha256. Once the send is stored, a failure of the brief redraft or the inputs refresh\nstill answers 200 with the stored result and says so in `notes` (use \"Fill from Data room\" to retry); it is logged.\nOne press is one send (T70): a request carrying the `intent` of a send already made is answered with that send\n(`repeated`), nothing written or signed again; the same intent from another person is refused (409).",
         "operationId": "publish_dataroom_api_v1_projects__project_id__dataroom_publish_post",
         "parameters": [
           {

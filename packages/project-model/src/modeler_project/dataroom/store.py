@@ -17,6 +17,7 @@
     notes/<stage>.json           what a stage's latest run could not do, file by file (triage, extract, check: each
                                  file with no answer, and why)
     publications/<id>.json       what each "Send to the model" rested on, written once (`dataroom.publish`, its shape)
+    publications.lock            held while a send is checked and written (`sending`, T70)
 
 Every decision, entered value and confirmation is also written to the project's audit trail (21 CFR Part 11: who, when,
 what, why). No path is built from input that is not a checked sha256. Every stored answer is written to a temporary file
@@ -30,6 +31,7 @@ reuses them.
 
 from __future__ import annotations
 
+import contextlib
 import gzip
 import hashlib
 import json
@@ -267,6 +269,16 @@ class DataRoomStore:
         if path.exists():
             raise ValueError(f"publication {publication_id} is already recorded")
         atomic_write_text(path, json.dumps(record, indent=1, ensure_ascii=False, sort_keys=True))
+
+    def sending(self) -> contextlib.AbstractContextManager[None]:
+        """Hold the room's send (T70) for the block, across threads and processes (`file_lock` on `publications.lock`,
+        which the room's cache does not read): checking whether a press was sent already and sending it are one step, so
+        the same press arriving twice at once is still one publication."""
+        return file_lock(self._path("publications"))
+
+    def sent(self, intent: str) -> dict[str, Any] | None:
+        """The publication that answered the press `intent` (T70), or None when none did."""
+        return next((r for r in self.publications() if intent and r.get("intent") == intent), None)
 
     def publication(self, publication_id: str) -> dict[str, Any] | None:
         return self._read_json("publications", f"{publication_id}.json") if _PUBLICATION.fullmatch(publication_id) else None

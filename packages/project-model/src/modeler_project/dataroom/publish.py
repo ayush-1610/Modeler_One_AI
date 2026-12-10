@@ -62,6 +62,8 @@ the plan and the MAP to read. Its shape (`publication_record`; format "dataroom-
      "at": "2026-11-24T10:15:00+00:00", "by": "<user id>", "reason": "<why sent now>",
      "signature_id": "<Part 11 signature id>",     # "" when written without one
      "signed_record_sha256": "<sha256 of the record the signature covers>",
+     "intent": "<the press it answers>" | "",      # T70: a request sent again with it is answered with this send
+     "by_name": "<who sent it, as signed>", "manifestation": "<the signature as printed>",   # T70 on; "" before
      "basis_sha256": "<sha256 of `basis`, canonical JSON: sort_keys, separators (',', ':'), UTF-8>",
      "basis": {
         "format": "dataroom-publication-basis/3",     # /2 added "room_basis", /3 "blinded_studies"; a /1 basis has none
@@ -1319,12 +1321,14 @@ def publication_id(at: datetime | None = None) -> str:
 
 
 def publication_record(pub_id: str, *, basis: dict[str, Any], plan: Publication, written: dict[str, Any], by: str,
-                       reason: str, signature_id: str = "", signed_record: str = "") -> dict[str, Any]:
+                       reason: str, signature_id: str = "", signed_record: str = "", intent: str = "", by_name: str = "",
+                       manifestation: str = "") -> dict[str, Any]:
     """The publication's file (`DataRoomStore.put_publication`); the shape is in the module docstring."""
     return {
         "format": FORMAT, "id": pub_id, "at": datetime.now(UTC).isoformat(timespec="seconds"), "by": by, "reason": reason,
         "signature_id": signature_id,
         "signed_record_sha256": hashlib.sha256(signed_record.encode()).hexdigest() if signed_record else "",
+        "intent": intent, "by_name": by_name, "manifestation": manifestation,
         "basis_sha256": basis_sha256(basis), "basis": basis,
         "evidence": [{"id": e.id, "target": e.target, "value": e.value, "unit": e.unit, "source_type": e.source_type.value,
                       "provider": e.provider, "extraction": e.extraction.value, "note": e.note} for e in plan.evidence],

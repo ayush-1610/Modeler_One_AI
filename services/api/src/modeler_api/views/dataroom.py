@@ -170,15 +170,28 @@ class PublicationItem(View):
     value: str                       # as it will be sent, with its unit
 
 
+class PublicationSent(View):
+    """The room's latest send (T70, 12-04 F-26): who sent it, when, and what it wrote, so the send card says "Sent by …
+    at …" and offers "Send again"."""
+
+    publication: str                 # its record: dataroom/publications/<publication>.json
+    at: str                          # when it was sent, ISO 8601 UTC
+    by: str                          # who sent it, by name as the people list names them
+    evidence: int                    # items written
+    datasets: int
+    manifestation: str               # the signature as printed ("" for a send recorded before T70)
+
+
 class RoomPublication(View):
     """What "Send to the model" would send now (`modeler_project.dataroom.publish.plan_publication`, nothing written),
     what keeps it from being sent, and what is sent otherwise than the files might suggest (a fasted arm's meals left
-    out, water not stated, a release a Weibull curve does not describe), in words."""
+    out, water not stated, a release a Weibull curve does not describe), in words; and the room's latest send."""
 
     evidence: list[PublicationItem]
     datasets: list[PublicationItem]
     blocked: list[str]
     notes: list[str]
+    last: PublicationSent | None     # the latest send; None before the first
 
 
 class RoomPublished(View):
@@ -194,3 +207,4 @@ class RoomPublished(View):
     notes: list[str]
     signature_id: str
     manifestation: str
+    repeated: bool                   # this press was sent already: its publication is answered again, nothing signed (T70)
