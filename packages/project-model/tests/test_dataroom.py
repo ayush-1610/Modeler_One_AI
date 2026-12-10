@@ -5,6 +5,8 @@ solubility, decisions, data requests and PK-Sim inputs. A synthetic delivery (Ex
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from modeler_intake.room import document_parts
@@ -2448,7 +2450,170 @@ def test_a_visible_studys_food_state_read_only_from_a_withheld_file_is_not_sent(
     said = [b for b in plan.blocked if "fed or fasted" in b.lower() and "available only in a withheld file" in b]
     assert said and all("fasted" not in b.replace("fed or fasted", "") for b in said)
     assert not any("does not say fed or fasted" in b for b in plan.blocked)
+    # a proposal no one chose yet waits for the choice, as before: never "decided"
+    view = _two_files_room(room, {"Food state": {"value": None, "status": "missing", "decision": "food:EX-01",
+                                                 "sources": [("hidden", "after breakfast")]}},
+                           {"food:EX-01": (None, [("hidden", "after breakfast")], "fed")})
+    plan = plan_publication(view, by="u", hidden=_withheld_file(view, "protocol.txt"))
+    assert any("decisions waiting" in b for b in plan.blocked)
+    assert not any("decided on evidence" in x for x in (*plan.notes, *plan.blocked))
     # a visible source of the same row: sent from there
     view = _protocol_room(room, **{"Food state": ("fasted", "sponsor", True)})
     plan = plan_publication(view, by="u", hidden=_withheld_file(view, "protocol.txt"))
     assert plan.blocked == () and {d.study["food_state"] for d in plan.datasets} == {"fasted"}
+
+
+
+# --- T63: D-15 at row level (T62 parked): a row read from a visible and a withheld file is sent from the visible one alone,
+# with its value; a row that follows a room decision whose evidence only a withheld file gives waits for visible evidence
+
+
+def _two_files_room(room, rows: dict, decisions: dict | None = None):
+    """The published room with a protocol file (withheld in these tests) beside the synopsis. `rows`: EX-01's rows by name ->
+    the fields to set, where `sources` names chips as ("hidden" | "seen", text) and `choices` sides as (value, unit, chip);
+    `decisions`: room decisions by id -> their chosen option and evidence (and a suggestion), as chips are named; rows["+"]:
+    rows to add."""
+    from modeler_project.dataroom.model import Chip, InputChoice, InputRow
+
+    view = _published_room(room)
+    protocol, _doc = _file("protocol.txt", b"Dosed fasted with 250 mg.\n")
+    synopsis = next(f for f in view.files if f.name == "synopsis.md")
+
+    def chip(where: str, text: str) -> Chip:
+        f = protocol if where == "hidden" else synopsis
+        return Chip(file=f.path, sha256=f.sha256, part="body", line=1, text=text)
+
+    def changed(r):
+        if r.name not in rows or not (r.owner.startswith("EX-01") or r.block == "compound"):
+            return r
+        update = dict(rows[r.name])
+        update["sources"] = tuple(chip(*c) for c in update.get("sources", ()))
+        update["choices"] = tuple(InputChoice(value=v, unit=u, sources=(chip(*c),)) for v, u, c in update.get("choices", ()))
+        return r.model_copy(update=update)
+
+    added = tuple(InputRow(**{**fields, "sources": tuple(chip(*c) for c in fields.get("sources", ()))})
+                  for fields in rows.get("+", ()))
+    out = view.model_copy(update={"files": (*view.files, protocol),
+                                  "inputs": tuple(changed(r) for r in view.inputs) + added})
+    if decisions:
+        template = next(d for d in view.decisions if d.id == "population:EX-01")
+        known = {d.id: d for d in view.decisions}
+        made = {i: (known.get(i) or template.model_copy(update={"id": i, "on_inputs": False})).model_copy(update={
+            "chosen": chosen, "suggested": suggested or chosen, "evidence": tuple(chip(*c) for c in evidence)})
+            for i, (chosen, evidence, *rest) in decisions.items() for suggested in [rest[0] if rest else None]}
+        out = out.model_copy(update={"decisions": tuple(made.pop(d.id, d) for d in out.decisions) + tuple(made.values())})
+    return out
+
+
+@pytest.mark.req("F-402")
+def test_a_mixed_study_row_is_sent_from_its_visible_source_with_that_sources_value(room):
+    # the two files differ (sides read apart): the visible one's 100 mg is sent; nothing says the withheld 250 mg
+    view = _two_files_room(room, {"InputDose": {
+        "value": 250.0, "unit": "mg", "status": "conflict", "sources": [("hidden", "250 mg"), ("seen", "100 mg")],
+        "choices": [(250.0, "mg", ("hidden", "250 mg")), (100.0, "mg", ("seen", "100 mg"))]}})
+    assert {d.study["dose_mg"] for d in plan_publication(view, by="u").datasets} == {250.0}      # unblinded: as before
+    plan = plan_publication(view, by="u", hidden=_withheld_file(view, "protocol.txt"))
+    assert plan.blocked == () and len(plan.datasets) == 2
+    assert {d.study["dose_mg"] for d in plan.datasets} == {100.0}
+    assert not any("250" in x for x in (*plan.notes, *plan.blocked))
+    # the files agree and the visible file writes the number: sent, from the visible file
+    view = _two_files_room(room, {"InputDose": {
+        "value": 100.0, "unit": "mg", "status": "verified", "sources": [("hidden", "100 mg"), ("seen", "a single 100.0 mg dose")]}})
+    plan = plan_publication(view, by="u", hidden=_withheld_file(view, "protocol.txt"))
+    assert plan.blocked == () and {d.study["dose_mg"] for d in plan.datasets} == {100.0}
+    # merged as agreeing, but no visible word writes the row's number (it may be the withheld file's): it waits, as a row
+    # read only from a withheld file does (T61 item 1), without its value
+    view = _two_files_room(room, {"InputDose": {
+        "value": 102.0, "unit": "mg", "status": "verified", "sources": [("hidden", "102 mg"), ("seen", "the planned dose")]}})
+    assert {d.study["dose_mg"] for d in plan_publication(view, by="u").datasets} == {102.0}
+    plan = plan_publication(view, by="u", hidden=_withheld_file(view, "protocol.txt"))
+    assert plan.datasets == ()
+    said = [b for b in plan.blocked if "Dose" in b and "available only in a withheld file" in b]
+    assert len(said) == 2 and not any("102" in x for x in (*plan.notes, *plan.blocked))
+    # the same row following a decision whose evidence is visible (or none): still not sent from the withheld file
+    view = _two_files_room(room, {"InputDose": {
+        "value": 102.0, "unit": "mg", "status": "verified", "decision": "analysis-set:EX-01",
+        "sources": [("hidden", "102 mg"), ("seen", "the planned dose")]}})
+    plan = plan_publication(view, by="u", hidden=_withheld_file(view, "protocol.txt"))
+    assert plan.datasets == () and not any("102" in x for x in (*plan.notes, *plan.blocked))
+    # meal times are numbers in words: sent only where a visible file writes each one; here the withheld file gives 4, 10
+    meal = {"block": "event", "owner": "EX-01", "name": "Meal: Standard (Human)", "label": "Meal", "value": "-0.5; 4; 10",
+            "unit": "h", "status": "sponsor", "decision": "meal:EX-01",
+            "sources": [("hidden", "meals at 4 h and 10 h"), ("seen", "a breakfast 30 minutes before dosing")]}
+    view = _two_files_room(room, {"+": [meal]})
+    assert not any("meal times are" in b for b in plan_publication(view, by="u").blocked)
+    plan = plan_publication(view, by="u", hidden=_withheld_file(view, "protocol.txt"))
+    assert plan.datasets == ()
+    assert any("EX-01: its meal times are available only in a withheld file" in b for b in plan.blocked)
+    assert not any(re.search(r"\b(4|10) h\b|4; 10", x) for x in (*plan.notes, *plan.blocked))
+    view = _two_files_room(room, {"+": [{**meal, "sources": [("hidden", "meals at 4 h and 10 h"),
+                                                              ("seen", "meals at -0.5, 4 and 10 h")]}]})
+    assert not any("meal times are" in b for b in plan_publication(view, by="u",
+                                                                    hidden=_withheld_file(view, "protocol.txt")).blocked)
+    # a text value merged as one statement (fed, fasted) is the visible file's too: sent (T62's test, kept)
+    view = _two_files_room(room, {"Food state": {
+        "value": "fasted", "status": "verified", "sources": [("hidden", "Dosed fasted"), ("seen", "after an overnight fast")]}})
+    plan = plan_publication(view, by="u", hidden=_withheld_file(view, "protocol.txt"))
+    assert plan.blocked == () and {d.study["food_state"] for d in plan.datasets} == {"fasted"}
+
+
+@pytest.mark.req("F-402")
+def test_a_mixed_compound_value_is_sent_from_its_visible_side(room):
+    view = _two_files_room(room, {
+        "phys.solubility.ref": {"value": 0.2, "status": "conflict", "sources": [("hidden", "0.2 mg/mL"), ("seen", "0.3 mg/mL")],
+                                "choices": [(0.2, "mg/ml", ("hidden", "0.2 mg/mL")), (0.3, "mg/ml", ("seen", "0.3 mg/mL"))]},
+        "phys.solubility.ref_ph": {"value": 6.5, "sources": [("hidden", "pH 6.5"), ("seen", "at pH 6.5")]}})
+    assert any("the sources disagree" in b for b in plan_publication(view, by="u").blocked)
+    plan = plan_publication(view, by="u", hidden=_withheld_file(view, "protocol.txt"))
+    (ref,) = [e for e in plan.evidence if e.target == "phys.solubility.ref"]
+    synopsis = next(f.sha256 for f in view.files if f.name == "synopsis.md")
+    assert ref.value == 0.3 and ref.source.doc_sha256 == synopsis and "0.2" not in ref.quote
+    assert not any("disagree" in b for b in plan.blocked)
+    assert not any("0.2" in x for x in (*plan.notes, *plan.blocked))
+
+
+@pytest.mark.req("F-402")
+def test_a_row_following_a_decision_on_withheld_evidence_waits_for_visible_evidence(room):
+    hidden_ev = [("hidden", "Asian subjects were dosed")]
+    view = _two_files_room(room, {}, {"population:EX-01": ("Asian_Tanaka_1996", hidden_ev)})
+    assert len(plan_publication(view, by="u").datasets) == 2                                   # unblinded: as before
+    plan = plan_publication(view, by="u", hidden=_withheld_file(view, "protocol.txt"))
+    assert plan.datasets == ()
+    said = [b for b in plan.blocked if "Population database" in b]
+    assert len(said) == 2 and all("decided on evidence only in a withheld file" in b and "Reveal for this check" in b
+                                  and "Asian" not in b for b in said)
+    # the decision given visible evidence: the row goes again
+    view = _two_files_room(room, {}, {"population:EX-01": ("Asian_Tanaka_1996", [*hidden_ev, ("seen", "Asian subjects")])})
+    plan = plan_publication(view, by="u", hidden=_withheld_file(view, "protocol.txt"))
+    assert plan.blocked == () and len(plan.datasets) == 2
+    # a person's choice in the room (fed or fasted, no file says it) resting on a withheld file's evidence only: it waits
+    view = _two_files_room(room, {"Food state": {"value": "fed", "status": "entered", "decision": "food:EX-01",
+                                                 "sources": [("hidden", "after breakfast")]}},
+                           {"food:EX-01": ("fed", [("hidden", "after breakfast")])})
+    assert {d.study["food_state"] for d in plan_publication(view, by="u").datasets} == {"fed"}
+    plan = plan_publication(view, by="u", hidden=_withheld_file(view, "protocol.txt"))
+    assert plan.datasets == ()
+    said = [b for b in plan.blocked if "fed or fasted is decided on evidence only in a withheld file" in b]
+    assert len(said) == 2 and not any("breakfast" in x for x in (*plan.notes, *plan.blocked))
+    assert not any("does not say fed or fasted" in b for b in plan.blocked)
+    # a proposal no one chose yet waits for the choice, as before: never "decided"
+    view = _two_files_room(room, {"Food state": {"value": None, "status": "missing", "decision": "food:EX-01",
+                                                 "sources": [("hidden", "after breakfast")]}},
+                           {"food:EX-01": (None, [("hidden", "after breakfast")], "fed")})
+    plan = plan_publication(view, by="u", hidden=_withheld_file(view, "protocol.txt"))
+    assert any("decisions waiting" in b for b in plan.blocked)
+    assert not any("decided on evidence" in x for x in (*plan.notes, *plan.blocked))
+
+
+@pytest.mark.req("F-402")
+def test_a_compound_value_following_a_decision_on_withheld_evidence_is_not_sent(room):
+    # the reference solubility entered by a person on the room's decision, whose evidence only the withheld file gives
+    view = _two_files_room(room, {
+        "phys.solubility.ref": {"status": "entered", "sources": []},
+        "phys.solubility.ref_ph": {"status": "entered", "sources": []}},
+        {"solubility-ref": ("sol-0", [("hidden", "0.2 mg/mL at pH 6.5")])})
+    assert {"phys.solubility.ref", "phys.solubility.ref_ph"} <= {e.target for e in plan_publication(view, by="u").evidence}
+    plan = plan_publication(view, by="u", hidden=_withheld_file(view, "protocol.txt"))
+    assert not {e.target for e in plan.evidence} & {"phys.solubility.ref", "phys.solubility.ref_ph"}
+    said = [n for n in plan.notes if "decided on evidence only in a withheld file" in n]
+    assert said and not any("0.2" in n or "6.5" in n for n in said)

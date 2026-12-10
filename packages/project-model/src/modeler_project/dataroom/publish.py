@@ -606,6 +606,10 @@ USE_VISIBLE = "use a value from a file you can see, or Reveal for this check"
 BLINDED_SINCE = "blinded after it was sent"          # why a dataset an earlier send wrote is no longer accepted (T61)
 WITHHELD_SINCE = "its file was withheld after it was sent"   # why an evidence item an earlier send wrote is no longer
 CHOSEN_SINCE = "its file was withheld after it was chosen in the slot review"   # why a slot choice is no longer (T62)
+DECIDED_WITHHELD = "decided on evidence only in a withheld file"   # a row that follows such a room decision (T63)
+USE_VISIBLE_EVIDENCE = "give the decision evidence from a file you can see, or Reveal for this check"
+# a number as written ("0.20", "250mg", "−1.43"); never a run after an id's separator ("EX-01") nor "1,000"
+_NUMBER = re.compile(r"(?<![\w.,\-/\u2212])([-+\u2212]?)(\d+(?:\.\d+)?)(?![.,]?\d)")
 _BLOCKING_STUDY = ("TIME_UNIT_NOT_STATED", "UNIT_NOT_STATED", "SAMPLE_CONFLICT", "NO_CONCENTRATIONS", "SPECIAL_POPULATION",
                    "GENOTYPE_GROUPS")
 
@@ -616,11 +620,72 @@ def _study_of(owner: str) -> str:
 
 
 def _gone(unseen: list[InputRow], rows: list[InputRow], sid: str, treatment: str, name: str) -> bool:
-    """Whether an arm's row `name` (its own, else its study's) was read only from a withheld file (T62): one was left out,
-    and no file the person can see gives one."""
+    """Whether an arm's row `name` (its own, else its study's) was read only from a withheld file (T62), or follows a
+    decision whose evidence only a withheld file gives (T63): one was left out, and no file the person can see gives one."""
     owners = (sid, f"{sid} · {treatment}")
     return (any(r.name == name and r.owner in owners for r in unseen)
             and not any(r.name == name and r.owner in owners for r in rows))
+
+
+def _withheld_words(decided: bool) -> str:
+    """What the send says of a value it leaves out under D-15 (never the value): read only from a withheld file (T61,
+    T62), or following a room decision whose evidence only a withheld file gives (T63)."""
+    return (f"{DECIDED_WITHHELD} ({HELD}): not sent; {USE_VISIBLE_EVIDENCE}" if decided
+            else f"{ONLY_WITHHELD} ({HELD}): not sent; {USE_VISIBLE}")
+
+
+def _states(chips: tuple[Chip, ...], value: float) -> bool:
+    """Whether a chip's own words write the number ("0.20" is 0.2; "250mg" is 250; a number written with a thousands
+    separator, "1,000", is not read, so a row whose value only such words give is not sent: the safe failure)."""
+    for c in chips:
+        if any(_number(m) == value for m in _NUMBER.finditer(c.text)):
+            return True
+    return False
+
+
+def _number(m: re.Match[str]) -> float:
+    """The number a `_NUMBER` match writes, its sign read ("−1.43" is -1.43)."""
+    return float(m.group(2)) * (-1 if m.group(1) in ("-", "\u2212") else 1)
+
+
+def _seen_row(row: InputRow, seen: tuple[Chip, ...]) -> InputRow | None:
+    """A row read from a withheld file and a file the person can see (D-15, T63), as the visible files alone give it: its
+    chips into withheld files left out, and its value the visible files' own. None when the row does not hold the visible
+    files' value apart from the withheld one's (it is then treated as read only from the withheld file: not sent, said
+    without its value).
+
+    - Sides read apart (a conflict's `choices`): the sides a visible file states; one value among them is sent, the
+      conflict settled by the withheld side's leaving; two or more stay a conflict, among the visible sides only.
+    - Sources the room merged as agreeing: a text value (fed, fasted, a sex, a route) is one statement, the same in each
+      file; a number is sent only where a visible chip's words write that number (agreeing within the tolerance is not the
+      same number: the row's could be the withheld file's); words with numbers (meal times) are sent only when a visible
+      chip writes each number. A calculated number (water per kg, a base dose from a salt) is worked from all its sources,
+      and a conflict with no sides is one of them: neither is told apart."""
+    keep = {c for c in seen}
+    if row.choices:
+        sides = [s.model_copy(update={"sources": tuple(c for c in s.sources if c in keep)}) for s in row.choices]
+        sides = [s for s in sides if s.sources]
+        if not sides:
+            return None
+        if len({(s.value, s.unit) for s in sides}) == 1:
+            side = sides[0]
+            files = {c.sha256 or c.file for s in sides for c in s.sources}
+            return row.model_copy(update={"value": side.value, "unit": side.unit or row.unit, "sources": seen, "choices": (),
+                                          "status": ("verified" if len(files) > 1 else "sponsor") if row.status == "conflict"
+                                          else row.status})
+        return row.model_copy(update={"sources": seen, "choices": tuple(sides)})
+    if row.status == "conflict":
+        return None
+    if isinstance(row.value, str):
+        numbers = [_number(m) for m in _NUMBER.finditer(row.value)]
+        # words with no number (fed, fasted, MALE, a route) are one statement; words with numbers (meal times "-0.5; 4")
+        # are sent only when a visible chip writes each of them
+        if not numbers or (row.status != "calculated" and all(_states(seen, x) for x in numbers)):
+            return row.model_copy(update={"sources": seen})
+        return None
+    if row.status != "calculated" and isinstance(row.value, float | int) and _states(seen, float(row.value)):
+        return row.model_copy(update={"sources": seen})
+    return None
 
 
 def _already_loaded(ws: Workspace, study: RoomStudy, found: list[ObservedDataset]) -> str:
@@ -724,17 +789,52 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
     if ws is not None and (apart := _brief_apart(ws, view, held_ids)):
         blocked.append("the brief and the room's decisions differ: " + "; ".join(apart))
     rows = list(view.inputs)
+    # D-15 (T63): a row read from a withheld file and a file the person can see is sent from the visible file alone, with
+    # that file's value (`_seen_row`); a row that does not hold the visible file's value apart is left with its withheld
+    # chips only, so it goes as a row read only from a withheld file (below: not sent, said without its value). A
+    # formulation's rows follow their dissolution profile (T61); a person's entry is theirs
+    stripped: set[int] = set()        # rows left with their withheld chips only (T63): sent as read only from them
+    if withheld:
+        for n, r in enumerate(rows):
+            if (r.block in ("formulation", "observed") or r.status in ("entered", "missing") or r.value is None
+                    or not (visible := seen(r.sources)) or len(visible) == len(r.sources)):
+                continue
+            shown = _seen_row(r, visible)
+            if shown is None:
+                shown = r.model_copy(update={"sources": tuple(c for c in r.sources if c not in visible), "choices": ()})
+                stripped.add(id(shown))
+            rows[n] = shown
+    # D-15 (T63): a room decision whose evidence only a withheld file gives (none of its chips is in a file the person can
+    # see): the rows that follow it are not sent, chosen or not; the person gives the decision visible evidence, or reveals
+    decided = {d.id for d in view.decisions if withheld and d.evidence and not seen(d.evidence)}
+
+    def by_decision(r: InputRow) -> bool:
+        """Whether the row follows such a decision and nothing on it is read from a file the person can see (T63): a
+        visible source of its own value stands for it (T61). A proposal no one chose yet (a missing row) waits for its
+        choice as before."""
+        return r.decision in decided and r.status != "missing" and not seen(r.sources)
+
     # D-15 (T62): a visible study's own row (fed or fasted, water, meals, dose, demographics) read only from a withheld file
     # is not sent: the row is left out, as if no file said it, and said without its value; a visible source of the same
     # thing (the study's statement beside an arm's own words) is used instead. A held study's rows are not sent at all
     visible_studies = {s.study_id for s in view.studies if s.study_id not in held}
-    # a person's choice (entered, or a room decision chosen) is theirs; a row no file gives a value of is missing, not withheld
-    unseen_rows = [r for r in rows if withheld and _study_of(r.owner) in visible_studies and r.status not in ("entered", "missing")
-                   and r.value is not None and not r.decision and r.sources and not seen(r.sources)]
+    # a person's choice (entered, or a room decision chosen) is theirs, unless the decision rests on a withheld file only
+    # (T63); a row no file gives a value of is missing, not withheld
+    unseen_rows = [r for r in rows if withheld and _study_of(r.owner) in visible_studies and r.block != "observed" and (
+        by_decision(r) or id(r) in stripped or (r.status not in ("entered", "missing") and r.value is not None
+                                                and not r.decision and r.sources and not seen(r.sources)))]
     if unseen_rows:
         dropped = {id(r) for r in unseen_rows}
         rows = [r for r in rows if id(r) not in dropped]
-        notes += [f"{r.owner}: {r.label}: {ONLY_WITHHELD} ({HELD}): not sent; {USE_VISIBLE}" for r in unseen_rows]
+        notes += [f"{r.owner}: {r.label}: {_withheld_words(by_decision(r))}" for r in unseen_rows]
+
+    def gone(sid: str, treatment: str, name: str) -> str:
+        """What the send says of an arm's row it left out under D-15 (`_gone`), "" when it did not."""
+        if not _gone(unseen_rows, rows, sid, treatment, name):
+            return ""
+        owners = (sid, f"{sid} · {treatment}")
+        return _withheld_words(any(by_decision(r) for r in unseen_rows if r.name == name and r.owner in owners))
+
     literature = literature_files(view)
     decisions = {d.id: d for d in view.decisions}
     chosen = {d.id: d.chosen or d.suggested for d in view.decisions}
@@ -749,7 +849,11 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
     for row in rows:
         if row.block != "compound":
             continue
-        if row.status == "conflict" and row.name == "phys.solubility.ref_ph":
+        if by_decision(row) and row.value is not None and (row.status == "entered" or not row.sources):
+            # D-15 (T63): its decision rests on a withheld file only; neither its value nor the evidence is said
+            unseen.add(row.name)
+            notes.append(f"{row.label}: {_withheld_words(True)}")
+        elif row.status == "conflict" and row.name == "phys.solubility.ref_ph":
             blocked.append(f"{row.label}: {row.note}")
         elif row.status == "conflict":
             blocked.append(f"{row.label}: the sources disagree; choose one (enter it) before sending")
@@ -875,9 +979,8 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
                 # an infusion time no word states: the dosing data's (calculated) or a person's (entered), as the room shows it
                 entered = next((r for r in rows if r.owner == f"{sid} · {arm.treatment}"
                                 and r.name == infusion_key(sid, arm.treatment) and r.status in ("entered", "calculated")), None)
-                if entered is None and _gone(unseen_rows, rows, sid, arm.treatment, infusion_key(sid, arm.treatment)):
-                    blocked.append(f"{sid} arm {arm.treatment}: its {INFUSION_LABEL.lower()} is {ONLY_WITHHELD} ({HELD}): "
-                                   f"not sent; {USE_VISIBLE}")
+                if entered is None and (why := gone(sid, arm.treatment, infusion_key(sid, arm.treatment))):
+                    blocked.append(f"{sid} arm {arm.treatment}: its {INFUSION_LABEL.lower()} is {why}")
                     continue
                 route, minutes, why = arm_infusion(adm, entered.value if entered else None)
                 if not route:
@@ -889,13 +992,13 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
         food_rows = {r.owner: r for r in rows if r.name == "Food state" and (r.owner == sid or r.owner.startswith(f"{sid} · "))}
         food = {a.treatment: (food_rows.get(f"{sid} · {a.treatment}") or food_rows.get(sid)) for a in oral}
         # an arm whose fed or fasted only a withheld file says (T62): blocked below, its meals not placed by a guess
-        unsaid = {a.treatment for a in oral if food[a.treatment] is None and _gone(unseen_rows, rows, sid, a.treatment,
-                                                                                   "Food state")}
+        unsaid = {a.treatment: why for a in oral if food[a.treatment] is None and (why := gone(sid, a.treatment, "Food state"))}
         placed: dict[str, list[dict[str, Any]]] = {}
         if oral:
             # food and meals are an oral dose's: an IV arm has neither on its record
-            if any(r.block == "event" and _gone(unseen_rows, rows, sid, "", r.name) for r in unseen_rows if r.owner == sid):
-                blocked.append(f"{sid}: its meal times are {ONLY_WITHHELD} ({HELD}): not sent; {USE_VISIBLE}")
+            if why := next((w for r in unseen_rows if r.owner == sid and r.block == "event" and (w := gone(sid, "", r.name))),
+                           ""):
+                blocked.append(f"{sid}: its meal times are {why}")
                 continue
             meals, meal_problem = _meals(rows, sid)
             if meal_problem:
@@ -923,11 +1026,9 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
             route, minutes, route_note = given[arm.treatment]
             # what the arm's record cannot go without (its dose, the individual's population and sex): only a withheld
             # file gives it, said so rather than "not known"
-            if unsaid_arm := [r.label for r in unseen_rows if r.name in ("InputDose", "Population", "Gender")
-                              and _gone(unseen_rows, rows, sid, arm.treatment, r.name)
-                              and r.owner in (sid, f"{sid} · {arm.treatment}")]:
-                blocked.append(f"{sid} arm {arm.treatment}: {', '.join(dict.fromkeys(unsaid_arm))}: {ONLY_WITHHELD} ({HELD}): "
-                               f"not sent; {USE_VISIBLE}")
+            if unsaid_arm := {r.label: why for r in unseen_rows if r.name in ("InputDose", "Population", "Gender")
+                              and r.owner in (sid, f"{sid} · {arm.treatment}") and (why := gone(sid, arm.treatment, r.name))}:
+                blocked.append(f"{sid} arm {arm.treatment}: " + "; ".join(f"{label}: {why}" for label, why in unsaid_arm.items()))
                 continue
             # what else the arm was given (a perpetrator): on its record, the split classes it DDI, never fitted
             with_drug, unclear = comedication(arm, facts=study.facts, analyte=study.analyte, arms=sent)
@@ -949,8 +1050,7 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
                 continue
             liquid = how[arm.treatment].form if how[arm.treatment].form in ("solution", "suspension") else ""
             if arm.product in unseen_release and not liquid:
-                blocked.append(f"{sid} arm {arm.treatment}: {arm.product}'s release is {ONLY_WITHHELD} ({HELD}): not sent; "
-                               f"{USE_VISIBLE}")
+                blocked.append(f"{sid} arm {arm.treatment}: {arm.product}'s release is {_withheld_words(False)}")
                 continue
             if arm.product not in formulations and not liquid:
                 blocked.append(f"{sid} arm {arm.treatment}: {arm.product} has no release input (no dissolution "
@@ -958,8 +1058,7 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
                 continue
             state = food[arm.treatment]
             if arm.treatment in unsaid:
-                blocked.append(f"{sid} arm {arm.treatment}: fed or fasted is {ONLY_WITHHELD} ({HELD}): not sent; "
-                               f"{USE_VISIBLE}")
+                blocked.append(f"{sid} arm {arm.treatment}: fed or fasted is {unsaid[arm.treatment]}")
                 continue
             if state is None or state.value not in ("fed", "fasted"):
                 blocked.append(f"{sid} arm {arm.treatment}: the study does not say fed or fasted")
@@ -986,7 +1085,7 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
         notes.append(f"{count} stud{'ies' if count > 1 else 'y'} {HELD}: {'their' if count > 1 else 'its'} arms' profiles "
                      "are not sent")
     for product in sorted(unseen_release - {a.product for s in view.studies if s.study_id not in held for a in s.arms}):
-        notes.append(f"{product}: its release is {ONLY_WITHHELD} ({HELD}): not sent; {USE_VISIBLE}")
+        notes.append(f"{product}: its release is {_withheld_words(False)}")
     if ws is not None and hidden and (since := blinded_since(ws, withheld, hidden)):
         notes.append(f"{len(since)} dataset{'s' if len(since) > 1 else ''} an earlier send wrote, of a study {HELD} since: "
                      f"no longer accepted at this send ({BLINDED_SINCE})")
