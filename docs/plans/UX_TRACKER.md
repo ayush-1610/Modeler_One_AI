@@ -28,29 +28,29 @@ Status: `proposed` · `approved` · `running` · `review` (PR open) · `done` ·
 |---|---|---|---|---|---|
 | UX-01 | A MAP is approved only by a MIDD lead (`/signatures` asks for `modeler-reviewer` on a `map_approval`, before the step-up); the Run page prepares the plan and shows it before "Sign the plan and run"; the start passes the model system | done (merged to `main` 2026-12-10, `3b0244bd`) | `t64-signing-role`, PR #239 (title kept) | `signatures_api.py`, `RunCampaignButton.tsx`, `lib/run-plan.ts`, Run page copy, `campaign-monitor.spec.ts` | CI green; owner approves the merge (it changes who may sign, Part 11); merged before T66's reality check (coordinator's advice) |
 | UX-02 | A MAP's signature counts only in the project that staged it (`record_id` "{project}/map_…", `run_guard.map_signed` per project); `/signatures` refuses, 422, the six record types with their own signing endpoint and their lookalikes | done (via PR #239, `3b0244bd`) | `t65-map-project-scope`, PR #240 (title kept) | `run_guard.py`, `signatures_api.py`, `write_api.py`, `plan_api.py`, `campaign_api.py`, `lib/run-plan.ts`, two deploy seed scripts, tests | merged with UX-01 |
-| UX-03 | Removal list for the Data room, Start and Inputs: remove / merge / keep, reason, back-end path, checked against T18-parity-v2 and the Decisions | approved; room + Start rows done (#253), Inputs rows done (#252); last Start rewords running | docs on `main` | `docs/plans/UX-03-removal-list.md`; inventories in `docs/product-experience-audit/findings/removal-*.md` | the owner approves it row by row |
+| UX-03 | Removal list for the Data room, Start and Inputs: remove / merge / keep, reason, back-end path, checked against T18-parity-v2 and the Decisions | done: room + Start (#253), Inputs (#252), last Start rows (#260); DR-16, DR-62–65, DR-75, Q2, IN-33/95, IN-86 parked | docs on `main` | `docs/plans/UX-03-removal-list.md`; inventories in `docs/product-experience-audit/findings/removal-*.md` | the owner approves it row by row |
 | UX-25 | Restore Start's hidden signed features in the room (UX-03 G1–G3 and I3c; ID by the coordinator): the S7b button and the reworded send note; the pathways editor in "What is modelled" with scope questions answerable (G2 blocks T30); the intake-agent status; the brief's products | done (#245, merged in 2b841a0b) | see below | room question section, `dataroom_api.py` send note | every G row and I3c passes in the room; no ST row deleted before it merges |
 | UX-04 | H1 task 1: The risk a person rated (R01) | partly done (#247: Overview and Run headers; lists, cards and Home wait on back-end I-1, owner) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
 | UX-05 | H1 task 2: Exploratory and test-only, named (R16, C34) | done (#250) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
 | UX-06 | H1 task 3: Where the fold limits come from (R04, label only) | done (#243) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
 | UX-07 | H1 task 4: History says only what it shows (R05, C17 part) | done (#246) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
-| UX-08 | H1 task 5: Failed reads are named (R07) | approved; after UX-03's rows | `ux-truth` | see the plan | the owner approves it, then its checks pass |
-| UX-09 | H1 task 6: Controls a person may use (R06, C36) | approved; after UX-03's rows | `ux-truth` | see the plan | the owner approves it, then its checks pass |
+| UX-08 | H1 task 5: Failed reads are named (R07) | running | `ux-truth` | see the plan | the owner approves it, then its checks pass |
+| UX-09 | H1 task 6: Controls a person may use (R06, C36) | done (#259) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
 | UX-10 | H1 task 7: Copy that matches the roles; Help by role (R08, approved) | done (#244) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
-| UX-11 | H1 task 8: Accepting a suggested value says what it records (R24) | approved; after UX-03's rows | `ux-truth` | see the plan | the owner approves it, then its checks pass |
-| UX-12 | H1 task 9: One readiness strip (C02, R09) | approved; after UX-03's rows | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
-| UX-13 | H1 task 10: One state per field on Start (R12) | approved; after UX-03's rows | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
-| UX-14 | H1 task 11: Plain words (R13, C17 sentences, C39 one vocabulary) | approved | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
-| UX-15 | H1 task 12: The overview's one primary action (R14) | approved; after UX-03's rows | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
-| UX-16 | H1 task 13: Disabled buttons say why (R19) | approved | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
+| UX-11 | H1 task 8: Accepting a suggested value says what it records (R24) | done (#258) | `ux-truth` | see the plan | the owner approves it, then its checks pass |
+| UX-12 | H1 task 9: One readiness strip (C02, R09) | done (#263) | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
+| UX-13 | H1 task 10: One state per field on Start (R12) | done (#262) | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
+| UX-14 | H1 task 11: Plain words (R13, C17 sentences, C39 one vocabulary) | done (#256) | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
+| UX-15 | H1 task 12: The overview's one primary action (R14) | running | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
+| UX-16 | H1 task 13: Disabled buttons say why (R19) | running | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
 | UX-17 | H1 task 14: A campaign keeps its project (R18) | done (#248) | `ux-decide-once` | see the plan | the owner approves it, then its checks pass |
 | UX-18 | H1 task 15: Danger dialogs with the reason inside (C27 base) | done (#242) | `ux-admin` | see the plan | the owner approves it, then its checks pass |
 | UX-19 | H1 task 16: Confirm every high-consequence action (A02) and no canned reason (A03) | done (#251) | `ux-admin` | see the plan | the owner approves it, then its checks pass |
 | UX-20 | H1 task 17: People and keys as rows with a side panel (C27) | done (#254) | `ux-admin` | see the plan | the owner approves it, then its checks pass |
 | UX-21 | H1 task 18: Settings as current → change → history; Agents and models shorter (C29, P4 option A) | done (#255) | `ux-admin` | see the plan | the owner approves it, then its checks pass |
-| UX-22 | H1 task 19: The value panel (C08, limited to fields that exist; R15) | approved; after UX-03's rows | `ux-provenance` | see the plan | the owner approves it, then its checks pass |
+| UX-22 | H1 task 19: The value panel (C08, limited to fields that exist; R15) | done (#257; link fix #261) | `ux-provenance` | see the plan | the owner approves it, then its checks pass |
 | UX-23 | H1 task 20: Empty states that start the work (C32) | done (#249) | `ux-first-use` | see the plan | the owner approves it, then its checks pass |
-| UX-24 | H1 task 21: Agents' proposals, one way (C21, first call site) | approved; after UX-03's rows | `ux-first-use` | see the plan | the owner approves it, then its checks pass |
+| UX-24 | H1 task 21: Agents' proposals, one way (C21, first call site) | done (#264) | `ux-first-use` | see the plan | the owner approves it, then its checks pass |
 
 **Parked (labelled):**
 - DR-16 (the strip's step chips): removing them reverses the signed I12a; kept until the owner decides that explicitly (plan gap).
@@ -88,6 +88,18 @@ Status: `proposed` · `approved` · `running` · `review` (PR open) · `done` ·
 - No API read of a person's or a key's change history; the admin panels say the changes are on the company's audit trail (plan gap, back end; UX-20).
 - The kit's `SidePanel` neither returns focus on close nor handles Escape when focus is outside it; the admin callers work around it (general bug; UX-20, UX-21).
 - The failover list's history is only its last set (`chain_history`); the admin overview's read has no `warn_at` (plan gaps, back end; UX-21).
+
+- **Owner (back end, D-15):** a value cited from a file later blinded is still sent by `GET /evidence` and drawn on Inputs' value row; only UX-22's value panel masks it (relayed to the coordinator).
+- **Owner (back end):** the API does not check a source url's scheme when evidence is written; the value panel now links only http(s) (#261, XSS fix).
+- **Owner (back end):** no `proposed_by` on a room decision: proposals read "Suggested by the Data room's rules", since code, not an agent, proposes them (plan gap; UX-24).
+- Status chip words are lowercase ("awaiting signature", "out of date") where design system §5.3 lists capitalised words and "Stopped"; owner to confirm (plan gap; UX-14).
+- Agent names A1 and A6–A10 were derived from the registry's descriptions ("the proposal agent", "the Data room's question / sorting / extraction / checking / findings agent"): worth the owner's glance (UX-14).
+- Some intake audit actions stay in their raw form (`intake.assign`, `choice`, `disposition`, …); the campaign Rounds column shows the raw round code; the agent-activity status chip is raw (plan gaps; UX-14).
+- Read-only cue: the room's "run steps" toggle is disabled with the drop zone; the drop zone has no `aria-disabled`; the sidebar's "+ Add data" stays enabled (general bug / plan gaps; UX-09).
+- An agent's open question shows twice on the room page (field row and the "waiting on you" strip) (plan gap; UX-13).
+- Brief fields in the Documents table show a rough name until the brief loads; a model input id with no `paramLabel` shows raw (general bug; UX-03 Start leftovers).
+- The room's hero reads "Step 2 of 4 · Data" on the question section; Add data preselects "Relates to: Start" on every room section (plan gaps; UX-03, Q2).
+- Proposal reuses the room's `.dr-suggest` styles; move to `kit.css` with the Inputs call site (plan gap; UX-24).
 
 **H1 numbering (owner, 2026-12-10):** the H1 plan's tasks 1–21 (`docs/product-experience-audit/H1_PLAN.md`, five
 slices) are UX-04 … UX-24: task N is UX-(N+3). All approved by the owner on 2026-12-10; those on the room, Start or
