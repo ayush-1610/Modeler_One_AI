@@ -26,7 +26,9 @@ export default async function InputsPage({ params, searchParams }: {
     const held = (await serverGet("/api/v1/projects/{project_id}/inputs", { project_id: projectId })).data;
     // files given to Inputs' Delivery are also "in use": the record page keeps them
     const files = (await serverGet("/api/v1/projects/{project_id}/client-data", { project_id: projectId })).data;
-    if (held && files && held.records.length === 0 && held.studies.length === 0 && (files.files?.length ?? 0) === 0) {
+    // and Start is not finished: a project past Start keeps its Inputs-only work (missing values, delivery) on this page
+    const startOpen = ((await getSteps(projectId)).data?.find((s) => s.step === "start")?.state ?? "done") !== "done";
+    if (startOpen && held && files && held.records.length === 0 && held.studies.length === 0 && (files.files?.length ?? 0) === 0) {
       const q = new URLSearchParams();
       if (tab === "settings") q.set("section", "settings");
       else if (tab === "individuals") q.set("section", "question");
