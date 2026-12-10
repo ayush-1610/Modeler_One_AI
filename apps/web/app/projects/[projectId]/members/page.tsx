@@ -7,7 +7,7 @@ import { getArchived, getMembers, getProject } from "@/lib/reads";
 // owner, and adding or removing a person with a reason (the owner only).
 export default async function ProjectMembers({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params;
-  const [live, liveMembers, archived] = await Promise.all([getProject(projectId), getMembers(projectId), getArchived(projectId)]);
+  const [live, liveMembers, { archived }] = await Promise.all([getProject(projectId), getMembers(projectId), getArchived(projectId)]);
   return (
     <main>
       <Hero title="Members" lede="Who may open this project, and its owner, the one who changes it." />

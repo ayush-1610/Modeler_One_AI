@@ -13,6 +13,34 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Failed reads are named, and an unknown cost is asked (UX-08) (2026-12-11)
+- **What changed (front end only; H1 plan task 5: R07; B_api_ui API-17, -18, -19, -20):**
+  - `lib/reads.ts`: `getEscalations` and `getCampaigns` also return `unreadable`, how many stored records the API could
+    not read (they were dropped). The change only adds a field, so every caller still type-checks. `getArchived` returns
+    `{ archived, problem }`: when the project list cannot be read, or does not hold the project, it says why instead of
+    reading as "not archived". The Settings and Members pages change only their call.
+  - The project overview names what it could not read: "n escalations cannot be read" and "The escalations could not be
+    read (…)" under Waiting on you, "n campaigns cannot be read" under Latest campaign, and "Whether this project is
+    archived could not be read (…)" under the header.
+  - New `lib/estimate.ts` `estimateGate(e, failed)`: "ask-known" when the estimate was read and gives an amount in
+    dollars, else "ask-unknown". The Data room's Run (`components/dataroom/Intake.tsx`) no longer starts when the cost
+    estimate cannot be read. It asks "The cost could not be estimated: start anyway?", with Start and Not now, and gives
+    the read's reason. A run the estimate says is free starts at once, as before.
+- **Why:** reads that failed were shown as nothing. A failed escalation read made Waiting on you look empty, a failed
+  project list made an archived project look active, unreadable campaigns were dropped from the project pages, and a
+  failed estimate read started a paid run without its cost question (AUDIT_REPORT R07).
+- **Impact:** only a confirmation is added, never one removed. The same endpoints, requests and run limits are used; the
+  paid models' caps are unchanged and are the API's. `app/projects/[projectId]/campaigns/page.tsx` (UX-09's file) is
+  left as it was, since the added `unreadable` field leaves its call valid. Specs: new pure `e2e/estimate.spec.ts`.
+  `e2e/dashboard-partial.spec.ts` stores two unreadable escalations and checks the overview's "2 escalations cannot be
+  read" and "1 campaign cannot be read". It also makes the estimate read fail in the browser and checks that Run asks
+  and starts nothing until answered. Screenshots `docs/product-experience-audit/screenshots/ux08-overview.jpg` and
+  `ux08-dataroom.jpg`.
+- **Deviation from the plan:** `getArchived`'s `archived` is the archive record (who, when, why) or null, not
+  `boolean | null`, because `ProjectNotices` shows who archived the project, when and why. "Not known" is carried by
+  `problem`. The browser check of Run lives in `dashboard-partial.spec.ts`, not in the pure `estimate.spec.ts`, so the
+  pure file still runs without a server.
+
 ### The overview's one primary action (UX-15) (2026-12-11)
 - **What changed (front end only; H1 plan task 12: R14; UX-03 row ST-43):** the project overview
   (`app/projects/[projectId]/page.tsx`) has one primary action, the header's button for the step that waits. The steps

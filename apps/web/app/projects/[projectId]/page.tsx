@@ -23,7 +23,7 @@ const STATE_CLASS: Record<StepRow["state"], string> = { done: "low", needs_you: 
 
 export default async function ProjectOverview({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params;
-  const [live, liveSteps, liveCampaigns, liveAudit, liveMembers, liveEscalations, liveMe, archived, liveBrief] = await Promise.all([
+  const [live, liveSteps, liveCampaigns, liveAudit, liveMembers, liveEscalations, liveMe, liveArchived, liveBrief] = await Promise.all([
     getProject(projectId), getSteps(projectId), getCampaigns(projectId), getAudit(projectId), getMembers(projectId),
     getEscalations(), getMe(), getArchived(projectId),
     serverGet("/api/v1/projects/{project_id}/brief", { project_id: projectId }),
@@ -59,6 +59,8 @@ export default async function ProjectOverview({ params }: { params: Promise<{ pr
   // rating; never `project.risk`, the API's assumed "medium"
   const risk = headerRisk(liveBrief, project);
   const locked = (s: StepRow) => !startDone && s.step !== "start" && s.state === "not_started";
+  // a read that failed, or records it could not read, are named, never shown as nothing (UX-08, R07)
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
   return (
     <main>
@@ -71,7 +73,9 @@ export default async function ProjectOverview({ params }: { params: Promise<{ pr
               <span data-testid="overview-risk">{risk.problem ? <span className="chip neutral" title={risk.problem}>risk not read</span> : <RiskBadge rating={risk.tier} />}</span>
               {nextHref && <Link className="btn primary" href={nextHref} data-testid="overview-next">{st.next}</Link>}
             </>} />
-      <ProjectNotices project={project} members={members} archived={archived} />
+      <ProjectNotices project={project} members={members} archived={liveArchived.archived} />
+      {liveArchived.problem && <div className="banner warn mb-16" role="status" data-testid="archived-unknown">
+        Whether this project is archived could not be read ({liveArchived.problem}).</div>}
       {(liveSteps.problem || liveCampaigns.problem) && <ApiProblem problem={(liveSteps.problem ?? liveCampaigns.problem)!} />}
 
       <div className="home-cols">
@@ -149,6 +153,11 @@ export default async function ProjectOverview({ params }: { params: Promise<{ pr
           <section className="panel" aria-labelledby="open-title" data-testid="overview-open">
             <div className="panel-head"><h2 id="open-title">Waiting on you</h2></div>
             <div className="panel-body">
+              {liveEscalations.problem && <p className="banner warn m-0-0-8" role="status" data-testid="overview-escalations-problem">
+                The escalations could not be read ({liveEscalations.problem}): a decision waiting on you may not be listed.</p>}
+              {liveEscalations.unreadable > 0 && <p className="banner warn m-0-0-8" role="status" data-testid="overview-escalations-unreadable">
+                {count(liveEscalations.unreadable, "escalation cannot be read", "escalations cannot be read")}: one may wait on a
+                decision here.</p>}
               {work.length === 0 ? <p className="muted m-0">{allWork.length > work.length ? "Nothing else waits on you." : "Nothing here waits on you."}</p> : (
                 <ul className="list-plain">
                   {work.map((w) => <li key={w.key}><Link href={w.href}>{w.what}</Link><span className="muted fs-12">{w.step}</span></li>)}
@@ -159,7 +168,10 @@ export default async function ProjectOverview({ params }: { params: Promise<{ pr
           <section className="panel" aria-labelledby="latest-title" data-testid="overview-latest">
             <div className="panel-head"><h2 id="latest-title">Latest campaign</h2><span className="grow" /><Link href={`${base}/campaigns`}>Run</Link></div>
             <div className="panel-body">
-              {!latest ? <p className="muted m-0">No campaign yet. It runs once the plan is signed.</p> : (
+              {liveCampaigns.unreadable > 0 && <p className="banner warn m-0-0-8" role="status" data-testid="overview-campaigns-unreadable">
+                {count(liveCampaigns.unreadable, "campaign cannot be read", "campaigns cannot be read")}: the latest may not be
+                the one shown.</p>}
+              {!latest ? <p className="muted m-0">{liveCampaigns.unreadable > 0 ? "No campaign that can be read." : "No campaign yet. It runs once the plan is signed."}</p> : (
                 <dl className="kv-list">
                   <dt>Campaign</dt><dd><Link href={`/campaigns/${encodeURIComponent(latest.id)}`}><code>{latest.id}</code></Link></dd>
                   <dt>Status</dt><dd><StatusIndicator status={latest.status} /> <FixtureChip engine={latest.engine} /></dd>

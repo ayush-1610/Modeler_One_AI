@@ -3,13 +3,15 @@
 // The delivery's way in (plan 2026-11-21 v2 §5 step 2): a drop zone for many files or a zip, the Run button, and the run's
 // progress, stage by stage, with live counts and each stage's note ("Reading the files · 12 of 48 · Part D/Synopsis.pdf").
 // A run that stops for a reason that passes is paused, not failed (plan 2026-11-24 §4): the page says where and why, when
-// it goes on by itself, and offers Resume now. Before a run on a paid model it says what the run should cost, and asks once.
+// it goes on by itself, and offers Resume now. Before a run on a paid model it says what the run should cost, and asks once;
+// when the cost cannot be estimated it asks whether to start anyway (UX-08, R07), never starting without the question.
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
 import { send, upload, type Schema } from "@/lib/api";
 import { baseName, setupWaitsFor, when, type Run } from "@/lib/dataroom";
+import { estimateGate } from "@/lib/estimate";
 import { fetchResource, put, readAgain, useMutation } from "@/lib/hooks";
 
 import { ESTIMATE, RESUME, RUN, UPLOADS } from "./acts";
@@ -17,6 +19,8 @@ import { Icon } from "@/components/kit/icons";
 
 type Estimate = Schema<"RoomRunEstimate">;
 type Pause = NonNullable<Run["pause"]>;
+// what the run asks before it starts: the cost when it was estimated, else that it is not known (and why)
+type Ask = { gate: "ask-known"; estimate: Estimate } | { gate: "ask-unknown"; why: string | null };
 
 const MARK: Record<Run["stages"][number]["state"], string> = {
   waiting: "○", running: "◌", done: "✓", skipped: "–", failed: "✕", paused: "‖",
@@ -125,7 +129,7 @@ export function Intake({ projectId, run, files, uploads }: { projectId: string; 
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const [ask, setAsk] = useState<Estimate | null>(null);
+  const [ask, setAsk] = useState<Ask | null>(null);
   const params = { project_id: projectId };
   const running = run?.state === "running";
 
@@ -144,16 +148,20 @@ export function Intake({ projectId, run, files, uploads }: { projectId: string; 
     if (got.problem) setNote({ ok: false, text: got.problem }); else setNote(null);
     void readAgain(client, [RUN]);
   };
-  // a run whose agents start on a paid model says what it should cost first, and starts only on the person's word; the
-  // estimate is a courtesy: when it cannot be read the run starts, and the paid models' hard cap still holds
+  // a run whose agents start on a paid model says what it should cost first, and starts only on the person's word; when
+  // the estimate cannot be read, whether the run is paid is not known either, so it asks with the cost unknown (R07;
+  // it once started without asking). The paid models' hard cap holds either way.
   const begin = async () => {
     let estimate: Estimate | null = null;
+    let why: string | null = null;
     try {
       estimate = await fetchResource(client, ESTIMATE, params);
-    } catch {
-      estimate = null;
+    } catch (e) {
+      why = e instanceof Error ? e.message : null;
     }
-    if (estimate?.paid) setAsk(estimate); else await start();
+    const failed = estimate === null;
+    if (!failed && !estimate!.paid) { await start(); return; }
+    setAsk(estimateGate(estimate, failed) === "ask-known" ? { gate: "ask-known", estimate: estimate! } : { gate: "ask-unknown", why });
   };
   const resume = async () => {
     const got = await act(() => send("post", RESUME, params, {}), { write: (data, c) => put(c, [RUN, params, {}], data) });
@@ -178,12 +186,20 @@ export function Intake({ projectId, run, files, uploads }: { projectId: string; 
         {running ? "Running…" : files ? "Run again" : "Run"}
       </button>
       {ask && (
-        <div className="banner warn dr-intake-note dr-confirm" role="alertdialog" aria-label="A run on a paid model" data-testid="dr-run-estimate">
-          <span>
-            This run uses a paid model: about <strong className="tnum">{dollars(ask.usd)}</strong> ({dollars(ask.usd_low)} to{" "}
-            {dollars(ask.usd_high)} for {ask.files} {ask.files === 1 ? "file" : "files"} still to read). It pauses at the{" "}
-            {dollars(ask.run_cap_usd)} limit for paid models. Start?
-          </span>
+        <div className="banner warn dr-intake-note dr-confirm" role="alertdialog" aria-label="A run on a paid model" data-testid="dr-run-estimate"
+             data-gate={ask.gate}>
+          {ask.gate === "ask-known" ? (
+            <span>
+              This run uses a paid model: about <strong className="tnum">{dollars(ask.estimate.usd)}</strong> ({dollars(ask.estimate.usd_low)} to{" "}
+              {dollars(ask.estimate.usd_high)} for {ask.estimate.files} {ask.estimate.files === 1 ? "file" : "files"} still to read). It pauses at the{" "}
+              {dollars(ask.estimate.run_cap_usd)} limit for paid models. Start?
+            </span>
+          ) : (
+            <span>
+              The cost could not be estimated: start anyway? A run on a paid model still pauses at the limit for paid models.
+              {ask.why ? <span className="muted" data-testid="dr-run-estimate-why"> The estimate&apos;s read said: {ask.why}.</span> : null}
+            </span>
+          )}
           <span className="dr-confirm-acts">
             <button type="button" className="btn primary" disabled={busy} onClick={() => void start()} data-testid="dr-run-confirm">Start</button>
             <button type="button" className="btn" onClick={() => setAsk(null)} data-testid="dr-run-cancel">Not now</button>
