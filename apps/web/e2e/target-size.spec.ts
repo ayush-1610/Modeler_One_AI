@@ -1,4 +1,4 @@
-// Target size (WCAG 2.2 SC 2.5.8, the 2026-11-11 audit, item 7): the small controls on Start are at least 24 x 24 CSS px
+// Target size (WCAG 2.2 SC 2.5.8, the 2026-11-11 audit, item 7): the small controls on Start (the room's question section) are at least 24 x 24 CSS px
 // to the pointer. The visual size can stay small; the hit area is the element's box or its invisible ::after
 // (app/styles/targets.css), whichever is larger, so both are measured.
 import { expect, test, type Locator } from "@playwright/test";
@@ -36,17 +36,17 @@ test("Start: Change, citation, link buttons and the API dot are at least 24 x 24
   await atLeast24(page.getByTestId("nav-conn"), "nav-conn");
 
   await page.getByTestId("start-project").click();
-  await page.waitForURL(/\/projects\/[^/]+\/start$/);
-  // the objective arrives drafted with its quote: the row has a citation button and a Change control
-  const row = page.getByTestId("start-field-qoi.text");
-  await expect(row).toContainText("Objective: predict exposure");
-  await atLeast24(page.getByTestId("edit-qoi.text"), "sb-change");
-  const sbChange = await page.getByTestId("edit-qoi.text").boundingBox();
+  // T18c: Start is the room's question section; the same kinds of control are measured there
+  await page.waitForURL(/\/projects\/[^/]+\/dataroom\?section=question$/);
+  const change = page.getByTestId("edit-drug.pubchem_cid");
+  await atLeast24(change, "sb-change");
+  const sbChange = await change.boundingBox();
   expect(sbChange?.height ?? 0, "sb-change is 32px tall").toBeGreaterThanOrEqual(32);
-  await atLeast24(row.locator(".cite").first(), "cite");
+  await atLeast24(page.locator(".cite").first(), "cite");
+  await atLeast24(page.getByTestId("confirm-scope.pbpk_model"), "confirm");
   await atLeast24(page.getByTestId("nav-conn"), "nav-conn");
 
   // the larger hit area did not take the click: Change still opens its editor
-  await page.getByTestId("edit-qoi.text").click();
-  await expect(page.getByTestId("input-qoi.text")).toBeVisible();
+  await change.click();
+  await expect(page.getByTestId("input-drug.pubchem_cid")).toBeVisible();
 });
