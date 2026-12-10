@@ -32,8 +32,8 @@ export function DataNeeds({ projectId }: { projectId: string }) {
     return (
       <div data-testid="data-plan-none">
         <Nothing>
-          No data plan yet: it is derived from the brief once Start is confirmed.{" "}
-          <Link href={STEP_ROUTES.start(projectId)} prefetch={false}>Go to Start</Link>.
+          No data plan yet: it is derived from the brief once the question is confirmed.{" "}
+          <Link href={STEP_ROUTES.start(projectId)} prefetch={false}>Go to the question</Link>.
         </Nothing>
       </div>
     );

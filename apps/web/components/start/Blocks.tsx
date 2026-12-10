@@ -1,11 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { type ReactNode } from "react";
 
-import { EmptyState, InlineIssue } from "@/components/kit";
 import { FieldRow, NeedsYou, QuestionRow } from "@/components/start/FieldRow";
-import type { BriefView, DocumentView } from "@/lib/brief";
+import type { BriefView } from "@/lib/brief";
 import { defOf, recordOf, type Marks, type Open, type Save } from "@/lib/start";
 
 /** One numbered block of the Start screen. */
@@ -63,41 +61,4 @@ export function HiddenMarks({ paths, marks }: { paths: string[]; marks: Marks })
       ))}
     </>
   );
-}
-
-// the molecular weight is shown on Inputs with its source (page review 1); the InChIKey is kept in the brief, not shown
-const IDENTITY = ["drug.pubchem_cid", "drug.smiles"];
-const OFF_SCREEN = ["drug.mw_free_base", "drug.inchikey"];
-/** Block 1: the drug and its identity (PubChem), and the files: named in one line, listed in the project's document
- *  library. Files are added with "Add data" in the sidebar, at any step (the library plan, PR 2). */
-export function DrugAndFiles({ projectId, view, documents, save, open, marks }: {
-  projectId: string; view: BriefView; documents: DocumentView[]; save: Save; open: Open; marks: Marks;
-}) {
-  const shown = documents.filter((d) => d.role !== "retrieved_record" && !d.withdrawn);
-
-  return (
-    <Block n={1} title="The drug and the files" testId="start-drug">
-      <div className="sb-rows">
-        <div className="sb-row">
-          <div className="sb-label">Drug</div>
-          <div className="sb-value"><span className="sb-text" data-testid="start-drug-name">{view.brief.drug_name}</span></div>
-        </div>
-      </div>
-      <Fields view={view} paths={IDENTITY} save={save} open={open} marks={marks} />
-      <HiddenMarks paths={OFF_SCREEN} marks={marks} />
-      <h3 className="start-sub">Files</h3>
-      {shown.length === 0 ? <EmptyState title="No files yet" /> : (
-        <p className="start-files" data-testid="start-files">
-          {shown.length} {shown.length === 1 ? "file" : "files"}: {shown.map((d) => d.name).join(", ")}.{" "}
-          <Link href={`/projects/${encodeURIComponent(projectId)}/library`} data-testid="start-library">
-            See them in Documents</Link>, with what each contributed.
-        </p>
-      )}
-      <p className="muted start-add-hint">Add more files with <strong>+ Add data</strong> in the sidebar.</p>
-    </Block>
-  );
-}
-
-export function Problem({ text }: { text: string | null }) {
-  return text ? <InlineIssue severity="error">{text}</InlineIssue> : null;
 }

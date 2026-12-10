@@ -56,7 +56,7 @@ function Item({ i }: { i: RequirementItem }) {
           {i.record_with.length > 0 && <div className="wide"><dt>Recorded with</dt><dd>{i.record_with.join("; ")}</dd></div>}
           <div className="wide"><dt>Set by</dt><dd>{i.by.join(", ")}{i.others.length > 0 ? ` · also ${i.others.join("; ")}` : ""}</dd></div>
           <div className="wide"><dt>Literature</dt><dd>{i.sources.join("; ")}</dd></div>
-          <div className="wide"><dt>Draft item</dt><dd><code>{i.id}</code> · {i.note}</dd></div>
+          {i.note && <div className="wide"><dt>Note</dt><dd>{i.note}</dd></div>}
         </dl>
       </details>
     </li>
@@ -77,35 +77,19 @@ function Folded({ title, items, note, testId }: { title: string; items: Requirem
   );
 }
 
-export function Requirements({ room, go }: { room: Room; go: (section: string) => void }) {
-  const paper = usePaper();
+/** The requirement drafts (DR-62 to DR-65, parked for the SME). What the question is for is its applications' decision
+ *  card, in this same section (UX-03, DR-61). */
+export function Requirements({ room }: { room: Room }) {
   const req = room.requirements;
-  if (!req) return <Nothing>No question card yet: the checklist follows the question. Set or confirm it on the Overview.</Nothing>;
+  if (!req) return <Nothing>No question card yet: the checklist follows the question. Write or confirm it above.</Nothing>;
   const notNeeded = req.items.filter((i) => i.level === "not_needed");
   const context = req.items.filter((i) => i.level === "context");
-  const apps = req.applications.length ? req.applications.join(" + ") : "None of these: the core items only";
   return (
     <div className="dr-stack" data-testid="dr-requirements">
       <p className="dr-draft" role="note" data-testid="requirements-draft">
         <strong>Requirements: {req.label}.</strong> Drafted from the literature for each context of use; the Data room
         shows them and asks for what they name, marked so. No data plan, gate or template reads them.
       </p>
-      <Card title="What the question is for" testId="requirements-applications"
-            aside={req.chosen ? <span className="dr-tag ok">Chosen</span> : <span className="dr-tag warn">As read from the question card</span>}>
-        <p className="dr-lede">{apps}</p>
-        {req.read.length > 0 && (
-          <ul className="dr-list">
-            {req.read.map((r) => (
-              <li key={r.application}><strong>{r.label}</strong><span className="muted dr-small">read from {r.words.join(", ")}</span></li>
-            ))}
-          </ul>
-        )}
-        {!paper && (
-          <button type="button" className="dr-link" onClick={() => go("decision:applications")} data-testid="requirements-choose">
-            {req.chosen ? "Change the applications in Decisions" : "Confirm the applications in Decisions"}
-          </button>
-        )}
-      </Card>
       {GROUPS.map((g) => {
         const list = req.items.filter((i) => g.levels.includes(i.level));
         if (!list.length) return null;
