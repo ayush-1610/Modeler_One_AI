@@ -13,6 +13,37 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Start's leftovers: side navigation, Add data, the library, styles (UX-03, Start leftovers) (2026-12-11)
+- **What changed (front end only):** the Start rows of `docs/plans/UX-03-removal-list.md` that the room + Start work
+  (#253) parked because their files were outside its list (`docs/product-experience-audit/findings/removal-ST.md` §1 D, §2):
+  - **`/start` branches removed:** the side navigation's `stepAt` and Add data's `stepOf` no longer map a `/start` page
+    (none renders: `/projects/:id/start` is T18c's 308 to `/dataroom?section=question`, kept unchanged).
+  - **ST-35 reworded:** the side navigation marks "1 · Start" as the current step on the room's question section
+    (`?section=question`, followed as the room's rail changes it) and "Data room" on the room's other sections; before,
+    the question section marked no step current. The room's hero eyebrow is not changed here (the room's page file is
+    another task's).
+  - **ST-36 reworded** (`removal-ST.md`'s ID; the task brief called this SideNav row ST-37): a locked step's tooltip "Finish
+    Start first: …" gives Start's reasons in words (`stepReason`, then `lib/plain.ts`), as the step links' own tooltips
+    now do too; it showed the raw reasons.
+  - **ST-46 reworded:** the Documents table's "Data extracted / project contribution" names what a document gave in
+    words, never by its internal id: a brief field by the brief catalog's own label ("PubChem CID", "Products, row 1:
+    …"), a model input by its name (`paramLabel`: "Fraction unbound in plasma", not `bind.fu`), a dataset by its study.
+    The search still finds an id. "Relates to: Start" stays (the side navigation's name for step 1).
+  - **ST-47 reworded:** Add data's note for a document related to Start says "“Read the proposal again”, in the Data
+    room's “Question and Context of Use” section, reads it into the brief" (it named Start, a page that no longer
+    renders); the dead `/start` key goes. On the room, "Relates to" is still preselected as Start.
+  - **Dead CSS removed** (each checked by a search over `apps/web`): in `start.css`, `.start-top`, `.start-add-hint`,
+    `.start-check`, `.start-continue` (also its rules in `design.css` and `console.css`), `.app-adds`, `.tag-lede` and
+    `.picked select` (the deleted `FilePicker`'s); `start.css` keeps the classes the room and `/projects/start` still use.
+    The `.release-plot` rules in `client-data.css` and `cards.css` (the panel went with UX-03 Inputs, IN-120).
+- **Not done here:** removal-ST's ST-37 (`kit/StepBlocked.tsx`, UX-12), ST-43 (the Overview page, UX-15), Q2
+  (ST-30/31/34, parked).
+- **Why:** the owner's goal for UX-03: no leftovers of the retired Start screen, and no internal codes in labels.
+- **Impact:** no API, back-end, locked-file, ruleset or signing change; the T18c redirect is unchanged. Specs:
+  `library.spec.ts` (the contribution named in words, the id still found by search), `console-shell.spec.ts` (new:
+  ST-35's current step through the 308 and the rail, ST-36's tooltip). Screenshot:
+  `docs/product-experience-audit/screenshots/ux03-after-sidenav.jpg`.
+
 ### Plain words for codes (UX-14) (2026-12-11)
 - **What changed (front end only; H1 plan task 11: R13, C17, C39):**
   - `lib/words.ts` gains `auditSentence` (an audit event as "who did what to which record", e.g. "Dev User uploaded a
