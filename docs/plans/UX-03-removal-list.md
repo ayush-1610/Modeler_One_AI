@@ -1,7 +1,31 @@
-# UX-03: Removal list for the Data room, Start and Inputs (proposed, 2026-12-10)
+# UX-03: Removal list for the Data room, Start and Inputs (approved, 2026-12-10)
 
-**Status: proposed. No code until the owner approves it.** The coordinator checks it and recommends; the owner decides
-each row marked "Owner". Tracked in `docs/plans/UX_TRACKER.md`.
+**Status: approved by the owner (2026-12-10), with the coordinator's corrections below.** Tracked in
+`docs/plans/UX_TRACKER.md`.
+
+## Owner's approval and the coordinator's corrections (2026-12-10)
+The owner approved the list as proposed, the "Owner" rows included, and asked that the Data room coordinator's review
+(`docs/plans/UX-03-coordinator-review.md`, 4074c5dd) be applied. Where a row below and this section differ, this
+section wins.
+
+- **G1–G3 and I3c (IN-64) → UX-25** (ID allocated by the coordinator), "Restore Start's hidden signed features in the
+  room": the S7b button and the reworded send note; the pathways editor in "What is modelled", with the scope questions
+  answerable in the room (G2 blocks T30); the intake-agent status in "The drug and the brief"; the brief's products
+  (dosage form, strength, release). It runs first; no ST row is deleted before it merges.
+- **IN-05: keep** the "Start is not finished" banner on Inputs (one-way-in D4; `e2e/start-project.spec.ts:43-49`).
+- **ST-23: merge into `kit/SourcePeek`**, not SourceDrawer (SourcePeek reads the documents store and already masks D-15).
+- **ST-07: remove the UI only**; `steps.room_advice` stays (it feeds S7b's answer).
+- **IN-04: keep** Inputs' "Waiting on you" (it also says "inputs changed since last checked" and "not put together yet").
+- **DR-04: keep** beside DR-17 (different data); the DR-04 + DR-17 + ST-38 merge is dropped. Their "(slot-first
+  decision n)" text is still reworded (§5).
+- **DR-16: kept.** Removing the strip's step chips would reverse the signed I12a (delivered by T18c); not reversed
+  without a separate, explicit owner decision (parked in the UX tracker).
+- **IN-116:** the two confirm paths stay; any later merge keeps the Part 11 "Confirm and sign".
+- **§3 owner questions answered by existing Decisions** (coordinator's review): Q1 (UX-25), Q4 (slot map is the single
+  source of readiness), Q5 (DR-93/94/96/100 go: slot-first decision 2), Q6 (a `sim.*` test to write, then IN-74–77
+  go), Q7 (DR-35 stays, reworded without "Start"), Q9 (To do stays; I3c is UX-25).
+- **Not done here (parked):** Q2, the one-way-in step 5 doors (needs the feature check and the owner's word);
+  DR-75 and DR-62–65 (science: need the SME).
 
 **Goal (owner, 2026-12-10):** the screen shows only the slot-first design, i.e. what PK-Sim needs. No leftovers of the
 old "read everything" model and no duplicates.
