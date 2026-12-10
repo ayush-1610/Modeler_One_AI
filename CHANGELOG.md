@@ -13,6 +13,23 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Audit trail — GET /audit masks a blinded study's before and after, not only the reason (T67; D-15) (2026-12-10)
+- **What changed:** `GET /projects/{id}/audit` masks every digit of an event's `before`, `after` and `reason` (numbers
+  as their masked digits) when the event is about a subject D-15 withholds now. Until now only an intake event's
+  `reason` was masked; `before` and `after` went out as written. The rule of the page each event comes from decides,
+  with no second list (`modeler_api/audit_masks.py`): intake events by the delivery's rule (`blinded_audit`, as
+  before); Data room events by the room's (`withheld_of`: a decision the room leaves out, an event on a withheld file,
+  or one whose resource, reason or values name a withheld study, e.g. `dataroom.enter` / `dataroom.withdraw` of
+  `study.n_completed[EX-01]`, a decision on EX-01, a send naming it); document events on a file the project's rule or
+  the room withholds. The room is read only when the trail lists a room or document event and something is blinded.
+- **Why:** the History page (UX-07) hid a blinded study's values, but the API behind it still sent them, so any API
+  reader saw what D-15 withholds (UX-07 finding; owner made it a task, 2026-12-10).
+- **Impact:** a read-side view only. The chain is untouched: `chain_verifies` and `row_hash` are computed on the
+  stored record as written; no locked file changed (the audit chain code included). Response shape unchanged
+  (`before` / `after` are `Any`), so `docs/api/openapi.json` is unchanged. An unblinded project's events are returned
+  exactly as stored. Tests: `services/api/tests/test_audit_masks_api.py` (T-67: intake, room and document events
+  masked with the chain verifying and `row_hash` as stored; an unblinded project's events as written).
+
 ### Admin console: danger dialogs with the reason inside (UX-18) (2026-12-10)
 - **Added (front end):** `ConfirmAction` (`apps/web/components/admin/Confirm.tsx`) takes two optional props, the base of
   UX-19 and UX-20 (H1 plan Task 15). `tone: "danger"` draws the confirming button as `btn danger`: a new `.btn.danger`
@@ -15791,3 +15808,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-10 (cloud task session, branch `fs/02-c101-c102`) | per commit trailer | FS-02 batch 1: C101 / C102 rivaroxaban tier-2 cases (extraction, Fig 2 / 3 digitised, proposed criteria, UNVERIFIED; no locked file changed) |
 | 2026-12-10 (desktop session, branch `worktree-t64-signing-role`) | Claude Opus 5.5 | Product experience audit (read-only, `docs/product-experience-audit/`); T64: MAP approval only by a MIDD lead and only after the plan is shown; the Run page start carries the model system |
 | 2026-12-10 (desktop side session, branch `t65-map-project-scope`, on T64) | Claude Opus 5.5 | T65: a MAP's signature counts only in the project that staged it (`/signatures` map_approval scoped to the project's staged MAPs; the start reads only a server-staged MAP and counts only its own project's signature); prepare and plan:sign stage under `prep/{project_id}/` |
+| 2026-12-10 (cloud task session, branch `claude/t67-audit-masks`) | per commit trailer | T67: GET /audit masks a blinded study's before / after (and reason) for intake, Data room and document events; read-side only, chain untouched (no locked file changed) |
