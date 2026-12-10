@@ -17,7 +17,7 @@ import { ValidationPlan } from "@/components/review/ValidationPlan";
 import type { Envelope, Schema } from "@/lib/api";
 import { useMutation, useResource } from "@/lib/hooks";
 import { PLAN_CHANGED, ROLE_LABEL, planApi, type DiffRow, type PlanView, type Role, type Violation } from "@/lib/plan";
-import { readinessText } from "@/lib/words";
+import { agentName, readinessText, upperFirst } from "@/lib/words";
 import { startCampaign } from "@/lib/writes";
 import { toast } from "@/components/kit/Toast";
 import { StepBlocked } from "@/components/kit/StepBlocked";
@@ -356,8 +356,8 @@ export function PlanCanvas({ projectId, steps }: { projectId: string; steps?: Re
           )}
           {!readOnly && <div className="row">
             <button className="btn" disabled={!view.agents.enabled || view.running || signed}
-                    onClick={async () => setMessage(await apply(() => planApi.draft(projectId)) ?? "A5 is drafting the rationale; proposals appear in the changes.")}>
-              Draft with A5</button>
+                    onClick={async () => setMessage(await apply(() => planApi.draft(projectId)) ?? `${upperFirst(agentName("A5"))} is drafting the rationale; proposals appear in the changes.`)}>
+              Draft with {agentName("A5")}</button>
             <input placeholder="signature note" aria-label="signature note" value={note} onChange={(e) => setNote(e.target.value)} className="flex-1 minw-140" />
             <button className="btn primary" disabled={!canSign} data-testid="approve-and-sign"
                     title={canSign ? "generate the MAP from this plan and sign it (MIDD lead)"
@@ -377,7 +377,7 @@ export function PlanCanvas({ projectId, steps }: { projectId: string; steps?: Re
                 const started = await startCampaign(projectId, view.map!.campaign as Parameters<typeof startCampaign>[1]);
                 if (started.campaign_id) window.location.assign(`/campaigns/${started.campaign_id}`);
                 else setMessage(`The campaign did not start: ${started.error ?? "no campaign id returned"}`);
-              }}>Run the campaign (P6)</button>
+              }}>Run the campaign</button>
             )}
           </div>}
           {!canSign && !signed && view.blocking > 0 && (
