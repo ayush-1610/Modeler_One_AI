@@ -29,3 +29,26 @@ test("the shell: fixed navigation with the project's steps on a desktop, a menu 
   await page.waitForURL(/\/library$/);
   await expect(page.getByTestId("sidebar")).toBeHidden();
 });
+
+test("UX-03 ST-35, ST-36: the room's question section is step 1 · Start in the side navigation; a locked step says why in words",
+  async ({ page, request }) => {
+    const id = await projectWithInputs(request, "Stepamide", [{ study_id: "iv-100", route: "iv_infusion", dose_mg: 100 }]);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const steps = page.getByRole("navigation", { name: "Project steps" });
+    const start = steps.getByTestId("step-start").getByRole("link");
+    // the old address is a 308 to the question section (T18c), where Start is the current step, not the Data room
+    await page.goto(`/projects/${id}/start`);
+    await page.waitForURL(/\/dataroom\?section=question$/);
+    await expect(start).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("nav-dataroom")).not.toHaveAttribute("aria-current", "page");
+    // the rest of the room is the Data step, followed as the rail changes the section (no new page)
+    await page.getByTestId("rail-overview").click();
+    await expect(page.getByTestId("nav-dataroom")).toHaveAttribute("aria-current", "page");
+    await expect(start).not.toHaveAttribute("aria-current", "page");
+    await page.getByTestId("rail-question").click();
+    await expect(start).toHaveAttribute("aria-current", "page");
+    // Run has not begun and Start is not finished: locked, its reasons with no internal reference
+    const run = page.getByTestId("step-run-locked");
+    await expect(run).toHaveAttribute("title", /^Finish Start first: \S/);
+    await expect(run).not.toHaveAttribute("title", /\((?:D-\d+|slot-first decision \d+|R\d{2})\)/);
+  });

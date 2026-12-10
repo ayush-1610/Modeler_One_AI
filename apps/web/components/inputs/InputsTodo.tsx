@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { ValueOpen } from "@/components/kit/ValuePanel";
 import { send, type Envelope } from "@/lib/api";
 import type { After } from "@/lib/hooks";
 import type { RequestLike } from "@/lib/inputsWork";
@@ -68,10 +69,14 @@ export function Source({ e }: { e: Ev }) {
   );
 }
 
-export function Value({ e }: { e: Ev }) {
+/** A value with its unit, and PK-Sim's where it differs. With `projectId`, the number opens the value's record in the
+ *  value panel (its source, who decided it and when, its grade and its conversion; UX-22). */
+export function Value({ e, projectId }: { e: Ev; projectId?: string }) {
+  const number = <strong>{fmt(e.value)}</strong>;
   return (
     <span>
-      <strong>{fmt(e.value)}</strong> {unitText(e.unit)}
+      {projectId ? <ValueOpen projectId={projectId} evidenceId={e.id} name={paramLabel(e.target)} testId={`value-open-${e.id}`}>{number}</ValueOpen>
+        : number} {unitText(e.unit)}
       {e.value_pksim !== null && (e.value_pksim !== e.value || (e.unit_pksim ?? null) !== (e.unit ?? null)) &&
         <div className="muted fs-12">PK-Sim: {fmt(e.value_pksim)} {unitText(e.unit_pksim)}</div>}
     </span>
@@ -130,7 +135,7 @@ function Conflict({ t, projectId, run }: { t: TodoItem; projectId: string; run: 
           {items.map((e) => (
             <tr key={e.id} className={keep === e.id ? "picked" : ""} onClick={() => setKeep(e.id)}>
               <td><input type="radio" name={`keep-${t.target}`} checked={keep === e.id} onChange={() => setKeep(e.id)} aria-label={`keep ${e.id}`} /></td>
-              <td><Value e={e} /></td>
+              <td><Value e={e} projectId={projectId} /></td>
               <td><Source e={e} /></td>
             </tr>
           ))}
@@ -163,7 +168,7 @@ function Correction({ e, t, projectId, run }: { e: Ev; t: TodoItem; projectId: s
   return (
     <div className="todo-row">
       <div className="row items-start gap-14">
-        <div className="minw-110"><span className="fs-13">{paramLabel(e.target)}</span><div><Value e={e} /></div></div>
+        <div className="minw-110"><span className="fs-13">{paramLabel(e.target)}</span><div><Value e={e} projectId={projectId} /></div></div>
         <div className="flex-1 minw-220"><Source e={e} /></div>
       </div>
       <div className="row gap-6 mt-6">
@@ -245,7 +250,7 @@ export function Decide({ e, projectId, run, pathways, todo }: {
   return (
     <div className="todo-row" data-testid={`decide-${e.id}`}>
       <div className="row items-start gap-14">
-        <div className="minw-110"><span className="fs-13">{name}</span><div><Value e={e} /></div></div>
+        <div className="minw-110"><span className="fs-13">{name}</span><div><Value e={e} projectId={projectId} /></div></div>
         <div className="flex-1 minw-220"><Source e={e} /></div>
       </div>
       {placeholder ? <FileUnderPathway e={e} pathways={pathways!} projectId={projectId} run={run} /> : (

@@ -11,6 +11,7 @@ import { BLINDING_ROLES, type Reach, ReachContext } from "@/components/delivery/
 import { useDeliveryRefresh } from "@/components/delivery/DeliverySection";
 import type { View as ClientView } from "@/components/client/types";
 import { Banner, PageShell } from "@/components/kit";
+import { ReadOnlyControls } from "@/components/kit/ReadOnlyNotice";
 import { TabPanel, Tabs } from "@/components/kit/Tabs";
 import { narrow, send, type Envelope, type Narrow, type Schema } from "@/lib/api";
 import { TAG_LABELS } from "@/lib/fileTags";
@@ -686,6 +687,8 @@ function Workspace({ projectId, initialTab, initialOnly, initialStatus, steps }:
     <ReachContext.Provider value={reach}>
     <PageShell {...head} before={toAreas}
       actions={(
+        // "Add data" is a change: held where the person reads the project only (UX-09)
+        <ReadOnlyControls projectId={projectId}>
         <AddDataMenu projectId={projectId} run={run} open={addOpen}
                      onTemplate={() => void downloadTemplate(client.data?.template).then((p) => { if (p) setNotice({ ok: false, text: p }); })}
                      onDigitize={() => startStudies("digitize")} onTypeTable={() => startStudies("type")}
@@ -705,6 +708,7 @@ function Workspace({ projectId, initialTab, initialOnly, initialStatus, steps }:
             </button>
           ))}
         </AddDataMenu>
+        </ReadOnlyControls>
       )}
     >
       <div className="inputs-status" data-testid="inputs-status">
