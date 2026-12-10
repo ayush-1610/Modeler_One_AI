@@ -8,7 +8,8 @@
     extractions/<sha256>.json    the extractor's answer for one file (tables described, facts quoted), with its model
     reviews/<sha256>.json        the checker's issues with one file's tables, and the extraction they were found in
     writing.json                 the writer's finding lines and request wording (numbers checked against the room)
-    decisions.jsonl              the modeler's decisions, append-only: the last line per decision id stands
+    decisions.jsonl              the modeler's decisions, append-only: the last line per decision id stands (a subject
+                                 excluded by hand is one too, with its period and source: `exclude`)
     entered.jsonl                values entered by a person, append-only, with the reason; a withdrawal is a line too
     requests.jsonl               data request edits (wording, status), append-only
     run.json                     the background run: stage, counts, per-agent model, errors; a pause (why, where, when
@@ -41,7 +42,7 @@ from typing import Any
 
 from modeler_intake.room_specs import Extraction, FileTriage, QuestionCard
 from modeler_intake.source_model import SourceDocument
-from modeler_project.dataroom.model import FileView, Value
+from modeler_project.dataroom.model import EXCLUDED_BY_HAND, FileView, Value
 from modeler_project.workspace import Workspace
 from pbpk_domain.atomic_io import atomic_write_bytes, atomic_write_text, file_lock
 
@@ -361,16 +362,34 @@ class DataRoomStore:
 
     # --- the modeler's word -------------------------------------------------------------------------------------------------
 
-    def decide(self, decision_id: str, chosen: str, *, by: str, reason: str = "") -> dict[str, str]:
+    def decide(self, decision_id: str, chosen: str, *, by: str, reason: str = "",
+               detail: dict[str, str] | None = None) -> dict[str, str]:
+        """A choice, with what else it records (`detail`: a hand exclusion's period and source, T68), audited."""
         if not _ID.fullmatch(decision_id) or not _ID.fullmatch(chosen):
             raise ValueError("not a decision id or option id")
-        row = {"id": decision_id, "chosen": chosen, "reason": reason, "by": by, "at": _now()}
+        extra = {k: v for k, v in (detail or {}).items() if k not in ("id", "chosen", "reason", "by", "at")}
+        row = {"id": decision_id, "chosen": chosen, "reason": reason, "by": by, "at": _now(), **extra}
         self._append("decisions.jsonl", row)
-        self.audit(actor=by, action="dataroom.decide", resource_id=decision_id, after={"chosen": chosen}, reason=reason or None)
+        self.audit(actor=by, action="dataroom.decide", resource_id=decision_id, after={"chosen": chosen, **extra},
+                   reason=reason or None)
         return row
 
     def decisions(self) -> dict[str, dict[str, str]]:
-        return {r["id"]: r for r in self._rows("decisions.jsonl")}
+        """The last word per decision id; what a later line does not say again (a hand exclusion's period and source,
+        when it is put back) is kept from the line before it."""
+        out: dict[str, dict[str, str]] = {}
+        for r in self._rows("decisions.jsonl"):
+            out[r["id"]] = {**out.get(r["id"], {}), **r}
+        return out
+
+    def exclude(self, study: str, subject: str, *, period: str, reason: str, source: str, by: str) -> dict[str, str]:
+        """A subject a person leaves out of a study's analysis sets (T68): the room decision `exclusion:<study>:<subject>`
+        chosen "out", with the period the reason is about ("" for the whole study), the reason and where it is written.
+        Put back by choosing "in" on that decision, with a reason. Both are audited."""
+        if not reason.strip() or not source.strip():
+            raise ValueError("a subject left out by hand needs the reason and where it is written")
+        return self.decide(f"{EXCLUDED_BY_HAND}:{study}:{subject}", "out", by=by, reason=reason.strip(),
+                           detail={"period": period.strip(), "source": source.strip()})
 
     def enter(self, value: Value, *, by: str, reason: str) -> None:
         if not reason.strip():

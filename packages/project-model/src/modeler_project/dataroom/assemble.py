@@ -13,7 +13,7 @@ from collections import defaultdict
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from typing import Any
 
-from modeler_intake.room import document_text, unmarked
+from modeler_intake.room import document_parts, document_text, unmarked
 from modeler_intake.room_specs import Extraction, QuestionCard
 from modeler_intake.source_model import SourceDocument
 from modeler_project.dataroom import checklist, elimination
@@ -40,6 +40,7 @@ from modeler_project.dataroom.clinical import (
     dose_durations,
     for_analyte,
     listed_subjects,
+    place_of,
     samples_from,
     study_view,
     subject_id,
@@ -72,6 +73,8 @@ from modeler_project.dataroom.invitro import (
 )
 from modeler_project.dataroom.layout import build_layout, needs_you, required_from_drafts
 from modeler_project.dataroom.model import (
+    EXCLUDED_BY_HAND,
+    NO_ONE_EXCLUDED,
     Arm,
     CheckedFact,
     Chip,
@@ -1285,16 +1288,102 @@ def _of_analyte(tables: Sequence[ReadTable], analyte: str, named: Sequence[str],
     return out
 
 
+# a clinical study report, by its file's name or a title line among its first (T68): found by code, never by what an
+# agent quoted from it; a protocol's synopsis is not one
+_REPORT = re.compile(r"(?i)\bCSR\b|clinical[\s_-]*study[\s_-]*report")
+_REPORT_TITLE = re.compile(r"(?i)^\W*(?:clinical[\s_-]*study[\s_-]*report|CSR)\b")
+_PROTOCOL = re.compile(r"(?i)\bprotocol\b")
+# where a report says who is in its analysis: its disposition, its PK or statistical population, its exclusions
+_WHO_IS_IN = re.compile(r"(?i)\bdisposition\b|\b(?:pk|pharmacokinetic|statistical|analysis)\s+(?:population|set)\b|"
+                        r"\bexclu(?:ded|sions?)\b")
+
+
+def clinical_reports(files: Sequence[FileView], docs: Mapping[str, SourceDocument], sid: str, *, alone: bool) -> list[Chip]:
+    """The study's clinical study reports in the room (a CSR, its synopsis), each as the line where it says who is in its
+    analysis (its disposition, its PK population), else its first line (T68). A report is one by its file's name or a
+    title line among its first five, never by what an agent quoted from it; a protocol's synopsis is not one. With one
+    study in the room every report is its; with several, the study its name, its triage or its title lines name."""
+    out: list[Chip] = []
+    for f in files:
+        if f.duplicate_of or f.same_content_as:
+            continue
+        doc = docs.get(f.sha256)
+        lines = [(part.name, ln.number, ln.text) for part in document_parts(doc) for ln in part.lines] if doc else []
+        head = [text for _p, _n, text in lines[:5]]
+        named = bool(_REPORT.search(f.name)) and not _PROTOCOL.search(f.name)
+        titled = any(_REPORT_TITLE.search(t) for t in head) and not any(_PROTOCOL.search(t) for t in head)
+        if not (named or titled):
+            continue
+        # the study's id in the name, the triage's study or a title line (one way: a short line, "1", is in most ids)
+        key = _norm(sid).replace(" ", "")
+        if not alone and not (key and any(key in _norm(x).replace(" ", "")
+                                          for x in (f.name, f.triage.study if f.triage else "", *head))):
+            continue
+        where = next(((p, n, t) for p, n, t in lines if _WHO_IS_IN.search(t)), None) or next(
+            ((p, n, t) for p, n, t in lines if t.strip()), ("", 0, ""))
+        out.append(Chip(file=f.path, sha256=f.sha256, part=where[0], line=where[1], text=where[2][:200]))
+    return out
+
+
+class SetsSaid:
+    """A study's reports and what a person said of the subjects they leave out (T68), for `study_view`."""
+
+    def __init__(self, reports: Sequence[Chip] = (), by_hand: Mapping[str, str] | None = None,
+                 none_excluded: bool = False) -> None:
+        self.reports, self.by_hand, self.none_excluded = tuple(reports), dict(by_hand or {}), none_excluded
+
+
+def _subject_order(subject: str) -> tuple:
+    return tuple((0, int(p)) if p.isdigit() else (1, p) for p in re.split(r"(\d+)", subject) if p)
+
+
+def _hand_decisions(sid: str, made: Mapping[str, Mapping[str, str]]) -> list[tuple[RoomDecision, str]]:
+    """The subjects of the study a person left out by hand (`DataRoomStore.exclude`), each as its decision (chosen "out",
+    or "in" once put back) and the words the study's view gives its exclusion (T68)."""
+    prefix = f"{EXCLUDED_BY_HAND}:{sid}:"
+    out = []
+    for key in sorted((k for k in made if k.startswith(prefix)), key=lambda k: _subject_order(k[len(prefix):])):
+        row, subject = made[key], key[len(prefix):]
+        period, source = row.get("period", ""), row.get("source", "")
+        where = (f"period {period}" if period else "the whole study") + (f"; written in {source}" if source else "")
+        d = _decision(made, RoomDecision(
+            id=key, title=f"Subject {subject} of {sid}: left out by hand",
+            question=f"Is subject {subject} left out of {sid}'s analysis (the modeling, AUC and bioequivalence sets)?",
+            options=(Option(id="out", label="Left out", detail="out of every set the observed profiles and the BE use"),
+                     Option(id="in", label="Put back", detail="in the sets as the data and the client's words give them")),
+            suggested="out", why=where))
+        out.append((d, f"excluded by hand: {row.get('reason', '')} ({where})"))
+    return out
+
+
+def _no_one_decision(sid: str, reports: Sequence[Chip]) -> RoomDecision:
+    """A person's word that the study's report leaves no subject out of its analysis (T68): offered while neither its
+    statistical set nor its excluded subjects were read and no subject is left out by hand; no suggestion."""
+    return RoomDecision(
+        id=f"{NO_ONE_EXCLUDED}:{sid}", title=f"Who {sid}'s report leaves out of its analysis",
+        question=("Neither the report's statistical set nor its excluded subjects were read. Read its disposition and PK "
+                  "population, then exclude each subject it leaves out by hand (Subject flow), or say here that it leaves "
+                  "no one out."),
+        options=(Option(id="none", label="No one: the report leaves no subject out of its analysis"),),
+        suggested="", why=f"where to read: {reports[0].file}, {place_of(reports[0])}", evidence=tuple(reports[:1]))
+
+
 def _analyte_view(sid: str, analyte: str, *, named: Sequence[str], concentrations: Sequence[ReadTable],
                   pk_tables: Sequence[ReadTable], facts: Sequence[CheckedFact], arms: Sequence[Arm], release: str,
                   rules: Rules, question: QuestionCard | None, study_values: Sequence[Value] = (),
-                  unnamed_pk: bool = False, treatments: Mapping[tuple[str, str], str] | None = None) -> RoomStudy:
+                  unnamed_pk: bool = False, treatments: Mapping[tuple[str, str], str] | None = None,
+                  said: SetsSaid | None = None, warn_hand: bool = True) -> RoomStudy:
     """One analyte of a study, viewed as a study (`study_view`). `unnamed_pk`: a PK table that names no analyte is
-    this analyte's (the modeled one's, as before analytes were told apart)."""
+    this analyte's (the modeled one's, as before analytes were told apart). `said`: the study's reports and what a
+    person said of the subjects they leave out (T68); `warn_hand`: say a subject left out by hand that this analyte's
+    data do not hold (the modeled analyte's view only: another analyte may be measured in fewer subjects)."""
+    said = said or SetsSaid()
     tables = _of_analyte(concentrations, analyte, named, unnamed_too=False)
     view = study_view(sid, concentrations=tables, pk_tables=_of_analyte(pk_tables, analyte, named, unnamed_too=unnamed_pk),
                       facts=facts, arms=arms, study_values=study_values, release=release, rules=rules,
-                      treatments=treatments)
+                      treatments=treatments, reports=said.reports, by_hand=said.by_hand, none_excluded=said.none_excluded)
+    if not warn_hand:
+        view = view.model_copy(update={"problems": tuple(p for p in view.problems if p.code != "EXCLUDED_BY_HAND_NOT_IN_DATA")})
     # the tables the profiles are read from: each arm's dataset names them as its source (ICH M15)
     view = view.model_copy(update={"analyte": analyte, "sources": tuple(
         Chip(file=t.description.file, sha256=t.sha256, part=t.description.part, line=t.description.first_line)
@@ -1541,9 +1630,22 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                 per_dose = _pick(choice) == "per_dose"
             treatments = assignments(dosing, per_dose=per_dose)
             infusions[sid] = dose_durations(dosing, treatments)
+        # T68 (T66's R-09, R-18): the study's reports in the room, and what a person said of the subjects they leave out:
+        # each subject left out by hand (a decision of its own, put back by choosing so), or that a report leaves no one
+        # out, asked only while neither its statistical set nor its excluded subjects were read and none is left out
+        reports = clinical_reports(inputs.files, inputs.docs, sid, alone=len(study_ids) == 1)
+        hand = _hand_decisions(sid, inputs.decisions)
+        decisions.extend(d for d, _words in hand)
+        by_hand = {d.id.rsplit(":", 1)[1]: words for d, words in hand if d.chosen == "out"}
+        sets_read = any(f.ok and f.fact.field in ("study.statistical_set", "study.excluded_subjects") for f in sfacts)
+        no_one = None
+        if reports and not sets_read and not by_hand:
+            no_one = _decision(inputs.decisions, _no_one_decision(sid, reports))
+            decisions.append(no_one)
+        said = SetsSaid(reports, by_hand, none_excluded=no_one is not None and no_one.chosen == "none")
         view = _analyte_view(sid, modeled, named=named, concentrations=conc, pk_tables=pk, facts=sfacts, arms=arms,
                              study_values=study_values, release=release, rules=rules, question=question,
-                             unnamed_pk=True, treatments=treatments)
+                             unnamed_pk=True, treatments=treatments, said=said)
         # an arm of the data nothing ties to a card's product: the person ties it (no proposal, T28); the view is made
         # again with the arms they tied, so each is its product's everywhere; the send waits for the choice
         if question and question.products:
@@ -1554,14 +1656,15 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                 arms = list(_tie_arms(sid, arms, tie_arms, question))
                 view = _analyte_view(sid, modeled, named=named, concentrations=conc, pk_tables=pk, facts=sfacts,
                                      arms=arms, study_values=study_values, release=release, rules=rules,
-                                     question=question, unnamed_pk=True, treatments=treatments)
+                                     question=question, unnamed_pk=True, treatments=treatments, said=said)
         # a study of a special population or of genotype groups: the room keeps no such groups, and one mean over them
         # sent as healthy would be fitted (MS-01 classes these studies apart: SPECIAL, PGX); held until it can say them
         if (held := population_groups(sfacts, conc)) is not None:
             view = view.model_copy(update={"problems": (*view.problems, held)})
         mark = len(other_analytes)
         other_analytes += [_analyte_view(sid, a, named=named, concentrations=conc, pk_tables=pk, facts=sfacts, arms=arms,
-                                         release=release, rules=rules, question=question, treatments=treatments)
+                                         release=release, rules=rules, question=question, treatments=treatments,
+                                         said=said, warn_hand=False)
                            for a in named if a != modeled]
         # a single arm whose product no file names: proposed, then confirmed (the owner's rule 1; step 3 of plan
         # 2026-11-27-one-way-in), applied as proposed until chosen, and the send waits for the choice

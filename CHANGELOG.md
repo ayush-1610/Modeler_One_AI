@@ -13,6 +13,48 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### The analysis set fails loud when the CSR's exclusions are not read; a subject excluded by hand (T68) (2026-12-11)
+- **What changed (science; Data room clinical sets, T66 row A: R-09, R-18, R-26; F-11, F-20, F-38):**
+  - `dataroom/assemble.py` `clinical_reports`: the room finds a study's clinical study report (a CSR, its synopsis) by
+    code, from the file's name ("CSR", "clinical study report") or a title line among its first five, never from what
+    an agent quoted from it; a protocol synopsis is not one. Its chip points at the line where the report says who is in
+    its analysis (disposition, PK population), else its first line.
+  - `dataroom/clinical.py` `study_view`: when such a report is in the room and neither `study.statistical_set` nor
+    `study.excluded_subjects` was read from any file, the study holds the new check `ANALYSIS_SET_NOT_READ` (error). It
+    names the report, says both facts are missing and where to read them ("page 1, line 25"), and says how to settle
+    it: exclude each subject the report leaves out by hand, or say it leaves no one out. In that case the NCA file's
+    subjects are no longer offered as "Client's PK set" (that was the silent fallback). With either fact read, or with
+    no report in the room, the sets are as before.
+  - `dataroom/publish.py`: `ANALYSIS_SET_NOT_READ` joins `_BLOCKING_STUDY`, so it blocks "Send to the model" as a sample
+    conflict does. `dataroom/layout.py`: Needs you lists it first, with the subject flow (Clinical Study Design).
+  - Subject excluded by hand: `DataRoomStore.exclude` writes the room decision `exclusion:<study>:<subject>` chosen
+    "out", with the period the reason is about, the reason and where it is written, audited (`dataroom.decide`, its
+    `after` with the period and source). The subject leaves the modeling, AUC and bioequivalence sets as one the
+    client excludes; "Completed" stays the data's. "Who is out" says "excluded by hand: <reason> (period 2; written in
+    <source>)". It is put back on its decision ("Put back"); either choice there needs a reason. `DataRoomStore.decide` takes an optional
+    `detail` and `decisions()` keeps a key a later line does not repeat, so the source stays on the record after a put
+    back. The decision `report-exclusions:<study>` ("No one: the report leaves no subject out", no suggestion) settles
+    the check without excluding anyone.
+  - API: `POST /projects/{id}/dataroom/studies/{study_id}/exclusions` (subject, period, reason, source). It returns 404
+    for a study the room does not show the person (D-15), and 422 for a subject or period not in the concentration data
+    or for a missing reason or source. OpenAPI snapshot and web types regenerated.
+  - Web: the study's Subject flow card shows the check, with its source, and an "Exclude a subject by hand" form:
+    subject, period ("The whole study" or one), why, and where it is written, prefilled from the check's source.
+- **Why:** on project 1 dropped as 12 files (T66) the extractor did not quote the CSR synopsis's statistical set (22) or
+  its exclusion of 007 (vomited 1.2 h after the test tablet, period 2). The code then fell back silently: "Client's PK
+  set" 24, modeling set 23, BE by code on n = 23 (Cmax 97.55 %, AUC0-inf 96.81 %, 2 pp off the CSR) and the VBE's
+  observed BE on n = 23. The same files as a zip (T19) gave both facts: extractor variance with a silent fallback.
+- **Impact:** a room whose report's sets were not read can no longer send until a person settles who is out. With 007
+  excluded by hand, project 1 gives the CSR's 22 and its BE (Cmax 99.56 %, AUC0-t 98.67 %, AUC0-inf 99.16 %, each
+  reproduced within 0.5 pp), as with both facts read. Deliveries whose report states either fact (the synthetic
+  Exampleamide, T19's zip) are unchanged. The extractor, its prompt and the slot agents are not changed. Tests:
+  `packages/project-model/tests/test_dataroom_analysis_set.py`, a room assembled from project 1's own files with
+  hand-written extractions (no model), and `services/api/tests/test_dataroom_api.py`
+  `test_a_subject_is_left_out_by_hand_and_put_back_each_audited_in_the_persons_name`.
+- **Deviation from the plan:** the brief asked for one blocking check. The "no one is left out" answer is a decision of
+  its own, so while it is open the send also lists it under "decisions waiting", and both go when the person settles.
+  A subject is excluded from the study in every period (a crossover's comparison is within subject, as the CSR's n = 22
+  has it); the period is kept as where the reason happened.
 ### A salt dose with no free-base value never reaches the send (T69, from T66 row B) (2026-12-11)
 - **What changed (science: the dose PK-Sim is given; R-19, R-24, R-28; F-07, F-31):**
   - `dataroom/dosecard.py`: the dose card works with the MW pair the CPF will hold. A free-base MW a person accepted in

@@ -11,8 +11,9 @@
 - `""`: the whole room (`modeler_project.dataroom.room_view`), as the page and the report show it. It is assembled
   from the store's files, so it is kept per project and assembled again only when one of them changed.
 - the modeler's word: the question card, a decision, a value entered with its reason, a data request's wording or
-  status, a click on a brief item a decision leaves open (`settle`). Each is audited by the store, as the signed-in
-  person; each answers the room as it now is.
+  status, a click on a brief item a decision leaves open (`settle`), a subject left out of a study's analysis by hand
+  (`studies/{study}/exclusions`, T68). Each is audited by the store, as the signed-in person; each answers the room as
+  it now is.
 - "Send to the model": what would be sent now and what blocks it (`publication`, nothing written), and the sending
   itself (`publish`), signed with the token's recent step-up (never a password), 409 with every reason while anything
   blocks it (`modeler_project.dataroom.publish`).
@@ -60,7 +61,8 @@ from modeler_project import ProjectStore, Workspace
 from modeler_project.brief import ProjectBrief
 from modeler_project.brief_ops import BRIEF_ID
 from modeler_project.dataroom import DataRoomStore, DataRoomView, room_view
-from modeler_project.dataroom.model import FileView, Value
+from modeler_project.dataroom.clinical import subject_id
+from modeler_project.dataroom.model import EXCLUDED_BY_HAND, FileView, Value
 from modeler_project.dataroom.publish import (
     Publication,
     basis_sha256,
@@ -335,6 +337,8 @@ def decide_in_dataroom(project_id: str, decision_id: str, principal: Writer, sto
         raise HTTPException(status_code=400, detail=f"“{decision.title}” offers no such option")
     if decision.suggested and body.chosen != decision.suggested and not body.reason.strip():   # no suggestion: none to depart from
         raise HTTPException(status_code=422, detail="say why you chose another option than the one suggested")
+    if decision_id.startswith(f"{EXCLUDED_BY_HAND}:") and not body.reason.strip():   # T68: out or back, always with why
+        raise HTTPException(status_code=422, detail="say why the subject is left out or put back")
     row = room.decide(decision_id, body.chosen, by=principal.user_id, reason=body.reason.strip())
     if projected(decision_id):
         project_decision(room, view, row)
@@ -371,6 +375,41 @@ def settle_in_dataroom(project_id: str, principal: Writer, store: StoreDep, body
                by=principal.user_id)
     except SettleRefused as exc:    # only a refused click: any other error is not "changed since it was shown"
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return _answer(room, principal)
+
+
+class RoomExclusion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    subject: str = Field(min_length=1, max_length=40, description="the subject as the data write it (007 is subject 7)")
+    period: str = Field(default="", max_length=40, description="the period the reason is about, as the study names its "
+                                                                 "periods; empty: the whole study")
+    reason: str = Field(min_length=1, max_length=2000, description="why the subject is left out (a vomiting, a deviation)")
+    source: str = Field(min_length=1, max_length=400, description="where it is written: the file, its page or line")
+
+
+@router.post(f"{BASE}/studies/{{study_id}}/exclusions", **ROOM)
+def exclude_in_dataroom(project_id: str, study_id: str, principal: Writer, store: StoreDep,
+                        body: RoomExclusion) -> dict[str, Any]:
+    """A subject a person leaves out of a study's analysis sets by hand (T68): the modeling, AUC and bioequivalence sets,
+    as a subject the client excludes. Stored as the room decision `exclusion:<study>:<subject>` with its period, reason
+    and source, audited in the person's name; put back by choosing "in" on that decision, with a reason. 404 for a study
+    the room does not show the person; 422 for a subject or period not in its concentration data."""
+    room = _room(project_id, principal, store)
+    shown = withhold_room(room_view(room), blinded_sources(room.ws))       # read fresh, as D-15 shows it to the person
+    study = next((s for s in shown.studies if s.study_id == study_id), None)
+    if study is None:
+        raise HTTPException(status_code=404, detail="no such study in the room")
+    subject = subject_id(body.subject)
+    if subject not in next((s.subjects for s in study.sets if s.name == "dosed"), ()):
+        raise HTTPException(status_code=422, detail=f"subject {body.subject.strip()} is not in {study_id}'s concentration data")
+    period = body.period.strip()
+    if period and period not in study.periods:
+        raise HTTPException(status_code=422, detail=f"{study_id} has no period {period} (its periods: "
+                                                    f"{', '.join(study.periods) or 'none named'})")
+    if not body.reason.strip() or not body.source.strip():
+        raise HTTPException(status_code=422, detail="say why the subject is left out, and where it is written")
+    room.exclude(study_id, subject, period=period, reason=body.reason, source=body.source, by=principal.user_id)
     return _answer(room, principal)
 
 

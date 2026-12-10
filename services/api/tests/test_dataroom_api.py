@@ -172,6 +172,44 @@ def test_the_room_is_assembled_from_the_agents_answers_and_the_modelers_word_is_
         assert action in actions
 
 
+
+def test_a_subject_is_left_out_by_hand_and_put_back_each_audited_in_the_persons_name(setup):
+    """T68: a person leaves a subject out of a study's analysis sets by hand, with the period, the reason and where it is
+    written, and puts it back through its decision with a reason; a study, subject or period the room does not have is
+    refused, and so is an exclusion without its reason or source."""
+    c, store, _v = setup
+    _read(c)
+    seed(DataRoomStore(Workspace(store, "t1", "p1")))
+    (study,) = c.get(API, headers=H).json()["data"]["studies"]
+    assert "2" in next(s["subjects"] for s in study["sets"] if s["name"] == "modeling")
+    url = f"{API}/studies/EX-01/exclusions"
+    body = {"subject": "02", "period": "2", "reason": "vomited 1 h after the dose", "source": "EX-01 synopsis.pdf, line 8"}
+    assert c.post(f"{API}/studies/EX-99/exclusions", headers=H, json=body).status_code == 404
+    assert c.post(url, headers=H, json={**body, "subject": "99"}).status_code == 422
+    assert c.post(url, headers=H, json={**body, "period": "7"}).status_code == 422
+    assert c.post(url, headers=H, json={**body, "reason": " "}).status_code == 422
+    assert c.post(url, headers=H, json={**body, "source": ""}).status_code == 422
+    out = c.post(url, headers=H, json=body)
+    assert out.status_code == 200, out.text
+    room = out.json()["data"]
+    (study,) = room["studies"]
+    assert "2" not in next(s["subjects"] for s in study["sets"] if s["name"] == "modeling")
+    assert study["excluded"]["2"] == "excluded by hand: vomited 1 h after the dose (period 2; written in EX-01 synopsis.pdf, line 8)"
+    made = next(d for d in room["decisions"] if d["id"] == "exclusion:EX-01:2")
+    assert (made["chosen"], made["reason"], made["by"]) == ("out", "vomited 1 h after the dose", "Dev User")
+    # put back through its decision, and left out again there: each with a reason
+    assert c.post(f"{API}/decisions/exclusion:EX-01:2", headers=H, json={"chosen": "in"}).status_code == 422
+    assert c.post(f"{API}/decisions/exclusion:EX-01:2", headers=H, json={"chosen": "out"}).status_code == 422
+    back = c.post(f"{API}/decisions/exclusion:EX-01:2", headers=H, json={"chosen": "in", "reason": "misread"})
+    assert back.status_code == 200, back.text
+    (study,) = back.json()["data"]["studies"]
+    assert "2" in next(s["subjects"] for s in study["sets"] if s["name"] == "modeling") and "2" not in study["excluded"]
+    events = [r.event for r in store.audit("t1").records() if r.event.resource_id == "p1/exclusion:EX-01:2"]
+    assert [(e.actor, e.action, e.after, e.reason) for e in events] == [
+        ("u1", "dataroom.decide", {"chosen": "out", "period": "2", "source": "EX-01 synopsis.pdf, line 8"},
+         "vomited 1 h after the dose"),
+        ("u1", "dataroom.decide", {"chosen": "in"}, "misread")]
+
 def test_send_to_the_model_waits_on_the_decisions_then_is_signed_once_with_the_step_up(setup, monkeypatch):
     c, store, verifier = setup
     signed = []

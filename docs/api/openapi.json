@@ -28672,6 +28672,46 @@
         "title": "RoomEntered",
         "type": "object"
       },
+      "RoomExclusion": {
+        "additionalProperties": false,
+        "properties": {
+          "period": {
+            "default": "",
+            "description": "the period the reason is about, as the study names its periods; empty: the whole study",
+            "maxLength": 40,
+            "title": "Period",
+            "type": "string"
+          },
+          "reason": {
+            "description": "why the subject is left out (a vomiting, a deviation)",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "source": {
+            "description": "where it is written: the file, its page or line",
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "subject": {
+            "description": "the subject as the data write it (007 is subject 7)",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "reason",
+          "source"
+        ],
+        "title": "RoomExclusion",
+        "type": "object"
+      },
       "RoomFilled": {
         "additionalProperties": false,
         "description": "`brief:from-dataroom`: the brief fields drafted from the Data room (DRAFTED, each to confirm on Start), the fields\nkept because a person or a document set another value, and Start's advice where they differ.",
@@ -41718,6 +41758,84 @@
           }
         },
         "summary": "Settle In Dataroom",
+        "tags": [
+          "dataroom"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/dataroom/studies/{study_id}/exclusions": {
+      "post": {
+        "description": "A subject a person leaves out of a study's analysis sets by hand (T68): the modeling, AUC and bioequivalence sets,\nas a subject the client excludes. Stored as the room decision `exclusion:<study>:<subject>` with its period, reason\nand source, audited in the person's name; put back by choosing \"in\" on that decision, with a reason. 404 for a study\nthe room does not show the person; 422 for a subject or period not in its concentration data.",
+        "operationId": "exclude_in_dataroom_api_v1_projects__project_id__dataroom_studies__study_id__exclusions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "study_id",
+            "required": true,
+            "schema": {
+              "title": "Study Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomExclusion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DataRoomView_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Exclude In Dataroom",
         "tags": [
           "dataroom"
         ]

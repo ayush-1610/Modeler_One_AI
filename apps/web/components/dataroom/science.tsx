@@ -10,13 +10,15 @@
 
 import { useMemo, useState } from "react";
 
+import { Button } from "@/components/kit/Button";
 import type { Schema } from "@/lib/api";
 import { plain } from "@/lib/plain";
 import {
-  METRIC, STATISTIC, num, numbersIn, propertyOf, roleHex, roleOf, valueText,
+  METRIC, STATISTIC, baseName, num, numbersIn, placeOf, propertyOf, roleHex, roleOf, valueText,
   type Dissolution as DissolutionView, type Problem, type Room, type Study, type Value,
 } from "@/lib/dataroom";
 
+import { useRoomActs } from "./acts";
 import { Card, Nothing, Plot, Row, Segmented, Sources, StatusTag, Table, rule, series, usePaper } from "./kit";
 
 /** A message of the engine as a sentence: a capital first, a full stop last. */
@@ -320,6 +322,80 @@ function Flow({ study }: { study: Study }) {
   );
 }
 
+/** T68 (T66's R-09, R-18): a report whose statistical set and excluded subjects were not read, said where the subject
+ *  flow is (it blocks the send), and a subject left out of the study's analysis by hand: the subject, the period the
+ *  reason is about, why, and where it is written. Each one is a decision of its own, put back there with a reason; the
+ *  report's "no one is left out" is a decision too. */
+function ExcludeByHand({ study }: { study: Study }) {
+  const acts = useRoomActs();
+  const check = study.problems.find((p) => p.code === "ANALYSIS_SET_NOT_READ");
+  const dosed = study.sets.find((s) => s.name === "dosed")?.subjects ?? [];
+  const [open, setOpen] = useState(false);
+  const [subject, setSubject] = useState("");
+  const [period, setPeriod] = useState("");
+  const [reason, setReason] = useState("");
+  const [source, setSource] = useState(check?.where ? `${baseName(check.where.file)}, ${placeOf(check.where)}` : "");
+  const [problem, setProblem] = useState<string | null>(null);
+  const missing = !subject ? "Choose the subject first" : !reason.trim() ? "Say why first"
+    : !source.trim() ? "Say where it is written first" : null;
+  return (
+    <div className="dr-out" data-testid={`exclude-${study.study_id}`}>
+      {check && (
+        <div className="banner err" role="alert" data-testid="check-ANALYSIS_SET_NOT_READ">
+          {sentence(plain(check.message))} {check.where && <Sources chips={[check.where]} />}
+        </div>
+      )}
+      {acts && !open && (
+        <button type="button" className="btn ghost" data-testid="exclude-open" onClick={() => {
+          // the check's source, as it is now (it may have come with a later run)
+          if (!source && check?.where) setSource(`${baseName(check.where.file)}, ${placeOf(check.where)}`);
+          setOpen(true);
+        }}>
+          Exclude a subject by hand</button>
+      )}
+      {acts && open && (
+        <form className="dr-form dr-enter" onSubmit={async (e) => {
+          e.preventDefault();
+          const got = await acts.exclude(study.study_id, subject, period, reason.trim(), source.trim());
+          setProblem(got.problem);
+          if (!got.problem) { setOpen(false); setSubject(""); setPeriod(""); setReason(""); }
+        }}>
+          <div className="dr-form-row">
+            <label className="dr-field"><span>Subject</span>
+              <select value={subject} onChange={(e) => setSubject(e.target.value)} required data-testid="exclude-subject">
+                <option value="">Choose…</option>
+                {dosed.filter((s) => !(s in study.excluded)).map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </label>
+            {study.periods.length > 0 && (
+              <label className="dr-field"><span>Period</span>
+                <select value={period} onChange={(e) => setPeriod(e.target.value)} data-testid="exclude-period">
+                  <option value="">The whole study</option>
+                  {study.periods.map((p) => <option key={p} value={p}>{p}</option>)}
+                </select>
+              </label>
+            )}
+            <label className="dr-field grow"><span>Why it is left out</span>
+              <input value={reason} onChange={(e) => setReason(e.target.value)} required maxLength={2000}
+                     placeholder="vomited 1.2 h after the test tablet" data-testid="exclude-reason" />
+            </label>
+          </div>
+          <label className="dr-field"><span>Where it is written</span>
+            <input value={source} onChange={(e) => setSource(e.target.value)} required maxLength={400}
+                   placeholder="the report's file, its page and line" data-testid="exclude-source" />
+          </label>
+          {problem && <div className="banner err" role="alert">{problem}</div>}
+          <div className="dr-actions">
+            <Button type="submit" className="btn primary" disabled={acts.busy || Boolean(missing)} why={!acts.busy && missing} hint
+                    data-testid="exclude-submit">Leave it out</Button>
+            <button type="button" className="btn ghost" onClick={() => setOpen(false)}>Cancel</button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
+
 function StudyCard({ room, study }: { room: Room; study: Study }) {
   const paper = usePaper();
   const [all, setAll] = useState(false);
@@ -350,6 +426,7 @@ function StudyCard({ room, study }: { room: Room; study: Study }) {
       </Card>
       <Card title="Subject flow" aside={<span className="muted dr-small">Bars against the subjects dosed · hover a bar for its rule</span>}>
         <Flow study={study} />
+        {!paper && <ExcludeByHand study={study} />}
       </Card>
       <Checks problems={study.problems.filter((p) => p.code.startsWith("FLAG_"))} title="Exclusion flags" testId={`flags-${study.study_id}`}
               aside="Flagged, never deleted: each profile stays in its sets; a person decides" />

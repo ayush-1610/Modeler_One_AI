@@ -1662,6 +1662,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/dataroom/studies/{study_id}/exclusions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exclude In Dataroom
+         * @description A subject a person leaves out of a study's analysis sets by hand (T68): the modeling, AUC and bioequivalence sets,
+         *     as a subject the client excludes. Stored as the room decision `exclusion:<study>:<subject>` with its period, reason
+         *     and source, audited in the person's name; put back by choosing "in" on that decision, with a reason. 404 for a study
+         *     the room does not show the person; 422 for a subject or period not in its concentration data.
+         */
+        post: operations["exclude_in_dataroom_api_v1_projects__project_id__dataroom_studies__study_id__exclusions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/dataroom/uploads": {
         parameters: {
             query?: never;
@@ -14029,6 +14052,30 @@ export interface components {
             /** Value */
             value: number | string;
         };
+        /** RoomExclusion */
+        RoomExclusion: {
+            /**
+             * Period
+             * @description the period the reason is about, as the study names its periods; empty: the whole study
+             * @default
+             */
+            period?: string;
+            /**
+             * Reason
+             * @description why the subject is left out (a vomiting, a deviation)
+             */
+            reason: string;
+            /**
+             * Source
+             * @description where it is written: the file, its page or line
+             */
+            source: string;
+            /**
+             * Subject
+             * @description the subject as the data write it (007 is subject 7)
+             */
+            subject: string;
+        };
         /**
          * RoomFilled
          * @description `brief:from-dataroom`: the brief fields drafted from the Data room (DRAFTED, each to confirm on Start), the fields
@@ -19904,6 +19951,44 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RoomSettle"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_DataRoomView_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exclude_in_dataroom_api_v1_projects__project_id__dataroom_studies__study_id__exclusions_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomExclusion"];
             };
         };
         responses: {

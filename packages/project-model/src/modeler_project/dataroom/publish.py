@@ -611,8 +611,9 @@ DECIDED_WITHHELD = "decided on evidence only in a withheld file"   # a row that 
 USE_VISIBLE_EVIDENCE = "give the decision evidence from a file you can see, or Reveal for this check"
 # a number as written ("0.20", "250mg", "−1.43"); never a run after an id's separator ("EX-01") nor "1,000"
 _NUMBER = re.compile(r"(?<![\w.,\-/\u2212])([-+\u2212]?)(\d+(?:\.\d+)?)(?![.,]?\d)")
+# T68: a report whose statistical set and excluded subjects were not read blocks until a person settles who is out
 _BLOCKING_STUDY = ("TIME_UNIT_NOT_STATED", "UNIT_NOT_STATED", "SAMPLE_CONFLICT", "NO_CONCENTRATIONS", "SPECIAL_POPULATION",
-                   "GENOTYPE_GROUPS")
+                   "GENOTYPE_GROUPS", "ANALYSIS_SET_NOT_READ")
 
 
 def _study_of(owner: str) -> str:

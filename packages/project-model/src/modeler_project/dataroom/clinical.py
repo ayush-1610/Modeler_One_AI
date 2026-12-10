@@ -476,6 +476,13 @@ def _facts(facts: Sequence[CheckedFact], field: str) -> list[CheckedFact]:
     return [f for f in facts if f.ok and f.fact.field == field]
 
 
+def place_of(chip: Chip) -> str:
+    """Where a chip points, in words: "page 1, line 25", "sheet Listing, line 4", "line 12"."""
+    part = (f"page {chip.part[1:]}" if re.fullmatch(r"p\d+", chip.part) else
+            f"sheet {chip.part[6:]}" if chip.part.startswith("sheet:") else "")
+    return ", ".join(x for x in (part, f"line {chip.line}" if chip.line else "") if x) or "its first page"
+
+
 # a PK parameter's name or CDISC code (PPTESTCD) as files write it, by its letters and digits only: the role it fills
 _PK_NAMES = {"cmax": "cmax", "tmax": "tmax", "auclst": "auc_t", "auclast": "auc_t", "auct": "auc_t", "auc0t": "auc_t",
              "auc0tlast": "auc_t", "auc0last": "auc_t", "aucifo": "auc_inf", "aucinf": "auc_inf", "auc0inf": "auc_inf",
@@ -710,12 +717,18 @@ def _mean_profile(members: Sequence[str], trt: str, keys_of: dict[str, list[tupl
 def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables: Sequence[ReadTable] = (),
                facts: Sequence[CheckedFact] = (), arms: Sequence[Arm] = (), study_values: Sequence[Value] = (),
                release: str = "", rules: Rules | None = None,
-               treatments: Mapping[tuple[str, str], str] | None = None) -> RoomStudy:
+               treatments: Mapping[tuple[str, str], str] | None = None, reports: Sequence[Chip] = (),
+               by_hand: Mapping[str, str] | None = None, none_excluded: bool = False) -> RoomStudy:
     """The study: samples → sets → mean profiles → NCA → exposure, every step's rule written on the view.
 
     A profile is one subject on one occasion: a period when the data names periods, else a treatment (a crossover
     listed without its periods, or a parallel study). A crossover expects every subject on every occasion; a parallel
-    study (each subject on one treatment) expects each subject on its own."""
+    study (each subject on one treatment) expects each subject on its own.
+
+    T68: `reports` are the study's clinical study reports in the room (where to read its sets); `by_hand` the subjects a
+    person left out (subject -> why, as said on the view), out of the sets as one the client excludes; `none_excluded`:
+    a person said the report leaves no one out. A report whose statistical set and excluded subjects were both not read
+    is a blocking check (ANALYSIS_SET_NOT_READ) until a person excludes by hand or says no one, never a silent fallback."""
     rules = rules or load_rules()
     problems: list[Problem] = []
     raw: list[Sample] = []
@@ -876,6 +889,16 @@ def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables:
     # a subject the client excludes from its analysis (vomiting, a deviation) completed the study all the same: only one
     # it says withdrew or dropped out is not a completer (T36: project 1's subject 007 vomited and completed, key 23)
     withdrawn = {s for s, r in out.items() if _WITHDREW.search(r)}
+    # a subject a person left out by hand (T68) is out of the analysis as one the client excludes; whether it completed
+    # stays the data's (and the client's) to say
+    hand = {s: r for s, r in (by_hand or {}).items() if s in subjects}
+    if stray := _sort(s for s in (by_hand or {}) if s not in subjects):
+        problems.append(Problem(code="EXCLUDED_BY_HAND_NOT_IN_DATA", message=(
+            f"subject{'s' if len(stray) > 1 else ''} {', '.join(stray)}, excluded by hand, "
+            f"{'are' if len(stray) > 1 else 'is'} not in the concentration data: put {'them' if len(stray) > 1 else 'it'} "
+            "back, or check the subject's number")))
+    client_out = set(out)
+    out = {**out, **hand}
     completed = [s for s in sampled if s not in withdrawn]
     rule = (f"dosed in every {label}" if crossover else "dosed") + \
         f", sampled through {'each' if crossover else 'it'} (at most two scheduled samples missing)"
@@ -884,7 +907,9 @@ def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables:
         rule += ", and not withdrawn by the client"
         chips = tuple(f.chip for f in excluded_facts if f.chip)
     for s in all_occasions:
-        if s in out:
+        if s in hand:
+            excluded[s] = hand[s]
+        elif s in out:
             excluded[s] = f"the client lists it: {out[s]}"
         elif s not in sampled:
             excluded[s] = f"sampling stopped early in a {label} (withdrawn or dropped out)"
@@ -916,22 +941,27 @@ def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables:
                            if all_blq else f"fewer than {k} quantifiable concentrations in {label} {names}")
     # the modeling set leaves out the subjects the client excludes (each one's reason is shown, a person may put it back)
     modeling = [s for s in evaluable if s not in out]
+    by_whom = " or ".join(w for w, any_ in (("the client", client_out), ("a person, by hand", hand)) if any_)
     sets.append(SubjectSet(name="modeling", label="Proposed modeling set", subjects=tuple(modeling),
                            rule=f"completed, and at least {k} quantifiable concentrations after the dose"
                            + (f" in every {label}" if crossover else "")
-                           + (", and not excluded by the client" if out else "")))
+                           + (f", and not excluded by {by_whom}" if by_whom else "")))
     auc = [s for s in modeling if all(has_last(s, o) for o in expected(s))]
     last = times[-1] if times else 0
     sets.append(SubjectSet(name="auc", label=f"AUC set (complete to {last:g} h)", subjects=tuple(auc),
                            rule="the modeling set with its last scheduled sample present" + (f" in every {label}" if crossover else "")))
     statistical = _facts(facts, "study.statistical_set")
+    # T68: a report in the room whose statistical set and excluded subjects were both not read (read on one run, not on
+    # the next: T66's R-09, R-18)
+    unread = bool(reports) and not statistical and not _facts(facts, "study.excluded_subjects")
     client_pk, found = _client_pk(pk_tables)
     problems += found
     n_stated = stated_count(statistical[0].fact.value, statistical[0].fact.quote) if statistical else None
     if statistical and n_stated is not None:
         # a count names nobody ("22 subjects with evaluable profiles" was read as subject 22, T36): the set is the one
         # of ours the count matches, the completers less those the client excludes first
-        candidates = (("the completers less the subjects the client excludes", [s for s in completed if s not in out]),
+        less = "the subjects the client excludes" if not hand else "the subjects excluded by the client or by hand"
+        candidates = ((f"the completers less {less}", [s for s in completed if s not in out]),
                       ("the proposed modeling set", modeling))
         how, members_ = next(((w, m) for w, m in candidates if len(m) == n_stated), candidates[0])
         if len(members_) != n_stated:
@@ -945,10 +975,21 @@ def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables:
         sets.append(SubjectSet(name="client_statistical", label="Client's statistical set", source="sponsor",
                                subjects=tuple(s for s in subjects if s in set(subjects_in(statistical[0].fact.value, subjects))),
                                rule="as the client lists it", sources=tuple(f.chip for f in statistical if f.chip)))
-    elif client_pk:
+    elif client_pk and not unread:
+        # the subjects the client computed PK for, the nearest to its set the client says; not offered while a report is
+        # in the room and nothing of its sets was read (T66: project 1's NCA file has 24, the CSR's set 22)
         sets.append(SubjectSet(name="client_statistical", label="Client's PK set", source="sponsor",
                                subjects=tuple(s for s in subjects if any(key[0] == s for key in client_pk)),
                                rule="the subjects of the client's PK parameter file"))
+    if unread and not hand and not none_excluded:
+        # the sets above are the data's alone, and a subject the report leaves out (a vomiting, a deviation) is still in
+        # them: said, and blocking until a person excludes by hand or says the report leaves no one out
+        report = reports[0]
+        problems.append(Problem(code="ANALYSIS_SET_NOT_READ", severity="error", where=report, message=(
+            f"the clinical study report ({report.file}) is in the room, but neither its statistical set nor its excluded "
+            f"subjects were read from it: the sets here are the data's alone, and a subject the report leaves out of its "
+            f"analysis (vomiting, a protocol deviation) is still in them. Read its disposition and PK population "
+            f"({place_of(report)}), then exclude each subject it leaves out by hand, or say it leaves no one out")))
     if client_pk and not any(key[0] in subjects for key in client_pk):
         problems.append(Problem(code="PK_ROWS_MATCH_NOTHING", severity="error",
                                 message="no subject of the client's PK file is in the concentration data"))

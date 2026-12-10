@@ -28,6 +28,8 @@ export type Acts = {
   settle: (decision: string, take: "apply" | "room" | "start", path: string, seen: string, value: string) => Promise<Outcome>;
   enter: (key: string, label: string, value: number | string, unit: string, reason: string) => Promise<Outcome>;
   withdraw: (key: string, reason: string) => Promise<Outcome>;
+  /** A subject left out of a study's analysis by hand (T68), with the period, why and where it is written. */
+  exclude: (study: string, subject: string, period: string, reason: string, source: string) => Promise<Outcome>;
   request: (id: string, change: { wording?: string; status?: Schema<"DataRequest">["status"] }) => Promise<Outcome>;
 };
 
@@ -60,6 +62,9 @@ export function useActs(projectId: string): Acts {
       run(() => send("post", "/api/v1/projects/{project_id}/dataroom/entered", params, { key, label, value, unit, reason }), after),
     withdraw: (key, reason) =>
       run(() => send("post", "/api/v1/projects/{project_id}/dataroom/entered/withdraw", params, { key, reason }), after),
+    exclude: (study, subject, period, reason, source) =>
+      run(() => send("post", "/api/v1/projects/{project_id}/dataroom/studies/{study_id}/exclusions",
+                     { ...params, study_id: study }, { subject, period, reason, source }), after),
     request: (id, change) =>
       run(() => send("patch", "/api/v1/projects/{project_id}/dataroom/requests/{request_id}", { ...params, request_id: id },
                      { wording: change.wording ?? null, status: change.status ?? null }), after),

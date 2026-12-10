@@ -412,6 +412,13 @@ class Option(_B):
     detail: str = ""
 
 
+# the room decision a subject a person left out of a study's analysis is recorded as (T68): exclusion:<study>:<subject>,
+# chosen "out" (with the period and where it is written) or "in" (put back); and the one that says a study's report leaves
+# no subject out of its analysis, when neither its statistical set nor its excluded subjects were read
+EXCLUDED_BY_HAND = "exclusion"
+NO_ONE_EXCLUDED = "report-exclusions"
+
+
 class RoomDecision(_B):
     """A modeling choice waiting for the modeler (named apart from the API's other decisions)."""
 

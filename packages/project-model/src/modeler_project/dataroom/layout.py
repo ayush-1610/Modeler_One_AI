@@ -68,6 +68,7 @@ DECISION_SECTION: dict[str, str] = {"analysis-set": "model_input/observed", "ana
                                     "dose-arms": "model_input/design", "population": "model_input/design",
                                     "arm-product": "model_input/design", "treatment-product": "model_input/design",
                                     "sex": "model_input/design", "meal": "model_input/design",
+                                    "exclusion": "model_input/design", "report-exclusions": "model_input/design",
                                     "release": "model_input/release", "release-model": "model_input/release",
                                     "solubility-ref": "model_input/substance", "solubility-bound": "model_input/substance",
                                     "dose-basis": "model_input/substance",
@@ -99,6 +100,8 @@ NEEDS_YOU: dict[str, str] = {
     "GENOTYPE_GROUPS": "A genotype-group study the room cannot send yet",
     "COUNT_NOT_ONE_NUMBER": "A count that is not one number: check it, or ask the client",
     "COUNT_NOT_SUBJECTS": "Withdrawn or excluded subjects given as a count: ask the client to name them",
+    "ANALYSIS_SET_NOT_READ": "The report's excluded subjects and statistical set were not read",
+    "EXCLUDED_BY_HAND_NOT_IN_DATA": "A subject excluded by hand is not in the data",
     "LOT_TWO_PRODUCTS": "One lot named for two products",
     "LOT_CONFLICT": "A lot written two ways",
     "FILE_NAMES_NOT_THE_DRUG": "A file that never names the drug",
@@ -117,7 +120,8 @@ NEEDS_YOU: dict[str, str] = {
 _DIFFERS = frozenset({"NCA_DIFFERS", "MEAN_ROW_DIFFERS", "RSD_ROW_DIFFERS", "COMPLETERS_DIFFER", "DOSED_DIFFERS", "BE_CSR_DIFFERS"})
 # a study's own check, by the section of what it concerns (else Observed PK)
 _STUDY_CHECK_SECTION = {"COMPLETERS_DIFFER": "model_input/design", "DOSED_DIFFERS": "model_input/design",
-                        "COUNT_NOT_SUBJECTS": "model_input/design"}
+                        "COUNT_NOT_SUBJECTS": "model_input/design", "ANALYSIS_SET_NOT_READ": "model_input/design",
+                        "EXCLUDED_BY_HAND_NOT_IN_DATA": "model_input/design"}
 _SEVERITY_RANK = {"error": 2, "warning": 1, "info": 0}
 
 
