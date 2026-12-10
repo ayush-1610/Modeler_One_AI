@@ -33,6 +33,8 @@ from __future__ import annotations
 
 import math
 import re
+import threading
+import time
 from collections.abc import Callable, Sequence
 from typing import Any, Literal
 
@@ -49,7 +51,11 @@ from pbpk_domain.slots import Slot
 # the blocks whose values are the compound's own, so a public source can confirm them; product-specific blocks
 # (formulation, administration, ...) are the client's (decision 5: client wins)
 BLOCKS = ("compound", "adme")
-Outcome = Literal["matched", "differs", "not_found", "not_checked", "unavailable"]
+Outcome = Literal["matched", "differs", "not_found", "not_checked", "unavailable", "pending"]
+# the time the public checks have (T59): one lookup, and all of a room's lookups together; a check not finished in time is
+# "pending", named, never dropped and never verified (`timed`)
+LOOKUP_LIMIT_S = 180
+CHECK_LIMIT_S = 900
 _EPS = 1e-12
 # a number as a document writes it: thousands grouped by commas allowed ("1,250.5"); a decimal comma ("0,85") is not read
 _NUMBER = re.compile(r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?(?:[eE][+-]?\d+)?|[+-]?\.\d+(?:[eE][+-]?\d+)?")
@@ -57,6 +63,11 @@ _NUMBER = re.compile(r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?(?:[eE][+-]?\d+)
 
 class LookupFailed(RuntimeError):
     """A lookup could not answer (a source unreachable or its answer unreadable)."""
+
+
+class LookupPending(LookupFailed):
+    """The lookup did not finish in its time (or the checks' total time was used up before it started): the slot's
+    public check is "pending", named, not "not found" and never verified (T59)."""
 
 
 class LookupUnavailable(LookupFailed):
@@ -249,6 +260,8 @@ def verify_one(candidate: SlotCandidate, slot: Slot, compound: str, lookup: Look
 
     try:
         found = list(lookup(slot, compound))
+    except LookupPending as exc:
+        return Verdict(**base, candidate_stored=stored, flags=tuple(flags), outcome="pending", reason=str(exc)[:500])
     except LookupUnavailable as exc:
         why = str(exc) if str(exc).startswith("lookup unavailable") else f"lookup unavailable: {exc}"
         return Verdict(**base, candidate_stored=stored, flags=tuple(flags), outcome="unavailable", reason=why[:500])
@@ -353,6 +366,47 @@ def combined(*lookups: Lookup) -> Lookup:
     return lookup
 
 
+def timed(lookup: Lookup, *, each_s: float = LOOKUP_LIMIT_S, total_s: float = CHECK_LIMIT_S,
+          clock: Callable[[], float] = time.monotonic) -> Lookup:
+    """`lookup` with a time limit (T59): a call that does not answer in `each_s` seconds raises `LookupPending` naming
+    its slot (the call is left to finish on its own thread; its answer is dropped), and once `total_s` seconds have gone
+    since the first call, later calls are pending without being started. Other slots go on: one slow check never blocks
+    the rest."""
+    started: list[float] = []
+
+    def limited(slot: Slot, compound: str) -> list[PublicValue]:
+        now = clock()
+        if not started:
+            started.append(now)
+        left = total_s - (now - started[0])
+        if left <= 0:
+            raise LookupPending(f"pending: the public check for {slot.id} was not started, the {total_s:g} s the public "
+                                "checks have were used up")
+        box: dict[str, Any] = {}
+
+        def run() -> None:
+            try:
+                box["found"] = list(lookup(slot, compound))
+            except BaseException as exc:  # noqa: BLE001 - handed to the caller's thread
+                box["error"] = exc
+
+        worker = threading.Thread(target=run, daemon=True, name=f"public-check-{slot.id}")
+        worker.start()
+        worker.join(min(each_s, left))
+        if worker.is_alive():
+            raise LookupPending(f"pending: the public check for {slot.id} did not finish in {min(each_s, left):g} s")
+        if "error" in box:
+            raise box["error"]
+        return box["found"]
+
+    return limited
+
+
+def pending_slots(verdicts: dict[str, Sequence[Verdict]]) -> list[str]:
+    """The slots whose public check is pending, by id, in the order they were checked."""
+    return [v.slot_id for block in verdicts.values() for v in block if v.outcome == "pending"]
+
+
 def _rechecked(row: dict[str, Any], gfr_ceiling: float | None) -> dict[str, Any]:
     """A stored verdict with its physical-bounds flags redone (the GFR fraction's only; any other verdict as it was)."""
     try:
@@ -428,6 +482,6 @@ def verify_room(store: Any, lookup: Lookup, *, compound: str, gfr_ceiling: float
     return out
 
 
-__all__ = ["BLOCKS", "Comparison", "Lookup", "LookupFailed", "LookupUnavailable", "PublicValue", "Verdict",
-           "check_words", "combined", "free_base_name", "pubchem_lookup", "verifiable", "verify", "verify_one", "verify_room",
+__all__ = ["BLOCKS", "Comparison", "Lookup", "LookupFailed", "LookupPending", "LookupUnavailable", "PublicValue", "Verdict",
+           "check_words", "combined", "free_base_name", "pending_slots", "pubchem_lookup", "timed", "verifiable", "verify", "verify_one", "verify_room",
            "within"]
