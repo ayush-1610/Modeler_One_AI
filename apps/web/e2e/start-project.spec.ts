@@ -4,7 +4,7 @@
 // page (page review 1). Agents are off in this run (no provider key), so the brief starts from the drug name.
 import { expect, test } from "@playwright/test";
 
-import { finishStart } from "./fixtures/inputs";
+import { AUTH, finishStart } from "./fixtures/inputs";
 
 const PROPOSAL = [
   "# Technical proposal TP-E2E: PBPK model of dapagliflozin",
@@ -32,17 +32,17 @@ test("a project starts from its proposal and the client's file; the file goes to
   await page.waitForURL(/\/projects\/[^/]+\/dataroom$/);
   await expect(page.getByTestId("run-progress")).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("start-lands-on-the-data-room.png"), fullPage: true });
-  const startUrl = page.url().replace(/\/dataroom$/, "/start");
+  // T18c: Start is the room's question section (the old /start answers 308 there)
+  const projectId = /\/projects\/([^/]+)\/dataroom$/.exec(page.url())![1];
+  const startUrl = `/projects/${projectId}/start`;
   await page.goto(startUrl);
-  await expect(page.getByTestId("start-drug-name")).toHaveText("Dapagliflozin");
-  await expect(page.getByTestId("start-files")).toContainText("proposal.md");          // the proposal, read for the brief
-  await expect(page.getByTestId("step-start")).toHaveAttribute("data-state", "needs_you");
+  await page.waitForURL(/\/dataroom\?section=question$/);
+  await expect(page.getByTestId("brief-drug-name")).toHaveText("Dapagliflozin");
   await expect(page.getByRole("button", { name: /approve/i })).toHaveCount(0);
-  const projectId = /\/projects\/([^/]+)\/start$/.exec(startUrl)![1];
 
   // Inputs opens before Start is finished (the owner's D4): a banner says what Start still needs and that nothing is
   // sent to the model until it is
-  await page.goto(startUrl.replace(/\/start$/, "/inputs"));
+  await page.goto(`/projects/${projectId}/inputs?tab=compound`);
   await expect(page.getByTestId("inputs-start-not-done")).toContainText("Nothing is sent to the model until it is");
   await finishStart(request, projectId);
   await page.reload();
@@ -86,7 +86,7 @@ test("one drop zone: the proposal is marked with one click when its name does no
     await expect(page.getByTestId("start-project")).toBeEnabled();
   });
 
-test("a ZIP marked as the proposal reaches the brief (T18b-4, v2 S13)", async ({ page }) => {
+test("a ZIP marked as the proposal reaches the brief (T18b-4, v2 S13)", async ({ page, request }) => {
   const zip = zipOf({ "TP-E2E/technical-proposal.md": PROPOSAL, "TP-E2E/annex.md": "# Annex\nDose 10 mg." });
   await page.goto("/projects/start");
   await page.getByTestId("drug-name").fill("Dapagliflozin");
@@ -94,11 +94,13 @@ test("a ZIP marked as the proposal reaches the brief (T18b-4, v2 S13)", async ({
   await expect(page.getByTestId("start-project")).toBeDisabled();
   await page.getByTestId("mark-proposal-delivery.zip").click();
   await expect(page.getByTestId("start-files-split")).toHaveText("1 read for the brief · 0 to the Data room");
-  await expect(page.getByTestId("start-where")).toHaveText("You go to Start, where the brief is drafted from the proposal.");
+  await expect(page.getByTestId("start-where")).toHaveText("You go to the Data room's question section, where the brief is drafted from the proposal.");
   await page.getByTestId("start-project").click();
-  await page.waitForURL(/\/projects\/[^/]+\/start$/);                                   // the brief, not the Data room
-  await expect(page.getByTestId("start-files")).toContainText("technical-proposal.md");
-  await expect(page.getByTestId("start-files")).toContainText("annex.md");
+  await page.waitForURL(/\/projects\/[^/]+\/dataroom\?section=question$/);              // the brief, not the Data room's files
+  const id = /\/projects\/([^/]+)\/dataroom/.exec(page.url())![1];
+  const docs = JSON.stringify((await (await request.get(`/api/v1/projects/${id}/documents`, { headers: AUTH })).json()).data);
+  expect(docs).toContain("technical-proposal.md");
+  expect(docs).toContain("annex.md");
 });
 
 /** A stored (uncompressed) ZIP of text files, built by hand so the spec needs no archive library. */

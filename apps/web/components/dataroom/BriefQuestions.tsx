@@ -7,6 +7,8 @@
 
 import { useState } from "react";
 
+import { BriefList } from "@/components/brief/BriefList";
+
 import { Card } from "./kit";
 import { Fields, HiddenMarks } from "@/components/start/Blocks";
 import { QuestionRow } from "@/components/start/FieldRow";
@@ -97,6 +99,11 @@ export function BriefQuestions({ projectId }: { projectId: string }) {
           </div>
         )}
       </Card>
+      {/* T18c (I7a): the populations the proposal names, the same list and calls as Inputs' Individuals */}
+      <BriefList projectId={projectId} group="populations" testId="room-populations"
+                 fields={["kind", "age_range", "sex", "ethnicity", "impairment_class", "genotype", "species"]}
+                 title="The populations the proposal names"
+                 lede="The populations the predictions are made for; each study is simulated in its own individual." />
       {focus && <p className="muted" data-testid="brief-source">{focus.source}: “{focus.quote}”</p>}
     </div>
   );

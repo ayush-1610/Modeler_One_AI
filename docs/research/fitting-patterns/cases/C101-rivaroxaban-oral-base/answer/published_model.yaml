@@ -1,0 +1,61 @@
+# BLINDED answer key for C101 (never given to the strategist). FS-02, UNVERIFIED.
+# Values and wording as published; pages are PDF pages 1-14 of sources/s40262-013-0090-5.pdf.
+case_id: C101-rivaroxaban-oral-base
+status: UNVERIFIED
+platform:
+  value: 'PK-Sim 4.2 (Bayer Technology Services), exported to MoBi 2.3 with a novel gastrointestinal transit and
+    absorption model (part of PK-Sim 5.0 and higher); optimisations and batch simulations in MATLAB 7.11.0 (R2010b)
+    with the MoBi Toolbox for MATLAB 2.3'
+  ref: p. 3, 2.3 Software Used
+partition_coefficients:
+  value: method of Rodgers and Rowland [41-43]
+  ref: p. 3, 2.4.1
+fitted_parameters:
+- name: lipophilicity
+  value: 2.275
+  unit: log units
+  how: 'monoparametric fit to the 1 mg IV data of Study B ("especially for the early distribution phase"); "A
+    monoparametric fit identified a lipophilicity value of LogP = 2.275"'
+  ref: p. 3, 2.4.1; p. 4, Table 2 ("Value used in this study"); p. 6-7, 3.1.1
+- name: intestinal permeability coefficient, small intestine
+  value: 4.74e-6
+  unit: cm/s
+  how: 'identified from oral solution 5 and 10 mg, fasted (Study C)'
+  ref: p. 4, Table 2; p. 5, 2.5; p. 8, 3.1.2
+- name: intestinal permeability coefficient, large intestine
+  value: 9.48e-6
+  unit: cm/s
+  how: 'from the site-of-absorption study with the Enterion capsule (Study D)'
+  ref: p. 4, Table 2; p. 5, 2.5; p. 8, 3.1.2
+- name: diffusion coefficient (monodisperse particle dissolution)
+  value: 4.9e-5
+  unit: cm2/s
+  how: '"fitted to experimental data [16]" (p. 5); "optimised by comparing simulated plasma AUC with experimental data
+    that were obtained after administration of tablets containing rivaroxaban 10 or 20 mg to fasted healthy
+    volunteers ... (data not shown)" (p. 8). Ref [16] is Kubitza 2005 (Study C, single doses).'
+  ref: p. 5, 2.5; p. 8, 3.1.2; p. 11, Discussion ("Parameters that were adjusted ... include the lipophilicity and the
+    diffusion coefficient")
+model_choices:
+- 'Clearance: three hepatic first-order processes (CYP3A4/5, CYP2J2, CYP-independent hydrolysis) and two renal
+  processes (glomerular filtration, tubular secretion) (p. 3-4, 2.4.2)'
+- 'Faecal excretion (7 %) disregarded; the unaccounted 11 % assumed hepatic and distributed proportionally across the
+  three hepatic processes (p. 4)'
+- 'Glomerular filtration contribution GFR x fu = 120 mL/min x 0.051 = 6.1 mL/min (about 6 mL/min) (p. 4)'
+- 'Tubular secretion set at 30 mL/min, total urinary excretion 36 mL/min (p. 4)'
+- 'Net tubular secretion attributed to P-gp (used for paediatric scaling, p. 6, 2.7.4)'
+- 'Dissolution: PK-Sim dissolution module, Noyes-Whitney for spherical particles; monodisperse particles, median
+  diameter 3 um; diffusion layer thickness 20 um (PK-Sim default) (p. 5)'
+- 'Solubility used: FaSSIF 20 mg/L for the fasted state (Table 2, p. 4)'
+- 'Adult reference population simulations; qualification by visual predictive check (p. 5)'
+published_results:
+- 'IV (Fig 2): "Experimental data were described sufficiently accurately ... particularly obvious in the infusion
+  phase and the early distribution phase" (p. 6-7)'
+- 'Oral solution 5 and 10 mg: "sufficiently reliable"; slight overestimation of tmax; slight underestimation of C24h
+  after 10 mg (p. 8)'
+- 'Tablets fasted: diffusion coefficient fit gave "a good fit of the simulated and the experimental plasma AUC (data
+  not shown)" (p. 8)'
+- 'Tablets fasted in the qualification (Fig 3a-b): majority of individual points within the 90 % prediction interval;
+  Cmax slightly underestimated and tmax overestimated for some individuals; C24h uniformly distributed around the
+  simulated geometric mean and all within the 90 % prediction interval (p. 8)'
+- 'Fig 2 and Fig 3 show simulated geometric mean, 90 % prediction interval and min/max of the virtual population (p. 7,
+  p. 9); no numeric predicted/observed ratios are reported'

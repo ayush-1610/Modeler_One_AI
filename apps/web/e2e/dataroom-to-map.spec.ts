@@ -69,10 +69,8 @@ test("a made-up delivery goes from the Data room through Start and Inputs to a s
 
   // --- Start: the room's question is confirmed with its card (one question card, D3), and its applications with the
   // person's choice in the room (P6, J-02); its scenarios are drafts; the person confirms them and rates M15
-  await page.goto(`/projects/${projectId}/start`);
-  await expect(page.getByTestId("start-field-qoi.text")).toContainText("reformulated Exampleamide tablet");
-  await expect(page.getByTestId("start-field-qoi.text")).not.toContainText("draft");
-  await expect(page.getByTestId("start-field-qoi.applications")).toContainText("virtual bioequivalence");
+  await page.goto(`/projects/${projectId}/dataroom?section=question`);                // T18c: Start is the room's question section
+  await expect(page.getByTestId("question-text-shown")).toContainText("reformulated Exampleamide tablet");
   const fields = (await (await request.get(`${api}/brief`, { headers: AUTH })).json()).data.brief.fields as
     Record<string, { status: string }>;
   const drafted = Object.entries(fields).filter(([, f]) => f.status === "DRAFTED").map(([path]) => path);

@@ -8,6 +8,7 @@
 
 import { useMemo, useState } from "react";
 
+import { ConfirmAction } from "@/components/admin/Confirm";
 import { Panel } from "@/components/kit/Panel";
 import { send, type Schema } from "@/lib/api";
 import { when } from "@/lib/admin";
@@ -24,7 +25,7 @@ const ACTION_LABEL: Record<string, string> = {
 };
 
 function Problem({ text }: { text: string | null }) {
-  return text ? <div className="banner err" style={{ marginTop: 10 }} data-testid="people-problem">{text}</div> : null;
+  return text ? <div className="banner err mt-10" data-testid="people-problem">{text}</div> : null;
 }
 
 function RoleBoxes({ roles, chosen, onChange, prefix }: {
@@ -69,7 +70,7 @@ function AddPerson({ page, onDone, tenantId }: { page: Page; onDone: (p: Page) =
 
   return (
     <Panel title={tenantId ? "Add a person to this company" : "Add a person"}>
-      <p className="muted" style={{ marginTop: 0 }}>
+      <p className="muted mt-0">
         They are created in Keycloak and set their own password{page.authenticator === "admins" ? "" : " and authenticator"} at
         their first sign-in.{" "}
         {page.smtp ? "Keycloak emails them the link."
@@ -122,7 +123,7 @@ function PersonEditor({ person, page, onDone }: { person: Person; page: Page; on
   const why = Boolean(reason.trim()) && !busy;
 
   return (
-    <div className="admin-filter" style={{ marginTop: 8 }} data-testid={`person-editor-${person.username}`}>
+    <div className="admin-filter mt-8" data-testid={`person-editor-${person.username}`}>
       <RoleBoxes roles={page.roles} chosen={roles} onChange={setRoles} prefix={`person-${person.username}-role`} />
       <label>Company
         <select value={tenant} onChange={(e) => setTenant(e.target.value)} data-testid={`person-${person.username}-tenant`}>
@@ -133,14 +134,24 @@ function PersonEditor({ person, page, onDone }: { person: Person; page: Page; on
                        data-testid={`person-${person.username}-reason`} /></label>
       <button type="button" className="btn primary" disabled={!why || !changed} onClick={() => void act("/api/v1/admin/people/{user_id}:change", changes)}
               data-testid={`person-${person.username}-save`}>Save</button>
-      <button type="button" className="btn" disabled={!why} data-testid={`person-${person.username}-enable`}
-              onClick={() => void act("/api/v1/admin/people/{user_id}:change", { enabled: !person.enabled })}>
-        {person.enabled ? "Disable" : "Enable"}
-      </button>
-      <button type="button" className="btn" disabled={!why} data-testid={`person-${person.username}-reset-totp`}
-              onClick={() => void act("/api/v1/admin/people/{user_id}:reset", { authenticator: true })}>Reset authenticator</button>
-      <button type="button" className="btn" disabled={!why} data-testid={`person-${person.username}-reset-password`}
-              onClick={() => void act("/api/v1/admin/people/{user_id}:reset", { password: true })}>New password</button>
+      {/* enabling gives nothing away and is not confirmed; the other three end or change how this person signs in */}
+      {person.enabled ? (
+        <ConfirmAction disabled={!why} testId={`person-${person.username}-enable`} label="Disable"
+                       title={`Disable ${person.name}?`} confirmLabel="Disable"
+                       consequence="They cannot sign in, and their open session ends within minutes. Nothing of theirs is erased; they can be enabled again."
+                       onConfirm={() => act("/api/v1/admin/people/{user_id}:change", { enabled: false })} />
+      ) : (
+        <button type="button" className="btn" disabled={!why} data-testid={`person-${person.username}-enable`}
+                onClick={() => void act("/api/v1/admin/people/{user_id}:change", { enabled: true })}>Enable</button>
+      )}
+      <ConfirmAction disabled={!why} testId={`person-${person.username}-reset-totp`} label="Reset authenticator"
+                     title={`Reset ${person.name}'s authenticator?`} confirmLabel="Reset it"
+                     consequence="Their authenticator app stops working here; they set up a new one at their next sign-in."
+                     onConfirm={() => act("/api/v1/admin/people/{user_id}:reset", { authenticator: true })} />
+      <ConfirmAction disabled={!why} testId={`person-${person.username}-reset-password`} label="New password"
+                     title={`Give ${person.name} a new password?`} confirmLabel="Give a new password"
+                     consequence="Keycloak emails them a link to set a new password. Without a mail server, a temporary password replaces their current one and is shown here once, for you to hand over."
+                     onConfirm={() => act("/api/v1/admin/people/{user_id}:reset", { password: true })} />
       <Problem text={problem} />
     </div>
   );
@@ -178,7 +189,7 @@ export function NotConnected({ page }: { page: Page }) {
         creates the console&apos;s service account <code>{page.service_client}</code>, its roles and a new secret, stores the
         secret here as the active key and tests it:</p>
       <pre className="code-block" data-testid="people-connect-command">{page.connect_command}</pre>
-      <p className="muted" style={{ marginBottom: 0 }}>
+      <p className="muted mb-0">
         If you reach the server under another name, use that name after <code>ssh -t</code>. Keycloak asks for its own
         administrator&apos;s password in that terminal; it never reaches this app. Then reload this page: adding people,
         roles, moving, disabling and resets all happen here.
@@ -198,13 +209,13 @@ export function People({ initial, tenantId }: { initial: Page; tenantId?: string
   return (
     <>
       {page.notice && (
-        <div className="banner ok" style={{ marginBottom: 16 }} data-testid="people-notice">
+        <div className="banner ok mb-16" data-testid="people-notice">
           {page.notice}{" "}
           {page.notice_link && <a href={page.notice_link} target="_blank" rel="noreferrer" data-testid="people-notice-link">Open their page in Keycloak</a>}
         </div>
       )}
       {page.authenticator === "admins" && (
-        <div className="banner warn" style={{ marginBottom: 16 }} data-testid="people-authenticator-off">
+        <div className="banner warn mb-16" data-testid="people-authenticator-off">
           <strong>Authenticator off for now</strong> for everyone but platform administrators: others sign in and sign with
           their password alone (administrators still give the code). To turn it back on for everyone, from your computer:
           <pre className="code-block" data-testid="people-authenticator-on">{page.authenticator_on_command}</pre>
@@ -214,7 +225,7 @@ export function People({ initial, tenantId }: { initial: Page; tenantId?: string
       <AddPerson page={page} onDone={setPage} tenantId={tenantId} />
       <Panel title={tenantId ? "Its people in Keycloak" : "People"}>
         {!tenantId && (
-          <div className="admin-filter" style={{ marginBottom: 10 }}>
+          <div className="admin-filter mb-10">
             <label>Company
               <select value={company} onChange={(e) => setCompany(e.target.value)} data-testid="people-filter">
                 <option value="">every company</option>
@@ -255,7 +266,7 @@ export function People({ initial, tenantId }: { initial: Page; tenantId?: string
             </tbody>
           </table>
         </div>
-        <p className="muted" style={{ marginBottom: 0 }}>
+        <p className="muted mb-0">
           The platform owner&apos;s role (<code>modeler-admin</code>) is given only in Keycloak&apos;s own console. People are
           disabled, never deleted. You cannot disable or move yourself here.
         </p>

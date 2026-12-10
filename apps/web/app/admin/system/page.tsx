@@ -30,7 +30,6 @@ export default async function SystemPage() {
     <main data-testid="system-page">
       <Hero tone="admin" eyebrow="Admin console" title="System status"
             lede="Whether each part of the platform answers, and what the agents run on now. Changes are made on Keys and Models." />
-      
       {[overview.problem, keys.problem, agents.problem, system.problem].filter(Boolean).map((p) => <ApiProblem key={p} problem={p!} />)}
       <div className="account-grid sys-grid">
         <section className="card" aria-labelledby="sys-platform">
