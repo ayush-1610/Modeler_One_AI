@@ -13,6 +13,27 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Exploratory projects, test-only studies and fixture runs, named (UX-05) (2026-12-10)
+- **Added (front end, R16/C34):** an "Exploratory" chip (`exploratory-chip`) in the project Overview's header and in
+  the Projects list's name cell when `project.exploratory`. Under a campaign's TEST ONLY banner, the study ids of each
+  stage it lists: "not real data" (`realData[stage].notReal`) and "not evaluable" (`notEvaluable`)
+  (`real-data-studies`). These are ids only, as the page already shows them in the influence map and the prediction
+  table. No blinded value is shown (D-15 withholds values, not ids).
+- **Added (R22):** the campaign record already names its engine (`CampaignRecord.engine.kind`, "software-fixture" for
+  `stub_engine.py` and `analytical_engine.py`, set by the orchestrator through `modeler_contracts.runtime.engine_kind`).
+  A run on a fixture now shows a "software fixture, not a PK-Sim result" chip (`components/campaign/FixtureChip.tsx`)
+  in four places: the campaign's header, beside the Stages and Round history verdicts, in the Campaigns list's status
+  cell, and in the project's Run list and Overview "Latest campaign". The existing engine banner is unchanged.
+- **Why:** the audit found that an exploratory project, the studies behind a TEST ONLY verdict and a stub-engine run
+  were not named where people read the verdicts and the lists. A fixture's numbers are never PK-Sim results (CLAUDE.md).
+- **Impact:** labels only. No API, route, ruleset or verdict change. A PK-Sim run, or a campaign with no recorded
+  engine, shows no chip. Deviation from the plan: the chip is `chip medium`, not a bare `chip`, because a bare
+  `.chip` has no background. Test: `e2e/campaign-monitor.spec.ts` checks the illustrative run for the Exploratory chip
+  on the Overview and in the Projects list, the template's study id under TEST ONLY, and the fixture chip in the
+  header, the Stages and Rounds tabs, `/campaigns` and the Run list (on the stub engine; none when
+  `E2E_ENGINE_COMMAND` names PK-Sim). It also checks the Dapagliflozin real-data run for no Exploratory chip and no
+  test-only list. Screenshots: `docs/product-experience-audit/screenshots/ux05-*.jpg`.
+
 ### Admin console: danger dialogs with the reason inside (UX-18) (2026-12-10)
 - **Added (front end):** `ConfirmAction` (`apps/web/components/admin/Confirm.tsx`) takes two optional props, the base of
   UX-19 and UX-20 (H1 plan Task 15). `tone: "danger"` draws the confirming button as `btn danger`: a new `.btn.danger`
