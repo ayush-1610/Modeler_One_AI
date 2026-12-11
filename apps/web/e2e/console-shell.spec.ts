@@ -33,28 +33,17 @@ test("the shell: fixed navigation with the project's steps on a desktop, a menu 
   await expect(page.getByTestId("sidebar")).toBeHidden();
 });
 
-test("T92: the three steps above each screen, the current one marked; none on a project utility page", async ({ page, request }) => {
+test("T92: the side navigation's three steps mark the screen of every address, old addresses included", async ({ page, request }) => {
   const id = await projectWithInputs(request, "Barramide", [{ study_id: "iv-100", route: "iv_infusion", dose_mg: 100 }]);
   await page.setViewportSize({ width: 1440, height: 900 });
-  const bar = page.getByTestId("screen-steps");
-  for (const [address, current] of [["dataroom", "dataroom"], ["inputs", "dataroom"], ["map", "map"], ["plan", "map"], ["run", "run"],
-                                    ["campaigns", "run"]] as const) {
+  const steps = page.getByRole("navigation", { name: "Project steps" });
+  for (const [address, current] of [["dataroom", "nav-dataroom"], ["inputs", "nav-inputs"], ["map", "nav-map"], ["plan", "nav-map"],
+                                    ["run", "nav-run"], ["campaigns", "nav-run"]] as const) {
     await page.goto(`/projects/${id}/${address}`);
-    await expect(bar).toBeVisible();
-    await expect(bar.getByRole("listitem")).toHaveCount(3);
-    await expect(bar).toContainText("Data room");
-    await expect(bar.getByTestId(`screen-step-${current}`)).toHaveClass(/current/);
-    await expect(bar.getByTestId("screen-step-dataroom")).toHaveAttribute("data-state", /done|needs_you|running|not_started/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(steps.getByTestId(current)).toHaveAttribute("aria-current", "page");
+    await expect(steps.getByTestId("step-dataroom")).toHaveAttribute("data-state", /done|needs_you|running|not_started/);
   }
-  await page.goto(`/projects/${id}/dataroom`);
-  await page.screenshot({ path: test.info().outputPath("three-steps.png") });
-  await page.goto(`/projects/${id}/history`);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(bar).toHaveCount(0);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`/projects/${id}/dataroom`);
-  await expect(bar).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath("three-steps-phone.png") });
 });
 
 test("T92: the Data room is step 1 on every section, Start's old address included; a locked step says why in words",
