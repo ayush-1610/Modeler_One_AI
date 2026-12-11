@@ -6,18 +6,20 @@
 # studies; no decision is taken on it alone), decision consequence low to medium (a DDI / genotype exposure estimate for a
 # drug with a wide therapeutic range) -> model risk medium. The owner decides.
 #
-# Exposure: the paper's own acceptance, quoted (Methods, Model Evaluation; ESM p. 5): "MRD and GMFE values <= 2
-# characterize an adequate model performance", with GMFE computed over AUClast and Cmax of all studies (ESM Eq. S2) and
-# AUC "from the time of drug administration to the time of the last concentration measurement (AUClast)". Below, the
-# 2-fold limit is applied per arm (AUClast and Cmax within 0.5-2.0) and as the profile-level limit (gmfe_max 2.0). The
-# paper's MRD (ESM Eq. S1, root mean square of log10 ratios of all concentrations) is close to but not the same as a
-# profile GMFE; FS-04 should report both. The owner may tighten the limits (C101 used 0.67-1.5 as an FS proposal).
+# Exposure: the owner's acceptance rule of 2026-12-11 (FS-28; docs/plans/FS_TRACKER.md, Decisions): |prediction
+# error| < 10 % for AUC and Cmax of every simulation compared with observed data, development and evaluation alike
+# (9.9 % passes, 10.0 % fails; pe_limit_pct is strict, the ratio bounds are its edges and fail). Evaluation misses are
+# closed by revisiting the model on development data, never by fitting evaluation data; a miss that cannot be closed
+# is a needs_decision stop with its evidence. For reference only, the paper's own acceptance (Methods, Model
+# Evaluation; ESM p. 5) was "MRD and GMFE values <= 2 characterize an adequate model performance", with AUC "from the
+# time of drug administration to the time of the last concentration measurement (AUClast)"; FS-04 should compute AUC
+# the same way (AUClast) and may report the paper's MRD (ESM Eq. S1) alongside.
 # Development arms (the paper's training set) are fit-quality checks; evaluation arms (its test set) must be predicted,
 # not fitted.
 # Drug-gene interaction: the paper scores DGI AUClast and Cmax ratios (808GT or 808TT over 808GG of the same study;
 # ESM Table S5.4.1, Fig S5.4.1 with 1.25-fold, 2-fold and Guest et al. limits). This schema has no ratio field: FS-04
-# should compute predicted / observed DGI ratios for Christensen 2013, Song 2008, Wang 2008 and Chen 2009 and report the
-# share within 2-fold and within the Guest limits (proposal: all within 2-fold). Note: two healthy arms are probably the
+# should compute predicted / observed DGI ratios for Christensen 2013, Song 2008, Wang 2008 and Chen 2009 and report
+# them (proposal, owner decides: the same |PE| < 10 % on each ratio). Note: two healthy arms are probably the
 # same data as two 808GG arms (extraction/README.md); FS-03 should score each once.
 # Wang 2008 (four arms, one of them the 808TT development arm the paper fitted the 808T turnover to) is plotted from
 # about 146 h and its dosing before that time is not given: FS-03 must record what the strategist assumes; if the

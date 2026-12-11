@@ -158,3 +158,12 @@ def test_snapshot_cross_check_one_arm():
     _, rows = _rows(CASES / "C113-metformin-oct2-pgx" / "data" / "stopfer2016-po-tab-500mg.csv")
     assert [float(r["time_h"]) for r in rows] == pytest.approx(obs["BaseGrid"]["Values"], abs=0.01)
     assert [float(r["conc"]) for r in rows] == pytest.approx(obs["Columns"][0]["Values"], rel=0.002)
+
+
+@pytest.mark.parametrize("name", sorted(SPLITS))
+def test_criteria_use_the_owners_acceptance_rule(name):
+    # owner, 2026-12-11 (FS-28): |PE| < 10 % for AUC and Cmax of every simulation, development and evaluation alike
+    crit = yaml.safe_load((CASES / name / "criteria.yaml").read_text(encoding="utf-8"))
+    assert {e["study_id"] for e in crit["exposure"]} == {s["id"] for s in _case(name)["studies"]}
+    for e in crit["exposure"]:
+        assert e["pe_limit_pct"] == 10 and e["auc_ratio"] == [0.9, 1.1] and e["cmax_ratio"] == [0.9, 1.1]

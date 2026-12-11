@@ -30,8 +30,8 @@ input (Table S2.3.1); the input stays, labelled as the fasted in vitro value.
    paper or the ESM. Reading the snapshot's arm names (for this note only) shows the same pattern for other oral arms
    (0.78 × the printed dose), Sirtori 1978 IV as 723 mg for the printed 1000 mg, and the Sambol 1996a high dose as
    0.78 × 2550 mg (not 2250 mg); these are in `answer/` only. `case.yaml` says the dose form is not stated (UNVERIFIED).
-   **Questions:** may snapshot data replace digitising in later batches? Should the case tell the strategist the dose
-   form (salt or base), which the paper does not state?
+   The owner decided (2026-12-11) that snapshot data are a cross-check only, never a replacement. **Question:**
+   should the case tell the strategist the dose form (salt or base), which the paper does not state?
 2. **Duplicated data.** Two healthy arms are the same data as two genotype arms: `wang2008-po-500mg` = `wang2008-po-500mg-808GG`
    (11 of 12 points identical to 4 digits; the genotype panel has one more point at 146.5 h) and `chen2009-po-tab-850mg` =
    `chen2009-po-tab-850mg-808GG` (9 points identical). Both pairs are kept as the paper shows them (all four are test arms).
@@ -57,7 +57,11 @@ input (Table S2.3.1); the input stays, labelled as the fasted in vitro value.
 8. **Name spellings** differ between figures and tables (Oh 2015 / 2016, Gustler / Gusler, Dissayanake / Dissanayake,
    Caille / Caillé; main text Fig 2 says "Di Cicco 2000", the ESM "DiCicco 2014"). Study ids use the table spelling;
    legends are kept as printed in each study's `design`.
-9. **Evidence roles** follow the paper's own training / test labels (no FS proposal needed). C114 includes the healthy
+9. **Criteria** follow the owner's acceptance rule of 2026-12-11 (|PE| < 10 % for AUC and Cmax of every arm,
+   `pe_limit_pct: 10`), which replaced the paper's own GMFE ≤ 2 while this task ran. The paper's own predictions miss
+   10 % on many arms (its tables are in `answer/`); the M15 ratings (C113 medium, C114 high) are FS proposals. The
+   owner approves before freezing.
+10. **Evidence roles** follow the paper's own training / test labels (no FS proposal needed). C114 includes the healthy
    reference arms of its figure (Sirtori 1000 mg IV, training; Sambol 1995 healthy, test), which are also C113 arms.
 
 ## Not digitised in this batch (ESM location)

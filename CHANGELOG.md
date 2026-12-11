@@ -72,11 +72,12 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   `C113-metformin-oct2-pgx/extraction/digitise.py`, `arms.py` and `write_cases.py`; one CSV per arm with calibration
   and "digitised, UNVERIFIED". Cross-check against the OSP snapshot on one arm (Stopfer 2016): times identical,
   concentrations within 0.03 %; nothing copied from the snapshot. Urine, PET tissue and cimetidine arms are not
-  digitised in this batch (listed with ESM pages). Proposed, unfrozen `criteria.yaml` per case: the paper's own
-  "GMFE ≤ 2" as 0.5–2.0-fold AUClast / Cmax per arm and profile GMFE ≤ 2; M15 risk proposed by FS (C113 medium,
-  C114 high), not stated in the paper. Coverage: C113 gains `food` (FS proposal). Record and open points (snapshot
-  question, two duplicated arms, unmapped Sambol 1996b panels, 2250 vs 2550 mg, Sirtori CKD3A panels, Lalau evening
-  dose): `C113-metformin-oct2-pgx/extraction/README.md`. Tests: `tests/validation/test_metformin_cases.py`.
+  digitised in this batch (listed with ESM pages). Proposed, unfrozen `criteria.yaml` per case on the owner's
+  acceptance rule (|PE| < 10 % for AUC and Cmax of every arm, `pe_limit_pct: 10`; the paper's own GMFE ≤ 2 quoted for
+  reference); M15 risk proposed by FS (C113 medium, C114 high), not stated in the paper. Coverage: C113 gains `food`
+  (FS proposal). Record and open points (dose form salt or base not stated, Wang 2008 regimen before 146 h, two
+  duplicated arms, unmapped Sambol 1996b panels, 2250 vs 2550 mg, Sirtori CKD3A panels, Lalau evening dose):
+  `C113-metformin-oct2-pgx/extraction/README.md`. Tests: `tests/validation/test_metformin_cases.py`.
   Everything UNVERIFIED.
 - **Why:** the owner approved C113–C123 (2026-12-10) with C114 held out; metformin fills the PGx and renal-impairment
   columns of the coverage matrix.

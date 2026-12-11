@@ -6,11 +6,17 @@
 # M15 risk, PROPOSED BY FS, NOT STATED IN THE PAPER: model influence high (a dose for a population in which the labels
 # contraindicate the drug would rest mainly on the model), decision consequence medium to high (lactic acidosis risk
 # under accumulation, the reason for the contraindication; the paper proposes plasma-concentration monitoring) -> model
-# risk high. The owner decides; a high rating may call for tighter limits than the paper's own.
+# risk high. The owner decides.
 #
-# Exposure: the paper's own acceptance, quoted (Methods, Model Evaluation; ESM p. 5): "MRD and GMFE values <= 2
-# characterize an adequate model performance". Applied per arm (AUClast and Cmax within 0.5-2.0) and as the profile
-# limit (gmfe_max 2.0). Development arms (the paper's training set: the five Sirtori 1978 IV patients and the healthy IV
+# Exposure: the owner's acceptance rule of 2026-12-11 (FS-28; docs/plans/FS_TRACKER.md, Decisions): |prediction
+# error| < 10 % for AUC and Cmax of every simulation compared with observed data, development and evaluation alike
+# (9.9 % passes, 10.0 % fails; pe_limit_pct is strict, the ratio bounds are its edges and fail). Evaluation misses are
+# closed by revisiting the model on development data, never by fitting evaluation data; a miss that cannot be closed
+# is a needs_decision stop with its evidence. For reference only, the paper's own acceptance (Methods, Model
+# Evaluation; ESM p. 5) was "MRD and GMFE values <= 2 characterize an adequate model performance", with AUC "from the
+# time of drug administration to the time of the last concentration measurement (AUClast)"; FS-04 should compute AUC
+# the same way (AUClast) and may report the paper's MRD (ESM Eq. S1) alongside.
+# Development arms (the paper's training set: the five Sirtori 1978 IV patients and the healthy IV
 # reference) are fit-quality checks; evaluation arms (its test set: all oral CKD studies and the healthy oral reference)
 # must be predicted, not fitted. The Lalau 2018 evening dose is not given (CKD-dependent): FS-03 must record what the
 # strategist assumed for it; an arm whose dosing cannot be reconstructed may be scored as "not expressible" rather than
@@ -21,85 +27,85 @@
 case_id: C114-metformin-renal
 exposure:
 - study_id: sirtori1978-iv-1000mg-healthy
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: sirtori1978-iv-667mg-ckd3a-panel-b
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: sirtori1978-iv-667mg-ckd3a-panel-c
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: sirtori1978-iv-667mg-ckd3b
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: sirtori1978-iv-667mg-ckd4
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: sirtori1978-iv-667mg-ckd5
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: dissanayake2017-po-250mg-qd-ckd4
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: dissanayake2017-po-500mg-qd-ckd4
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: dissanayake2017-po-1000mg-qd-ckd4
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: lalau2018-po-500mg-bid-ckd3a
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: lalau2018-po-500mg-bid-ckd3b
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: lalau2018-po-500mg-bid-ckd4
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: sambol1995-po-tab-850mg-healthy-plasma
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: sambol1995-po-tab-850mg-healthy-whole-blood
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: sambol1995-po-tab-850mg-ckd2-plasma
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: sambol1995-po-tab-850mg-ckd2-whole-blood
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: sambol1995-po-tab-850mg-ckd3b-plasma
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: sambol1995-po-tab-850mg-ckd3b-whole-blood
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: sambol1995-po-tab-850mg-ckd4-plasma
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: sambol1995-po-tab-850mg-ckd4-whole-blood
-  auc_ratio: [0.5, 2.0]
-  cmax_ratio: [0.5, 2.0]
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 mechanism:
 - statement: 'Renal impairment first represented by the individual GFR as reported and OCT2 / MATE1 secretion reduced in
     proportion to GFR (intact nephron hypothesis), with the CKD changes in haematocrit; protein binding unchanged
