@@ -13,6 +13,22 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Every client file gets a document type by code (T74) (2026-12-11)
+- **What changed (project model):** new `dataroom/doc_types.py`: `doc_types(doc, name=…)` gives a file one or more
+  types (`DocType`: CSR or protocol and their synopses, bioanalytical report, drug substance summary, composition,
+  certificate of analysis, dissolution report, NCA output, concentration or demographics listing, label, literature,
+  proposal, cover e-mail, other), with the evidence. No AI. In order: an e-mail by its extension; a paper by its
+  abstract and DOI; the document's title; the file name; the role `roles.py` already sets (for a data file also its
+  table kinds). An appendix heading adds its type. `roles.py` is unchanged.
+- **Why:** the reading checklists (T75) are chosen per type. The role alone is not enough: in 4 of the 5 validation
+  deliveries a technical request or proposal reads as a certificate, a study report or product information.
+- **Deviation from the spec §5.2 (plan 2026-12-11):** A7's triage is not used, because it depends on the question and
+  a file's reading must not.
+- **Impact:** nothing reads it yet (the room switches over in T79). On the 61 files of the five validation deliveries,
+  with and without OCR: project 1's 12 files are typed as the plan lists them; 8 files of projects 2-5 are `other`
+  (genotyping results and summary, a meal record, a kickoff deck, the SDTM reviewer's guide, `define.xml`, the dosing
+  dataset, a figure), each named with its reason in the test.
+
 ### Frozen file readings: the tenant store, keyed by content (T73) (2026-12-11)
 - **What changed (project model):** a new module `modeler_project/dataroom/file_readings.py`, the store of frozen
   file readings (spec `docs/plans/2026-12-10-reproducible-complete-reading.md` §5.1, plan
