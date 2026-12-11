@@ -75,6 +75,12 @@ Column meanings (owner, 2026-12-09): `hepatic` = hepatic **impairment** only (li
 **New rows.** FS-07 (scout the 103 MID3 case studies) and FS-08 (p2–p5 as cases) approved. A shortlist is shown to
 the owner and approved before any extraction (FS-02).
 
+## Acceptance (owner, 2026-12-11)
+|PE| < 10 % for AUC and Cmax of every simulation against observed data (IV, oral, calibration, validation); VBE by the
+90 % CI of the GMR within 80.00–125.00 %. Validation misses are closed by revisiting the model on development data and
+mechanism, never by fitting the validation data; every attempt is recorded. Benchmark criteria use this rule. Row
+FS-28; see the tracker's Decisions.
+
 ## Project 1's context of use (confirmed by the owner, 2026-12-09)
 Project 1 is a test project created by Claude; it has no real context of use. Proposed stated test context:
 "Internal software test of the Modeler One pipeline on metformin. No regulatory, clinical or development decision

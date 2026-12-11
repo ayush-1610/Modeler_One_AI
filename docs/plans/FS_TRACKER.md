@@ -49,10 +49,11 @@ Inputs: `docs/research/fitting-patterns/`. Held until FS decides: T56, T57, and 
 | FS-25 | Benchmark additions: answer sources barred, benchmark signatures, held-out per milestone | approved (owner 2026-12-11), waiting | FS-04 (approved, waiting), FS-19, FS-20 | Opus / security | `case_schema.py`, `validation_case.py`, `test_benchmark_barring.py` | plan's "Done when" tests pass; `make test`, `make lint` green | `docs/plans/2026-12-11-fitting-strategist-plan.md` FS-25 |
 | FS-26 | The OSP metformin model as a tier-1 case | approved (owner 2026-12-11), waiting | FS-25 | Opus / science | ``, `README.md` | plan's "Done when" tests pass; `make test`, `make lint` green | `docs/plans/2026-12-11-fitting-strategist-plan.md` FS-26 |
 | FS-27 | The core proof | approved (owner 2026-12-11), waiting | FS-06, FS-21 to FS-26 | Opus / normal (live evidence) | see plan | plan's "Done when" tests pass; `make test`, `make lint` green | `docs/plans/2026-12-11-fitting-strategist-plan.md` FS-27 |
+| FS-28 | Acceptance everywhere: |PE| < 10 % for AUC and Cmax of every simulation (calibration and validation), VBE 90 % CI within 80–125 %; acceptance ruleset, `acceptance.py` (today the |PE| target applies to fitting comparisons only), MS-01 §8 | approved (owner 2026-12-11); queued first | — | Opus / science | `rulesets/pbpk_acceptance_criteria.yaml`, `acceptance.py`, MS-01 (all locked: own PR with the before → after → effect block) | every comparison role judged at < 10 % with tests at 9.9 % pass and 10.0 % fail; VBE GMR CI test | owner decision 2026-12-11 in Decisions; SME note; FS-24 (MS-01 v2) carries it |
 
 
 ## Queue (coordinator, 2026-12-11)
-Starts in this order as FS chat slots free (at most 3 at once): ~~FS-13~~ (started 2026-12-11; critical path for FS-14 to FS-18; locked PR and
+Starts in this order as FS chat slots free (at most 3 at once): FS-28 (owner's acceptance rule, first) → ~~FS-13~~ (started 2026-12-11; critical path for FS-14 to FS-18; locked PR and
 an engine harvest by the owner) → ~~FS-02b~~ (started) metformin (shares the model family with FS-26) → FS-23 (locked PR) → FS-05
 follow-up (OSP evaluation reports) → C101/C102 roles and criteria freeze → FS-02c cabozantinib → FS-02d
 dextromethorphan + buprenorphine → FS-02e → FS-02 batch 2 (C105–C110). Then FS-11 (ready since FS-10), FS-14, FS-15 … as their
@@ -94,6 +95,19 @@ dependencies finish.
     (Fig 3c) may contain Study E data, which the paper used to fit fed gastric emptying, so it is **development**, not
     evaluation; fed 20 mg (Fig 3d) is C102's evaluation arm. Reason: a fitted arm can never be scored as a prediction.
   - FS-05 follow-up: fetch the OSP evaluation reports from GitHub at the pinned commits.
+- 2026-12-11 (owner): **acceptance is |prediction error| < 10 % for AUC and Cmax of every simulation compared with
+  observed data**: IV, oral, absorption, model building and calibration, and every validation. 9.9 % passes; at 10 %
+  or above the strategist keeps working. VBE: 90 % CI of the test/reference GMR within 80.00–125.00 % (AUC, Cmax). The
+  owner's words: "We don't have any options." How it is met (coordinator, consistent with design §5 and the handbook):
+  on development data by fitting; on validation data never by fitting to them, but by revisiting the model
+  (mechanism, development data) and predicting again, with every attempt recorded; a miss that cannot be closed this
+  way is a `needs_decision` stop with its evidence (e.g. the observed study-to-study variability). Implemented by
+  FS-28; benchmark case criteria use it from now on (replaces the 2-fold / 1.25× GMFE and 0.67–1.5-fold proposals).
+- 2026-12-11 (owner): a protected-file change is welcome when it makes Modeler One better. Every such request shows:
+  what the file says now, what it will say, the effect on behaviour and results, and why it is better for
+  regulator-grade PBPK. Standard launch prompt with this rule: `docs/tasks/FS-LAUNCH.md`.
+- 2026-12-11 (owner): goal order: the intended projects (validation projects and the benchmark cases) pass through
+  the automated pipeline to a regulator-acceptable model and package first; more types after.
 - 2026-12-11: T56 and T57 are superseded by the design (closed in the Data room tracker by the T66 chat).
 - 2026-12-09: FS-01 to FS-06 approved.
 - 2026-12-09: project 1's stated test context of use confirmed: "Internal software test of the Modeler One pipeline on
