@@ -20,6 +20,7 @@ import { HeldReads, readAgain, useMutation, useResource, type After } from "@/li
 import { areaHead, cardAnchor, type InputsLike, nextText, normLabel, productFor, releaseAnchor, releaseOf, type Subject,
          type WorkItem } from "@/lib/inputsWork";
 import { type ArtifactView, STEP_ROUTES } from "@/lib/pipeline";
+import { screenHref } from "@/lib/screens";
 import { AREA_NAME, askAt, elsewhereText, type FormulationWay, formulationWays, inputsHref, STATUS_MEANS, plural as count, studyWay,
          profileText, valueWord } from "@/lib/words";
 
@@ -44,6 +45,7 @@ import { useInputsWork } from "./useInputsWork";
 import { SidePanel } from "@/components/kit/SidePanel";
 import { SystemPanel } from "@/components/system/SystemPanel";
 import { ValueReuse } from "./ValueReuse";
+import { Held, WithinContext, WriteContext, areaQuery, type Within } from "./within";
 
 // The areas, in a bar across the top that stays in view (plan 2026-11-14 slice 1; the 2026-11-06 segmented-control
 // decision): To do first, then the data domains (plan 2026-11-03 §3.2: the client's data land in their home, Products and
@@ -152,7 +154,16 @@ function LiteratureProgress({ r }: { r: LiteratureRun }) {
   );
 }
 
-type WorkspaceProps = { projectId: string; initialTab?: string; initialOnly?: boolean; initialStatus?: string; steps?: ReactNode };
+type WorkspaceProps = {
+  projectId: string; initialTab?: string; initialOnly?: boolean; initialStatus?: string; steps?: ReactNode;
+  /** T92: drawn inside the Data room's "Sent to PK-Sim" record, not on its own page: every area and part as on Inputs (the
+   *  owner, 2026-12-11: nothing left out until the owner answers); the room holds the page's head (one per screen), and
+   *  the record keeps the room's `?section=` in the address it writes */
+  within?: Within;
+  /** in the record: whether the person may change the project (`useAbilities(…).change`); when not, its write controls are
+   *  drawn as on Inputs and held (disabled, UX-09). Inputs' own page is as before (the API refuses) */
+  mayWrite?: boolean;
+};
 
 /** Step 2 · Inputs (redesign §3.2): one workspace in PK-Sim's building blocks. Values flow in from every source not
  *  excluded and the source-selection rule keeps one per input (D-32). The frame (plan 2026-11-14 slice 1): a compact head
@@ -163,7 +174,14 @@ type WorkspaceProps = { projectId: string; initialTab?: string; initialOnly?: bo
  *  what it has read for the visit (`HeldReads`; final review CODE-4): an area shown again reads nothing it holds, and a
  *  decision reads again only what it changed (`after.ts`, `components/delivery/writes.ts`). */
 export function InputsWorkspace(props: WorkspaceProps) {
-  return <HeldReads><Workspace {...props} /></HeldReads>;
+  const within = props.within ?? "page";
+  return (
+    <WithinContext.Provider value={within}>
+      <WriteContext.Provider value={within === "page" || props.mayWrite !== false}>
+        <HeldReads><Workspace {...props} /></HeldReads>
+      </WriteContext.Provider>
+    </WithinContext.Provider>
+  );
 }
 
 /** The step bar's say on Inputs, from the readiness the inputs answer with: its state, what it waits on
@@ -177,7 +195,9 @@ function stepSays(view: View): string | null {
   return JSON.stringify([readiness.status, Boolean(readiness.content?.ready), failing, way]);
 }
 
-function Workspace({ projectId, initialTab, initialOnly, initialStatus, steps }: WorkspaceProps) {
+function Workspace({ projectId, initialTab, initialOnly, initialStatus, steps, within = "page", mayWrite = true }: WorkspaceProps) {
+  const inRoom = within === "room";
+  const writes = !inRoom || mayWrite;
   const page = useResource("/api/v1/projects/{project_id}/inputs", { project_id: projectId }, { select: (d) => narrow<View>(d) });
   const client = useResource("/api/v1/projects/{project_id}/client-data", { project_id: projectId },
     { select: (d) => narrow<ClientView>(d), poll: (d) => d.running });
@@ -385,12 +405,19 @@ function Workspace({ projectId, initialTab, initialOnly, initialStatus, steps }:
 
   const head = { tone: "inputs" as const, steps, eyebrow: "Step 2 of 4", title: "Inputs", noReveal: true, slim: true,
                  lede: "Fill in what the model needs and confirm the client's data." };
+  // the page's frame: Inputs' own head and step strips on its page; in the room's record the room holds the head (one per
+  // screen, T92), the head's "Add data" heads the record's workspace and the strips the record is given follow it
+  // (a function, not a component: the element types stay the same from one render to the next, so nothing below remounts)
+  const frame = (children: ReactNode, before?: ReactNode, actions?: ReactNode) => (inRoom
+    ? <div className="shell-main record-workspace" data-testid="record-workspace">
+        {before}
+        {actions && <div className="record-actions">{actions}</div>}
+        {steps}
+        {children}
+      </div>
+    : <PageShell {...head} before={before} actions={actions}>{children}</PageShell>);
   if (page.problem || !view) {
-    return (
-      <PageShell {...head}>
-        {page.problem ? <div className="banner err">{page.problem}</div> : <p className="muted">Loading the inputs…</p>}
-      </PageShell>
-    );
+    return frame(page.problem ? <div className="banner err">{page.problem}</div> : <p className="muted">Loading the inputs…</p>);
   }
 
   const tab: Tab = chosen ?? (view.todo.length ? "todo" : "compound");
@@ -431,11 +458,12 @@ function Workspace({ projectId, initialTab, initialOnly, initialStatus, steps }:
   // the history entry is replaced, never pushed, and the page keeps its place. Through the history API, which Next's
   // router follows (useSearchParams), not router.replace: the page is the same, so no server render is asked for at
   // each change, and an answer that arrives late cannot put back an area already left (plan §5).
+  // In the room's record (T92) the room's own parameters (its `section`) are kept, the workspace's replaced.
   const sync = (t: Tab, o: boolean, s: StatusFilter) => {
     const q = new URLSearchParams({ tab: t });
     if (o) q.set("only", "1");
     if (s && t === "todo") q.set("status", s);
-    window.history.replaceState(null, "", `${pathname}?${q.toString()}`);
+    window.history.replaceState(null, "", `${pathname}?${areaQuery(within, window.location.search, q.toString())}`);
   };
   // (a message of one area is cleared when the area changes: the effect on `chosen` above)
   const setTab = (t: Tab) => {
@@ -552,7 +580,9 @@ function Workspace({ projectId, initialTab, initialOnly, initialStatus, steps }:
   const nextLabel = nextText(model);
   const next: { text: string; go: () => void } | { text: string; href: string } | null =
     model.next && nextLabel ? { text: nextLabel, go: () => go(model.next!) }
-      : ready ? { text: "Next: Review & sign", href: STEP_ROUTES.review(projectId) } : null;
+      // in the room's record (T92) the way on is the MAP screen; Inputs' own page keeps its link to Review & sign
+      : ready ? (inRoom ? { text: "Next: the MAP", href: screenHref(encodeURIComponent(projectId), "map") }
+        : { text: "Next: Review & sign", href: STEP_ROUTES.review(projectId) }) : null;
   const pressed = (s: StatusFilter) => tab === "todo" && status === s;
   const inModel = model.inModel;
 
@@ -682,12 +712,8 @@ function Workspace({ projectId, initialTab, initialOnly, initialStatus, steps }:
        }}>Skip to the input areas</a>
   );
 
-  return (
-    <OpenSheetContext.Provider value={openSheet}>
-    <ReachContext.Provider value={reach}>
-    <PageShell {...head} before={toAreas}
-      actions={(
-        // "Add data" is a change: held where the person reads the project only (UX-09)
+  // the head's "Add data": a change, held where the person reads the project only (UX-09), here and in the room's record
+  const addData = (
         <ReadOnlyControls projectId={projectId}>
         <AddDataMenu projectId={projectId} run={run} open={addOpen}
                      onTemplate={() => void downloadTemplate(client.data?.template).then((p) => { if (p) setNotice({ ok: false, text: p }); })}
@@ -709,8 +735,12 @@ function Workspace({ projectId, initialTab, initialOnly, initialStatus, steps }:
           ))}
         </AddDataMenu>
         </ReadOnlyControls>
-      )}
-    >
+  );
+
+  return (
+    <OpenSheetContext.Provider value={openSheet}>
+    <ReachContext.Provider value={reach}>
+    {frame(<>
       <div className="inputs-status" data-testid="inputs-status">
         <div className="status-counts">
           {(files.length > 0 || client.data?.agents.enabled === false) && (
@@ -780,11 +810,12 @@ function Workspace({ projectId, initialTab, initialOnly, initialStatus, steps }:
                        title="Sheets not linked to the compound yet" testId="compound-sheets" />
           {/* the model system (parent, metabolites; their dose fractions): a model input, so here since the console
               redesign's slice 4a (before, on the Run page); nothing when the project models one compound */}
-          {!only && <SystemPanel projectId={projectId} />}
-          {!only && <ValueReuse projectId={projectId} run={run} />}
+          {/* a reader in the room's record (T92): the controls drawn as here, held (UX-09) */}
+          {!only && <Held held={!writes}><SystemPanel projectId={projectId} /></Held>}
+          {!only && <Held held={!writes}><ValueReuse projectId={projectId} run={run} /></Held>}
           <InputRows rows={listed("compound")} todo={panelTodo("compound")} projectId={projectId} run={run} grouped
                    empty={only ? "Nothing on Compound needs you now." : "The compound's values appear here as the client's files, the literature and PubChem fill them."} />
-          {!only && <AccessRequests projectId={projectId} run={run} />}</TabPanel>
+          {!only && <Held held={!writes}><AccessRequests projectId={projectId} run={run} /></Held>}</TabPanel>
       )}
 
       {tab === "formulations" && (
@@ -833,7 +864,7 @@ function Workspace({ projectId, initialTab, initialOnly, initialStatus, steps }:
                           ? <>{String(s.facts.formulation_name)}{own && <> {studyLever(s.study_id, own, true)}</>}</>
                           : formulations.length
                             ? <>{mine?.uses && studyLever(s.study_id, own)}
-                                <FormulationChoice study={s.study_id} options={formulations} named={mine?.named} projectId={projectId} run={run} /></>
+                                <Held held={!writes}><FormulationChoice study={s.study_id} options={formulations} named={mine?.named} projectId={projectId} run={run} /></Held></>
                             : studyLever(s.study_id, own)}</td>
                       </tr>
                     );
@@ -929,7 +960,7 @@ function Workspace({ projectId, initialTab, initialOnly, initialStatus, steps }:
                           focus={cardFocus?.ref ? { subject: cardFocus.ref, at: cardFocus.at } : null} shown={shown} />
         </TabPanel>
       )}
-    </PageShell>
+    </>, toAreas, addData)}
     </ReachContext.Provider>
     </OpenSheetContext.Provider>
   );

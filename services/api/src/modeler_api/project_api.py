@@ -14,7 +14,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from modeler_api.audit_masks import masked, withheld_events
+from modeler_api.audit_masks import brief_changes, masked, withheld_events, withheld_files, without_withheld_cites
 from modeler_api.config import get_settings
 from modeler_api.deps import (  # noqa: F401 - re-exported: tests override project_api.get_project_store
     MiddLead,
@@ -82,6 +82,8 @@ def get_artifact(project_id: str, kind: str, artifact_id: str, principal: Reader
         raise HTTPException(status_code=404, detail=f"no {kind}/{artifact_id}" + (f"@v{version}" if version else ""))
     view = version_view(ws, found)
     view["content"] = redact(ws, found.kind, found.content)
+    if found.kind is ArtifactKind.BRIEF:      # no quote of a file D-15 withholds now (T92, D8), any version
+        view["content"] = without_withheld_cites(view["content"], withheld_files(ws))
     return envelope(view)
 
 
@@ -93,12 +95,20 @@ def get_history(project_id: str, kind: str, artifact_id: str, principal: Reader,
     if not rows:
         raise HTTPException(status_code=404, detail=f"no {kind}/{artifact_id}")
     hidden = hidden_paths(ws, k, ws.latest(k, artifact_id).content)
+    # a brief's history quotes no file D-15 withholds now (T92, D8): the words of a withheld citation in any version
+    files = withheld_files(ws) if k is ArtifactKind.BRIEF else frozenset()
+    versions = [ws.get(row["ref"]).content for row in rows] if files is None or files else []
+
+    def changes(row: dict[str, Any]) -> list[dict[str, Any]]:
+        shown = [{"path": c.path, "before": c.before, "after": c.after, "kind": c.kind} for c in row["changes"]
+                 if not c.path.startswith(hidden)]
+        return brief_changes(shown, versions, files) if k is ArtifactKind.BRIEF else shown
+
     return envelope({"versions": [
         {**{k: v for k, v in row.items() if k not in ("ref", "approvals", "changes", "status", "created_at")},
          "version": row["ref"].version, "status": row["status"].value, "created_at": row["created_at"].isoformat(),
          "approvals": [a.model_dump(mode="json") for a in row["approvals"]],
-         "changes": [{"path": c.path, "before": c.before, "after": c.after, "kind": c.kind} for c in row["changes"]
-                     if not c.path.startswith(hidden)]}
+         "changes": changes(row)}
         for row in rows
     ]})
 
@@ -113,7 +123,12 @@ class ImpactRequest(BaseModel):
 def preview_impact(project_id: str, body: ImpactRequest, principal: Reader, store: StoreDep) -> dict[str, Any]:
     """What saving `content` as the next version of `kind/id` would change and make stale. Saves nothing."""
     ws = workspace_for(project_id, principal, store)
-    return envelope(impact_view(ws.impact(body.kind, body.id, body.content)))
+    impact = impact_view(ws.impact(body.kind, body.id, body.content))
+    if body.kind is ArtifactKind.BRIEF:       # what it would change, with no quote of a file D-15 withholds (T92, D8)
+        latest = ws.latest(body.kind, body.id)
+        impact["changes"] = brief_changes(impact["changes"], [latest.content if latest else {}, body.content],
+                                          withheld_files(ws))
+    return envelope(impact)
 
 
 @router.get("/projects/{project_id}/audit", **answers(AuditTrail))

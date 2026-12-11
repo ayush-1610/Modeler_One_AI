@@ -118,8 +118,12 @@ def results_csv_pk(data: bytes, *, t_last_min: float | None = None) -> dict[str,
     return {"auc": result.auc_last, "cmax": result.c_max}
 
 
-def parse_sensitivity(data: bytes) -> list[SensitivityRow]:
-    """The engine's sensitivity CSV, reduced to (parameter, PK parameter, value) for the plasma output."""
+def parse_sensitivity(data: bytes, *, pk_parameters: Sequence[str] = SENSITIVITY_PK) -> list[SensitivityRow]:
+    """The engine's sensitivity CSV, reduced to (parameter, PK parameter, value) for the plasma output; `pk_parameters`
+    are the engine's PK parameter names kept (S6's AUC and Cmax by default; FS-17 adds the terminal half-life)."""
+    if isinstance(pk_parameters, str):
+        raise TypeError("pk_parameters is a sequence of PK parameter names, not one string")
+    kept = frozenset(pk_parameters)
     rows = list(csv.DictReader(io.StringIO(data.decode("utf-8-sig"))))
     out: list[SensitivityRow] = []
     for row in rows:
@@ -133,6 +137,6 @@ def parse_sensitivity(data: bytes) -> list[SensitivityRow]:
             value = float(row.get(keys.get("value", ""), ""))
         except ValueError:
             continue
-        if pk in SENSITIVITY_PK and math.isfinite(value):
+        if pk in kept and math.isfinite(value):
             out.append(SensitivityRow(parameter=param, pk_parameter=pk, value=value))
     return out

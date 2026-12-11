@@ -28,8 +28,265 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   `docs/SME_SIGNOFF.md`. `diagnostics.py` is unchanged; nothing calls the new module yet (FS-21 will).
 - **Why:** half of today's evidence was never set (G15); each signal is now defined once, with its threshold, and tested.
 - **Impact:** no behaviour change in today's campaign loop. Tests: `packages/pbpk-domain/tests/test_evidence_signals.py`
-  (15, `req("FS-12")`). The new ruleset sits under a locked pattern: merged only with the owner's approval and refreshed
-  hashes.
+  (15, `req("FS-12")`). The new ruleset sits under the locked `rulesets/*.yaml` pattern: added with the owner's approval
+  (2026-12-11, FS-12 chat) and its hash recorded in `docs/architecture/locked-files.json`. `SignalId` now lives in
+  `campaign/evidence.py`; `mechanisms/catalog.py` (FS-10) imports it instead of defining its own copy.
+
+### A new project never takes an existing project's ID (2026-12-11)
+- **What changed:** a second project of one name gets a random 4-character suffix (`exampleamide-pbpk-3f2a`). The
+  suffix is now drawn again while it is some project's ID, in both creation routes (`projects:initiate` and
+  `POST /projects`).
+- **Why:** it was drawn once and never checked. A repeat gave the new project the old one's ID: the old project's
+  record was overwritten, and its Data room (client files, runs, decisions) opened as the new project's. Found through
+  a red Browser flows run on `main` (`dataroom.spec.ts:41`, run 48766239555): a project just created already had files
+  in its room. The log does not print the IDs, so that this run drew a repeat is inferred: no other path adds files to
+  a room the test has not sent any.
+- **Impact:** new projects only. A project already overwritten this way is not repaired by this change.
+
+### The three screens switched on: `/plan` → the MAP, `/campaigns` → the Run (T92) (2026-12-11)
+- **What changed (web):** the four T92 streams merged (the Data room's regrouped rail and its "Sent to PK-Sim" record,
+  the MAP, the Run; each with its own entry below). `/projects/{id}/plan` answers 308 to `/projects/{id}/map` and
+  `/projects/{id}/campaigns` 308 to `/projects/{id}/run`, the query carried; the sidebar's steps, the step links
+  (`STEP_ROUTES`), Your work, Home's next actions and a campaign's breadcrumb "Run" lead there. Help opens with the three
+  steps.
+- **Not switched tonight (kept as they are):** `/inputs` stays its own page beside the room's record (the record's parity
+  run fails inputs-a11y at 1024 px, sideways scroll, and two page-frame checks); the project Overview stays (five specs
+  still read it; its parts already have homes: the sidebar, Run, History, the archived notice); `/campaigns/{id}` stays
+  (its project's navigation already shows). Each goes once its own checks pass (T92 M4).
+- **Why:** the owner's three screens (OJ6(a), T92), each old address redirected only after its new place passed its specs.
+- **Impact:** navigation only; no API, rule or record change.
+
+### The Overview's header lives in the sidebar; an unreadable archive state is named on every screen (T92) (2026-12-11)
+- **What changed (web):** under the project's name in the sidebar, on every project page: "Owned by …", the model risk
+  a person rated (`listedRisk`; "not rated", never the assumed "medium") and "Exploratory" for an exploratory project,
+  from the project list Your work's count already reads (no new request). The archived notice above each screen now says
+  when whether the project is archived could not be read (`archived-unknown`).
+- **Why:** the owner retires the Overview only after its parts have homes (T92 review, 2026-12-11): its header (OV-01
+  to OV-03) and its archived-unknown banner (OV-06) had none.
+- **Impact:** additive; the Overview itself is unchanged until its redirect switches.
+
+### D-15: the brief quotes no file D-15 withholds (T92 D8, T93 folded in; owner's yes 2026-12-11) (2026-12-11)
+- **What changed (API, project model; security):** with a study blinded, "Fill from the Data room" (`POST
+  brief:from-dataroom`) and confirming the room's question card drafted the brief from the live room with no D-15
+  filter, so the study's synopsis quotes ("Route: oral.", "Each subject received 100 mg", "after an overnight fast",
+  the population line) and the withheld file's sha256 were stored in the brief's scenario and population citations and
+  served by `GET /brief` (drawn in the citation tooltip and the source peek); a study blinded after a fill kept them.
+  Now every answer that carries the brief leaves out any citation of a file D-15 withholds now (the project's rule's
+  and the room's, as the send withholds them; `audit_masks.withheld_files`): the brief's pages (`GET /brief`, `PUT
+  /brief`, the item and question routes, the fill's answer; `without_withheld_cites`) and the generic artifact routes
+  (`GET /artifacts/brief/main` at any version, its history's changes, `POST /impact` and the brief's edit preview;
+  `brief_changes`: a change at the place of a withheld citation in the compared versions, or inside it, is left out,
+  by place, never by comparing values, so a reader cannot test guesses of a quote against it), and the client review,
+  whose open groups' offers copy the brief's dose and formulation with the brief's citation (`GET /client-review`: an
+  offer keeps its value and loses a withheld source). A rule that cannot be read hides every citation of a file (the
+  safe failure). The arms' values (route, dose, food, population) stay: D-15 keeps a study's metadata, as the send's
+  snapshot does.
+- **Why:** a D-15 leak found by T92's room stream (three strict-xfail tests, D8); the owner chose to fix it in T92 tonight.
+  A first version also stripped the quotes when the brief was drafted; the code and security reviews showed that loses
+  them for good (an unchanged draft is not redrafted, so a field drafted while blinded never regains its citations: a
+  traceability loss) and that the artifact, history and impact routes still served them. So the fix is read-side only,
+  at every route that carries the brief (deviation from the approved "plus the blinded list in the room fill", reported
+  to the owner).
+- **Impact:** read side only; the stored brief keeps its citations as drafted and shows them again once the study is
+  not blinded; the History page's brief changes omit the withheld ones while blinded. No locked file. Tests:
+  `services/api/tests/test_t92_brief_blinded_quotes.py` (fill, card confirm, blinded after the fill, unreadable rule,
+  every route that carries the brief, the stored brief keeps its citations).
+
+### Three screens, the Run screen: the start from the signed MAP, the campaign monitor as a component, every result labelled (T92) (2026-12-11)
+- **What changed (web):** `/projects/{id}/run` is the Run screen (spec `docs/plans/T92/README.md` §Screen 3; it
+  re-exported the old campaigns page). In order: a readiness line (the MAP signed, by whom and when, or what it waits on,
+  with a link to the MAP); **Start the campaign** from the signed MAP (owner decision D4): the call the MAP's "Run the
+  campaign" makes (it stays there too; one place later, the owner 2026-12-11), `POST /projects/{id}/campaigns` with the
+  signed MAP's staged inputs (`map.campaign`), read through `GET /plan:view` (a reader's route: `GET /plan` would save a
+  default plan when there is none); the owner's (`useAbilities().change`): a person who reads the project sees it held,
+  with the read-only notice and "Only the project's owner, X, starts a campaign"; it names the MAP version
+  and signer it runs and is held back, with the reason, while the MAP is missing, unsigned, has deviations waiting, is
+  out of date (the plan `STALE`), a campaign is queued, running or waits on a decision, or the campaign list cannot be
+  read (the API itself starts a second campaign beside a running one); after a start the screen shows the new campaign
+  at `/projects/{id}/run?campaign={cid}`. Every element of the old Run page stays on it too (the owner, 2026-12-11: the
+  door serves the projects with uploaded studies): the "Waiting on you" line, the read-only notice, the uploaded
+  studies' one-click prepare, sign and start (`RunCampaignButton`, its started campaign now opening on the Run
+  screen when started there; `/projects/{id}/campaigns` unchanged) or the card saying what it lacks, and the observed
+  studies. Then **this project's campaigns**, latest first and the latest marked (the Overview's "Latest campaign", OV-14:
+  status with its label, current stage, compound, time used, a link to the campaign's own page) with the Overview's
+  notices of what cannot be read (UX-08, its words: "N campaigns cannot be read", named; "N escalations cannot be
+  read: one may wait on a decision here"; the escalations list unread), and **the campaign** (`?campaign=`, the latest by default) through the
+  monitor, extracted from `app/campaigns/[campaignId]/page.tsx` into `components/campaign/CampaignMonitor.tsx` and used
+  by both: facts, banners, tabs Stages · Fit · Rounds · Feedback · Prediction · Package, named **Report and delivery** on
+  the Run screen (`?tab=package` either way; the campaign's own page keeps "Package", "Report and package" and its link
+  to `/plan`). On the Run screen an escalated campaign shows what stopped and "Open the decision" for those the API lets
+  decide (`can_decide`; the same signed dialog, step-up from the token), else who decides it; the screen is drawn again
+  when the decision is taken elsewhere. The questions of interest with their stage and failing criteria are shown here
+  too (from the Overview). States: no campaign yet, queued/running (live refresh, the list with it), escalated,
+  completed, failed or aborted (the cause from the stage notes, on both pages; before, a red chip only), not recorded
+  (re-checked), unreadable (409, named on the list and on the campaign), and a campaign of another project or of none
+  (a link to its own page, which stays). Pure logic in `lib/run-plan.ts` (`startState`, `evidenceOf`, `failureCause`,
+  `runHref`, `campaignHref`, `latestFirst`), for the screen and for the integrator's redirect.
+- **Stub labelling (results count only on real PK-Sim):** a campaign whose record has no engine now reads "engine not
+  recorded" (chip and banner), and one not identified as PK-Sim "engine not identified as PK-Sim", where both read as real
+  before (FixtureChip, so also the global list and the Overview). The fixture / TEST ONLY label is now on the Run list,
+  the Fit, Prediction and Report panels, inside the decision dialog (the person signs knowing what the verdict rests on:
+  it reads the campaign, and "Sign & submit" waits for that read) and beside and in the names of the download buttons.
+  The escalation read polls every 5 s on the Run screen, as on a campaign's page.
+- **Why:** T92: three screens; the start sits on Run; the inventory (`inventory/run.md` (e)) listed the surfaces with no
+  label and the engine-less record that read as real.
+- **Impact:** no API, science, ruleset, acceptance or locked-file change; the fold-limit copy keeps its UNVERIFIED label
+  (linking to the MAP's `/map` on the Run screen). Nothing is removed from the old pages. `CampaignRecord` has no start
+  time, so the list shows time used, not "started" (an API field `startedAt` would add it). New `run-screen.spec.ts`
+  (pure logic, every state, the old door on the Run screen, read-only; campaigns and escalations seeded in the read
+  root, the signed plan answered by the test); `dataroom-to-map.spec.ts` checks the Run screen's start on its signed MAP
+  before starting from Review & sign as before.
+
+### The MAP screen, step 2 of 3: what is signed, who signed, the changes since signing (T92) (2026-12-11)
+- **What changed (web, no API, science or locked-file change):** `/projects/{id}/map` is the MAP screen (`/plan` shows
+  the same until the shell redirects it). Title "MAP"; its lede says it is the model analysis plan the MIDD lead signs
+  before anything runs. The signature panel (`components/plan/SignPanel.tsx`, moved out of `PlanCanvas`) now says where
+  the MAP stands, read from the API so it stays after a reload: draft, "MAP v{n} signed by {name} on {time} (Approved)"
+  (the MAP version's signed approval), or changed since signing; one readiness line says what signing waits on (the plan
+  out of date, open validator violations, deviations waiting) or that nothing does; **What you are signing** sits beside
+  the button (objective and context of use, studies and roles, parameters to estimate, model risk and acceptance
+  criteria with the ruleset's "provisional (SME)" / UNVERIFIED marker, budget, limitations, pending deviations, all from
+  `GET /plan` and `GET /plan/review`) with the signature's meaning (Approved; step-up from the token; name, time, meaning
+  and hash recorded). Owner's decisions (2026-12-11, after a hold: "remove nothing"): every control stays drawn for
+  the writing roles as on Review & sign; "Approve and sign" is disabled with the reason "Signing is the MIDD lead's (the
+  reviewer role)" for anyone but the MIDD lead (`useAbilities().sign`), and members who do not sign read "Waiting for the
+  MIDD lead's signature"; a member who does not own the project is told that only the owner changes it (controls kept;
+  the API refuses); "Run the campaign" stays after signing, with a "Go to Run" link beside it (the same `plan:sign` path,
+  D3). Tabs (ids, `?tab=` and `#review-<tab>` kept): Plan · Inputs used · Estimation plan · Validation plan ·
+  Applications · Credibility and model risk (the room's rating from `GET /brief` beside the plan's, "differs" when they
+  differ, D5) · **Changes since signing** (new, keeps the `validator` id, also opens as `?tab=changes`): why the MAP is
+  out of date (the plan's and the signed MAP's `stale_reasons`), every deviation with who, when, against which MAP and
+  the MAP it was signed into (`deviations`, never recounted in the browser), the plan versions saved since the signed MAP
+  was generated with their changes (`GET /artifacts/model_plan/main/history`), then the live validator and the changes
+  from the MS-01 default (moved from "Validator and changes"). UX-16: the drop and unlock confirms, the estimate and group
+  saves, the model risk, internal target, leave-out, exclude, acknowledge and proposal buttons say why they are disabled;
+  a refused rebase or signature now shows its reason in red.
+- **Dead end verified (inventory MAP-32), not fixed:** after a signature, a layout move (`PUT /plan/layout`, no
+  deviation) makes the signed MAP out of date: the review step says "review and sign again" while `plan:sign` answers 409
+  "signed and the plan has not changed since". `e2e/map-screen.spec.ts` proves it through the API; the page now says so
+  ("nothing to sign; the signed MAP stands for Run"). The rule (re-sign, or no staleness from the layout, or no layout
+  move after signing) is the owner's decision.
+- **Why:** T92 screen 2 (`docs/plans/T92/README.md` §Screen 2; inventory `map.md` (c), (e)): the signer reads what is
+  signed and its meaning beside the button (21 CFR 11.50), the state is persistent rather than session-only, and each
+  person reads who may sign.
+- **Impact:** `e2e/map-screen.spec.ts` (new); `plan-viewer.spec.ts` and `review-tabs.spec.ts` run against `/map`.
+
+### The Data room before the send, Screen 1 of three: slot-first rail, status line, role-true cards, T71 in the room (T92) (2026-12-11)
+- **What changed (web):** the room's rail is regrouped on the page (no API change; `lib/dataroom.ts ROOM_GROUPS`,
+  `roomLayout`): **Question and model risk** (`question`, `needs`) · **What PK-Sim needs** (`slots` first as the spine,
+  then `substance` "Compound", `products`/`release` "Formulation: the products / the release", `design` "Administration,
+  individuals and events", `observed` "Observed data", `settings`) · **Evidence and sources** (`other_dissolution`,
+  `other_analytes`, `files`, `requests`) · **Send to PK-Sim** (`scenarios`) · **Sent to PK-Sim** (`sent`, drawing the
+  record stream's `SentRecord`, `?tab=` passed), shown when Inputs is reachable (D1: Start done, Inputs holds a value or a
+  study, a client file, or a send). Every `?section=` id, the old ids (`sectionFor`, `decision:<id>`), the mobile select,
+  the pool-only filter and the printed report are as they were. The status strip keeps its step chips and its "waits on
+  you" line as they were (the owner's hold on DR-16: nothing is removed until the owner rules) and adds, before a send,
+  "Not sent to PK-Sim yet: N things keep it from being sent · Open the send". After a send every section
+  before it says "Sent to PK-Sim by … at …: a change here reaches PK-Sim when you send again" with the way to the send
+  (D2); the send card's "Go to Inputs" became "Open what was sent" (`?section=sent`). Hero eyebrow from
+  `screenEyebrow("dataroom")`. **Role-true:** with `useAbilities(projectId).change === false` (a viewer, QA, a project
+  shared to read) the room's write controls are drawn and held disabled, never hidden (the owner's hold; the
+  `ReadOnlyControls` pattern): decisions' choices; Enter / Pick one / Withdraw; the question card's form, Confirm, Edit;
+  the brief's Read again, Fill from the Data room, Confirm all, Confirm / Change / Set, Add / Remove, answers; the model
+  risk's Save, Take, Keep, internal target; routes and gates; Needs you's Apply / Use the room's / Keep the brief's; data
+  requests' status and wording; slot Accept / Pick / Keep / Reject / Check against public sources; Exclude a subject by
+  hand; the send's reason and button ("Only the project's owner sends it"); Simulation settings' rows. "unknown" keeps
+  them enabled; the page keeps its one read-only notice (`components/start/may-write.ts`). **UX chat:** N-03 the exclusion placeholder is neutral ("for example: vomited
+  within 2 × Tmax; a protocol deviation"); N-05 "No observed dataset: …" says why (no study read, no profile read, studies
+  withheld until the MAP is signed, or what keeps the send); N-08 the stale-check reason gets "Check them again" (the
+  call Inputs makes on opening, `POST /inputs:assemble`); R-17 a person by name (the members read, `/me`), never a
+  sign-in id, on the slot map's "Chosen by", the dose card's "Basis chosen by" and rule, and the send card's lines; a
+  slot's source is its file and page (the review's chosen source, or the evidence register's title and page), never an
+  `ev-sr-…` id.
+- **T71 in the room (owner's yes, moved from T91):** the slot map's row offers **"Reject the slot review's choice"** with
+  a reason picked with one click, through the API Inputs uses (`POST /evidence/{id}:decide` REJECTED, audited); the
+  advice texts name the room's place beside the old one, both kept until the owner rules (`dataroom/publish.py`: "not one
+  pair" and "two values are chosen" say "on its row of the slot map … or on Inputs", the pH-less slot choice names the
+  slot review and the Reference pH row; `dataroom/assemble.py`: "the Reference pH row (PK-Sim inputs; in the room: Send to
+  PK-Sim, Values to enter or settle before the send)"). Wording only: no rule, block or value changes.
+- **D8 (checked, not changed):** `services/api/tests/test_t92_brief_blinded_quotes.py` (3 strict xfails) proves the brief
+  drafted from the live room carries a blinded study's synopsis quotes and file sha256 into its citations, served by
+  `GET /brief` (`brief_from_room.py:445` calls `room_basis(ws)` with no D-15 filter). Reported to the T92 coordinator; the
+  D-15 server code is not changed here.
+- **Why:** T92, the owner's three screens (OJ6(a), Start retired into the room, Inputs option (a)); the T66 re-run's N-03,
+  N-04, N-05, N-08 and R-17; "each role sees only what it may do".
+- **Impact:** web only, plus four advice strings. Tests: `test_dataroom.py` T-71 assertions (the slot map and Inputs both
+  named; the Reference pH row's place); e2e `dataroom-three-screens.spec.ts` (rail, D1, old ids, status line, read only, N-03, N-05,
+  room read error), `slot-review.spec.ts` (T71 reject, R-17, read only), `dataroom-send-once.spec.ts` (D1, D2, the
+  record link), `dataroom-model-risk.spec.ts` (R-20 guard: not reproduced on the fixture paths), `dataroom.spec.ts` (rail
+  ids and titles retargeted); `dataroom-pre-send.spec.ts` unchanged (its status-strip chips are kept).
+
+### The Data room's "Sent to PK-Sim" record: Inputs' workspace inside the room (T92, record stream) (2026-12-11)
+- **What changed (web):** `components/dataroom/sent/SentRecord.tsx` (the room renders it at `?section=sent`) shows a
+  read-only summary of the room's latest send from `GET /dataroom/publication` `last` ("Sent by … at …, signed: n inputs
+  and m observed datasets written", the signature as printed), or "Not sent yet: nothing has gone to PK-Sim…", then
+  Inputs' workspace as it is (`InputsWorkspace within="room"`): every area (To do, Compound, Products and dissolution,
+  Clinical studies with their observed data, Populations and individuals, Simulation settings, Client files and the
+  Delivery path) with the same components and API calls, nothing left out (owner's hold, 2026-12-11). In the room the
+  workspace draws no page head of its own and no "Waiting on you" or read-only notice (the room page already draws them),
+  keeps `StepBlocked` while Start is not done, and writes its `tab`/`only`/`status` into the room's address keeping
+  `section=sent` (`areaQuery`, lib/inputsWork.ts; the two relative links `?tab=todo`, `?tab=compound` too). Inside the
+  record only: "Next: Review & sign" reads "Next: the MAP" (`/projects/{id}/map`) and a blinded reason's roles link goes
+  to `/map#review-studies`. A person who may not change the project (`useAbilities().change === false`) sees the record's
+  write controls drawn and disabled (UX-09 pattern, `Held` in `components/inputs/within.ts`), with one line in the
+  summary saying why; on a delivery card the values tables stay enabled (the API refuses a change).
+  `components/kit/Menu.tsx` (main's go-ahead): a menu opens above its button when the screen has no room below it (the
+  record's "Add data" sits low on the room's long page; the menu opened off the screen and a scroll closed it). In the
+  room's narrower column the record's seven areas wrap on a wide screen (one scrolling row below 900 px, as on Inputs).
+  Parity (a local, uncommitted `/inputs` → `/dataroom?section=sent` redirect over every Inputs and Delivery spec): all
+  pass in the record but three, listed for the switch: inputs-a11y's skip-link order (the room's controls come first),
+  its 1024 px Client files check (the room's column is narrower) and inputs-frame's Inputs page head (not drawn twice).
+- **Why:** owner decision 2026-12-11, Inputs option (a): the Data room is also the after-send editor; Inputs'
+  after-send parts (Confirm and sign, the spot check, "Reveal for this check", the Delivery path, the release-model
+  confirmation, corrections after the send) move into the room as they are.
+- **Impact:** `/inputs` renders as before (no `within`; the context defaults keep every control, link and word
+  unchanged). No API, science, ruleset, locked file or D-15 rule changed: the masks (`InputRows` T72, `withheld` words),
+  `ReachContext`/`BLINDING_ROLES`, `blindingChanged`/`followBlinding`, `ValuePanel` `httpUrl()` and the Part 11 step-up
+  from the token are the same code. New `e2e/sent-record.spec.ts` (pure `areaQuery` tests; the record before and after a
+  send with every area, the release-model hold after the send and a reader's held controls; "Reveal for this check"
+  audited with the masks; the spot check and Confirm and sign through the step-up, all opened at `/dataroom?section=sent`).
+  The `/inputs` → room redirect is the main T92 conversation's switch.
+
+### FS-17: sensitivity and identifiability inside the fit loop (G18) (2026-12-11)
+- **What changed (science, fitting):** new `pbpk_domain.campaign.identifiability` (design §6.6, step 3):
+  `identifiable_set` splits a stage's candidates into identifiable (most sensitive first) and insensitive (largest
+  |relative sensitivity| over the plasma PK parameters below the plan's `min_sensitivity`), and of each pair correlated
+  beyond |r| > 0.95 (MS-01 §5, from `pi_result.json` `correlations`) keeps only the more sensitive member and reports
+  the pair. Engine paths (sensitivity rows) are mapped to the fit's CPF ids (correlations) by `names`; a candidate with
+  no usable row, or a correlation naming a parameter without one, is an error, never silently skipped. `profile_flat`
+  calls a profile flat when its objective does not rise by more than `delta` on both sides of its minimum (a minimum at
+  the grid's edge counts as flat). `absorption_sensitivity` gives the terminal half-life's (`Thalf`, the engine's PK
+  name from the golden `pk_analyses.csv`) |sensitivity| per absorption parameter, for FS-12's `flip_flop`. New
+  `modeler_orchestrator.identifiability_activities`: `sensitivity_job` (the existing `run_job.R` `sensitivity` task,
+  unchanged; it needs an exported `.pkml`), `sensitivity_rows` (keeps `Thalf`), `profile_jobs` (one PI per grid
+  value, the parameter fixed by min = max = start, its own `pi_spec_base.json`; no R change).
+  `prediction.parse_sensitivity` takes an optional `pk_parameters` (default unchanged: S6 reads what it read).
+- **Why:** fits were chosen by rule, not by sensitivity, and the identifiability checks were never fed (PI review, G18).
+- **Impact:** nothing runs it yet (the plan runner, FS-21, wires it). Thresholds `min_sensitivity` and `delta` have no
+  default (the signed plan carries them, FS-18); 0.95 is MS-01's. All thresholds SME content, **UNVERIFIED**. Not yet
+  run on real PK-Sim: that the optimiser accepts a zero-width bound (the profile's fix) must be confirmed on the engine
+  before FS-21 relies on `profile_jobs`. Unit tests use hand-made inputs, not simulation results.
+### FS-10: the mechanism catalog: schema, loader and checks (2026-12-11)
+- **What changed (science infrastructure, no content):** new `pbpk_domain/mechanisms/` (fitting strategist design §6.2,
+  plan FS-10). `catalog.py` holds the frozen schema (`Source`, `Signature`, `Realisation`, `MechanismParameter`,
+  `Mechanism`, `Catalog` with `.get` and `.matching`), the loader (`catalog()`, cached; `load_catalog(dir)`: the header
+  `catalog.yaml` carries version and status, one `<family>.yaml` per family carries `mechanisms` only, each entry in its family's file, ids unique) and
+  `check_catalog(cat, harvested=...)`, which refuses a `realisation.pksim` name the engine harvest
+  (`golden/catalog.json`) does not confirm while `expressible=True` (keys `process`, `formulation`, `parameter`,
+  `calculation_method`, `expression`, `event`; any other key, or none, fails), a bound or start value without a source,
+  an entry without sources or signatures, an
+  empirical bound whose reason lacks "empirical, no physiological limit", and a parameter id the registry does not place in the model
+  (`model` or `process`; a `reference` id is not fittable).
+  The models also refuse a realisation whose gap does not go with `expressible=False`, and bounds that are not
+  lower < upper (positive for a log scale). `matching` ranks by satisfied signatures, then their share, then catalog
+  order; a signal seen in several studies matches if any study shows the pattern; a sized signature needs a known value; non-observable signals never match. `SignalId` is defined here until
+  FS-12 moves it. `catalog.yaml` is version 0.1, UNVERIFIED, with no entries (FS-11 writes them); `README.md` holds the
+  governance. Tests: `packages/pbpk-domain/tests/test_mechanism_catalog.py` (11, `req("FS-10")`), including the check on
+  the real catalog in `make test`.
+- **Why:** the strategist's knowledge lives as tested data in one place, so a rule is never added per drug in code (P6),
+  and an invented engine name or an unsourced bound fails before it can reach a plan.
+- **Impact:** nothing runs on it yet (FS-11, FS-18, FS-21 build on it); no locked file, no API change, no behaviour change
+  elsewhere.
 
 ### T92 fixes: the step bar above each screen comes out again; the four steps keep their names where four are listed (2026-12-11)
 - **What changed (web):** the three-step bar T92 put above each screen (`ScreenSteps`, in `AppShell`) is taken out of
@@ -41,6 +298,50 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   controls (the room hydrates after the page's notice; under heavy load, 36, it took longer than 5 s).
 - **Why:** CI on main green again; nothing the owner parked changes before the owner rules.
 - **Impact:** the sidebar, breadcrumbs, Home's step bars (three) and the archived notice on each screen stay as merged.
+
+### A second agreeing reading of the required items, and the open pass (T78) (2026-12-11)
+- **What changed (agents, project model):** `read_file` (spec §5.4 steps 3 and 4, plan §T78) now reads every required
+  item twice and then makes an open pass. `second_reading(model, doc, sha256, items, *, log_step)` asks the required items
+  the model read or did not find again, in one conversation of their own. A second model is used when `read_file`'s
+  `second` is set; with `None`, the same model asks in a new conversation. The items come in reverse order, each as a
+  question with its labels first, and the checklist's own description is kept word for word (owner-approved content,
+  which code does not paraphrase). The facts are read "second".
+  `open_pass(model, doc, sha256, *, known, log_step, known_tables=())` is A8's task (`EXTRACT_SYSTEM`) with no question,
+  triage, product, checklist or path. It uses the room's whole vocabulary and is told what was read already. Its facts
+  are read "open", each checked by `check_fact` (a refused one is asked once more, then not kept), and the result is an
+  `OpenRead`. A file typed "other" is read by the open pass alone. `file_readings.same_value(a, b, form)` is the one
+  rule for agreement:
+  - numbers after unit normalisation (spelling, and exact conversion within time and within mass or molar concentration
+    via `pbpk_domain.units`), counts by their whole number;
+  - subject sets as sets ("7" and "007" differ);
+  - text after case and spacing, and bounds however spaced;
+  - tables by kind, part, data lines and each column's role and time.
+
+  Rounding is not agreement. `ItemStatus` gains `tables`. `READ_PROMPT_VERSION` is now "read-2", with the hash re-pinned.
+- **Rules (mine, open to the owner's correction):**
+  - *Disagreement keeps both, picks none.* Two readings that differ make the item `readings_disagree`, with every value
+    (or table) each gave in `values` / `tables` and none of them a fact of the reading. So nothing reaches
+    `to_extraction`, and `FileReading` refuses a fact of an item that is not read. A value one reading found and the
+    other did not is a disagreement too, never `read` and never `not_in_file`. Both "not in the file" stays
+    `not_in_file`.
+  - *Not read again:* an item code read (code reads the same every time), and an item already `unreadable` (a person's).
+    Agreeing readings keep the first reading's facts as written. A unit only one reading gives is no difference only
+    where both quote the same place: "1.0" and "1.0 µg/mL" from two lines go to a person.
+  - *Two values that cannot be told apart* are a disagreement for a person. This covers two code values for one item
+    with the same subject and form words (T76's "PK population" and "Per-protocol set"), and two `study.statistical_set`
+    values read by the model. A molecular weight's salt and base differ by their form words and stay read.
+  - *The open pass never adds to an item behind its readings.* An open fact whose field a checklist item asks (or an
+    open table of a table item's kind), and that the item's readings did not give, makes the item `readings_disagree`.
+    If the item is `unreadable`, it stays so and the open values are kept on it. Facts outside the checklist stay as
+    open facts.
+- **Why:** a fact the model missed or misread once must not pass unseen (G2), and code never chooses between readings
+  that disagree.
+- **Impact:** nothing calls the reader yet (T79). A first reading now costs, per file, the checklist groups, one second
+  conversation and one open pass. This is not yet measured against the plan's "about 3× today" (T79's estimate, T90).
+  Not checked with a real model: how often real readings disagree on text items (design, fasting) is unknown until the
+  recorded readings (T89). `test_dataroom_checklist_reader.py` has 9 new tests and `test_dataroom_file_readings.py` 1
+  (`req("T78")`); the T77 tests are updated for read-2 (the open pass's instructions and its vocabulary in the context
+  check).
 
 ### The checklist reader: explicit asks, code's checks, one re-ask, no context (T77) (2026-12-11)
 - **What changed (agents):** new `modeler_agents/dataroom/checklist_reader.py` (spec §5.4 steps 1, 2 and 5, plan
@@ -16810,4 +17111,7 @@ record it here so a reader knows which context produced which work.
 | 2026-12-11 (desktop side session, branch `claude/t70-one-send-one-signature-ecedeb`) | Claude Opus 5.5 | T70: one press of "Send to the model" is one signed send (`intent` per press, idempotent publish under a per-room lock, "Sent by … at …" and "Send again"); no locked file changed |
 | 2026-12-11 (desktop side session, branch `claude/t75-reading-checklists-4b3e0f`) | Claude Opus 5.5 | T75: reading checklists 0.1 for the CSR synopsis, CSR, drug substance summary, certificate of analysis, bioanalytical report and label (owner approved, UNVERIFIED); four new vocabulary fields (no locked file changed) |
 | 2026-12-11 (cloud task session, branch `claude/t72-evidence-masks`) | Claude Opus 5.5 | T72: values cited from a file blinded later are masked on read in GET /evidence, GET /inputs and the Inputs value row (`withheld`); read-side only (no locked file changed) |
+| 2026-12-11 (T92 record stream, branch `t92-record`) | Claude Opus 5.5 | T92: the Data room's "Sent to PK-Sim" record holds Inputs' workspace as it is (`within="room"`, summary of the last send, readers' controls held); `/inputs` unchanged; no locked file changed |
 | 2026-12-11 (cloud task session, branch `claude/t91-solubility-ph`) | Claude Opus 5.5 | T91: the room suggests a reference solubility only with its pH (no pH-less suggestion; none when no line states one); advice wording left to T92; no locked file changed |
+| 2026-12-11 (cloud task session, branch `fs/17-identifiability`) | Claude Opus 5.5 | FS-17: sensitivity and identifiability in the fit loop (identifiable set, profile flatness, absorption sensitivity; sensitivity and profile engine jobs); no locked file changed; profile fix unverified on the engine |
+| 2026-12-11 (cloud task session, branch `fs/10-catalog`) | Claude Opus 5.5 | FS-10: the mechanism catalog's schema, loader and checks (`pbpk_domain/mechanisms/`); catalog 0.1 header only, UNVERIFIED, content is FS-11; no locked file |

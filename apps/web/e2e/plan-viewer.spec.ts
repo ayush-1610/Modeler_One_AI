@@ -11,7 +11,7 @@ test("a viewer reads the model plan and is offered no signature", async ({ page,
     { study_id: "iv-250", route: "iv_infusion", dose_mg: 250 }, { study_id: "po-50", route: "oral", dose_mg: 50 },
   ]);
   // a curator opens the page first: GET /plan makes the MS-01 default plan
-  await page.goto(`/projects/${projectId}/plan`);
+  await page.goto(`/projects/${projectId}/map`);
   await expect(page.getByTestId("node-S1")).toContainText("iv-250");
 
   await page.route("**/api/v1/me", async (route) => {
@@ -20,11 +20,13 @@ test("a viewer reads the model plan and is offered no signature", async ({ page,
   });
   const reads: string[] = [];
   page.on("request", (r) => { if (/\/api\/v1\/projects\/[^/]+\/plan(:view)?(\?|$)/.test(r.url())) reads.push(new URL(r.url()).pathname); });
-  await page.goto(`/projects/${projectId}/plan`);
+  await page.goto(`/projects/${projectId}/map`);
 
   await expect(page.getByTestId("plan-read-only")).toContainText("You can read this plan");
   await expect(page.getByTestId("node-S1")).toContainText("iv-250");        // the plan itself, read
   await expect(page.getByTestId("approve-and-sign")).toHaveCount(0);        // no signature offered
+  await expect(page.getByTestId("map-waiting-signer")).toContainText("Waiting for the MIDD lead's signature");
+  await expect(page.getByTestId("map-what-you-sign")).toBeVisible();        // what the MAP holds, read by everyone
   // every tab reads the plan and offers no control that would only be refused (the console redesign's slice 5)
   await expect(page.getByTestId("overall-data").getByTestId("chip-po-50")).toHaveAttribute("draggable", "false");
   await expect(page.getByTestId("review-studies")).toBeVisible();
@@ -43,7 +45,7 @@ test("a viewer reads the model plan and is offered no signature", async ({ page,
   await page.getByTestId("review-tab-validator").click();
   await expect(page.getByTestId("validator")).toBeVisible();
   await expect(page.getByTestId("validator").getByRole("button")).toHaveCount(0);
-  await expect(page).toHaveURL(/\/plan\?tab=validator$/);
+  await expect(page).toHaveURL(/\/map\?tab=validator$/);
   expect(reads.length).toBeGreaterThan(0);
   expect(reads.every((p) => p.endsWith("/plan:view"))).toBe(true);           // never the writer's GET /plan
 });

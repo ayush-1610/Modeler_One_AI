@@ -12,21 +12,21 @@ Status: **A** = approved by the owner; **P** = proposed, awaiting approval; **c*
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | T101-digoxin-pgp | P (tier 1) | PK-Sim (OSP) | | | | | | | | | | | | | | ✓ | | |
 | T102-clarithromycin-mbi | P (tier 1) | PK-Sim (OSP) | | | | | ✓ | | | | | | | | | | ✓ | |
-| T103-raltegravir-formulation | P (tier 1), H? | PK-Sim (OSP) | ✓ | ✓ | ✓ | ✓ | | | | | | | | | | | | |
+| T103-raltegravir-formulation | A (tier 1), H | PK-Sim (OSP) | ✓ | ✓ | ✓ | ✓ | | | | | | | | | | | | |
 | T104-dapagliflozin-ugt | P (tier 1) | PK-Sim (OSP) | | ✓ | ✓ | ✓ | | | | | | | | | ✓ | | | |
 | T105-midazolam-cyp3a | P (tier 1) | PK-Sim (OSP) | | | | ✓ | | | | | | | ✓ | | ✓ | | | |
 | C101-rivaroxaban-oral-base | A | PK-Sim 4.2 | | | ✓ | | | | | | | | | | | ✓ | ✓ | |
-| C102-rivaroxaban-food-suspension | A, H | PK-Sim 4.2 | | ✓ | ✓ | ✓ | | | | | | | | | | | | |
+| C102-rivaroxaban-food-suspension | A, H | PK-Sim 4.2 | | | ✓ | ✓ | | | | | | | | | | | | |
 | C103-allopurinol-metabolite | c | PK-Sim + MoBi | ✓ | | | | | | | | | | | | ✓ | | | |
 | C104-paracetamol-metabolite | c | PK-Sim + MoBi | ✓ | | | | | | | | | | | | ✓ | | | |
-| C105-quetiapine-ddi | P | Simcyp v11 | ✓ | | | | ✓ | ✓ | | | | | | | | | | |
-| C106-quetiapine-ir-paediatric | P, H | Simcyp v11 | ✓ | | | | | | | | | ✓ | | | | | | |
-| C107-quetiapine-xr | P | Simcyp v11 | ✓ | ✓ | | | | | | | | | | | | | | |
-| C108-midodrine-prodrug | P, H | Berkeley-Madonna (lumped) | ✓ | | | | | | | | | | | ✓ | ✓ | | | |
-| C109-mycophenolate-prodrug | P | Berkeley-Madonna (lumped) | ✓ | | | | | | | | | | | ✓ | ✓ | | | ✓ |
-| C110-bambuterol-prodrug | P | Berkeley-Madonna (lumped) | | | | | | | | | | | | ✓ | ✓ | | | |
-| C111-diclofenac-pellet-fasted | P, w | STELLA | ✓ | | ✓ | | | | | | | | | | | | | |
-| C112-diclofenac-pellet-food | P, w | STELLA | ✓ | | ✓ | ✓ | | | | | | | | | | | | |
+| C105-quetiapine-ddi | A | Simcyp v11 | ✓ | | | | ✓ | ✓ | | | | | | | | | | |
+| C106-quetiapine-ir-paediatric | A, H | Simcyp v11 | ✓ | | | | | | | | | ✓ | | | | | | |
+| C107-quetiapine-xr | A | Simcyp v11 | ✓ | ✓ | | | | | | | | | | | | | | |
+| C108-midodrine-prodrug | A, H | Berkeley-Madonna (lumped) | ✓ | | | | | | | | | | | ✓ | ✓ | | | |
+| C109-mycophenolate-prodrug | A | Berkeley-Madonna (lumped) | ✓ | | | | | | | | | | | ✓ | ✓ | | | ✓ |
+| C110-bambuterol-prodrug | A | Berkeley-Madonna (lumped) | | | | | | | | | | | | ✓ | ✓ | | | |
+| ~~C111-diclofenac-pellet-fasted~~ | dropped | STELLA | ✓ | | ✓ | | | | | | | | | | | | | |
+| ~~C112-diclofenac-pellet-food~~ | dropped | STELLA | ✓ | | ✓ | ✓ | | | | | | | | | | | | |
 | C113-metformin-oct2-pgx | A (FS-09) | PK-Sim / MoBi 8.0 | | | | | | | ✓ | | | | | | | ✓ | ✓ | |
 | C114-metformin-renal | A, H (FS-09) | PK-Sim 8.0 | | | | | | | | ✓ | | | | | | ✓ | | |
 | C115-cabozantinib-ehc | A (FS-09) | PK-Sim 8 | ✓ | ✓ | | | | | | | | | | | | ✓ | | ✓ |
@@ -62,3 +62,5 @@ dropped. All UNVERIFIED until extraction (FS-02):
   4 unchanged.
 - All FS-09 sources are PK-Sim models; four have OSP library models whose snapshots hold the fitted values (blinding,
   FS-03).
+
+Update 2026-12-11: owner decisions applied (C105–C110 approved; C111/C112 dropped; T103 held out; C102 loses `IR/XR`). C113–C123 (FS-09, approved 2026-12-10) are in `2026-12-gap-search.md` and join this table when extracted. Counts above are from 2026-12-09.

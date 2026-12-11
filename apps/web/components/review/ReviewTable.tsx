@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { EmptyState, InlineIssue } from "@/components/kit";
+import { Button } from "@/components/kit/Button";
 import { useReadOnly } from "@/components/plan/ReadOnly";
 import { SortHeader, TableMore } from "@/components/kit/SortableTable";
 import { PeekButton } from "@/components/kit/SourcePeek";
@@ -51,9 +52,10 @@ function Exclude({ row, onExclude, busy }: { row: ReviewRow; onExclude: (reason:
         Inputs, and the plan until then.</InlineIssue>}
       <input aria-label={`Why exclude ${row.id}`} placeholder="why (required)" value={reason}
              data-testid={`exclude-reason-${row.id}`} onChange={(e) => setReason(e.target.value)} />
-      <button type="button" className="btn tiny" disabled={busy || !reason.trim()} data-testid={`exclude-confirm-${row.id}`}
+      <Button type="button" className="btn tiny" disabled={busy || !reason.trim()} why={busy ? "A change is being saved" : "Type why first"}
+              data-testid={`exclude-confirm-${row.id}`}
               onClick={async () => { const failed = await onExclude(reason.trim()); setProblem(failed); if (!failed) setOpen(false); }}>
-        Exclude</button>
+        Exclude</Button>
       <button type="button" className="btn tiny" onClick={() => setOpen(false)}>Cancel</button>
       {problem && <InlineIssue severity="error">{problem}</InlineIssue>}
     </span>

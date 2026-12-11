@@ -82,7 +82,7 @@ export function Breadcrumbs() {
   const ownerName = useResource("/api/v1/projects/{project_id}", { project_id: owner ?? "" }, { enabled: Boolean(owner), select: (d) => d.name }).data;
   const crumbs = path.startsWith("/admin") && !admin ? []
     : cid && owner ? [["Projects", "/projects"], [ownerName ?? owner, `/projects/${encodeURIComponent(owner)}`],
-                      ["Run", `/projects/${encodeURIComponent(owner)}/campaigns`], [`Campaign ${decodeURIComponent(cid)}`, null]] as Crumb[]
+                      ["Run", `/projects/${encodeURIComponent(owner)}/run`], [`Campaign ${decodeURIComponent(cid)}`, null]] as Crumb[]
     : crumbsFor(path, name);
   if (crumbs.length === 0) return null;
   return (

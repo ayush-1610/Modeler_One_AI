@@ -11,6 +11,7 @@
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/kit/Button";
+import { useMayWrite } from "@/components/start/may-write";
 import type { Schema } from "@/lib/api";
 import { plain } from "@/lib/plain";
 import {
@@ -328,6 +329,7 @@ function Flow({ study }: { study: Study }) {
  *  report's "no one is left out" is a decision too. */
 function ExcludeByHand({ study }: { study: Study }) {
   const acts = useRoomActs();
+  const write = useMayWrite();     // read only (T92 role-true): "Exclude a subject by hand" drawn disabled
   const check = study.problems.find((p) => p.code === "ANALYSIS_SET_NOT_READ");
   const dosed = study.sets.find((s) => s.name === "dosed")?.subjects ?? [];
   const [open, setOpen] = useState(false);
@@ -346,7 +348,7 @@ function ExcludeByHand({ study }: { study: Study }) {
         </div>
       )}
       {acts && !open && (
-        <button type="button" className="btn ghost" data-testid="exclude-open" onClick={() => {
+        <button type="button" className="btn ghost" data-testid="exclude-open" disabled={!write} onClick={() => {
           // the check's source, as it is now (it may have come with a later run)
           if (!source && check?.where) setSource(`${baseName(check.where.file)}, ${placeOf(check.where)}`);
           setOpen(true);
@@ -377,7 +379,7 @@ function ExcludeByHand({ study }: { study: Study }) {
             )}
             <label className="dr-field grow"><span>Why it is left out</span>
               <input value={reason} onChange={(e) => setReason(e.target.value)} required maxLength={2000}
-                     placeholder="vomited 1.2 h after the test tablet" data-testid="exclude-reason" />
+                     placeholder="for example: vomited within 2 × Tmax; a protocol deviation" data-testid="exclude-reason" />
             </label>
           </div>
           <label className="dr-field"><span>Where it is written</span>

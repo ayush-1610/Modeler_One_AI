@@ -1,14 +1,16 @@
 "use client";
 
-// The Data room in its groups (plan 2026-11-26 §9, slice 5a): Question and Context of Use, Model Input Data, Supporting
-// Evidence, Source Records and Data Requests, each with its sections. The API places every part (`room.layout`); each
-// section draws today's cards for what it holds, filtered to the values, profiles and decisions placed in it.
+// The Data room in its groups (plan 2026-11-26 §9, slice 5a; regrouped slot-first by T92, `lib/dataroom.ts ROOM_GROUPS`):
+// Question and model risk, What PK-Sim needs, Evidence and sources, Send to PK-Sim and Sent to PK-Sim, each with its
+// sections. The API places every part (`room.layout`); each section draws today's cards for what it holds, filtered to the
+// values, profiles and decisions placed in it.
 
+import { useSearchParams } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
 
 import { SECTION_STATE, num, type BeResult, type LayoutGroup, type LayoutSection, type Problem, type Room, type Run, type Value } from "@/lib/dataroom";
 
-import { Card, Dot, Nothing, READING, Row, Sources, Table } from "./kit";
+import { Card, Dot, Nothing, READING, Row, Sources, Table, namedIn, usePeople } from "./kit";
 import { Files, QuestionCard } from "./overview";
 import { BriefQuestions } from "./BriefQuestions";
 import { ModelRisk } from "./ModelRisk";
@@ -19,6 +21,7 @@ import { DataNeeds } from "./DataNeeds";
 import { SlotMap } from "./SlotMap";
 import { SimSettings } from "./PreSend";
 import { Decisions, Inputs, Plan, Requests } from "./work";
+import { SentRecord } from "./sent/SentRecord";
 
 export const OVERVIEW_ID = "overview";
 
@@ -52,7 +55,7 @@ export function GroupedRail({ layout, current, go, reading = false }: {
         </ul>
         {layout.map((g) => (
           <div key={g.id} className="dr-rail-group" data-testid={`rail-group-${g.id}`}>
-            <p className="dr-rail-group-title">{g.title}</p>
+            <p className="dr-rail-group-title" title={g.meaning}>{g.title}</p>
             <ul>
               {g.sections.map((s) => (
                 <li key={s.id}>
@@ -112,7 +115,8 @@ function BeTable({ room }: { room: Room }) {
 /** The checks the dose card itself raises (R14), shown on it (slice 5d). */
 const DOSE_CHECKS = new Set(["DOSE_BASIS_UNKNOWN", "DOSE_BASIS_NEEDS_MW", "SALT_MW_NOT_HEAVIER", "DOSE_EQUIVALENT_DIFFERS"]);
 
-function DoseCardView({ room, checks }: { room: Room; checks: readonly Problem[] }) {
+function DoseCardView({ room, checks, projectId }: { room: Room; checks: readonly Problem[]; projectId: string }) {
+  const people = usePeople(projectId);     // who set the basis, by name (R-17)
   const d = room.dose_card;
   if (!d) return null;
   const own = checks.filter((p) => DOSE_CHECKS.has(p.code));
@@ -128,15 +132,15 @@ function DoseCardView({ room, checks }: { room: Room; checks: readonly Problem[]
         {d.molar_dose_umol != null && <li>Molar dose: {num(d.molar_dose_umol)} µmol</li>}
         {/* T25: who set the basis; a person corrects it in the decision "Dose basis" of this section */}
         {d.basis_by
-          ? <li data-testid="dose-basis-by">Basis chosen by {d.basis_by}{d.basis_reason ? `: ${d.basis_reason}` : ""}</li>
+          ? <li data-testid="dose-basis-by">Basis chosen by {people(d.basis_by)}{d.basis_reason ? `: ${namedIn(d.basis_reason, people)}` : ""}</li>
           : (d.salt || d.mw_salt != null || d.basis === "salt" || d.stated_base_mg != null || d.stated_salt_mg != null) &&
             <li className="muted" data-testid="dose-basis-by">Basis read from the files: confirm or correct it in the decision &ldquo;Dose basis&rdquo; below</li>}
       </ul>
-      {d.rule && <p className="muted dr-small">{d.rule}</p>}
+      {d.rule && <p className="muted dr-small">{namedIn(d.rule, people)}</p>}
       {own.length > 0 && (
         <ul className="dr-list" data-testid="dose-card-checks">
           {own.map((p, i) => <li key={i} className="dr-flag" data-testid={`check-${p.code}`}><span className="dr-tag warn small">Check</span>
-            <span className="dr-flag-body"><span>{p.message}</span>{p.where && <Sources chips={[p.where]} />}</span></li>)}
+            <span className="dr-flag-body"><span>{namedIn(p.message, people)}</span>{p.where && <Sources chips={[p.where]} />}</span></li>)}
         </ul>
       )}
     </Card>
@@ -201,6 +205,11 @@ function EmptySection({ section, stage }: { section: LayoutSection; stage: RoomS
   );
 }
 
+/** "Sent to PK-Sim" (T92, option a): the record, drawn by its own stream; `?tab=` opens one of Inputs' areas in it. */
+function Sent({ projectId }: { projectId: string }) {
+  return <SentRecord projectId={projectId} tab={useSearchParams().get("tab")} />;
+}
+
 /** One section of the page in its groups: what the API placed in it, drawn with today's cards. */
 export function LayoutBody({ section, room, run, projectId, go, stage = "read" }: {
   section: LayoutSection; room: Room; run: Run | null; projectId: string; go: (id: string) => void; stage?: RoomStage;
@@ -219,7 +228,7 @@ export function LayoutBody({ section, room, run, projectId, go, stage = "read" }
       case "products": return pick(room.products, section.values).length
         ? <Card key={part} title="Values" testId={`values-${section.id}`}><ValueTable values={pick(room.products, section.values)} label={section.title} /></Card> : null;
       case "solubility": return <Solubility key={part} room={room} />;
-      case "dose_card": return <DoseCardView key={part} room={room} checks={onCard} />;
+      case "dose_card": return <DoseCardView key={part} room={room} checks={onCard} projectId={projectId} />;
       case "dissolution": return <Dissolution key={part} room={room} only={section.dissolution} checks={section.id !== "release"} />;
       case "studies": return <Clinical key={part} room={room} />;
       case "observed": return <Observed key={part} room={room} />;
@@ -231,6 +240,7 @@ export function LayoutBody({ section, room, run, projectId, go, stage = "read" }
       case "slots": return <SlotMap key={part} projectId={projectId} />;
       case "settings": return <SimSettings key={part} projectId={projectId} />;
       case "needs": return <DataNeeds key={part} projectId={projectId} />;
+      case "sent": return <Sent key={part} projectId={projectId} />;
       case "files": return <Files key={part} room={room} run={run} checks={placed} />;
       case "requests": return <Requests key={part} room={room} />;
       default: return null;

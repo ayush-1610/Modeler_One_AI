@@ -55,3 +55,20 @@
 .diff-to { color: var(--sim); font-weight: 600; }
 .dialog-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.28); display: grid; place-items: center; z-index: 50; padding: 16px; }
 .dialog { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; width: min(560px, 100%); }
+
+/* T92 · the MAP's signature panel: what is signed beside the meaning and the button, the readiness line, the plan's
+   versions since the signature. */
+.map-readiness { margin: 0 0 10px; font-size: 14px; font-weight: 500; }
+.map-sign { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 20px; align-items: start; margin-top: 12px; }
+@media (max-width: 1000px) { .map-sign { grid-template-columns: minmax(0, 1fr); } }
+.map-sign h3 { font-size: 13px; margin: 0 0 6px; }
+.map-sign-what { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 13px; }
+.map-sign-what dt { color: var(--ink-quiet); }
+.map-sign-what dd { margin: 0; overflow-wrap: anywhere; }
+.map-sign-what details summary { cursor: pointer; }
+.map-sign-act { border-left: 1px solid var(--line); padding-left: 16px; }
+@media (max-width: 1000px) { .map-sign-act { border-left: 0; padding-left: 0; } }
+#review-validator .panel-body > h3 { font-size: 13px; margin: 18px 0 6px; }
+#review-validator .panel-body > h3:first-child { margin-top: 0; }
+.map-versions { margin: 0; padding-left: 18px; font-size: 13px; }
+.map-versions li { margin-bottom: 6px; overflow-wrap: anywhere; }

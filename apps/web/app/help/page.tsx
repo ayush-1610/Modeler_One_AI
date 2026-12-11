@@ -46,8 +46,8 @@ export default async function HelpPage() {
   return (
     <main data-testid="help-page">
       <Hero eyebrow="Help" title="Using Modeler One"
-            lede={admin ? "The user guide: the Data room, Inputs, Review & sign, and for administrators the AI model keys, people and companies, and the server."
-                        : "The user guide: the Data room, Inputs, Review & sign."} />
+            lede={admin ? "The user guide: the three steps (the Data room, the MAP, the Run), and for administrators the AI model keys, people and companies, and the server."
+                        : "The user guide: the three steps, the Data room, the MAP and the Run."} />
       <div className="help-layout">
         <nav className="help-toc" aria-label="Sections of the guide" data-testid="help-toc">
           <ul>{sections.map((h) => <li key={h.id}><a href={`#${h.id}`}>{h.text}</a></li>)}</ul>

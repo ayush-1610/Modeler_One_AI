@@ -26,8 +26,9 @@ export const STEP_ROUTES: Record<StepId, (projectId: string) => string> = {
   // T18c: Start is the room's question section
   start: (p) => `/projects/${p}/dataroom?section=question`,
   inputs: (p) => `/projects/${p}/inputs`,
-  review: (p) => `/projects/${p}/plan`,
-  run: (p) => `/projects/${p}/campaigns`,
+  // T92: the plan is the MAP, the campaigns the Run (their old addresses answer 308 there)
+  review: (p) => `/projects/${p}/map`,
+  run: (p) => `/projects/${p}/run`,
 };
 
 export const getSteps = cache(async (projectId: string): Promise<Live<StepRow[]>> => {

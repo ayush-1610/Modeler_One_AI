@@ -31,6 +31,10 @@ table.heat td.heat-cell.out { background: repeating-linear-gradient(135deg, tran
 .chart-data { margin-top: var(--sp-3); font-size: 13px; }
 .chart-data summary { cursor: pointer; color: var(--c-ink-2); }
 .chart-data .tbl-scroll { max-height: 320px; overflow: auto; margin-top: var(--sp-2); }
+/* the Run screen (T92): its parts one under the other, with the page's gap; the campaign shown is marked in its list */
+.run-screen > .panel, .run-screen > section, .run-screen > .banner { margin-top: var(--sp-4); }
+.run-screen > .page-head + * { margin-top: 0; }
+[data-testid="run-campaigns"] tr.current td { background: var(--c-accent-tint); }
 /* the signed decision of a stopped stage, in its dialog (opened from the flash bar) */
 .decision-facts { margin-bottom: var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--c-border); border-radius: var(--rad-md);
   background: var(--c-surface-2, var(--c-surface)); }
