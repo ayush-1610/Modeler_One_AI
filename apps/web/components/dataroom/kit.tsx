@@ -92,6 +92,10 @@ export function usePeople(projectId: string): (by: string | null | undefined) =>
   };
 }
 
+const SUBJECTS = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+/** A sentence the API wrote with a person's subject in it ("chosen by 884d5e4a-…"), with the person named (R-17). */
+export const namedIn = (text: string, people: (by: string) => string) => text.replace(SUBJECTS, (sub) => people(sub));
+
 // --- layout ----------------------------------------------------------------------------------------------------------
 
 export function Card({ title, aside, children, testId, className }: {

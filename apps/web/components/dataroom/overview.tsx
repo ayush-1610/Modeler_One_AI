@@ -71,6 +71,7 @@ function QuestionForm({ card, onDone }: { card: Card_ | null; onDone: () => void
  *  so the form starts from the brief's question and context of use as drafted from the proposal (A1) or set there, and
  *  confirming it here confirms them in the brief too. */
 function QuestionFromBrief({ projectId }: { projectId: string }) {
+  const write = useMayWrite();
   const brief = useResource("/api/v1/projects/{project_id}/brief", { project_id: projectId }, {
     select: (d) => {
       const fields = narrow<BriefView>(d).brief.fields;
@@ -89,16 +90,19 @@ function QuestionFromBrief({ projectId }: { projectId: string }) {
       <p className="dr-lede" data-testid="question-from-brief">
         {drafted ? "The question as drafted from the proposal: confirm it here and the brief has it too."
           : "No question card yet: the question agent drafts it when it runs, or write it here."}</p>
-      <QuestionForm key={drafted ? "brief" : "empty"} card={card} onDone={() => undefined} />
+      {/* read only (T92): the form drawn, held disabled */}
+      <fieldset disabled={!write} style={{ display: "contents" }}>
+        <QuestionForm key={drafted ? "brief" : "empty"} card={card} onDone={() => undefined} />
+      </fieldset>
     </Card>
   );
 }
 
 export function QuestionCard({ room }: { room: Room }) {
   const card = room.question ? fullCard(room.question) : null;
-  // read only (T92 role-true): the card as it stands, with no form, Confirm or Edit
-  const roomActs = useRoomActs();
-  const acts = useMayWrite() ? roomActs : null;
+  // read only (T92 role-true): Confirm and Edit drawn disabled
+  const acts = useRoomActs();
+  const write = useMayWrite();
   const paper = usePaper();
   const [editing, setEditing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -133,12 +137,12 @@ export function QuestionCard({ room }: { room: Room }) {
       {acts && !paper && (
         <div className="dr-actions">
           {!room.question_confirmed && (
-            <button type="button" className="btn primary" disabled={acts.busy} data-testid="question-confirm"
+            <button type="button" className="btn primary" disabled={!write || acts.busy} data-testid="question-confirm"
                     onClick={async () => { const got = await acts.question(card, true, "confirmed as drafted"); setProblem(got.problem); }}>
               Confirm
             </button>
           )}
-          <button type="button" className="btn" onClick={() => setEditing(true)} data-testid="question-edit">Edit</button>
+          <button type="button" className="btn" disabled={!write} onClick={() => setEditing(true)} data-testid="question-edit">Edit</button>
         </div>
       )}
     </Card>
@@ -237,22 +241,22 @@ function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
                 {(n.sources ?? []).length > 0 && <Sources chips={n.sources ?? []} max={2} />}
                 {problems[n.id] && <span className="dr-small" role="alert" data-testid={`need-problem-${n.id}`}>{problems[n.id]}</span>}
               </span>
-              {!paper && write && (n.takes ?? []).length > 0 && (
+              {!paper && (n.takes ?? []).length > 0 && (
                 <span className="dr-need-open">
                   {(n.takes ?? []).map((take) => (
-                    <button key={take} type="button" className="btn small" disabled={!acts || acts.busy}
+                    <button key={take} type="button" className="btn small" disabled={!write || !acts || acts.busy}
                             aria-label={`${TAKE[take]}: ${n.title}`} onClick={() => settle(n, take)} data-testid={`need-take-${take}-${n.id}`}>{TAKE[take]}</button>
                   ))}
                 </span>
               )}
-              {!paper && !(write && (n.takes ?? []).length) && shownAt(n) && (
+              {!paper && !(n.takes ?? []).length && shownAt(n) && (
                 <span className="dr-need-open">
                   <span className="muted dr-small">{titles.get(n.section) ?? ""}</span>
                   <button type="button" className="btn small" onClick={() => go(n.kind === "decision" ? n.id : n.section)} data-testid={`need-open-${n.id}`}
                           aria-label={`Open ${titles.get(n.section) ?? "its section"}: ${plain(n.title)}`}>Open</button>
                 </span>
               )}
-              {!paper && !(write && (n.takes ?? []).length) && !shownAt(n) && (
+              {!paper && !(n.takes ?? []).length && !shownAt(n) && (
                 <span className="dr-need-open muted dr-small" data-testid={`need-pool-${n.id}`}>Kept with the files: no model input takes it</span>
               )}
             </li>

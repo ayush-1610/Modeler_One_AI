@@ -19,7 +19,7 @@ import { plain } from "@/lib/plain";
 import { ENTERED_REASONS, OTHER_OPTION_REASONS, PICK_REASONS, SEND_REASONS, WITHDRAW_REASONS } from "@/lib/reasons";
 
 import { PUBLICATION, ROOM, useRoomActs } from "./acts";
-import { Card, Nothing, Row, Sources, StatusTag, Table, usePaper, usePeople } from "./kit";
+import { Card, Nothing, Row, Sources, StatusTag, Table, namedIn, usePaper, usePeople } from "./kit";
 
 // --- reasons, picked with a click -------------------------------------------------------------------------------------
 
@@ -50,8 +50,8 @@ const PROPOSED_BY = "the Data room's rules";
 
 function DecisionCard({ d }: { d: Decision }) {
   const acts = useRoomActs();
-  // on paper, and where the person may not change the project (T92 role-true), the card draws its read form
-  const paper = usePaper() || !useMayWrite();
+  const paper = usePaper();
+  const write = useMayWrite();     // read only (T92 role-true): the choices drawn, held disabled
   const [choice, setChoice] = useState(d.chosen ?? d.suggested);
   const [problem, setProblem] = useState<string | null>(null);
   // no suggestion (T28: an arm or batch nothing ties): the options are open, and the choice needs no reason
@@ -101,12 +101,13 @@ function DecisionCard({ d }: { d: Decision }) {
                       why={d.why}
                       sources={d.evidence.length > 0 ? <Sources chips={d.evidence} max={3} /> : undefined}
                       actions={
-                        <button type="button" className="btn primary" disabled={acts?.busy} onClick={() => void choose(d.suggested, "")}
+                        <button type="button" className="btn primary" disabled={!write || acts?.busy} onClick={() => void choose(d.suggested, "")}
                                 data-testid="decision-accept">Choose the suggestion</button>} />
           )}
           {(others > 0 || d.chosen) && (
             <details className="dr-fold" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
               <summary data-testid="decision-others">{d.chosen ? "Change the choice" : none ? "Choose one" : `${others === 1 ? "The other option" : `The other ${others} options`}`}</summary>
+              <fieldset disabled={!write} style={{ display: "contents" }}>
               <div className="dr-form">
                 <fieldset className="dr-options">
                   <legend className="sr-only">{d.question}</legend>
@@ -137,6 +138,7 @@ function DecisionCard({ d }: { d: Decision }) {
                            onPick={(r) => void choose(choice, r)} testId="decision-reason" />
                 )}
               </div>
+              </fieldset>
             </details>
           )}
           {problem && <div className="banner err" role="alert">{problem}</div>}
@@ -229,7 +231,8 @@ function PickOne({ r, onDone }: { r: InputRow; onDone: () => void }) {
 
 function RequestItem({ r }: { r: DataRequest }) {
   const acts = useRoomActs();
-  const paper = usePaper() || !useMayWrite();     // read only (T92): the request as the client reads it
+  const paper = usePaper();
+  const write = useMayWrite();     // read only (T92): its controls drawn, held disabled
   const [entering, setEntering] = useState(false);
   const [rewording, setRewording] = useState<string | null>(null);   // T18c (I10a): the wording to the client, edited here
   const [problem, setProblem] = useState<string | null>(null);
@@ -249,7 +252,7 @@ function RequestItem({ r }: { r: DataRequest }) {
         <div className="spread"><strong>{r.title}</strong>
           <div className="dr-seg" role="group" aria-label={`Status of ${r.id}`}>
             {(["open", "not_needed", "answered"] as const).map((s) => (
-              <button key={s} type="button" aria-pressed={r.status === s} className={r.status === s ? "on" : ""} disabled={acts?.busy}
+              <button key={s} type="button" aria-pressed={r.status === s} className={r.status === s ? "on" : ""} disabled={!write || acts?.busy}
                       data-testid={`request-${r.id}-${s}`}
                       onClick={async () => setProblem((await acts!.request(r.id, { status: s })).problem)}>{REQUEST_STATUS[s]}</button>
             ))}
@@ -261,7 +264,7 @@ function RequestItem({ r }: { r: DataRequest }) {
           <>
             <p className="dr-request-wording" data-testid={`request-${r.id}-wording`}>{r.wording || r.why}</p>
             <div className="dr-actions">
-              <button type="button" className="btn small" data-testid={`request-${r.id}-reword`}
+              <button type="button" className="btn small" data-testid={`request-${r.id}-reword`} disabled={!write}
                       onClick={() => setRewording(r.wording || r.why)}>Edit the wording</button>
             </div>
           </>
@@ -281,7 +284,7 @@ function RequestItem({ r }: { r: DataRequest }) {
         )}
         {r.input && !entering && (
           <div className="dr-actions">
-            <button type="button" className="btn small" onClick={() => setEntering(true)}>Enter the value yourself</button>
+            <button type="button" className="btn small" disabled={!write} onClick={() => setEntering(true)}>Enter the value yourself</button>
           </div>
         )}
         {entering && r.input && <EnterValue input={r.input} label={r.title} unit="" onDone={() => setEntering(false)} />}
@@ -401,8 +404,8 @@ function InputLine({ r }: { r: InputRow }) {
   const [picking, setPicking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const write = useMayWrite();
-  // Enter / Pick one / Withdraw are drawn where the person may change the project (T92 role-true)
-  const live = !paper && acts !== null && write;
+  // Enter / Pick one / Withdraw drawn disabled where the person may not change the project (T92 role-true)
+  const live = !paper && acts !== null;
   const ways = waysOf(r, useContext(EnterableContext));
   return (
     <>
@@ -410,16 +413,16 @@ function InputLine({ r }: { r: InputRow }) {
         <span key="n" className="dr-file"><code className="dr-pk">{r.block === "target" ? METRIC[r.name] ?? r.name : pkName(r.name)}</code>
           <span className="dr-file-kind">{r.block === "target" ? targetLabel(r) : r.label}</span></span>,
         <span key="v" className="dr-value">{valueText(r.value, r.unit)}</span>,
-        !paper ? <span key="s" className="muted dr-small">{waitsFor(r)}</span> : <StatusTag key="s" status={r.status} />,
+        live ? <span key="s" className="muted dr-small">{waitsFor(r)}</span> : <StatusTag key="s" status={r.status} />,
         <span key="o" className="dr-sources">
           <Sources chips={r.sources} />
           {live && ways.enter && !entering && !picking && (
-            <button type="button" className="btn small" onClick={() => setEntering(true)} data-testid={`enter-open-${r.name}`}>Enter</button>)}
+            <button type="button" className="btn small" disabled={!write} onClick={() => setEntering(true)} data-testid={`enter-open-${r.name}`}>Enter</button>)}
           {live && ways.withdraw && !withdrawing && (
-            <button type="button" className="btn small ghost" onClick={() => { setProblem(null); setWithdrawing(true); }}
+            <button type="button" className="btn small ghost" disabled={!write} onClick={() => { setProblem(null); setWithdrawing(true); }}
                     data-testid={`withdraw-open-${r.name}`}>Withdraw</button>)}
           {live && ways.pick && !picking && !entering && (
-            <button type="button" className="btn small" onClick={() => setPicking(true)} data-testid={`pick-open-${r.name}`}
+            <button type="button" className="btn small" disabled={!write} onClick={() => setPicking(true)} data-testid={`pick-open-${r.name}`}
                     aria-label={`Pick one: ${r.label}`}>Pick one</button>)}
         </span>,
       ]} details={(r.note || r.decision) ? (
@@ -515,17 +518,17 @@ function Publish({ projectId, room, go }: { projectId: string; room: Room; go: (
           {p.blocked.length > 0 ? (
             <div className="dr-blocked" data-testid="publish-blocked">
               <h4>What still keeps it from being sent</h4>
-              <ul>{p.blocked.map((b) => <li key={b}>{plain(b)}</li>)}</ul>
+              <ul>{p.blocked.map((b) => <li key={b}>{namedIn(plain(b), people)}</li>)}</ul>
             </div>
           ) : <p className="dr-note">Nothing blocks it. Sending asks you to confirm your identity: it is signed.</p>}
           {p.notes.length > 0 && (
             <div className="dr-note" data-testid="publish-notes">
               <h4>Sent otherwise than the files might suggest</h4>
-              <ul>{p.notes.map((n) => <li key={n}>{plain(n)}</li>)}</ul>
+              <ul>{p.notes.map((n) => <li key={n}>{namedIn(plain(n), people)}</li>)}</ul>
             </div>
           )}
-          {write && <Reasons label="Why now" reasons={SEND_REASONS} picked={reason} onPick={setReason} busy={busy} testId="publish-reason" />}
-          {write && <form className="dr-form-row" onSubmit={async (e) => {
+          <Reasons label="Why now" reasons={SEND_REASONS} picked={reason} onPick={setReason} busy={busy || !write} testId="publish-reason" />
+          <form className="dr-form-row" onSubmit={async (e) => {
             e.preventDefault();
             if (sending.current) return;
             sending.current = true;
@@ -548,10 +551,11 @@ function Publish({ projectId, room, go }: { projectId: string; room: Room; go: (
               sending.current = false;
             }
           }}>
-            <Button type="submit" className="btn primary" disabled={busy || p.blocked.length > 0 || !reason} data-testid="publish-send" hint
-                    why={!busy && (p.blocked.length > 0 ? "Settle what still keeps it from being sent first" : !reason && "Pick why now first")}>
+            <Button type="submit" className="btn primary" disabled={!write || busy || p.blocked.length > 0 || !reason} data-testid="publish-send" hint
+                    why={!busy && (!write ? "Only the project's owner sends it" : p.blocked.length > 0
+                      ? "Settle what still keeps it from being sent first" : !reason && "Pick why now first")}>
               {last ? "Send again" : "Send to PK-Sim"}</Button>
-          </form>}
+          </form>
           {result && <div className={`banner ${result.ok ? "ok" : "err"}`} role={result.ok ? "status" : "alert"}>{result.text}</div>}
         </>
       )}

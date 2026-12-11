@@ -328,9 +328,8 @@ function Flow({ study }: { study: Study }) {
  *  reason is about, why, and where it is written. Each one is a decision of its own, put back there with a reason; the
  *  report's "no one is left out" is a decision too. */
 function ExcludeByHand({ study }: { study: Study }) {
-  // read only (T92 role-true): the check is said, "Exclude a subject by hand" is not drawn
-  const roomActs = useRoomActs();
-  const acts = useMayWrite() ? roomActs : null;
+  const acts = useRoomActs();
+  const write = useMayWrite();     // read only (T92 role-true): "Exclude a subject by hand" drawn disabled
   const check = study.problems.find((p) => p.code === "ANALYSIS_SET_NOT_READ");
   const dosed = study.sets.find((s) => s.name === "dosed")?.subjects ?? [];
   const [open, setOpen] = useState(false);
@@ -349,7 +348,7 @@ function ExcludeByHand({ study }: { study: Study }) {
         </div>
       )}
       {acts && !open && (
-        <button type="button" className="btn ghost" data-testid="exclude-open" onClick={() => {
+        <button type="button" className="btn ghost" data-testid="exclude-open" disabled={!write} onClick={() => {
           // the check's source, as it is now (it may have come with a later run)
           if (!source && check?.where) setSource(`${baseName(check.where.file)}, ${placeOf(check.where)}`);
           setOpen(true);

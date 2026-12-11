@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { InlineIssue } from "@/components/kit";
+import { useMayWrite } from "@/components/start/may-write";
 import { NeedsYou, QuestionRow, Seg, Source } from "@/components/start/FieldRow";
 import type { BriefView } from "@/lib/brief";
 import { defOf, LINEAR_DRAFT, recordOf, valueOf, type BriefChange, type Marks, type Open, type Save } from "@/lib/start";
@@ -65,6 +66,7 @@ export function Pathways({ view, save, open, marks }: { view: BriefView; save: S
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Row[]>(current);
   const [problem, setProblem] = useState<string | null>(null);
+  const write = useMayWrite();
   const paths = ["scope.pathways", "scope.pathways_stated"];
   const issues = paths.flatMap((p) => marks.issues(p));
   const questions = paths.flatMap((p) => marks.questions(p));
@@ -120,13 +122,13 @@ export function Pathways({ view, save, open, marks }: { view: BriefView; save: S
         ) : <span className="sb-missing">not set</span>}
         {!editing && sources.map((r, i) => <Source key={i} record={r} open={open} />)}
         {!editing && drafted.length > 0 && (
-          <button type="button" className="btn small primary self-start" data-testid="confirm-pathways"
+          <button type="button" className="btn small primary self-start" data-testid="confirm-pathways" disabled={!write}
                   onClick={confirm}>Confirm</button>
         )}
         {!editing && view.start.pathways_not_named.map((name) => (
           <InlineIssue key={name} testId={`pathway-not-named-${name}`}>
             The published model also has <strong>{name}</strong>, which the proposal does not name.{" "}
-            <button type="button" className="link-btn" onClick={() => commit([...current, name === "renal elimination"
+            <button type="button" className="link-btn" disabled={!write} onClick={() => commit([...current, name === "renal elimination"
               ? { name: "", kind: "renal_filtration" } : { name, kind: kindOf(name) }])}>Add it</button>
           </InlineIssue>
         ))}
@@ -134,7 +136,7 @@ export function Pathways({ view, save, open, marks }: { view: BriefView; save: S
         {questions.map((q) => <QuestionRow key={q.id} q={q} onAnswer={marks.answer} />)}
       </div>
       {!editing && (
-        <button type="button" className="btn sb-change" data-testid="edit-pathways"
+        <button type="button" className="btn sb-change" data-testid="edit-pathways" disabled={!write}
                 onClick={() => { setDraft(current.length ? current : [{ name: "", kind: def.options[0] }]); setEditing(true); }}>
           {current.length ? "Change" : "Set"}
         </button>
@@ -155,6 +157,7 @@ export function Stated({ path, label, view, save, open, marks }: {
   const state = record.status === "NOT_APPLICABLE" || value === false || (drafted && text && value === LINEAR_DRAFT) ? "no"
     : value === true || (text && typeof value === "string" && value.trim()) ? "yes" : "not_stated";
   const [picked, setPicked] = useState(state);
+  const write = useMayWrite();
   const issues = marks.issues(path);
   const questions = marks.questions(path);
 
@@ -183,7 +186,7 @@ export function Stated({ path, label, view, save, open, marks }: {
         {text && state === "yes" && typeof value === "string" && <span className="sb-text">{value}</span>}
         <Source record={record} open={open} />
         {drafted && (
-          <button type="button" className="btn small primary self-start" data-testid={`confirm-${path}`}
+          <button type="button" className="btn small primary self-start" data-testid={`confirm-${path}`} disabled={!write}
                   onClick={confirm}>Confirm</button>
         )}
         <NeedsYou issues={issues} />

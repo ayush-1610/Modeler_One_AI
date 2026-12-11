@@ -68,6 +68,33 @@ test("S4a: the ratings, the tier among the admitted tiers and \"Why this tier\" 
   await page.getByTestId("start-risk").screenshot({ path: test.info().outputPath("room-model-risk.png") });
 });
 
+test("R-20 (T92): \"Why this tier\" stays filled after the model risk is saved with the drafted reason", async ({ page, request }) => {
+  const why = "The ratings differ: the stricter model risk, high, as the model influence is high";
+  const id = await room(request, page, "Whyamide", ["high", "medium", why]);
+  await expect(page.getByTestId("risk-why")).toHaveValue(why);                     // the draft, pre-filled
+  await expect(page.getByTestId("risk-tier-high")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("risk-save").click();
+  await expect(page.getByTestId("risk-current")).toHaveText("Saved: high");
+  await expect(page.getByTestId("risk-why")).toHaveValue(why);                     // after the save
+  await page.reload();
+  await expect(page.getByTestId("risk-why")).toHaveValue(why);                     // and after a reload
+  const f = await fields(request, id);
+  expect(f["m15.risk_justification"].value).toBe(why);
+  await page.getByTestId("start-risk").screenshot({ path: process.env.T92_SHOTS ? join(process.env.T92_SHOTS, "room-model-risk-why.png")
+    : test.info().outputPath("room-model-risk-why.png") });
+
+  // as on project 1 (T66 re-run R-20): the brief's drafts confirmed all at once first, then the model risk saved again
+  const other = await room(request, page, "Whyconfirmamide", ["high", "medium", why]);
+  const all = page.getByTestId("brief-confirm-all");
+  if (await all.count()) await all.click();
+  await expect(page.getByTestId("risk-why")).toHaveValue(why);
+  if (await page.getByTestId("risk-save").isEnabled()) await page.getByTestId("risk-save").click();
+  await expect(page.getByTestId("risk-current")).toHaveText("Saved: high");
+  await page.reload();
+  await expect(page.getByTestId("risk-why")).toHaveValue(why);
+  expect((await fields(request, other))["m15.risk_justification"].value).toBe(why);
+});
+
 test("S4b: a suggested rating is taken, or kept with a reason, in the room", async ({ page, request }) => {
   test.setTimeout(120_000);
   const id = await room(request, page, "Suggestamide", ["medium", "high"]);

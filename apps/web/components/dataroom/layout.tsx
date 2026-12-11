@@ -10,7 +10,7 @@ import { Fragment, type ReactNode } from "react";
 
 import { SECTION_STATE, num, type BeResult, type LayoutGroup, type LayoutSection, type Problem, type Room, type Run, type Value } from "@/lib/dataroom";
 
-import { Card, Dot, Nothing, READING, Row, Sources, Table } from "./kit";
+import { Card, Dot, Nothing, READING, Row, Sources, Table, namedIn, usePeople } from "./kit";
 import { Files, QuestionCard } from "./overview";
 import { BriefQuestions } from "./BriefQuestions";
 import { ModelRisk } from "./ModelRisk";
@@ -115,7 +115,8 @@ function BeTable({ room }: { room: Room }) {
 /** The checks the dose card itself raises (R14), shown on it (slice 5d). */
 const DOSE_CHECKS = new Set(["DOSE_BASIS_UNKNOWN", "DOSE_BASIS_NEEDS_MW", "SALT_MW_NOT_HEAVIER", "DOSE_EQUIVALENT_DIFFERS"]);
 
-function DoseCardView({ room, checks }: { room: Room; checks: readonly Problem[] }) {
+function DoseCardView({ room, checks, projectId }: { room: Room; checks: readonly Problem[]; projectId: string }) {
+  const people = usePeople(projectId);     // who set the basis, by name (R-17)
   const d = room.dose_card;
   if (!d) return null;
   const own = checks.filter((p) => DOSE_CHECKS.has(p.code));
@@ -131,15 +132,15 @@ function DoseCardView({ room, checks }: { room: Room; checks: readonly Problem[]
         {d.molar_dose_umol != null && <li>Molar dose: {num(d.molar_dose_umol)} µmol</li>}
         {/* T25: who set the basis; a person corrects it in the decision "Dose basis" of this section */}
         {d.basis_by
-          ? <li data-testid="dose-basis-by">Basis chosen by {d.basis_by}{d.basis_reason ? `: ${d.basis_reason}` : ""}</li>
+          ? <li data-testid="dose-basis-by">Basis chosen by {people(d.basis_by)}{d.basis_reason ? `: ${namedIn(d.basis_reason, people)}` : ""}</li>
           : (d.salt || d.mw_salt != null || d.basis === "salt" || d.stated_base_mg != null || d.stated_salt_mg != null) &&
             <li className="muted" data-testid="dose-basis-by">Basis read from the files: confirm or correct it in the decision &ldquo;Dose basis&rdquo; below</li>}
       </ul>
-      {d.rule && <p className="muted dr-small">{d.rule}</p>}
+      {d.rule && <p className="muted dr-small">{namedIn(d.rule, people)}</p>}
       {own.length > 0 && (
         <ul className="dr-list" data-testid="dose-card-checks">
           {own.map((p, i) => <li key={i} className="dr-flag" data-testid={`check-${p.code}`}><span className="dr-tag warn small">Check</span>
-            <span className="dr-flag-body"><span>{p.message}</span>{p.where && <Sources chips={[p.where]} />}</span></li>)}
+            <span className="dr-flag-body"><span>{namedIn(p.message, people)}</span>{p.where && <Sources chips={[p.where]} />}</span></li>)}
         </ul>
       )}
     </Card>
@@ -227,7 +228,7 @@ export function LayoutBody({ section, room, run, projectId, go, stage = "read" }
       case "products": return pick(room.products, section.values).length
         ? <Card key={part} title="Values" testId={`values-${section.id}`}><ValueTable values={pick(room.products, section.values)} label={section.title} /></Card> : null;
       case "solubility": return <Solubility key={part} room={room} />;
-      case "dose_card": return <DoseCardView key={part} room={room} checks={onCard} />;
+      case "dose_card": return <DoseCardView key={part} room={room} checks={onCard} projectId={projectId} />;
       case "dissolution": return <Dissolution key={part} room={room} only={section.dissolution} checks={section.id !== "release"} />;
       case "studies": return <Clinical key={part} room={room} />;
       case "observed": return <Observed key={part} room={room} />;

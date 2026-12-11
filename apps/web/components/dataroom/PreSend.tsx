@@ -14,8 +14,9 @@ import { useMayWrite } from "@/components/start/may-write";
 import { narrow, send, type Envelope, type Schema } from "@/lib/api";
 import { when, type Publication } from "@/lib/dataroom";
 import { useMutation, useResource, type After } from "@/lib/hooks";
+import { STEP_ROUTES } from "@/lib/pipeline";
 import { plain } from "@/lib/plain";
-import { SCREEN_LABEL, screenHref, screenRows } from "@/lib/screens";
+import { STEP_NAME } from "@/lib/portfolio";
 import { stepReason } from "@/lib/words";
 
 import { PUBLICATION } from "./acts";
@@ -33,6 +34,7 @@ export function SimSettings({ projectId }: { projectId: string }) {
   const page = useResource(INPUTS, { project_id: projectId }, { select: (d) => narrow<View>(d) });
   const mutation = useMutation();
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const write = useMayWrite();
   const view = page.data;
   if (page.problem) return <div className="banner err" role="alert">{page.problem}</div>;
   if (!view) return <Nothing>Reading the settings…</Nothing>;
@@ -48,9 +50,12 @@ export function SimSettings({ projectId }: { projectId: string }) {
     <div data-testid="sim-settings">
       <Card title="Simulation settings" testId="sim-settings-card">
         <p className="m-0">PK-Sim&apos;s default calculation methods and solver settings are used. Each study runs over its full sampling time.
-          Dosing for predictions is set on Review &amp; sign.</p>
-        <InputRows rows={rows} todo={todo as never} projectId={projectId} run={run}
-                   emptyTitle="Nothing to set" empty="PK-Sim's default calculation methods are used: nothing to set." />
+          Dosing for predictions is set on the MAP.</p>
+        {/* read only (T92): the settings as they stand; Inputs' rows draw their own controls, so they are held disabled */}
+        <fieldset disabled={!write} style={{ display: "contents" }}>
+          <InputRows rows={rows} todo={todo as never} projectId={projectId} run={run}
+                     emptyTitle="Nothing to set" empty="PK-Sim's default calculation methods are used: nothing to set." />
+        </fieldset>
         {notice && <div className={`banner ${notice.ok ? "ok" : "err"}`} role={notice.ok ? "status" : "alert"}>{notice.text}</div>}
       </Card>
       <Card title="Solver settings, per study" testId="sim-solver">
@@ -91,14 +96,16 @@ export function useSentReachable(projectId: string, last: Publication["last"]): 
 const STALE = /changed since they were last checked/i;
 
 /** "Check them again" (UX chat N-08): the readiness check run again, with the same call Inputs makes when it opens
- *  (`POST /inputs:assemble`); the steps and the slot map read again after it. */
+ *  (`POST /inputs:assemble`); the steps and the slot map read again after it. Drawn disabled where the person may not
+ *  change the project. */
 function CheckAgain({ projectId }: { projectId: string }) {
   const { run, busy } = useMutation();
   const [problem, setProblem] = useState<string | null>(null);
+  const write = useMayWrite();
   const after: After = { reads: [STEPS, INPUTS, "/api/v1/projects/{project_id}/slots", PUBLICATION], server: true };
   return (
     <>
-      {" "}<button type="button" className="btn small" disabled={busy} data-testid="status-check-again"
+      {" "}<button type="button" className="btn small" disabled={!write || busy} data-testid="status-check-again"
                    onClick={async () => setProblem((await run(() => send("post", "/api/v1/projects/{project_id}/inputs:assemble",
                                                                          { project_id: projectId }, {}), after)).problem)}>
         {busy ? "Checking…" : "Check them again"}</button>
@@ -107,33 +114,35 @@ function CheckAgain({ projectId }: { projectId: string }) {
   );
 }
 
-/** The room's status line (T92; I12a): what waits on the person first, on the screen that waits (the shell's three-step
- *  bar shows where each screen stands, so no step chips here), and whether the data is sent to PK-Sim: not yet, with what
- *  still keeps it, and a way to the send. A reason is said in words, without the check's reference (§5). */
+const STATE_WORD: Record<Schema<"StepRow">["state"], string> = {
+  done: "done", needs_you: "waits on you", running: "running", not_started: "not started",
+};
+/** I12a: the status strip, one chip per step with what it waits on. Start is the room's question section. Each step has
+ *  the side navigation's name (UX-03, ST-39: "Data", not "Inputs"); a reason is said in words, without the check's
+ *  reference (§5: "every required slot filled (slot-first decision 3)"). T92 adds, without taking anything away (the
+ *  owner's hold on DR-16): a stale check's reason gets "Check them again" (N-08), and before a send one line says the data
+ *  is not sent to PK-Sim yet, what still keeps it, and the way to the send. */
 export function StatusStrip({ projectId, go }: { projectId: string; go: (section: string) => void }) {
-  const params = { project_id: projectId };
-  const steps = useResource(STEPS, params, { select: (d) => d.steps });
-  const plan = useResource(PUBLICATION, params);
-  const write = useMayWrite();
+  const steps = useResource(STEPS, { project_id: projectId }, { select: (d) => d.steps });
+  const plan = useResource(PUBLICATION, { project_id: projectId });
   const rows = steps.data;
   if (!rows) return null;
-  const waiting = screenRows(rows).find((s) => s.state === "needs_you");
-  const reasons = waiting ? waiting.steps.filter((s) => s.state === "needs_you").flatMap((s) => s.reasons.map((r) => ({ r, s }))) : [];
+  const waiting = rows.find((s) => s.state === "needs_you");
   const p = plan.data;
   return (
     <div className="dr-status-strip" data-testid="room-status-strip" role="status">
-      {waiting && reasons.length > 0 && (
-        <p className="m-0 dr-small" data-testid="status-waiting">
-          <strong><Link href={screenHref(encodeURIComponent(projectId), waiting.screen)} prefetch={false}
-                        data-testid={`status-screen-${waiting.screen}`}>{SCREEN_LABEL[waiting.screen]}</Link> waits on you:</strong>{" "}
-          {reasons.map(({ r, s }, i) => (
-            <span key={`${s.step}-${i}`} data-testid="status-reason">
-              {i > 0 && " · "}{plain(stepReason(r, s.formulation))}
-              {STALE.test(r) && (write ? <CheckAgain projectId={projectId} />
-                : <> <a href="?section=slots" onClick={(e) => { e.preventDefault(); go("slots"); }}>See the inputs</a></>)}
-            </span>
-          ))}
-        </p>
+      <ol className="dr-status-steps row" style={{ listStyle: "none", padding: 0, margin: "0 0 4px", gap: 20, flexWrap: "wrap" }}>
+        {rows.map((s) => (
+          <li key={s.step} data-testid={`status-step-${s.step}`} data-state={s.state}>
+            <Link href={s.step === "start" ? STEP_ROUTES.start(projectId) : STEP_ROUTES[s.step](projectId)} prefetch={false}>{STEP_NAME[s.step]}</Link>
+            {" "}<span className="muted">{STATE_WORD[s.state]}</span>
+          </li>
+        ))}
+      </ol>
+      {waiting && waiting.reasons.length > 0 && (
+        <p className="m-0 dr-small" data-testid="status-waiting"><strong>{STEP_NAME[waiting.step]} waits on you:</strong>{" "}
+          {waiting.reasons.map((r) => plain(stepReason(r, waiting.formulation))).join(" · ")}
+          {waiting.reasons.some((r) => STALE.test(r)) && <CheckAgain projectId={projectId} />}</p>
       )}
       {p && !p.last && (
         <p className="m-0 dr-small" data-testid="status-send">

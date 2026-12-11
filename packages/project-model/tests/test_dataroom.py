@@ -2822,6 +2822,7 @@ def test_a_room_whose_solubilities_state_no_ph_asks_for_it_in_the_reference_solu
     view = _send_room(room, files=[water_only], without=("D/sol.tsv",))
     decision = next(d for d in view.decisions if d.id == "solubility-ref")
     assert "pH" in decision.question and "Reference pH" in decision.question and "no pH" in decision.why
+    assert "PK-Sim inputs" in decision.question and "Values to enter or settle before the send" in decision.question  # T92
 
 
 # --- T91: the room suggests a reference solubility only with its pH (T66 re-run N-04) -----------------------------------
@@ -2878,10 +2879,12 @@ def test_project_1_the_slot_reviews_water_solubility_and_the_rooms_ph_6_8_cannot
     (said,) = [b for b in plan.blocked if "phys.solubility.ref" in b and "slot review" in b]
     assert "350 mg/ml" in said.lower() and "300 mg/ml" in said.lower()       # both values named
     assert "reject" in said and "Inputs" in said                             # and how either one wins
+    # before the send, where the person settles it: the slot map's row, and Inputs as before (T92, the owner's hold)
+    assert "reject the slot review's choice on its row of the slot map" in said and "or on Inputs" in said
     assert not any("stands" in n and "phys.solubility.ref" in n for n in plan.notes)
     with pytest.raises(ValueError, match="slot review"):
         publish(ws, view, by="u", reason="send", hidden=BlindedSources(), publication="pub-71")
-    # the room's pair wins once the slot review's choice is rejected (on Inputs): 300 mg/mL with its own pH 6.8
+    # the room's pair wins once the slot review's choice is rejected (on Inputs, or its slot map row): 300 mg/mL, pH 6.8
     evidence_register.decide(ws, chosen, state=EvidenceState.REJECTED, by="u", reason="the room's decision is the one")
     plan = plan_publication(view, by="u", ws=ws)
     assert not any("slot review" in b or "solubility" in b for b in plan.blocked)
@@ -2912,6 +2915,7 @@ def test_the_reference_solubility_and_its_ph_never_come_from_two_writers(room, t
     plan = plan_publication(view, by="u", ws=ws)
     (said,) = [b for b in plan.blocked if "not one pair" in b]
     assert "350 mg/ml" in said.lower() and "6.8" in said
+    assert "reject the slot review's choice on its row of the slot map" in said and "or on Inputs" in said    # T92
     assert not any("has no pH" in b for b in plan.blocked)                   # the pH is there, from the other writer
     # the slot review's solubility beside the room's pH of a bound left unused: not one pair either
     made = {d.id: {"chosen": d.chosen, "by": "u", "reason": "x"} for d in _p1_chosen(room, "> 300 mg/mL").decisions}
@@ -2931,6 +2935,7 @@ def test_the_reference_solubility_and_its_ph_never_come_from_two_writers(room, t
                  value=350.0, unit="mg/mL", quote="solubility 350 mg/mL")
     plan = plan_publication(view, by="u", ws=ws)
     assert any("has no pH" in b and "slot review" in b for b in plan.blocked)
+    assert any("has no pH" in b and "Every input, by building block" in b for b in plan.blocked)          # T92: the room's place
     # the pH the person enters in the room for it: theirs, one pair
     view = _send_room(room, without=("D/sol.tsv",), entered=[_entered("phys.solubility.ref_ph", 7.0)])
     plan = plan_publication(view, by="u", ws=ws)
@@ -2953,6 +2958,7 @@ def test_a_slot_review_choice_and_a_persons_value_in_the_room_that_differ_block_
     plan = plan_publication(view, by="u", ws=ws)
     (said,) = [b for b in plan.blocked if "bind.fu" in b]
     assert "0.62" in said and "0.5" in said and "slot review" in said
+    assert "reject the slot review's choice on its row of the slot map" in said and "or on Inputs" in said    # T92
     # a value only read from a file (no one chose it in the room): the slot review's choice stands, both values said
     label = "Fraction unbound in plasma: 0.5\n"
     view = _published_room(room, extra_facts=(
@@ -2964,7 +2970,7 @@ def test_a_slot_review_choice_and_a_persons_value_in_the_room_that_differ_block_
     (said,) = [n for n in plan.notes if n.startswith("bind.fu")]
     assert "0.5" in said and "0.62" in said and "stands" in said
     assert "bind.fu" not in {e.target for e in plan.evidence}
-    # rejected since (on Inputs): the room's value is sent
+    # rejected since (on Inputs, or its slot map row): the room's value is sent
     evidence_register.decide(ws, item, state=EvidenceState.REJECTED, by="u", reason="x")
     assert next(e for e in plan_publication(view, by="u", ws=ws).evidence if e.target == "bind.fu").value == 0.5
 

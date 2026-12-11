@@ -35,7 +35,9 @@ async function project(request: APIRequestContext): Promise<string> {
 }
 
 async function shot(page: Page, name: string) {
-  await page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
+  // T92: the room's screenshots also kept together when T92_SHOTS names a folder
+  const kept = process.env.T92_SHOTS;
+  await page.screenshot({ path: kept ? join(kept, `${name}.png`) : test.info().outputPath(`${name}.png`), fullPage: true });
 }
 
 test("a delivery dropped in the Data room is read with agents off, each stage saying where it stands", async ({ page, request }) => {
@@ -158,7 +160,7 @@ test("while a run reads the delivery, the page says how many files and for how l
   await expect(page.getByTestId("run-reading-note")).toContainText("You can leave this page");
   await expect(page.getByTestId("stage-extract")).toContainText("3 of 8");
   // a section with nothing yet is being read; one that holds something keeps its own state
-  await expect(page.getByTestId("rail-release")).toHaveAttribute("title", "In Vitro Release Input: Reading");
+  await expect(page.getByTestId("rail-release")).toHaveAttribute("title", "Formulation: the release: Reading");   // T92 title
   await expect(page.getByTestId("rail-files")).not.toHaveAttribute("title", /Reading/);
   await shot(page, "dataroom-reading");
   // the room is read again while the run goes on, so its sections fill in as each file's answers land
@@ -244,9 +246,9 @@ test("an extracted delivery shows its study and dissolution, a decision is taken
   }
   await needs.getByTestId("needs-filter-all").click();
 
-  // the page in its groups (plan 2026-11-26 §9): the study's design, its subject flow, and who is out and why
-  await expect(page.getByTestId("rail-group-model_input")).toContainText("Clinical Study Design");
-  await expect(page.getByTestId("rail-group-supporting")).toContainText("Metabolites and Other Analytes");
+  // the page in its groups (plan 2026-11-26 §9; slot-first since T92): the study's design, its subject flow, who is out
+  await expect(page.getByTestId("rail-group-pksim")).toContainText("Administration, individuals and events");
+  await expect(page.getByTestId("rail-group-evidence")).toContainText("Metabolites and Other Analytes");
   // the read-everything sections no PK-Sim input takes are not drawn (UX-03, Q5; slot-first decision 2): pool only
   for (const gone of ["formulation_differences", "solid_state", "conduct", "literature", "other_context"]) {
     await expect(page.getByTestId(`rail-${gone}`)).toHaveCount(0);
