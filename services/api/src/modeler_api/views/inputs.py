@@ -36,6 +36,9 @@ class EvidenceView(View):
     # convert (`inputs.pksim_unit`): "" no unit (dimensionless, a fraction); None not named (a placeholder such as "elim",
     # a template, an id the model does not place: filed under a concrete parameter first)
     pksim_unit: str | None
+    # "withheld (blinded)" while its file or study is withheld (D-15, T72): value, PK-Sim value and quote left out, the
+    # digits of its text masked (`audit_masks.evidence_mask`); None when shown as written
+    withheld: str | None
 
 
 class AlternativeView(EvidenceView):
@@ -88,6 +91,9 @@ class CompoundRow(View):
     # a value PK-Sim calculates (DERIVED, no value of ours): its number from the latest campaign round that read it
     # back (T34); None before the first simulation, and for every other row
     calculated: CalculatedValue | None = None
+    # "withheld (blinded)" while the kept value's file or study is withheld (D-15, T72): `value` None and the digits of
+    # `message` masked; None when shown as written
+    withheld: str | None
 
 
 class InputStudyRow(View):

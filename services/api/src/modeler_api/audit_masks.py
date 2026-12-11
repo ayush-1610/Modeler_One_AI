@@ -12,6 +12,11 @@ Which events are about a withheld subject, by the rule of the page each comes fr
 - document: an event on a file the project's rule or the room withholds;
 - dataset: an event on a dataset the project's rule withholds (`BlindedSources.holds`, as `deps.redact` reads it).
 A rule that cannot be read masks every event of its kind (hiding too much is the safe failure, TRACKER decisions).
+
+The evidence (T72, UX-22): a value cited from a file the project's rule or the room withholds now, or whose conditions
+name a withheld study, is read with its value, PK-Sim value, quote and conversion left out and every digit of its text
+masked, `withheld` saying so (`evidence_mask`): the document events' rule, so a file is withheld for its values where its
+events are. Read-side only: the stored item is unchanged and is shown as written once the study is not blinded.
 """
 
 from __future__ import annotations
@@ -32,6 +37,7 @@ from modeler_project.ledger_view import LedgerView
 from modeler_project.workspace import Workspace
 
 log = logging.getLogger(__name__)
+WITHHELD = "withheld (blinded)"                    # the word every view of a withheld value shows (web `WITHHELD`)
 _KEYED = re.compile(r"\[([^\]]+)\]")              # a room value's study, `study.n_completed[EX-01]`
 
 
@@ -72,8 +78,7 @@ def withheld_events(ws: Workspace, events: list[Any]) -> Callable[[Any], bool]:
                                   BlindedSources())
     intake: set[str] = read({"intake"}, lambda: _blinded_intake(ws), set())
     room = read({"dataroom", "document"}, lambda: _room(ws, hidden), None) if hidden else None
-    files = set(hidden.files) | set(room[0].files if room else ())
-    documents = {f"doc-{sha[:12]}" for sha in files}
+    documents = {f"doc-{sha[:12]}" for sha in _files(hidden, room)}
     listed = RoomWithheld({s: LINE for s in hidden.listed}, {}) if hidden else RoomWithheld({}, {})
 
     def about_room(rid: str, event: Any) -> bool:
@@ -102,6 +107,58 @@ def withheld_events(ws: Workspace, events: list[Any]) -> Callable[[Any], bool]:
         return False
 
     return about
+
+
+def evidence_mask(ws: Workspace, hidden: BlindedSources | None = None) -> Callable[[dict[str, Any]], dict[str, Any]]:
+    """How an evidence item's view (`EvidenceItem` content, or `inputs.evidence_view`) is read now under D-15: as written
+    with `withheld` None, or masked (`withheld_evidence`). Withheld: an item cited from a file the project's rule or the
+    room withholds (the document events' rule above), or whose conditions name a study the rule or the room withholds
+    (the room's: every study whose values rest on a withheld file, as the send withholds it). A rule that cannot be read
+    masks every item cited from a file, given by the client or naming a study (hiding too much is the safe failure).
+    `hidden`: the project's rule, when the caller has it."""
+    try:
+        hidden = blinded_sources(ws) if hidden is None else hidden
+        room = _room(ws, hidden) if hidden else None
+    except Exception:
+        log.exception("D-15 rule for the evidence unreadable in project %s: values from a file, the client or a study are "
+                      "masked", ws.project_id)
+        return lambda view: (withheld_evidence(view) if (view.get("source") or {}).get("doc_sha256")
+                             or view.get("provider") == "CLIENT" or _studies_named(view) else {**view, "withheld": None})
+    files = _files(hidden, room)
+    scope = room[0] if room else None
+
+    def held(view: dict[str, Any]) -> bool:
+        if not hidden:
+            return False
+        if (view.get("source") or {}).get("doc_sha256") in files:
+            return True
+        return any(hidden.withholds(v) or (scope is not None and scope.held(v)) for v in _studies_named(view))
+
+    return lambda view: withheld_evidence(view) if held(view) else {**view, "withheld": None}
+
+
+def _studies_named(view: dict[str, Any]) -> list[str]:
+    """The study ids an evidence item's conditions name (a condition whose key says study)."""
+    return [str(v) for k, v in (view.get("conditions") or {}).items() if "study" in str(k).casefold() and v]
+
+
+def withheld_evidence(view: dict[str, Any]) -> dict[str, Any]:
+    """An evidence item's view with its value withheld: no value, PK-Sim value, quote or conversion; every digit of its
+    note, reasons, conditions, proposal and locator masked; which file and its decision kept (what a page says is withheld)."""
+    out = {**view, "withheld": WITHHELD, "value": None, "value_pksim": None, "quote": ""}
+    if "conversion" in out:
+        out["conversion"] = ""
+    for key in ("note", "decision_reason", "grade_reason", "conditions", "proposed"):
+        if key in out:
+            out[key] = masked(out[key])
+    if isinstance(out.get("source"), dict):
+        out["source"] = {**out["source"], "locator": masked(out["source"].get("locator"))}
+    return out
+
+
+def _files(hidden: BlindedSources, room: tuple[RoomWithheld, set[str]] | None) -> set[str]:
+    """The files withheld now: the project's rule's and the room's (as the send withholds them)."""
+    return set(hidden.files) | set(room[0].files if room else ())
 
 
 def _blinded_intake(ws: Workspace) -> set[str]:

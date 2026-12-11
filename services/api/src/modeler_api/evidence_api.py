@@ -9,12 +9,14 @@ at the MAP signature.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 from modeler_api import agent_jobs, jobs
+from modeler_api.audit_masks import evidence_mask
 from modeler_api.compound_jobs import SOURCES_AGENT, CodeRunner, run_compound_job, run_research_job
 from modeler_api.config import SettingsDep
 from modeler_api.deps import Reader, StoreDep, Writer, blinded_sources, redact, version_view, workspace_for
@@ -23,6 +25,7 @@ from modeler_api.responses import answers, envelope
 from modeler_api.views.evidence import (
     EvidenceChoice,
     EvidenceCorrection,
+    EvidenceItemView,
     EvidencePage,
     LiteratureRun,
     PublishedModelTaken,
@@ -110,9 +113,10 @@ def _matrix(ws: Workspace) -> tuple[Any, RequirementMatrix]:
     return version, RequirementMatrix.from_content(version.content)
 
 
-def _evidence_view(item: EvidenceItem) -> dict[str, Any]:
-    # the review flags are recomputed on read, so items stored before a check existed show it too
-    return {**item.model_dump(mode="json"), "flags": list(dict.fromkeys([*item.flags, *review_flags(item)]))}
+def _evidence_view(item: EvidenceItem, mask: Callable[[dict[str, Any]], dict[str, Any]]) -> dict[str, Any]:
+    """An item as read: the review flags recomputed on read, so items stored before a check existed show it too, and
+    its value masked while its file or study is withheld (D-15, T72: `audit_masks.evidence_mask`)."""
+    return mask({**item.model_dump(mode="json"), "flags": list(dict.fromkeys([*item.flags, *review_flags(item)]))})
 
 
 def _dataset_view(ws: Workspace, dataset: ObservedDataset, hidden: BlindedSources) -> dict[str, Any]:
@@ -129,13 +133,14 @@ def _view(ws: Workspace) -> dict[str, Any]:
     evidence = items(ws)
     observed = datasets(ws)
     hidden = blinded_sources(ws)
+    mask = evidence_mask(ws, hidden)
     rows = coverage(matrix, evidence, observed)
     register = ws.latest(ArtifactKind.EVIDENCE, REGISTER_LITERATURE)
     runs = [r for r in agent_jobs.project_runs(getattr(ws.store, "root", None), ws.tenant_id, ws.project_id)
             if r["agent"].startswith(("A2", "A3"))]
     return {
         "data_plan": {"version": matrix_version.version, "status": ws.status(matrix_version).value},
-        "evidence": [_evidence_view(e) for e in evidence],
+        "evidence": [_evidence_view(e, mask) for e in evidence],
         # D-15: external datasets' values are withheld until the MAP is signed (metadata kept for the split), each with why
         # its study is on the blinding list (round 5: the Every dataset line said only that it is blinded)
         "datasets": [_dataset_view(ws, d, hidden) for d in observed],
@@ -263,7 +268,7 @@ def _not_withdrawn(library: DocumentLibrary, sha256: str) -> None:
                                                     "restore it in the Project Document Library to cite it")
 
 
-@router.post("/projects/{project_id}/evidence", status_code=201, **answers(EvidenceItem))
+@router.post("/projects/{project_id}/evidence", status_code=201, **answers(EvidenceItemView))
 def add_evidence(project_id: str, body: ManualEvidence, principal: Writer, store: StoreDep) -> dict[str, Any]:
     """The manual path: a person enters a value with its source. A quote from a stored document is checked verbatim."""
     from modeler_intake.citations import quote_appears_in, value_stated_in_quote
@@ -304,7 +309,7 @@ def add_evidence(project_id: str, body: ManualEvidence, principal: Writer, store
         note=body.note)
     stored = propose(ws, item, actor=principal.user_id, requirement=requirement, value_in_quote=stated)
     refresh_inputs(ws, by=principal.user_id)   # the inputs follow every change (redesign §3.2)
-    return envelope(_evidence_view(stored))
+    return envelope(_evidence_view(stored, evidence_mask(ws)))
 
 
 class Decision(BaseModel):
@@ -367,7 +372,7 @@ def correct_evidence(project_id: str, evidence_id: str, body: CorrectionRequest,
     except EvidenceError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     refresh_inputs(ws, by=principal.user_id)   # the inputs follow every change (redesign §3.2)
-    return envelope({"corrected": _evidence_view(corrected), **_view(ws)})
+    return envelope({"corrected": _evidence_view(corrected, evidence_mask(ws)), **_view(ws)})
 
 
 @router.post("/projects/{project_id}/access-requests/{request_id}:fulfil", **answers(EvidencePage))

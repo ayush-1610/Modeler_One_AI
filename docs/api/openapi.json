@@ -1032,6 +1032,17 @@
               }
             ],
             "title": "Value Pksim"
+          },
+          "withheld": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withheld"
           }
         },
         "required": [
@@ -1053,6 +1064,7 @@
           "proposed_by",
           "decided_by",
           "pksim_unit",
+          "withheld",
           "relation",
           "differs_pct"
         ],
@@ -4558,6 +4570,17 @@
               }
             ],
             "title": "Value"
+          },
+          "withheld": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withheld"
           }
         },
         "required": [
@@ -4574,7 +4597,8 @@
           "sources",
           "alternatives",
           "message",
-          "allowed"
+          "allowed",
+          "withheld"
         ],
         "title": "CompoundRow",
         "type": "object"
@@ -14288,11 +14312,11 @@
         "title": "Envelope[EvidenceCorrection]",
         "type": "object"
       },
-      "Envelope_EvidenceItem_": {
+      "Envelope_EvidenceItemView_": {
         "additionalProperties": false,
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/EvidenceItem"
+            "$ref": "#/components/schemas/EvidenceItemView"
           },
           "errors": {
             "items": {
@@ -14310,7 +14334,7 @@
           "meta",
           "errors"
         ],
-        "title": "Envelope[EvidenceItem]",
+        "title": "Envelope[EvidenceItemView]",
         "type": "object"
       },
       "Envelope_EvidencePage_": {
@@ -16366,7 +16390,7 @@
           },
           "evidence": {
             "items": {
-              "$ref": "#/components/schemas/EvidenceItem"
+              "$ref": "#/components/schemas/EvidenceItemView"
             },
             "title": "Evidence",
             "type": "array"
@@ -16443,7 +16467,7 @@
             "type": "array"
           },
           "corrected": {
-            "$ref": "#/components/schemas/EvidenceItem"
+            "$ref": "#/components/schemas/EvidenceItemView"
           },
           "coverage": {
             "items": {
@@ -16465,7 +16489,7 @@
           },
           "evidence": {
             "items": {
-              "$ref": "#/components/schemas/EvidenceItem"
+              "$ref": "#/components/schemas/EvidenceItemView"
             },
             "title": "Evidence",
             "type": "array"
@@ -16509,8 +16533,9 @@
         "title": "EvidenceCorrection",
         "type": "object"
       },
-      "EvidenceItem": {
+      "EvidenceItemView": {
         "additionalProperties": false,
+        "description": "A stored evidence item as read (T72, D-15): `withheld` \"withheld (blinded)\" when its file or study is withheld\nnow, its value, PK-Sim value, quote and conversion then left out and its text's digits masked\n(`audit_masks.evidence_mask`); None when it is shown as written.",
         "properties": {
           "conditions": {
             "additionalProperties": {
@@ -16706,6 +16731,17 @@
               }
             ],
             "title": "Value Pksim"
+          },
+          "withheld": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withheld"
           }
         },
         "required": [
@@ -16734,9 +16770,10 @@
           "decided_by",
           "decided_at",
           "decision_reason",
-          "note"
+          "note",
+          "withheld"
         ],
-        "title": "EvidenceItem",
+        "title": "EvidenceItemView",
         "type": "object"
       },
       "EvidencePage": {
@@ -16783,7 +16820,7 @@
           },
           "evidence": {
             "items": {
-              "$ref": "#/components/schemas/EvidenceItem"
+              "$ref": "#/components/schemas/EvidenceItemView"
             },
             "title": "Evidence",
             "type": "array"
@@ -16966,6 +17003,17 @@
               }
             ],
             "title": "Value Pksim"
+          },
+          "withheld": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withheld"
           }
         },
         "required": [
@@ -16986,7 +17034,8 @@
           "extraction",
           "proposed_by",
           "decided_by",
-          "pksim_unit"
+          "pksim_unit",
+          "withheld"
         ],
         "title": "EvidenceView",
         "type": "object"
@@ -45152,7 +45201,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope_EvidenceItem_"
+                  "$ref": "#/components/schemas/Envelope_EvidenceItemView_"
                 }
               }
             },

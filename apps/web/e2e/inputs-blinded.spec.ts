@@ -152,6 +152,9 @@ test("a study the delivery blinds shows no value, reason digit, page line or she
   const opener = page.getByTestId("value-open-phys.logp");
   await expect(opener).toBeVisible({ timeout: 30_000 });
   expect(await opener.getAttribute("aria-label")).not.toContain("2.7");
+  // T72: the row itself says it is withheld, as the API gives it (GET /inputs masks the value), never its number
+  await expect(page.getByTestId("value-withheld-phys.logp")).toHaveText("withheld (blinded)");
+  await expect(page.getByTestId("record-phys.logp")).not.toContainText("2.7");
   await opener.click();
   const panel = page.getByTestId("value-panel");
   await expect(panel.getByTestId("value-panel-withheld")).toContainText(
