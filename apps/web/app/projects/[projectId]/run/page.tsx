@@ -5,6 +5,7 @@ import { CampaignMonitor } from "@/components/campaign/CampaignMonitor";
 import { EscalationBanner } from "@/components/campaign/EscalationBanner";
 import { EvidenceChips } from "@/components/campaign/FixtureChip";
 import { RunStart } from "@/components/campaign/RunStart";
+import { WhenStartWaits } from "@/components/campaign/WhenStartWaits";
 import { RunCampaignButton } from "@/components/RunCampaignButton";
 import { ApiProblem, Hero } from "@/components/kit";
 import { RiskBadge } from "@/components/kit/Badge";
@@ -97,8 +98,11 @@ export default async function RunPage({ params, searchParams }: {
       <RunStart projectId={project.id}
                 running={liveList.problem ? "unknown" : underWay ? { id: underWay.id, status: underWay.status } : null} />
 
+      {/* the owner, 2026-12-12: the old card only while the new start still waits on the MAP (WhenStartWaits) */}
       {!runnable && !liveStudies.problem && (
-        // the old Run page's card: what the uploaded studies' start lacks, in words, and the way there
+        <WhenStartWaits projectId={project.id}
+                        running={liveList.problem ? "unknown" : underWay ? { id: underWay.id, status: underWay.status } : null}>
+        {/* the old Run page's card: what the uploaded studies' start lacks, in words, and the way there */}
         <StepBlocked projectId={project.id} step="run" title="A campaign can run once these are in place" testId="run-blocked"
                      fallback={(
                        <>
@@ -110,6 +114,7 @@ export default async function RunPage({ params, searchParams }: {
                          <Link className="btn primary" href={`/projects/${project.id}/inputs?tab=studies`}>Go to Inputs</Link>
                        </>
                      )} />
+        </WhenStartWaits>
       )}
 
       {runnable && (
