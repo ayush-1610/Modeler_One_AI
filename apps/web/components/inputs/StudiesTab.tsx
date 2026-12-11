@@ -25,6 +25,7 @@ import { MODEL, inputsAfter } from "./after";
 import { StudyCard, studyNames } from "./cards/StudyCard";
 import { type Run, TodoCard, type TodoItem } from "./InputsTodo";
 import { ObservedDatasets, datasetsWaiting, useDatasets } from "./ObservedDatasets";
+import { Held, useMayWrite } from "./within";
 
 type Group = Schema<"ReviewGroup">;
 type Card = Schema<"DeliverySubject">;
@@ -134,10 +135,12 @@ function StudiesTable({ studies, projectId, run, onIndividuals }: {
 function Regimen({ s, projectId, run }: { s: StudyRow; projectId: string; run: Run }) {
   const [doses, setDoses] = useState("");
   const [every, setEvery] = useState("");
+  const may = useMayWrite();
   if (fact(s, "design") !== "MD") return <span className="muted">single dose</span>;
   if (!s.regimen_missing) return <span>{fact(s, "n_doses")} doses every {fact(s, "dosing_interval_h")} h</span>;
   return (
-    <div className="row gap-4">
+    // a reader in the room's record (T92): drawn, held (UX-09)
+    <Held held={!may}><div className="row gap-4">
       <input placeholder="doses" value={doses} onChange={(x) => setDoses(x.target.value)} className="w-70" aria-label={`doses for ${s.study_id}`} />
       <input placeholder="every (h)" value={every} onChange={(x) => setEvery(x.target.value)} className="w-80" aria-label={`interval for ${s.study_id}`} />
       <button className="btn primary" disabled={!s.dataset_id || !(Number(doses) > 0 && Number(every) > 0)}
@@ -145,7 +148,7 @@ function Regimen({ s, projectId, run }: { s: StudyRow; projectId: string; run: R
                                                  { project_id: projectId, dataset_id: s.dataset_id ?? "" },
                                                  { changes: { n_doses: Number(doses), dosing_interval_h: Number(every) } }),
                                       `${s.study_id}: ${doses} doses every ${every} h.`, MODEL)}>Save</button>
-    </div>
+    </div></Held>
   );
 }
 
@@ -154,10 +157,12 @@ function Regimen({ s, projectId, run }: { s: StudyRow; projectId: string; run: R
 function LeaveOut({ s, projectId, run }: { s: StudyRow; projectId: string; run: Run }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
+  const may = useMayWrite();
   const verb = s.excluded ? "Include again" : "Leave out";
   if (!open) {
     return (
-      <button type="button" className="link-btn" onClick={() => setOpen(true)}
+      // a reader in the room's record (T92): drawn, held (UX-09)
+      <button type="button" className="link-btn" onClick={() => setOpen(true)} disabled={!may}
               aria-label={s.excluded ? `Include ${s.study_id} again` : `Leave ${s.study_id} out`}>{verb}…</button>
     );
   }

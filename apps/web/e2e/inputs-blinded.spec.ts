@@ -359,10 +359,10 @@ test("a blinded dataset says why, and the plan's part of the reason leads to whe
   // one sentence, its reference after what it qualifies (round 7: two brackets in a row at its end)
   await expect(why).toHaveText("Its values are blinded until the plan is signed (ICH M15), because the plan places it in S5 (external validation).");
   const link = why.getByRole("link", { name: /^the plan places it in S5 \(external validation\)/ });
-  await expect(link).toHaveAttribute("href", `/projects/${projectId}/plan#review-studies`);
+  await expect(link).toHaveAttribute("href", new RegExp(`^/projects/${projectId}/(plan|map)#review-studies$`));
   await page.screenshot({ path: test.info().outputPath("7-dataset-why.png"), fullPage: true });
   await link.click();
-  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/plan#review-studies$`));
+  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/(plan|map)#review-studies$`));
   await expect(page.locator("#review-studies")).toBeVisible();
 });
 
@@ -515,7 +515,7 @@ test("before the inputs are ready, the split's reason says where its role is dec
   // its link: what the inputs wait on (the step bar's "Waiting on you", what Review & sign lists), focused, over To do:
   // the tablet study's formulation among them
   await why.getByRole("link", { name: "what the inputs still wait on before Review & sign opens, on To do" }).click();
-  await expect(page).toHaveURL(/\?tab=todo&at=step-waiting/);
+  await expect(page).toHaveURL(/[?&]tab=todo&at=step-waiting/);
   const waiting = page.getByTestId("step-waiting");
   await expect(waiting).toBeFocused();
   await expect(waiting).toContainText("a tablet study has no formulation");
@@ -531,7 +531,7 @@ test("before the inputs are ready, the split's reason says where its role is dec
   await expect(whyNow).toHaveText("Its values are blinded until the plan is signed (ICH M15), because the study split proposes it for S5 (external "
                                   + "validation), before a plan.");
   const link = whyNow.getByRole("link", { name: /^the study split proposes it for S5 \(external validation\), before a plan/ });
-  await expect(link).toHaveAttribute("href", `/projects/${projectId}/plan#review-studies`);
+  await expect(link).toHaveAttribute("href", new RegExp(`^/projects/${projectId}/(plan|map)#review-studies$`));
   await link.click();
   await expect(page.locator("#review-studies")).toBeVisible();
 });

@@ -102,6 +102,14 @@
 [id^="inputs-panel-"] .btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 18%, var(--surface)); color: var(--brand-ink); }
 html:has(.area-bar) { scroll-padding-top: 76px; }
 @media (max-width: 900px) { html:has(.area-bar) { scroll-padding-top: 136px; } }
+/* T92: Inputs' workspace inside the Data room's "Sent to PK-Sim" record: the room holds the page's head, so the record's
+   summary comes first, then the head's "Add data" on its own line, then the status line and the area bar as on Inputs */
+.sent-record { display: grid; gap: 16px; min-width: 0; }
+.sent-summary h3 { font-size: 15px; }
+.record-actions { display: flex; justify-content: flex-end; }
+/* the room's column is narrower than Inputs' page: on a wide screen the seven areas wrap rather than run off its edge
+   (below 900 px they stay one row that scrolls sideways, as on Inputs) */
+@media (min-width: 901px) { .record-workspace .area-bar .tabs.area-tabs { flex-wrap: wrap; } }
 .input-block { display: grid; gap: 10px; margin-bottom: 18px; }
 .input-block-title { margin: 4px 0 0; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-dim); }
 /* the rows to fill of a block, folded under "+ n more you can fill in" (plan 2026-11-14 §3 API 1) */

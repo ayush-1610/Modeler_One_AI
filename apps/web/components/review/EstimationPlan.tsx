@@ -78,13 +78,15 @@ function EstimateForm({ row, onSave, onClose }: {
       <div className="row gap-8 mt-6">
         <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="why estimate it (required)"
                aria-label={`why estimate ${row.id}`} className="flex-1 minw-220" />
-        <button type="button" className="btn tiny primary" data-testid={`estimate-save-${row.id}`}
+        <Button type="button" className="btn tiny primary" data-testid={`estimate-save-${row.id}`}
                 disabled={!reason.trim() || !stages.length || lower.trim() === "" || upper.trim() === ""}
+                why={!stages.length ? "Tick a stage first" : lower.trim() === "" || upper.trim() === "" ? "Give both bounds first"
+                  : "Type why first"}
                 onClick={async () => {
                   const failed = await onSave({ stages, lower: Number(lower), upper: Number(upper), scale, reason: reason.trim() });
                   setProblem(failed);
                   if (!failed) onClose();
-                }}>Save</button>
+                }}>Save</Button>
         <button type="button" className="btn tiny" onClick={onClose}>Cancel</button>
       </div>
       <p className="muted estimate-hint">* not an MS-01 candidate at that stage (the validator says so)</p>
@@ -160,13 +162,17 @@ function GroupForm({ estimated, onSave, onClose }: {
       <div className="row gap-8 mt-6">
         <input value={reason} onChange={(e) => setReason(e.target.value)} className="flex-1 minw-220"
                placeholder="why fit them as one (required)" aria-label="why fit them as one" data-testid="group-reason" />
-        <button type="button" className="btn tiny primary" disabled={!ready} data-testid="group-save"
+        <Button type="button" className="btn tiny primary" disabled={!ready} data-testid="group-save"
+                why={members.length < 2 ? "Tick two or more parameters first"
+                  : !/^[A-Za-z][A-Za-z0-9_.-]*$/.test(name) ? "Name the group first (a letter, then letters, digits, _ . -)"
+                  : lower.trim() === "" || upper.trim() === "" ? "Give both bounds first"
+                  : !splitSource.trim() ? "Say where the split comes from first" : "Type why first"}
                 onClick={async () => {
                   const failed = await onSave(name, { members, lower: Number(lower), upper: Number(upper), scale,
                                                       split_source: splitSource.trim(), reason: reason.trim() });
                   setProblem(failed);
                   if (!failed) onClose();
-                }}>Fit as one</button>
+                }}>Fit as one</Button>
         <button type="button" className="btn tiny" onClick={onClose}>Cancel</button>
       </div>
       {problem && <InlineIssue severity="error">{problem}</InlineIssue>}

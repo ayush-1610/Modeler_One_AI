@@ -1,0 +1,25 @@
+# FS-05 follow-up: what the OSP evaluation report of the Digoxin model states, cited. UNVERIFIED.
+model: Digoxin
+repository: https://github.com/Open-Systems-Pharmacology/Digoxin-Model
+commit: 1550093a710233ade2ac6ec413f94e4ebee4b54e
+commit_basis: pinned in services/engine-worker/golden/fixtures/SOURCES.md; its Digoxin-Model.json is byte-identical to the golden copy
+report_files: repo/Evaluation/Input/Content/ (report text blocks) and repo/Evaluation/Input/evaluation_plan.json, as the repository holds them
+final_pi_table: null
+fitted:
+  - parameter: P-gp reference concentration
+    report_value: "1.41 µmol/L (optimized)"
+    snapshot: [ExpressionProfiles, "P-gp|Reference concentration"]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.1 text and table"
+  - parameter: P-gp relative expression in intestinal mucosa, factor on the RT-PCR profile
+    report_value: "3.57-fold (optimized)"
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.1 text and table"
+    note: "the snapshot stores the resulting expression profile, not the factor"
+not_fitted: []
+notes:
+  - about: Kd (ATP1A2 specific binding)
+    text: "the snapshot marks 25.6 nmol/l ParameterIdentification; the report's §2.2.1 table gives ATP1A2 KD 0.0256 µmol/L from Katz 2010 (the same value) as literature input"
+    ref: "Section2.2_Data_used.md §2.2.1 table"
+  - about: evidence roles
+    text: "the report lists the publications 'for model building and evaluation' in one table without separating them; §2.1 says a base model was built on 'the single dose escalation study' without naming it"
+    ref: "Section2.2_Data_used.md §2.2.2; Section2.1_Modeling_Strategy.md"
+roles: []

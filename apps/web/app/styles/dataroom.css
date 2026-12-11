@@ -408,3 +408,8 @@
 /* the gap view (task T10): the required inputs still empty, one line each */
 .dr-gaps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .dr-status.empty { color: var(--ink-quiet); background: var(--raised); }
+
+/* T92: the room's status line (what waits on you, sent or not) and, after a send, the line on every section before it */
+.dr-status-strip { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; }
+.dr-status-strip .btn.small { margin-left: 4px; }
+.dr-sent-line { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin: 0 0 12px; }

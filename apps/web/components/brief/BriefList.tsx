@@ -7,6 +7,7 @@ import { InlineIssue } from "@/components/kit";
 import { Button } from "@/components/kit/Button";
 import { SourcePeek } from "@/components/kit/SourcePeek";
 import { Fields } from "@/components/start/Blocks";
+import { useMayWrite } from "@/components/start/may-write";
 import { narrow, send } from "@/lib/api";
 import type { BriefView, Citation } from "@/lib/brief";
 import { useMutation, useResource } from "@/lib/hooks";
@@ -27,6 +28,7 @@ export function BriefList({ projectId, group, fields, title, lede, testId, addAt
   const { run } = useMutation();
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<number | null>(null);
+  const write = useMayWrite();     // read only (T92): Add and Remove drawn disabled
   const [reason, setReason] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [focus, setFocus] = useState<Focus>(null);
@@ -85,7 +87,7 @@ export function BriefList({ projectId, group, fields, title, lede, testId, addAt
               <button type="button" className="btn" onClick={() => setRemoving(null)}>Keep it</button>
             </div>
           ) : (
-            <button type="button" className="link-btn" data-testid={`${testId}-${i}-remove`}
+            <button type="button" className="link-btn" data-testid={`${testId}-${i}-remove`} disabled={!write}
                     onClick={() => { setRemoving(i); setReason(""); }}>Remove this {noun}</button>
           )}
         </div>
@@ -97,7 +99,7 @@ export function BriefList({ projectId, group, fields, title, lede, testId, addAt
           <button type="button" className="link-btn" onClick={() => setAdding(false)}>Done</button>
         </div>
       ) : (
-        <button type="button" className="btn" data-testid={`${testId}-add`} onClick={() => setAdding(true)}>Add a {noun}</button>
+        <button type="button" className="btn" data-testid={`${testId}-add`} disabled={!write} onClick={() => setAdding(true)}>Add a {noun}</button>
       )}
       {problem && <InlineIssue severity="error">{problem}</InlineIssue>}
       {focus && (

@@ -39,6 +39,7 @@ import {
 import { SpotCheck } from "./SpotCheck";
 import { ValueSource } from "./ValueSource";
 import { cardKey } from "./writes";
+import { Held, useMayWrite } from "@/components/inputs/within";
 
 type Check = Schema<"DeliveryCheck">;
 type Table = Schema<"DeliveryTable">;
@@ -798,7 +799,11 @@ export function DeliveryReview({ projectId, row, mode, gate, onMapping, todo, su
   // the individual's form asked from the spot check ("Choose the individual…"), and when
   const [choosing, setChoosing] = useState<number | undefined>(undefined);
   const s = read.data;
-  const looking = mode === "read";
+  // "read": the delivery's reading shown for reference. A person who may not change the project (the room's record, T92)
+  // sees the card's controls held (UX-09): its facts, checks, spot check and Confirm and sign drawn, disabled
+  const reading = mode === "read";
+  const may = useMayWrite();
+  const looking = reading;
 
   const values = useMemo(() => new Map((s?.tables ?? []).flatMap((t) => t.values).map((v) => [v.id, v] as const)), [s]);
   // the rows that need the person: named by a failed check not accepted as is, or by an open conflict; a table layout no
@@ -861,7 +866,7 @@ export function DeliveryReview({ projectId, row, mode, gate, onMapping, todo, su
   );
 
   return (
-    <div className={`delivery-card${looking ? " reading" : ""}`} data-testid={`delivery-card-${s.subject}`} data-mode={mode}>
+    <div className={`delivery-card${reading ? " reading" : ""}`} data-testid={`delivery-card-${s.subject}`} data-mode={mode}>
       <p className="muted m-0 fs-13" data-testid={`delivery-card-counts-${s.subject}`}>
         {KIND_LABEL[s.subject_type]} {s.label}: {plural(s.values, "value")} read from the files{levels ? ` (${levels})` : ""}
         {s.silent_loss ? ` · ${plural(s.silent_loss, "number")} in the delivery's files not read` : ""} · {rulesText(s.rules)}
@@ -879,7 +884,7 @@ export function DeliveryReview({ projectId, row, mode, gate, onMapping, todo, su
       {s.blinded && s.subject_type !== "study" && <p className="delivery-withheld" data-testid={`delivery-blinded-${s.subject}`}>{WITHHELD}:
         the values it holds of a blinded study, their spread and what is below the LLOQ are not shown until the plan is
         signed{waitsHere ? ", and it waits to be confirmed until then" : ""}.</p>}
-      {looking && s.confirm_on === "client-review" && <InlineIssue severity="note" testId={`delivery-confirm-on-${s.subject}`}>A filled
+      {reading && s.confirm_on === "client-review" && <InlineIssue severity="note" testId={`delivery-confirm-on-${s.subject}`}>A filled
         client-data template: it is confirmed with the sheet form, on this card. What the delivery read is shown here for reference.</InlineIssue>}
       {/* the same source read with the sheet form: confirmed there (in the model), or only read there, not confirmed yet */}
       {s.loaded_elsewhere.length > 0 && <InlineIssue severity="note" testId={`delivery-loaded-elsewhere-${s.subject}`}>
@@ -889,7 +894,7 @@ export function DeliveryReview({ projectId, row, mode, gate, onMapping, todo, su
         {plural(s.proposed_elsewhere.length, "dataset")} of the same source {s.proposed_elsewhere.length === 1 ? "was" : "were"} read with
         the sheet form, not confirmed yet: whichever is confirmed first is what loads.</InlineIssue>}
 
-      {!looking && (
+      {!reading && (
         <Section title={`To do on this ${KIND_LABEL[s.subject_type].toLowerCase()}`} testId={`delivery-todo-${s.subject}`}>
           {gateLine}
           {blockers.length > 0 ? (
@@ -907,6 +912,7 @@ export function DeliveryReview({ projectId, row, mode, gate, onMapping, todo, su
       )}
       <Problem text={problem} testId={`delivery-card-problem-${s.subject}`} />
 
+      <Held held={!may}>
       <Section title="Facts" testId={`delivery-facts-${s.subject}`}
                aside={!looking && !entering && !s.blinded ? <button type="button" className="link-btn" onClick={() => setEntering(true)}
                                                                     data-testid={`delivery-enter-open-${s.subject}`}
@@ -930,6 +936,7 @@ export function DeliveryReview({ projectId, row, mode, gate, onMapping, todo, su
                  }} />
         )}
       </Section>
+      </Held>
 
       {observed}
 
@@ -958,6 +965,7 @@ export function DeliveryReview({ projectId, row, mode, gate, onMapping, todo, su
       </Section>
 
       {(s.checks.length > 0 || s.conflicts.length > 0 || s.links.length > 0 || s.requirements.length > 0) && (
+        <Held held={!may}>
         <Section title="Checks" testId={`delivery-checks-${s.subject}`}
                  aside={<span className="muted fs-13">{checks.length + s.conflicts.length ? `${checks.length + s.conflicts.length} to decide` : "none failed"}</span>}>
           {checks.length > 0 && (
@@ -1001,6 +1009,7 @@ export function DeliveryReview({ projectId, row, mode, gate, onMapping, todo, su
             </>
           )}
         </Section>
+        </Held>
       )}
 
       <Section title={`Not loaded with this ${KIND_LABEL[s.subject_type].toLowerCase()}`} testId={`delivery-held-${s.subject}`}>
@@ -1011,14 +1020,14 @@ export function DeliveryReview({ projectId, row, mode, gate, onMapping, todo, su
             : <ul className="flags">{s.held.map((h) => <li key={h}>{heldText(h, s.label)}</li>)}</ul>}
       </Section>
 
-      {!looking && <Decisions subject={s} />}
+      {!reading && <Decisions subject={s} />}
 
-      {!looking && <SpotCheck projectId={projectId} subject={s}
+      {!looking && <Held held={!may}><SpotCheck projectId={projectId} subject={s}
                               first={individualFirst ? { text: "Choose the study's individual first: it is entered as facts the spot check is drawn "
                                 + "from, so choosing it after the spot check draws the spot check again.", action: "Choose the individual…",
-                                                         onGo: () => setChoosing(Date.now()) } : null} />}
+                                                         onGo: () => setChoosing(Date.now()) } : null} /></Held>}
 
-      {!looking && (
+      {!reading && (
         <section className="delivery-block delivery-confirmation card-section" data-testid={`delivery-confirmation-${s.subject}`}>
           <div className="delivery-block-head">
             <h3>Confirm and sign</h3>
@@ -1043,7 +1052,7 @@ export function DeliveryReview({ projectId, row, mode, gate, onMapping, todo, su
               withheld line (a study) or head (a product, the compound), so here only the wait (round 7) */}
           {signWaits && <p className="muted m-0" data-testid={`delivery-sign-waits-${s.subject}`}>{SIGN_WAITS}</p>}
           {s.confirm_on === "delivery" && !done && !s.blinded && (
-            <div className="confirm-paths">
+            <Held held={!may}><div className="confirm-paths">
               <button type="button" className="btn primary" onClick={() => setConfirming(true)} data-testid={`delivery-confirm-${s.subject}`}
                       disabled={gated.length > 0 && !(c && c.current && !c.landed)}
                       aria-label={`${c && !c.landed && c.current ? "Finish the loading of" : c ? "Confirm again and sign" : "Confirm and sign"} ${KIND_LABEL[s.subject_type].toLowerCase()} ${s.label}…`}
@@ -1051,7 +1060,7 @@ export function DeliveryReview({ projectId, row, mode, gate, onMapping, todo, su
                 {c && !c.landed && c.current ? "Finish the loading…" : c ? "Confirm again and sign…" : "Confirm and sign…"}</button>
               {gated.length > 0 && <span className="muted fs-13" id={`delivery-gate-why-${s.subject}`}>Waits for the delivery clean-up (above).</span>}
               {sheetPath?.(gated.length > 0)}
-            </div>
+            </div></Held>
           )}
         </section>
       )}

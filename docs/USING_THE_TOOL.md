@@ -4,6 +4,29 @@ Every simulation the tool runs on the server is **real PK-Sim** (ospsuite 12.4.4
 `services/engine-worker/r/run_job.R`). The stand-in engines in `deploy/dev/` are test fixtures only; a campaign run
 on one is labelled "Not a PBPK result" on every page, so it can never be mistaken for evidence.
 
+## The three steps: Data room, MAP, Run
+
+A project is worked in three screens, shown as three steps above each of them and in the side navigation:
+
+1. **Data room** (`/projects/{id}/dataroom`). Drop the client's delivery, and the room reads it. The question and the
+   model risk (ICH M15), the brief (pathways, products, what is modelled), and every model input PK-Sim needs, by
+   building block, each value with its file, page and line. Decide what the room asks, enter what no file gives,
+   then **Send to PK-Sim** (a signed send: the step-up confirms it is you). After the send, the room's **Sent to
+   PK-Sim** record holds what was sent and everything after it: Confirm and sign, the spot check, "Reveal for this
+   check" (audited), the delivery path, the release model's confirmation, and corrections. A change made in the room
+   after a send reaches PK-Sim when you send again.
+2. **MAP** (`/projects/{id}/map`). The model analysis plan: studies and their roles, the inputs used, the estimation
+   and validation plans, the applications, credibility and model risk, and what changed since it was signed. Only the
+   MIDD lead signs it, with the step-up (21 CFR Part 11).
+3. **Run** (`/projects/{id}/run`). The project's owner starts the campaign on real PK-Sim from the signed MAP. The
+   campaign's stages, the decisions it asks for (each signed), its results, the report and the delivery package.
+
+Who sees what: the project's owner changes it; a person it is shared with reads it, and a MIDD lead among them signs
+its MAP and decides its escalations; QA reads every project of the company and changes none. A screen shows a person
+only the controls they may use. Values from a blinded (withheld) study stay hidden on every screen until the MAP is
+signed. The sections below describe each part in more detail; where they name "Inputs" or "Review & sign", those are
+now the Data room's record and the MAP.
+
 ## 1. Running the server and the worked examples (administrators)
 <!-- admin -->
 
@@ -342,7 +365,7 @@ was spent and the cost as if on Claude Opus 5.5. Add `--json` for a file, `--sin
 Record it after the corpus benchmark and the Claude calibration run: it is what later improvements are measured against
 (plan `2026-11-28-agent-architecture.md`, phase 0).
 
-## 7. Inputs (step 2): from every source to a ready CPF
+## 7. Inputs, now the Data room's "Sent to PK-Sim" record: from every source to a ready CPF
 
 The Inputs page (`/projects/{id}/inputs`) is one workspace in PK-Sim's building blocks: **Compound**, **Formulations**,
 **Individuals**, **Simulation settings** and **Studies**. Values flow in from the client's files, the literature agent,
@@ -388,7 +411,7 @@ is approved here: the one review is at the MAP signature.
 
 When the list is empty, **Go to Review & sign**.
 
-## 8. Review & sign (step 3): the one review, then the signature
+## 8. The MAP (step 2, formerly Review & sign): the one review, then the signature
 
 The Review & sign page (`/projects/{id}/plan`) is where everything is reviewed once, before the run (D-27).
 

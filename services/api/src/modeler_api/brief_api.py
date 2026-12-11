@@ -32,6 +32,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from modeler_api import agent_jobs, dataroom_runs, intake_pipeline_jobs, jobs
+from modeler_api.audit_masks import brief_changes, withheld_files, without_withheld_cites
 from modeler_api.auth import Principal, require_project
 from modeler_api.compound_jobs import start_compound_job
 from modeler_api.config import SettingsDep
@@ -312,9 +313,9 @@ async def initiate_project(
     given_tags = tags_form(tags)
     read, write = projects
     title = name.strip() or f"{drug_name.strip()} PBPK"
-    project_id = _slug(title)
-    if read.get_project(principal.tenant_id, project_id) is not None:
-        project_id = f"{project_id}-{uuid.uuid4().hex[:4]}"
+    project_id = base = _slug(title)
+    while read.get_project(principal.tenant_id, project_id) is not None:   # a taken id would take that project over
+        project_id = f"{base}-{uuid.uuid4().hex[:4]}"
     payloads = [(f.filename or "upload", await f.read()) for f in files]
     client_payloads = [(f.filename or "client-file", await f.read()) for f in client_files]
     if not payloads and not context.strip():
@@ -628,6 +629,11 @@ def _applications_view() -> list[dict[str, Any]]:
 
 
 def _brief_view(ws: Workspace) -> dict[str, Any]:
+    """The brief page as the reader may see it: no quote from a file D-15 withholds now (T92, D8), at any depth."""
+    return without_withheld_cites(_brief_page(ws), withheld_files(ws))
+
+
+def _brief_page(ws: Workspace) -> dict[str, Any]:
     version = ws.latest(ArtifactKind.BRIEF, BRIEF_ID)
     if version is None:
         raise HTTPException(status_code=404, detail="this project has no brief yet (start it from a technical proposal)")
@@ -687,7 +693,9 @@ def fill_brief_from_dataroom(project_id: str, principal: Writer, store: StoreDep
     while the room has no confirmed question card."""
     ws = workspace_for(project_id, principal, store)
     try:
-        return envelope(draft_brief_from_room(ws, by=principal.user_id))
+        # the answer quotes no file D-15 withholds now (T92, D8); the brief keeps the room's citations as drafted, and
+        # every route that answers the brief leaves out those of a withheld file (`audit_masks`)
+        return envelope(without_withheld_cites(draft_brief_from_room(ws, by=principal.user_id), withheld_files(ws)))
     except RoomError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
@@ -738,7 +746,11 @@ def edit_brief(project_id: str, body: BriefEdit, principal: Writer, store: Store
         if refused:
             raise HTTPException(status_code=422, detail=f"acceptance.tier: {refused}")
         if body.preview:
-            return envelope({"impact": impact_view(ws.impact(ArtifactKind.BRIEF, BRIEF_ID, updated.to_content()))})
+            # what the edit would change, with no quote of a file D-15 withholds now (T92, D8)
+            content = updated.to_content()
+            impact = impact_view(ws.impact(ArtifactKind.BRIEF, BRIEF_ID, content))
+            impact["changes"] = brief_changes(impact["changes"], [current.to_content(), content], withheld_files(ws))
+            return envelope({"impact": impact})
         reason = body.reason.strip() or "edited: " + ", ".join(dict.fromkeys(c.path for c in body.changes))
         save_brief(ws, updated, actor=principal.user_id, reason=reason)
         refresh_data_plan(ws, actor=principal.user_id, reason="derived from the brief")

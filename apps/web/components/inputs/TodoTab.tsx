@@ -29,6 +29,7 @@ import { LinkTable } from "./todo/LinkTable";
 import { MissingValues } from "./todo/MissingValues";
 import { MarkedNow, NotReadTable } from "./todo/NotReadTable";
 import { TodoVisitContext, type LayoutWalk, type Marked, type TodoVisit } from "./todo/visit";
+import { Held, useMayWrite } from "./within";
 
 export type Readiness = { ready: boolean; checks: { check: string; ok: boolean; detail: string[] }[]; engine_dry_run: string };
 /** The status a person narrows To do to from the status line (`?status=`), or every item. */
@@ -59,6 +60,7 @@ function Row({ item, projectId, run, review, onOpen, shared }: {
     && (todo.kind !== "missing" || (todo.items?.length ?? 0) > 0 || Boolean(todo.identity));
   const group = item.issue ? review.find((g) => g.id === item.issue!.group) : undefined;
   const issue = group?.issues.find((x) => x.id === item.issue!.issue);
+  const may = useMayWrite();             // a reader in the room's record (T92): the forms drawn, held (UX-09)
   const inline = Boolean(settles) || Boolean(issue);
   // the group heading carries the status word, and says once a reason every row shares: a row says only how it differs
   // from its group (review CODE-9: no "blocks nothing" on each row of "Blocks nothing")
@@ -81,8 +83,10 @@ function Row({ item, projectId, run, review, onOpen, shared }: {
       </div>
       {inline && !item.blocked && (
         <div className="todo-line-inline" id={inlineId} hidden={!settle}>
+          <Held held={!may}>
           {settle && settles && todo && <TodoAction t={todo} projectId={projectId} run={run} />}
           {settle && group && issue && <IssueCard projectId={projectId} group={group} issue={issue} run={run} />}
+          </Held>
         </div>
       )}
     </li>
@@ -121,6 +125,8 @@ function GroupList({ group, items, projectId, run, review, subjects, onOpen, fir
   onOpen: (item: WorkItem) => void; first: boolean;
 }) {
   const [all, setAll] = useState(false);
+  // a person who may not change the project (the room's record, T92): the batch tables drawn, held (UX-09)
+  const may = useMayWrite();
   const rows = items.filter((i) => !inBatch(i));
   const shown = all || first ? rows : rows.slice(0, SHOWN);
   const open = items.filter((i) => i.open);
@@ -150,7 +156,7 @@ function GroupList({ group, items, projectId, run, review, subjects, onOpen, fir
       ))}
       {shared && <p className="todo-gate" data-testid={`todo-why-${group}`}>{shared}</p>}
       {apart.map(([why, n]) => <p key={why} className="todo-gate" data-testid={`todo-why-${group}`}>{n} not counted now: {why}</p>)}
-      <Batches items={items} projectId={projectId} subjects={subjects} heading={heading} onOpen={onOpen} group={group} shared={shared} />
+      <Held held={!may}><Batches items={items} projectId={projectId} subjects={subjects} heading={heading} onOpen={onOpen} group={group} shared={shared} /></Held>
       {rows.length > 0 && (
         <ul className="todo-lines">
           {shown.map((i) => <Row key={i.id} item={i} projectId={projectId} run={run} review={review} onOpen={onOpen} shared={shared} />)}
@@ -222,6 +228,7 @@ export function TodoTab({ projectId, work, run, status, only, onStatus, onOnly, 
   // the model checks read the slot map only (UX-03 Q4, IN-43: the room's slot map is the single source of readiness, T51);
   // what else the step waits on is said by "Waiting on you" above the page (IN-04)
   const blocking = slots?.blocking ?? [];
+  const may = useMayWrite();
   return (
     <TodoVisitContext.Provider value={visit}>
     <section className="card todo-work" data-testid="still-missing">
@@ -311,8 +318,8 @@ export function TodoTab({ projectId, work, run, status, only, onStatus, onOnly, 
           <summary id="todo-group-tidy-title"><span className="todo-caret" aria-hidden="true" /><strong>{GROUP_TITLE.tidy}</strong>{" "}
             <span className="muted">({tidy.length})</span></summary>
           <p className="muted todo-group-lede">{tidyWhy ? `${tidyWhy} Tidy it for the delivery record.` : GROUP_LEDE.tidy}</p>
-          <Batches items={tidy} projectId={projectId} subjects={work.subjects} heading="todo-group-tidy-title" onOpen={onOpen} group="tidy"
-                   shared={tidyWhy} />
+          <Held held={!may}><Batches items={tidy} projectId={projectId} subjects={work.subjects} heading="todo-group-tidy-title" onOpen={onOpen} group="tidy"
+                   shared={tidyWhy} /></Held>
           {tidy.some((i) => !inBatch(i)) && (
             <ul className="todo-lines">
               {tidy.filter((i) => !inBatch(i)).map((i) => <Row key={i.id} item={i} projectId={projectId} run={run} review={review} onOpen={onOpen} shared={tidyWhy} />)}

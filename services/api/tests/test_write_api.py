@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -104,6 +105,16 @@ def test_full_guided_write_flow(tmp_path):
     from urllib.parse import unquote, urlparse
     observed = json.loads(Path(unquote(urlparse(prep["observed_uri"]).path)).read_text())
     assert observed["iv"]["cmax"] == 40.0 and observed["iv"]["auc"] > 0 and "profile" in observed["iv"]
+
+
+def test_another_teams_suffix_already_taken_is_drawn_again(tmp_path, monkeypatch):
+    """Another team's same-named project gets a random suffix, drawn again while it is some project's id."""
+    draws = iter(["aaaa", "aaaa", "bbbb"])
+    monkeypatch.setattr(write_api, "uuid", SimpleNamespace(uuid4=lambda: SimpleNamespace(hex=next(draws))))
+    c = client_with(tmp_path, claims(projects=("elsewhere",)))
+    body = {"name": "Renal Demo", "compound": "Renaldrug"}
+    ids = [c.post("/api/v1/projects", json=body, headers=_auth()).json()["data"]["id"] for _ in range(3)]
+    assert ids == ["renal-demo", "renal-demo-aaaa", "renal-demo-bbbb"]
 
 
 def _prepared(tmp_path, study: dict, body: dict | None = None):

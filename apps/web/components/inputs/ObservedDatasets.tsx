@@ -16,6 +16,7 @@ import { datasetFlagText, datasetHolds, datasetNames, datasetSource, lowerFirst,
 
 import { MODEL, datasetAfter, evidenceAfter } from "./after";
 import type { Run } from "./InputsTodo";
+import { Held, useMayWrite } from "./within";
 
 // a stored dataset (modeler_project.datasets.ObservedDataset), as the dataset routes answer it
 type Dataset = Schema<"ObservedDataset">;
@@ -119,10 +120,11 @@ function LeaveOut({ d, name: which, projectId, run, onProblem }: {
 }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
+  const may = useMayWrite();             // a reader in the room's record (T92): drawn, held (UX-09)
   const out = d.state === "REJECTED";
   const id = String(d.study.study_id);
   if (!open) {
-    return <button type="button" className="link-btn" onClick={() => setOpen(true)} data-testid={`dataset-leave-${d.id}`}
+    return <button type="button" className="link-btn" onClick={() => setOpen(true)} data-testid={`dataset-leave-${d.id}`} disabled={!may}
                    aria-label={out ? `Use it again… the dataset of ${which}` : `Leave it out… the dataset of ${which}`}>{out ? "Use it again…" : "Leave it out…"}</button>;
   }
   return (
@@ -155,6 +157,8 @@ function Reveal({ d, name, projectId, onRevealed, onProblem, compact = false, sa
   said?: string | null;
 }) {
   const [reason, setReason] = useState("");
+  // a reader in the room's record (T92): why it is withheld, and the reveal (a Writer's, audited) drawn, held (UX-09)
+  const may = useMayWrite();
   return (
     <div className={`banner warn ${compact ? "m-4-0 fs-13" : "m-6-0"}`} data-testid={`blinded-${d.id}`}>
       {/* one sentence, its reference after what it qualifies (round 7: "… (what they still wait on) (ICH M15).") */}
@@ -162,7 +166,7 @@ function Reveal({ d, name, projectId, onRevealed, onProblem, compact = false, sa
         (ICH M15){d.blinded_why && d.blinded_why !== said ? <>, because <BlindedReason why={d.blinded_why} projectId={projectId} /></> : null}.</span>
       {compact ? " To check them now, give the reason; the access is recorded in the audit trail."
         : " The metadata above is what the split uses. To check this dataset now, give the reason; the access is recorded in the audit trail."}
-      <div className="row mt-6">
+      <Held held={!may}><div className="row mt-6">
         <input className="flex-1 minw-180" placeholder="why it must be seen now (required)" value={reason}
                onChange={(e) => setReason(e.target.value)} aria-label={`why the dataset of ${name} must be seen now`} />
         <Button className="btn" disabled={!reason.trim()} why={!reason.trim() && "Type a reason first"} aria-label={`Reveal for this check: the dataset of ${name}`}
@@ -171,7 +175,7 @@ function Reveal({ d, name, projectId, onRevealed, onProblem, compact = false, sa
                                  { project_id: projectId, dataset_id: d.id }, { reason });
           if (env.data) { onRevealed(env.data as Listed); onProblem(null); } else onProblem(env.errors?.[0]?.message ?? "not revealed");
         }}>Reveal for this check</Button>
-      </div>
+      </div></Held>
     </div>
   );
 }
@@ -198,9 +202,10 @@ function Overlay({ d, name, projectId, run, onProblem, small = false }: {
   /** on a study's card, where the card's own confirmation is the one primary button */
   small?: boolean;
 }) {
+  const may = useMayWrite();             // a reader in the room's record (T92): drawn, held (UX-09)
   if (!d.digitization || d.digitization.overlay_approved_by || d.state === "REJECTED") return null;
   return (
-    <button className={small ? "btn small" : "btn primary"} data-testid={`overlay-${d.id}`}
+    <button className={small ? "btn small" : "btn primary"} data-testid={`overlay-${d.id}`} disabled={!may}
             aria-label={`The overlay matches the figure: ${name}`}
             onClick={async () => onProblem(await run(() => send("post", "/api/v1/projects/{project_id}/datasets/{dataset_id}:overlay",
                                                                 { project_id: projectId, dataset_id: d.id }),

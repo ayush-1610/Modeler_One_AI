@@ -1,4 +1,5 @@
-# BLINDED answer key (FS-05): values exactly as in the snapshot. Never given to the strategist. UNVERIFIED.
+# BLINDED answer key (FS-05): values exactly as in the snapshot, with what the OSP evaluation report states
+# (cited). Never given to the strategist. UNVERIFIED.
 status: UNVERIFIED
 snapshot: Raltegravir-Model.json
 rule: fitted = value origin Source/Method ParameterIdentification, or a value-origin description naming fitting; not_determinable
@@ -14,6 +15,8 @@ fitted:
   value_origin:
     Source: ParameterIdentification
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: 'Section3_Results_and_Discussion.md, first step: ''Specific intestinal permeability (transcellular)'' estimated'
 - location:
   - Compounds
   - Raltegravir
@@ -24,6 +27,9 @@ fitted:
   value_origin:
     Source: ParameterIdentification
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: 'Section2.3_Model_Parameters_and_Assumptions.md §2.3.3 (f_UGT on both in vitro Vmax, ratio 0.89 : 0.53 fixed) and
+      Section3_Results_and_Discussion.md, first step'
 - location:
   - Compounds
   - Raltegravir
@@ -34,6 +40,9 @@ fitted:
   value_origin:
     Source: ParameterIdentification
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: 'Section2.3_Model_Parameters_and_Assumptions.md §2.3.3 (f_UGT on both in vitro Vmax, ratio 0.89 : 0.53 fixed) and
+      Section3_Results_and_Discussion.md, first step'
 - location:
   - Formulations
   - Weibull (lactose formulation)
@@ -43,6 +52,9 @@ fitted:
   value_origin:
     Source: ParameterIdentification
   evidence: 'value origin: ParameterIdentification'
+  report: &id001
+    ref: 'Section3_Results_and_Discussion.md: lactose formulation in the first step, the other formulations in the second
+      step, then only dissolution shape in a last step'
 - location:
   - Formulations
   - Weibull (lactose formulation)
@@ -52,6 +64,7 @@ fitted:
   value_origin:
     Source: ParameterIdentification
   evidence: 'value origin: ParameterIdentification'
+  report: *id001
 - location:
   - Formulations
   - chewable tablet
@@ -61,6 +74,7 @@ fitted:
   value_origin:
     Source: ParameterIdentification
   evidence: 'value origin: ParameterIdentification'
+  report: *id001
 - location:
   - Formulations
   - chewable tablet
@@ -70,6 +84,7 @@ fitted:
   value_origin:
     Source: ParameterIdentification
   evidence: 'value origin: ParameterIdentification'
+  report: *id001
 - location:
   - Formulations
   - filmcoated tablet (original Merck formulation)
@@ -79,6 +94,7 @@ fitted:
   value_origin:
     Source: ParameterIdentification
   evidence: 'value origin: ParameterIdentification'
+  report: *id001
 - location:
   - Formulations
   - filmcoated tablet (original Merck formulation)
@@ -88,6 +104,7 @@ fitted:
   value_origin:
     Source: ParameterIdentification
   evidence: 'value origin: ParameterIdentification'
+  report: *id001
 - location:
   - Formulations
   - Weibull (granules)
@@ -97,6 +114,7 @@ fitted:
   value_origin:
     Source: ParameterIdentification
   evidence: 'value origin: ParameterIdentification'
+  report: *id001
 - location:
   - Formulations
   - Weibull (granules)
@@ -106,6 +124,7 @@ fitted:
   value_origin:
     Source: ParameterIdentification
   evidence: 'value origin: ParameterIdentification'
+  report: *id001
 not_determinable: []
 parameter_identifications:
 - name: 2. Fit all formulations weilbul + fix CL eq. fitresult PI 1
@@ -452,3 +471,110 @@ parameter_identifications:
       Value: 0.0001642
       Unit: cm/s
 excluded_datasets: []
+evaluation_report:
+  repository: https://github.com/Open-Systems-Pharmacology/Raltegravir-Model
+  commit: 9217d915e2d09e0c73471c646f24213b0615aa43
+  commit_basis: pinned in services/engine-worker/golden/fixtures/SOURCES.md; its Raltegravir-Model.json is byte-identical
+    to the golden copy
+  fitted_not_in_snapshot: []
+  not_fitted_per_report: []
+  notes:
+  - about: the two UGT Vmax values
+    text: 'the report fits one scaling factor f_UGT and keeps the in vitro Vmax ratio (0.89 : 0.53) fixed; a re-fit that moves
+      the two Vmax independently is not the library''s parameterisation'
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.3
+evidence_roles_basis:
+- study_id: S001
+  dataset: Markowitz 2006 - 100mg FCT MD - Raltegravir - PO - 100 mg - Plasma - agg. (n=7)
+  role: development
+  basis: 'Section3_Results_and_Discussion.md, second step: film-coated tablets (100-400 mg MD, 200-400 mg SD) included for
+    model fitting'
+- study_id: S002
+  dataset: Markowitz 2006 - 200mg FCT MD - Raltegravir - PO - 200 mg - Plasma - agg. (n=7)
+  role: development
+  basis: 'Section3_Results_and_Discussion.md, second step: film-coated tablets (100-400 mg MD, 200-400 mg SD) included for
+    model fitting'
+- study_id: S003
+  dataset: Markowitz 2006 - 400mg FCT MD - Raltegravir - PO - 400 mg - Plasma - agg. (n=6)
+  role: development
+  basis: 'Section3_Results_and_Discussion.md, second step: film-coated tablets (100-400 mg MD, 200-400 mg SD) included for
+    model fitting'
+- study_id: S004
+  dataset: Kassahun 2007 - 200mg FCT SD - Raltegravir - PO - 200 mg - Plasma - agg. (n=8)
+  role: development
+  basis: 'Section3_Results_and_Discussion.md, second step: film-coated tablets (100-400 mg MD, 200-400 mg SD) included for
+    model fitting'
+- study_id: S005
+  dataset: Rhee 2014 - Chewable tablet fasted - Raltegravir - po - 400 mg - Plasma - agg. (n=12)
+  role: development
+  basis: 'Section3_Results_and_Discussion.md, second step: chewable tablets (400 mg fasted + fed) and oral granules in suspension
+    (400 mg) included for model fitting'
+- study_id: S006
+  dataset: Rhee 2014 - Chewable tablet fed - Raltegravir - po - 400 mg - Plasma - agg. (n=12)
+  role: development
+  basis: 'Section3_Results_and_Discussion.md, second step: chewable tablets (400 mg fasted + fed) and oral granules in suspension
+    (400 mg) included for model fitting'
+- study_id: S007
+  dataset: Rhee 2014 - granules suspension - Raltegravir - po - 400 mg - Plasma - agg. (n=12)
+  role: development
+  basis: 'Section3_Results_and_Discussion.md, second step: chewable tablets (400 mg fasted + fed) and oral granules in suspension
+    (400 mg) included for model fitting'
+- study_id: S008
+  dataset: Rhee 2014 - filmcoated tablet - Raltegravir - po - 400 mg - Plasma - agg. (n=12)
+  role: development
+  basis: 'Section3_Results_and_Discussion.md, second step: film-coated tablets (100-400 mg MD, 200-400 mg SD) included for
+    model fitting'
+- study_id: S009
+  dataset: Iwamoto 2008 - 10mg - Raltegravir - PO - 10 mg - Plasma - agg. (n=24)
+  role: development
+  basis: 'Section3_Results_and_Discussion.md, first step: the lactose-formulation single-dose escalation data (10 to 1600
+    mg, Iwamoto) were fitted'
+- study_id: S010
+  dataset: Iwamoto 2008 - 25mg - Raltegravir - PO - 25 mg - Plasma - agg. (n=24)
+  role: development
+  basis: 'Section3_Results_and_Discussion.md, first step: the lactose-formulation single-dose escalation data (10 to 1600
+    mg, Iwamoto) were fitted'
+- study_id: S011
+  dataset: Iwamoto 2008 - 50mg - Raltegravir - PO - 50 mg - Plasma - agg. (n=24)
+  role: development
+  basis: 'Section3_Results_and_Discussion.md, first step: the lactose-formulation single-dose escalation data (10 to 1600
+    mg, Iwamoto) were fitted'
+- study_id: S012
+  dataset: Iwamoto 2008 - 100mg - Raltegravir - PO - 100 mg - Plasma - agg. (n=24)
+  role: development
+  basis: 'Section3_Results_and_Discussion.md, first step: the lactose-formulation single-dose escalation data (10 to 1600
+    mg, Iwamoto) were fitted'
+- study_id: S013
+  dataset: Iwamoto 2008 - 200mg - Raltegravir - PO - 200 mg - Plasma - agg. (n=24)
+  role: development
+  basis: 'Section3_Results_and_Discussion.md, first step: the lactose-formulation single-dose escalation data (10 to 1600
+    mg, Iwamoto) were fitted'
+- study_id: S014
+  dataset: Iwamoto 2008 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=24)
+  role: development
+  basis: 'Section3_Results_and_Discussion.md, first step: the lactose-formulation single-dose escalation data (10 to 1600
+    mg, Iwamoto) were fitted'
+- study_id: S015
+  dataset: Iwamoto 2008 - 800mg - Raltegravir - PO - 800 mg - Plasma - agg. (n=24)
+  role: development
+  basis: 'Section3_Results_and_Discussion.md, first step: the lactose-formulation single-dose escalation data (10 to 1600
+    mg, Iwamoto) were fitted'
+- study_id: S016
+  dataset: Iwamoto 2008 - 1200mg - Raltegravir - PO - 1200 mg - Plasma - agg. (n=24)
+  role: development
+  basis: 'Section3_Results_and_Discussion.md, first step: the lactose-formulation single-dose escalation data (10 to 1600
+    mg, Iwamoto) were fitted'
+- study_id: S017
+  dataset: Iwamoto 2008 - 1600mg - Raltegravir - PO - 1600 mg - Plasma - agg. (n=24)
+  role: development
+  basis: 'Section3_Results_and_Discussion.md, first step: the lactose-formulation single-dose escalation data (10 to 1600
+    mg, Iwamoto) were fitted'
+- study_id: S018
+  dataset: Wenning 2009 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=10)
+  role: development
+  basis: 'snapshot: an output of its own parameter identification (the report is silent)'
+- study_id: S019
+  dataset: Iwamoto 2008 - 400mg FCT - Raltegravir - PO - 400 mg - Plasma - agg. (n=14)
+  role: development
+  basis: 'Section3_Results_and_Discussion.md, second step: film-coated tablets (100-400 mg MD, 200-400 mg SD) included for
+    model fitting'

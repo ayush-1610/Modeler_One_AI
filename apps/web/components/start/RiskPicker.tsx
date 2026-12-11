@@ -6,6 +6,7 @@ import { InlineIssue } from "@/components/kit";
 import { Button } from "@/components/kit/Button";
 import { Block, Fields } from "@/components/start/Blocks";
 import { NeedsYou, Seg } from "@/components/start/FieldRow";
+import { useMayWrite } from "@/components/start/may-write";
 import type { BriefView } from "@/lib/brief";
 import { drafter, recordOf, valueOf, type BriefChange, type Marks, type Open, type Save } from "@/lib/start";
 
@@ -25,6 +26,7 @@ function InternalTarget({ view, save, marks, tier }: { view: BriefView; save: Sa
   const shown = stored != null ? String(stored) : none ? "" : String(fallback);
   const [text, setText] = useState(shown);
   const [problem, setProblem] = useState<string | null>(null);
+  const write = useMayWrite();     // read only (T92): the target shown, not changed
   const changed = text.trim() !== shown;
   const isDefault = stored == null && !none;
 
@@ -39,9 +41,9 @@ function InternalTarget({ view, save, marks, tier }: { view: BriefView; save: Sa
         <div className="row gap-6 items-center">
           <span className="muted">|prediction error| at most</span>
           <input id="risk-target-input" type="number" min={0} step="any" value={text} className="w-90" placeholder="none"
-                 data-testid="risk-target-input" onChange={(e) => setText(e.target.value)} />
+                 data-testid="risk-target-input" onChange={(e) => setText(e.target.value)} disabled={!write} />
           <span className="muted">%</span>
-          <button type="button" className="btn" disabled={!changed} data-testid="risk-target-save"
+          <button type="button" className="btn" disabled={!write || !changed} data-testid="risk-target-save"
                   onClick={() => void commit(text.trim() ? { path, status: "EDITED", value: Number(text) } : { path, status: "NOT_APPLICABLE" })}>
             Save
           </button>
@@ -54,7 +56,7 @@ function InternalTarget({ view, save, marks, tier }: { view: BriefView; save: Sa
           {none && !changed && (
             <span className="risk-preselected risk-default" data-testid="risk-target-none">
               <span>none: the tier&apos;s limits alone</span>
-              <button type="button" className="btn small" data-testid="risk-target-use-default"
+              <button type="button" className="btn small" data-testid="risk-target-use-default" disabled={!write}
                       onClick={() => void commit({ path, status: "MISSING" })}>Use the default ({view.start.risk.target_default} %)</button>
             </span>
           )}
@@ -99,6 +101,7 @@ function Suggestion({ dimension, stored, suggested, differs, reasoned, who, save
   const path = `m15.${dimension}_differs`;
   const [reason, setReason] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
+  const write = useMayWrite();
   if (!suggested) return null;
   const testId = `risk-${dimension}`;
   if (!stored) {
@@ -124,7 +127,7 @@ function Suggestion({ dimension, stored, suggested, differs, reasoned, who, save
       {differs.settled ? (
         <span className="muted" data-testid={`${testId}-kept`}>Kept {differs.rating}: {differs.reason}</span>
       ) : (
-        <>
+        <fieldset disabled={!write} style={{ display: "contents" }}>
           <div className="row gap-6">
             <button type="button" className="btn" data-testid={`${testId}-take`} onClick={() => onTake(differs.suggested)}>
               Take {differs.suggested}</button>
@@ -138,7 +141,7 @@ function Suggestion({ dimension, stored, suggested, differs, reasoned, who, save
                     data-testid={`${testId}-keep`} onClick={keep}>
               Keep {differs.rating}</Button>
           </div>
-        </>
+        </fieldset>
       )}
       {problem && <InlineIssue severity="error">{problem}</InlineIssue>}
       <NeedsYou issues={marks.issues(path)} />
@@ -174,6 +177,7 @@ export function RiskPicker({ view, save, open, marks, numbered = true }: {
   const [tier, setTier] = useState<Rating>(stored.tier);
   const [why, setWhy] = useState(stored.why || agentWhy);
   const [problem, setProblem] = useState<string | null>(null);
+  const write = useMayWrite();     // read only (T92): the ratings, the tier and why, as saved; Save drawn disabled
 
   const admitted = influence && consequence ? view.start.risk.admitted[`${influence}/${consequence}`] ?? [] : [];
   // a tier the new ratings do not admit is dropped; a single admitted tier is offered selected, and of two or three the
@@ -250,6 +254,7 @@ export function RiskPicker({ view, save, open, marks, numbered = true }: {
             <label className="sb-label" htmlFor="risk-why">Why this tier</label>
             <div className="sb-value">
               <textarea id="risk-why" rows={2} value={why} data-testid="risk-why" onChange={(e) => setWhy(e.target.value)} className="w-full"
+                        readOnly={!write}
                         placeholder="Influence and consequence differ: say why the risk is the tier you chose" />
               {agentWhy && why.trim() === agentWhy && (
                 <span className="risk-suggestion risk-preselected" data-testid="risk-why-drafted">
@@ -261,7 +266,7 @@ export function RiskPicker({ view, save, open, marks, numbered = true }: {
         )}
       </div>
       <div className="row mt-10">
-        <button type="button" className="btn primary" disabled={!changed || (needsWhy && !!draftTier && !why.trim() && !stored.why)}
+        <button type="button" className="btn primary" disabled={!write || !changed || (needsWhy && !!draftTier && !why.trim() && !stored.why)}
                 data-testid="risk-save" onClick={commit}>Save the model risk</button>
         {stored.tier && <span className="muted" data-testid="risk-current">Saved: {stored.tier}</span>}
       </div>

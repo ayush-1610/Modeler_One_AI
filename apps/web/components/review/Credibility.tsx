@@ -8,11 +8,13 @@
 import { Fragment, useState } from "react";
 
 import { InlineIssue } from "@/components/kit";
+import { Button } from "@/components/kit/Button";
 import { useReadOnly } from "@/components/plan/ReadOnly";
 import { RiskAndBudget } from "@/components/plan/RiskAndBudget";
 import type { Envelope } from "@/lib/api";
-import type { useMutation } from "@/lib/hooks";
+import { useResource, type useMutation } from "@/lib/hooks";
 import { PLAN_CHANGED, planApi, ROLE_LABEL, type PlanView } from "@/lib/plan";
+import { briefRisk } from "@/lib/rated-risk";
 import { minutes, reviewApi, type ReviewPage, type ReviewStudy } from "@/lib/review";
 
 type Apply = <T>(call: () => Promise<Envelope<T>>, ok?: string) => Promise<string | null>;
@@ -65,14 +67,14 @@ function AcceptanceCriteria({ projectId, view, review, apply }: { projectId: str
                  data-testid="target-input" className="w-110" />
           <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="why (required)" aria-label="why this target"
                  data-testid="target-reason" className="flex-1 minw-180" />
-          <button type="button" className="btn tiny" disabled={!reason.trim()} data-testid="target-save"
+          <Button type="button" className="btn tiny" disabled={!reason.trim()} why="Type why first" data-testid="target-save"
                   onClick={async () => {
                     const value = target.trim() === "" ? null : Number(target);
                     const failed = await apply(() => planApi.structure(projectId, "internal_target_pe", value, reason.trim()),
                                                value === null ? "No internal target." : `Internal target ${value} %.`);
                     setProblem(failed);
                     if (!failed) setReason("");
-                  }}>Set</button>
+                  }}>Set</Button>
         </div>}
         {problem && <InlineIssue severity="error">{problem}</InlineIssue>}
         <p className="muted credibility-lede mt-6" data-testid="target-applied">The MAP records it, and every
@@ -80,6 +82,30 @@ function AcceptanceCriteria({ projectId, view, review, apply }: { projectId: str
           validation (S5) is judged by the tier alone (MS-01).</p>
       </div>
     </section>
+  );
+}
+
+/** The room's model-risk rating beside the MAP's (T92, decision D5: both writers kept tonight). The Data room's question
+ *  section rates it into the brief (`acceptance.tier`, counted once a person set or confirmed it); the plan carries its
+ *  own (`model_risk`, set at Start or here), which is the one the MAP signs and its acceptance criteria follow. When the
+ *  two differ the page says so; it changes neither. */
+function RiskBeside({ projectId, plan }: { projectId: string; plan: string | null }) {
+  const brief = useResource("/api/v1/projects/{project_id}/brief", { project_id: projectId });
+  // a project with no brief yet has no rating in the room; any other refusal is said, never read as "not rated"
+  const unread = brief.problem && !/no brief/i.test(brief.problem) ? brief.problem : null;
+  const room = briefRisk(brief.data);
+  const loaded = brief.data !== null || brief.problem !== null;
+  return (
+    <div className="credibility-lede" data-testid="risk-compare">
+      The MAP&apos;s tier <strong data-testid="plan-risk">{plan ?? "not set"}</strong> · the Data room&apos;s rating{" "}
+      <strong data-testid="room-risk">{!loaded ? "…" : unread ? "(could not be read)" : room ?? "not rated"}</strong>{" "}
+      {loaded && !unread && room && plan && room !== plan && (
+        <span className="chip high" data-testid="risk-differs" title="the MAP signs its own tier; the room's rating is in its question section">differs</span>
+      )}
+      <span className="muted"> The MAP signs its own tier, and its acceptance criteria follow it; the room&apos;s rating is set
+        in the room&apos;s question section.</span>
+      {unread && <InlineIssue severity="warn">The Data room&apos;s rating could not be read: {unread}</InlineIssue>}
+    </div>
   );
 }
 
@@ -91,6 +117,7 @@ export function Credibility({ projectId, view, review, apply }: {
     <div className="credibility" data-testid="credibility">
       <section>
         <h3>The model risk</h3>
+        <RiskBeside projectId={projectId} plan={risk.tier ?? null} />
         <p className="muted credibility-lede">
           {risk.tier ? <>The MAP carries <strong>{risk.tier}</strong>{risk.set_here ? `, set here: ${risk.reason}` : ", as set at Start"}.</>
             : "Not set yet: it is never assumed, and the plan cannot be signed without it."}
@@ -161,8 +188,8 @@ function LeaveOut({ study, onChange, busy }: { study: ReviewStudy; onChange: (wh
   return (
     <span className="review-exclude">
       <input aria-label={`Why leave out ${study.study_id}`} placeholder="why (required)" value={why} onChange={(e) => setWhy(e.target.value)} />
-      <button type="button" className="btn tiny" disabled={busy || !why.trim()}
-              onClick={async () => { const failed = await onChange(why.trim(), why.trim()); setProblem(failed); if (!failed) setOpen(false); }}>Leave out</button>
+      <Button type="button" className="btn tiny" disabled={busy || !why.trim()} why={busy ? "A change is being saved" : "Type why first"}
+              onClick={async () => { const failed = await onChange(why.trim(), why.trim()); setProblem(failed); if (!failed) setOpen(false); }}>Leave out</Button>
       <button type="button" className="btn tiny" onClick={() => setOpen(false)}>Cancel</button>
       {problem && <InlineIssue severity="error">{problem}</InlineIssue>}
     </span>

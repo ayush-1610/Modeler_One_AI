@@ -14,15 +14,21 @@
 // Every block (task T43): an Administration, Events or Individual slot's choice is the room decision only (the CPF holds
 // compound parameters); each arm's study record is shown beside it, and an arm that holds another value blocks the send
 // until the person keeps the study record's value here (with a reason picked with one click) or changes the study.
+// One writer per value (T71, T92): a value the slot review chose that the room's own value or pair disagrees with is
+// settled here before the send: "Reject the slot review's choice" rejects its evidence item with a reason picked with one
+// click (the same call Inputs makes, `POST /evidence/{id}:decide`), and the room's value is sent. Who chose a value is
+// named, and a value's source is its file or page, never an evidence id (R-17). Where the person may not change the
+// project, the controls are drawn disabled (T92 role-true; the owner's hold: nothing stops being drawn).
 
 import { Fragment, type ReactNode, useState } from "react";
 
+import { useMayWrite } from "@/components/start/may-write";
 import { send, type Schema } from "@/lib/api";
 import { put, useMutation, useResource } from "@/lib/hooks";
 
-import { ROOM } from "./acts";
+import { PUBLICATION, ROOM } from "./acts";
 
-import { Card, Nothing, Row, Table } from "./kit";
+import { Card, Nothing, Row, Table, usePeople } from "./kit";
 
 export const SLOTS = "/api/v1/projects/{project_id}/slots" as const;
 
@@ -45,6 +51,12 @@ const PICK_REASONS = [
   "The file's value is misread or a typing error",
   "Checked against the original source",
 ] as const;
+// why the slot review's choice is rejected so the room's value is sent (T71): one value, one writer
+const REJECT_REASONS = [
+  "The room's value is the one to send",
+  "The slot review's value is another measurement's",
+  "Checked against the original source",
+] as const;
 // why the study record's value stands over the value accepted in the review (T43)
 const STUDY_REASONS = [
   "The study record is right; the file's value is another arm's or study's",
@@ -63,6 +75,11 @@ const STATE_CLASS: Record<SlotRow["state"], string> = {
   empty: "empty", matched: "verified", assumed: "assumed", differs: "conflict", literature: "literature", calculated: "calculated",
   to_be_fitted: "sponsor", default: "entered",
 };
+
+/** The evidence ids a slot's value rests on (`source_ref`: "ev-sr-…@v2; …"), without their versions. */
+const evidenceIds = (s: SlotRow) => (s.source_ref ?? "").split(";").map((r) => r.trim().split("@")[0]).filter((r) => r.startsWith("ev-"));
+/** The slot review's own item among them (T17: `ev-sr-…`), the one "Reject the slot review's choice" rejects. */
+const reviewItem = (s: SlotRow) => evidenceIds(s).find((r) => r.startsWith("ev-sr-")) ?? null;
 
 /** A slot the gate blocks for this project (Inputs' readiness says the same): the red gap. */
 export const isGap = (s: SlotRow) => s.gate === "blocks";
@@ -110,8 +127,22 @@ function Source({ o }: { o: Option }) {
 function ReviewCell({ slot, review, projectId }: { slot: SlotRow; review: Review; projectId: string }) {
   const { run, busy } = useMutation();
   const [picking, setPicking] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const write = useMayWrite();
+  const people = usePeople(projectId);
   const params = { project_id: projectId };
+  const item = reviewItem(slot);
+  // T71: the slot review's choice rejected (audited, with the reason), as on Inputs: the CPF and the send then take the
+  // room's value; the slot map, the room and the send's plan are read again
+  const reject = async (reason: string) => {
+    if (!item) return;
+    const got = await run(() => send("post", "/api/v1/projects/{project_id}/evidence/{evidence_id}:decide", { ...params, evidence_id: item },
+                                     { state: "REJECTED", reason }),
+                          { reads: [SLOTS, ROOM, PUBLICATION, "/api/v1/projects/{project_id}/steps"] });
+    setProblem(got.problem);
+    if (!got.problem) setRejecting(false);
+  };
   const choose = async (option: string, reason: string) => {
     const got = await run(() => send("post", CHOOSE, { ...params, slot_id: slot.slot_id }, { option, reason }),
                           { write: (data, c) => put(c, [SLOTS, params, {}], data), reads: [ROOM] });
@@ -121,6 +152,7 @@ function ReviewCell({ slot, review, projectId }: { slot: SlotRow; review: Review
   const chosen = review.options.find((o) => o.id === review.chosen);
   const id = (o: Option) => `slot-option-${slot.slot_id}-${o.id}`;
   return (
+    <fieldset disabled={!write} style={{ display: "contents" }}>
     <div className="dr-slot-review" data-testid={`slot-review-${slot.slot_id}`}>
       {review.outcome && (
         <span className={`dr-status ${OUTCOME_CLASS[review.outcome] ?? "entered"}`} data-status={review.outcome}
@@ -166,12 +198,34 @@ function ReviewCell({ slot, review, projectId }: { slot: SlotRow; review: Review
       </ul>
       {chosen && (
         <p className="dr-small" data-testid={`slot-chosen-${slot.slot_id}`}>
-          Chosen by {review.chosen_by}: {valueWords(chosen)} ({chosen.source}){review.chosen_reason ? `, ${review.chosen_reason}` : ""}
+          Chosen by {people(review.chosen_by)}: {valueWords(chosen)} ({chosen.source}){review.chosen_reason ? `, ${review.chosen_reason}` : ""}
         </p>
+      )}
+      {/* T71: where the room's own value or pair disagrees, the person settles it here, before the send */}
+      {chosen && review.lands !== "decision" && item && (
+        rejecting ? (
+          <div className="dr-reasons" role="group" aria-label="Reject the slot review's choice because" data-testid={`slot-reject-reasons-${slot.slot_id}`}>
+            <span className="dr-reasons-label">Reject it because</span>
+            <div className="dr-seg">
+              {REJECT_REASONS.map((r, i) => (
+                <button key={r} type="button" disabled={busy} onClick={() => void reject(r)}
+                        data-testid={`slot-reject-${slot.slot_id}-${i}`}>{r}</button>
+              ))}
+            </div>
+            <button type="button" className="btn ghost small" onClick={() => setRejecting(false)}>Cancel</button>
+          </div>
+        ) : (
+          <div className="dr-actions">
+            <button type="button" className="btn small" disabled={busy} onClick={() => { setProblem(null); setRejecting(true); }}
+                    data-testid={`slot-reject-${slot.slot_id}`}
+                    title="The room's value is sent instead; the rejection is recorded with your reason">
+              Reject the slot review&apos;s choice</button>
+          </div>
+        )
       )}
       {review.chosen === "study" && (
         <p className="dr-small" data-testid={`slot-chosen-${slot.slot_id}`}>
-          The study record's value kept by {review.chosen_by}{review.chosen_reason ? `: ${review.chosen_reason}` : ""}
+          The study record's value kept by {people(review.chosen_by)}{review.chosen_reason ? `: ${review.chosen_reason}` : ""}
         </p>
       )}
       {review.lands === "decision" && review.settle_here && (
@@ -202,17 +256,19 @@ function ReviewCell({ slot, review, projectId }: { slot: SlotRow; review: Review
       {review.flags.length > 0 && <ul className="dr-list dr-small">{review.flags.map((f) => <li key={f}>{f}</li>)}</ul>}
       {problem && <div className="banner err" role="alert">{problem}</div>}
     </div>
+    </fieldset>
   );
 }
 
 function VerifyButton({ projectId, page }: { projectId: string; page: SlotsPage }) {
   const { run, busy } = useMutation();
   const [problem, setProblem] = useState<string | null>(null);
+  const write = useMayWrite();
   if (!page.slots.some((s) => s.review)) return null;
   const params = { project_id: projectId };
   return (
     <>
-      <button type="button" className="btn" disabled={busy || page.verifying} data-testid="slots-verify"
+      <button type="button" className="btn" disabled={!write || busy || page.verifying} data-testid="slots-verify"
               onClick={async () => {
                 const got = await run(() => send("post", VERIFY, params, {}), { write: (data, c) => put(c, [SLOTS, params, {}], data) });
                 setProblem(got.problem);
@@ -224,8 +280,33 @@ function VerifyButton({ projectId, page }: { projectId: string; page: SlotsPage 
   );
 }
 
+/** Where a slot's value comes from, in words (R-17): the slot review's chosen source, else each evidence item's file and
+ *  page (the register's own read), else the reference as the CPF keeps it when it is no evidence id. */
+function useSourceWords(projectId: string, slots: readonly SlotRow[] | undefined): (s: SlotRow) => string {
+  const refs = (slots ?? []).flatMap(evidenceIds);
+  const register = useResource("/api/v1/projects/{project_id}/evidence", { project_id: projectId },
+                               { enabled: refs.length > 0, select: (d) => d.evidence.map((e) => [e.id, e.source] as const) });
+  const byId = new Map(register.data ?? []);
+  return (s) => {
+    const ids = evidenceIds(s);
+    if (!s.source_ref) return "–";
+    if (!ids.length) return s.source_ref;
+    const chosen = s.review?.options.find((o) => o.id === s.review?.chosen);
+    const words = ids.map((id) => {
+      if (id === reviewItem(s) && chosen) return `${chosen.source} (the slot review)`;
+      const src = byId.get(id);
+      if (!src) return null;
+      const place = [src.page ? `p. ${src.page}` : "", src.locator ?? ""].filter(Boolean).join(", ");
+      return `${src.title || src.doi || "a source"}${place ? ` · ${place}` : ""}`;
+    }).filter((w): w is string => Boolean(w));
+    // while the register is read, "…"; a register that cannot be read still names no evidence id
+    return [...new Set(words)].join("; ") || (register.data || register.problem ? "a value in the evidence register" : "…");
+  };
+}
+
 export function SlotMap({ projectId }: { projectId: string }) {
   const page = useResource(SLOTS, { project_id: projectId }, { poll: (d) => d.verifying });
+  const sourceOf = useSourceWords(projectId, page.data?.slots);
   if (page.problem) return <div className="banner err" role="alert">{page.problem}</div>;
   if (!page.data) return <p className="muted">Reading the model inputs…</p>;
   const { slots } = page.data;
@@ -266,7 +347,7 @@ export function SlotMap({ projectId }: { projectId: string }) {
             {slots.filter((s) => s.building_block === b).map((s) => (
               <Fragment key={s.slot_id}>
                 <Row testId={`slot-${s.slot_id}`} highlight={isGap(s)} cells={[
-                  s.label, <Chip key="c" slot={s} />, shown(s), s.source_ref ?? "–",
+                  s.label, <Chip key="c" slot={s} />, shown(s), <span key="s" data-testid={`slot-source-${s.slot_id}`}>{sourceOf(s)}</span>,
                   s.gate === "listed" || s.gate === "met" ? s.gate_line : s.reason]} />
                 {s.review && (
                   <tr className="dr-detail"><td colSpan={5}><ReviewCell slot={s} review={s.review} projectId={projectId} /></td></tr>

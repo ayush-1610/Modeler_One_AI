@@ -14,6 +14,7 @@ import { formulationLine, paramLabel, unitText } from "@/lib/words";
 import { evidenceAfter, inputsAfter, valuesAfter } from "./after";
 import { citation, FileCite, type FileRef } from "./FileCite";
 import { Decide, type Ev, fmt, PathwayPick, type Pathway, type Run, Source, TodoAction, TodoCard, type TodoItem, Value } from "./InputsTodo";
+import { Held, useMayWrite } from "./within";
 
 export type Row = Schema<"CompoundRow">;
 type Alternative = Schema<"AlternativeView">;
@@ -143,6 +144,7 @@ function AddValue({ row, name, projectId, run, pathways = [] }: {
 /** A source the selection kept or agreed with, and how to exclude it (with a reason; the next best source takes over). */
 function SourceLine({ e, projectId, run }: { e: Ev; projectId: string; run: Run }) {
   const [reason, setReason] = useState("");
+  const may = useMayWrite();
   return (
     <li className="source-line">
       <div className="source-line-head">
@@ -150,14 +152,14 @@ function SourceLine({ e, projectId, run }: { e: Ev; projectId: string; run: Run 
         <PeekButton projectId={projectId} source={{ ...e.source, quote: e.quote }} label={paramLabel(e.target)}
                     testId={`peek-${e.id}`} />
       </div>
-      <div className="row gap-6 mt-4">
+      <Held held={!may}><div className="row gap-6 mt-4">
         <input placeholder="why exclude it" value={reason} onChange={(x) => setReason(x.target.value)} className="flex-1 minw-160"
                aria-label={`reason to exclude ${e.id}`} />
         <button className="btn" disabled={!reason.trim()}
                 onClick={() => void run(() => send("post", "/api/v1/projects/{project_id}/evidence/{evidence_id}:decide",
                                                    { project_id: projectId, evidence_id: e.id }, { state: "REJECTED", reason }),
                                         `${paramLabel(e.target)} ${e.withheld ?? fmt(e.value)} excluded; the next best source is used.`, evidenceAfter(projectId))}>Exclude</button>
-      </div>
+      </div></Held>
     </li>
   );
 }
@@ -244,6 +246,8 @@ function CalculatedCheck({ row }: { row: Row }) {
 function InputRow({ row, name, items, projectId, run }: { row: Row; name: string; items: TodoItem[]; projectId: string; run: Run }) {
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
+  // a person who may not change the project (the room's record, T92): the row's controls drawn, held (UX-09)
+  const may = useMayWrite();
   // a kept value the model builder cannot take (the API says why: a binding partner that is not one of PK-Sim's names,
   // kept before the check or let in by a signed delivery): never shown as "in the model"
   const refused = row.state === "kept" && row.message !== null;
@@ -300,6 +304,7 @@ function InputRow({ row, name, items, projectId, run }: { row: Row; name: string
             : row.message}
         </p>
       )}
+      <Held held={!may}>
       {row.candidates.length > 0 && !items.some((t) => t.kind === "process") && <ChooseProcess row={row} projectId={projectId} run={run} />}
       {items.map((t) => (
         <div key={`${t.kind}-${t.target}`} className="input-fix" data-testid={`todo-${t.kind}-${t.target}`} id={`todo-${t.kind}-${t.target}`}>
@@ -308,6 +313,7 @@ function InputRow({ row, name, items, projectId, run }: { row: Row; name: string
         </div>
       ))}
       {row.state === "held" && items.length === 0 && row.sources.map(ev).map((e) => <Decide key={e.id} e={e} projectId={projectId} run={run} />)}
+      </Held>
       <div className="row gap-6">
         {(row.sources.length > 0 || row.alternatives.length > 0) && row.state === "kept" && (
           <button type="button" className="link-btn" onClick={() => setOpen(!open)} aria-expanded={open}
@@ -316,7 +322,7 @@ function InputRow({ row, name, items, projectId, run }: { row: Row; name: string
           </button>
         )}
         {entry.kind !== "elsewhere" && (
-          <button type="button" className="link-btn" onClick={() => setAdding(!adding)} data-testid={`add-open-${row.id}`} aria-expanded={adding}
+          <button type="button" className="link-btn" onClick={() => setAdding(!adding)} data-testid={`add-open-${row.id}`} aria-expanded={adding} disabled={!may}
                   aria-label={adding ? `Cancel the value for ${name}` : entry.kind === "neutral" ? "State that the compound is neutral"
                     : `Add a value for ${name}`}>
             {adding ? "Cancel" : entry.kind === "neutral" ? "State it is neutral" : "Add a value"}</button>

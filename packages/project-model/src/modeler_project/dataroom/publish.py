@@ -169,7 +169,7 @@ class Publication(BaseModel):
 
 def _slot_items(ws: Workspace, withheld: RoomWithheld | None = None) -> dict[str, EvidenceItem]:
     """The values a person chose in the slot review (T17) that still stand (their item accepted), by canonical CPF id. A
-    choice rejected since (on Inputs) no longer keeps a send's value out, nor one read from a file D-15 withholds now
+    choice rejected since (on its slot map row, or on Inputs) no longer keeps a send's value out, nor one read from a file D-15 withholds now
     (`withheld`; T62: values read from a withheld file are not sent, `chosen_since`)."""
     from modeler_project import evidence_register
 
@@ -937,8 +937,10 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
     picked = {k: slot[k] for k in (ref, ref_ph) if k in slot}     # the pair's members chosen in the slot review (T17)
     if ref in names | picked.keys() and ref_ph not in names | picked.keys():
         if ref in picked and ref not in names:
+            # T92: where the person does it before the send, in the room (the slot map's row, the Reference pH row)
             blocked.append(f"the reference solubility has no pH: {_picked_words(picked[ref])} has none; choose its pH "
-                           "there, or enter the pH it was measured at (Reference pH)")
+                           "in the slot review (What PK-Sim needs, Every input, by building block), or enter the pH it was "
+                           "measured at on the Reference pH row (Send to PK-Sim, Values to enter or settle before the send)")
         else:
             blocked.append("the reference solubility has no pH: choose a solubility with its pH, or enter the pH")
     elif ref_solubility is not None and ref not in names | unseen | picked.keys():
@@ -971,8 +973,9 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
             blocked.append(
                 f"the reference solubility and its pH are not one pair: the {what[mine]}, {_picked_words(picked[mine])}, "
                 f"and the {what[other]}, {_shown(room.value, room.unit)} in the room ({room.label}). Send both from one "
-                f"source: reject the slot review's choice on Inputs (the room's pair is sent), or give the room the same "
-                f"{what[mine]}, from the same file")
+                f"source: reject the slot review's choice on its row of the slot map (What PK-Sim needs, Every input, by "
+                f"building block) or on Inputs (the room's pair is sent), or give the room the same {what[mine]}, from the "
+                f"same file")
     formulations: dict[str, str] = {}
     unseen_release: set[str] = set()   # products whose release only a withheld file gives (T61)
     fits: dict[str, tuple[dict[str, str], tuple[str, ...], str, tuple[Chip, ...]]] = {}
@@ -1202,7 +1205,8 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
                 label = f"{row.label} ({e.target})" if row is not None else e.target
                 blocked.append(f"{label}: two values are chosen and one is sent: {_picked_words(mine)} and "
                                f"{_shown(e.value, e.unit)} in the room ({how}). Keep the room's: reject the slot review's "
-                               "choice on Inputs; keep the slot review's: give the room the same value")
+                               "choice on its row of the slot map (What PK-Sim needs, Every input, by building block) or on "
+                               "Inputs; keep the slot review's: give the room the same value")
         evidence = [e for e in evidence if parameters.canonical(e.target) not in slot]
     from modeler_project.evidence_register import refused_literature
 
