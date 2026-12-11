@@ -140,6 +140,13 @@ Fitting chronology (short):
 
    Every value used needs a physiological justification and a source.
 5. **The builder's gaps are design scope**, not "later".
+6. **Where the generated plan's knowledge comes from: option C.** The sources are:
+   - the delivery;
+   - the rules;
+   - the literature, with sources, frozen per lookup and checked by code;
+   - a qualified OSP model, when one exists for the drug: its structure is the plan's first alternative, provided
+     the rules find that it fits this context of use.
+
 
 ## F. Builder and campaign gaps: running list (design scope)
 
