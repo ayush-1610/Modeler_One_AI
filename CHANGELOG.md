@@ -13,6 +13,50 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### A second agreeing reading of the required items, and the open pass (T78) (2026-12-11)
+- **What changed (agents, project model):** `read_file` (spec §5.4 steps 3 and 4, plan §T78) now reads every required
+  item twice and then makes an open pass. `second_reading(model, doc, sha256, items, *, log_step)` asks the required items
+  the model read or did not find again, in one conversation of their own. A second model is used when `read_file`'s
+  `second` is set; with `None`, the same model asks in a new conversation. The items come in reverse order, each as a
+  question with its labels first, and the checklist's own description is kept word for word (owner-approved content,
+  which code does not paraphrase). The facts are read "second".
+  `open_pass(model, doc, sha256, *, known, log_step, known_tables=())` is A8's task (`EXTRACT_SYSTEM`) with no question,
+  triage, product, checklist or path. It uses the room's whole vocabulary and is told what was read already. Its facts
+  are read "open", each checked by `check_fact` (a refused one is asked once more, then not kept), and the result is an
+  `OpenRead`. A file typed "other" is read by the open pass alone. `file_readings.same_value(a, b, form)` is the one
+  rule for agreement:
+  - numbers after unit normalisation (spelling, and exact conversion within time and within mass or molar concentration
+    via `pbpk_domain.units`), counts by their whole number;
+  - subject sets as sets ("7" and "007" differ);
+  - text after case and spacing, and bounds however spaced;
+  - tables by kind, part, data lines and each column's role and time.
+
+  Rounding is not agreement. `ItemStatus` gains `tables`. `READ_PROMPT_VERSION` is now "read-2", with the hash re-pinned.
+- **Rules (mine, open to the owner's correction):**
+  - *Disagreement keeps both, picks none.* Two readings that differ make the item `readings_disagree`, with every value
+    (or table) each gave in `values` / `tables` and none of them a fact of the reading. So nothing reaches
+    `to_extraction`, and `FileReading` refuses a fact of an item that is not read. A value one reading found and the
+    other did not is a disagreement too, never `read` and never `not_in_file`. Both "not in the file" stays
+    `not_in_file`.
+  - *Not read again:* an item code read (code reads the same every time), and an item already `unreadable` (a person's).
+    Agreeing readings keep the first reading's facts as written. A unit only one reading gives is no difference only
+    where both quote the same place: "1.0" and "1.0 µg/mL" from two lines go to a person.
+  - *Two values that cannot be told apart* are a disagreement for a person. This covers two code values for one item
+    with the same subject and form words (T76's "PK population" and "Per-protocol set"), and two `study.statistical_set`
+    values read by the model. A molecular weight's salt and base differ by their form words and stay read.
+  - *The open pass never adds to an item behind its readings.* An open fact whose field a checklist item asks (or an
+    open table of a table item's kind), and that the item's readings did not give, makes the item `readings_disagree`.
+    If the item is `unreadable`, it stays so and the open values are kept on it. Facts outside the checklist stay as
+    open facts.
+- **Why:** a fact the model missed or misread once must not pass unseen (G2), and code never chooses between readings
+  that disagree.
+- **Impact:** nothing calls the reader yet (T79). A first reading now costs, per file, the checklist groups, one second
+  conversation and one open pass. This is not yet measured against the plan's "about 3× today" (T79's estimate, T90).
+  Not checked with a real model: how often real readings disagree on text items (design, fasting) is unknown until the
+  recorded readings (T89). `test_dataroom_checklist_reader.py` has 9 new tests and `test_dataroom_file_readings.py` 1
+  (`req("T78")`); the T77 tests are updated for read-2 (the open pass's instructions and its vocabulary in the context
+  check).
+
 ### The checklist reader: explicit asks, code's checks, one re-ask, no context (T77) (2026-12-11)
 - **What changed (agents):** new `modeler_agents/dataroom/checklist_reader.py` (spec §5.4 steps 1, 2 and 5, plan
   §T77). `read_file(model, doc, sha256, checklists=, by=, log_step=, ocr=)` gives a file's first `FileReading`: its

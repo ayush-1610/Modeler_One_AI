@@ -19,12 +19,17 @@ Rules:
   from before the switch) is that project's alone and never becomes the tenant's reading.
 - **Per tenant.** Readings sit beside the tenant's projects and are never read for another tenant.
 - **Off** (every lookup a miss, nothing written) when the project store has no file root, as `AnswerCache` is.
+- **Two readings that disagree keep both** (plan T78): the item is `readings_disagree` with every value (or table) the
+  readings gave, and none of them is a fact of the reading, so no value is chosen; a person decides. `same_value` is
+  the one rule for when two readings agree.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import re
+import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
@@ -33,9 +38,12 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from modeler_intake.room_specs import Extraction, Fact, TableDescription
 from modeler_project.dataroom.answer_cache import _TENANT
+from modeler_project.dataroom.extract import COUNT_FIELDS, count_in, parse_number
+from modeler_project.dataroom.reading_checklists import Form
 from modeler_project.store import _publish  # the project store's write-once primitive: linked into place, never replaced
 from modeler_project.workspace import Workspace
 from pbpk_domain.atomic_io import file_lock
+from pbpk_domain.units import UnitError, is_molar, minutes_per, umol_per_l_per
 
 READINGS_DIR = "readings"
 ACCEPTED = "accepted.jsonl"
@@ -79,14 +87,32 @@ class ReadFact(_Frozen):
 
 class ItemStatus(_Frozen):
     """What became of one checklist item: read, not in the file (with the parts searched), two readings that disagree
-    (both values kept), or unreadable (an OCR page, say)."""
+    (both values kept), or unreadable (an OCR page, say). `values` and `tables` hold what the readings gave for an item
+    that is not read (both sides of a disagreement; what an unreadable item was read as elsewhere): never facts of the
+    reading, so no value of theirs reaches a project."""
 
     item: str
     field: str
     state: ItemState
     searched: tuple[str, ...] = ()
     values: tuple[ReadFact, ...] = ()
+    tables: tuple[TableDescription, ...] = ()
     reason: str = ""
+
+    @field_validator("tables")
+    @classmethod
+    def _tables_have_no_path(cls, tables: tuple[TableDescription, ...]) -> tuple[TableDescription, ...]:
+        if any(t.file != "" for t in tables):
+            raise ValueError("a frozen reading holds no path: every table's file must be empty (to_extraction sets it)")
+        return tables
+
+    @model_validator(mode="after")
+    def _a_disagreement_keeps_its_values(self) -> ItemStatus:
+        if self.state == "readings_disagree" and not (self.values or self.tables):
+            raise ValueError(f"{self.item}: readings that disagree keep what each gave (values or tables); none is given")
+        if self.state == "read" and (self.values or self.tables):
+            raise ValueError(f"{self.item}: a read item's values are the reading's facts, not its status's")
+        return self
 
 
 class ReaderIdentity(_Frozen):
@@ -132,6 +158,15 @@ class FileReading(_Frozen):
     def _project_only_when_imported(self) -> FileReading:
         if (self.kind == "imported") != bool(self.project):
             raise ValueError("an imported reading names the project it was imported for, and only an imported one does")
+        return self
+
+    @model_validator(mode="after")
+    def _facts_only_of_items_read(self) -> FileReading:
+        """No fact of an item that is not read: a disagreement, an absence or an unreadable item gives none (a value of
+        it would be chosen silently)."""
+        state = {s.item: s.state for s in self.items}
+        if wrong := sorted({f.item for f in self.facts if f.item and state.get(f.item, "read") != "read"}):
+            raise ValueError(f"facts of items that are not read: {', '.join(wrong)}")
         return self
 
 
@@ -288,6 +323,121 @@ class ReadingStore:
                 handle.flush()
 
 
+# --- when two readings give the same value (plan T78) -----------------------------------------------------------------
+
+_AMOUNT = re.compile(r"\s*([-+]?\d+(?:,\d{3})*(?:\.\d+)?(?:[eE][-+]?\d+)?)\s*(.*?)\s*")
+_SUBJECT_ID = re.compile(r"(?:[A-Za-z]+-?)?\d[\w/-]*")      # 001, 1008, S-001, 01-003; "Subject 007" names 007
+_EDGE = " .,;:"
+
+
+def _plain(text: str) -> str:
+    """NFKC, the minus sign as "-", spacing collapsed, case aside."""
+    return " ".join(unicodedata.normalize("NFKC", text or "").replace("−", "-").split()).casefold()
+
+
+def _text(text: str) -> str:
+    return _plain(text).strip(_EDGE)
+
+
+def _amount(fact: Fact) -> tuple[float, str] | None:
+    """A value that is one number, with its unit (given apart, or as the word written after the number): the number
+    and the unit as written. None for anything else (a statement, a bound, a range, "2 x 50 mg"). A count
+    (`COUNT_FIELDS`) is its one whole number, the words with it are not a unit ("22 subjects" is 22)."""
+    if fact.field in COUNT_FIELDS:
+        count = count_in(fact.value)[0]
+        return None if count is None else (float(count), "")
+    m = _AMOUNT.fullmatch(unicodedata.normalize("NFKC", fact.value).replace("−", "-"))
+    if m is None or re.search(r"\d", m.group(2)):
+        return None
+    number = parse_number(m.group(1))
+    if number is None:
+        return None
+    after = (m.group(2).split() or [""])[0]
+    unit = fact.unit.strip() or ("" if after.startswith("(") else after)       # "165.62 (hydrochloride)": no unit
+    return number, unit.strip(_EDGE)
+
+
+def _unit_key(unit: str) -> str:
+    key = _plain(unit).replace("μ", "µ").replace(" ", "")
+    for alias in ("mcg", "ug"):
+        if key.startswith(alias):
+            key = "µg" + key[len(alias):]
+    return key
+
+
+def _converted(number: float, unit: str) -> tuple[str, float] | None:
+    """The number in the canonical unit of its kind when code knows the unit (`pbpk_domain.units`): a time in minutes,
+    a concentration in µmol/l (molar) or µg/l (mass; the two kinds are never the same without a molecular weight)."""
+    try:
+        return "time", number * minutes_per(unit)
+    except UnitError:
+        pass
+    try:
+        return ("molar" if is_molar(unit) else "mass"), number * umol_per_l_per(unit, 1.0)
+    except UnitError:
+        return None
+
+
+def _close(a: float, b: float) -> bool:
+    return math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12)
+
+
+def _same_amount(a: tuple[float, str], b: tuple[float, str], *, same_place: bool) -> bool:
+    (x, u), (y, v) = a, b
+    if not u and not v or u and v and _unit_key(u) == _unit_key(v):
+        return _close(x, y)
+    if not u or not v:
+        # a unit only one reading gives is no difference where both quote the same place ("22 subjects", "22"); from
+        # two places it may be another unit ("1.0" and "1.0 µg/mL"): a person looks
+        return same_place and _close(x, y)
+    p, q = _converted(x, u), _converted(y, v)
+    return p is not None and q is not None and p[0] == q[0] and _close(p[1], q[1])
+
+
+def _subject_ids(value: str) -> frozenset[str]:
+    return frozenset(m.group(0).strip("-/").casefold()
+                     for m in _SUBJECT_ID.finditer(unicodedata.normalize("NFKC", value)))
+
+
+def _table_key(t: TableDescription) -> tuple[object, ...]:
+    return (t.kind, t.part, t.first_line, t.last_line, frozenset((c.index, c.role, c.time) for c in t.columns))
+
+
+def same_value(a: ReadFact | TableDescription, b: ReadFact | TableDescription, form: Form) -> bool:
+    """Whether two readings of one checklist item give the same value, by the item's form (plan T78):
+
+    - number_unit: one number each, equal once their units are normalised: the spelling ("days", "d"), and an exact
+      conversion within time, or within mass or molar concentration (`pbpk_domain.units`); a unit only one reading
+      gives is no difference only where both quote the same place ("22 subjects" and "22"). A count (`COUNT_FIELDS`) by its whole number. A value that is
+      not one number (a statement such as "no ionisable group", a bound, a range, "2 x 50 mg") is compared as text.
+    - subjects: the sets of subject numbers named ("001, 002" and "002 and 001"); "7" and "007" are not the same.
+    - text: after Unicode normalisation, case and spacing (and a stop at either end).
+    - table: two `TableDescription`s of the same kind, part and data lines, each column with the same role and time.
+
+    Both name the same field, and, when both say what the value is about (`subject`), the same thing. Rounding is not
+    agreement: 165.62 and 165.6 differ. This only says whether two readings agree; code never picks between two that
+    do not."""
+    if form == "table":
+        return isinstance(a, TableDescription) and isinstance(b, TableDescription) and _table_key(a) == _table_key(b)
+    if not isinstance(a, ReadFact) or not isinstance(b, ReadFact):
+        return False
+    x, y = a.fact, b.fact
+    if x.field != y.field or (x.subject.strip() and y.subject.strip() and _text(x.subject) != _text(y.subject)):
+        return False
+    if form == "subjects":
+        ids = _subject_ids(x.value), _subject_ids(y.value)
+        return ids[0] == ids[1] if ids[0] or ids[1] else _text(x.value) == _text(y.value)
+    if form == "number_unit" and (p := _amount(x)) is not None and (q := _amount(y)) is not None:
+        place = (a.position.part, a.position.line) == (b.position.part, b.position.line)
+        return _same_amount(p, q, same_place=place)
+    return _bound(f"{x.value} {x.unit}") == _bound(f"{y.value} {y.unit}")
+
+
+def _bound(text: str) -> str:
+    """Text, with no space after a comparison sign ("< 0.5" and "<0.5" are one bound)."""
+    return re.sub(r"([<>≤≥])\s+", r"\1", _text(text))
+
+
 def to_extraction(reading: FileReading, path: str) -> Extraction:
     """The project's extraction of a file from a frozen reading: the project's path set on every fact and table, and
     the fields of the checklist items not in the file as `not_found`. The reading itself is not changed."""
@@ -311,5 +461,6 @@ __all__ = [
     "ReadingKind",
     "ReadingStore",
     "reader_version",
+    "same_value",
     "to_extraction",
 ]
