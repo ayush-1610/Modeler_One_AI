@@ -34,10 +34,12 @@ from modeler_agents.llm import ChatModel, LoopOutcome, Tool, run_tool_loop
 from modeler_agents.slots import misread
 from modeler_intake.room import find_quote
 from modeler_intake.source_model import SourceDocument
+from modeler_project.dataroom.code_readers import MwPair, base_mw, base_salt_pairs
 from modeler_project.dataroom.dosecard import EQUIVALENT_WORDS, SALT_WORDS
+from modeler_project.dataroom.file_readings import Position
 from modeler_project.dataroom.model import FileView
 from modeler_project.dataroom.store import DataRoomStore
-from modeler_project.identity import base_of, counterions_named, salt_mw_of, to_base
+from modeler_project.identity import counterions_named, to_base
 from modeler_project.inputs import current_cpf
 from pbpk_domain import slots as slot_catalog
 from pbpk_domain.slots import Slot
@@ -105,11 +107,6 @@ def compound_slots() -> tuple[Slot, ...]:
 
 _shown = misread.shown
 _number = misread.number
-
-
-def _decimals(value: float) -> int:
-    text = f"{value:g}"
-    return len(text.split(".", 1)[1]) if "." in text and "e" not in text else 0
 
 
 def _names_salt(quote: str, salt: str) -> bool:
@@ -196,33 +193,24 @@ def _as_base_mw(c: SlotCandidate) -> SlotCandidate:
     """A salt's molecular weight as the free base's (counterions subtracted), or no value with the reason."""
     if c.stated_form != "salt" or not isinstance(c.stated_value, float | int):
         return c
-    got = base_of(float(c.stated_value), c.salt)
+    got = base_mw(float(c.stated_value), c.salt)
     if got is None:
         return c.model_copy(update={"value": None, "form": "", "reason": (
             f"{c.reason}. The file gives the salt's molecular weight ({_shown(c.stated_value)} {c.unit}, {c.salt}); "
             f"PK-Sim needs the free base's, and code cannot read the counterion '{c.salt}': the free base's "
             "molecular weight is asked, not guessed")})
     base, arithmetic = got
-    base = round(base, max(2, _decimals(float(c.stated_value))))
     return c.model_copy(update={"value": base, "form": "base", "factor": base / float(c.stated_value), "reason": (
         f"{c.reason}. The file gives the salt's molecular weight ({c.salt}); PK-Sim models the free base: "
         f"{arithmetic} = {base:g} {c.unit} of the free base")})
 
 
-def _mw_pairs(mws: Sequence[SlotCandidate], salt: str) -> list[tuple[float, float]]:
-    """The (MW base, MW salt) pairs the delivery gives for the dose's salt: a stated base and a stated salt MW (as the
-    dose card pairs them), else a salt MW with its computed base, else a base MW with the dose's counterions added."""
-    want = counterions_named(salt)
-    salts = [c for c in mws if c.stated_form == "salt" and want is not None and counterions_named(c.salt) == want
-             and isinstance(c.stated_value, float | int)]
-    bases = [float(c.stated_value) for c in mws if c.stated_form == "base" and isinstance(c.stated_value, float | int)]
-    if salts and bases:
-        pairs = [(b, float(c.stated_value)) for b in bases for c in salts]  # type: ignore[arg-type]
-    elif salts:
-        pairs = [(float(c.value), float(c.stated_value)) for c in salts if isinstance(c.value, float | int)]  # type: ignore[arg-type]
-    else:
-        pairs = [(b, round(m, max(2, _decimals(b)))) for b in bases if (m := salt_mw_of(b, salt)) is not None]
-    return list(dict.fromkeys(pairs))
+def _stated_mws(mws: Sequence[SlotCandidate]) -> list[MwPair]:
+    """The molecular weights as the files state them (a salt's or a base's, with its counterion), for the pairing code
+    shares with the code readers (`code_readers.base_salt_pairs`, T76)."""
+    return [MwPair(value=float(c.stated_value), unit=c.stated_unit, form=c.stated_form, salt=c.salt, quote=c.quote,
+                   position=Position(part=c.page, line=c.line))
+            for c in mws if c.stated_form in ("salt", "base") and isinstance(c.stated_value, float | int)]
 
 
 def _as_base_dose(c: SlotCandidate, mws: Sequence[SlotCandidate]) -> SlotCandidate:
@@ -230,7 +218,7 @@ def _as_base_dose(c: SlotCandidate, mws: Sequence[SlotCandidate]) -> SlotCandida
     if c.stated_form != "salt" or not isinstance(c.stated_value, float | int):
         return c
     stated = f"The dose {_shown(c.stated_value)} {c.unit} is the salt's ({c.salt}); PK-Sim's dose is the free base's"
-    pairs = _mw_pairs(mws, c.salt)
+    pairs = base_salt_pairs(_stated_mws(mws), c.salt)
     if len(pairs) > 1:
         shown = "; ".join(f"MW(base) {b:g} / MW(salt) {m:g}" for b, m in pairs)
         return c.model_copy(update={"value": None, "form": "", "reason": (
