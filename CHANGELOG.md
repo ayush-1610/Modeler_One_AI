@@ -28,7 +28,11 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   write controls drawn and disabled (UX-09 pattern, `Held` in `components/inputs/within.ts`), with one line in the
   summary saying why; on a delivery card the values tables stay enabled (the API refuses a change).
   `components/kit/Menu.tsx` (main's go-ahead): a menu opens above its button when the screen has no room below it (the
-  record's "Add data" sits low on the room's long page; the menu opened off the screen and a scroll closed it).
+  record's "Add data" sits low on the room's long page; the menu opened off the screen and a scroll closed it). In the
+  room's narrower column the record's seven areas wrap on a wide screen (one scrolling row below 900 px, as on Inputs).
+  Parity (a local, uncommitted `/inputs` → `/dataroom?section=sent` redirect over every Inputs and Delivery spec): all
+  pass in the record but three, listed for the switch: inputs-a11y's skip-link order (the room's controls come first),
+  its 1024 px Client files check (the room's column is narrower) and inputs-frame's Inputs page head (not drawn twice).
 - **Why:** owner decision 2026-12-11, Inputs option (a): the Data room is also the after-send editor; Inputs'
   after-send parts (Confirm and sign, the spot check, "Reveal for this check", the Delivery path, the release-model
   confirmation, corrections after the send) move into the room as they are.
