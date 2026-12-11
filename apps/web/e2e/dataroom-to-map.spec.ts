@@ -228,7 +228,7 @@ test("a made-up delivery goes from the Data room through Start and Inputs to a s
   const steps = (await (await request.get(`${api}/steps`, { headers: AUTH })).json()).data.steps as
     { step: string; state: string; reasons: string[] }[];
   expect(steps.find((s) => s.step === "review")?.state).toBe("done");
-  expect(steps.find((s) => s.step === "run")?.reasons).toEqual(["The MAP is signed: start the campaign from Review & sign"]);
+  expect(steps.find((s) => s.step === "run")?.reasons).toEqual(["The MAP is signed: start the campaign on Run"]);
 
   // the Run screen (T92) offers the same start on this signed MAP, naming it (its click is run-screen.spec.ts's; one
   // campaign is started here, from Review & sign, as before, while the owner decides where the start lives)

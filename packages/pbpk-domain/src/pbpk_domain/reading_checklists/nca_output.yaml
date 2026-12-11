@@ -1,0 +1,75 @@
+# NCA output (set 0.2, UNVERIFIED): the study it is of and every PK parameter table (both required). How the NCA was
+# done (software, AUC rule, nominal or actual times, BLQ handling, lambda_z, flagged values) is asked: the room
+# reproduces the client's NCA and says which setting it took. Treatment codes, analytes, groups and the LLOQ the file
+# states are asked too.
+doc_type: nca_output
+about: "A CRO's or laboratory's non-compartmental analysis output: PK parameters by subject (and often summaries)."
+items:
+  # --- the study ---------------------------------------------------------------------------------------------------
+  - id: study-id
+    field: study.id
+    description: "The study's number as written (the sponsor's protocol or study number; a CRO's or laboratory's own project number is not it)."
+    required: true
+    form: text
+    group: study
+    labels: [Study, STUDYID, Non-compartmental analysis]
+  # --- treatments and groups ---------------------------------------------------------------------------------------
+  - id: treatment-codes
+    field: study.treatment_code
+    description: "Each treatment code or arm as written (T, R, A, B, Day 1, ...) and what it is: product, dose, route and condition (fasted, fed, with an interacting drug)."
+    required: false
+    form: text
+    group: treatments
+    labels: [Treatment, TRTCD, Treatment codes]
+  - id: subject-groups
+    field: study.groups
+    description: "Every group the subjects are put in by a characteristic rather than a treatment (CYP genotype or phenotype, renal or hepatic function, age): the group's name and definition as written, its number of subjects and, when listed, their subject numbers."
+    required: false
+    form: text
+    group: design
+    labels: [CYP2C19 phenotype, Group, Renal function group]
+  # --- bioanalysis -------------------------------------------------------------------------------------------------
+  - id: analyte
+    field: study.analyte
+    description: "Every analyte measured (the drug, its metabolites, an interacting drug), as written."
+    required: false
+    form: text
+    group: bioanalysis
+    labels: [Analyte, PPCAT, Parameter category]
+  - id: matrix
+    field: study.matrix
+    description: "The matrix of each measurement (plasma, serum, whole blood, urine), with the anticoagulant when written."
+    required: false
+    form: text
+    group: bioanalysis
+    labels: [Matrix, PPSPEC, Specimen]
+  - id: lloq
+    field: study.lloq
+    description: "The lower limit of quantification with its unit, for each analyte and matrix."
+    required: false
+    form: number_unit
+    group: bioanalysis
+    labels: [LLOQ, Below the LLOQ]
+  # --- results -----------------------------------------------------------------------------------------------------
+  - id: pk-results
+    field: "table:pk_parameters"
+    description: "Every table of PK parameters: by treatment (means or medians) or by subject, as written."
+    required: true
+    form: table
+    group: results
+    labels: [PK parameters, Cmax, AUClast, AUCINF_obs, PPTESTCD, Individual PK parameters]
+  - id: nca-method
+    field: study.nca_method
+    description: "How the non-compartmental analysis was done, as written: the software, the AUC rule (linear, linear-up/log-down), nominal or actual times, how values below the LLOQ were handled, how lambda_z was chosen (and any profile where it was set by hand), and any value flagged or left out (e.g. AUC0-inf with more than 20 % extrapolated)."
+    required: false
+    form: text
+    group: results
+    labels: [Non-compartmental analysis, Phoenix WinNonlin, Linear trapezoidal, Linear-up/log-down, Lambda z, Nominal sampling times, Actual sampling times]
+  # --- subjects ----------------------------------------------------------------------------------------------------
+  - id: exclusions
+    field: study.excluded_subjects
+    description: "Every dosed subject left out of the statistical or PK analysis, or of one of its periods (withdrawn subjects included), each with the reason as written (vomiting, a protocol deviation, a missing period, ...)."
+    required: false
+    form: subjects
+    group: disposition
+    labels: [Excluded, Not included, Comment, PPCOMMENT]

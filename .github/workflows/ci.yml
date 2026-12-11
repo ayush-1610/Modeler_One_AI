@@ -15,10 +15,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# One in-flight run per ref; a newer push cancels the older run.
+# One in-flight run per ref. On a branch or pull request a newer push cancels the older run; on main a run is never
+# cancelled (many chats merge into main, and cancelling left no finished test run for eight merges in a row,
+# 2026-12-11): a newer push waits, and while one waits a still newer push replaces it, so the latest commit always runs.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read

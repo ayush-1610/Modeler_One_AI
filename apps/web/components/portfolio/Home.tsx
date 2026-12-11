@@ -12,7 +12,7 @@ import { Table } from "@/components/kit/Table";
 import { ProjectsTable } from "@/components/projects/ProjectsTable";
 import { RiskBadge } from "@/components/kit/Badge";
 import { StatusIndicator } from "@/components/kit/StatusIndicator";
-import { standing, type WorkItem } from "@/lib/portfolio";
+import { listedRisk, standing, type WorkItem } from "@/lib/portfolio";
 import type { Campaign, Project } from "@/lib/types";
 import { WorkKindChip } from "@/components/portfolio/Work";
 
@@ -29,7 +29,8 @@ export function Home({ projects, campaigns, work, me, notice }: {
   const needs = active.filter((p) => standing(p.steps).state === "needs_you").length;
   const questions = active.reduce((n, p) => n + p.openQuestions, 0);
   const running = campaigns ? campaigns.filter((c) => c.status === "RUNNING").length : null;
-  const risks = (["high", "medium", "low"] as const).map((r) => ({ r, n: active.filter((p) => p.risk === r).length }));
+  // the risk a person rated (T92, I-1), never the record's assumed "medium"
+  const risks = (["high", "medium", "low"] as const).map((r) => ({ r, n: active.filter((p) => listedRisk(p) === r).length }));
   const unrated = active.length - risks.reduce((n, x) => n + x.n, 0);
   const names = new Map(projects.map((p) => [p.id, p.name]));
 

@@ -411,3 +411,29 @@ html:has(.area-bar) { scroll-padding-top: calc(var(--topbar-h) + 76px); }
 .cite:hover { color: var(--c-run); text-decoration: underline; }
 .dr-chip:not(.paper) { color: var(--c-source); border-color: color-mix(in srgb, var(--c-source) 28%, var(--c-border)); }
 .dr-chip:not(.paper):hover { color: var(--c-run); background: var(--c-run-bg); border-color: color-mix(in srgb, var(--c-source) 45%, var(--c-border)); }
+
+/* The three steps above each screen (T92: Data room, MAP, Run; components/project/ScreenSteps.tsx) */
+.screen-steps { margin: var(--sp-4) 0 var(--sp-4); }
+.screen-steps ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); list-style: none; margin: 0; padding: 0; }
+.ss-item { display: flex; align-items: center; gap: var(--sp-3); min-height: 48px; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--c-border);
+           border-radius: var(--rad-md); background: var(--c-surface); color: var(--c-ink); text-decoration: none; }
+a.ss-item:hover { background: var(--c-surface-2); }
+.ss-step.current .ss-item { border-color: var(--c-accent); box-shadow: inset 0 0 0 1px var(--c-accent); }
+.ss-item.locked { color: var(--c-ink-3); background: var(--c-surface-2); }
+.ss-n { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex: none; border-radius: 50%;
+        background: var(--c-surface-3); color: var(--c-ink); font-size: var(--fs-sm); font-weight: 600; }
+.ss-step.current .ss-n { background: var(--c-accent); color: var(--c-on-accent); }
+.ss-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.ss-text strong { font-size: var(--fs-md); }
+.ss-state { display: inline-flex; align-items: center; gap: var(--sp-1); font-size: var(--fs-xs); color: var(--c-ink-3); }
+.ss-icon { display: inline-flex; width: 14px; height: 14px; border-radius: 50%; }
+.ss-icon svg { width: 10px; height: 10px; margin: auto; }
+.ss-icon.state-done { background: var(--c-pass-bg); color: var(--c-pass); }
+.ss-icon.state-needs_you { background: var(--c-warn-bg); color: var(--c-warn); }
+.ss-icon.state-running { background: var(--c-run-bg); color: var(--c-run); }
+.ss-icon.state-not_started { background: var(--c-surface-3); color: var(--c-ink-3); }
+@media (max-width: 640px) {
+  .ss-item { gap: var(--sp-2); padding: var(--sp-2); }
+  .ss-state { display: none; }
+  .ss-text strong { font-size: var(--fs-sm); }
+}

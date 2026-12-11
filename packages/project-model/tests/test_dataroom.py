@@ -2824,6 +2824,48 @@ def test_a_room_whose_solubilities_state_no_ph_asks_for_it_in_the_reference_solu
     assert "pH" in decision.question and "Reference pH" in decision.question and "no pH" in decision.why
 
 
+# --- T91: the room suggests a reference solubility only with its pH (T66 re-run N-04) -----------------------------------
+# On the re-run the dose was not known yet (N-01), so the pH 6.8 bound's dose number could not be computed and the room
+# fell back to "350 mg/mL in Water", which states no pH and blocks the send.
+
+@pytest.mark.req("T-91")
+def test_project_1_with_no_dose_known_the_room_still_suggests_the_solubility_that_states_its_ph(room):
+    from modeler_project.dataroom.assemble import _suggested_solubility
+
+    rows = _p1_room(room).solubility
+    i, why, with_ph = _suggested_solubility(rows, None, dose_mg=None, glass_ml=250.0)
+    assert (rows[i].as_written, rows[i].ph, with_ph) == ("> 300 mg/mL", 6.8, True)     # never the water line: no pH
+    assert "dose" in why and "bound" in why                                             # its use is the bound card's
+    # a dose the bound may not dissolve at: still the pH-stated line, the bound card decides its use
+    i, why, with_ph = _suggested_solubility(rows, None, dose_mg=1e6, glass_ml=250.0)
+    assert rows[i].ph == 6.8 and with_ph and "dose number" in why
+    # a medium whose pH comes only by convention (D4): suggested, saying the pH waits for the convention's card
+    fassif = rows[0].model_copy(update={"medium": "FaSSIF", "ph": None, "ph_convention": 6.5})
+    i, why, with_ph = _suggested_solubility([fassif], None, dose_mg=None, glass_ml=250.0)
+    assert (i, with_ph) == (0, True) and "6.5 by convention" in why and "once confirmed" in why
+
+
+@pytest.mark.req("T-91")
+def test_a_room_whose_solubilities_state_no_ph_suggests_none_and_asks_for_the_choice_and_its_ph(room):
+    water_only = (_P1_SUMMARY, "Solubility in water: 350 mg/mL\n", (), [_P1_SOL[3][0]])
+    view = _send_room(room, files=[water_only], without=("D/sol.tsv",),       # (left unchosen, not picked as the test's)
+                      decisions={"solubility-ref": {"chosen": "", "by": "", "reason": ""}})
+    decision = next(d for d in view.decisions if d.id == "solubility-ref")
+    assert decision.suggested == "" and decision.chosen is None                         # the choice stays the person's
+    assert "no pH" in decision.why and "Reference pH" in decision.question
+    ref = next(r for r in view.inputs if r.name == "phys.solubility.ref")
+    assert ref.status == "missing" and ref.decision == "solubility-ref" and "pH" in ref.note
+    assert "not in the delivery" not in ref.note                                        # the files do give one
+    assert any("phys.solubility.ref" in b or "solubility" in b.lower() for b in plan_publication(view, by="u").blocked)
+    # the person chooses it and enters its pH in the room: one pair, sent
+    chosen = _send_room(room, files=[water_only], without=("D/sol.tsv",), entered=[_entered("phys.solubility.ref_ph", 7.0)],
+                        decisions={"solubility-ref": {"chosen": "sol-0", "by": "u", "reason": "the water value"}})
+    plan = plan_publication(chosen, by="u")
+    assert not any("solubility" in b.lower() for b in plan.blocked), plan.blocked
+    sent = {e.target: e.value for e in plan.evidence}
+    assert (sent["phys.solubility.ref"], sent["phys.solubility.ref_ph"]) == (350.0, 7.0)
+
+
 @pytest.mark.req("T-71")
 def test_project_1_the_slot_reviews_water_solubility_and_the_rooms_ph_6_8_cannot_be_sent_together(room, tmp_path):
     from modeler_project.evidence import EvidenceState
