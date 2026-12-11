@@ -1,0 +1,5 @@
+# The mechanism catalog's header (fitting strategist design §6.2; governance in README.md).
+# Science content: UNVERIFIED until a PBPK SME signs; every change bumps the version and needs the owner's approval.
+# The entries live in one file per family (<family>.yaml, key `mechanisms`), written by FS-11.
+version: "0.1"
+status: UNVERIFIED
