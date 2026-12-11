@@ -475,6 +475,10 @@ def test_the_review_shows_the_estimation_plan_the_validation_plan_and_the_tiers_
     assert criteria["tier"] == "medium" and criteria["ruleset"] == doc.acceptance.ruleset and criteria["status"] == "UNVERIFIED"
     assert {q["quantity"]: q["max_fold"] for q in criteria["pk_parameters"]} == {"AUC": 1.5, "Cmax": 1.5}
     assert {q["quantity"]: q["guest_delta"] for q in criteria["ddi_ratios"]} == {"AUCR": 2, "CmaxR": 2}
+    # FS-28: the signer sees the |PE| < 10 % rule the MAP records for every comparison
+    pe = criteria["prediction_error"]
+    assert (pe["max_abs_pct"], pe["strict"], pe["parameters"], pe["min_fraction_within"]) == (10, True, ["AUC", "Cmax"], 1.0)
+    assert pe["citation"].startswith("Modeler One project standard")
     # no one set a target: the default applies (the owner, 2026-11-06), and the review says so
     assert (criteria["min_fraction_within"], criteria["loosest_target_pe"], criteria["internal_target_pe"]) == (0.8, 33.3, 10.0)
     assert criteria["target_applied"] is True and criteria["target_default"] and not criteria["target_set_here"]

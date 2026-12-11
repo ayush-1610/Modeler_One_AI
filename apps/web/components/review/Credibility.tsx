@@ -50,6 +50,14 @@ function AcceptanceCriteria({ projectId, view, review, apply }: { projectId: str
             </tbody>
           </table>
         </div>
+        {a.prediction_error && (
+          <p className="credibility-lede" data-testid="criterion-prediction-error">
+            <strong>And for every comparison</strong>, fitting and validation alike: |prediction error|{" "}
+            {a.prediction_error.strict ? "<" : "≤"} {a.prediction_error.max_abs_pct} % for {a.prediction_error.parameters.join(" and ")},
+            the stricter of this and the tier&apos;s limit winning; {Math.round(Number(a.prediction_error.min_fraction_within) * 100)} % of
+            these comparisons must pass. <span className="muted">{a.prediction_error.citation ?? ""}</span>
+          </p>
+        )}
       </>}
       <div className="internal-target" data-testid="internal-target">
         <strong>Internal target</strong>{" "}
@@ -79,7 +87,8 @@ function AcceptanceCriteria({ projectId, view, review, apply }: { projectId: str
         {problem && <InlineIssue severity="error">{problem}</InlineIssue>}
         <p className="muted credibility-lede mt-6" data-testid="target-applied">The MAP records it, and every
           round judges the internal groups&apos; AUC and Cmax (S1–S4) by it on top of the tier&apos;s limit; external
-          validation (S5) is judged by the tier alone (MS-01).</p>
+          validation (S5) is judged {a.prediction_error ? "by the tier and the |prediction error| rule above, not by this target"
+            : "by the tier alone"} (MS-01).</p>
       </div>
     </section>
   );
