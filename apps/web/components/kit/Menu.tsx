@@ -37,7 +37,9 @@ export function Menu({ label, testId, children, open, onToggle }: {
     // under the button, kept on the screen
     const place = () => {
       const r = trigger.getBoundingClientRect();
-      el.style.top = `${Math.round(r.bottom + 6)}px`;
+      // under the button, or above it when the screen has no room below (a button low on a long page: the record's)
+      const below = r.bottom + 6 + el.offsetHeight <= window.innerHeight - 8;
+      el.style.top = `${Math.round(below ? r.bottom + 6 : Math.max(8, r.top - 6 - el.offsetHeight))}px`;
       el.style.left = `${Math.round(Math.max(8, Math.min(r.left, window.innerWidth - el.offsetWidth - 8)))}px`;
     };
     // whether the focus was in the menu as it closed (read before it hides: the browser then moves it on by itself)

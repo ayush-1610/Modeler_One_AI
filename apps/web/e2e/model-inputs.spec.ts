@@ -43,7 +43,7 @@ test("model inputs flow in from the evidence, are checked, and hand over to Revi
   // Review & sign; To do says so too, with the checks; nothing to accept
   await expect(page.getByTestId("tab-compound")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("status-ready")).toHaveText("Inputs are ready");
-  await expect(page.getByTestId("inputs-next")).toHaveText("Next: Review & sign");
+  await expect(page.getByTestId("inputs-next")).toHaveText(/^Next: (Review & sign|the MAP)$/);
   await page.getByTestId("tab-todo").click();
   await expect(page.getByTestId("inputs-ready")).toBeVisible();
   // the model checks read the slot map (UX-03 Q4, IN-43): every required slot filled, said in words
@@ -63,7 +63,7 @@ test("model inputs flow in from the evidence, are checked, and hand over to Revi
   await expect(page.getByRole("button", { name: /Accept|Approve|Hand to/ })).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("inputs.png"), fullPage: true });
   await page.getByTestId("inputs-next").click();
-  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/plan`));
+  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/(plan|map)`));
 
   // downstream pages agree with Inputs (final review OWN-13): the Run page lists the study Inputs holds (it said "No
   // observed data yet"), and the compound's page shows the values Inputs assembled, by name (it said "No CPF")

@@ -25,6 +25,7 @@ import { fieldInText, individualNeeds, individualText, plural } from "@/lib/word
 import { MODEL } from "./after";
 import { type Run } from "./InputsTodo";
 import type { Options, StudyRow } from "./StudiesTab";
+import { Held, useMayWrite } from "./within";
 
 type Demographics = { population?: string; sex?: string; age_years?: number; age_min?: number | null; age_max?: number | null;
                       weight_kg?: number | null; height_cm?: number | null;
@@ -68,6 +69,7 @@ function Individual({ s, projectId, run, options, why = null }: {
   const lacking = !s.dataset_id ? "This study has no dataset in the model to set its individual on"
     : needs.length ? `Give ${needs.length > 1 ? `${needs.slice(0, -1).join(", ")} and ${needs.at(-1)}` : needs[0]} first` : null;
   const shown = said && said.text === lacking ? said : null;
+  const may = useMayWrite();
   return (
     <div className="individual" data-testid={`individual-${s.study_id}`} id={`individual-${s.study_id}`}>
       <div className="spread">
@@ -78,7 +80,8 @@ function Individual({ s, projectId, run, options, why = null }: {
       {s.demographics === "published" ? (
         <p className="muted m-4-0-0 fs-13">Simulated with the individual its published simulation names.</p>
       ) : (
-        <>
+        // a person who may not change the project (the room's record, T92): the form drawn, held (UX-09)
+        <Held held={!may}>
           <div className="row gap-6 mt-6">
             <select value={d.population} onChange={set("population")} aria-label={`population for ${s.study_id}`}>
               <option value="">population database…</option>
@@ -130,7 +133,7 @@ function Individual({ s, projectId, run, options, why = null }: {
           {s.demographics === "default" && (
             <p className="muted fs-12 m-4-0-0">The healthy adult default is in use: save an individual to replace it.</p>
           )}
-        </>
+        </Held>
       )}
     </div>
   );
@@ -184,6 +187,7 @@ function proposalsOf(s: StudyRow): Record<string, Proposal> {
 function Proposals({ studies, projectId, run }: { studies: StudyRow[]; projectId: string; run: Run }) {
   const waiting = studies.filter((s) => !s.excluded && s.dataset_id && Object.keys(proposalsOf(s)).length);
   const [meal, setMeal] = useState<Record<string, string>>({});
+  const may = useMayWrite();             // a reader in the room's record (T92): drawn, held (UX-09)
   if (!waiting.length) return null;
   const path = "/api/v1/projects/{project_id}/datasets/{dataset_id}:study" as const;
   const confirm = (s: StudyRow) => {
@@ -206,7 +210,7 @@ function Proposals({ studies, projectId, run }: { studies: StudyRow[]; projectId
               <li key={k}>
                 {WHAT[k] ?? k}:{" "}
                 {k === "meal" ? (
-                  <select value={meal[s.study_id] ?? p.value} onChange={(e) => setMeal({ ...meal, [s.study_id]: e.target.value })}
+                  <select value={meal[s.study_id] ?? p.value} onChange={(e) => setMeal({ ...meal, [s.study_id]: e.target.value })} disabled={!may}
                           aria-label={`meal template for ${s.study_id}`} data-testid={`proposal-meal-${s.study_id}`}>
                     {MEALS.map((m) => <option key={m} value={m}>{m.replace("Meal: ", "").replace(" (Human)", "")}</option>)}
                   </select>
@@ -216,7 +220,7 @@ function Proposals({ studies, projectId, run }: { studies: StudyRow[]; projectId
               </li>
             ))}
           </ul>
-          <button type="button" className="btn primary mt-6" data-testid={`proposal-confirm-${s.study_id}`}
+          <button type="button" className="btn primary mt-6" disabled={!may} data-testid={`proposal-confirm-${s.study_id}`}
                   aria-label={`Confirm the Data room's proposals for ${s.study_id}`}
                   onClick={() => void run(() => confirm(s), `${s.study_id}: the Data room's proposals are confirmed.`, MODEL)}>
             Confirm
@@ -282,6 +286,7 @@ function Pending({ s, projectId, vocabulary, options, onOpen }: {
   // the form open, and what opened it: choosing the individual opens it on the individual's population, the others on its
   // first field (the form moves the focus there once the field can take it: final review round 4)
   const [entering, setEntering] = useState<false | "first" | "individual">(false);
+  const may = useMayWrite();             // a reader in the room's record (T92): drawn, held (UX-09)
   const delivery = s.path === "delivery" && s.row && !s.blinded ? s.row : null;
   // the study's card, under the key its card uses: what is stated on it already, and the individual it makes
   const card = useResource(SUBJECT, { project_id: projectId, type: delivery?.subject_type ?? "study", subject: delivery?.subject ?? "" },
@@ -315,13 +320,13 @@ function Pending({ s, projectId, vocabulary, options, onOpen }: {
             {set ? <><span className="muted">The individual:</span> {individualText(set)}
               {individual && individual.kept.length > 0 && <span className="muted"> · {individual.kept.map(fieldInText).join(", ")} kept, not simulated</span>}</>
               : <>{said}{individual ? <span className="muted"> · {individualNeeds(individual.needs, individual.why)}</span> : null}</>}{" "}
-            <button type="button" className="link-btn" onClick={() => setEntering(set ? "first" : "individual")} data-testid={`individual-enter-open-${delivery.subject}`}
+            <button type="button" className="link-btn" disabled={!may} onClick={() => setEntering(set ? "first" : "individual")} data-testid={`individual-enter-open-${delivery.subject}`}
                     aria-label={`${set ? "Correct" : "Choose"} the individual of ${s.label}`}>{set ? "Correct…" : "Choose the individual…"}</button>
           </p>
         ) : (
           <p className="m-4-0-0 fs-13">
             <button type="button" className="btn small" onClick={() => setEntering("first")} data-testid={`individual-enter-open-${delivery.subject}`}
-                    disabled={!card.data && !card.problem} aria-label={`Enter them… the demographics of ${s.label}`}>Enter them…</button>
+                    disabled={(!card.data && !card.problem) || !may} aria-label={`Enter them… the demographics of ${s.label}`}>Enter them…</button>
             <span className="muted"> the population, age, weight and share of women, from the study&apos;s report, with the PK-Sim population and the
               sex to simulate; or ask the client from its card.</span>
           </p>

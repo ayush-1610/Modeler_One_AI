@@ -1600,3 +1600,20 @@ export function noSampleCells(texts: string[]): string[] {
   }
   return out;
 }
+
+// --- where the workspace is drawn (T92) ---------------------------------------------------------------------------------
+
+/** The workspace's own address parameters: written by the workspace, or followed once (a link's way in). */
+const WORKSPACE_PARAMS = ["tab", "only", "status", "at", "add", "release", "digitize", "page", "study"];
+
+/** The query of another area of Inputs' workspace, on the page it is drawn on (T92): on Inputs' own page the area's own
+ *  (`tab=…`); in the Data room's "Sent to PK-Sim" record, the room's parameters kept (its `section`, `sent` when none)
+ *  and the workspace's own replaced. `search` is the current address's query. */
+export function areaQuery(within: "page" | "room", search: string, query: string): string {
+  if (within === "page") return query;
+  const q = new URLSearchParams(search);
+  for (const k of WORKSPACE_PARAMS) q.delete(k);
+  if (!q.has("section")) q.set("section", "sent");
+  for (const [k, v] of new URLSearchParams(query)) q.set(k, v);
+  return q.toString();
+}

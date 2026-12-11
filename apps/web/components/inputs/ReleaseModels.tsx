@@ -11,6 +11,7 @@ import { send, type Schema } from "@/lib/api";
 
 import { MODEL } from "./after";
 import { type Run } from "./InputsTodo";
+import { Held as HeldControls, useMayWrite } from "./within";
 
 type Row = Schema<"ReleaseModelRow">;
 
@@ -20,13 +21,14 @@ function Proposed({ r, projectId, run }: { r: Row; projectId: string; run: Run }
   const [holding, setHolding] = useState(false);
   const [reason, setReason] = useState("");
   const params = { project_id: projectId, name: r.formulation };
+  const may = useMayWrite();
   return (
     <div className="proposal mt-12" data-testid={`proposal-${r.formulation}`} id={`proposal-${r.formulation}`} data-state="proposed">
       <strong>{r.formulation}</strong>
       <p className="m-4-0-0">Release model: <strong>{r.label}</strong>{r.detail && <span className="muted fs-12"> · {r.detail}</span>}</p>
       {r.why && <p className="muted fs-12 m-2-0">Why the Data room suggests it: {r.why}</p>}
       {(r.sources ?? []).length > 0 && <p className="muted fs-12 m-0">{(r.sources ?? []).join("; ")}</p>}
-      <div className="row gap-6 mt-6">
+      <HeldControls held={!may}><div className="row gap-6 mt-6">
         <button type="button" className="btn primary" data-testid={`release-confirm-${r.formulation}`}
                 onClick={() => void run(() => send("post", PATH, params, { model: "weibull" }),
                                         `${r.formulation}: the Weibull fit is confirmed as its release.`, MODEL)}>
@@ -37,7 +39,7 @@ function Proposed({ r, projectId, run }: { r: Row; projectId: string; run: Run }
             {r.other.label} instead…
           </button>
         )}
-      </div>
+      </div></HeldControls>
       {holding && r.other && (
         <div className="mt-6" data-testid={`release-hold-${r.formulation}`}>
           <p className="muted fs-12 m-0">{r.other.detail}. Its Weibull values are set aside, and the formulation waits for its particle
@@ -77,7 +79,10 @@ function Held({ r, projectId, run }: { r: Row; projectId: string; run: Run }) {
   const ready = Number(radius) > 0 && Number(thickness) > 0 && radiusUnit.trim() && thicknessUnit.trim()
     && (type === "ASSUMPTION" || title.trim());
   const id = (what: string) => `particles-${what}-${r.formulation}`;
+  // a reader in the room's record (T92): the form drawn, held (UX-09)
+  const may = useMayWrite();
   return (
+    <HeldControls held={!may}>
     <div className="proposal mt-12" data-testid={`proposal-${r.formulation}`} id={`proposal-${r.formulation}`} data-state="held">
       <strong>{r.formulation}</strong>
       <p className="m-4-0-0">Held for particle dissolution{r.by ? ` by ${r.by}` : ""}: {r.reason}</p>
@@ -123,6 +128,7 @@ function Held({ r, projectId, run }: { r: Row; projectId: string; run: Run }) {
         </button>
       </div>
     </div>
+    </HeldControls>
   );
 }
 
