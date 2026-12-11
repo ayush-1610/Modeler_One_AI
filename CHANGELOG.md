@@ -29,8 +29,9 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   studies' one-click prepare, sign and start (`RunCampaignButton`, its started campaign now opening on the Run
   screen when started there; `/projects/{id}/campaigns` unchanged) or the card saying what it lacks, and the observed
   studies. Then **this project's campaigns**, latest first and the latest marked (the Overview's "Latest campaign", OV-14:
-  status with its label, current stage, compound, time used, a link to the campaign's own page; the campaigns that
-  cannot be read, named), and **the campaign** (`?campaign=`, the latest by default) through the
+  status with its label, current stage, compound, time used, a link to the campaign's own page) with the Overview's
+  notices of what cannot be read (UX-08, its words: "N campaigns cannot be read", named; "N escalations cannot be
+  read: one may wait on a decision here"; the escalations list unread), and **the campaign** (`?campaign=`, the latest by default) through the
   monitor, extracted from `app/campaigns/[campaignId]/page.tsx` into `components/campaign/CampaignMonitor.tsx` and used
   by both: facts, banners, tabs Stages · Fit · Rounds · Feedback · Prediction · Package, named **Report and delivery** on
   the Run screen (`?tab=package` either way; the campaign's own page keeps "Package", "Report and package" and its link

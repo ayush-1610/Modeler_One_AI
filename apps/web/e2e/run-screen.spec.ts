@@ -303,18 +303,28 @@ test("failed, no engine recorded, not recorded, unreadable, and another project'
   const file = join(ROOT(), "campaigns.json");
   upsert(file, "campaigns", { id: broken, project: projectId, compound: "Runamide" });
   seedCampaign({ id: loose, project: "", status: "COMPLETED", engine: FIXTURE });
+  // an escalation with no campaign and no stage: it cannot be read, and one may wait on a decision (UX-08), taken out too
+  const escFile = join(ROOT(), "escalations.json");
+  const brokenEsc = `esc-run-broken-${Date.now()}`;
+  upsert(escFile, "escalations", { id: brokenEsc });
   try {
     await statesOf(page, projectId, { failed, bare, broken, loose });
   } finally {
     const rows = (JSON.parse(readFileSync(file, "utf-8")).campaigns ?? []) as { id: string }[];
     writeFileSync(file, JSON.stringify({ campaigns: rows.filter((r) => r.id !== broken) }));
+    const escs = (JSON.parse(readFileSync(escFile, "utf-8")).escalations ?? []) as { id: string }[];
+    writeFileSync(escFile, JSON.stringify({ escalations: escs.filter((r) => r.id !== brokenEsc) }));
   }
 });
 
 async function statesOf(page: Page, projectId: string, { failed, bare, broken, loose }: Record<string, string>) {
   await page.goto(`/projects/${projectId}/run?campaign=${failed}`);
   await expect(page.getByTestId("campaign-cause")).toContainText("S1: the engine exited with code 3");
+  // what cannot be read, in the Overview's words (UX-08), before the Overview retires
+  await expect(page.getByTestId("run-campaigns-unreadable")).toContainText("1 campaign cannot be read: the latest may not be the one shown");
   await expect(page.getByTestId("run-campaigns-unreadable")).toContainText(broken);
+  await expect(page.getByTestId("run-escalations-unreadable")).toContainText(/\d+ escalations? cannot be read: one may wait on a decision here/);
+  await expect(page.getByTestId("run-escalations-problem")).toHaveCount(0);            // the list itself was read
 
   await page.goto(`/projects/${projectId}/run?campaign=${bare}`);
   await expect(page.getByTestId("run-campaign").getByTestId("engine-unrecorded").first()).toBeVisible();

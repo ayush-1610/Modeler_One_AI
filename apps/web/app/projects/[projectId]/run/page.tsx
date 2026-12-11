@@ -15,7 +15,7 @@ import { StepBlocked } from "@/components/kit/StepBlocked";
 import { preloadSteps, StepWaiting } from "@/components/kit/StepWaiting";
 import { serverGet } from "@/lib/api";
 import { headerRisk } from "@/lib/rated-risk";
-import { getCampaign, getCampaignList, getProject, getStudies } from "@/lib/reads";
+import { getCampaign, getCampaignList, getEscalations, getProject, getStudies } from "@/lib/reads";
 import { campaignHref, inProgress, latestFirst, runHref } from "@/lib/run-plan";
 import { screenHref } from "@/lib/screens";
 import { valueWord } from "@/lib/words";
@@ -32,6 +32,7 @@ import { valueWord } from "@/lib/words";
 // sign and start (RunCampaignButton) or what it waits on, and the observed studies.
 
 const minutes = (s: number) => `${Math.floor(s / 60)} min`;
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function points(study: { profile?: { times: number[] } | null }) {
   return study.profile?.times?.length ?? 0;
@@ -43,11 +44,14 @@ export default async function RunPage({ params, searchParams }: {
   const { projectId } = await params;
   const { campaign: asked, tab } = await searchParams;
   preloadSteps(projectId); // the "Waiting on you" line's read runs beside the page's own
-  const [live, liveList, liveBrief, liveStudies] = await Promise.all([
+  const [live, liveList, liveBrief, liveStudies, liveEscalations] = await Promise.all([
     getProject(projectId),
     getCampaignList(projectId),
     serverGet("/api/v1/projects/{project_id}/brief", { project_id: projectId }),
     getStudies(projectId),
+    // only for what cannot be read (UX-08, the Overview's notices, here before the Overview retires); the decisions
+    // themselves are the flash bar's and the campaign's banner
+    getEscalations(),
   ]);
   const project = live.data;
   if (!project) {
@@ -159,13 +163,19 @@ export default async function RunPage({ params, searchParams }: {
           {campaigns.length > 0 && <span className="muted fs-13">latest first</span>}</div>
         <div className="panel-body">
           {liveList.problem && <ApiProblem problem={liveList.problem} />}
+          {/* what cannot be read, named rather than dropped (UX-08, R07; the Overview's notices, in its words): a decision
+              may wait in an escalation that does not read, and the latest campaign may be one that does not */}
+          {liveEscalations.problem && <p className="banner warn m-0-0-8" role="status" data-testid="run-escalations-problem">
+            The escalations could not be read ({liveEscalations.problem}): a decision waiting on you may not be listed.</p>}
+          {liveEscalations.unreadable > 0 && <p className="banner warn m-0-0-8" role="status" data-testid="run-escalations-unreadable">
+            {count(liveEscalations.unreadable, "escalation cannot be read", "escalations cannot be read")}: one may wait on a
+            decision here.</p>}
           {unreadable.length > 0 && (
-            // named rather than dropped (R07): one of them may be the campaign someone is looking for
-            <div className="banner warn mb-8" data-testid="run-campaigns-unreadable">
-              {unreadable.length === 1 ? "One campaign of this project was" : `${unreadable.length} campaigns of this project were`} stored
-              in a shape this version cannot read: {unreadable.map((u, i) => <span key={u.id}>{i > 0 && "; "}<code>{u.id}</code>
-                {u.problems.length > 0 && <> ({u.problems.join(", ")})</>}</span>)}.
-            </div>
+            <p className="banner warn m-0-0-8" role="status" data-testid="run-campaigns-unreadable">
+              {count(unreadable.length, "campaign cannot be read", "campaigns cannot be read")}: the latest may not be the one
+              shown. Stored in a shape this version cannot read: {unreadable.map((u, i) => <span key={u.id}>{i > 0 && "; "}
+                <code>{u.id}</code>{u.problems.length > 0 && <> ({u.problems.join(", ")})</>}</span>)}.
+            </p>
           )}
           {campaigns.length > 0 ? (
             <div className="tbl-scroll">
@@ -194,8 +204,9 @@ export default async function RunPage({ params, searchParams }: {
             </div>
           ) : !liveList.problem && (
             <p className="muted m-0" data-testid="run-campaigns-none">
-              No campaign has run in this project yet. Once the MIDD lead has signed the MAP, the project&apos;s owner starts
-              it above with <strong>Start the campaign</strong>; it then shows here, stage by stage.
+              {unreadable.length > 0 ? "No campaign that can be read." : <>No campaign has run in this project yet. Once the MIDD
+                lead has signed the MAP, the project&apos;s owner starts it above with <strong>Start the campaign</strong>; it then
+                shows here, stage by stage.</>}
             </p>
           )}
         </div>
