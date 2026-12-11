@@ -133,8 +133,11 @@ def test_the_estimate_counts_only_the_files_still_to_read(tmp_path):
     run_room(store, chat_for=lambda agent: None, actor="u", stages=["read"], use_ocr=False, workers=1)
     read = dict(files_to_do(store))
     assert 0 < len(read) <= 10 and all(chars > 0 for chars in read.values())
-    seed(store, by="test")                            # triage and extraction stored: nothing left to read
-    assert files_to_do(store) == []
+    seed(store, by="test")                            # triage and extraction stored: nothing left to read …
+    # … but the file the triage set aside: since T79 every file is read into its frozen reading, whatever the triage
+    # says (the reading does not depend on the question; the triage only chooses what the project uses)
+    assert [p for p, _c in files_to_do(store)] == ["Exampleamide delivery/Cover letter.txt"]
+    assert next(f for f in store.files() if f.path.endswith("Cover letter.txt")).triage.purpose == "not_needed"
 
 
 # --- the slot stage in the estimate (T59) ----------------------------------------------------------------------------

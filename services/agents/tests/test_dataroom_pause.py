@@ -34,33 +34,74 @@ PAID = ("bedrock", "anthropic")
 CARD = {"question": "Is the reformulated Exampleamide tablet bioequivalent to Refamide?", "products": [], "checklist": [],
         "quotes": []}
 _FILE = re.compile(r"File: (.+?)(?: \(|\n|$)")
+_ITEM = re.compile(r"(?m)^- ([a-z0-9-]+) \(")
+READER = ("submit_types", "submit_items", "submit_open")       # the checklist reader's steps (T79)
+
+
+def _reader_answer(submit: str, messages: list[dict[str, Any]], parts: list[str]) -> dict[str, Any]:
+    """An answer the checklist reader accepts: the file typed "other", every item asked not in the file, an open pass
+    that finds nothing else."""
+    if submit == "submit_types":
+        return {"types": ["other"]}
+    if submit == "submit_open":
+        return {"facts": [], "tables": []}
+    ids = _ITEM.findall(messages[1]["content"])
+    if messages[-1]["role"] == "tool":
+        ids = [i for i in ids if f"- {i}:" in messages[-1]["content"]]
+    return {"answers": [{"item": i, "not_in_file": True, "searched": parts[:1]} for i in ids]}
+
+
+def _shown(store: DataRoomStore | None, task: str) -> tuple[str, list[str]]:
+    """The file the reader's request shows (it names no path: T79) and its parts: the one most of whose first lines
+    the request holds."""
+    from modeler_intake.room import document_parts
+
+    if store is None:
+        return "", ["body"]
+    best: tuple[int, str, list[str]] = (0, "", ["body"])
+    for f in store.files():
+        doc = store.doc(f.sha256)
+        if doc is None or f.duplicate_of or f.same_content_as:
+            continue
+        parts = document_parts(doc)
+        score = sum(ln.text in task for part in parts for ln in part.lines[:20] if len(ln.text.strip()) > 8)
+        if score > best[0]:
+            best = (score, f.path, [part.name for part in parts])
+    return best[1], best[2]
 
 
 class Counting:
     """A chat model that answers each step through its submit tool with an answer code accepts (an empty extraction, a
-    review with no issue), says DONE after "saved", and counts its calls by (submit tool, file). With `fail` (a submit
-    tool and a number of its calls), it fails from there on like a rate-limited provider."""
+    review with no issue; for the reader, nothing found), says DONE after "saved", and counts its calls by (submit
+    tool, file). With `fail` (a submit tool and a number of its calls), it fails from there on like a rate-limited
+    provider. `store`: the room, to tell which file a reader's request shows (it names none)."""
 
     provider, model = "nvidia", "nemotron"
 
-    def __init__(self, fail: tuple[str, int] | None = None, usage: dict[str, int] | None = None):
+    def __init__(self, fail: tuple[str, int] | None = None, usage: dict[str, int] | None = None,
+                 store: DataRoomStore | None = None):
         self.calls: list[tuple[str, str]] = []
         self.fail = fail
         self.usage = usage or {}
+        self.store = store
 
     def complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> ChatResult:
         submit = next(t["function"]["name"] for t in tools if t["function"]["name"].startswith("submit_"))
         found = _FILE.search(messages[1]["content"])
         file = found.group(1) if found and submit != "submit_question" else ""
+        parts = ["body"]
+        if submit in READER:
+            file, parts = _shown(self.store, messages[1]["content"])
         if self.fail and submit == self.fail[0] and sum(1 for s, _f in self.calls if s == submit) >= self.fail[1]:
             raise LLMUnavailableError("nvidia unavailable: HTTP 429: Too Many Requests")
         self.calls.append((submit, file))
         last = messages[-1]
         if last["role"] == "tool" and str(last["content"]).startswith("saved") and "problems" not in last["content"]:
             return ChatResult(content="DONE", tool_calls=(), finish_reason="stop", usage=self.usage, model=self.model)
-        answer = {"submit_question": CARD, "submit_triage": {"path": file, "purpose": "used", "reason": "the study's data"},
-                  "submit_extraction": {"file": file}, "submit_review": {"tables": []},
-                  "submit_writing": {"findings": {}, "requests": {}}}.get(submit, {"slots": []})   # a slot agent: none
+        answer = _reader_answer(submit, messages, parts) if submit in READER else {
+            "submit_question": CARD, "submit_triage": {"path": file, "purpose": "used", "reason": "the study's data"},
+            "submit_review": {"tables": []},
+            "submit_writing": {"findings": {}, "requests": {}}}.get(submit, {"slots": []})   # a slot agent: none
         return ChatResult(content="", tool_calls=(ToolCall(id=f"c{len(self.calls)}", name=submit, arguments=answer,
                                                            raw_arguments=json.dumps(answer)),),
                           finish_reason="tool_calls", usage=self.usage, model=self.model)
@@ -87,7 +128,7 @@ def _minutes(pause: dict[str, Any]) -> float:
 
 def test_a_provider_that_does_not_answer_pauses_the_run_and_the_resumed_run_asks_nothing_finished_again(tmp_path):
     store, used = _read(tmp_path)
-    first = Counting(fail=("submit_extraction", 6))              # three files extracted (two calls each), then 429s
+    first = Counting(fail=("submit_open", 6), store=store)      # three files read (an open pass: two calls), then 429s
     doc = run_room(store, chat_for=lambda agent: first, actor="user:m", use_ocr=False)
 
     # paused, not failed: why in a plain sentence, where (the stage, its files done), and when it resumes by itself
@@ -101,16 +142,16 @@ def test_a_provider_that_does_not_answer_pauses_the_run_and_the_resumed_run_asks
     states = {s["id"]: s["state"] for s in doc["stages"]}
     assert states == {"read": "done", "question": "done", "triage": "done", "extract": "paused", "check": "waiting",
                       "slots": "waiting", "write": "waiting"}
-    done_before = first.files("submit_extraction")[:3]
+    done_before = first.files("submit_open")[:3]
     assert all(store.extraction(f.sha256) is not None for f in store.files() if f.path in done_before)
 
     # resumed (by the clock): nothing finished is asked of a model again, the rest is done once
-    again = Counting()
+    again = Counting(store=store)
     doc = run_room(store, chat_for=lambda agent: again, actor="system:dataroom-resume", resume="auto")
     assert doc["state"] == "done", doc.get("error")
     assert again.files("submit_question") == [] and again.files("submit_triage") == []
-    assert sorted(again.files("submit_extraction")) == sorted(set(used) - set(done_before))
-    assert not set(again.files("submit_extraction")) & set(done_before)
+    assert sorted(again.files("submit_open")) == sorted(set(used) - set(done_before))
+    assert not set(again.files("submit_open")) & set(done_before) and "" not in again.files("submit_open")
     assert len(again.files("submit_writing")) == 1
     extract = next(s for s in doc["stages"] if s["id"] == "extract")
     assert (extract["done"], extract["total"]) == (len(used), len(used))          # counted over the whole run
@@ -129,13 +170,13 @@ def test_a_provider_that_does_not_answer_pauses_the_run_and_the_resumed_run_asks
 
 def test_the_rests_grow_while_a_resume_finishes_nothing_and_then_a_person_resumes_it(tmp_path):
     store, _used = _read(tmp_path)
-    run_room(store, chat_for=lambda agent: Counting(fail=("submit_extraction", 0)), actor="user:m", use_ocr=False)
+    run_room(store, chat_for=lambda agent: Counting(fail=("submit_open", 0)), actor="user:m", use_ocr=False)
     rests = [_minutes(store.run()["pause"])]
     for _ in range(3):
-        doc = run_room(store, chat_for=lambda agent: Counting(fail=("submit_extraction", 0)), actor="clock", resume="auto")
+        doc = run_room(store, chat_for=lambda agent: Counting(fail=("submit_open", 0)), actor="clock", resume="auto")
         rests.append(_minutes(doc["pause"]) if doc["pause"]["resume_at"] else None)
     assert rests == [10, 20, 40, None]                   # then it stays paused: a person resumes it
-    doc = run_room(store, chat_for=lambda agent: Counting(fail=("submit_extraction", 0)), actor="user:m", resume="now")
+    doc = run_room(store, chat_for=lambda agent: Counting(fail=("submit_open", 0)), actor="user:m", resume="now")
     assert _minutes(doc["pause"]) == 10                  # a person's resume starts the rests again
     # a run that is not paused is not resumed
     done = run_room(store, chat_for=lambda agent: Counting(), actor="user:m", resume="now")
@@ -165,8 +206,10 @@ def test_a_paid_models_cap_pauses_the_run_and_a_raised_cap_lets_it_go_on(tmp_pat
     assert [r["agent"] for r in rows] == ["A6", "A6", "A7"] and rows[0]["usd"] == pytest.approx(1.0)
     assert store.question()[0] is not None                                     # the question card was stored
 
-    raised = SpendBudget(run_cap=100, month_cap=900, run_spent=budget.run_spent)
-    again = PaidModel(usage={"input_tokens": 250_000, "output_tokens": 0})
+    # since T79 a first reading is a conversation per checklist group, a second reading and an open pass a file: about
+    # 110 calls on this delivery (the scripted fake answers each in one), so $1 a call needs more than $100
+    raised = SpendBudget(run_cap=1000, month_cap=9000, run_spent=budget.run_spent)
+    again = PaidModel(usage={"input_tokens": 250_000, "output_tokens": 0}, store=store)
     doc = run_room(store, chat_for=lambda agent: guard_paid(again, raised, PAID, agent), actor="admin", resume="now")
     assert doc["state"] == "done" and again.files("submit_question") == []
     assert sorted(again.files("submit_triage")) == sorted(used)                  # the step the cap stopped is done again

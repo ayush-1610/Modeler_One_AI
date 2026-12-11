@@ -13,6 +13,77 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### The switch: the room reads through frozen readings; A8's per-question extraction is retired (T79) (2026-12-11)
+- **What changed (agents, project model, API):** the Data room's extract stage (`stages.extract`) now reads each file
+  through its frozen reading (`modeler_agents/dataroom/frozen.py`, new; spec §5.1, §5.4, plan §T79):
+  - `reading_for(store, readings, path, doc, sha256, *, model, second, by, log_step, ocr, sets=None) -> (FileReading,
+    read_now)` looks in this order: the reading the project accepted (`used`), then the tenant's reading of the same
+    bytes by this reader (`current`; accepted for the project, no model call), then a first reading made now by the
+    checklist reader on A8's model, which is frozen (`put`) and accepted (by the run's starter, audited). `ocr` (a
+    keyword the plan's signature lacks, as in T77) is the parsed document's own: whether its pages were read by OCR.
+  - `import_extraction(store, readings, sha256, extraction, *, project_id, by)`: a project's A8 extraction from before
+    the switch becomes an `imported` reading for that project only. Its facts, tables and not-found ids are kept as
+    they were, and its model and prompt become the reader. `extractions/<sha>.json` is **not** written again.
+  - The project's extraction is `to_extraction(reading, path)` with the agent record `{"agent": "reader", "reading",
+    "reader_version", "model", "identity", "prompt"}`. It is written only when it is not that reading's already.
+  - Every file is read, whatever its triage says. The triage still chooses which files get an extraction. CDISC
+    datasets keep their code reading.
+  - `redo` never reads a frozen file again: re-reading on purpose is T80's.
+  - A stop in the middle of a file (pause, spent cap) freezes nothing of it.
+  - An open pass the model ends with no answer in its form (`checklist_reader.NotAnswered`, new) leaves the file
+    unread. The stage's notes say so ("<path>: no answer (…)"), and the next run reads the file from its start.
+  - The stage is labelled "Reading each file against its checklist". Its note counts files read now, from a frozen
+    reading, kept from before, and with no answer.
+  - **The second model** is the new agent `reader_second` (Admin → Models; `platform_settings.AGENTS`). The presets
+    leave it alone (`PRESET_AGENTS`). The run asks `chat_for("reader_second")` only when a file is read now. None
+    means A8's model in a conversation of its own. A model that cannot be used pauses the run naming
+    `reader_second`, and so does a second reading whose model fails (`_Count.agent`).
+  - **The checker's round is retired** (`run._check_again`, its `recheck` look): a frozen reading is never read again
+    by a run, so what A9 finds stays on the room for a person. A9 still checks each project's extraction, keyed by its
+    path as before. The cache key keeps `"look": "first"`, so earlier answers stay found.
+  - **The estimate** (`cost.files_to_do`, `estimate`, new `reader_conversations`; API view `RoomRunReaderEstimate`,
+    field `reader`; `docs/api/openapi.json`):
+    - a file with a frozen reading the run will use costs nothing;
+    - a first reading counts its conversations (one per checklist group, one second reading, one open pass; typing
+      first for a file code cannot type), each priced as one A8 extraction of the 2026-11-29 calibration;
+    - the second reading is priced on `reader_second`'s model when one is set;
+    - files the triage sets aside are counted (they are read too). It is marked not calibrated.
+  - **The send records the readings it rests on:** `publication_basis(..., readings=sent_readings(store))` gives
+    `readings: {sha256: reading id}` for every file with an extraction. An extraction that rests on no reading is
+    listed as `"extraction:<agent>"`, never left out. The basis format is now `dataroom-publication-basis/4`. The
+    locked `pbpk_domain/reproducibility.py` is unchanged: nothing in it reads the basis.
+- **Retired with A8's per-question reading:** `EXTRACT_SYSTEM`, `extract_vocabulary`, `_required_items` (the card's
+  application items are no longer asked: the checklists are), `_extraction_problems`, `_feedback_text`, `_search_one`,
+  and A8's entries in the answer cache (readings are not in it). `PROMPT_VERSIONS["A8"]` stays as a record.
+- **Plan deviations (mine, open to the owner):**
+  - Plan §T79 says A9 runs on a reading being made, before `put`, with its feedback as the one re-ask. That needs a
+    new re-ask prompt in the reader (`READ_PROMPT_VERSION`) and a place for A9's issues in the frozen reading. Instead,
+    A9 keeps checking each project's extraction after the freeze, and its issues go to a person, not back to a model.
+    The second reading already compares the required tables' column roles. Proposed for T80/T82.
+  - `ocr` comes from the document (pages read by OCR), not from the run's setting, so a text file is the same reading
+    in runs with OCR on and off.
+- **Why:** G1. The same bytes give the same facts in every project of the tenant, with no model call after the first
+  reading, and existing projects keep exactly their facts (Review focus 1-2).
+- **Impact:** science. What reaches PK-Sim can change for a new project: its facts come from the checklist reading,
+  not from a reading per question. Existing projects keep theirs byte for byte.
+  - **Cost:** the first reading is more model calls than A8's extraction. On the made-up Exampleamide delivery with
+    scripted fakes: about 110 reader calls for 10 files, against about 20 before. A real model's turns per
+    conversation are not measured, so the plan's "about 3× today" is unconfirmed (T89/T90 record real readings).
+  - Not run on a real model.
+  - Tests: `test_dataroom_frozen_reading.py`, 8 tests (`req("T79")`).
+  - Existing suites adapted to the reader's protocol:
+    - the fakes recognise a file by its lines, because the reader names no path;
+    - the cache suite expects a reading per tenant, not an A8 cache entry;
+    - the spend suite: a file the triage sets aside is now counted;
+    - the paid-cap tests' raised caps are higher;
+    - the admin agent list and preset tests: `reader_second`.
+  - The 12 tests of the checker's round (P22 reviews) are retired with it. Two are replaced:
+    - "what the checker finds stays for a person";
+    - "a file whose reading gets no answer freezes nothing".
+  - A new test: a failing second model pauses the run naming `reader_second`.
+- **Parked:** `deploy/dev/calibrate_dataroom.py` does not set `reader_second`. No test now pauses inside the check
+  stage and resumes.
+
 ### FS-12: evidence signals, all computed (2026-12-11; science, thresholds UNVERIFIED)
 - **What changed:** new `pbpk_domain.campaign.evidence` computes the 13 evidence signals of the fitting-strategist design
   §6.3 (`SignalId`: auc, cmax, tmax and t1/2 ratios, early and late bias, lag, secondary peak, dose proportionality,

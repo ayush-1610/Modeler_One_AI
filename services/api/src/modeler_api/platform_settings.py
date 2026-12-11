@@ -59,7 +59,12 @@ AGENTS: dict[str, str] = {
     "A8": "A8 · Data room: extracts",
     "A9": "A9 · Data room: checks the extraction",
     "A10": "A10 · Data room: writes findings and requests",
+    # T79: the model that reads each file's required items a second time (`checklist_reader.second_reading`); none set:
+    # A8's own, in a conversation of its own. The presets leave it as it is: a second model is chosen on purpose
+    "reader_second": "Data room: reads the required items a second time (a second model; none: A8's own)",
 }
+#: the agents a preset sets (every one but the second reader, which an administrator chooses on purpose)
+PRESET_AGENTS: tuple[str, ...] = tuple(a for a in AGENTS if a != "reader_second")
 # Where an agent's model comes from: the server's environment, nowhere (agents off), or a provider with a console key.
 AGENT_PROVIDERS: dict[str, str] = {
     "environment": "As the server's environment says",
@@ -116,18 +121,18 @@ PRESETS: tuple[dict[str, Any], ...] = (
     {"id": "free", "label": "Free",
      "what": "NVIDIA's Nemotron Ultra for every agent, GroqCloud's gpt-oss-120b for the second opinion (A9). Free trial "
              "services: for made-up data, or client files only with the client's written permission.",
-     "agents": {a: (_GPT_OSS if a == "A9" else _NEMOTRON) for a in AGENTS}},
+     "agents": {a: (_GPT_OSS if a == "A9" else _NEMOTRON) for a in PRESET_AGENTS}},
     {"id": "in-house", "label": "In-house only",
      "what": "The model on your server for every agent: client files never leave it.",
-     "agents": dict.fromkeys(AGENTS, _QWEN)},
+     "agents": dict.fromkeys(PRESET_AGENTS, _QWEN)},
     {"id": "claude-demo", "label": "Claude demo",
      "what": "Claude Opus 5.5 extracts (A8); Claude Sonnet 5.5 for the question, sorting, the second opinion and the "
              "report. The split of plan §2.3. Paid: the per-run and monthly caps apply.",
-     "agents": {a: (_OPUS if a == "A8" else _SONNET) for a in AGENTS}},
+     "agents": {a: (_OPUS if a == "A8" else _SONNET) for a in PRESET_AGENTS}},
     {"id": "claude-opus", "label": "Claude, all Opus",
      "what": "Claude Opus 5.5 for every agent; Claude Sonnet 5.5 for the second opinion (A9). The most accurate, the "
              "most expensive. Paid: the per-run and monthly caps apply.",
-     "agents": {a: (_SONNET if a == "A9" else _OPUS) for a in AGENTS}},
+     "agents": {a: (_SONNET if a == "A9" else _OPUS) for a in PRESET_AGENTS}},
 )
 
 # Each provider's key fields: (name, label, secret, required). Bedrock takes a Bedrock API key, or an AWS access key

@@ -72,6 +72,7 @@ from modeler_project.dataroom.publish import (
     publication_id,
     publication_record,
     publish,
+    sent_readings,
 )
 from modeler_project.dataroom.reading import import_existing
 from modeler_project.dataroom.withheld import LINE as WITHHELD_LINE
@@ -603,7 +604,8 @@ def _publish(room: DataRoomStore, principal: Principal, store: ProjectStore, set
         raise HTTPException(status_code=409, detail={"code": "NOT_READY", "message": "not sent to the model: "
                                                      + " · ".join(blocked), "blocked": blocked})
     ensure_step_up(principal)       # the signature comes from the token's recent step-up, never a password
-    basis = publication_basis(view, plan, hidden=hidden, question=room.question_record())   # no blinded study's details (T61)
+    # no blinded study's details (T61); the frozen readings its extractions came from (T79)
+    basis = publication_basis(view, plan, hidden=hidden, readings=sent_readings(room), question=room.question_record())
     digest = basis_sha256(basis)
     pub_id = publication_id()
     record = json.dumps({"evidence": [e.id for e in plan.evidence], "datasets": [d.id for d in plan.datasets],
