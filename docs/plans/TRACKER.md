@@ -215,6 +215,7 @@ Each line links to where the decision is recorded; do not copy the decision here
     read as 5.8 cm/min for 5.80 × 10⁻⁸ (R-23, F-29).
 
 ## Done (newest first, one line each)
+- 2026-12-11, owner: T73–T90 (reproducible, complete reading) are coordinated by the chat that wrote their plan; the Data room coordinator verifies their merges (on `main`, CI green, no locked file) and keeps T72, T30 and this tracker's hygiene.
 - 2026-12-11, coordinator check: T68 (54b31a68), T69 (fc7f9df8), T70 (b1b01210 + 7cd6f633), T71 (57625d89) are on `main`, CI green on 7cd6f633 (which holds all four), no locked file changed in any.
 - 2026-12-11, T74 done: every client file gets a document type by code (`dataroom/doc_types.py`); same types with and without OCR on all 61 validation files; no locked file; branch `claude/t74-doc-types-e15bf4`.
 - 2026-12-11, T73 done: frozen file readings, the tenant store keyed by content sha256 + `reader_version` (`dataroom/file_readings.py`, the plan's Interfaces block as written); no locked file, no API change; `4c22ca88`.
