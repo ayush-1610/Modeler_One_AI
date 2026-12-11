@@ -223,3 +223,53 @@ def test_number_and_unit():
     facts = read_by_code(_page([("Plasma half-life", "6.2 h")]), [item])
     assert [(f.fact.value, f.fact.unit, f.how) for f in facts] == [("6.2", "h", "code")]
     assert read_by_code(_page([("Plasma half-life", "About 6.2 h")]), [item]) == ()
+
+
+def _pages(*pages: Sequence[tuple[str, str]], footer: str = "") -> SourceDocument:
+    """Several pages of `_page` rows, each ending with the same footer far below (page furniture), when given."""
+    built = []
+    for number, rows in enumerate(pages, start=1):
+        page = _page(rows).pages[0]
+        words = list(page.words)
+        for w in (footer.replace("#", str(number))).split():
+            x = 56.0 + 40 * (len(words) - len(page.words))
+            words.append(Word(index=len(words), text=w, box=(x, 780.0, x + 5.0 * len(w), 790.0)))
+        built.append(page.model_copy(update={"number": number, "words": tuple(words)}))
+    return _page([]).model_copy(update={"pages": tuple(built)})
+
+
+def test_a_row_at_the_foot_of_a_page_may_go_on_and_is_left_to_the_reader():
+    # the set's subject list breaks at the page's end: code does not join pages, so it does not read a part of it
+    broken = _pages([("Study", "HGL-MET-101"), ("PK population", "Subjects 001-012, 014-")], [("", "016 to 024.")],
+                    footer="Synthetic data, page # of 2")
+    assert [r.why for r in _rows(broken, _item("statistical-set").labels)] == ["the value may go on to the next page"]
+    assert read_by_code(broken, [_item("statistical-set")]) == ()
+    # a value that ends its sentence there, or on the last page, is read
+    ended = _pages([("PK population", "22 subjects with evaluable profiles.")], [("Sampling", "0-24 h")],
+                   footer="Synthetic data, page # of 2")
+    assert [f.fact.value for f in read_by_code(ended, [_item("statistical-set")])] == ["22 subjects with evaluable profiles."]
+    last = _pages([("Sampling", "0-24 h")], [("PK population", "22 subjects with evaluable profiles")],
+                  footer="Synthetic data, page # of 2")
+    assert [f.fact.value for f in read_by_code(last, [_item("statistical-set")])] == ["22 subjects with evaluable profiles"]
+
+
+@pytest.mark.parametrize("elsewhere", [
+    "The molecular weight (free base): 129.16",
+    "M.W. of the free base 129.16",
+    "Mol. weight of the free base is 129.16.",
+])
+def test_molecular_weight_words_with_a_number_elsewhere_leave_the_item_to_the_reader(elsewhere):
+    doc = _text(f"Molecular weight: 165.62 g/mol (hydrochloride)\n\n{elsewhere}\n")
+    assert mw_pairs(doc) == ()
+
+
+def test_daltons_are_a_unit():
+    doc = _page([("Molecular weight", "165.62 Daltons (hydrochloride); 129.16 Daltons (free base)")])
+    assert [(m.value, m.unit, m.form) for m in mw_pairs(doc)] == [(165.62, "Daltons", "salt"), (129.16, "Daltons", "base")]
+
+
+def test_a_note_in_brackets_is_no_unit():
+    item = ChecklistItem(id="pka", field="substance.pka", description="pKa", required=False, form="number_unit",
+                         group="physchem", labels=("pKa",), code_reads=True)
+    assert read_by_code(_page([("pKa", "12.4 (basic)")]), [item]) == ()
+    assert [(f.fact.value, f.fact.unit) for f in read_by_code(_page([("pKa", "12.4")]), [item])] == [("12.4", "")]

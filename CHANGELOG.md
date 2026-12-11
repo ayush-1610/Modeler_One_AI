@@ -36,8 +36,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     `check_fact` should now accept a bare count for `study.statistical_set` (the clinical sets read counts since T36 /
     T68 / T84) is not changed here: it is a science call for the owner, taken with T77.
   - *Whole or not at all*: code answers an item only when it reads every statement of it in the file. A row it finds
-    but cannot read whole (two value cells, a label with nothing beside it, a value that may go on, a page not graded
-    good), a molecular weight whose unit or form is not written beside it, one in running text or another table, or a
+    but cannot read whole (two value cells, a label with nothing beside it, a value that may go on, also onto the
+    next page, a page not graded good), a molecular weight whose unit or form is not written beside it, one in running text or another table, or a
     set with no number in it ("Not applicable") leaves the whole item to the reader, never part of it answered.
   - Only parts graded good are read by code; OCR digits stay the reader's and a person's.
 - **Why:** what code can read reliably is read by code, so it repeats exactly. T66's run missed project 1's "PK

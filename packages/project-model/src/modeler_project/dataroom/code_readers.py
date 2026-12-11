@@ -57,11 +57,13 @@ _COLUMN_TOLERANCE = 2.0          # points: a continued line starts within this o
 _LINE_GAP = 1.0                  # line heights: a continued line starts within this below the line above
 
 _NUMBER = re.compile(r"(?<![\w.,−-])\d+(?:\.\d+)?(?![\w]|[.,]\d)")
-_MW_UNIT = re.compile(r"\s*(g\s*/\s*mol\b|g\s*[·.⋅]?\s*mol\s*(?:-1|−1|⁻¹)|daltons?\b|Da\b)")
+_MW_UNIT = re.compile(r"\s*(g\s*/\s*mol\b|g\s*[·.⋅]?\s*mol\s*(?:-1|−1|⁻¹)|(?i:daltons?)\b|Da\b)")
 _BRACKET = re.compile(r"\s*\(([^()]*)\)")
 _BASE = re.compile(r"(?i)\bfree\s+(?:base|acid)\b|\bbase\b")     # the base's words, as the dose card reads a form
-_MW_MENTION = re.compile(r"(?i:molecular\s+weight|molecular\s+mass|molar\s+mass|\bmol\.?\s*wt\b)[^.;:]{0,40}?\d"
-                         r"|\bMW\b[^.;]{0,20}?\d")
+# a molecular weight's words and a number after them in the same sentence ("The molecular weight (hydrochloride):
+# 165.62", "M.W. 165.62", "Mol. weight 165.62")
+_MW_MENTION = re.compile(r"(?i:molecular\s+weight|molecular\s+mass|molar\s+mass|\bmol(?:ecular|\.)?\s*w(?:eigh)?t\b|"
+                         r"\bm\.\s*w\.)[^;]{0,40}?\d|\bMW\b[^;]{0,20}?\d")
 _LABEL_LINE = re.compile(r"^\s*[A-Za-z][\w ()/,%.'-]{0,60}:\s")    # a line that starts "Something:"
 _FORM_WORDS = 6                  # a form is a few words ("as the hydrochloride salt"); more is a sentence, not read
 
@@ -140,9 +142,15 @@ def _page_follows(prev: Line, line: Line, left: float) -> bool:
     return abs(cells[0].box[0] - left) <= _COLUMN_TOLERANCE and cells[0].box[1] - bottom <= _LINE_GAP * height
 
 
-def _continued(part: Part, at: int, *, value_cell: LineCell, one_cell: bool, plain_text: bool, value: str
-               ) -> tuple[list[Line], str]:
-    """The lines after `part.lines[at]` its value goes on to, and why it cannot be read whole ("" when it can)."""
+def _furniture(text: str) -> str:
+    """A line as a page's header or footer repeats it on every page ("Page 1 of 3" and "Page 2 of 3" alike)."""
+    return re.sub(r"\d+", "#", re.sub(r"\s+", " ", text)).strip()
+
+
+def _continued(part: Part, at: int, *, value_cell: LineCell, one_cell: bool, plain_text: bool, value: str,
+               next_page: bool = False, furniture: frozenset[str] = frozenset()) -> tuple[list[Line], str]:
+    """The lines after `part.lines[at]` its value goes on to, and why it cannot be read whole ("" when it can).
+    `next_page`: a page follows this one; `furniture`: the lines (`_furniture`) the document's pages repeat."""
     more: list[Line] = []
     prev = part.lines[at]
     left = _left(value_cell)
@@ -171,6 +179,10 @@ def _continued(part: Part, at: int, *, value_cell: LineCell, one_cell: bool, pla
         prev = line
     if _open(value):
         return more, "the value's bracket or broken word does not close"
+    rest = part.lines[at + 1 + len(more):]
+    if left is not None and next_page and not _ended(value) and all(_furniture(ln.text) in furniture for ln in rest):
+        # the page's last row: its cell may go on at the top of the next page, which code does not join
+        return more, "the value may go on to the next page"
     return more, ""
 
 
@@ -188,9 +200,17 @@ def _rows(doc: SourceDocument, labels: Sequence[str]) -> list[_Row]:
     inline = re.compile(rf"(?i)^\s*(?:{pattern})\s*(?:\((?P<unit>[^()]*)\))?\s*:\s*(?P<value>\S.*)$")
     quality = part_quality(doc)
     plain_text = doc.format in ("text", "markdown")
+    parts = document_parts(doc)
+    pages = [p for p in parts if p.page is not None]
+    seen_on: dict[str, int] = {}
+    for p in pages:
+        for text in {_furniture(ln.text) for ln in p.lines}:
+            seen_on[text] = seen_on.get(text, 0) + 1
+    furniture = frozenset(t for t, n in seen_on.items() if n > 1)
     rows: list[_Row] = []
-    for part in document_parts(doc):
+    for part in parts:
         not_good = quality.get(part.name)
+        next_page = part.page is not None and any(p.page is not None and p.page > part.page for p in pages)
         for at, line in enumerate(part.lines):
             cells = _cells(line)
             if not cells:
@@ -205,7 +225,8 @@ def _rows(doc: SourceDocument, labels: Sequence[str]) -> list[_Row]:
                 cell, value, one_cell = cells[0], m.group("value").strip(), True
             else:
                 continue
-            more, why = _continued(part, at, value_cell=cell, one_cell=one_cell, plain_text=plain_text, value=value)
+            more, why = _continued(part, at, value_cell=cell, one_cell=one_cell, plain_text=plain_text, value=value,
+                                   next_page=next_page, furniture=furniture)
             starts = [(0, line.number)]
             for ln in more:
                 starts.append((len(value) + 1, ln.number))
@@ -347,7 +368,7 @@ def base_salt_pairs(mws: Sequence[MwPair], salt: str) -> tuple[tuple[float, floa
 # --- the items -------------------------------------------------------------------------------------------------------
 
 
-_NUMBER_UNIT = re.compile(r"^\s*([-−]?\d+(?:\.\d+)?)\s*([^\d\s][^\s]{0,15})?\s*$")
+_NUMBER_UNIT = re.compile(r"^\s*([-−]?\d+(?:\.\d+)?)\s*([A-Za-zµμ%°][\w/%·.*^−-]{0,15})?\s*$")   # "6.2 h", "35 %"
 
 
 def _item_facts(doc: SourceDocument, item: ChecklistItem) -> list[ReadFact]:
