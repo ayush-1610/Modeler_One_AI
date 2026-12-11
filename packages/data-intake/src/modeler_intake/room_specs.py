@@ -34,6 +34,7 @@ FIELDS: dict[str, str] = {
     # the question
     "question.regulator": "the agency the work answers", "question.approach": "PBPK, PBBM, IVIVC, VBE …",
     "question.text": "what must be answered", "question.context_of_use": "how the model will be used",
+    "question.data_not_provided": "data the client says is not in the delivery, does not exist or will follow",
     # products and batches (subject: the product as written)
     "product.name": "a product compared", "product.role": "reference / test / original / reformulated",
     "product.strength": "strength per unit", "product.dosage_form": "tablet, capsule …",
@@ -63,6 +64,12 @@ FIELDS: dict[str, str] = {
     "study.withdrawals": "subject numbers that withdrew or discontinued, each with its reason (one left out of the analysis"
                          " is also in study.excluded_subjects)",
     "study.deviations": "protocol deviations: the subject, what happened, whether kept in the analysis",
+    "study.analysis_rules": "the protocol's rules for leaving a subject or period out of the analysis (vomiting, a meal not"
+                            " eaten in full …), as written",
+    "study.groups": "groups of subjects by a characteristic, not a treatment (CYP genotype or phenotype, renal function):"
+                    " each group's name, definition, count and subject numbers",
+    "study.nca_method": "how the NCA was done: software, AUC rule, nominal or actual times, BLQ handling, lambda_z, values"
+                        " flagged or left out",
     "study.sex": "male / female / both", "study.ethnicity": "ethnicity", "study.age": "age (mean, SD, range)",
     "study.weight": "weight (mean, SD, range)", "study.height": "height", "study.bmi": "BMI", "study.dose": "dose per unit and per administration",
     "study.route": "oral, IV …", "study.regimen": "single / multiple, interval, number of doses",
@@ -77,6 +84,7 @@ FIELDS: dict[str, str] = {
     "dissolution.apparatus": "USP 1 basket, USP 2 paddle …", "dissolution.speed": "rpm", "dissolution.volume": "mL",
     "dissolution.medium": "medium with pH and surfactant", "dissolution.temperature": "°C", "dissolution.units": "tablets per batch",
     "dissolution.f2": "f2 between two batches (subject: 'batch A vs batch B in medium')",
+    "dissolution.acceptance": "the acceptance criterion (e.g. Q = 80 % at 30 min) and the result stated (complies)",
 }
 
 ROLES: dict[str, tuple[str, ...]] = {

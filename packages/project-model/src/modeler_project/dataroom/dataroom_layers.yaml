@@ -129,6 +129,7 @@ placements:
   field:question.approach: {at: question/question}
   field:question.text: {at: question/question}
   field:question.context_of_use: {at: question/question}
+  field:question.data_not_provided: {at: question/question}
   # products and batches
   field:product.name: {at: model_input/products}
   field:product.role: {at: model_input/products}
@@ -201,6 +202,9 @@ placements:
   field:study.bioanalytical_method: {at: supporting/conduct}
   field:study.dates: {at: supporting/conduct}
   field:study.deviations: {at: supporting/conduct}
+  field:study.analysis_rules: {at: supporting/conduct}
+  field:study.groups: {at: supporting/conduct}
+  field:study.nca_method: {at: supporting/conduct}
   # observed PK: analysis sets, what was measured and how, the BE result
   field:study.n_completed: {at: model_input/observed}
   field:study.completed_subjects: {at: model_input/observed}
@@ -220,6 +224,7 @@ placements:
   field:dissolution.temperature: {at: model_input/release, unselected: supporting/other_dissolution}
   field:dissolution.units: {at: model_input/release, unselected: supporting/other_dissolution}
   field:dissolution.f2: {at: supporting/other_dissolution}
+  field:dissolution.acceptance: {at: supporting/other_dissolution}
   # described tables
   table:concentrations: {at: model_input/observed, not_modeled: supporting/other_analytes}
   table:pk_parameters: {at: model_input/observed, not_modeled: supporting/other_analytes}

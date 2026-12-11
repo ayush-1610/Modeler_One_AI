@@ -1,0 +1,5 @@
+# Clinical study protocol, the full protocol (set 0.2, UNVERIFIED): it states what its synopsis states, at more length,
+# so it is asked the same items (same required set). No validation project's delivery holds a full protocol.
+doc_type: protocol
+extends: protocol_synopsis
+about: "A full clinical study protocol (or a CSR's protocol appendix): the planned study, as its synopsis gives it."

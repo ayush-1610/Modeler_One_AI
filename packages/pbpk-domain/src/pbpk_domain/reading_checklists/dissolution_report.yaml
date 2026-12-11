@@ -1,0 +1,94 @@
+# Dissolution report (set 0.2, UNVERIFIED): which product and batch, the method (apparatus, speed, volume, medium) and
+# every profile (all required: a profile is used as the release input only with its method and batch); the
+# temperature, the units tested, f2 and the acceptance criterion with its stated result are asked.
+doc_type: dissolution_report
+about: "A dissolution report or workbook: profiles of one or more products or batches in one or more media."
+items:
+  # --- product and batch -------------------------------------------------------------------------------------------
+  - id: product-name
+    field: product.name
+    description: "Each product as the file names it: the drug, its dosage form and, in a study, its role (test, reference)."
+    required: true
+    form: text
+    group: product
+    labels: [Product, Dissolution of, Comparative dissolution]
+  - id: product-strength
+    field: product.strength
+    description: "Each product's strength per unit (tablet, capsule, mL), as written, with the salt or free base it is stated as."
+    required: false
+    form: number_unit
+    group: product
+    labels: [Product, Strength]
+  - id: product-batch
+    field: product.batch
+    description: "Each product's batch or lot number, as written."
+    required: true
+    form: text
+    group: product
+    labels: [Batch, Lot, Batch number]
+  # --- method ------------------------------------------------------------------------------------------------------
+  - id: dissolution-apparatus
+    field: dissolution.apparatus
+    description: "The apparatus as written (USP 1 basket, USP 2 paddle, ...), per profile when it differs."
+    required: true
+    form: text
+    group: method
+    labels: [Apparatus, USP <711>]
+  - id: dissolution-speed
+    field: dissolution.speed
+    description: "The rotation speed, with its unit (rpm), per profile when it differs."
+    required: true
+    form: number_unit
+    group: method
+    labels: [Apparatus, rpm]
+  - id: dissolution-volume
+    field: dissolution.volume
+    description: "The volume of medium, with its unit, per medium when it differs."
+    required: true
+    form: number_unit
+    group: method
+    labels: [Apparatus, Medium, mL]
+  - id: dissolution-medium
+    field: dissolution.medium
+    description: "Each medium as written, with its pH, buffer and surfactant when the file gives them (e.g. 0.1 N HCl; acetate buffer pH 4.5; FaSSIF)."
+    required: true
+    form: text
+    group: method
+    labels: [Medium, Comparative dissolution, pH]
+  - id: dissolution-temperature
+    field: dissolution.temperature
+    description: "The temperature of the medium, with its unit."
+    required: false
+    form: number_unit
+    group: method
+    labels: [Apparatus, Temperature]
+  - id: dissolution-units
+    field: dissolution.units
+    description: "The number of units (tablets, capsules) tested per profile."
+    required: false
+    form: number_unit
+    group: method
+    labels: [n, Six tablets per medium, Vessel]
+  # --- profiles ----------------------------------------------------------------------------------------------------
+  - id: dissolution-profiles
+    field: "table:dissolution"
+    description: "Every dissolution profile: the % dissolved at each time, per vessel or as the mean (with its SD), for each product or batch and medium, as written."
+    required: true
+    form: table
+    group: profiles
+    labels: [Vessel, Time (min), Mean, SD, "% of label claim dissolved"]
+  # --- comparison and acceptance -----------------------------------------------------------------------------------
+  - id: dissolution-f2
+    field: dissolution.f2
+    description: "Every similarity factor f2 the file gives, with the two products or batches and the medium it compares; or the file's statement that f2 is not needed or not calculated (e.g. both release 85 % or more within 15 min)."
+    required: false
+    form: number_unit
+    group: comparison
+    labels: [f2, Similarity factor, Comparison]
+  - id: dissolution-acceptance
+    field: dissolution.acceptance
+    description: "The acceptance criterion as written (e.g. Q = 80 % at 30 min) and the result the file states (complies, at which stage)."
+    required: false
+    form: text
+    group: comparison
+    labels: [Specification, Acceptance, Result, Q]
