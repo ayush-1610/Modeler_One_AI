@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 from modeler_agents.llm import ChatResult, ToolCall
-from modeler_agents.slots import administration, compound, stage
+from modeler_agents.slots import compound, stage
 from modeler_intake.room_specs import Extraction, Fact
 from modeler_project.dataroom import DataRoomStore, dosecard, room_view
 from modeler_project.dataroom.code_readers import read_by_code
@@ -63,7 +63,9 @@ class Recording:
                           finish_reason="tool_calls", usage={}, model=self.model)
 
     def submitted(self) -> list[str]:
-        return [next(n for n in names if n.startswith("submit_")) for _m, names in self.requests]
+        """The blocks asked, once per conversation (its first request ends with the task, not a tool's answer)."""
+        return [next(n for n in names if n.startswith("submit_")) for msgs, names in self.requests
+                if msgs[-1]["role"] == "user"]
 
 
 def _project_1(tmp_path, *, files: tuple[str, ...] = (DS, CSR, PROTOCOL)) -> DataRoomStore:

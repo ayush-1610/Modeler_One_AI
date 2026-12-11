@@ -36,10 +36,18 @@ from modeler_intake.room import find_quote, unmarked
 from modeler_intake.source_model import SourceDocument
 from modeler_project.dataroom.administration import dose_unit
 from modeler_project.dataroom.code_readers import base_mw
-from modeler_project.dataroom.dosecard import EQUIVALENT_WORDS, SALT_WORDS, base_ratio, dose_card, held_back, mw_forms
+from modeler_project.dataroom.dosecard import (
+    EQUIVALENT_WORDS,
+    SALT_WORDS,
+    base_ratio,
+    distinct_mws,
+    dose_card,
+    held_back,
+    mw_forms,
+)
 from modeler_project.dataroom.model import CheckedFact, FileView
 from modeler_project.dataroom.store import DataRoomStore
-from modeler_project.identity import counterions_named, mw_agrees, salt_of, to_base
+from modeler_project.identity import counterions_named, salt_of, to_base
 from modeler_project.inputs import current_cpf
 from pbpk_domain import slots as slot_catalog
 from pbpk_domain.slots import Slot
@@ -49,6 +57,9 @@ STAGE = "slots.compound"
 PROMPT_VERSION = "slots-compound-2"          # T85: the frozen facts, not the files; the MW and the dose are code's
 MW_SLOT = "compound.molecular_weight"
 DOSE_SLOT = "administration.dose"
+# the rule code's slots follow (the dose card's, `dataroom.dosecard`): bump it when that rule changes, so a block kept by
+# its inputs (`slots.stage.inputs_key`) is worked out again
+RULE_VERSION = "dosecard-t85"
 CODE_SLOTS = (MW_SLOT, DOSE_SLOT)            # worked out by code from the facts, never asked of the model
 # T85: the fact fields (`modeler_intake.room_specs.FIELDS`, the reading checklists' items) each slot is read from; a
 # slot with none is not read from the client's files (computed, a PK-Sim default, fitted) and is not asked
@@ -269,9 +280,24 @@ def mw_candidates(facts: Sequence[CheckedFact]) -> list[SlotCandidate]:
     minus the counterions its own words name (`code_readers.base_mw`, T14's rule), else no value, said."""
     forms = mw_forms(facts)
     bases = [f for f, form in forms if form != "salt"]
+    salts = [f for f, form in forms if form == "salt"]
+    # the drug substance named as a salt (its `substance.salt` fact): a molecular weight no word places is then not
+    # taken for the molecule's (T66: the hydrochloride's 165.62 went to the CPF as the free base's)
+    named = next((f.fact.value for f in facts if f.ok and f.fact.field == "substance.salt" and SALT_WORDS.search(f.fact.value)
+                  and not FREE_BASE.search(f.fact.value)), "")
+    # or a salt the dose's words name ("500 mg metformin hydrochloride"): the drug is given as a salt
+    named = named or next((m.group(0) for f in facts if f.ok and f.fact.field in DOSE_FIELDS
+                           if (m := SALT_WORDS.search(f.fact.quote))), "")
     out: list[SlotCandidate] = []
     for f, form in forms:
         value, unit, written = float(f.number), f.fact.unit.strip(), f"{f.fact.value} {f.fact.unit}".strip()  # type: ignore[arg-type]
+        # its own quote naming a salt counts too ("165.62 g/mol (hydrochloride)"): words the form reading does not use
+        quoted = next((m.group(0) for m in [SALT_WORDS.search(f.fact.quote)] if m), "")
+        if not form and (named or quoted) and not any(salt_of(s.number, value) for s in salts):  # type: ignore[arg-type]
+            out.append(SlotCandidate(slot_id=MW_SLOT, value=None, stated_value=value, stated_unit=unit, reason=(
+                f"no word says whether {written} is the salt's or the free base's, and the drug substance is named as a "
+                f"salt ({named or quoted}): which it is, is a person's to say (PK-Sim needs the free base's)"), **_place(f)))
+            continue
         if form != "salt":
             out.append(SlotCandidate(slot_id=MW_SLOT, value=value, unit=unit, form="base", stated_value=value,
                                      stated_unit=unit, stated_form="base" if form else "", reason=(
@@ -281,7 +307,7 @@ def mw_candidates(facts: Sequence[CheckedFact]) -> list[SlotCandidate]:
             continue
         stated = {"slot_id": MW_SLOT, "unit": unit, "stated_value": value, "stated_unit": unit, "stated_form": "salt",
                   "salt": f.fact.note.strip(), **_place(f)}
-        pairs = _distinct_mws([b for b in bases if salt_of(value, b.number)])  # type: ignore[arg-type]
+        pairs = distinct_mws([b for b in bases if salt_of(value, b.number)])  # type: ignore[arg-type]
         if len(pairs) == 1:
             base = float(pairs[0].number)  # type: ignore[arg-type]
             how = (f"the file states the free base's beside it, {pairs[0].fact.value} {pairs[0].fact.unit}".strip()
@@ -304,14 +330,6 @@ def mw_candidates(facts: Sequence[CheckedFact]) -> list[SlotCandidate]:
     return out
 
 
-def _distinct_mws(group: Sequence[CheckedFact]) -> list[CheckedFact]:
-    out: list[CheckedFact] = []
-    for f in group:
-        if not any(mw_agrees(f.number, g.number) for g in out):  # type: ignore[arg-type]
-            out.append(f)
-    return out
-
-
 DOSE_FIELDS = ("study.dose", "product.strength")
 
 
@@ -321,8 +339,10 @@ def dose_candidates(facts: Sequence[CheckedFact]) -> list[SlotCandidate]:
     decision): its free base amount through `identity.to_base`, or no value with the card's reason. The slot's dose and
     the card's cannot differ on one reading."""
     ok = [f for f in facts if f.ok]
+    # each dose the study states; with none, the first strength, as the card takes it (a product's strengths are not
+    # each a dose: every candidate is held against the arms' records, T69)
     doses = ([f for f in ok if f.fact.field == "study.dose" and f.number is not None]
-             or [f for f in ok if f.fact.field == "product.strength" and f.number is not None])
+             or [f for f in ok if f.fact.field == "product.strength" and f.number is not None][:1])
     rest = [f for f in ok if f.fact.field not in DOSE_FIELDS]
     out: list[SlotCandidate] = []
     for d in doses:
