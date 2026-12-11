@@ -32,6 +32,10 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   stamp 0.7-0.9 ms before, 0.5-1.0 ms after; a kept room is served in about 0.6 ms either way (about 1 ms more per MB
   of room files). `services/api/tests/test_room_cache.py` (7 tests, T-94; also: a room made while a file changed is not kept, and the slot evidence counts before the room has a folder); the API suite passes in collection order
   and reversed.
+- **Also (tests only):** reversing the API suite surfaced a second, unrelated order dependence: the intake loops set
+  `jobs.started_by` on the thread that runs them, and a test that runs one on its own thread left its person set for
+  `test_a_job_knows_who_started_it_and_each_agent_run_records_it`. An autouse fixture in `services/api/tests/conftest.py`
+  resets it around each test; production is unchanged (each job runs on its own thread, with its own context).
 
 ### T92 fixes: the step bar above each screen comes out again; the four steps keep their names where four are listed (2026-12-11)
 - **What changed (web):** the three-step bar T92 put above each screen (`ScreenSteps`, in `AppShell`) is taken out of
