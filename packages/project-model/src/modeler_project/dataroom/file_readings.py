@@ -136,6 +136,32 @@ class ReaderIdentity(_Frozen):
     models: tuple[str, ...]
 
 
+class TableFinding(_Frozen):
+    """What the checker (A9) found wrong with one table as the file was read, where the table is, and whether the reader
+    described it again after being told. Nobody checks the new description: a person does."""
+
+    kind: str
+    part: str
+    first_line: int
+    last_line: int
+    issue: str
+    corrected: bool = False
+
+
+class ReadingCheck(_Frozen):
+    """A9's check of the reading's tables (plan T79, T80), made once, before the reading was frozen: never again, by any
+    project. `identity`: the model that checked (provider/model; "" when none did); `same_model`: it also read the file,
+    so it was not a second opinion; `checked`: tables it looked at; `not_checked`: why it did not (no model set up for it,
+    or it gave no answer), so a person knows these tables had no second reader."""
+
+    by: str = ""
+    identity: str = ""
+    same_model: bool = False
+    checked: int = 0
+    findings: tuple[TableFinding, ...] = ()
+    not_checked: str = ""
+
+
 class FileReading(_Frozen):
     """One frozen reading of one file's content. `reading_id` is assigned by `ReadingStore.put`."""
 
@@ -156,6 +182,7 @@ class FileReading(_Frozen):
     by: str
     calls: int = Field(ge=0)
     cost_usd: float = Field(ge=0)
+    check: ReadingCheck | None = None     # None: no tables to check, or made before A9 moved here (an imported reading)
 
     @field_validator("tables")
     @classmethod
@@ -589,9 +616,11 @@ __all__ = [
     "ReadFact",
     "ReadHow",
     "ReaderIdentity",
+    "ReadingCheck",
     "ReadingDiff",
     "ReadingKind",
     "ReadingStore",
+    "TableFinding",
     "extraction_of",
     "made_from",
     "missing_items",

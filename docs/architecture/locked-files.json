@@ -231,7 +231,7 @@
     },
     {
       "path": "docs/PBPK_MODELING_WORKFLOW.md",
-      "sha256": "598af0c26ea0ba8bd7f8b775ddfd4cf2ef60c092063d51cd57363bdc037d1d8a"
+      "sha256": "82364eb0f915b74e9d3c6c2e8a04309554515904d823d0eaeef2df37b2eb846e"
     },
     {
       "path": "docs/validation/requirements.yaml",
@@ -239,7 +239,7 @@
     },
     {
       "path": "packages/pbpk-domain/src/pbpk_domain/acceptance.py",
-      "sha256": "9784974d7c1a995251aa09935f736af8b2dc369650b159384db1829beadf37ba"
+      "sha256": "ce974ce4815ed39132ad4a881c12f57b04e794abd8e1abc1151364477206b0f6"
     },
     {
       "path": "packages/pbpk-domain/src/pbpk_domain/analysis_templates/ddi-cyp3a4-victim.yaml",
@@ -251,7 +251,7 @@
     },
     {
       "path": "packages/pbpk-domain/src/pbpk_domain/campaign/map.py",
-      "sha256": "1045b6f5c825b54c792bbefa0a3bb694439af0066f2298eb8bd28bbca1df3395"
+      "sha256": "d00bec1c8256fce0baccd537159f3a2fa78a31ed5c557782c2a81aa137d50e06"
     },
     {
       "path": "packages/pbpk-domain/src/pbpk_domain/campaign/split.py",
@@ -339,7 +339,7 @@
     },
     {
       "path": "packages/pbpk-domain/src/pbpk_domain/rulesets/pbpk_acceptance_criteria.yaml",
-      "sha256": "d492e9a11fdc427dbe3be67c3cc19ff73921bcf1190ad33b4e1cf18c0d1f483a"
+      "sha256": "2b4a90a483e253c4cea69c063a9cdc2692a7656fabe960b1ab42f36b5707fd02"
     },
     {
       "path": "packages/pbpk-domain/src/pbpk_domain/slots/catalog.yaml",

@@ -60,28 +60,29 @@ MEMORY_PER_JSON_BYTE = 15        # measured 2026-11-29: a 3.8 MB document takes 
 class DocCache:
     """Read documents kept in memory while their file is unchanged (plan 2026-11-28, phase 1: read once). A room's
     rebuild and every agent stage loaded each document again (decompress and validate) and so worked out its numbered
-    parts again (`modeler_intake.room.document_parts` keeps them with the document instance). Keyed by the file's
-    identity: a rewritten file (a new inode, time or size) is read again. Bounded by an estimate of the memory the
+    parts again (`modeler_intake.room.document_parts` keeps them with the document instance). Keyed by the file's path
+    and the sha256 of its bytes (T94: never its inode, time or size, which a rewrite in the same clock tick can keep), so
+    a rewritten file is read again; hashing the compressed bytes costs far less than decompressing and validating. Bounded by an estimate of the memory the
     documents take (`DOC_CACHE_BYTES`). A memo of one process, not job state (C8): another process reads the same
     files for itself."""
 
     def __init__(self, budget: int = DOC_CACHE_BYTES) -> None:
         self.budget = budget
-        self.entries: OrderedDict[tuple[str, int, int, int], tuple[SourceDocument, int]] = OrderedDict()
+        self.entries: OrderedDict[tuple[str, str], tuple[SourceDocument, int]] = OrderedDict()
         self.weight = 0
         self._lock = threading.Lock()
 
     def get(self, path: Path) -> SourceDocument | None:
         try:
-            st = path.stat()
+            data = path.read_bytes()
         except FileNotFoundError:
             return None
-        key = (str(path), st.st_ino, st.st_mtime_ns, st.st_size)
+        key = (str(path), hashlib.sha256(data).hexdigest())
         with self._lock:
             if (hit := self.entries.get(key)) is not None:
                 self.entries.move_to_end(key)
                 return hit[0]
-        raw = gzip.decompress(path.read_bytes())
+        raw = gzip.decompress(data)
         doc = SourceDocument.model_validate_json(raw)
         weight = len(raw) * MEMORY_PER_JSON_BYTE
         if weight > self.budget:

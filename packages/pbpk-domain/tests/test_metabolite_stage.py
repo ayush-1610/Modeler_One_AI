@@ -60,7 +60,7 @@ def test_every_analyte_is_its_own_acceptance_group():
     by = {g.analyte: g for g in report.groups}
     assert by["Itraconazole"].passes and not by["Hydroxy-Itraconazole"].passes
     assert not report.passes  # a good parent fit does not hide a failing metabolite
-    assert report.ruleset == "pbpk-acceptance-criteria@2026.2-draft"
+    assert report.ruleset == "pbpk-acceptance-criteria@2026.3-draft"
 
 def test_each_analyte_is_split_on_its_own():
     # MS-01 v1.3 §3.3 rule 7: before, Itraconazole's 24 hydroxy studies competed with the parent's in each class and all

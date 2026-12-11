@@ -51,6 +51,83 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   strength a dose candidate; a duplicate "MW not given"; the key's rule version; a copied MW grouping), this entry the 6th. Not run on real PK-Sim or the server. The commit security
   review of the WIP commit did not run (HTTP 429).
 
+### FS-28: acceptance everywhere, |PE| < 10 % for AUC and Cmax of every comparison (2026-12-11; science, UNVERIFIED)
+- **What changed:** acceptance criteria `2026.3-draft` add a `prediction_error` rule to every tier (`max_abs_pct: 10`,
+  `strict: true`, `parameters: [AUC, Cmax]`, `roles: all`, `min_fraction_within: 1.0`, source
+  `owner_decision_2026_12_11`). `acceptance.evaluate` applies it to every comparison's AUC and Cmax, fitting and
+  validation alike, every group and analyte, on top of the tier's fold limit: 9.9 % passes, 10.0 % fails (strict, with a
+  1e-12 relative guard so 0.9/1.0 fails), and every such comparison must pass (the tier's 80 % fraction no longer
+  applies to AUC / Cmax groups). DDI ratios keep the tier rule. `AcceptanceReport` gains `prediction_error` (the
+  recorded rule) and `prediction_errors()` (each comparison's |PE| with role, group, analyte, limit, verdict); a round's
+  metrics carry both (`metrics["prediction_error"]`, `metrics["comparisons"]`). MS-01 §8 states the rule (v1.4.1,
+  `MS01_VERSION`), including that a validation miss is closed by revisiting the model on development data and
+  mechanism, never by fitting the validation data, every attempt recorded. SME register item R02b.
+- **Why:** the owner's decision of 2026-12-11 ("We don't have any options"): every simulation compared with observed
+  data passes only at |PE| < 10 %. Before, |PE| was an optional MAP target on fitting comparisons only, and validation
+  was judged by the tier's 1.25- / 1.5- / 2-fold limit.
+- **Impact:** new MAPs record the rule in their criteria and are judged by it; MAPs signed before keep the criteria they
+  recorded (D-35; tested on the two signed fixtures). Results judged on the ruleset file change: a comparison inside
+  the fold limit but at |PE| ≥ 10 % now fails, at every tier and role. Tests that assert the tier's own fold logic now
+  pass the pre-2026.3 criteria explicitly (as an old MAP would). VBE unchanged and confirmed: the 90 % CI of the GMR
+  within 80.00–125.00 % (`bioequivalence.STANDARD_LIMITS`), now tested at 79.9 / 80.0 / 124.9 / 125.01 %.
+- **API:** `AcceptanceView` (Review & sign, `GET …/plan/review`) gains `prediction_error: PredictionErrorRule | null`
+  (`max_abs_pct`, `strict`, `parameters`, `min_fraction_within`, `citation`; null for a MAP signed before 2026.3-draft);
+  `docs/api/openapi.json` and `apps/web/lib/api-types.ts` regenerated. Review & sign shows the rule under the tier's
+  table and no longer says S5 is "judged by the tier alone" when the rule is recorded. The brief's tier description
+  (`brief_api._tier_criteria`) appends the rule. A verdict's limit names the MAP's internal target only when it is
+  stricter than the rule (no "|PE| ≤ 10 % and |PE| < 10 %"); a `prediction_error` rule without `parameters` or
+  `max_abs_pct` is refused; `roles` may be "all", one role or a list.
+- **Tests:** `packages/pbpk-domain/tests/test_acceptance_pe10.py` (`FS-28`); `test_plan_api` (review payload);
+  `e2e/review-sign.spec.ts` (the rule on screen).
+
+### T94: the kept Data room is kept by its store's folder and its files' content, never their time or size (2026-12-11)
+- **What changed (API, project model):** `modeler_api/room_cache.room_of` keys the assembled room by (tenant, project,
+  the store's resolved folder, stamp); the stamp is each file's path and the sha256 of its bytes (the skip list as it
+  was: run.json, uploads.json, publications/, dot files, locks), plus the names of the versions of the project's
+  slot-review evidence (`ev-sr*`, which `slot_mw` reads from outside the room's folder, T69). A store with no folder is
+  assembled each time. The other read caches keyed by time or size follow the same rule: `DocCache` (the read
+  documents) by path and the sha256 of the compressed bytes instead of inode, mtime and size; `formulation_way`'s
+  ledger signature by the logs' sha256 instead of size and mtime, and the client records' signature by each record's
+  version names instead of its folder's mtime. `_Memo` caches keyed by sha256 (`_copies`, `_pages`) and the
+  `lru_cache`s of packaged rules were already exact; `reference_models._published` is keyed by the installed
+  snapshot's full path (unchanged).
+- **Why:** two stores with the same tenant/project ids, relative paths, sizes and mtimes shared one room, so a D-15
+  masking test was served another test's room (order-dependent failures in `test_audit_masks_api.py` and
+  `test_evidence_masks_api.py`, CI on 84b3b7ca); in production a file rewritten in the same clock tick with the same
+  size (a withheld flag, a decision of equal length) left a stale room that could show or send what D-15 withholds.
+- **Impact:** no API or file format change. Cost measured on project 1's room (`01-metformin-vbe`, 14 files, 52 KB):
+  stamp 0.7-0.9 ms before, 0.5-1.0 ms after; a kept room is served in about 0.6 ms either way (about 1 ms more per MB
+  of room files). `services/api/tests/test_room_cache.py` (7 tests, T-94; also: a room made while a file changed is not kept, and the slot evidence counts before the room has a folder); the API suite passes in collection order
+  and reversed.
+- **Also (tests only):** reversing the API suite surfaced a second, unrelated order dependence: the intake loops set
+  `jobs.started_by` on the thread that runs them, and a test that runs one on its own thread left its person set for
+  `test_a_job_knows_who_started_it_and_each_agent_run_records_it`. An autouse fixture in `services/api/tests/conftest.py`
+  resets it around each test; production is unchanged (each job runs on its own thread, with its own context).
+### Proof in CI: the harness and the quoted-fact scorer; the readings are not recorded yet (T89) (2026-12-11)
+- **What changed (project model):** `value_score.score_facts(expected, facts, *, items=()) -> FactScore(found, wrong,
+  missing, flagged)` scores the facts a document states against a validation project's `expected.json` `dataroom`
+  section; every entry is in `SCORED` or `NOT_SCORED`. `dataroom.scoring.quoted_facts(ws)` gives the room's facts
+  (solubility table rows among them) and the item statuses of its frozen readings. `from_dataroom` is unchanged.
+- **New:** `validation/record_readings.py` records each project's readings with a real model (estimate only without
+  `--yes --cap`). `tests/validation/test_frozen_readings.py` replays them by zip and by loose files with a model that
+  refuses every call.
+- **Not proved yet:** no reading is recorded (it needs a paid model and the owner's yes), so the four proof tests of
+  plan §T89 **skip**. Only the harness is checked, with a scripted reader. The scorer's matching rules have not met a
+  real model's wording. The table floors of projects 2 and 5 have no measurement from before T79 (every readable key row).
+- **Estimate, not measured:** $10 to $24 on claude-sonnet-5-5, $20 to $47 on claude-opus-5-5 (the room's estimator);
+  a scripted run takes 357 conversations over the five projects. Every change of reader version needs a new recording.
+
+### A delivery with an image no longer fails the extract stage (T89) (2026-12-11)
+- **What was wrong:** since the switch to frozen readings (T79), a file the room reads from a copy it makes (an image
+  as a one-page scan, a rotated PDF turned upright, a `;`-delimited `.txt` export rewritten as CSV) gave a parsed
+  document naming the copy's content hash. The reader refused it ("the document is …, not the content … it is read
+  as"), and the whole run ended `failed`. Validation project 5 (its PNG figure) could not be read at all. Found by
+  T89 on a scripted run; no real run has hit it.
+- **What changed (intake, project model):** `modeler_intake.room.read_file` gives the document the delivered file's
+  hash, whatever copy the parser was given. `read_uploads` parses again a stored document that names another hash.
+  Parsed text, `SOURCE_VERSION` and the readings' key are unchanged.
+- **Impact:** such files are read and frozen like any other. Tests: `services/agents/tests/test_dataroom_reading_copy.py`.
+
 ### Re-reading is deliberate: a newer reader never replaces a reading by itself; added checklist items; the diff (T80) (2026-12-11)
 - **What changed (project model, agents, API):**
   - **Re-read on purpose** (`frozen.reread`): the file is read again from its start into a reading beside the one the
@@ -86,8 +163,30 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Impact:** no change for a project until a person re-reads, or the checklists change. After a checklist change, the
   next run makes model calls for the new items only, and the next send takes them. The room shows none of this yet
   (T82). Tested with scripted fakes only; no real model has re-read a file.
-- **Still open:** the checker (A9) is still not run before a reading is frozen (T79's deviation). It was added to
-  T80's scope after the rest was built, and is not built.
+- **A9 checks a reading once, as it is made** (T79's open item, added to T80; `checklist_reader.check_tables`, called by
+  `frozen.reading_for`, `reread` and `add_items` before `put`):
+  - A9 is shown each table of a new reading as code reads it (the file is `this-file`: no path, no question), on another
+    model than the reader's when its chain has one. The tables it flags go back to the reader **once**, with A9's words
+    (`submit_tables`); a description code accepts replaces the table, otherwise the table stays as read. Nobody checks the
+    new description, so the room says so for a person ("the reader then described the table again; not checked again").
+  - Recorded in the reading (`FileReading.check`: checker, tables checked, findings with whether the reader changed the
+    table, or why nothing was checked: no model set up for A9, or no answer). A frozen reading, used or the tenant's, is
+    **never checked again**: `stages.check` no longer asks a model for a file that has one, `redo` included; it reports what
+    the reading's check found ("N checked when they were read (no model call)"), and says a reading whose tables were not
+    checked. An extraction with no frozen reading is checked as before.
+  - Taking a reading (the run, `:accept`, the send) writes the project's extraction, its review of the file (replacing the
+    earlier reading's, so old checker issues no longer outlive it) and the checker as the file's "check" author, with no
+    model call. An additive reading checks only its new tables.
+  - A9 unreachable pauses the run naming A9, and nothing of the file is frozen, as for the reader.
+  - **Reader prompt `read-2` → `read-3`** (the checker's and the re-ask's text are in `prompt_sha256`, pinned with the
+    version). Impact: a reading made by `read-2` is offered a re-read (it is not keyed as current; a project keeps its own),
+    and no checklist addition is read onto it. A reading made by `read-2` after T79 with tables was never checked by this
+    path; its project's check stage result, if any, stands.
+  - Cost: one A9 conversation per fresh reading with tables, and one reader re-ask when it flags any; not in the run
+    estimate yet (the estimate's A9 share is unchanged).
+  - **Science note:** a table description can now change after A9's finding, before it is frozen. It is recorded and shown
+    to a person; no real model has run this (scripted fakes only). Owner review of how often the re-ask changes a table is
+    for T89's recorded runs.
 
 ### The switch: the room reads through frozen readings; A8's per-question extraction is retired (T79) (2026-12-11)
 - **What changed (agents, project model, API):** the Data room's extract stage (`stages.extract`) now reads each file
@@ -17312,6 +17411,7 @@ record it here so a reader knows which context produced which work.
 | 2026-12-11 (cloud task session, branch `claude/t72-evidence-masks`) | Claude Opus 5.5 | T72: values cited from a file blinded later are masked on read in GET /evidence, GET /inputs and the Inputs value row (`withheld`); read-side only (no locked file changed) |
 | 2026-12-11 (T92 record stream, branch `t92-record`) | Claude Opus 5.5 | T92: the Data room's "Sent to PK-Sim" record holds Inputs' workspace as it is (`within="room"`, summary of the last send, readers' controls held); `/inputs` unchanged; no locked file changed |
 | 2026-12-11 (cloud task session, branch `claude/t91-solubility-ph`) | Claude Opus 5.5 | T91: the room suggests a reference solubility only with its pH (no pH-less suggestion; none when no line states one); advice wording left to T92; no locked file changed |
+| 2026-12-11 (cloud task session, branch `claude/t94-room-cache`) | Claude Opus 5.5 | T94: the room cache (and `DocCache`, `formulation_way`'s kept readings) keyed by the store's folder and the files' content, never time or size; fixes the order-dependent D-15 mask tests; no locked file |
 | 2026-12-11 (cloud task session, branch `fs/05-followup-reports`) | per commit trailer | FS-05 follow-up: OSP evaluation reports applied to the tier-1 cases, T103 hold-out, owner's exposure criteria form (no locked file changed) |
 | 2026-12-11 (cloud task session, branch `fs/17-identifiability`) | Claude Opus 5.5 | FS-17: sensitivity and identifiability in the fit loop (identifiable set, profile flatness, absorption sensitivity; sensitivity and profile engine jobs); no locked file changed; profile fix unverified on the engine |
 | 2026-12-11 (cloud task session, branch `fs/10-catalog`) | Claude Opus 5.5 | FS-10: the mechanism catalog's schema, loader and checks (`pbpk_domain/mechanisms/`); catalog 0.1 header only, UNVERIFIED, content is FS-11; no locked file |

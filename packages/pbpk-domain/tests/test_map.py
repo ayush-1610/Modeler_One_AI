@@ -293,7 +293,7 @@ def test_the_internal_target_is_recorded_under_the_hash_and_never_looser_than_th
 def test_the_recorded_criteria_judge_as_the_ruleset_they_were_taken_from():
     # D-35: a campaign is judged by the criteria its MAP was signed with
     m = _map()
-    comparisons = [Comparison("a", "AUC", 1.4, 1.0, "fitting"), Comparison("b", "Cmax", 1.6, 1.0, "validation")]
+    comparisons = [Comparison("a", "AUC", 1.05, 1.0, "fitting"), Comparison("b", "Cmax", 1.6, 1.0, "validation")]
     recorded, current = evaluate(comparisons, m.model_risk, m.acceptance.as_ruleset()), evaluate(comparisons, m.model_risk)
     assert [v.passes for v in recorded.verdicts] == [v.passes for v in current.verdicts] == [True, False]
     assert recorded.ruleset == current.ruleset == m.acceptance.ruleset
@@ -315,7 +315,8 @@ def test_the_m15_assessment_is_under_the_hash_and_a_map_without_one_hashes_as_be
     # the hash this MAP had before the assessment existed (computed with main's map.py, 2026-11-02): unchanged
     assert plain.risk_assessment is None
     # T1c and T1 (2026-12-07): S2 lists no hepatic clspec/kcat, S1 lists the total hepatic clearance: this MAP changed
-    assert plain.content_sha256() == "d3a89efcc560473b7e0ff55a1f6953edcc5d118676e723b583c179b991e9b56b"
+    # FS-28 (2026-12-11): criteria 2026.3-draft (|PE| < 10 % rule) and MS-01 1.4.1 are recorded: this MAP changed again
+    assert plain.content_sha256() == "41e727155a15de571829c699960875a92998915328df794eaa3d69afb66e0023"
     assert assessed.content_sha256() != plain.content_sha256()
     changed = assessed.model_copy(update={"risk_assessment": assessment.model_copy(update={"influence_why": "edited"})})
     assert changed.content_sha256() != assessed.content_sha256()          # a changed reason changes what is signed
@@ -337,7 +338,7 @@ def test_a_fit_group_is_signed_under_the_hash_and_a_run_without_it_departs_from_
     signed = _map(cpf=grouped)
     [group] = signed.fit_groups
     assert group.members == tuple(ids) and group.scale == "log" and group.split_source == "in vitro fm"
-    assert plain.fit_groups == () and plain.content_sha256() == "d3a89efcc560473b7e0ff55a1f6953edcc5d118676e723b583c179b991e9b56b"
+    assert plain.fit_groups == () and plain.content_sha256() == "41e727155a15de571829c699960875a92998915328df794eaa3d69afb66e0023"
     assert signed.content_sha256() != plain.content_sha256()
     assert cpf_differences(signed, grouped) == []
     assert cpf_differences(signed, base) == ["fit group pair: in the signed MAP, not in the campaign's CPF"]

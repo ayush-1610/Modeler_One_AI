@@ -364,6 +364,16 @@ class Criterion(View):
     citation: str | None
 
 
+class PredictionErrorRule(View):
+    """The |prediction error| rule on every comparison's AUC and Cmax, fitting and validation alike (FS-28)."""
+
+    max_abs_pct: Number
+    strict: bool                           # True: |PE| < max_abs_pct (10.0 % fails); False: ≤
+    parameters: list[str]
+    min_fraction_within: Number
+    citation: str | None
+
+
 class AcceptanceView(View):
     """The limits of the chosen tier as the MAP records them (UNVERIFIED ruleset), and the internal target (MS-01 §8)."""
 
@@ -374,6 +384,7 @@ class AcceptanceView(View):
     pk_parameters: list[Criterion]
     ddi_ratios: list[Criterion]
     min_fraction_within: Number | None
+    prediction_error: PredictionErrorRule | None   # None: the MAP recorded no such rule (signed before 2026.3-draft)
     internal_target_pe: Number | None
     target_set_here: bool
     target_default: bool                   # the default applied where no one set one (the owner, 2026-11-06)

@@ -2,10 +2,10 @@
 once per tenant into a frozen reading (`modeler_project.dataroom.file_readings`), and every project with the same bytes
 uses that reading, with no model call and the same facts.
 
-    reading_for(store, readings, path, doc, sha256, *, model, second, by, log_step, ocr) -> (FileReading, read now?)
+    reading_for(store, readings, path, doc, sha256, *, model, second, by, log_step, ocr, checker) -> (FileReading, read now?)
     import_extraction(store, readings, sha256, extraction, *, project_id, by) -> FileReading
-    reread(store, readings, sha256, *, model, second, by, log_step) -> FileReading            (not accepted)
-    add_items(store, readings, sha256, doc, *, model, second, by, log_step, ocr, sets) -> FileReading | None
+    reread(store, readings, sha256, *, model, second, by, log_step, checker) -> FileReading   (not accepted)
+    add_items(store, readings, sha256, doc, *, model, second, by, log_step, ocr, sets, checker) -> FileReading | None
     extraction_of(reading, path) -> (Extraction, agent record)                      (from `file_readings`)
 
 Rules:
@@ -14,6 +14,10 @@ Rules:
   project with no model call, else a first reading made now (`checklist_reader.read_file`), frozen (`put`) and
   accepted. Nothing of a file is frozen until its whole reading is made: a pause, a spent cap or a model that gave no
   answer leave nothing, and the next run reads the file from its start (Review focus 2).
+- **A9 checks a reading once, as it is made** (plan T79, T80): the tables of a first reading, a re-read and the new
+  tables of an additive reading are checked before `put` (`checklist_reader.check_tables`); its findings are the one
+  re-ask, and are recorded in the reading (`FileReading.check`). A frozen reading, used or the tenant's, is never
+  checked again: a project that takes it takes the check with it. No checker (`checker` None) is recorded, not hidden.
 - **A frozen reading is never read again by a run**, `redo` included: re-reading on purpose is the room's offer
   (`reread`, plan T80). What it makes is frozen beside the project's reading and not accepted: a person sees what
   changed and takes it or keeps the old one.
@@ -38,6 +42,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from modeler_agents.dataroom.checklist_reader import (
+    check_tables,
     only_the_checklists_differ,
     read_additional,
     read_file,
@@ -67,13 +72,14 @@ Second = ChatModel | Callable[[], ChatModel | None] | None     # the second read
 
 def reading_for(store: DataRoomStore, readings: ReadingStore, path: str, doc: SourceDocument, sha256: str, *,
                 model: ChatModel, second: Second, by: str, log_step: Callable[[dict[str, Any]], None], ocr: bool,
-                sets: ChecklistSet | None = None) -> tuple[FileReading, bool]:
+                sets: ChecklistSet | None = None, checker: Second = None) -> tuple[FileReading, bool]:
     """The reading this project uses for the file at `path` (its content `sha256`, parsed as `doc`), and whether it was
     read now (True: the model was asked in this call). `ocr`: whether the run reads scans by OCR (part of the reading's
     key); `sets`: the checklists (default: the owner-approved set). `by`: who the run reads for (the run's starter): it
     accepts the reading for the project. `path` is the project's own: it goes to the acceptance's reason (the project's
     audit), never into the reading. `second` may be given as a function: it is called only when the file is read now,
-    so a second model that cannot be used stops only a run that needs it."""
+    so a second model that cannot be used stops only a run that needs it. `checker`: A9's model, likewise (None: none set
+    up); it checks the new reading's tables once, before it is frozen."""
     project = store.ws.project_id
     used = readings.used(sha256, project)
     if used is not None:
@@ -85,6 +91,7 @@ def reading_for(store: DataRoomStore, readings: ReadingStore, path: str, doc: So
                         reason=f"{path}: the tenant's frozen reading of these bytes, used with no model call")
         return frozen, False
     made = read_file(model, doc, sha256, checklists=sets, by=by, log_step=log_step, ocr=ocr, second=_given(second))
+    made = check_tables(_given(checker), model, doc, made, log_step=log_step)
     stored = readings.put(made)
     # another run may have frozen its first reading of the same bytes while this one read: that one is used (one first
     # reading per reader_version, plan T73), and this call's is dropped
@@ -102,10 +109,12 @@ def _given(second: Second) -> ChatModel | None:
 
 
 def reread(store: DataRoomStore, readings: ReadingStore, sha256: str, *, model: ChatModel, second: Second, by: str,
-           log_step: Callable[[dict[str, Any]], None], sets: ChecklistSet | None = None) -> FileReading:
+           log_step: Callable[[dict[str, Any]], None], sets: ChecklistSet | None = None,
+           checker: Second = None) -> FileReading:
     """The file read again from its start, on a person's word (spec §5.1, G5): a new reading beside the one the project
     uses (kind "reread", based on it), frozen and NOT accepted, so nothing in the project changes until a person takes
-    it. A pause or a model that gave no answer (`NotAnswered`) freezes nothing."""
+    it. A9 checks its tables once, as for any reading being made. A pause or a model that gave no answer
+    (`NotAnswered`) freezes nothing."""
     used = readings.used(sha256, store.ws.project_id)
     file = next((f for f in store.files() if f.sha256 == sha256 and not f.duplicate_of), None)
     doc = store.doc(sha256) if file is not None else None
@@ -113,6 +122,7 @@ def reread(store: DataRoomStore, readings: ReadingStore, sha256: str, *, model: 
         raise ValueError(f"this project has no reading of {sha256[:12]}… to read again: run the room first")
     made = read_file(model, doc, sha256, checklists=sets or checklists(), by=by, log_step=log_step,
                      ocr=bool(file.ocr_pages), second=_given(second))
+    made = check_tables(_given(checker), model, doc, made, log_step=log_step)
     return readings.put(made.model_copy(update={"kind": "reread", "based_on": used.reading_id}))
 
 
@@ -135,16 +145,17 @@ def items_to_add(readings: ReadingStore, sha256: str, project_id: str, doc: Sour
 
 def add_items(store: DataRoomStore, readings: ReadingStore, sha256: str, doc: SourceDocument, *, model: ChatModel,
               second: Second, by: str, log_step: Callable[[dict[str, Any]], None], ocr: bool,
-              sets: ChecklistSet | None = None) -> FileReading | None:
+              sets: ChecklistSet | None = None, checker: Second = None) -> FileReading | None:
     """The items the checklists gained since this project's reading of the file, read now into an additive reading,
     frozen and not accepted: the project takes it at its next send (spec §5.3), or when a person accepts it. None when
-    there is nothing to add."""
+    there is nothing to add. A9 checks the tables the new items gave, once, before it is frozen."""
     sets = sets or checklists()
     todo = items_to_add(readings, sha256, store.ws.project_id, doc, ocr=ocr, sets=sets)
     if todo is None:
         return None
     base, items = todo
     made = read_additional(model, doc, base, items, by=by, log_step=log_step, second=_given(second), checklists=sets)
+    made = check_tables(_given(checker), model, doc, made, first=len(base.tables), log_step=log_step)
     return readings.put(made)
 
 

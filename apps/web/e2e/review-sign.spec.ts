@@ -89,6 +89,9 @@ test("the estimation plan, the validation plan and the tier's acceptance criteri
   const criteria = page.getByTestId("acceptance-criteria");
   await expect(criteria.getByTestId("criterion-AUC")).toContainText("within 1.5-fold");
   await expect(criteria).toContainText("at most 33.3 %");
+  // FS-28: the signer sees the |PE| < 10 % rule on every comparison, fitting and validation alike
+  await expect(criteria.getByTestId("criterion-prediction-error")).toContainText("|prediction error| < 10 % for AUC and Cmax");
+  await criteria.screenshot({ path: process.env.FS28_SHOT ?? "test-results/fs28-acceptance-criteria.png" });
   // no one set a target: the default applies, and the review says so (the owner, 2026-11-06)
   await expect(criteria.getByTestId("internal-target")).toContainText("|prediction error| ≤ 10 %, the default");
   await criteria.getByTestId("target-input").fill("40");

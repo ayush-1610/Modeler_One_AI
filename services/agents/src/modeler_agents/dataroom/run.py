@@ -211,14 +211,19 @@ def _why(error: str, kind: str = "") -> str:
 SECOND = "reader_second"      # the agent whose model reads the required items a second time (Admin → Models; plan T79)
 
 
+def _agent_model(chat_for: Callable[[str], ChatModel | str | None], agent: str) -> ChatModel | None:
+    """The model of an agent the reader asks while a file is read, when it is read; None when the agent has none. One
+    chosen that cannot be used pauses the run until it is set up, as any agent's does."""
+    got = chat_for(agent)
+    if isinstance(got, str):
+        raise RunPaused("no_model", f"{agent}'s model cannot be used: {got.rstrip('.')}.", got, blocker(agent))
+    return got
+
+
 def _second(chat_for: Callable[[str], ChatModel | str | None]) -> ChatModel | None:
     """The second reading's model (`checklist_reader.second_reading`): the `reader_second` agent's; None when it has
-    none (the reader's own model reads them again, in a conversation of its own). One chosen that cannot be used pauses
-    the run until it is set up, as any agent's does."""
-    second = chat_for(SECOND)
-    if isinstance(second, str):
-        raise RunPaused("no_model", f"{SECOND}'s model cannot be used: {second.rstrip('.')}.", second, blocker(SECOND))
-    return second
+    none (the reader's own model reads them again, in a conversation of its own)."""
+    return _agent_model(chat_for, SECOND)
 
 
 def note_about(note: str, paths: set[str]) -> bool:
@@ -312,6 +317,7 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
             extra: dict[str, Any] = {"withheld": withheld, "verify": verify, "already": base} if sid == "slots" else {}
             if sid == "extract":           # asked for only when a file is read now: a frozen one needs no second model
                 extra["second"] = lambda: _second(chat_for)
+                extra["checker"] = lambda: _agent_model(chat_for, "A9")      # A9 checks each reading as it is made (T80)
                 if reread:
                     extra["again"] = True
             note = stage_fn(store, model, actor=actor, redo=sid in redo, only=only,

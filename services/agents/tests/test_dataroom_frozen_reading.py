@@ -360,3 +360,108 @@ def test_additive_reads_only_new_items(tmp_path, monkeypatch):
     again = Items()
     _extract(store, again)
     assert again.calls == 0 and len(readings.readings(sha)) == 2
+
+
+# --- A9 checks a reading as it is made, once (plan T79 / T80) ---------------------------------------------------------
+
+TSV = b"SUB\tTRT\tPER\t0\t1\t2\n" + b"".join(f"{s}\t{t}\t{p}\t0\t{10 + s}\t{20 + s}\n".encode()
+                                              for s in (1, 2) for t, p in (("A", "1"), ("B", "2")))
+ISSUE = "column 3 is the period"
+
+
+def _described(part: str, *, swapped: bool) -> dict[str, Any]:
+    """conc.tsv's table: with the treatment and period columns swapped (what A9 finds) or as it should be."""
+    roles = ("period", "treatment") if swapped else ("treatment", "period")
+    return {"kind": "concentrations", "about": "EX-02", "part": part, "header_lines": [1], "first_line": 2, "last_line": 5,
+            "time_unit": "h", "value_unit": "ng/mL",
+            "columns": [{"index": 1, "role": "subject"}, {"index": 2, "role": roles[0]}, {"index": 3, "role": roles[1]}]
+            + [{"index": 4 + i, "role": "value", "time": t} for i, t in enumerate((0, 1, 2))]}
+
+
+def _scripted(name: str, submit: str, answer: dict[str, Any], model: str) -> ChatResult:
+    return ChatResult(content="", tool_calls=(ToolCall(id=name, name=submit, arguments=answer, raw_arguments=json.dumps(answer)),),
+                      finish_reason="tool_calls", usage={}, model=model)
+
+
+class TableReader:
+    """A8's model: types the file "other", gives the open pass's table with two columns swapped, and describes the table
+    again when it is sent A9's finding (`submit_tables`, the one re-ask)."""
+
+    provider, model = "scripted", "reader-v1"
+
+    def __init__(self, part: str, fixes: bool = True):
+        self.part, self.fixes = part, fixes
+        self.asked: list[str] = []
+        self.texts: list[str] = []
+
+    def complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> ChatResult:
+        if messages[-1]["role"] == "tool" and str(messages[-1]["content"]).startswith("saved"):
+            return ChatResult(content="DONE", tool_calls=(), finish_reason="stop", usage={}, model=self.model)
+        submit = next(t["function"]["name"] for t in tools if t["function"]["name"].startswith("submit_"))
+        self.asked.append(submit)
+        self.texts.append(messages[1]["content"])
+        answer = {"submit_types": {"types": ["other"]},
+                  "submit_open": {"facts": [], "tables": [_described(self.part, swapped=True)]},
+                  "submit_tables": {"tables": [{"table": 1, **_described(self.part, swapped=not self.fixes)}]}}[submit]
+        return _scripted(f"r{len(self.asked)}", submit, answer, self.model)
+
+
+class Checker:
+    """A9's model: finds `ISSUE` with table 1, and notes how many readings were frozen when it was asked."""
+
+    provider, model = "scripted", "checker-v1"
+
+    def __init__(self, root: Path):
+        self.root, self.reviews, self.frozen_at_review = root, 0, []
+
+    def complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> ChatResult:
+        if messages[-1]["role"] == "tool" and str(messages[-1]["content"]).startswith("saved"):
+            return ChatResult(content="DONE", tool_calls=(), finish_reason="stop", usage={}, model=self.model)
+        self.reviews += 1
+        self.frozen_at_review.append(len(list(self.root.glob("*/readings/*/r*.json"))))
+        return _scripted("c1", "submit_review", {"tables": [{"table": 1, "ok": False, "issue": ISSUE}]}, self.model)
+
+
+def _checked_run(store: DataRoomStore, reader: Any, checker: Any, *stages: str) -> dict[str, Any]:
+    models = {"A8": reader, "A9": checker}
+    return run_room(store, chat_for=lambda agent: models.get(agent), actor="user:m", stages=list(stages), use_ocr=False)
+
+
+@pytest.mark.req("T80")
+def test_a9_checks_a_fresh_reading_once_before_put_and_a_frozen_one_never(tmp_path):
+    a = _room(tmp_path, "t1", "pA", {"conc.tsv": TSV})
+    sha = _sha(a, "conc.tsv")
+    part = document_parts(a.doc(sha))[0].name                              # type: ignore[arg-type]
+    reader, checker = TableReader(part), Checker(tmp_path)
+    doc = _checked_run(a, reader, checker, "extract", "check")
+    assert doc["state"] == "done", doc["error"]
+    # asked once, before the reading was frozen, and its finding was the reader's one re-ask
+    assert checker.reviews == 1 and checker.frozen_at_review == [0]
+    assert reader.asked.count("submit_tables") == 1 and ISSUE in reader.texts[-1]
+    (reading,) = ReadingStore(a.ws).readings(sha)
+    assert reading.check is not None and reading.check.identity == "scripted/checker-v1" and not reading.check.same_model
+    (finding,) = reading.check.findings
+    assert (finding.kind, finding.issue, finding.corrected) == ("concentrations", ISSUE, True)
+    assert [c.role for c in reading.tables[0].columns[1:3]] == ["treatment", "period"]       # described again
+    assert reading.calls >= 4                                               # the checker's and the re-ask's calls count
+    # what A9 found stays on the room for a person, with its author
+    (issue,) = a.reviews()["conc.tsv"]
+    assert issue["ok"] is False and issue["issue"].startswith(ISSUE) and "described the table again" in issue["issue"]
+    assert [x["identity"] for x in a.authors() if x["stage"] == "check"] == ["scripted/checker-v1"]
+    assert "1 files checked, 1 issues" in {s["id"]: s["note"] for s in doc["stages"]}["check"]
+
+    # a frozen reading is never checked again: not by a later run, not by the check stage, not for another project
+    quiet_reader, quiet = TableReader(part), Checker(tmp_path)
+    _checked_run(a, quiet_reader, quiet, "extract", "check")
+    b = _room(tmp_path, "t1", "pB", {"copy/conc.tsv": TSV})
+    other = _checked_run(b, quiet_reader, quiet, "extract", "check")
+    assert other["state"] == "done" and quiet.reviews == 0 and quiet_reader.asked == []
+    assert b.reviews() == {"copy/conc.tsv": a.reviews()["conc.tsv"]}
+    assert len(ReadingStore(b.ws).readings(sha)) == 1
+
+    # no checker set up: the reading says its tables were not checked, never that they were
+    c = _room(tmp_path, "t2", "pC", {"conc.tsv": TSV})
+    _checked_run(c, TableReader(part), None, "extract")
+    (unchecked,) = ReadingStore(c.ws).readings(sha)
+    assert unchecked.check is not None and unchecked.check.identity == "" and "A9" in unchecked.check.not_checked
+    assert unchecked.tables[0].columns[1].role == "period"                    # nothing was corrected

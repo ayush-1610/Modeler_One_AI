@@ -10,6 +10,12 @@ metabolite is judged by the same tier limits as the parent, and a good parent fi
 A MAP may set a stricter internal target, |prediction error| ≤ t % (MS-01 §8: "Stricter MAP criteria (e.g. |PE| ≤ 10 %)
 are allowed for internal groups; they must never be looser than the tier"). It applies to the AUC and Cmax of the
 fitting (internal) comparisons on top of the tier's limit; validation (external) comparisons are judged by the tier only.
+
+From criteria 2026.3-draft (the owner's decision of 2026-12-11, FS-28) each tier also carries ``prediction_error``: the AUC
+and Cmax of every comparison, whatever its role, group or analyte, pass only with |prediction error| < 10 % (strict:
+9.9 % passes, 10.0 % fails) on top of the tier's fold limit, the stricter winning; and every such comparison must pass
+(its ``min_fraction_within``, 1.0, replaces the tier's fraction for those groups). Criteria recorded without it (a MAP
+signed before 2026.3-draft) are judged as they were signed (D-35).
 """
 
 from __future__ import annotations
@@ -92,6 +98,7 @@ class AcceptanceReport:
     verdicts: list[Verdict]
     groups: list[GroupResult]
     internal_target_pe: float | None = None   # the MAP's stricter target for internal groups, when one is set
+    prediction_error: dict[str, Any] | None = None   # the recorded |PE| rule for every role (FS-28); None: not recorded
 
     @property
     def passes(self) -> bool:
@@ -100,8 +107,17 @@ class AcceptanceReport:
     def failures(self) -> list[Verdict]:
         return [v for v in self.verdicts if not v.passes]
 
+    def prediction_errors(self) -> list[dict[str, Any]]:
+        """Each comparison's |prediction error| with its role, group and analyte, so a failing validation is never
+        hidden behind a passing fit."""
+        return [{"study": v.comparison.study, "quantity": v.comparison.quantity, "role": v.comparison.role,
+                 "group": v.comparison.group, "analyte": v.comparison.analyte, "ratio": v.ratio,
+                 "prediction_error_pct": v.prediction_error_pct, "abs_prediction_error_pct": abs(v.prediction_error_pct),
+                 "limit": v.limit, "passes": v.passes} for v in self.verdicts]
 
-def _judge(comparison: Comparison, rule: dict[str, Any], target_pe: float | None = None) -> Verdict:
+
+def _judge(comparison: Comparison, rule: dict[str, Any], target_pe: float | None = None,
+           pe_rule: dict[str, Any] | None = None) -> Verdict:
     if comparison.predicted <= 0 or comparison.observed <= 0:
         raise ValueError(f"{comparison.study} {comparison.quantity}: values must be > 0")
     ratio = comparison.predicted / comparison.observed
@@ -116,17 +132,39 @@ def _judge(comparison: Comparison, rule: dict[str, Any], target_pe: float | None
     pe = prediction_error_pct(comparison.predicted, comparison.observed)
     if target_pe is not None:
         passes = passes and abs(pe) <= target_pe * (1 + _BOUNDARY_RTOL)
-        limit = f"{limit} and |PE| ≤ {target_pe:g} %"
+        if pe_rule is None or target_pe < float(pe_rule["max_abs_pct"]):   # named only when it is the binding bound
+            limit = f"{limit} and |PE| ≤ {target_pe:g} %"
+    if pe_rule is not None:
+        bound = float(pe_rule["max_abs_pct"])
+        if pe_rule.get("strict", True):   # 10.0 % fails, even when the float arithmetic gives 9.999…
+            passes = passes and abs(pe) < bound * (1 - _BOUNDARY_RTOL)
+            limit = f"{limit} and |PE| < {bound:g} %"
+        else:
+            passes = passes and abs(pe) <= bound * (1 + _BOUNDARY_RTOL)
+            limit = f"{limit} and |PE| ≤ {bound:g} %"
     return Verdict(comparison, ratio, pe, limit, passes)
+
+
+def _pe_rule_for(pe_rule: dict[str, Any] | None, comparison: Comparison) -> dict[str, Any] | None:
+    if pe_rule is None:
+        return None
+    if "parameters" not in pe_rule or "max_abs_pct" not in pe_rule:
+        raise ValueError("the prediction_error rule must name its parameters and max_abs_pct")
+    if comparison.quantity not in pe_rule["parameters"]:
+        return None
+    roles = pe_rule.get("roles", "all")
+    if roles == "all":
+        return pe_rule
+    return pe_rule if comparison.role in ((roles,) if isinstance(roles, str) else tuple(roles)) else None
 
 
 def evaluate(
     comparisons: Iterable[Comparison], model_risk: Rating, ruleset: dict[str, Any] | None = None, *,
     internal_target_pe: float | None = None,
 ) -> AcceptanceReport:
-    """Judge each comparison by the tier's limit (and, for an internal AUC or Cmax, the MAP's stricter target) and each
-    group by the fraction within. `ruleset` is the criteria the MAP recorded (`MapAcceptance.as_ruleset`); without
-    it, the ruleset file."""
+    """Judge each comparison by the tier's limit, the tier's |PE| rule when the criteria carry one (FS-28) and, for an
+    internal AUC or Cmax, the MAP's stricter target; and each group by the fraction within. `ruleset` is the criteria
+    the MAP recorded (`MapAcceptance.as_ruleset`); without it, the ruleset file."""
     ruleset = ruleset or load_acceptance_ruleset()
     tier = ruleset["tiers"][str(model_risk)]
     if internal_target_pe is not None:
@@ -134,23 +172,31 @@ def evaluate(
         if not 0 < internal_target_pe <= widest + 1e-9:
             raise ValueError(f"the internal target |PE| ≤ {internal_target_pe:g} % is looser than the {model_risk} "
                              f"tier allows ({widest:.1f} %, MS-01 §8)")
+    pe_rule = tier.get("prediction_error")
     verdicts: list[Verdict] = []
+    required: dict[tuple[Role, str, str, str], float] = {}
     grouped: dict[tuple[Role, str, str, str], list[Verdict]] = defaultdict(list)
     for comparison in comparisons:
         section = _RULESET_SECTION.get(comparison.quantity)
         if section is None:
             raise ValueError(f"no acceptance rule for quantity {comparison.quantity!r}")
         target = internal_target_pe if comparison.role == "fitting" and section == "pk_parameters" else None
-        verdict = _judge(comparison, tier[section][comparison.quantity], target)
+        rule = _pe_rule_for(pe_rule, comparison)
+        verdict = _judge(comparison, tier[section][comparison.quantity], target, rule)
         verdicts.append(verdict)
-        grouped[(comparison.role, comparison.analyte, comparison.group, comparison.quantity)].append(verdict)
+        key = (comparison.role, comparison.analyte, comparison.group, comparison.quantity)
+        grouped[key].append(verdict)
+        fraction = float(tier["min_fraction_within"])
+        if rule is not None:   # every comparison under the |PE| rule must pass; never looser than the tier
+            fraction = max(fraction, float(rule.get("min_fraction_within", 1.0)))
+        required[key] = max(required.get(key, 0.0), fraction)
 
-    required = float(tier["min_fraction_within"])
     groups = [
-        GroupResult(role, quantity, len(items), sum(v.passes for v in items) / len(items), required, group, analyte)
+        GroupResult(role, quantity, len(items), sum(v.passes for v in items) / len(items),
+                    required[(role, analyte, group, quantity)], group, analyte)
         for (role, analyte, group, quantity), items in sorted(grouped.items())
     ]
     return AcceptanceReport(
         tier=str(model_risk), ruleset=f"{ruleset['id']}@{ruleset['version']}", verdicts=verdicts, groups=groups,
-        internal_target_pe=internal_target_pe,
+        internal_target_pe=internal_target_pe, prediction_error=dict(pe_rule) if pe_rule is not None else None,
     )

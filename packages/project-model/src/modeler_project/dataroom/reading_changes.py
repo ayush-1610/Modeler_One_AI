@@ -6,7 +6,9 @@ audited, and no other:
   alone, and the project takes them at its next send, never before and never retroactively. What the send would add is
   said in its notes (`addition_notes`) before it is signed.
 
-Taking a reading rewrites the project's extraction of the file from it, so every module after the extraction reads it.
+Taking a reading rewrites the project's extraction of the file from it, so every module after the extraction reads it,
+together with what A9 found when the reading was made (`FileReading.check`): the project's review of the file and the
+checker as its author, so the room shows it for a person without asking a model again (`write_extraction`).
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from dataclasses import dataclass
 
 from modeler_intake.room_specs import Extraction, TableDescription
 from modeler_project.dataroom.file_readings import (
+    IMPORTED,
     FileReading,
     ItemStatus,
     ReadFact,
@@ -26,6 +29,32 @@ from modeler_project.dataroom.file_readings import (
     same_lines,
 )
 from modeler_project.dataroom.store import DataRoomStore
+
+
+def write_extraction(store: DataRoomStore, reading: FileReading, path: str, *, note: str) -> None:
+    """The project's extraction of the file at `path` from `reading` (`extraction_of`), its author, and what A9 found when
+    the reading was made: the project's review of the file (replacing an earlier one, which was of another reading), and
+    the checker as the file's "check" author, when it checked. A reading with no check (an imported one) leaves the
+    review as it was. Nothing is asked of a model."""
+    sha = reading.sha256
+    extraction, agent = extraction_of(reading, path)
+    store.put_extraction(extraction, sha, agent=agent)
+    store.record_author(stage="extract", file=path, model=agent["model"] or "no model", identity=agent["identity"],
+                        prompt=agent["prompt"], note=note)
+    check = reading.check
+    if check is None or not check.identity:
+        # nothing was checked: no review says so (an earlier reading's stands only for an imported one)
+        if reading.kind != IMPORTED and store.review(sha) is not None:
+            store.put_review(sha, [], agent="", extraction=store.extraction_stamp(sha))
+        return
+    numbered = {(t.kind, t.part, t.first_line, t.last_line): n for n, t in enumerate(reading.tables, start=1)}
+    issues = [{"table": numbered.get((f.kind, f.part, f.first_line, f.last_line), 0), "ok": False,
+               "issue": f.issue + (" (the reader then described the table again; not checked again)" if f.corrected else "")}
+              for f in check.findings]
+    store.put_review(sha, issues, agent=check.by, extraction=store.extraction_stamp(sha))
+    store.record_author(stage="check", file=path, model=check.by, identity=check.identity, prompt=reading.reader.prompt_version,
+                        note="checked when the file was read" + (
+                            "; not a second opinion: the same model wrote the extraction" if check.same_model else ""))
 
 
 def take_reading(store: DataRoomStore, reading: FileReading, *, by: str, reason: str) -> None:
@@ -40,10 +69,7 @@ def take_reading(store: DataRoomStore, reading: FileReading, *, by: str, reason:
     used = known is not None or file.triage is None or file.triage.purpose == "used"
     if not used or made_from(known[1] if known is not None else None, reading):
         return
-    extraction, agent = extraction_of(reading, file.path)
-    store.put_extraction(extraction, sha, agent=agent)
-    store.record_author(stage="extract", file=file.path, model=agent["model"] or "no model", identity=agent["identity"],
-                        prompt=agent["prompt"], note=f"frozen reading {reading.reading_id}, taken by a person")
+    write_extraction(store, reading, file.path, note=f"frozen reading {reading.reading_id}, taken by a person")
 
 
 @dataclass(frozen=True)
@@ -114,4 +140,4 @@ def addition_notes(additions: Sequence[Addition], withheld: Callable[[str], bool
     return notes
 
 
-__all__ = ["Addition", "addition_notes", "take_reading", "waiting_additions"]
+__all__ = ["Addition", "addition_notes", "take_reading", "waiting_additions", "write_extraction"]
