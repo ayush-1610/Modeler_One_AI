@@ -32,6 +32,31 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   (2026-12-11, FS-12 chat) and its hash recorded in `docs/architecture/locked-files.json`. `SignalId` now lives in
   `campaign/evidence.py`; `mechanisms/catalog.py` (FS-10) imports it instead of defining its own copy.
 
+
+### FS benchmark: tier-1 cases read their OSP evaluation reports; T103 held out; owner's exposure criteria (FS-05 follow-up)
+- **What:** each tier-1 model's OSP evaluation report sources (`Evaluation/Input/Content/*.md`, `evaluation_plan.json`)
+  fetched from GitHub at the commit whose snapshot is byte-identical to the golden copy (pinned for Clarithromycin,
+  Digoxin, Raltegravir; the latest such `master` commit for Dapagliflozin and Midazolam), vendored unedited under
+  `validation/benchmark/osp_reports/<Model>/repo/` with a cited `curation.yaml` (report file and section for every
+  statement), and copied into each case's `sources/evaluation_report/` with `SOURCE.md` (URL, commit, why). The
+  converter applies it: report-stated fitted values join the answer key (Clarithromycin kinact, K_kinact_half and the
+  blood-cell permeabilities; Dapagliflozin IC-tablet Weibull; Midazolam GABRG2 reference concentration), report-only
+  values (no snapshot parameter) are kept as the report gives them, items the final PI table omits are recorded as not
+  fitted, and conflicts are named, never resolved by guess. Evidence roles come from the report's building /
+  verification tables per arm; a dataset the snapshot's own PI fits is never called evaluation, and a dataset neither
+  source names stays not determinable (`answer/…`, `evidence_roles_basis`). `osp_tier1_cases.yaml` plus
+  `osp_to_case.py --manifest` regenerate all five; T103 Raltegravir is `split: evaluation` (owner, 2026-12-11).
+  Criteria follow the owner's acceptance rule of 2026-12-11 (FS-28, which replaced the same day's 2-fold / 1.25× GMFE
+  form): |PE| < 10 % for AUC and Cmax of every concentration profile, strict (schema: `pe_limit_pct`, with the ratio
+  bounds required to be its edges; a criterion needs `gmfe_max` or `pe_limit_pct`). Record:
+  `docs/research/fitting-patterns/2026-12-osp-tier1-cases.md`.
+- **Why:** the snapshots alone left fitted items and fitting vs evaluation datasets undetermined; the owner approved the
+  report fetch, the hold-out and the acceptance rule on 2026-12-11.
+- **Impact:** case data and tooling only; no product package, locked file or engine run; all UNVERIFIED, criteria still
+  proposed. Clarithromycin goes from 7 not-determinable items to 1, Dapagliflozin and Midazolam to 0; Clarithromycin,
+  Dapagliflozin and Midazolam now have dataset-level evaluation sets (12, 6, 77; Dapagliflozin's Chang 2015 stays
+  not determinable: the report does not say what its IC-tablet Weibull was identified on). Open for the owner: the server tier-0
+  run, three report vs snapshot conflicts, Clarithromycin's renal `Plasma clearance`, Digoxin's roles.
 ### A new project never takes an existing project's ID (2026-12-11)
 - **What changed:** a second project of one name gets a random 4-character suffix (`exampleamide-pbpk-3f2a`). The
   suffix is now drawn again while it is some project's ID, in both creation routes (`projects:initiate` and
@@ -17113,5 +17138,6 @@ record it here so a reader knows which context produced which work.
 | 2026-12-11 (cloud task session, branch `claude/t72-evidence-masks`) | Claude Opus 5.5 | T72: values cited from a file blinded later are masked on read in GET /evidence, GET /inputs and the Inputs value row (`withheld`); read-side only (no locked file changed) |
 | 2026-12-11 (T92 record stream, branch `t92-record`) | Claude Opus 5.5 | T92: the Data room's "Sent to PK-Sim" record holds Inputs' workspace as it is (`within="room"`, summary of the last send, readers' controls held); `/inputs` unchanged; no locked file changed |
 | 2026-12-11 (cloud task session, branch `claude/t91-solubility-ph`) | Claude Opus 5.5 | T91: the room suggests a reference solubility only with its pH (no pH-less suggestion; none when no line states one); advice wording left to T92; no locked file changed |
+| 2026-12-11 (cloud task session, branch `fs/05-followup-reports`) | per commit trailer | FS-05 follow-up: OSP evaluation reports applied to the tier-1 cases, T103 hold-out, owner's exposure criteria form (no locked file changed) |
 | 2026-12-11 (cloud task session, branch `fs/17-identifiability`) | Claude Opus 5.5 | FS-17: sensitivity and identifiability in the fit loop (identifiable set, profile flatness, absorption sensitivity; sensitivity and profile engine jobs); no locked file changed; profile fix unverified on the engine |
 | 2026-12-11 (cloud task session, branch `fs/10-catalog`) | Claude Opus 5.5 | FS-10: the mechanism catalog's schema, loader and checks (`pbpk_domain/mechanisms/`); catalog 0.1 header only, UNVERIFIED, content is FS-11; no locked file |

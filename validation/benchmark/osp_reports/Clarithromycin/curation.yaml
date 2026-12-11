@@ -1,0 +1,68 @@
+# FS-05 follow-up: what the OSP evaluation report of the Clarithromycin model states, cited. UNVERIFIED.
+# Only statements the report makes; anything it does not state stays as the snapshot gives it (or not determinable).
+model: Clarithromycin
+repository: https://github.com/Open-Systems-Pharmacology/Clarithromycin-Model
+commit: 90e9e333d213dadc9dd55a4ca54a32fc2baf2c92
+commit_basis: pinned in services/engine-worker/golden/fixtures/SOURCES.md; its Clarithromycin-Model.json is byte-identical to the golden copy
+report_files: repo/Evaluation/Input/Content/ (report text blocks) and repo/Evaluation/Input/evaluation_plan.json, as the repository holds them
+final_pi_table: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification.')"
+fitted:
+  - parameter: kcat (CYP3A4)
+    report_value: "76.5 1/min"
+    snapshot: [Compounds, Clarithromycin, "MetabolizationLiverMicrosomes_MM | CYP3A4 | DataSource fit", kcat]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.3 and §2.3.4 table"
+  - parameter: Specific intestinal permeability
+    report_value: "1.23 E-6 dm/min"
+    snapshot: [Compounds, Clarithromycin, fit, "Specific intestinal permeability (transcellular)"]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.1 and §2.3.4 table"
+  - parameter: K_kinact_half (KI)
+    report_value: "6.04 µmol/L"
+    snapshot: [Compounds, Clarithromycin, "IrreversibleInhibition | CYP3A4 | DataSource fitted", K_kinact_half]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.3 and §2.3.4 table"
+  - parameter: kinact
+    report_value: "0.04 1/min"
+    snapshot: [Compounds, Clarithromycin, "IrreversibleInhibition | CYP3A4 | DataSource fitted", kinact]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.3 and §2.3.4 table"
+  - parameter: P (plasma->blood cells)
+    report_value: "3.62 E-5 dm/min"
+    snapshot: [Simulations, "Clarithromycin iv, Chu 1992, 250 mg, 0.75 h", "Clarithromycin|P (plasma->blood cells)"]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.2 and §2.3.4 table"
+  - parameter: P (blood cells->plasma)
+    report_value: "1.04 E-6 dm/min"
+    snapshot: [Simulations, "Clarithromycin iv, Chu 1992, 250 mg, 0.75 h", "Clarithromycin|P (blood cells->plasma)"]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.2 and §2.3.4 table"
+  - parameter: Specific clearance in process renal clearance
+    report_value: "0.87 1/min"
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.3 and §2.3.4 table"
+    note: "the snapshot stores the KidneyClearance process as 'Plasma clearance' 1.75 ml/min/kg (no 'Specific clearance' parameter); the report does not state how the two relate, so 'Plasma clearance' stays not determinable"
+not_fitted:
+  - snapshot: [Compounds, Clarithromycin, "KidneyClearance | DataSource fitted", "Body weight"]
+    ref: "not in the final parameter identification table, Section2.3_Model_Parameters_and_Assumptions.md §2.3.4"
+  - snapshot: [Compounds, Clarithromycin, "KidneyClearance | DataSource fitted", "Blood flow rate (kidney)"]
+    ref: "not in the final parameter identification table, Section2.3_Model_Parameters_and_Assumptions.md §2.3.4"
+  - snapshot: [Compounds, Clarithromycin, "KidneyClearance | DataSource fitted", "Fraction unbound (experiment)"]
+    ref: "not in the final parameter identification table, Section2.3_Model_Parameters_and_Assumptions.md §2.3.4"
+  - snapshot: [Compounds, Clarithromycin, "MetabolizationLiverMicrosomes_MM | CYP3A4 | DataSource fit", "In vitro Vmax for liver microsomes"]
+    ref: "not in the final parameter identification table; §2.3.3: Km from in vitro literature, kcat optimized (Section2.3_Model_Parameters_and_Assumptions.md)"
+notes: []
+roles:
+  - match: "^Chu 1991, 250 mg iv$"
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1, row 'Chu 1992b': intravenous infusion of 250 mg over 45 min"
+    basis: "the snapshot's only IV dataset; its simulation is 'Clarithromycin iv, Chu 1992, 250 mg, 0.75 h' (the dataset itself is named 'Chu 1991')"
+  - match: "^Chu 1993, "
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1, row 'Chu 1993a': oral 250 or 500 mg, single dose or twice daily for 5 days"
+    basis: "the report says twice daily for 5 days; the snapshot's multiple-dose simulations for Chu 1993 run 3.5 d"
+  - match: "^Chu 1992, "
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2, row 'Chu 1992a': oral single doses 100 to 1200 mg"
+  - match: "^Kees 1995, "
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2, row 'Kees 1995'"
+  - match: "^Rengelsh\\. 2003, "
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2, row 'Rengelshausen 2003'"
+  - match: "^Abduljalil 2009, "
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2, row 'Abduljalil 2009'"
