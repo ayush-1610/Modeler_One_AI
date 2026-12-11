@@ -7,6 +7,8 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { Icon } from "@/components/kit/icons";
+import type { StepRow } from "@/lib/pipeline";
+import { SCREEN_LABEL, screenRows } from "@/lib/screens";
 
 export type Column<T> = {
   key: string;
@@ -102,15 +104,15 @@ export function Table<T>({ title, count, actions, columns, rows, rowKey, rowTest
   );
 }
 
-/** A project's four steps as four small bars, each with its state in the accessible name. */
+/** A project's three screens (T92: Data room, MAP, Run, from the API's four steps) as three small bars, each with its
+ *  state in the accessible name. */
 export function StepsMini({ steps }: { steps: { step: string; label: string; state: string }[] | null | undefined }) {
   if (!steps || steps.length === 0) return <span className="muted">Steps not read</span>;
   const word: Record<string, string> = { done: "done", needs_you: "needs you", running: "running", not_started: "not started" };
-  // the steps as the side navigation names them (step 2 is Data: the Data room and Inputs, decision G1-1)
-  const name: Record<string, string> = { start: "Start", inputs: "Data", review: "Review & sign", run: "Run" };
+  const rows = screenRows(steps as StepRow[]);
   return (
-    <span className="steps-mini" role="img" aria-label={steps.map((s) => `${name[s.step] ?? s.label}: ${word[s.state] ?? s.state}`).join(", ")}>
-      {steps.map((s) => <i key={s.step} className={s.state} />)}
+    <span className="steps-mini" role="img" aria-label={rows.map((r) => `${SCREEN_LABEL[r.screen]}: ${word[r.state] ?? r.state}`).join(", ")}>
+      {rows.map((r) => <i key={r.screen} className={r.state} />)}
     </span>
   );
 }

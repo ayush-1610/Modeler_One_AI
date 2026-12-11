@@ -64,11 +64,13 @@ test("shared to read: the Data room and Inputs say so and hold their write butto
   await sharedToRead(page);
   await page.goto(`${base}/dataroom`);
   await expect(page.getByTestId("read-only-notice")).toContainText("only the owner, Ana, changes it");
-  await expect(page.getByTestId("read-only-notice")).toContainText("still signs its plan on Review & sign");
+  await expect(page.getByTestId("read-only-notice")).toContainText("still signs its plan on the MAP");
   await expect(page.getByTestId("read-only-notice")).toHaveCount(1);
-  await expect(page.getByTestId("dataroom-run")).toBeDisabled();
-  await expect(page.getByTestId("dataroom-upload")).toBeDisabled();
-  await expect(page.getByTestId("section-overview")).toBeVisible();          // the room itself is read
+  // the room (in its Suspense) hydrates after the page's notice: on a loaded machine its held fieldset can take longer
+  // than the default 5 s to take the answer the notice already shows (seen at load 36; T92)
+  await expect(page.getByTestId("section-overview")).toBeVisible({ timeout: 20_000 });          // the room itself is read
+  await expect(page.getByTestId("dataroom-run")).toBeDisabled({ timeout: 20_000 });
+  await expect(page.getByTestId("dataroom-upload")).toBeDisabled({ timeout: 20_000 });
   await page.screenshot({ path: test.info().outputPath("ux09-dataroom.jpg"), type: "jpeg", quality: 70 });
 
   await page.goto(`${base}/inputs?tab=studies`);

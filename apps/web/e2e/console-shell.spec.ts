@@ -12,7 +12,10 @@ test("the shell: fixed navigation with the project's steps on a desktop, a menu 
   await page.goto(`/projects/${id}/inputs`);
   const steps = page.getByRole("navigation", { name: "Project steps" });
   await expect(steps).toBeVisible();
-  await expect(steps.getByTestId("step-start")).toHaveAttribute("data-state", /done|needs_you|running|not_started/);
+  await expect(steps.getByTestId("step-dataroom")).toHaveAttribute("data-state", /done|needs_you|running|not_started/);
+  // the three screens (T92): Data room, MAP, Run
+  for (const name of ["1 · Data room", "2 · MAP", "3 · Run"]) await expect(steps).toContainText(name);
+  await expect(steps).not.toContainText("Review & sign");
   await expect(page.getByTestId("nav-inputs")).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("navigation", { name: "Breadcrumbs" })).toContainText("Inputs");
   await expect(page.getByTestId("nav-menu")).toBeHidden();                      // no menu button on a desktop
@@ -30,25 +33,34 @@ test("the shell: fixed navigation with the project's steps on a desktop, a menu 
   await expect(page.getByTestId("sidebar")).toBeHidden();
 });
 
-test("UX-03 ST-35, ST-36: the room's question section is step 1 · Start in the side navigation; a locked step says why in words",
+test("T92: the side navigation's three steps mark the screen of every address, old addresses included", async ({ page, request }) => {
+  const id = await projectWithInputs(request, "Barramide", [{ study_id: "iv-100", route: "iv_infusion", dose_mg: 100 }]);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const steps = page.getByRole("navigation", { name: "Project steps" });
+  for (const [address, current] of [["dataroom", "nav-dataroom"], ["inputs", "nav-inputs"], ["map", "nav-map"], ["plan", "nav-map"],
+                                    ["run", "nav-run"], ["campaigns", "nav-run"]] as const) {
+    await page.goto(`/projects/${id}/${address}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(steps.getByTestId(current)).toHaveAttribute("aria-current", "page");
+    await expect(steps.getByTestId("step-dataroom")).toHaveAttribute("data-state", /done|needs_you|running|not_started/);
+  }
+});
+
+test("T92: the Data room is step 1 on every section, Start's old address included; a locked step says why in words",
   async ({ page, request }) => {
     const id = await projectWithInputs(request, "Stepamide", [{ study_id: "iv-100", route: "iv_infusion", dose_mg: 100 }]);
     await page.setViewportSize({ width: 1440, height: 900 });
     const steps = page.getByRole("navigation", { name: "Project steps" });
-    const start = steps.getByTestId("step-start").getByRole("link");
-    // the old address is a 308 to the question section (T18c), where Start is the current step, not the Data room
+    const room = steps.getByTestId("step-dataroom").getByRole("link");
+    // the old address is a 308 to the question section (T18c), which is the Data room, step 1 of 3 (T92)
     await page.goto(`/projects/${id}/start`);
     await page.waitForURL(/\/dataroom\?section=question$/);
-    await expect(start).toHaveAttribute("aria-current", "page");
-    await expect(page.getByTestId("nav-dataroom")).not.toHaveAttribute("aria-current", "page");
-    // the rest of the room is the Data step, followed as the rail changes the section (no new page)
+    await expect(room).toHaveAttribute("aria-current", "page");
+    // the room's other sections stay step 1, as the rail changes the section (no new page)
     await page.getByTestId("rail-overview").click();
-    await expect(page.getByTestId("nav-dataroom")).toHaveAttribute("aria-current", "page");
-    await expect(start).not.toHaveAttribute("aria-current", "page");
-    await page.getByTestId("rail-question").click();
-    await expect(start).toHaveAttribute("aria-current", "page");
+    await expect(room).toHaveAttribute("aria-current", "page");
     // Run has not begun and Start is not finished: locked, its reasons with no internal reference
     const run = page.getByTestId("step-run-locked");
-    await expect(run).toHaveAttribute("title", /^Finish Start first: \S/);
+    await expect(run).toHaveAttribute("title", /^Finish the question first: \S/);
     await expect(run).not.toHaveAttribute("title", /\((?:D-\d+|slot-first decision \d+|R\d{2})\)/);
   });

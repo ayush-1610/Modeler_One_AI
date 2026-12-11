@@ -1,0 +1,71 @@
+# Proposal or technical request (set 0.2, UNVERIFIED): what the work must answer, by which approach, for which agency,
+# and the products it is about (all required: they make the question card). The context of use, each product's role,
+# the studies named and any data the client says is missing are asked.
+doc_type: proposal
+about: "A technical proposal, request or request for proposal: the client's question, its products and what they ask for."
+items:
+  # --- the question ------------------------------------------------------------------------------------------------
+  - id: question-text
+    field: question.text
+    description: "What the work must answer: the question as written."
+    required: true
+    form: text
+    group: question
+    labels: [Question, Question of interest, Objectives, Objective]
+  - id: approach
+    field: question.approach
+    description: "The modelling approach asked for (PBPK, PBBM, virtual bioequivalence, IVIVC, ...), as written."
+    required: true
+    form: text
+    group: question
+    labels: [Technical proposal, Technical request, What we ask for, Deliverables]
+  - id: regulator
+    field: question.regulator
+    description: "The agency the work is for (FDA, EMA, PMDA, Health Canada, ...) and the submission it supports, as written."
+    required: true
+    form: text
+    group: question
+    labels: [Regulator, Context of use, Submission]
+  - id: context-of-use
+    field: question.context_of_use
+    description: "The context of use: what the model is used for, in which population and for which decision, as written."
+    required: false
+    form: text
+    group: question
+    labels: [Context of use, COU]
+  - id: data-not-provided
+    field: question.data_not_provided
+    description: "Every statement of data the client says is not in the delivery, does not exist or will follow (e.g. no blood-to-plasma ratio measured in house; a strength's dissolution to follow), as written."
+    required: false
+    form: text
+    group: question
+    labels: [Data provided, Not available, Will follow, We do not have]
+  # --- products and studies ----------------------------------------------------------------------------------------
+  - id: product-name
+    field: product.name
+    description: "Each product as the file names it: the drug, its dosage form and, in a study, its role (test, reference)."
+    required: true
+    form: text
+    group: product
+    labels: [Background, Product, Test, Reference]
+  - id: product-role
+    field: product.role
+    description: "Each product's part in the work as written: test, reference, original or reformulated (or the file's own words for it)."
+    required: false
+    form: text
+    group: product
+    labels: [Background, Test, Reference, Commercial]
+  - id: product-strength
+    field: product.strength
+    description: "Each product's strength per unit (tablet, capsule, mL), as written, with the salt or free base it is stated as."
+    required: false
+    form: number_unit
+    group: product
+    labels: [Background, Strength]
+  - id: study-id
+    field: study.id
+    description: "The study's number as written (the sponsor's protocol or study number; a CRO's or laboratory's own project number is not it)."
+    required: false
+    form: text
+    group: study
+    labels: [Background, Data provided, Studies]

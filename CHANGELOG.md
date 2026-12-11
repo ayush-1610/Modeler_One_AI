@@ -40,6 +40,135 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   audited with the masks; the spot check and Confirm and sign through the step-up, all opened at `/dataroom?section=sent`).
   The `/inputs` → room redirect is the main T92 conversation's switch.
 
+### T92 fixes: the step bar above each screen comes out again; the four steps keep their names where four are listed (2026-12-11)
+- **What changed (web):** the three-step bar T92 put above each screen (`ScreenSteps`, in `AppShell`) is taken out of
+  the shell (the component stays, unused, for the owner's call): the side navigation shows the three steps, as the
+  console redesign's slice 1 decided ("the steps live in the side navigation"), and the bar pushed Inputs' area bar
+  83 px down, past `inputs-frame.spec.ts`'s limit (CI red on `84b3b7ca`). `STEP_NAME` is "Start · Data · Review & sign ·
+  Run" again: the room's status chips (DR-16, parked by the owner) and Your work list the four steps one by one, and
+  T92's screen names had made two chips read "Data room". `may-change.spec.ts` waits up to 20 s for the room's held
+  controls (the room hydrates after the page's notice; under heavy load, 36, it took longer than 5 s).
+- **Why:** CI on main green again; nothing the owner parked changes before the owner rules.
+- **Impact:** the sidebar, breadcrumbs, Home's step bars (three) and the archived notice on each screen stay as merged.
+
+### The checklist reader: explicit asks, code's checks, one re-ask, no context (T77) (2026-12-11)
+- **What changed (agents):** new `modeler_agents/dataroom/checklist_reader.py` (spec §5.4 steps 1, 2 and 5, plan
+  §T77). `read_file(model, doc, sha256, checklists=, by=, log_step=, ocr=)` gives a file's first `FileReading`: its
+  types by code (`doc_types`), or by the model only when code says `("other",)` (`classify`); the items code reads
+  (`read_by_code`, T76), never asked; then every other item of its checklists asked (`read_items`), one conversation per
+  `group`, with outline / read lines / search over the one file. Each item ends `read` (facts `how="reader"` placed by
+  code), `not_in_file` (the parts searched) or `unreadable` (the reason), in the checklists' order.
+  `READ_PROMPT_VERSION = "read-1"`; `prompt_sha256()` hashes the instructions, tools and templates and a test pins it, so
+  a change to what is sent needs a version bump (the version keys the frozen reading). `ItemsRead` has the plan's
+  fields plus `tables` (a `table` item is answered by a table description, checked by `read_table`) and `models`.
+- **Rules (mine, open to the owner's correction):**
+  - *One re-ask, then a stated outcome.* Every answer goes through code's checks (`check_fact`, `read_table`, a searched
+    part must be one of the file's). A refused answer is sent back once with its problem; refused again, the item is
+    `unreadable` with the problem and the value given as its reason. An item read whole or not at all: one refused value
+    leaves none of its values. An item the model never answered is asked once more on its own, then `unreadable`.
+  - *A count for a subject set (the open point of T75/T76).* `check_fact` still refuses "22 subjects" as a statistical
+    set, excluded or completed subjects, for the model as for code. The reader re-asks once with that problem; a second
+    count, or "not in the file" after it, makes the item `unreadable` with the reason, so a person sees the count: it is
+    never dropped silently, never turned into a set and never `not_in_file` (absence is not taken after a value was
+    seen). Accepting a bare count stays a `check_fact` change for the owner. Project 1's synopsis is not affected: code
+    reads its set ("22 subjects with evaluable profiles in both periods.").
+  - *Unreadable, never absent (Review focus 5).* A file no part of which could be read (project 1's scanned CoA without
+    OCR, or OCR whose two readings disagree) is not sent to a model: every item is `unreadable`, zero calls. An item not
+    found in a file with a page read only in part or not at all is `unreadable` with that page named, never `not_in_file`.
+  - *No context.* No question card, triage, product, path or file name reaches a prompt (the file is `this-file`; the
+    functions take none of them); the instructions are the same for every file and group.
+  - *A model that cannot answer* pauses the run (`RunPaused`, naming A8 as today's extraction does); nothing of the
+    file is returned, so nothing partial is frozen. `read_file` takes a required `ocr` (part of `reader_version`; not in
+    the plan's signature) and refuses `second` until T78 builds it.
+- **Why:** each checklist item must end in a stated outcome in one run, the same way every run (G2); A8 asked one open
+  question in the question's context.
+- **Impact:** nothing calls the reader yet (T79 switches the room to frozen readings; T78 adds the second reading and
+  the open pass). Not checked with a real model. Left for T78/T79: two different code values for one item (e.g. "PK
+  population" and "Per-protocol set" rows) pass as two facts, and a scanned file typed "other" gets no item to flag it.
+  `test_dataroom_checklist_reader.py` (12 tests, `req("T77")`).
+
+### CI runs on `main` are no longer cancelled by a newer push (owner, 2026-12-11)
+- **What changed (CI, locked `.github/workflows/ci.yml`, owner-approved):** the concurrency rule keeps cancelling an
+  older run on a branch or pull request, but on `main` `cancel-in-progress` is false. A run on `main` finishes. A newer
+  push waits, and while it waits a still newer push replaces it (GitHub keeps one pending run per group), so the
+  latest commit on `main` always gets a full run.
+- **Why:** with many chats merging into `main`, every push cancelled the run in progress. The last eight runs on `main`
+  (b2e7bea7 … 9fdac4c7) were all cancelled, so T84, T88, T91 and the T92 merges had no finished test or Playwright run
+  in CI.
+- **Impact:** more CI minutes on `main`. Every run that starts on `main` completes, and an intermediate commit may be
+  covered only by the next run that includes it. Branch and pull-request behaviour is unchanged. Locked-file hashes
+  refreshed.
+
+### The project lists show the model risk a person rated, not an assumed "medium" (T92, UX-04's I-1) (2026-12-11)
+- **What changed (API + web):** `GET /projects?with=steps` gives each project `model_risk`: the ICH M15 tier a person
+  rated, the plan's once it exists, else the brief's `acceptance.tier` (`deps.model_risk`, the same tier the D-15
+  blinding and a campaign read); null when no one rated it. Home's risk counts, the project cards (badge and the "High
+  risk" filter) and the Projects table (column and its sort) read it (`lib/portfolio.ts` `listedRisk`), with the
+  questions' ratings, never the record's `risk`, which the API fills with "medium" when no one rated (UX-04). OpenAPI
+  (`ProjectListItem.model_risk`) and `api-types.ts` regenerated.
+- **Why:** a project the Data room rated "high" showed "medium" in every list (T66 R-27; UX-04's lists waited on it).
+- **Impact:** read side only; no record, rule or tier changes. Test: `test_project_list_with.py` (rated "high" → "high";
+  unrated → null; absent without `with=steps`); `dashboard.spec.ts` (an unrated project reads "not rated").
+
+### The room suggests a reference solubility only with its pH (T91; T66 re-run N-04) (2026-12-11)
+- **What changed (project model, `dataroom/assemble.py`):** `_suggested_solubility` suggests only a solubility whose
+  own line gives its pH (stated, or by a convention not left aside, D4) and a number (a value, or a lower bound > 0).
+  A line the send can use as it stands comes first (a value, or a bound with dose number ≤ 1), then the T71 order. A
+  pH-stated bound whose dose number is above 1 or not known (no dose yet) is still suggested, and its why says that its
+  own card (T26) decides whether the bound is used. A pH that comes only by convention is suggested with a why that says
+  it is used once the convention is confirmed. With no such line, the card has **no suggestion** (`suggested=""`): the
+  choice stays the person's, the question asks for the pH (Reference pH row), and the Reference solubility and
+  Reference pH rows say so (missing, `decision="solubility-ref"`), not "not in the delivery".
+- **Why:** on the T66 re-run (project 1) the dose was not known yet (N-01), so the pH 6.8 bound's dose number could
+  not be computed and the room fell back to "350 mg/mL in Water", which states no pH and blocked the send.
+- **Impact:** a pH-less solubility is never the room's suggestion; project 1 gets "> 300 mg/mL" (pH 6.8) with or
+  without a dose, and the bound card decides its use. The two-writer conflict's advice wording ("on Inputs") moved to
+  T92 (owner, 2026-12-11) and is unchanged here. Tests: `test_project_1_with_no_dose_known_the_room_still_suggests_the_solubility_that_states_its_ph`,
+  `test_a_room_whose_solubilities_state_no_ph_suggests_none_and_asks_for_the_choice_and_its_ph` (`T-91`). No locked
+  file changed.
+
+### Three screens, the shared frame: the three steps above each screen, the sidebar, Home and the words (T92) (2026-12-11)
+- **What changed (web):** every screen (the Data room, the MAP, Run, and the pages they replace: Inputs, Review & sign,
+  the project's campaigns) opens with one bar of the three steps, `Data room · MAP · Run`, each with where it stands
+  (the API's four steps read as three: the room is Start and the data) and the current one marked; a step after the room
+  that has not begun is held until the question is confirmed and says why (`components/project/ScreenSteps.tsx`). The
+  sidebar's workflow is the same three (`step-dataroom|map|run`, `nav-dataroom|map|run`; Inputs stays under the room
+  until the room's record holds it); breadcrumbs say Data room, MAP, Run; Home's project cards and step bars count three
+  (`x/3`; the accessible name "Data room: …, MAP: …, Run: …"); Your work names the screen. An archived project now says
+  so on every screen (it said so only on the Overview, Members and Settings). Words: the read-only notice says a shared
+  reviewer still signs "on the MAP"; the Run step's reason reads "The MAP is signed: start the campaign on Run"
+  (`steps.py`, from "… from Review & sign", since the start moves to Run); a locked step says "Finish the question first".
+- **Why:** the owner's three screens (OJ6(a), T92); one bar drawn by the shell, so no screen draws its own step chips.
+- **Impact:** wording and navigation only; no API field, step id or stored key changes (`relates to` keeps its four
+  keys). Specs retargeted: `console-shell`, `dashboard`, `may-change`, `review-sign` (step ids), `dataroom-to-map` (the
+  Run reason); `test_steps.py`.
+
+### Reading checklists 0.2: every other document type of projects 1-5 (T88) (2026-12-11)
+- **What changed (science content, owner approved as is 2026-12-11, UNVERIFIED for the SME):** ten new YAML checklists in
+  `pbpk_domain/reading_checklists/`, and `set.yaml` 0.1 → 0.2: protocol synopsis (28 items, 7 required: study number,
+  design, each treatment, dose with salt, fasting, meals after the dose, number planned), full protocol (asks what its
+  synopsis asks), drug product composition (10, 3: product, strength, composition table), dissolution report (12, 7:
+  product, batch, apparatus, speed, volume, medium, every profile), NCA output (9, 2: study, PK table), concentration
+  listing (10, 2: study, concentration table), demographics listing (11, 2: study, demographics table), literature (23,
+  1: which drug and product), proposal (9, 4: question, approach, regulator, products) and cover e-mail (5, none
+  required). Where a new list asks a T75 question it uses T75's id and wording. T75's six checklists are unchanged.
+  Plain words, item by item, with the calls made: `docs/tasks/T88-checklists-review.md`.
+- **What changed (intake vocabulary):** five new fields in `room_specs.FIELDS`, placed in `dataroom_layers.yaml`:
+  `study.groups` (subject groups by genotype or renal function), `study.analysis_rules` (a protocol's rules for leaving
+  subjects out of the analysis), `study.nca_method` (how the client's NCA was done), `dissolution.acceptance` (a
+  dissolution acceptance criterion and its stated result) and `question.data_not_provided` (data the client says is
+  missing or will follow).
+- **Why:** complete means every document type of validation projects 1-5 (spec §5.3, plan T88). With 0.1 alone, every
+  project's question card, its dissolution facts, the concentration tables' periods, markers and gaps, project 2's
+  meal-compliance exclusion and all of SKP-VRC-202 (no CSR) had no checklist item.
+- **Impact:** every type a file of projects 1-5 gets has a checklist, and every fact of their value keys (question,
+  studies, dissolution, solubility, substance) has an item in the checklist of a file it comes from
+  (`test_projects_1_to_5_expected_facts_are_covered`; on 0.1 it fails for all five). Nothing reads the checklists yet
+  (T77-T79). The set's version is part of the reading key, so readings frozen against 0.1 are not reused against 0.2
+  (T80 reads the added items only). Known gap: two value-key facts come only from files code types "other" (project
+  3's SDTM dosing records, project 4's genotyping workbook): the open pass reads them. The new fields also reach today's
+  extractor (A8) vocabulary (not checked on a live run).
+
 ### Three screens, the shared base: `/map`, `/run`, the screens map and the abilities hook (T92) (2026-12-11)
 - **What changed (web):** the product becomes three screens, Data room → MAP → Run (owner, 2026-12-11; spec
   `docs/plans/T92/README.md`, one-place mapping `docs/plans/T92/mapping.md`, inventories `docs/plans/T92/inventory/`).
@@ -16691,3 +16820,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-11 (desktop side session, branch `claude/t75-reading-checklists-4b3e0f`) | Claude Opus 5.5 | T75: reading checklists 0.1 for the CSR synopsis, CSR, drug substance summary, certificate of analysis, bioanalytical report and label (owner approved, UNVERIFIED); four new vocabulary fields (no locked file changed) |
 | 2026-12-11 (cloud task session, branch `claude/t72-evidence-masks`) | Claude Opus 5.5 | T72: values cited from a file blinded later are masked on read in GET /evidence, GET /inputs and the Inputs value row (`withheld`); read-side only (no locked file changed) |
 | 2026-12-11 (T92 record stream, branch `t92-record`) | Claude Opus 5.5 | T92: the Data room's "Sent to PK-Sim" record holds Inputs' workspace as it is (`within="room"`, summary of the last send, readers' controls held); `/inputs` unchanged; no locked file changed |
+| 2026-12-11 (cloud task session, branch `claude/t91-solubility-ph`) | Claude Opus 5.5 | T91: the room suggests a reference solubility only with its pH (no pH-less suggestion; none when no line states one); advice wording left to T92; no locked file changed |

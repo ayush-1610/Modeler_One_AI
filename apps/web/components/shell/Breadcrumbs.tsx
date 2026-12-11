@@ -11,11 +11,14 @@ import { useResource } from "@/lib/hooks";
 type Crumb = [label: string, href: string | null];
 
 const PROJECT_PAGES: Record<string, Crumb[]> = {
-  start: [["Start", null]],
-  dataroom: [["Data", null], ["Data room", null]],
-  inputs: [["Data", null], ["Inputs", null]],
-  plan: [["Review & sign", null]],
+  // the three screens (T92): the Data room (Start and Inputs in it), the MAP, the Run
+  start: [["Data room", null]],
+  dataroom: [["Data room", null]],
+  inputs: [["Data room", null], ["Inputs", null]],
+  plan: [["MAP", null]],
+  map: [["MAP", null]],
   campaigns: [["Run", null]],
+  run: [["Run", null]],
   compounds: [["Compounds", null]],
   members: [["Members", null]],
   settings: [["Settings", null]],
@@ -40,7 +43,7 @@ function crumbsFor(path: string, name: string | null): Crumb[] {
     const project: Crumb = [name ?? parts[1], base];
     const page = parts[2];
     if (!page) return [["Projects", "/projects"], [project[0], null]];
-    if (page === "dataroom" && parts[3] === "report") return [["Projects", "/projects"], project, ["Data", null], ["Data room", `${base}/dataroom`], ["Evidence report", null]];
+    if (page === "dataroom" && parts[3] === "report") return [["Projects", "/projects"], project, ["Data room", `${base}/dataroom`], ["Evidence report", null]];
     if (page === "compounds" && parts[3]) return [["Projects", "/projects"], project, ["Compounds", `${base}/compounds`], [parts[3], null]];
     if (page === "agent-activity" && parts[3]) {
       return [["Projects", "/projects"], project, ["Agent activity", `${base}/agent-activity`], [`Run ${parts[3]}`, null]];
