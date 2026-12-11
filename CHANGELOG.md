@@ -13,6 +13,17 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### A delivery with an image no longer fails the extract stage (T89) (2026-12-11)
+- **What was wrong:** since the switch to frozen readings (T79), a file the room reads from a copy it makes (an image
+  as a one-page scan, a rotated PDF turned upright, a `;`-delimited `.txt` export rewritten as CSV) gave a parsed
+  document naming the copy's content hash. The reader refused it ("the document is …, not the content … it is read
+  as"), and the whole run ended `failed`. Validation project 5 (its PNG figure) could not be read at all. Found by
+  T89 on a scripted run; no real run has hit it.
+- **What changed (intake, project model):** `modeler_intake.room.read_file` gives the document the delivered file's
+  hash, whatever copy the parser was given. `read_uploads` parses again a stored document that names another hash.
+  Parsed text, `SOURCE_VERSION` and the readings' key are unchanged.
+- **Impact:** such files are read and frozen like any other. Tests: `services/agents/tests/test_dataroom_reading_copy.py`.
+
 ### The switch: the room reads through frozen readings; A8's per-question extraction is retired (T79) (2026-12-11)
 - **What changed (agents, project model, API):** the Data room's extract stage (`stages.extract`) now reads each file
   through its frozen reading (`modeler_agents/dataroom/frozen.py`, new; spec §5.1, §5.4, plan §T79):
