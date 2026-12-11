@@ -22,7 +22,7 @@ test("the Overview says where the project stands; Run, Compounds, Members and Se
   // Run: the step's own page, with the campaigns
   const run = page.getByRole("navigation", { name: "Project steps" }).getByRole("link", { name: /4 · Run/ });
   if (await run.count()) {
-    await expect(run).toHaveAttribute("href", `/projects/${id}/campaigns`);
+    await expect(run).toHaveAttribute("href", `/projects/${id}/run`);
   }
   await page.goto(`/projects/${id}/campaigns`);
   await expect(page.getByRole("heading", { name: "Run", level: 1 })).toBeVisible();
@@ -72,6 +72,6 @@ test("a campaign's breadcrumb sits under its project's Run", async ({ page, requ
     currentStage: "S7", status: "COMPLETED", stages: [], gof: [], engine: { kind: "software-fixture", command: "seeded" } }] }));
   await page.goto(`/campaigns/${cid}`);
   const crumbs = page.getByRole("navigation", { name: "Breadcrumbs" });
-  await expect(crumbs.getByRole("link", { name: "Run" })).toHaveAttribute("href", `/projects/${id}/campaigns`);
+  await expect(crumbs.getByRole("link", { name: "Run" })).toHaveAttribute("href", `/projects/${id}/run`);   // the Run screen (T92)
   await expect(crumbs).toContainText("Crumbamide");
 });

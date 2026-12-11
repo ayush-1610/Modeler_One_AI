@@ -117,7 +117,7 @@ test("a campaign keeps its project: the project's sidebar and breadcrumbs, its R
   // the breadcrumbs: Projects / the project / Run / the campaign
   const crumbs = page.getByRole("navigation", { name: "Breadcrumbs" });
   await expect(crumbs.getByRole("link", { name })).toHaveAttribute("href", `/projects/${projectId}`);
-  await expect(crumbs.getByRole("link", { name: "Run" })).toHaveAttribute("href", `/projects/${projectId}/campaigns`);
+  await expect(crumbs.getByRole("link", { name: "Run" })).toHaveAttribute("href", `/projects/${projectId}/run`);   // the Run screen (T92)
   await expect(crumbs).toContainText(`Campaign ${id}`);
   expect(reads).toHaveLength(1);
   await page.setViewportSize({ width: 1280, height: 960 });          // the Run step in view

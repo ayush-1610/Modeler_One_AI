@@ -13,6 +13,19 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### The three screens switched on: `/plan` → the MAP, `/campaigns` → the Run (T92) (2026-12-11)
+- **What changed (web):** the four T92 streams merged (the Data room's regrouped rail and its "Sent to PK-Sim" record,
+  the MAP, the Run; each with its own entry below). `/projects/{id}/plan` answers 308 to `/projects/{id}/map` and
+  `/projects/{id}/campaigns` 308 to `/projects/{id}/run`, the query carried; the sidebar's steps, the step links
+  (`STEP_ROUTES`), Your work, Home's next actions and a campaign's breadcrumb "Run" lead there. Help opens with the three
+  steps.
+- **Not switched tonight (kept as they are):** `/inputs` stays its own page beside the room's record (the record's parity
+  run fails inputs-a11y at 1024 px, sideways scroll, and two page-frame checks); the project Overview stays (five specs
+  still read it; its parts already have homes: the sidebar, Run, History, the archived notice); `/campaigns/{id}` stays
+  (its project's navigation already shows). Each goes once its own checks pass (T92 M4).
+- **Why:** the owner's three screens (OJ6(a), T92), each old address redirected only after its new place passed its specs.
+- **Impact:** navigation only; no API, rule or record change.
+
 ### The Overview's header lives in the sidebar; an unreadable archive state is named on every screen (T92) (2026-12-11)
 - **What changed (web):** under the project's name in the sidebar, on every project page: "Owned by …", the model risk
   a person rated (`listedRisk`; "not rated", never the assumed "medium") and "Exploratory" for an exploratory project,

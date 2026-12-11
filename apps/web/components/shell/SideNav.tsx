@@ -236,7 +236,7 @@ export function SideNav({ open, user }: { open: boolean; user?: string | null })
   // from the campaign read the breadcrumbs make (one read between them)
   const owner = useCampaignProject(path);
   const project = match && match !== "start" ? decodeURIComponent(match) : owner;
-  const projectPath = !match && owner ? `/projects/${encodeURIComponent(owner)}/campaigns` : path;
+  const projectPath = !match && owner ? `/projects/${encodeURIComponent(owner)}/run` : path;
   // the console's link only for the platform's owner (the API's own answer; it refuses everyone else in any case)
   const admin = useResource("/api/v1/me", {}, { select: (d) => d.admin }).data === true;
   return (
