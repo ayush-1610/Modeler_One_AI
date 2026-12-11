@@ -1,21 +1,26 @@
 "use client";
 
-// The Data room (plan 2026-11-21 v2 §5, §10; in its groups since plan 2026-11-26 §9): the delivery's way in on top,
-// then a rail of the groups' sections, each with its status dot, and the section shown beside it: its one-line finding
-// first, then its cards, every value with its source chip. The section is kept in the address (`?section=`), so a link
-// opens it. "Model inputs by building block" (the slot map) is the one list of PK-Sim's inputs and their readiness.
+// The Data room, Screen 1 of the three (plan 2026-11-21 v2 §5, §10; in its groups since plan 2026-11-26 §9, slot-first
+// since T92): the delivery's way in on top, the status line (what waits on you, sent or not), then a rail of the groups'
+// sections, each with its status dot, and the section shown beside it: its one-line finding first, then its cards, every
+// value with its source chip. The section is kept in the address (`?section=`), so a link opens it. "Every input, by
+// building block" (the slot map) is the one list of PK-Sim's inputs and their readiness, and the spine of "What PK-Sim
+// needs". After a send, every section before it says so (D2); the "Sent to PK-Sim" record closes the rail (D1).
+// Role-true (T92): where the person may not change the project, the write controls are not drawn (one read-only notice).
 
 import { useQueryClient } from "@tanstack/react-query";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ReadOnlyControls } from "@/components/kit/ReadOnlyNotice";
-import { rulesLabel, shownLayout, type Chip, type LayoutGroup, type Room, type Run, type Section } from "@/lib/dataroom";
+import { MayWriteProvider } from "@/components/start/may-write";
+import { useAbilities } from "@/lib/abilities";
+import { pageSection, roomLayout, rulesLabel, type Chip, type LayoutGroup, type Room, type Run, type Section } from "@/lib/dataroom";
 import { readAgain, useResource } from "@/lib/hooks";
 
 import { ActsContext, PUBLICATION, ROOM, RUN, UPLOADS, useActs } from "./acts";
 import { Intake } from "./Intake";
-import { StatusStrip } from "./PreSend";
+import { SentLine, StatusStrip, useSentReachable } from "./PreSend";
 import { GroupedRail, LayoutBody, sectionFor, type RoomStage } from "./layout";
 import { Nothing, SourceProvider } from "./kit";
 import { REQUIREMENTS, needsStatus } from "./DataNeeds";
@@ -66,6 +71,8 @@ export function DataRoom({ projectId }: { projectId: string }) {
                                          interval: (d) => (d.state === "paused" ? 30_000 : 1500) });
   const uploads = useResource(UPLOADS, params);
   const acts = useActs(projectId);
+  // the write controls are drawn unless the answer is a firm no (a viewer, QA, a project shared to read); "unknown" keeps them
+  const write = useAbilities(projectId).change !== false;
   const [chip, setChip] = useState<Chip | null>(null);
   const top = useRef<HTMLHeadingElement>(null);
 
@@ -90,27 +97,26 @@ export function DataRoom({ projectId }: { projectId: string }) {
   }, [reading]); // eslint-disable-line react-hooks/exhaustive-deps
   const stage: RoomStage = reading ? "reading" : (room.data?.files.length ?? 0) > 0 ? "read" : "empty";
 
-  // the page in its groups (plan 2026-11-26 §9, slice 5a), as the API places them; an old address opens the section that
-  // now holds it. "Model inputs by building block" is drawn from the slot catalog, not placed by the room's layers map:
-  // its group closes the rail
+  // the page in its groups (T92, Screen 1 of the three; client-side, no API change): Question and model risk, What PK-Sim
+  // needs (the slot map as its spine, then each building block), Evidence and sources, Send to PK-Sim, and the record of
+  // what was sent. The API places its sections (`room.layout`); the data plan, the slot map, the simulation settings and the
+  // record are the page's own. An old address opens the section that now holds it
   const slots = useResource(SLOTS, params);
   const needs = useResource(REQUIREMENTS, params);
   const needsRows = (needs.data?.matrix as { items?: { applies?: string; status?: string }[] } | undefined)?.items;
-  const layout: LayoutGroup[] = [...shownLayout(room.data?.layout ?? []), {
-    id: "needs", title: "Data plan", meaning: "What the question requires, and what is covered", status: needsStatus(needsRows),
-    sections: [{ id: "needs", title: "What the applications require", finding: "Which data the project's applications require, who provides each item, and whether it is covered.",
-                 holds: "", status: needsStatus(needsRows), count: needsRows?.filter((i) => i.applies !== "no").length ?? 0, parts: ["needs"], values: [],
-                 decisions: [], dissolution: [], checks: [], answers: [], legacy: "", ref: "needs" }],
-  }, {
-    id: "slots", title: "Model inputs by building block", meaning: "Every PK-Sim input, how it is filled today", status: slotsStatus(slots.data),
-    sections: [{ id: "slots", title: "Model inputs by building block", finding: "Every PK-Sim input by building block: how it is filled, from where, and what is still empty.",
-                 holds: "", status: slotsStatus(slots.data), count: slots.data?.slots.length ?? 1, parts: ["slots"], values: [], decisions: [],
-                 dissolution: [], checks: [], answers: [], legacy: "", ref: "slots" },
-               // T18c (I8): the simulation settings and the solver per study, a `sim.*` value added here
-               { id: "settings", title: "Simulation settings", finding: "PK-Sim's calculation methods and the solver for each study, and a setting you add.",
-                 holds: "", status: "ok", count: 1, parts: ["settings"], values: [], decisions: [],
-                 dissolution: [], checks: [], answers: [], legacy: "", ref: "settings" }],
-  }];
+  const publication = useResource(PUBLICATION, params);
+  const sent = useSentReachable(projectId, publication.data?.last ?? null);
+  const layout: LayoutGroup[] = roomLayout(room.data?.layout ?? [], [
+    pageSection("needs", "What the applications require", "Which data the project's applications require, who provides each item, and whether it is covered.",
+                needsStatus(needsRows), needsRows?.filter((i) => i.applies !== "no").length ?? 0),
+    pageSection("slots", "Every input, by building block", "Every PK-Sim input by building block: how it is filled, from where, and what is still empty.",
+                slotsStatus(slots.data), slots.data?.slots.length ?? 1),
+    // T18c (I8): the simulation settings and the solver per study, a `sim.*` value added here
+    pageSection("settings", "Simulation settings", "PK-Sim's calculation methods and the solver for each study, and a setting you add.", "ok", 1),
+    // T92 (option a, D1): what was sent, and Inputs' after-send parts as they are (the record stream draws it)
+    pageSection("sent", "Sent to PK-Sim", publication.data?.last ? "What was sent to PK-Sim, and every correction after the send."
+      : "Not sent yet: what Inputs holds now, and every correction after the send.", publication.data?.last ? "ok" : "empty", 1),
+  ], sent);
   const asked = search.get("section") ?? "overview";
   const current = asked === "overview" ? "overview" : sectionFor(layout, asked);
   const placed = layout.flatMap((g) => g.sections).find((s) => s.id === current);
@@ -136,6 +142,7 @@ export function DataRoom({ projectId }: { projectId: string }) {
     window.setTimeout(() => land(30), 0);
   };
   const section = placed ? { id: placed.id, title: placed.title, finding: placed.finding } : OVERVIEW;
+  const last = publication.data?.last ?? null;
   const question = room.data?.question?.question;
   // the question card is drawn once, in Question and Context of Use (UX-03, DR-26): Needs you opens it
   const finding = current === "overview"
@@ -148,6 +155,7 @@ export function DataRoom({ projectId }: { projectId: string }) {
 
   return (
     <ActsContext.Provider value={acts}>
+      <MayWriteProvider value={write}>
       <SourceProvider value={setChip}>
         {/* every section shown at once, never faded in as it scrolls into view (a working page, as Inputs) */}
         <div className="dr" data-testid="dataroom" data-no-reveal="">
@@ -156,7 +164,7 @@ export function DataRoom({ projectId }: { projectId: string }) {
             <Intake projectId={projectId} run={run.data} files={room.data?.files.length ?? 0} uploads={uploads.data?.uploads.length ?? 0} />
           </ReadOnlyControls>
           {room.problem && <div className="banner err" role="alert">{room.problem}</div>}
-          <StatusStrip projectId={projectId} />
+          <StatusStrip projectId={projectId} go={go} />
           {room.data && (
             <div className="dr-layout">
               <GroupedRail layout={layout} current={current} go={go} reading={reading} />
@@ -165,6 +173,8 @@ export function DataRoom({ projectId }: { projectId: string }) {
                   <h2 ref={top} tabIndex={-1} className="dr-title">{section.title}</h2>
                   {finding && <p className="dr-finding" data-testid="section-finding">{finding}</p>}
                 </header>
+                {/* D2: after a send, every section before it says that a change here reaches PK-Sim with the next send */}
+                {last && current !== "sent" && current !== "scenarios" && <SentLine last={last} go={go} />}
                 {placed ? <LayoutBody section={placed} room={room.data} run={run.data} projectId={projectId} go={go} stage={stage} />
                   : <SectionBody id={current} room={room.data} run={run.data} projectId={projectId} go={go} stage={stage} />}
               </div>
@@ -177,6 +187,7 @@ export function DataRoom({ projectId }: { projectId: string }) {
         </div>
         {chip && <SourceDrawer projectId={projectId} chip={chip} onClose={() => setChip(null)} />}
       </SourceProvider>
+      </MayWriteProvider>
     </ActsContext.Provider>
   );
 }

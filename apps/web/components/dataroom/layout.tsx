@@ -1,9 +1,11 @@
 "use client";
 
-// The Data room in its groups (plan 2026-11-26 §9, slice 5a): Question and Context of Use, Model Input Data, Supporting
-// Evidence, Source Records and Data Requests, each with its sections. The API places every part (`room.layout`); each
-// section draws today's cards for what it holds, filtered to the values, profiles and decisions placed in it.
+// The Data room in its groups (plan 2026-11-26 §9, slice 5a; regrouped slot-first by T92, `lib/dataroom.ts ROOM_GROUPS`):
+// Question and model risk, What PK-Sim needs, Evidence and sources, Send to PK-Sim and Sent to PK-Sim, each with its
+// sections. The API places every part (`room.layout`); each section draws today's cards for what it holds, filtered to the
+// values, profiles and decisions placed in it.
 
+import { useSearchParams } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
 
 import { SECTION_STATE, num, type BeResult, type LayoutGroup, type LayoutSection, type Problem, type Room, type Run, type Value } from "@/lib/dataroom";
@@ -19,6 +21,7 @@ import { DataNeeds } from "./DataNeeds";
 import { SlotMap } from "./SlotMap";
 import { SimSettings } from "./PreSend";
 import { Decisions, Inputs, Plan, Requests } from "./work";
+import { SentRecord } from "./sent/SentRecord";
 
 export const OVERVIEW_ID = "overview";
 
@@ -52,7 +55,7 @@ export function GroupedRail({ layout, current, go, reading = false }: {
         </ul>
         {layout.map((g) => (
           <div key={g.id} className="dr-rail-group" data-testid={`rail-group-${g.id}`}>
-            <p className="dr-rail-group-title">{g.title}</p>
+            <p className="dr-rail-group-title" title={g.meaning}>{g.title}</p>
             <ul>
               {g.sections.map((s) => (
                 <li key={s.id}>
@@ -201,6 +204,11 @@ function EmptySection({ section, stage }: { section: LayoutSection; stage: RoomS
   );
 }
 
+/** "Sent to PK-Sim" (T92, option a): the record, drawn by its own stream; `?tab=` opens one of Inputs' areas in it. */
+function Sent({ projectId }: { projectId: string }) {
+  return <SentRecord projectId={projectId} tab={useSearchParams().get("tab")} />;
+}
+
 /** One section of the page in its groups: what the API placed in it, drawn with today's cards. */
 export function LayoutBody({ section, room, run, projectId, go, stage = "read" }: {
   section: LayoutSection; room: Room; run: Run | null; projectId: string; go: (id: string) => void; stage?: RoomStage;
@@ -231,6 +239,7 @@ export function LayoutBody({ section, room, run, projectId, go, stage = "read" }
       case "slots": return <SlotMap key={part} projectId={projectId} />;
       case "settings": return <SimSettings key={part} projectId={projectId} />;
       case "needs": return <DataNeeds key={part} projectId={projectId} />;
+      case "sent": return <Sent key={part} projectId={projectId} />;
       case "files": return <Files key={part} room={room} run={run} checks={placed} />;
       case "requests": return <Requests key={part} room={room} />;
       default: return null;

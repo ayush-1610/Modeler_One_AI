@@ -12,7 +12,9 @@ import type { BriefView } from "@/lib/brief";
 import { useResource } from "@/lib/hooks";
 import { plain } from "@/lib/plain";
 
-import { PURPOSE, baseName, fullCard, roleColour, shownLayout, type FileView, type NeedItem, type Problem, type QuestionCard as Card_, type Room, type Run } from "@/lib/dataroom";
+import { PURPOSE, baseName, fullCard, roleColour, sectionTitle, shownLayout, type FileView, type NeedItem, type Problem, type QuestionCard as Card_, type Room, type Run } from "@/lib/dataroom";
+
+import { useMayWrite } from "@/components/start/may-write";
 
 import { useRoomActs } from "./acts";
 import { Card, Nothing, Row, Sources, Table, usePaper } from "./kit";
@@ -94,7 +96,9 @@ function QuestionFromBrief({ projectId }: { projectId: string }) {
 
 export function QuestionCard({ room }: { room: Room }) {
   const card = room.question ? fullCard(room.question) : null;
-  const acts = useRoomActs();
+  // read only (T92 role-true): the card as it stands, with no form, Confirm or Edit
+  const roomActs = useRoomActs();
+  const acts = useMayWrite() ? roomActs : null;
   const paper = usePaper();
   const [editing, setEditing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -177,6 +181,7 @@ const TAKE: Record<"apply" | "room" | "start", string> = { apply: "Apply", room:
 function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
   const paper = usePaper();
   const acts = useRoomActs();
+  const write = useMayWrite();
   const [problems, setProblems] = useState<Record<string, string>>({});
   const settle = async (n: NeedItem, take: "apply" | "room" | "start") => {
     if (!acts) return;
@@ -195,7 +200,7 @@ function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
   const items = mine.filter((n) => !kind || n.kind === kind);
   const waitingOnClient = only ? [] : room.requests.filter((r) => r.status === "open");
   const kinds = [...new Set(mine.map((n) => n.kind))];
-  const titles = new Map(shownLayout(room.layout ?? []).flatMap((g) => g.sections.map((s) => [s.id, s.title] as const)));
+  const titles = new Map(shownLayout(room.layout ?? []).flatMap((g) => g.sections.map((s) => [s.id, sectionTitle(s)] as const)));
   // a section the page does not show (pool only) has no "Open": the item says where its facts are kept
   const shownAt = (n: NeedItem) => titles.has(n.section);
   const shown = paper ? items : items.slice(0, 10);
@@ -232,7 +237,7 @@ function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
                 {(n.sources ?? []).length > 0 && <Sources chips={n.sources ?? []} max={2} />}
                 {problems[n.id] && <span className="dr-small" role="alert" data-testid={`need-problem-${n.id}`}>{problems[n.id]}</span>}
               </span>
-              {!paper && (n.takes ?? []).length > 0 && (
+              {!paper && write && (n.takes ?? []).length > 0 && (
                 <span className="dr-need-open">
                   {(n.takes ?? []).map((take) => (
                     <button key={take} type="button" className="btn small" disabled={!acts || acts.busy}
@@ -240,14 +245,14 @@ function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
                   ))}
                 </span>
               )}
-              {!paper && !(n.takes ?? []).length && shownAt(n) && (
+              {!paper && !(write && (n.takes ?? []).length) && shownAt(n) && (
                 <span className="dr-need-open">
                   <span className="muted dr-small">{titles.get(n.section) ?? ""}</span>
                   <button type="button" className="btn small" onClick={() => go(n.kind === "decision" ? n.id : n.section)} data-testid={`need-open-${n.id}`}
                           aria-label={`Open ${titles.get(n.section) ?? "its section"}: ${plain(n.title)}`}>Open</button>
                 </span>
               )}
-              {!paper && !(n.takes ?? []).length && !shownAt(n) && (
+              {!paper && !(write && (n.takes ?? []).length) && !shownAt(n) && (
                 <span className="dr-need-open muted dr-small" data-testid={`need-pool-${n.id}`}>Kept with the files: no model input takes it</span>
               )}
             </li>
@@ -272,9 +277,9 @@ function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
 function SendFromOverview({ room, go }: { room: Room; go: (section: string) => void }) {
   const target = (room.layout ?? []).flatMap((g) => g.sections).find((s) => s.parts.includes("inputs"))?.id ?? "inputs";
   return (
-    <Card title="Send to the model" testId="overview-send">
+    <Card title="Send to PK-Sim" testId="overview-send">
       <p className="dr-note m-0">What is sent, what still blocks it and the signature are in the section that holds the send.</p>
-      <button type="button" className="btn primary" onClick={() => go(target)} data-testid="overview-send-go">Send to the model</button>
+      <button type="button" className="btn primary" onClick={() => go(target)} data-testid="overview-send-go">Open the send</button>
     </Card>
   );
 }

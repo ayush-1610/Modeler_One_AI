@@ -10,17 +10,20 @@ import { useState } from "react";
 
 import { InputRows, type Row } from "@/components/inputs/InputRows";
 import type { Run } from "@/components/inputs/InputsTodo";
-import { narrow, type Envelope, type Schema } from "@/lib/api";
+import { useMayWrite } from "@/components/start/may-write";
+import { narrow, send, type Envelope, type Schema } from "@/lib/api";
+import { when, type Publication } from "@/lib/dataroom";
 import { useMutation, useResource, type After } from "@/lib/hooks";
-import { STEP_ROUTES } from "@/lib/pipeline";
 import { plain } from "@/lib/plain";
-import { STEP_NAME } from "@/lib/portfolio";
+import { SCREEN_LABEL, screenHref, screenRows } from "@/lib/screens";
 import { stepReason } from "@/lib/words";
 
+import { PUBLICATION } from "./acts";
 import { Card, Nothing } from "./kit";
 
 const INPUTS = "/api/v1/projects/{project_id}/inputs" as const;
 const STEPS = "/api/v1/projects/{project_id}/steps" as const;
+const CLIENT_DATA = "/api/v1/projects/{project_id}/client-data" as const;
 
 type Study = Schema<"InputStudyRow">;
 type View = { compound: Row[]; studies: Study[]; todo: Record<string, unknown>[] };
@@ -72,31 +75,85 @@ export function SimSettings({ projectId }: { projectId: string }) {
   );
 }
 
-const STATE_WORD: Record<Schema<"StepRow">["state"], string> = {
-  done: "done", needs_you: "waits on you", running: "running", not_started: "not started",
-};
-/** I12a: the status strip, one chip per step with what it waits on. Start is the room's question section. Each step has
- *  the side navigation's name (UX-03, ST-39: "Data", not "Inputs"); a reason is said in words, without the check's
- *  reference (§5: "every required slot filled (slot-first decision 3)"). */
-export function StatusStrip({ projectId }: { projectId: string }) {
-  const steps = useResource(STEPS, { project_id: projectId }, { select: (d) => d.steps });
+/** Decision D1 (T92): the "Sent to PK-Sim" record is shown when Inputs is reachable today: Start is done, Inputs holds a
+ *  value or a study, a client file was given to Inputs, or a send was made. While the reads answer it counts as no (the
+ *  record appears when they answer). */
+export function useSentReachable(projectId: string, last: Publication["last"]): boolean {
+  const params = { project_id: projectId };
+  const steps = useResource(STEPS, params, { select: (d) => d.steps });
+  const held = useResource(INPUTS, params, { select: (d) => d.records.length + d.studies.length });
+  const files = useResource(CLIENT_DATA, params, { select: (d) => d.files.length });
+  const startDone = steps.data?.find((s) => s.step === "start")?.state === "done";
+  return Boolean(last) || startDone || (held.data ?? 0) > 0 || (files.data ?? 0) > 0;
+}
+
+// the step's own sentence when the readiness check is out of date (`steps.inputs_step`): the check runs again here (N-08)
+const STALE = /changed since they were last checked/i;
+
+/** "Check them again" (UX chat N-08): the readiness check run again, with the same call Inputs makes when it opens
+ *  (`POST /inputs:assemble`); the steps and the slot map read again after it. */
+function CheckAgain({ projectId }: { projectId: string }) {
+  const { run, busy } = useMutation();
+  const [problem, setProblem] = useState<string | null>(null);
+  const after: After = { reads: [STEPS, INPUTS, "/api/v1/projects/{project_id}/slots", PUBLICATION], server: true };
+  return (
+    <>
+      {" "}<button type="button" className="btn small" disabled={busy} data-testid="status-check-again"
+                   onClick={async () => setProblem((await run(() => send("post", "/api/v1/projects/{project_id}/inputs:assemble",
+                                                                         { project_id: projectId }, {}), after)).problem)}>
+        {busy ? "Checking…" : "Check them again"}</button>
+      {problem && <span className="dr-small" role="alert"> {problem}</span>}
+    </>
+  );
+}
+
+/** The room's status line (T92; I12a): what waits on the person first, on the screen that waits (the shell's three-step
+ *  bar shows where each screen stands, so no step chips here), and whether the data is sent to PK-Sim: not yet, with what
+ *  still keeps it, and a way to the send. A reason is said in words, without the check's reference (§5). */
+export function StatusStrip({ projectId, go }: { projectId: string; go: (section: string) => void }) {
+  const params = { project_id: projectId };
+  const steps = useResource(STEPS, params, { select: (d) => d.steps });
+  const plan = useResource(PUBLICATION, params);
+  const write = useMayWrite();
   const rows = steps.data;
   if (!rows) return null;
-  const waiting = rows.find((s) => s.state === "needs_you");
+  const waiting = screenRows(rows).find((s) => s.state === "needs_you");
+  const reasons = waiting ? waiting.steps.filter((s) => s.state === "needs_you").flatMap((s) => s.reasons.map((r) => ({ r, s }))) : [];
+  const p = plan.data;
   return (
     <div className="dr-status-strip" data-testid="room-status-strip" role="status">
-      <ol className="dr-status-steps row" style={{ listStyle: "none", padding: 0, margin: "0 0 4px", gap: 20, flexWrap: "wrap" }}>
-        {rows.map((s) => (
-          <li key={s.step} data-testid={`status-step-${s.step}`} data-state={s.state}>
-            <Link href={s.step === "start" ? STEP_ROUTES.start(projectId) : STEP_ROUTES[s.step](projectId)} prefetch={false}>{STEP_NAME[s.step]}</Link>
-            {" "}<span className="muted">{STATE_WORD[s.state]}</span>
-          </li>
-        ))}
-      </ol>
-      {waiting && waiting.reasons.length > 0 && (
-        <p className="m-0 dr-small" data-testid="status-waiting"><strong>{STEP_NAME[waiting.step]} waits on you:</strong>{" "}
-          {waiting.reasons.map((r) => plain(stepReason(r, waiting.formulation))).join(" · ")}</p>
+      {waiting && reasons.length > 0 && (
+        <p className="m-0 dr-small" data-testid="status-waiting">
+          <strong><Link href={screenHref(encodeURIComponent(projectId), waiting.screen)} prefetch={false}
+                        data-testid={`status-screen-${waiting.screen}`}>{SCREEN_LABEL[waiting.screen]}</Link> waits on you:</strong>{" "}
+          {reasons.map(({ r, s }, i) => (
+            <span key={`${s.step}-${i}`} data-testid="status-reason">
+              {i > 0 && " · "}{plain(stepReason(r, s.formulation))}
+              {STALE.test(r) && (write ? <CheckAgain projectId={projectId} />
+                : <> <a href="?section=slots" onClick={(e) => { e.preventDefault(); go("slots"); }}>See the inputs</a></>)}
+            </span>
+          ))}
+        </p>
+      )}
+      {p && !p.last && (
+        <p className="m-0 dr-small" data-testid="status-send">
+          <strong>Not sent to PK-Sim yet</strong>
+          {p.blocked.length > 0 ? `: ${p.blocked.length} ${p.blocked.length === 1 ? "thing keeps" : "things keep"} it from being sent.`
+            : ": nothing keeps it from being sent."}{" "}
+          <a href="?section=scenarios" onClick={(e) => { e.preventDefault(); go("scenarios"); }} data-testid="status-send-open">Open the send</a>
+        </p>
       )}
     </div>
+  );
+}
+
+/** Decision D2 (T92): after a send, one line on every section before it: what was sent stays as sent until the person
+ *  sends again, and the way to the send. */
+export function SentLine({ last, go }: { last: NonNullable<Publication["last"]>; go: (section: string) => void }) {
+  return (
+    <p className="banner info dr-sent-line" role="status" data-testid="sent-line">
+      <span>Sent to PK-Sim by <strong>{last.by}</strong> at {when(last.at)}: a change here reaches PK-Sim when you send again.</span>{" "}
+      <a href="?section=scenarios" onClick={(e) => { e.preventDefault(); go("scenarios"); }} data-testid="sent-line-send">Open the send</a>
+    </p>
   );
 }

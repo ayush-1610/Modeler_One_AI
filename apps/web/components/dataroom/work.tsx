@@ -4,11 +4,11 @@
 // and evidence, the data requests coded A-D with their wording to the client, the simulation plan, the values a person
 // still enters or settles before the send (the slot map lists every PK-Sim input: UX-03), and "Send to the model", signed.
 
-import Link from "next/link";
 import { createContext, useContext, useRef, useState } from "react";
 
 import { Button } from "@/components/kit/Button";
 import { Proposal } from "@/components/kit/Proposal";
+import { useMayWrite } from "@/components/start/may-write";
 import { send } from "@/lib/api";
 import {
   AREA, BLOCK, METRIC, REQUEST_STATUS, valueText, when,
@@ -19,7 +19,7 @@ import { plain } from "@/lib/plain";
 import { ENTERED_REASONS, OTHER_OPTION_REASONS, PICK_REASONS, SEND_REASONS, WITHDRAW_REASONS } from "@/lib/reasons";
 
 import { PUBLICATION, ROOM, useRoomActs } from "./acts";
-import { Card, Nothing, Row, Sources, StatusTag, Table, usePaper } from "./kit";
+import { Card, Nothing, Row, Sources, StatusTag, Table, usePaper, usePeople } from "./kit";
 
 // --- reasons, picked with a click -------------------------------------------------------------------------------------
 
@@ -50,7 +50,8 @@ const PROPOSED_BY = "the Data room's rules";
 
 function DecisionCard({ d }: { d: Decision }) {
   const acts = useRoomActs();
-  const paper = usePaper();
+  // on paper, and where the person may not change the project (T92 role-true), the card draws its read form
+  const paper = usePaper() || !useMayWrite();
   const [choice, setChoice] = useState(d.chosen ?? d.suggested);
   const [problem, setProblem] = useState<string | null>(null);
   // no suggestion (T28: an arm or batch nothing ties): the options are open, and the choice needs no reason
@@ -228,7 +229,7 @@ function PickOne({ r, onDone }: { r: InputRow; onDone: () => void }) {
 
 function RequestItem({ r }: { r: DataRequest }) {
   const acts = useRoomActs();
-  const paper = usePaper();
+  const paper = usePaper() || !useMayWrite();     // read only (T92): the request as the client reads it
   const [entering, setEntering] = useState(false);
   const [rewording, setRewording] = useState<string | null>(null);   // T18c (I10a): the wording to the client, edited here
   const [problem, setProblem] = useState<string | null>(null);
@@ -399,7 +400,9 @@ function InputLine({ r }: { r: InputRow }) {
   const [withdrawing, setWithdrawing] = useState(false);
   const [picking, setPicking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const live = !paper && acts !== null;
+  const write = useMayWrite();
+  // Enter / Pick one / Withdraw are drawn where the person may change the project (T92 role-true)
+  const live = !paper && acts !== null && write;
   const ways = waysOf(r, useContext(EnterableContext));
   return (
     <>
@@ -407,7 +410,7 @@ function InputLine({ r }: { r: InputRow }) {
         <span key="n" className="dr-file"><code className="dr-pk">{r.block === "target" ? METRIC[r.name] ?? r.name : pkName(r.name)}</code>
           <span className="dr-file-kind">{r.block === "target" ? targetLabel(r) : r.label}</span></span>,
         <span key="v" className="dr-value">{valueText(r.value, r.unit)}</span>,
-        live ? <span key="s" className="muted dr-small">{waitsFor(r)}</span> : <StatusTag key="s" status={r.status} />,
+        !paper ? <span key="s" className="muted dr-small">{waitsFor(r)}</span> : <StatusTag key="s" status={r.status} />,
         <span key="o" className="dr-sources">
           <Sources chips={r.sources} />
           {live && ways.enter && !entering && !picking && (
@@ -456,8 +459,22 @@ function pressId(): string {
   return `press-${Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
-function Publish({ projectId }: { projectId: string }) {
+/** Why no observed dataset would be sent (UX chat N-05), from what the room shows: no study read, no profile read, the
+ *  studies with profiles withheld until the MAP is signed (D-15), or what still keeps the send. "" when some are sent. */
+function noDatasetsWhy(room: Room, p: Publication): string {
+  if (p.datasets.length > 0) return "";
+  const hidden = room.withheld.length;
+  const profiles = room.studies.filter((s) => (s.profiles ?? []).length > 0).length;
+  const blinded = hidden ? `${hidden} ${hidden === 1 ? "study is" : "studies are"} withheld until the MAP is signed (D-15)` : "";
+  if (!room.studies.length) return blinded ? `${blinded}, and no other study was read.` : "no study was read from the files yet.";
+  if (!profiles) return `no study's concentration–time profiles were read${blinded ? `, and ${blinded}` : ""}.`;
+  return p.blocked.length ? "the studies' profiles go once nothing below keeps the send." : "see what is sent otherwise below.";
+}
+
+function Publish({ projectId, room, go }: { projectId: string; room: Room; go: (section: string) => void }) {
   const paper = usePaper();
+  const write = useMayWrite();
+  const people = usePeople(projectId);
   const plan = useResource(PUBLICATION, { project_id: projectId });
   const { run, busy } = useMutation();
   const [reason, setReason] = useState("");
@@ -472,23 +489,29 @@ function Publish({ projectId }: { projectId: string }) {
   const p: Publication | null = plan.data;
   const last = p?.last ?? null;
   return (
-    <Card title="Send to the model" testId="publish">
+    <Card title="Send to PK-Sim" testId="publish">
       {plan.problem && <div className="banner err">{plan.problem}</div>}
       {p && (
         <>
           {/* 12-04 F-26: what was sent, by whom and when; sending again is a new press, with its reason picked again */}
           {last && (
             <p className="dr-lede" data-testid="publish-sent">
-              <strong>Sent by {last.by} at {when(last.at)}</strong> (signed): {last.evidence}{" "}
+              <strong>Sent by {people(last.by)} at {when(last.at)}</strong> (signed): {last.evidence}{" "}
               {last.evidence === 1 ? "input" : "inputs"} and {last.datasets} observed {last.datasets === 1 ? "dataset" : "datasets"}{" "}
-              written. <Link href={`/projects/${encodeURIComponent(projectId)}/inputs`}>Go to Inputs</Link>
+              written.{" "}
+              {/* T92: what was sent is the room's record, "Sent to PK-Sim" (Inputs' after-send parts, as they are) */}
+              <a href="?section=sent" onClick={(e) => { e.preventDefault(); go("sent"); }} data-testid="publish-record">
+                Open what was sent</a>
             </p>
           )}
           <p className="dr-lede" data-testid="publish-counts">
             {p.evidence.length} {p.evidence.length === 1 ? "input" : "inputs"} and {p.datasets.length} observed{" "}
             {p.datasets.length === 1 ? "dataset" : "datasets"} will be sent{last ? " if you send again" : ""}, each with its source.
-            Review &amp; sign then starts from them.
+            The MAP then starts from them.
           </p>
+          {p.datasets.length === 0 && (
+            <p className="dr-note" data-testid="publish-no-datasets">No observed dataset: {noDatasetsWhy(room, p)}</p>
+          )}
           {p.blocked.length > 0 ? (
             <div className="dr-blocked" data-testid="publish-blocked">
               <h4>What still keeps it from being sent</h4>
@@ -501,8 +524,8 @@ function Publish({ projectId }: { projectId: string }) {
               <ul>{p.notes.map((n) => <li key={n}>{plain(n)}</li>)}</ul>
             </div>
           )}
-          <Reasons label="Why now" reasons={SEND_REASONS} picked={reason} onPick={setReason} busy={busy} testId="publish-reason" />
-          <form className="dr-form-row" onSubmit={async (e) => {
+          {write && <Reasons label="Why now" reasons={SEND_REASONS} picked={reason} onPick={setReason} busy={busy} testId="publish-reason" />}
+          {write && <form className="dr-form-row" onSubmit={async (e) => {
             e.preventDefault();
             if (sending.current) return;
             sending.current = true;
@@ -527,8 +550,8 @@ function Publish({ projectId }: { projectId: string }) {
           }}>
             <Button type="submit" className="btn primary" disabled={busy || p.blocked.length > 0 || !reason} data-testid="publish-send" hint
                     why={!busy && (p.blocked.length > 0 ? "Settle what still keeps it from being sent first" : !reason && "Pick why now first")}>
-              {last ? "Send again" : "Send to the model"}</Button>
-          </form>
+              {last ? "Send again" : "Send to PK-Sim"}</Button>
+          </form>}
           {result && <div className={`banner ${result.ok ? "ok" : "err"}`} role={result.ok ? "status" : "alert"}>{result.text}</div>}
         </>
       )}
@@ -599,7 +622,7 @@ export function Inputs({ room, projectId, go }: { room: Room; projectId: string;
           </Table>
         )}
       </Card>
-      <Publish projectId={projectId} />
+      <Publish projectId={projectId} room={room} go={go} />
     </EnterableContext.Provider>
   );
 }
