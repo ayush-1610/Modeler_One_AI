@@ -53,6 +53,7 @@ builder does not place, a study record not complete): the formulation item on To
 
 from __future__ import annotations
 
+import hashlib
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -182,19 +183,23 @@ class _Read:
     ws: Workspace = field(compare=False, hash=False)
 
 
-def _signature(path: Path | None) -> tuple[int, int] | None:
+def _signature(path: Path | None) -> str | None:
+    """The file's content, by the sha256 of its bytes (T94: never its size and time, which a rewrite in the same clock
+    tick can keep, e.g. a torn line truncated and a line of the same length appended); None when it is not there."""
+    if path is None:
+        return None
     try:
-        found = path.stat() if path is not None else None
+        with path.open("rb") as handle:
+            return hashlib.file_digest(handle, "sha256").hexdigest()
     except FileNotFoundError:
         return None
-    return (found.st_size, found.st_mtime_ns) if found is not None else None
 
 
 def _ledger_names(ws: Workspace) -> _LedgerNames:
     """`_LedgerNames`, read again only when the ledger changed (round 7: a fold of the ledger on every GET /inputs and GET
     /steps cost about 0.08 s on the review data while a tablet study lacked a formulation). The fold reads the ledger's two
-    logs (and the extracts they name, written once), mappings.jsonl and review.jsonl, all append-only: their sizes and
-    modification times say whether anything was written since, read before the fold so a write during it is read next
+    logs (and the extracts they name, written once), mappings.jsonl and review.jsonl, all append-only: their contents (sha256,
+    T94) say whether anything was written since, read before the fold so a write during it is read next
     time. Kept in this process only (`lru_cache`, as the other read caches): a reading, never a job's state (C8), right in
     any process because it is keyed by what it read."""
     from modeler_project.intake_store import IntakeStore
@@ -251,14 +256,16 @@ def products_here(ws: Workspace, reader: LedgerView | None = None) -> list[str]:
     return list(out.values())
 
 
-def _sheets_signature(ws: Workspace) -> tuple[tuple[str, int], ...] | None:
-    """Whether the client files' records changed (round 7): each record's folder and its modification time (a version is
-    written once, as a new file in its record's folder), or None where the project store keeps no files (read each time)."""
+def _sheets_signature(ws: Workspace) -> tuple[tuple[str, tuple[str, ...]], ...] | None:
+    """Whether the client files' records changed (round 7): each record's folder and the names of its versions (a version
+    is written once, as a new file in its record's folder; T94: names, not the folder's modification time, which a second
+    version in the same clock tick keeps), or None where the project store keeps no files (read each time)."""
     root = getattr(ws.store, "root", None)
     base = (Path(root) / ws.tenant_id / "projects" / ws.project_id / "artifacts" / ArtifactKind.CLIENT_SUBMISSION.value
             if root is not None else None)
     try:
-        return tuple(sorted((d.name, d.stat().st_mtime_ns) for d in base.iterdir())) if base is not None else None
+        return (tuple(sorted((d.name, tuple(sorted(v.name for v in d.iterdir()))) for d in base.iterdir() if d.is_dir()))
+                if base is not None else None)
     except FileNotFoundError:
         return None
 

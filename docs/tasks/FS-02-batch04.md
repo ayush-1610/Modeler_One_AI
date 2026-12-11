@@ -36,7 +36,7 @@ Differences from batch 1:
    `services/engine-worker/golden/fixtures/`) hold the authors' observed data and fitted values. Digitise from the
    paper as in batch 1. You may read the snapshot's observed data **only to cross-check** one digitised arm per paper
    (report the agreement); never copy snapshot data into `data/`, and never copy a snapshot or its fitted values
-   outside `answer/`. Whether snapshot data may replace digitising is an owner question: list it in your report.
+   outside `answer/`. The owner decided (2026-12-11): snapshot data are a cross-check only, never a replacement.
 5. **Scope per arm.** Extract the arms that the case uses (gap-search part ii, "Proposed split" and tags). Arms that
    are many and similar (e.g. metformin's 39 healthy studies) may be digitised for the arms the paper shows in the
    main-text figures first; list the rest as "not digitised in this batch" with their ESM location. Do not stop
@@ -58,8 +58,7 @@ content), coverage tags corrected if the extraction changes them.
 Out of scope: building projects (FS-03), freezing criteria, cases other than your row's, any product package, locked
 or SME-governed files, `docs/plans/TRACKER.md`, environment changes.
 
-Owner approval needed for: evidence roles where the paper gives none, each case's criteria before freezing, the OSP
-snapshot question (difference 4).
+Owner approval needed for: evidence roles where the paper gives none, each case's criteria before freezing.
 
 Model / risk: Opus / science (`/code-review` once, high effort). Branch `fs/02-<row letter>-<drug>` (e.g.
 `fs/02b-metformin`), merged into `main` (rebase on `origin/main` first; other FS-02 rows merge in parallel, so expect

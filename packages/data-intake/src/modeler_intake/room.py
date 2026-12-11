@@ -167,6 +167,10 @@ def read_file(path: str, data: bytes, *, ocr: OcrEngine | None = None) -> RoomFi
                             state="unreadable", reason=f"the image could not be opened: {exc}")
     doc = parse_document(payload, read_as, ocr=ocr)
     sha = hashlib.sha256(data).hexdigest()
+    if doc.file_sha256 != sha:
+        # read from a copy (an image as a one-page scan, a turned PDF, a re-delimited export): the document still names
+        # the delivered file's content, which the store files it under and its frozen reading is keyed by
+        doc = doc.model_copy(update={"file_sha256": sha})
     ocr_pages = tuple(p.number for p in doc.pages if p.needs_ocr and p.words)
     text = "\n".join(line for part in document_text(doc) for line in part[1])
     return RoomFile(path=path, name=name, sha256=sha, size_bytes=len(data), kind=_kind(doc, suffix, delimited),

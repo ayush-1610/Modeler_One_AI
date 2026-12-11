@@ -1,0 +1,23 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.2 panel (i), ESM page 12: 'Metformin − 500 mg, po', legend 'Venous Blood Plasma, Najib et al. 2002',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 403.238 = 0 h, point 510.519 = 30; y log point 417.368 = 10 µg/ml, point 520.296 = 0.001 (least squares over 6 x and 5 y labelled ticks; max residual x 0.004 pt, y 0.004 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+najib2002-po-tab-500mg,ESM Fig S2.4.2 (i),12,venous blood plasma,1.3138,1.3138,h,0.7572,µg/ml,,,407.936,446.208,0.28,0.0678,digitised UNVERIFIED
+najib2002-po-tab-500mg,ESM Fig S2.4.2 (i),12,venous blood plasma,1.6477,1.6477,h,0.8122,µg/ml,,,409.130,445.424,0.28,0.0727,digitised UNVERIFIED
+najib2002-po-tab-500mg,ESM Fig S2.4.2 (i),12,venous blood plasma,2.0083,2.0083,h,0.8457,µg/ml,,,410.419,444.973,0.28,0.0757,digitised UNVERIFIED
+najib2002-po-tab-500mg,ESM Fig S2.4.2 (i),12,venous blood plasma,2.4927,2.4927,h,0.9138,µg/ml,,,412.152,444.108,0.28,0.0818,digitised UNVERIFIED
+najib2002-po-tab-500mg,ESM Fig S2.4.2 (i),12,venous blood plasma,3.0006,3.0006,h,0.934,µg/ml,,,413.968,443.863,0.28,0.0836,digitised UNVERIFIED
+najib2002-po-tab-500mg,ESM Fig S2.4.2 (i),12,venous blood plasma,3.4985,3.4985,h,0.8994,µg/ml,,,415.748,444.285,0.28,0.0805,digitised UNVERIFIED
+najib2002-po-tab-500mg,ESM Fig S2.4.2 (i),12,venous blood plasma,3.9745,3.9745,h,0.8446,µg/ml,,,417.451,444.988,0.28,0.0756,digitised UNVERIFIED
+najib2002-po-tab-500mg,ESM Fig S2.4.2 (i),12,venous blood plasma,4.9937,4.9937,h,0.7435,µg/ml,,,421.095,446.412,0.28,0.0666,digitised UNVERIFIED
+najib2002-po-tab-500mg,ESM Fig S2.4.2 (i),12,venous blood plasma,5.991,5.991,h,0.5966,µg/ml,,,424.662,448.871,0.28,0.0534,digitised UNVERIFIED
+najib2002-po-tab-500mg,ESM Fig S2.4.2 (i),12,venous blood plasma,8.0024,8.0024,h,0.3393,µg/ml,,,431.855,455.179,0.28,0.0304,digitised UNVERIFIED
+najib2002-po-tab-500mg,ESM Fig S2.4.2 (i),12,venous blood plasma,9.9963,9.9963,h,0.2103,µg/ml,,,438.985,460.526,0.28,0.0188,digitised UNVERIFIED
+najib2002-po-tab-500mg,ESM Fig S2.4.2 (i),12,venous blood plasma,11.976,11.976,h,0.1531,µg/ml,,,446.064,464.074,0.28,0.0137,digitised UNVERIFIED
+najib2002-po-tab-500mg,ESM Fig S2.4.2 (i),12,venous blood plasma,15.995,15.995,h,0.07046,µg/ml,,,460.435,472.745,0.28,0.00631,digitised UNVERIFIED
+najib2002-po-tab-500mg,ESM Fig S2.4.2 (i),12,venous blood plasma,23.996,23.996,h,0.05389,µg/ml,,,489.049,475.740,0.28,0.00482,digitised UNVERIFIED

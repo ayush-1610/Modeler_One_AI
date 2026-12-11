@@ -45,7 +45,8 @@ RUN_STAGES: tuple[tuple[str, str, str], ...] = (
     ("read", "Reading the files", ""),
     ("question", "Understanding the question", "A6"),
     ("triage", "Sorting the files", "A7"),
-    ("extract", "Extracting", "A8"),
+    # each file through its frozen reading, made once per tenant on A8's model (`stages.extract`, plan T79)
+    ("extract", "Reading each file against its checklist", "A8"),
     ("check", "Checking every number", "A9"),
     # the slot agents (T14, T16, T39-T41) on A8's model, then the verifier with the public lookups (T15, T38): the
     # candidates the room's review (T17) shows; never the CPF's values (T53, `modeler_agents.slots.stage`)
@@ -207,95 +208,22 @@ def _why(error: str, kind: str = "") -> str:
     return "its service did not answer"
 
 
-def _check_again(store: DataRoomStore, chat_for: Callable[[str], ChatModel | str | None], actor: str,
-                 files: Sequence[str] | None, focus_chars: int | None, agent_stages: Any,
-                 redo: Sequence[str] = (), checked: AbstractSet[str] = frozenset(),
-                 resumed: bool = False) -> tuple[str, set[str]]:
-    """The checker's findings back to the extractor, once: each file A9 flagged is extracted again with its issues in
-    the prompt, then checked again (a new delivery, 2026-11-24: A9 saw the error, A8 never heard of it). One round per
-    extraction: an extraction made on the checker's issues (`checker_issues`) is checked again but never sent back, so a
-    run cannot loop, and a run resumed after a pause in the middle of the round finishes it (the files already sent back
-    are only checked) without sending a file back twice. What A9 still finds after it stays on the room as before. Both
-    steps use the answer cache unless the run was asked to redo their stage (`redo`). `checked`: the files the check
-    stage's main pass was done with in this call (asked, answered or not), which the round does not ask again: that
-    pass checked their extraction as it stands, and its note says how. `resumed`: the check stage went on after a
-    pause in this call, so a file sent back and not checked since was sent back before the pause; else in an earlier
-    run. Returns what the round did, as the check stage's note says it, and the files its check was done with (asked,
-    answered or not)."""
-    flagged: dict[str, list[dict[str, Any]]] = {}
-    pending: set[str] = set()                       # sent back and not checked since: before a pause, in practice
-    for f in store.files():
-        if f.duplicate_of or f.same_content_as or f.state not in ("read", "partly_read") or (files and f.path not in files):
-            continue
-        got = store.extraction(f.sha256)
-        if got is None:
-            continue
-        sent_back = bool((got[1] or {}).get("checker_issues"))
-        current = store.review_current(f.sha256)
-        if sent_back and not current and got[0].tables and f.path not in checked:
-            # one with no table left has nothing to check: never asked, it is not waiting to be (P22's second review);
-            # one the main pass just asked is not asked twice, nor counted twice (P22's third review)
-            pending.add(f.path)
-        elif not sent_back and current and (issues := (store.review(f.sha256) or {}).get("issues")):
-            flagged[f.path] = issues
-    extractor = chat_for("A8") if flagged else None
-    checker = chat_for("A9") if flagged or pending else None
-    if (checker is None or isinstance(checker, str)
-            or (flagged and (extractor is None or isinstance(extractor, str)))):
-        return "", set()
-    noop = lambda *_a, **_k: None
-    asked: set[str] = set()
+SECOND = "reader_second"      # the agent whose model reads the required items a second time (Admin → Models; plan T79)
 
-    def looked_at(done: int, _total: int, path: str = "") -> None:
-        if done and path:                           # a file the round's check is done with, answered or not
-            asked.add(path)
 
-    # the round's files with no answer said beside the main pass's, not in their place: each stage keeps them in its
-    # notes as it goes (`keep`), and a file the round is done with is said as the round found it (plan
-    # 2026-11-28-one-journey P22, the audit's DR-10)
-    if flagged:
-        agent_stages.extract(store, extractor, actor=actor, redo=True, only=set(flagged), step=noop,
-                             focus_chars=focus_chars or agent_stages.FOCUS_CHARS, feedback=flagged,
-                             reuse="extract" not in redo, keep=store.stage_notes("extract"))
-    # an extraction made again is checked again (its own look in the cache); one that got no new answer keeps its review
-    # and is not asked again
-    agent_stages.check(store, checker, actor=actor, redo=False, only=set(flagged) | pending, step=looked_at,
-                       focus_chars=focus_chars or agent_stages.FOCUS_CHARS, reuse="check" not in redo, recheck=True,
-                       keep=store.stage_notes("check"))
-    # a file is said to be checked again only when its review is of its extraction as it now stands, and to have given
-    # no answer only when the checker was asked and gave none: one whose new extraction has no table was never asked
-    # (P22's reviews)
-    shas = {f.path: f.sha256 for f in store.files()}
-    unanswered = lambda paths: [p for p in paths if p in asked and not store.review_current(shas[p])]
-    said = []
-    if flagged:
-        # only a file whose extraction was made again on the checker's issues is said to be (plan 2026-11-28-one-journey
-        # P22, the audit's DR-10); one that got no new answer keeps its extraction and the checker's issues
-        redone, bare = [], []                       # bare: made again with no table, so no checker was asked
-        for p in flagged:
-            if (got := store.extraction(shas[p])) is not None and (got[1] or {}).get("checker_issues"):
-                redone.append(p)
-                if not got[0].tables:
-                    bare.append(p)
-        silent = unanswered(redone)
-        looked = [p for p in redone if p in asked and p not in silent]
-        still = sum(1 for p in looked if (store.review(shas[p]) or {}).get("issues"))
-        if redone:
-            said.append(f"{len(redone)} flagged {'file' if len(redone) == 1 else 'files'} extracted again with the checker's "
-                        "issues" + (f"; {len(silent)} gave no answer when checked again" if silent else "")
-                        + (f"; {still} {f'of the {len(looked)} checked again ' if len(looked) < len(redone) else ''}still "
-                           f"{'has' if still == 1 else 'have'} issues" if looked else "")
-                        + (f"; {len(bare)} {'has' if len(bare) == 1 else 'have'} no table left to check" if bare else ""))
-        if len(redone) < len(flagged):
-            left = len(flagged) - len(redone)
-            said.append(f"{left} flagged {'file' if left == 1 else 'files'} gave no new answer and "
-                        f"{'keeps' if left == 1 else 'keep'} the checker's issues")
-    if pending:
-        silent = unanswered(pending)
-        said.append(f"{len(pending)} {'file' if len(pending) == 1 else 'files'} extracted again "
-                    + ("before the pause " if resumed else "in an earlier run ")
-                    + (f"checked again ({len(silent)} gave no answer)" if silent else "checked again"))
-    return "; ".join(said), asked
+def _agent_model(chat_for: Callable[[str], ChatModel | str | None], agent: str) -> ChatModel | None:
+    """The model of an agent the reader asks while a file is read, when it is read; None when the agent has none. One
+    chosen that cannot be used pauses the run until it is set up, as any agent's does."""
+    got = chat_for(agent)
+    if isinstance(got, str):
+        raise RunPaused("no_model", f"{agent}'s model cannot be used: {got.rstrip('.')}.", got, blocker(agent))
+    return got
+
+
+def _second(chat_for: Callable[[str], ChatModel | str | None]) -> ChatModel | None:
+    """The second reading's model (`checklist_reader.second_reading`): the `reader_second` agent's; None when it has
+    none (the reader's own model reads them again, in a conversation of its own)."""
+    return _agent_model(chat_for, SECOND)
 
 
 def note_about(note: str, paths: set[str]) -> bool:
@@ -308,7 +236,7 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
              workers: int | None = None, files: Sequence[str] | None = None,
              focus_chars: int | None = None, resume: Literal["auto", "now"] | None = None,
              run_id: str | None = None, withheld: Callable[[], AbstractSet[str]] | None = None,
-             verify: Callable[[DataRoomStore], str] | None = None) -> dict[str, Any]:
+             verify: Callable[[DataRoomStore], str] | None = None, reread: bool = False) -> dict[str, Any]:
     """Run the Data room's stages in order and return the run's record (also in `store.run()`). `files` limits the
     agents' per-file stages (triage, extract, check) to those paths (a file added later, one to read again).
     `focus_chars` is the page budget an agent gets up front (default `stages.FOCUS_CHARS`; less for a model with a small
@@ -318,13 +246,13 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
     unchanged when it is not paused): "auto" when the clock resumes it, "now" when a person or an administrator's change
     does; `actor` is who resumed it. `run_id`: the new run's id (the paid spend's ledger names it); a new one when none.
     `withheld` and `verify` are the slot stage's (`slots.stage.fill_slots`): the sha256s of the files D-15 withholds now,
-    and the verifier with the public lookups; the API passes both (T53)."""
+    and the verifier with the public lookups; the API passes both (T53). `reread`: the extraction reads its files anew,
+    beside the readings the project uses (a person's "re-read", plan T80; a resumed run keeps it)."""
     from modeler_agents.dataroom import stages as agent_stages
     from modeler_agents.slots.stage import fill_slots
     from modeler_agents.spend import BudgetCapReached
 
     paused_at, stage_agent = "", ""                       # stage_agent: the agent of the stage under way
-    checked_now: set[str] = set()                         # the files the check stage's main pass did in this call
     if resume:
         got = _resumed(store, actor, resume)
         if got is None:
@@ -335,12 +263,13 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
         # a run recorded before a stage was added (the slot stage, T53) goes on with the stages it was started with
         wanted = [sid for sid in wanted if any(s["id"] == sid for s in run.doc.get("stages", []))]
         redo, files = list(params.get("redo") or []), list(params.get("files") or []) or None
+        reread = bool(params.get("reread"))
         focus_chars, use_ocr = params.get("focus_chars"), bool(params.get("use_ocr", use_ocr))
         actor = str(run.doc.get("actor") or actor)          # the stages' work stays the run's starter's
     else:
         wanted = list(stages) if stages is not None else [sid for sid, _l, _a in RUN_STAGES]
         params = {"stages": wanted, "redo": list(redo), "files": list(files or []), "focus_chars": focus_chars,
-                  "use_ocr": use_ocr}
+                  "use_ocr": use_ocr, **({"reread": True} if reread else {})}
         run = _Run.new(store, wanted, actor, run_id or uuid.uuid4().hex[:12], params)
         # who started which stages on which files, on the project's audit chain (the governance review, 2026-11-22)
         store.audit(actor=actor, action="dataroom.run.start", resource_id="run",
@@ -382,25 +311,21 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
             def step(done: int, total: int, note: str = "", _sid: str = sid, _base: int = 0 if sid == "slots" else base) -> None:
                 if _sid in PER_FILE and note and done:       # the file just done: a resumed stage does not do it again
                     run.stage(_sid).setdefault("attempted", []).append(note)
-                    if _sid == "check":                      # nor does the checker's round (P22's third review)
-                        checked_now.add(note)
                 run.step(_sid, done=_base + done, total=_base + total, note=note)
 
             stage_fn = fill_slots if sid == "slots" else getattr(agent_stages, sid)
             extra: dict[str, Any] = {"withheld": withheld, "verify": verify, "already": base} if sid == "slots" else {}
+            if sid == "extract":           # asked for only when a file is read now: a frozen one needs no second model
+                extra["second"] = lambda: _second(chat_for)
+                extra["checker"] = lambda: _agent_model(chat_for, "A9")      # A9 checks each reading as it is made (T80)
+                if reread:
+                    extra["again"] = True
             note = stage_fn(store, model, actor=actor, redo=sid in redo, only=only,
                             focus_chars=focus_chars or agent_stages.FOCUS_CHARS, step=step,
                             **({"keep": before} if before else {}), **extra)
             note = note or run.stage(sid)["note"]
-            again, reached = (_check_again(store, chat_for, actor, files, focus_chars, agent_stages, redo,
-                                           checked=checked_now, resumed=sid == paused_at)
-                              if sid == "check" else ("", set()))
-            # counted once the checker's round is done: a file it checked again is said as the round found it, not
-            # twice (P22's second review)
-            if unanswered := sum(1 for n in before if ": no answer (" in n and not note_about(n, reached)):
+            if unanswered := sum(1 for n in before if ": no answer (" in n):
                 note += f"; {unanswered} {'file' if unanswered == 1 else 'files'} tried before the pause gave no answer"
-            if again:
-                note += f"; {again}"
             switches = getattr(model, "switches", [])
             if switches:
                 # said where the run is shown (the governance review: the switch is told, with what went where)
@@ -413,8 +338,8 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
     except RunPaused as exc:
         run.pause(exc.reason, exc.said, exc.detail, exc.blocker, exc.kind)
     except BudgetCapReached as exc:
-        # the paid agent the cap stopped (the checker's round sends A8's work back under the check stage), so an agent's
-        # model change resumes only the cap's run that agent was paused in (the review of P21); a cap change resumes all
+        # the paid agent the cap stopped, so an agent's model change resumes only the cap's run that agent was paused in
+        # (the review of P21); a cap change resumes all
         run.pause("budget_cap", exc.said[:1].upper() + exc.said[1:] + ".", str(exc),
                   blocker(getattr(exc, "agent", "") or stage_agent))
     except Exception as exc:  # noqa: BLE001 - a failed run is recorded with its reason, never left "running"

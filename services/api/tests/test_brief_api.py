@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -47,6 +48,22 @@ def _initiate(c) -> str:
                       files=[("files", ("proposal.txt", PROPOSAL, "text/plain"))])
     assert response.status_code == 201, response.text
     return response.json()["data"]["project_id"]
+
+
+def test_a_new_project_never_takes_an_existing_projects_id(client, monkeypatch):
+    """A second project of one name gets a random 4-character suffix. One already taken is drawn again: reusing it would
+    overwrite that project and open its Data room, client files and all, as the new one's."""
+    c, _ = client
+    draws = iter(["aaaa", "aaaa", "bbbb"])
+    monkeypatch.setattr(brief_api, "uuid", SimpleNamespace(uuid4=lambda: SimpleNamespace(hex=next(draws))))
+    assert _initiate(c) == "exampleamide-pbpk"
+    other = _initiate(c)
+    assert other == "exampleamide-pbpk-aaaa"
+    sent = c.post(f"/api/v1/projects/{other}/dataroom/uploads", headers=H, files=[("files", ("a.txt", b"x", "text/plain"))])
+    assert sent.status_code == 201, sent.text
+    new = _initiate(c)
+    assert new == "exampleamide-pbpk-bbbb"
+    assert c.get(f"/api/v1/projects/{new}/dataroom/uploads", headers=H).json()["data"]["uploads"] == []
 
 
 def test_initiate_creates_project_documents_and_a_first_brief(client):
@@ -429,7 +446,8 @@ def test_start_edits_ask_no_reason_refuse_a_risk_outside_its_m15_range_and_keep_
     assert issues["acceptance.tier"] == "Model risk: not set yet (it is never assumed)"
     assert [i["message"] for i in view["start"]["issues"]] == view["start"]["problems"]
     risk = view["start"]["risk"]
-    assert risk["criteria"]["medium"] == "AUC within 1.5-fold and Cmax within 1.5-fold, in 80% of studies"
+    assert risk["criteria"]["medium"] == ("AUC within 1.5-fold and Cmax within 1.5-fold, in 80% of studies; "
+                                          "and |prediction error| < 10 % for AUC and Cmax of every study")
     assert risk["target_max"]["medium"] == 33.3 and risk["ruleset"].endswith("(UNVERIFIED)")
     food = next(a for a in view["start"]["applications"] if a["code"] == "APP-12")
     assert food["name"] == "food effect" and "FaSSIF / FeSSIF solubility" in food["adds"]

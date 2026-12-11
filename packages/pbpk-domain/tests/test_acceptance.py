@@ -4,6 +4,14 @@ from pbpk_domain.acceptance import Comparison, evaluate, load_acceptance_ruleset
 from pbpk_domain.m15 import Rating
 
 
+def _tier_only() -> dict:
+    """The criteria as a MAP signed before 2026.3-draft recorded them: the tier's fold limit and fraction, no |PE| < 10 %
+    rule (FS-28). These tests check the tier logic itself, which old MAPs are still judged by (D-35)."""
+    ruleset = load_acceptance_ruleset()
+    return {**ruleset, "tiers": {name: {k: v for k, v in tier.items() if k != "prediction_error"}
+                                 for name, tier in ruleset["tiers"].items()}}
+
+
 def test_prediction_error():
     assert prediction_error_pct(110, 100) == pytest.approx(10.0)
     assert prediction_error_pct(80, 100) == pytest.approx(-20.0)
@@ -16,7 +24,7 @@ def test_high_risk_uses_one_point_two_five_fold_for_every_study():
             Comparison("SAD 10 mg", "Cmax", predicted=80, observed=100, role="fitting"),
             Comparison("MAD 20 mg", "AUC", predicted=130, observed=100, role="validation"),
         ],
-        Rating.HIGH,
+        Rating.HIGH, _tier_only(),
     )
     assert [v.passes for v in report.verdicts] == [True, True, False]
     assert not report.passes
@@ -26,7 +34,7 @@ def test_high_risk_uses_one_point_two_five_fold_for_every_study():
 
 def test_medium_risk_allows_twenty_percent_of_studies_outside():
     comparisons = [Comparison(f"S{i}", "AUC", predicted=1.4 if i else 1.7, observed=1.0, role="validation") for i in range(5)]
-    report = evaluate(comparisons, Rating.MEDIUM)
+    report = evaluate(comparisons, Rating.MEDIUM, _tier_only())
     (group,) = report.groups
     assert group.fraction_within == pytest.approx(0.8)
     assert report.passes
@@ -48,12 +56,12 @@ def test_an_internal_target_is_applied_to_internal_auc_and_cmax_only_and_never_l
     # MS-01 §8: stricter MAP criteria for internal groups, never looser than the tier
     comparisons = [Comparison("fit-a", "AUC", 1.3, 1.0, "fitting"), Comparison("fit-b", "Cmax", 0.85, 1.0, "fitting"),
                    Comparison("ext", "AUC", 1.3, 1.0, "validation")]
-    plain = evaluate(comparisons, Rating.MEDIUM)
+    plain = evaluate(comparisons, Rating.MEDIUM, _tier_only())
     assert [v.passes for v in plain.verdicts] == [True, True, True] and plain.internal_target_pe is None
-    strict = evaluate(comparisons, Rating.MEDIUM, internal_target_pe=20)
+    strict = evaluate(comparisons, Rating.MEDIUM, _tier_only(), internal_target_pe=20)
     assert [v.passes for v in strict.verdicts] == [False, True, True]          # +30 % fails; -15 % passes; external: tier only
     assert strict.verdicts[0].limit == "0.67-1.5-fold and |PE| ≤ 20 %" and strict.verdicts[2].limit == "0.67-1.5-fold"
     assert strict.internal_target_pe == 20
     assert [round(loosest_internal_target(t), 1) for t in ("high", "medium", "low")] == [20.0, 33.3, 50.0]
     with pytest.raises(ValueError, match="looser than the medium tier"):
-        evaluate(comparisons, Rating.MEDIUM, internal_target_pe=40)
+        evaluate(comparisons, Rating.MEDIUM, _tier_only(), internal_target_pe=40)

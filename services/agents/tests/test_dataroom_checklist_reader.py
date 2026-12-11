@@ -336,12 +336,12 @@ def test_a_table_item_is_read_by_its_description():
 def test_the_prompt_is_pinned_to_its_version():
     """A change to what the reader sends (its instructions or its tools) is a new READ_PROMPT_VERSION: the version keys
     the frozen reading. Change both together, and this hash. read-2 (T78): the second reading's asks and the open
-    pass."""
-    assert READ_PROMPT_VERSION == "read-2"
+    pass. read-3 (T80): A9's check of the tables and the reader's one re-ask."""
+    assert READ_PROMPT_VERSION == "read-3"
     assert checklist_reader.prompt_sha256() == PROMPT_SHA256
 
 
-PROMPT_SHA256 = "0f3fd6fdee0483afbbd7cec27014d8454b51865db748df8942986a6910ab7345"
+PROMPT_SHA256 = "9806f90d928d00f13cba0b4d2c9e724f314cbc658b6100180f33ad6e7f394839"
 
 
 # --- T78: the second agreeing reading of the required items, and the open pass ------------------------------------------

@@ -37,12 +37,11 @@ from modeler_intake.room import (
     searchable_lines,
     unmarked,
 )
-from modeler_intake.room_specs import FIELDS, ROLES, TOPICS, Extraction, Fact, FileTriage, QuestionCard
+from modeler_intake.room_specs import TOPICS, Fact, FileTriage, QuestionCard
 from modeler_intake.source_model import SourceDocument
 from modeler_project.dataroom import room_view
 from modeler_project.dataroom.answer_cache import AnswerCache, AnswerKey, CachedAnswer, stable_sha256
 from modeler_project.dataroom.cdisc import describe_room
-from modeler_project.dataroom.clinical import colliding_samples
 from modeler_project.dataroom.extract import check_fact, read_table
 from modeler_project.dataroom.model import FileView
 from modeler_project.dataroom.store import DataRoomStore
@@ -149,8 +148,8 @@ def _loop(store: DataRoomStore, stage: str, file: str, model: ChatModel, saved: 
     submitted is dropped (`saved` emptied), so the answer kept and its author are the next model's (plan 2026-11-24 §4).
     A step that no model of the chain could answer, for a reason that passes (no answer in time, a rate limit or a
     quota, the service down or refusing its key), and that saved nothing, pauses the run (`RunPaused`): nothing of it is
-    kept, and the run resumes at this step. The pause names its blocker: the stage's agent (the checker's round sends
-    its extraction to A8 and its check to A9, by their stage), the model that failed last and every model the step tried.
+    kept, and the run resumes at this step. The pause names its blocker: the stage's agent, the model that failed last
+    and every model the step tried.
     A request too long for the model is the caller's to shorten."""
     def log(step: dict[str, Any]) -> None:
         store.log_agent_step(stage=stage, file=file, model=getattr(model, "label", f"{model.provider}/{model.model}"),
@@ -341,8 +340,8 @@ def _used_files(store: DataRoomStore) -> dict[str, tuple[FileView, SourceDocumen
 
 class _Notes:
     """A per-file stage's notes (`notes/<stage>.json`) as the stage goes: what this pass could not do, file by file,
-    after `keep`, the notes of files this pass does not do again (a resumed stage's files tried before the pause; the
-    main pass's, beside the checker's round). Written whole at the stage's start and as each file is done, never merged
+    after `keep`, the notes of files this pass does not do again (a resumed stage's files tried before the pause).
+    Written whole at the stage's start and as each file is done, never merged
     in afterwards, so the file holds them all whenever the process stops: a deploy does not unwind a run's thread (plan
     2026-11-28-one-journey P22's second review). A kept note about a file this pass is done with is dropped, so the file
     is said as this pass found it, and never twice; one about a file this pass did not reach stays."""
@@ -631,219 +630,96 @@ def triage(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, st
             else f"{len(todo)} files sorted") + _reuse_note(reused)
 
 
-# --- A8: extraction -----------------------------------------------------------------------------------------------------
-
-_TOPIC_FIELDS = {"clinical_design": ("study.",), "clinical_disposition": ("study.",), "clinical_demographics": ("study.",),
-                 "dosing_and_meals": ("study.",), "bioanalysis": ("study.",), "clinical_concentrations": ("study.",),
-                 "clinical_pk": ("study.",), "be_statistics": ("study.",), "dissolution": ("dissolution.", "product.", "batch."),
-                 "composition": ("product.", "batch."), "manufacturing": ("product.", "batch."), "solubility": ("substance.",),
-                 "particle_size": ("substance.", "batch."), "drug_substance": ("substance.",), "adme": ("adme.",),
-                 "label": ("adme.", "substance.", "product."), "question": ("question.",)}
-_TOPIC_KINDS = {"clinical_concentrations": ("concentrations",), "clinical_pk": ("pk_parameters",),
-                "clinical_demographics": ("demographics",), "clinical_disposition": ("disposition",),
-                "dissolution": ("dissolution",), "composition": ("composition",), "solubility": ("solubility",),
-                "particle_size": ("particle_size",), "be_statistics": ("be_statistics",), "drug_substance": ("physchem",),
-                "dosing_and_meals": ("dosing",)}
-
-
-# The extractor's instructions: word for word the same for every file (dataroom-5), so a delivery's files share one
-# cached start. What differs per file, the fields and table kinds its topics need, is in the file's block
-# (`extract_vocabulary`).
-EXTRACT_SYSTEM = _COMMON + """
-
-Your job (A8): for one file, find every input the checklist asks for and answer with:
-1. table descriptions: kind, part, header lines, first and last data line, summary lines (the client's mean or RSD
-   rows), and for each cell position its role. A column whose header is a time gets "time" (as the header writes it);
-   side-by-side blocks (a batch, a product) get "group" as written. One description per page a table covers. The
-   table kinds and the roles of their columns are listed with the file ("Table kinds").
-   Concentrations: each value cell gets role "value" and its time; give the time unit and the concentration unit as
-   written; zero_means_blq when the file writes values below the LLOQ as 0. A table of actual sampling times laid out
-   like the concentrations (a column per nominal time) is kind concentrations too, each time cell role "actual_time"
-   with its nominal time. A marker is either below the LLOQ (BLQ, <LLOQ) or a missing sample (".", NS), never both. A
-   table's shared values (medium, pH, volume, rpm, apparatus, study) go in constants only as a file writes them, and
-   each is also a fact.
-2. facts, each with its verbatim quote, in the fields listed with the file ("Fact fields"; a new dotted name only when
-   none fits).
-   subject: what the fact is about (a study number, a treatment code, a batch). product: the question card's product
-   name when the fact concerns one. One fact per treatment code (subject = the code; value = what the documents say
-   it is, e.g. "Refamide 100 mg (reference product)"). Each batch or lot a file links to a product is a fact
-   product.batch (value = the batch, product = the product). Subject lists (completed, excluded) hold the numbers
-   only; the reason goes in note.
-3. not_found: the checklist ids you looked for here and did not find."""
-
-
-def extract_vocabulary(topics: Sequence[str]) -> str:
-    """The table kinds with their column roles and the fact fields one file's topics need (all of them when the triage
-    gave no topic), given in the file's block: a small model's context holds the file rather than the whole vocabulary,
-    and the instructions stay the same for every file."""
-    prefixes = {p for t in topics for p in _TOPIC_FIELDS.get(t, ())} or {f.split(".")[0] + "." for f in FIELDS}
-    kinds = {k for t in topics for k in _TOPIC_KINDS.get(t, ())} or set(ROLES)
-    fields = "\n".join(f"   {k}: {v}" for k, v in FIELDS.items() if k.startswith(tuple(prefixes)))
-    roles = "\n".join(f"   {k}: {', '.join(v)}" for k, v in ROLES.items() if k in kinds)
-    return f"Table kinds (kind: the roles of its columns) for this file:\n{roles}\nFact fields for this file:\n{fields}"
-
-
-def _extraction_problems(answer: Extraction, path: str, f: FileView, doc: SourceDocument) -> list[str]:
-    problems = []
-    for i, table in enumerate(answer.tables, start=1):
-        got = read_table(table.model_copy(update={"file": path}), doc, file=path, sha256=f.sha256)
-        problems += [f"table {i} ({table.kind}, {table.part}): {p.message}" for p in got.problems if p.severity == "error"]
-        if not got.rows and not got.problems:
-            problems.append(f"table {i} ({table.kind}, {table.part}): no data lines in {table.first_line}–{table.last_line}")
-        if table.kind == "concentrations" and got.rows and (why := colliding_samples(got)):
-            problems.append(f"table {i} ({table.kind}, {table.part}): {why}")
-        unknown = {c.role for c in table.columns} - set(ROLES.get(table.kind, ())) - {"unit", "value", "time"}
-        if unknown and table.kind in ROLES:
-            problems.append(f"table {i}: roles not known for {table.kind}: {', '.join(sorted(unknown))}")
-    for fact in answer.facts:
-        got = check_fact(fact.model_copy(update={"file": path}), doc, file=path, sha256=f.sha256)
-        if not got.ok:
-            problems.append(f"fact {fact.field} = {fact.value!r}: {got.problem}")
-    return problems
-
-
-def _required_items(store: DataRoomStore, card: QuestionCard | None) -> str:
-    """The requirement drafts' items the question's applications require or usually need (plan 2026-11-24 §6.3.4): the
-    extractor is told to look for them, so a required value is not left out (omission is the extractors' main error,
-    docs/research/2026-11-24-ai-extraction-cost-reliability.md). The same for every file of a delivery."""
-    from modeler_project.dataroom.checklist import applications_decision, chosen_applications
-    from modeler_project.dataroom.drafts import load_drafts
-
-    apps = chosen_applications(applications_decision(card, store.decisions()))
-    if not apps:
-        return ""
-    drafts, lines, seen = load_drafts(), [], set()
-    for app in apps:
-        for item in drafts.items_for(app.file, app.subcontext):
-            if item.id in seen or item.status not in ("REQUIRED", "USUALLY_NEEDED") or item.kind == "activity":
-                continue
-            seen.add(item.id)
-            fields = [f.split(":", 1)[1] for f in item.room_fields if f.startswith("field:")]
-            lines.append(f"- {item.label}" + (f" (fields: {', '.join(fields)})" if fields else ""))
-    return "\n".join(lines)
+# --- A8's model: the frozen readings (plan 2026-12-11 §T79) ---------------------------------------------------------------
 
 
 def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, step: Step, only: set[str] | None = None,
-            focus_chars: int = FOCUS_CHARS, feedback: dict[str, list[dict[str, Any]]] | None = None,
-            reuse: bool | None = None, keep: Sequence[str] = ()) -> str:
-    """A8 on each used file. `feedback`: the checker's issues per file, for a second pass on the files it flagged (a new
-    delivery, 2026-11-24: A9 saw a Day column described as a group, but its finding never reached A8). `reuse`: answer
-    from the tenant's answer cache when every input is the same (default: unless redoing). `keep`: the notes this pass
-    keeps beside its own (`_Notes`)."""
+            focus_chars: int = FOCUS_CHARS, keep: Sequence[str] = (),
+            second: ChatModel | Callable[[], ChatModel | None] | None = None, again: bool = False,
+            checker: ChatModel | Callable[[], ChatModel | None] | None = None) -> str:
+    """Each file of the room read through its frozen reading (`frozen.reading_for`): the reading this project accepted,
+    else the tenant's reading of the same bytes (no model call), else a first reading made now by the checklist reader
+    on A8's model (`second`: the second reading's model, `reader_second`, or a function giving it when a file is read
+    now; None: A8's, in a conversation of its own),
+    frozen and accepted. Every file is read whatever its triage says (the reading does not depend on the question);
+    the triage decides only which files the project uses: each of those gets its extraction, `to_extraction` of the
+    reading with the project's path, written again only when it is not that reading's already.
+
+    A CDISC dataset code describes keeps its code reading (`describe_room`). A project's extraction from before frozen
+    readings is kept exactly as it is, wrapped as this project's `imported` reading (`frozen.import_extraction`): no
+    model call, nothing written in the project. `redo` never reads a frozen file again; it does what it did for code's
+    descriptions. A file the project uses whose reading predates items its checklists now ask gets those items read
+    (`frozen.add_items`), kept apart until the next send. `again` (a person's "re-read", plan T80): each file is read
+    anew into a reading beside the project's (`frozen.reread`), and nothing the project uses changes until a person
+    accepts it. A stop in the middle of a file (a pause, a spent cap) freezes nothing
+    of it, and a file whose reading got no answer (`NotAnswered`) is left unread, said in the stage's notes, and read
+    from its start by the next run. `focus_chars` is not used: the reader shows a file as its own rules say. `keep`:
+    the notes this pass keeps beside its own (`_Notes`)."""
+    from modeler_agents.dataroom.checklist_reader import NotAnswered
+    from modeler_agents.dataroom.frozen import add_items, import_extraction, made_from, reading_for, reread
+    from modeler_project.dataroom.file_readings import ReadingStore
+    from modeler_project.dataroom.reading_changes import write_extraction
+    from modeler_project.dataroom.reading_checklists import checklists
+
     docs = {p: v for p, v in _used_files(store).items() if only is None or p in only}
-    card, _confirmed = store.question()
-    checklist = "\n".join(f"- {c.id} [{c.area}] {c.label} (topics: {', '.join(c.topics)})" for c in (card.checklist if card else ()))
-    products = "\n".join(f"- {p.name} ({p.role})" for p in (card.products if card else ()))
-    # the delivery's block, the same for every file and before the file's own (one cached start for all of them)
-    delivery = (f"The question: {card.question if card else '(not set)'}\nThe products:\n{products or '(not set)'}\n"
-                f"The checklist:\n{checklist or '(not set)'}\n"
-                + (f"What this question requires, by its applications (look for each; it may be in any file):\n{wanted}\n"
-                   if (wanted := _required_items(store, card)) else "") + "\n")
-    asked = stable_sha256(None if card is None else {          # the card's fields the prompt shows, nothing else
-        "question": card.question, "products": [[p.name, p.role] for p in card.products],
-        "checklist": [[c.id, c.area, c.label, list(c.topics)] for c in card.checklist]})
-    cache, reused = AnswerCache(store.ws), 0
-    reuse = not redo if reuse is None else reuse
     # a CDISC dataset whose standard variables say everything is described by code first; no agent reads it (plan
-    # 2026-11-26 §7 phase 2b). A table code is not sure of is left to the extractor, and the note says why
+    # 2026-11-26 §7 phase 2b). A table code is not sure of is left to the reader, and the note says why
     coded, code_notes = describe_room(store, redo=redo, only=set(docs))
-    todo = []
-    for path, (f, doc) in docs.items():
-        t = store.triage(f.sha256)
-        if t is not None and t.purpose != "used" or path in coded:
-            continue
-        known = store.extraction(f.sha256)
-        # a description by code that code no longer writes is the extractor's to make
-        if redo or known is None or known[1].get("agent") == "code":
-            todo.append((path, f, doc, t))
-    # written as each file fails, so a pause keeps those before it (P22); code's notes are this pass's own
-    notes = _Notes(store, "extract", keep, failed=code_notes, done=coded)
+    readings, sets, project = ReadingStore(store.ws), checklists(), store.ws.project_id
+    todo = [(path, f, doc) for path, (f, doc) in docs.items() if path not in coded]
+    notes = _Notes(store, "extract", keep, failed=code_notes, done=coded)   # written as each file fails (P22)
+    read_now = frozen = imported = gained = anew = 0
+    label = getattr(model, "label", f"{model.provider}/{model.model}")
     step(0, len(todo))
-    for done, (path, f, doc, t) in enumerate(todo, start=1):
-        saved: list[BaseModel] = []
-        tool = _submit_tool("submit_extraction", Extraction,
-                            lambda a, path=path, f=f, doc=doc: _extraction_problems(a, path, f, doc), saved,
-                            "Submit this file's tables and facts.")
-        # the file goes to the tools as an argument (`file`) or by the tool's own handler: every name, description and
-        # schema is the same for every file
-        tools = [x for x in _doc_tools({path: (f, doc)}) if x.name != "search"] + [_search_one(path, doc), tool]
-        topics = list(t.topics) if t else []
-        said = _feedback_text((feedback or {}).get(path, []))
+    for done, (path, f, doc) in enumerate(todo, start=1):
+        known = store.extraction(f.sha256)
+        if (readings.used(f.sha256, project) is None and known is not None
+                and known[1].get("agent") not in ("code", "reader")):
+            # made per question before the switch (Review focus 1): kept as it is, read "imported" for this project
+            import_extraction(store, readings, f.sha256, known[0], project_id=project, by=actor)
+            imported += 1
+            if not again:                       # a re-read goes on: the imported reading is what it is compared with
+                notes.done(path)
+                step(done, len(todo), path)
+                continue
 
-        def user(budget: int, path: str = path, f: FileView = f, doc: SourceDocument = doc, t: FileTriage | None = t,
-                 topics: list[str] = topics, said: str = said) -> str:
-            """The file's own block, after the delivery's."""
-            return (f"File: {path} ({f.kind}; "
-                    f"{'OCR on pages ' + ', '.join(map(str, f.ocr_pages)) if f.ocr_pages else 'text layer'}{_withheld(doc)})"
-                    f"{'; the triage says: ' + t.reason if t else ''}\n\n{extract_vocabulary(topics)}\n\nIts parts: "
-                    f"{', '.join(f'{p.name} ({len(p.lines)} lines)' for p in _parts(doc)[:120])}\n\n"
-                    f"The pages most likely to hold what the checklist needs (open others with the tools):\n"
-                    f"{_focus(doc, topics, budget=budget)}" + said)
-        budget = max(2000, focus_chars)
-        task = user(budget)
-        key = _answer_key(store, "extract", model, path, f, doc, system=EXTRACT_SYSTEM, tools=tools, shared=delivery,
-                          user=task, inputs={
-                              "question": asked, "focus_chars": str(budget), "feedback": stable_sha256(said) if said else "",
-                              "triage": stable_sha256(None if t is None else {"topics": topics, "reason": t.reason})})
-        # an extraction made again on the checker's issues says how many it answered: it is not sent back again
-        sent_back = {"checker_issues": str(len(feedback[path]))} if feedback and path in feedback else {}
+        def log(s: dict[str, Any], path: str = path) -> None:
+            store.log_agent_step(stage="extract", file=path, model=label, step=s)
 
-        def problems(a: BaseModel, path: str = path, f: FileView = f, doc: SourceDocument = doc) -> list[str]:
-            return _extraction_problems(a, path, f, doc)  # type: ignore[arg-type]
-
-        hit = _cached(cache, key, lambda a, problems=problems: _accepted(Extraction, a, problems)) if reuse else None
-        if hit is not None:
-            _record_reuse(store, "extract", path, hit, key)
-            store.put_extraction(Extraction.model_validate(hit.answer), f.sha256, agent={
-                "agent": "A8", "model": hit.author, "identity": hit.identity, "prompt": prompt_version("extract"), "reused": hit.note,
-                **sent_back})
-            reused += 1
-            notes.done(path)
+        try:
+            if again:
+                reread(store, readings, f.sha256, model=model, second=second, by=actor, log_step=log, sets=sets,
+                       checker=checker)
+                anew += 1
+                notes.done(path)
+                step(done, len(todo), path)
+                continue
+            reading, now = reading_for(store, readings, path, doc, f.sha256, model=model, second=second, by=actor,
+                                       log_step=log, ocr=bool(f.ocr_pages), sets=sets, checker=checker)
+        except NotAnswered as exc:
+            notes.done(path, f"{path}: no answer ({exc.status}{': ' + exc.error[:200] if exc.error else ''})")
             step(done, len(todo), path)
             continue
-        outcome = _loop(store, "extract", path, model, saved, system=EXTRACT_SYSTEM, shared=delivery, user=task,
-                        tools=tools, max_turns=14)
-        if not saved and _too_large(outcome.error):      # a provider's per-request limit: the same, with fewer pages
-            outcome = _loop(store, "extract", path, model, saved, system=EXTRACT_SYSTEM, shared=delivery,
-                            user=user(budget // 3),
-                            tools=tools, max_turns=10)
-        if saved:
-            answer = saved[0].model_copy(update={"file": path})
-            store.record_author(stage="extract", file=path, model=outcome.answered_by, identity=outcome.answered_on,
-                                prompt=prompt_version("extract"))
-            store.put_extraction(answer, f.sha256, agent={"agent": "A8", "model": outcome.answered_by,
-                                                          "identity": outcome.answered_on,  # type: ignore[arg-type]
-                                                          "prompt": prompt_version("extract"), **sent_back})
-            if not problems(answer):
-                _remember(store, cache, key, answer, outcome)
-        notes.done(path, "" if saved else
-                   f"{path}: no answer ({outcome.status}{': ' + outcome.error[:200] if outcome.error else ''})")
+        read_now, frozen = read_now + now, frozen + (not now)
+        used = f.triage is None or f.triage.purpose == "used"
+        if used and not made_from(known[1] if known is not None else None, reading):
+            write_extraction(store, reading, path, note=f"frozen reading {reading.reading_id}"
+                             + ("" if now else ", made before: no model call"))
+        if used and not now and add_items(store, readings, f.sha256, doc, model=model, second=second, by=actor,
+                                          log_step=log, ocr=bool(f.ocr_pages), sets=sets, checker=checker) is not None:
+            gained += 1
+        notes.done(path)
         step(done, len(todo), path)
     unanswered = len(notes.failed) - len(code_notes)
-    return (f"{len(todo) - unanswered} of {len(todo)} files extracted"
-            + (f"; {unanswered} gave no answer" if unanswered else "")
-            + (f"; {len(coded)} described by code" if coded else "") + _reuse_note(reused))
-
-
-def _feedback_text(issues: list[dict[str, Any]]) -> str:
-    """The checker's issues on an earlier description of this file, for the extractor's second pass."""
-    if not issues:
-        return ""
-    lines = "\n".join(f"- table {i.get('table', '?')}: {i.get('issue', '')}" for i in issues[:12])
-    return ("\n\nA checker read your earlier description of this file against its pages and found:\n" + lines +
-            "\nDescribe the file again. Where an issue is right, correct the description; where it is wrong, keep what "
-            "the pages show.")
-
-
-def _search_one(path: str, doc: SourceDocument) -> Tool:
-    def search(text: str) -> str:
-        want = unmarked(text)
-        hits = [f"{part} L{number}: {line[:200]}" for part, number, line, normal in searchable_lines(doc)
-                if want and want in normal]
-        return "\n".join(hits[:40]) + ("\n(first 40 shown)" if len(hits) > 40 else "") if hits else "(not found)"
-
-    return Tool("search", "Lines of this file containing a text (case and spacing ignored).",
-                {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}, search)
+    said = [f"{anew} read again, not used until accepted" if anew else "",
+            f"{read_now} read now" if read_now else "",
+            f"{frozen} from a frozen reading (no model call)" if frozen else "",
+            f"{imported} kept from before frozen readings (no model call)" if imported else "",
+            f"{gained} gained the checklists' new items, taken at the next send" if gained else "",
+            f"{len(coded)} described by code" if coded else ""]
+    head = (f"{len(todo) - unanswered} of {len(todo)} files read; {unanswered} gave no answer" if unanswered
+            else f"{len(todo)} files read")
+    return head + "".join(f"; {x}" for x in said if x)
 
 
 # --- A9: the checker ---------------------------------------------------------------------------------------------------
@@ -865,20 +741,31 @@ class _Review(BaseModel):
 
 
 def check(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, step: Step, only: set[str] | None = None,
-          focus_chars: int = FOCUS_CHARS, reuse: bool | None = None, recheck: bool = False, keep: Sequence[str] = ()) -> str:
+          focus_chars: int = FOCUS_CHARS, reuse: bool | None = None, keep: Sequence[str] = ()) -> str:
     """A9 on each file whose extraction has tables. A file whose review checked its extraction as it now stands is not
     checked again (a second run, a paused run resumed), unless `redo`. `reuse`: answer from the tenant's answer cache
-    when every input is the same (default: unless redoing). `recheck`: the look after the extractor's second pass
-    (`run._check_again`), a step of its own in the cache: the same extraction checked again is asked again, not answered
-    with the first look. `keep`: the notes this pass keeps beside its own (`_Notes`)."""
+    when every input is the same (default: unless redoing). `keep`: the notes this pass keeps beside its own (`_Notes`).
+    What A9 finds stays on the room for a person. A file whose extraction is a frozen reading (T79) is not checked here,
+    `redo` included: A9 checked its tables once, as the reading was made, before it was frozen (T80,
+    `checklist_reader.check_tables`), and a frozen reading is never checked again. The stage only says what that check
+    found, from the reading, with no model call; a reading whose tables were not checked then is said, not hidden.
+    Only an extraction that rests on no frozen reading is checked here."""
+    from modeler_project.dataroom.file_readings import ReadingStore
+
     docs = {p: v for p, v in _used_files(store).items() if only is None or p in only}
+    readings, project = ReadingStore(store.ws), store.ws.project_id
+    frozen = {p: r for p, (f, _d) in docs.items() if (r := readings.used(f.sha256, project)) is not None}
     # a description code wrote is not reviewed by an agent: code read it back itself (`dataroom.cdisc`)
     todo = [(p, f, d, got[0]) for p, (f, d) in docs.items() if (got := store.extraction(f.sha256)) and got[0].tables
-            and got[1].get("agent") != "code" and (redo or not store.review_current(f.sha256))]
+            and got[1].get("agent") != "code" and p not in frozen and (redo or not store.review_current(f.sha256))]
     issues = 0
     cache, reused = AnswerCache(store.ws), 0
     reuse = not redo if reuse is None else reuse
     notes = _Notes(store, "check", keep)        # written as each file fails, so a pause keeps those before it (P22)
+    when_read = [(p, r.check) for p, r in frozen.items() if r.check is not None and (r.check.checked or r.check.not_checked)]
+    for path, check in when_read:
+        issues += len(check.findings)
+        notes.done(path, f"{path}: {check.not_checked}" if check.not_checked else "")
     step(0, len(todo))
     for done, (path, f, doc, ext) in enumerate(todo, start=1):
         parts = {p.name: p for p in _parts(doc)}
@@ -898,7 +785,7 @@ def check(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, ste
         task = f"File: {path}\n\n" + "\n\n".join(shown)
         key = _answer_key(store, "check", model, path, f, doc, system=CHECK_SYSTEM, tools=[tool], user=task, avoid=author,
                           inputs={"extraction": stable_sha256([x.model_dump(mode="json") for x in ext.tables]),
-                                  "look": "again, after the extractor's second pass" if recheck else "first"})
+                                  "look": "first"})      # kept in the key: answers cached before T79 stay found
         hit = _cached(cache, key, lambda a: _accepted(_Review, a, lambda r: [])) if reuse else None
         if hit is not None:
             same = bool(author) and hit.identity == author
@@ -928,8 +815,10 @@ def check(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, ste
                    f"{path}: no answer ({done_check.status}{': ' + done_check.error[:200] if done_check.error else ''})")
         step(done, len(todo), path)
     failed = len(notes.failed)
-    return (f"{len(todo) - failed} of {len(todo)} files checked, {issues} issues; {failed} gave no answer"
-            if failed else f"{len(todo)} files checked, {issues} issues") + _reuse_note(reused)
+    total, early = len(todo) + len(when_read), sum(1 for _p, c in when_read if c.checked)
+    return ((f"{total - failed} of {total} files checked, {issues} issues; {failed} gave no answer"
+             if failed else f"{total} files checked, {issues} issues")
+            + (f"; {early} checked when they were read (no model call)" if early else "") + _reuse_note(reused))
 
 
 # --- A10: the writer ------------------------------------------------------------------------------------------------------

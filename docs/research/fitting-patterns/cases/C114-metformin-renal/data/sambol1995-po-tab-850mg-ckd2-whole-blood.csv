@@ -1,0 +1,24 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S8.4.1 panel (n), ESM page 94: 'Metformin − 850 mg, po (CKD2)', legend 'Venous Whole Blood, Sambol et al. 1995',
+# y-axis 'Metformin Blood [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 252.650 = 0 h, point 355.430 = 72; y log point 270.918 = 10 µg/ml, point 358.538 = 0.001 (least squares over 7 x and 5 y labelled ticks; max residual x 0.000 pt, y 0.003 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+sambol1995-po-tab-850mg-ckd2-whole-blood,ESM Fig S8.4.1 (n),94,venous whole blood,1.5118,1.5118,h,0.9533,µg/ml,,,254.808,293.278,0.701,0.1,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd2-whole-blood,ESM Fig S8.4.1 (n),94,venous whole blood,2.0211,2.0211,h,1.04,µg/ml,,,255.535,292.449,0.701,0.109,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd2-whole-blood,ESM Fig S8.4.1 (n),94,venous whole blood,2.5116,2.5116,h,1.13,µg/ml,,,256.235,291.656,0.701,0.119,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd2-whole-blood,ESM Fig S8.4.1 (n),94,venous whole blood,3.002,3.002,h,1.266,µg/ml,,,256.935,290.576,0.701,0.133,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd2-whole-blood,ESM Fig S8.4.1 (n),94,venous whole blood,3.9977,3.9977,h,1.235,µg/ml,,,258.357,290.816,0.701,0.13,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd2-whole-blood,ESM Fig S8.4.1 (n),94,venous whole blood,6.0015,6.0015,h,0.8398,µg/ml,,,261.217,294.484,0.701,0.0883,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd2-whole-blood,ESM Fig S8.4.1 (n),94,venous whole blood,8.0095,8.0095,h,0.6854,µg/ml,,,264.084,296.417,0.701,0.0721,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd2-whole-blood,ESM Fig S8.4.1 (n),94,venous whole blood,10.013,10.013,h,0.4619,µg/ml,,,266.944,300.172,0.701,0.0486,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd2-whole-blood,ESM Fig S8.4.1 (n),94,venous whole blood,11.981,11.981,h,0.3601,µg/ml,,,269.754,302.539,0.701,0.0379,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd2-whole-blood,ESM Fig S8.4.1 (n),94,venous whole blood,15.998,15.998,h,0.2372,µg/ml,,,275.486,306.509,0.701,0.025,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd2-whole-blood,ESM Fig S8.4.1 (n),94,venous whole blood,23.998,23.998,h,0.1541,µg/ml,,,286.907,310.614,0.701,0.0162,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd2-whole-blood,ESM Fig S8.4.1 (n),94,venous whole blood,30.031,30.031,h,0.1433,µg/ml,,,295.519,311.303,0.701,0.0151,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd2-whole-blood,ESM Fig S8.4.1 (n),94,venous whole blood,36.004,36.004,h,0.1117,µg/ml,,,304.046,313.678,0.701,0.0117,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd2-whole-blood,ESM Fig S8.4.1 (n),94,venous whole blood,48.002,48.002,h,0.09354,µg/ml,,,321.173,315.363,0.701,0.00984,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd2-whole-blood,ESM Fig S8.4.1 (n),94,venous whole blood,72.018,72.018,h,0.03488,µg/ml,,,355.456,324.749,0.701,0.00367,digitised UNVERIFIED

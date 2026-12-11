@@ -313,9 +313,9 @@ async def initiate_project(
     given_tags = tags_form(tags)
     read, write = projects
     title = name.strip() or f"{drug_name.strip()} PBPK"
-    project_id = _slug(title)
-    if read.get_project(principal.tenant_id, project_id) is not None:
-        project_id = f"{project_id}-{uuid.uuid4().hex[:4]}"
+    project_id = base = _slug(title)
+    while read.get_project(principal.tenant_id, project_id) is not None:   # a taken id would take that project over
+        project_id = f"{base}-{uuid.uuid4().hex[:4]}"
     payloads = [(f.filename or "upload", await f.read()) for f in files]
     client_payloads = [(f.filename or "client-file", await f.read()) for f in client_files]
     if not payloads and not context.strip():
@@ -617,6 +617,10 @@ def _tier_criteria() -> dict[str, Any]:
         folds = {name: rule["max_fold"] for name, rule in rules["pk_parameters"].items() if "max_fold" in rule}
         within = " and ".join(f"{name} within {fold:g}-fold" for name, fold in folds.items())
         criteria[tier] = f"{within}, in {rules['min_fraction_within']:.0%} of studies"
+        if pe := rules.get("prediction_error"):   # FS-28: on top of the fold limit, for every comparison
+            bound = "<" if pe.get("strict", True) else "≤"
+            criteria[tier] += (f"; and |prediction error| {bound} {pe['max_abs_pct']:g} % for "
+                               f"{' and '.join(pe['parameters'])} of every study")
     return {"criteria": criteria, "target_max": {tier: round(loosest_internal_target(tier, ruleset), 1) for tier in criteria},
             "ruleset": f"{ruleset['id']}@{ruleset['version']} ({ruleset['status']})"}
 

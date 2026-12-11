@@ -1494,8 +1494,8 @@ export interface paths {
         /**
          * Get Dataroom Publication
          * @description What "Send to the model" would send now (evidence items and observed datasets), what blocks it (a study already
-         *     in the project through Delivery or Inputs too), and what is sent otherwise than the files might suggest; nothing is
-         *     written. `last`: the room's latest send, who made it and when.
+         *     in the project through Delivery or Inputs too), and what is sent otherwise than the files might suggest (what the
+         *     checklists' new items add among it); nothing is written. `last`: the room's latest send, who made it and when.
          */
         get: operations["get_dataroom_publication_api_v1_projects__project_id__dataroom_publication_get"];
         put?: never;
@@ -1549,6 +1549,91 @@ export interface paths {
          */
         put: operations["put_dataroom_question_api_v1_projects__project_id__dataroom_question_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/dataroom/readings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Dataroom Readings
+         * @description The frozen reading the project uses for each file, how its checklist items ended, the readings frozen since, whether
+         *     one with newly asked items waits for the next send, and whether the file would be read otherwise now.
+         */
+        get: operations["get_dataroom_readings_api_v1_projects__project_id__dataroom_readings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/dataroom/readings/{sha256}/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Dataroom Reading Diff
+         * @description What reading `new` of a file gives otherwise than reading `base`: facts added, removed and changed, checklist
+         *     items whose outcome differs, and tables.
+         */
+        get: operations["get_dataroom_reading_diff_api_v1_projects__project_id__dataroom_readings__sha256__diff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/dataroom/readings/{sha256}:accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Dataroom Reading
+         * @description Use another reading of a file from now on (audited, with the reason): the project's facts of the file become that
+         *     reading's. 409 while a run runs, for the reading already used, and for one made from other lines of the file.
+         */
+        post: operations["accept_dataroom_reading_api_v1_projects__project_id__dataroom_readings__sha256__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/dataroom/readings/{sha256}:reread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reread Dataroom File
+         * @description Read a file again with the reader as it is now, as a run (`GET run`). The new reading is kept beside the one the
+         *     project uses; nothing changes until a person accepts it. 409 while a run runs or is paused, and for a file no model
+         *     has read.
+         */
+        post: operations["reread_dataroom_file_api_v1_projects__project_id__dataroom_readings__sha256__reread_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3710,6 +3795,7 @@ export interface components {
             min_fraction_within: number | null;
             /** Pk Parameters */
             pk_parameters: components["schemas"]["Criterion"][];
+            prediction_error: components["schemas"]["PredictionErrorRule"] | null;
             /** Ruleset */
             ruleset: string;
             /** Status */
@@ -5230,6 +5316,38 @@ export interface components {
             name: string;
             /** Protocol */
             protocol?: string | null;
+        };
+        /** ColumnSpec */
+        ColumnSpec: {
+            /**
+             * Group
+             * @description a side-by-side block this column belongs to (a batch, a treatment), as written
+             * @default
+             */
+            group?: string;
+            /**
+             * Index
+             * @description 1-based position of the cell in a line (cells are separated by ' | ')
+             */
+            index: number;
+            /**
+             * Label
+             * @description the column's header as written
+             * @default
+             */
+            label?: string;
+            /** Role */
+            role: string;
+            /**
+             * Time
+             * @description for a column whose header is a time: that time, in time_unit
+             */
+            time?: number | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit?: string;
         };
         /** CompanyChange */
         CompanyChange: {
@@ -8891,6 +9009,20 @@ export interface components {
             errors: components["schemas"]["ErrorItem"][];
             meta: components["schemas"]["Meta"];
         };
+        /** Envelope[RoomReadingDiff] */
+        Envelope_RoomReadingDiff_: {
+            data: components["schemas"]["RoomReadingDiff"];
+            /** Errors */
+            errors: components["schemas"]["ErrorItem"][];
+            meta: components["schemas"]["Meta"];
+        };
+        /** Envelope[RoomReadings] */
+        Envelope_RoomReadings_: {
+            data: components["schemas"]["RoomReadings"];
+            /** Errors */
+            errors: components["schemas"]["ErrorItem"][];
+            meta: components["schemas"]["Meta"];
+        };
         /** Envelope[RoomRunEstimate] */
         Envelope_RoomRunEstimate_: {
             data: components["schemas"]["RoomRunEstimate"];
@@ -10455,6 +10587,44 @@ export interface components {
             index: number;
             /** Reason */
             reason: string;
+        };
+        /**
+         * ItemStatus
+         * @description What became of one checklist item: read, not in the file (with the parts searched), two readings that disagree
+         *     (both values kept), or unreadable (an OCR page, say). `values` and `tables` hold what the readings gave for an item
+         *     that is not read (both sides of a disagreement; what an unreadable item was read as elsewhere): never facts of the
+         *     reading, so no value of theirs reaches a project.
+         */
+        ItemStatus: {
+            /** Field */
+            field: string;
+            /** Item */
+            item: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason?: string;
+            /**
+             * Searched
+             * @default []
+             */
+            searched?: string[];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "read" | "not_in_file" | "readings_disagree" | "unreadable";
+            /**
+             * Tables
+             * @default []
+             */
+            tables?: components["schemas"]["TableDescription"][];
+            /**
+             * Values
+             * @default []
+             */
+            values?: components["schemas"]["ReadFact"][];
         };
         /**
          * KeyAdd
@@ -12575,6 +12745,37 @@ export interface components {
             /** Upper */
             upper: number;
         };
+        /**
+         * Position
+         * @description Where in the file's parsed lines a fact stands: a part (p<page>, sheet:<name> or body), a line, a cell.
+         */
+        Position: {
+            /**
+             * Cell
+             * @default
+             */
+            cell?: string;
+            /** Line */
+            line?: number | null;
+            /** Part */
+            part: string;
+        };
+        /**
+         * PredictionErrorRule
+         * @description The |prediction error| rule on every comparison's AUC and Cmax, fitting and validation alike (FS-28).
+         */
+        PredictionErrorRule: {
+            /** Citation */
+            citation: string | null;
+            /** Max Abs Pct */
+            max_abs_pct: number;
+            /** Min Fraction Within */
+            min_fraction_within: number;
+            /** Parameters */
+            parameters: string[];
+            /** Strict */
+            strict: boolean;
+        };
         /** PrepareRequest */
         PrepareRequest: {
             /** Applications */
@@ -13065,6 +13266,24 @@ export interface components {
             /** Recipe Id */
             recipe_id: string | null;
         };
+        /**
+         * ReadFact
+         * @description One fact as read from the file, with how it was read and the checklist item it answers ("" from the open pass).
+         */
+        ReadFact: {
+            fact: components["schemas"]["Fact"];
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "code" | "reader" | "second" | "open" | "person" | "imported";
+            /**
+             * Item
+             * @default
+             */
+            item?: string;
+            position: components["schemas"]["Position"];
+        };
         /** ReadFile */
         ReadFile: {
             /** File */
@@ -13100,6 +13319,60 @@ export interface components {
              * @default []
              */
             words: string[];
+        };
+        /**
+         * ReadingDiff
+         * @description What `new` gives otherwise than `old`, for a person to decide by (spec §5.1): facts added, removed and changed
+         *     (before, after), the checklist items whose outcome differs (before, after), the items only one of them asked, and
+         *     the tables added and removed (a table described otherwise is both).
+         */
+        ReadingDiff: {
+            /**
+             * Added
+             * @default []
+             */
+            added?: components["schemas"]["ReadFact"][];
+            /**
+             * Changed
+             * @default []
+             */
+            changed?: [
+                components["schemas"]["ReadFact"],
+                components["schemas"]["ReadFact"]
+            ][];
+            /**
+             * Dropped Items
+             * @default []
+             */
+            dropped_items?: components["schemas"]["ItemStatus"][];
+            /**
+             * New Items
+             * @default []
+             */
+            new_items?: components["schemas"]["ItemStatus"][];
+            /**
+             * Removed
+             * @default []
+             */
+            removed?: components["schemas"]["ReadFact"][];
+            /**
+             * States
+             * @default []
+             */
+            states?: [
+                components["schemas"]["ItemStatus"],
+                components["schemas"]["ItemStatus"]
+            ][];
+            /**
+             * Tables Added
+             * @default []
+             */
+            tables_added?: components["schemas"]["TableDescription"][];
+            /**
+             * Tables Removed
+             * @default []
+             */
+            tables_removed?: components["schemas"]["TableDescription"][];
         };
         /**
          * ReadingItem
@@ -14113,6 +14386,32 @@ export interface components {
             subject: string;
         };
         /**
+         * RoomFileReading
+         * @description The frozen reading a project uses for one file (plan 2026-12-11 §T80), and what it could take instead.
+         */
+        RoomFileReading: {
+            /** Additive Waiting */
+            additive_waiting: string;
+            items: components["schemas"]["RoomItemCounts"];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "first" | "reread" | "additive" | "correction" | "imported";
+            /** Newer Reader */
+            newer_reader: boolean;
+            /** Newer Readings */
+            newer_readings: components["schemas"]["RoomNewerReading"][];
+            /** Path */
+            path: string;
+            /** Reader Version */
+            reader_version: string;
+            /** Reading Id */
+            reading_id: string;
+            /** Sha256 */
+            sha256: string;
+        };
+        /**
          * RoomFilled
          * @description `brief:from-dataroom`: the brief fields drafted from the Data room (DRAFTED, each to confirm on Start), the fields
          *     kept because a person or a document set another value, and Start's advice where they differ.
@@ -14124,6 +14423,39 @@ export interface components {
             drafted: string[];
             /** Kept */
             kept: string[];
+        };
+        /**
+         * RoomItemCounts
+         * @description A reading's checklist items by what became of them.
+         */
+        RoomItemCounts: {
+            /** Not In File */
+            not_in_file: number;
+            /** Read */
+            read: number;
+            /** Readings Disagree */
+            readings_disagree: number;
+            /** Unreadable */
+            unreadable: number;
+        };
+        /**
+         * RoomNewerReading
+         * @description A reading of a file frozen after the one the project uses; the project takes it only on a person's word.
+         */
+        RoomNewerReading: {
+            /** By */
+            by: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "first" | "reread" | "additive" | "correction" | "imported";
+            /** Read At */
+            read_at: string;
+            /** Reader Version */
+            reader_version: string;
+            /** Reading Id */
+            reading_id: string;
         };
         /**
          * RoomPublication
@@ -14196,6 +14528,42 @@ export interface components {
              */
             reason?: string;
         };
+        /** RoomReadingAccept */
+        RoomReadingAccept: {
+            /**
+             * Reading Id
+             * @description the reading of this file the project uses from now on
+             */
+            reading_id: string;
+            /**
+             * Reason
+             * @description why it is taken
+             */
+            reason: string;
+        };
+        /**
+         * RoomReadingDiff
+         * @description What reading `new` of a file gives otherwise than reading `base`.
+         */
+        RoomReadingDiff: {
+            /** Base */
+            base: string;
+            diff: components["schemas"]["ReadingDiff"];
+            /** New */
+            new: string;
+            /** Path */
+            path: string;
+            /** Sha256 */
+            sha256: string;
+        };
+        /**
+         * RoomReadings
+         * @description Every file of the room the project uses a frozen reading of.
+         */
+        RoomReadings: {
+            /** Files */
+            files: components["schemas"]["RoomFileReading"][];
+        };
         /** RoomRequestEdit */
         RoomRequestEdit: {
             /** Status */
@@ -14262,6 +14630,7 @@ export interface components {
             output_tokens_low: number;
             /** Paid */
             paid: boolean;
+            reader?: components["schemas"]["RoomRunReaderEstimate"] | null;
             /** Run Cap Usd */
             run_cap_usd: number;
             slots: components["schemas"]["RoomRunSlotEstimate"];
@@ -14322,6 +14691,23 @@ export interface components {
             total: number;
             /** Where */
             where: string;
+        };
+        /**
+         * RoomRunReaderEstimate
+         * @description A first reading's share of the estimate (T79): each file still to read is read into its frozen reading in several
+         *     conversations (its checklist's groups, a second reading of the required items, an open pass), each counted as one
+         *     A8 extraction of the calibration run. Not measured yet (`calibrated` false); a file with a frozen reading costs
+         *     nothing and is not counted.
+         */
+        RoomRunReaderEstimate: {
+            /** Basis */
+            basis: string;
+            /** Calibrated */
+            calibrated: boolean;
+            /** Conversations High */
+            conversations_high: number;
+            /** Conversations Low */
+            conversations_low: number;
         };
         /**
          * RoomRunSlotEstimate
@@ -16333,6 +16719,91 @@ export interface components {
             };
             /** Sha256 */
             sha256: string;
+        };
+        /**
+         * TableDescription
+         * @description Where a table is (a part of a file and a range of its lines) and what its cells mean. Code reads every value.
+         */
+        TableDescription: {
+            /**
+             * About
+             * @description study, product or batch the whole table belongs to, as written
+             * @default
+             */
+            about?: string;
+            /** Blq Tokens */
+            blq_tokens?: string[];
+            /** Columns */
+            columns: components["schemas"]["ColumnSpec"][];
+            /**
+             * Constants
+             * @description values every row shares (analyte, matrix, medium, batch …), each also given as a Fact
+             */
+            constants?: {
+                [key: string]: string;
+            };
+            /** File */
+            file: string;
+            /**
+             * First Line
+             * @description first data line
+             */
+            first_line: number;
+            /**
+             * Header Lines
+             * @description the lines that hold the headers
+             */
+            header_lines?: number[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "concentrations" | "pk_parameters" | "demographics" | "disposition" | "dosing" | "dissolution" | "composition" | "solubility" | "particle_size" | "physchem" | "be_statistics" | "process" | "other";
+            /**
+             * Last Line
+             * @description last data line (inclusive)
+             */
+            last_line: number;
+            /** Missing Tokens */
+            missing_tokens?: string[];
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * Part
+             * @description p<page>, sheet:<name> or body
+             */
+            part: string;
+            /**
+             * Skip Lines
+             * @description lines inside the range that are not data (a repeated header, a subtotal)
+             */
+            skip_lines?: number[];
+            /**
+             * Summary Lines
+             * @description the client's own summary lines, e.g. {'mean': 25, 'rsd': 26}
+             */
+            summary_lines?: {
+                [key: string]: number;
+            };
+            /**
+             * Time Unit
+             * @default
+             */
+            time_unit?: string;
+            /**
+             * Value Unit
+             * @default
+             */
+            value_unit?: string;
+            /**
+             * Zero Means Blq
+             * @description true when the file writes concentrations below the LLOQ as 0
+             * @default false
+             */
+            zero_means_blq?: boolean;
         };
         /** TagBody */
         TagBody: {
@@ -19794,6 +20265,150 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_DataRoomView_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dataroom_readings_api_v1_projects__project_id__dataroom_readings_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RoomReadings_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dataroom_reading_diff_api_v1_projects__project_id__dataroom_readings__sha256__diff_get: {
+        parameters: {
+            query: {
+                /** @description the reading compared from */
+                base: string;
+                /** @description the reading compared with it */
+                new: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                sha256: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RoomReadingDiff_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_dataroom_reading_api_v1_projects__project_id__dataroom_readings__sha256__accept_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                sha256: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomReadingAccept"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RoomReadings_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reread_dataroom_file_api_v1_projects__project_id__dataroom_readings__sha256__reread_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                sha256: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RoomRun_"];
                 };
             };
             /** @description Validation Error */

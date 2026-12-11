@@ -1,0 +1,42 @@
+# Evidence signals (fitting-strategist design §6.3; FS-12): the thresholds that turn a round's curves into the named
+# signals the mechanism catalog's signatures key on. Every signal is computed by `pbpk_domain.campaign.evidence`
+# whenever its data exists; without the data it is recorded as not observable, with the reason. The numbers below are
+# ruleset data and stay UNVERIFIED until a PBPK SME signs them (docs/SME_SIGNOFF.md, R04b).
+#
+# Times are in the profiles' own time unit: every time threshold here is relative (a fraction of the observed tmax or
+# a multiple of it), so no time unit is assumed.
+id: evidence-signals
+version: "0.1"
+status: UNVERIFIED
+# 0.1 (2026-12-11, FS-12; UNVERIFIED pending SME sign-off): first set. Ratio thresholds copied from diag-rules 0.7
+#     (R04); the rest are the builder's proposals, without a published source, for the SME to set.
+
+thresholds:
+  ratio_high: 1.25                 # predicted/observed above this reads "high" (auc, cmax, tmax, thalf, bias, ...)
+  ratio_low: 0.8                   # predicted/observed below this reads "low"
+  min_terminal_points: 3           # observed points in the terminal phase needed for a t1/2 (and the late bias)
+  min_phase_points: 2              # observed points needed in a phase window (early bias) or before tmax (lag)
+  min_profile_points: 5            # observed points needed to judge the profile's shape (secondary peak)
+  min_interval_points: 3           # observed points needed in the first and the last dosing interval (accumulation)
+  early_window_tmax_multiple: 2.0  # the early phase: samples up to this multiple of the observed tmax
+  onset_fraction: 0.1              # a profile's onset: the time it first reaches this fraction of its own Cmax
+  lag_fraction_of_tmax: 0.25       # lag present: observed onset later than predicted by more than this x observed tmax
+  secondary_peak_min_fraction: 0.1 # a secondary maximum counts when it is at least this fraction of Cmax ...
+  secondary_peak_min_rise: 0.2     # ... and rises at least this fraction of its height above the trough before it
+  dose_exponent_tolerance: 0.2     # |observed - predicted| power-model exponent (AUC ~ dose^b) above this: high / low
+  flip_flop_sensitivity: 0.5       # |d ln(terminal slope) / d ln(absorption parameter)| at or above this: flip-flop
+
+notes:
+  ratio_high: "diag-rules 0.7 thresholds.ratio_high (R04, UNVERIFIED); the acceptance tier-high limit is the same 1.25"
+  ratio_low: "diag-rules 0.7 thresholds.ratio_low (R04, UNVERIFIED)"
+  min_terminal_points: "the NCA's own minimum for lambda_z (pbpk_domain.nca, terminal_min_points=3); fewer points give no t1/2"
+  min_phase_points: "builder's proposal: a geometric mean or an onset from one sample is not a phase"
+  min_profile_points: "builder's proposal: a second maximum needs points on both sides of a trough after the peak"
+  min_interval_points: "builder's proposal: a dosing interval's AUC by the trapezoid from fewer than 3 samples is unreliable"
+  early_window_tmax_multiple: "MS-01 §5 IV distribution evidence, early concentrations < 2 x tmax (as campaign/evaluate.py's early_ratio)"
+  onset_fraction: "builder's proposal; SME to confirm"
+  lag_fraction_of_tmax: "builder's proposal; SME to confirm"
+  secondary_peak_min_fraction: "builder's proposal; SME to confirm"
+  secondary_peak_min_rise: "builder's proposal, above typical assay variability; SME to confirm"
+  dose_exponent_tolerance: "builder's proposal; SME to confirm (a power-model exponent of 1 is dose-proportional)"
+  flip_flop_sensitivity: "builder's proposal; SME to confirm with FS-17's sensitivity definition"

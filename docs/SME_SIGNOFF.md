@@ -55,8 +55,10 @@ elimination. "Hits" means the item decided something in that run or will in T30.
 | R01f | MS-01 §4 S6: n = 200 parameter samples; the VPC default | `PBPK_MODELING_WORKFLOW.md` §4 S6; `dom/campaign/prediction.py`, `dom/campaign/vpc.py` | 1.0 | Prediction intervals at S6 | S6 | Not reached (VBE at S6) | P2 |
 | R01g | MS-01's other [SME] numbers: output resolution 20 pts/h (0–2 h) then 4 pts/h; dose-range deviation 25 %; fed/fasted delta 2; fed solubility sensitivity ±10-fold; diagnostic thresholds are ruleset data | §4 S0, S2, S3, §5, §6 | 1.0 | Sampling of every simulation; the nonlinearity trigger; the S3 fed gate | S0–S3 | Resolution: yes (Cmax at S2). The rest: no (one dose, fasted) | P2 |
 | R02 | Acceptance criteria: tier limits (high 1.25-fold, medium 1.5-fold, low 2-fold on AUC and Cmax; DDI ratios); metabolites held to the parent's limits | `dom/rulesets/pbpk_acceptance_criteria.yaml` (locked) | 2026.2-draft | Every pass / no pass | S1–S5, S6 DDI; Review & sign, Results | **Hits:** tier high, 1.25-fold | **P1** |
+| R02b | \|PE\| < 10 % (strict) for AUC and Cmax of every comparison, fitting and validation, every tier; all such comparisons must pass (owner, 2026-12-11, FS-28) | `dom/rulesets/pbpk_acceptance_criteria.yaml` `prediction_error`; `dom/acceptance.py`; MS-01 §8 (all locked) | 2026.3-draft | Every AUC / Cmax pass / no pass; stricter than the tier's fold limit | S1–S5; Review & sign, Results | Hits: S2's AUC PE +11 % now fails at every role | **P1** |
 | R03 | The default internal target, \|PE\| ≤ 10 % on internal AUC and Cmax when no one set one (owner, 2026-11-06), and how a target applies (R4d) | `pm/brief.py` `DEFAULT_INTERNAL_TARGET_PE`; `pm/plan.py` `applied_internal_target`; `dom/acceptance.py` (locked) | owner's rule 2026-11-06; criteria 2026.2-draft | A stricter verdict on internal (fitting) studies | S1–S3; Start, Review & sign | **Hits:** S2 round 2 failed on AUC PE +11 % (within 1.25-fold) | **P1** |
 | R04 | Diagnostic rules: every rule's evidence, thresholds (ratio 0.8 / 1.25, dose-norm 25 %, starts 0.5, exposure fallback 1.5-fold) and ordered actions; 0.7 adds Total Hepatic Clearance; `exposure_fallback` has no renal action | `dom/rulesets/diag_rules.yaml` (locked); `dom/diagnostics.py` | 0.7 | Which parameter each round fits, or escalation | S1–S3, SM; Campaign | **Hits:** S2 fitted `perm.intestinal`, then escalated ("no rule matched") at AUC 1.11× | **P1** |
+| R04b | Evidence-signal thresholds (FS-12): ratio 0.8 / 1.25, terminal ≥ 3 points, onset 10 % of Cmax, lag 0.25 × tmax, secondary peak ≥ 10 % of Cmax with a 20 % rise, dose exponent ± 0.2, flip-flop sensitivity 0.5, minimum points per phase / profile / interval | `dom/rulesets/evidence_signals.yaml` (locked); `dom/campaign/evidence.py` | 0.1 | When a curve signal reads high / low / present, and when data is too sparse to read it | Fitting strategist (FS-21 on) | Not yet used | P2 |
 | R05 | Fit bounds proposed when a person frees a parameter (copy of R01a; 0.1–10× where MS-01 gives none); wider than default is a warning | `pm/fit_bounds.yaml` (not locked); `pm/estimation.py` | 0.1 | The bounds a person sees and signs | Inputs, Review & sign | **Hits:** the GFR fraction can be freed only with a bound wider than [0, 3] | **P1** |
 | R06 | Parameter registry: placement, unit and S0 requirement of every CPF id (1.3: the release model) | `dom/parameters/registry.yaml` (locked) | 1.3 | Where each CPF value lands in PK-Sim | S0 builder; every stage | Hits (every input); names harvested, round-tripped | P2 |
 | R07 | Slot catalog: one slot per PK-Sim input, its fill rule, tolerance, `if_silent`, preferred source and gate | `dom/slots/catalog.yaml` (locked); read by `modeler_agents/slots/verify.py` (T15) | 0.2 | What the room must fill, how two values are compared, what happens when the client is silent, what blocks | Data room (T14–T19), Inputs readiness, MAP check | **Hits:** every slot of project 1 (T15–T19 build on it) | **P1** |
@@ -100,6 +102,15 @@ Carried over from the 2026-10-29 list where it still holds, with the questions f
 - **R01 MS-01.** The [SME] defaults from v1.0; stage SJ and the §7 budget split (v1.1); feedback cycles (v1.2); stage
   SM, per-analyte split rule 7 and metabolite gating (v1.3, D-25). **Open:** §9 (what the MAP contains) does not list
   the MAP's applications yet (B6 PR 2).
+- **R02b \|PE\| < 10 % everywhere (owner, 2026-12-11).** The owner's project standard, stricter than any FDA / EMA
+  PBPK default (EMA/CHMP/458101/2016 sets no number; FDA review practice cited by R02 is 0.8–1.25-fold). Precedent
+  only, not a PBPK rule: FDA's 1997 IVIVC guidance judges internal and external predictability by %PE of Cmax and AUC
+  (mean absolute %PE ≤ 10 %; each formulation ≤ 15 % internally, as review pack ref. 10 summarises it; **[VERIFY]**
+  the wording against the guidance, not fetched here). The rule is stricter still: every comparison, not a mean, and
+  strict < 10 %. **Questions:** (1) is < 10 % on every single comparison achievable given observed study-to-study
+  variability, or should a miss explained by that variability be a recorded `needs_decision` (as the Decisions entry
+  says) rather than a fail; (2) should Cmax, more variable than AUC, carry the same bound; (3) should DDI ratios
+  (today the tier rule) follow.
 - **R01a / R05 bounds.** The owner chose (2026-12-08) a per-compound GFR-fraction ceiling, 1 / (FF × fu), from the
   individual's GFR and renal plasma flow read from PK-Sim; the SME confirms it, and whether to use the blood-flow form
   Q_kidney × B:P / (fu × GFR) (review pack item 1). The GFR fraction is not the filtration fraction: it may exceed 1.
@@ -118,6 +129,12 @@ Carried over from the 2026-10-29 list where it still holds, with the questions f
   1.25-fold applies to base PK or to the decision metric only.
 - **R03 internal target.** Whether the 10 % default applies at all when no one set one, to which comparisons (the mean
   over formulations or each one), and whether it also applies to DDI ratios or to S5.
+- **R04b evidence signals (FS-12).** All thresholds except the 0.8 / 1.25 ratios (copied from R04) are the builder's
+  proposals without a published source. **Open:** (1) is a terminal t1/2 from 3 points enough, or should it be 4?
+  (2) onset at 10 % of Cmax and a lag beyond 0.25 × observed tmax; (3) a secondary peak at ≥ 10 % of Cmax rising ≥ 20 %
+  above its trough (assay noise); (4) dose proportionality as observed minus predicted power-model exponent, ± 0.2;
+  (5) flip-flop when |d ln(terminal slope) / d ln(absorption parameter)| ≥ 0.5 (with FS-17's definition); (6) the
+  fed/fasted signal reads tmax only, the fed AUC misfit being the fed study's own AUC ratio.
 - **R04 diag rules.** Every rule's evidence, thresholds and actions. **Open (T1, T3):** a renal action in
   `exposure_fallback`; the 0.7 Total Hepatic Clearance candidate; **new (T32):** the gap between the internal target
   (10 %) and the fallback's 1.5-fold, where no rule can fire and every round escalates.

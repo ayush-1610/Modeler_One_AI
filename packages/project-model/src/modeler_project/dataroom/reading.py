@@ -54,7 +54,8 @@ def read_uploads(store: DataRoomStore, *, use_ocr: bool = True, workers: int | N
             continue
         seen.add(sha)
         doc = store.doc(sha) if sha in known else None
-        if doc is not None and doc.parser_version.startswith(f"{SOURCE_VERSION}+"):
+        # a document stored naming the copy it was read from (before 2026-12-11) is read again
+        if doc is not None and doc.parser_version.startswith(f"{SOURCE_VERSION}+") and doc.file_sha256 == sha:
             f = known[sha]
             cached[sha] = RoomFile(path=path, name=f.name, sha256=sha, size_bytes=len(data), kind=f.kind, read_as=f.name,
                                    state=f.state, reason=f.reason, pages=f.pages, ocr_pages=f.ocr_pages,

@@ -2375,10 +2375,10 @@ def test_the_signed_basis_records_no_blinded_studys_nca_blq_or_decision_reasons(
     rep = NcaReproduction(settings=NcaSettings(integration="lin", time_basis="nominal", blq="0", lambda_z="r2"),
                           compared=10, differ=2, summary="EX-01: 2 of 10 not reproduced (Cmax 35.6 ng/mL)")
     view = view.model_copy(update={"studies": tuple(s.model_copy(update={"nca_reproduction": rep}) for s in view.studies)})
-    open_basis = publication_basis(view, plan_publication(view, by="u"), hidden=None)
+    open_basis = publication_basis(view, plan_publication(view, by="u"), hidden=None, readings={})
     assert open_basis["blq"] and open_basis["nca_reproduction"] and open_basis["blinded_studies"] == 0
     hidden = _listed("EX-01")
-    basis = publication_basis(view, plan_publication(view, by="u", hidden=hidden), hidden=hidden)
+    basis = publication_basis(view, plan_publication(view, by="u", hidden=hidden), hidden=hidden, readings={})
     assert basis["blq"] == [] and basis["nca_differ"] == [] and basis["nca_reproduction"] == []
     assert not any("EX-01" in d["id"] or "EX-01" in d["title"] for d in basis["decisions"])
     assert basis["blinded_studies"] == 1
@@ -2391,17 +2391,17 @@ def test_the_signed_basis_records_no_blinded_studys_nca_blq_or_decision_reasons(
     assert "EX-01" not in text and "35.6" not in text
     # a study held because its concentrations are in a withheld file (not on the list) is left out the same way
     hidden = _withheld_file(view, "conc.tsv")
-    basis = publication_basis(view, plan_publication(view, by="u", hidden=hidden), hidden=hidden)
+    basis = publication_basis(view, plan_publication(view, by="u", hidden=hidden), hidden=hidden, readings={})
     assert basis["blinded_studies"] == 1 and not any("EX-01" in d["id"] for d in basis["decisions"])
     # no quote from a withheld file, anywhere in the signed basis
     for name in ("synopsis.md", "conc.tsv", "diss.tsv"):
         hidden = _withheld_file(view, name)
         sha = next(f.sha256 for f in view.files if f.name == name)
         assert sha not in json.dumps(publication_basis(view, plan_publication(view, by="u", hidden=hidden),
-                                                       hidden=hidden)["room_basis"]), name
+                                                       hidden=hidden, readings={})["room_basis"]), name
     # a product whose release only a withheld file gives is not recorded as sent
     hidden = _withheld_file(view, "diss.tsv")
-    products = publication_basis(view, plan_publication(view, by="u", hidden=hidden), hidden=hidden)["room_basis"]["products"]
+    products = publication_basis(view, plan_publication(view, by="u", hidden=hidden), hidden=hidden, readings={})["room_basis"]["products"]
     assert {p["name"]: p["sent"] for p in products} == {"Refamide 100 mg": True, "Exampleamide 100 mg": False}
 
 

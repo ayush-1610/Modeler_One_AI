@@ -22,6 +22,12 @@ Rules:
 - **Two readings that disagree keep both** (plan T78): the item is `readings_disagree` with every value (or table) the
   readings gave, and none of them is a fact of the reading, so no value is chosen; a person decides. `same_value` is
   the one rule for when two readings agree.
+- **A newer reading never replaces one by itself** (plan T80, spec §5.1 G5): a re-read or a correction sits beside the
+  project's reading until a person accepts it, and `reading_diff` says what it would change. An `additive` reading (the
+  items a checklist gained, everything else copied unchanged) waits too (`waiting_additive`), and is taken at the
+  project's next send (spec §5.3).
+- **The project's extraction** of a file is made from the reading it takes (`extraction_of`); `made_from` says whether
+  a stored extraction is that reading's.
 """
 
 from __future__ import annotations
@@ -32,14 +38,16 @@ import re
 import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
+from modeler_intake.room import LINES_VERSION
 from modeler_intake.room_specs import Extraction, Fact, TableDescription
+from modeler_intake.source_model import SourceDocument
 from modeler_project.dataroom.answer_cache import _TENANT
 from modeler_project.dataroom.extract import COUNT_FIELDS, count_in, parse_number
-from modeler_project.dataroom.reading_checklists import Form
+from modeler_project.dataroom.reading_checklists import ChecklistItem, ChecklistSet, Form
 from modeler_project.store import _publish  # the project store's write-once primitive: linked into place, never replaced
 from modeler_project.workspace import Workspace
 from pbpk_domain.atomic_io import file_lock
@@ -47,6 +55,8 @@ from pbpk_domain.units import UnitError, is_molar, minutes_per, umol_per_l_per
 
 READINGS_DIR = "readings"
 ACCEPTED = "accepted.jsonl"
+READER = "reader"            # the agent record of an extraction made from a frozen reading
+IMPORTED = "imported"        # … and the kind (and `how`) of a reading wrapped around an extraction from before the switch
 
 ReadHow = Literal["code", "reader", "second", "open", "person", "imported"]
 ItemState = Literal["read", "not_in_file", "readings_disagree", "unreadable"]
@@ -126,6 +136,32 @@ class ReaderIdentity(_Frozen):
     models: tuple[str, ...]
 
 
+class TableFinding(_Frozen):
+    """What the checker (A9) found wrong with one table as the file was read, where the table is, and whether the reader
+    described it again after being told. Nobody checks the new description: a person does."""
+
+    kind: str
+    part: str
+    first_line: int
+    last_line: int
+    issue: str
+    corrected: bool = False
+
+
+class ReadingCheck(_Frozen):
+    """A9's check of the reading's tables (plan T79, T80), made once, before the reading was frozen: never again, by any
+    project. `identity`: the model that checked (provider/model; "" when none did); `same_model`: it also read the file,
+    so it was not a second opinion; `checked`: tables it looked at; `not_checked`: why it did not (no model set up for it,
+    or it gave no answer), so a person knows these tables had no second reader."""
+
+    by: str = ""
+    identity: str = ""
+    same_model: bool = False
+    checked: int = 0
+    findings: tuple[TableFinding, ...] = ()
+    not_checked: str = ""
+
+
 class FileReading(_Frozen):
     """One frozen reading of one file's content. `reading_id` is assigned by `ReadingStore.put`."""
 
@@ -146,6 +182,7 @@ class FileReading(_Frozen):
     by: str
     calls: int = Field(ge=0)
     cost_usd: float = Field(ge=0)
+    check: ReadingCheck | None = None     # None: no tables to check, or made before A9 moved here (an imported reading)
 
     @field_validator("tables")
     @classmethod
@@ -262,6 +299,28 @@ class ReadingStore:
         """The reading this project accepted last; None when it accepted none."""
         mine = [row for row in self._accepted(sha256) if row["project"] == project_id]
         return self.get(sha256, mine[-1]["reading_id"]) if mine else None
+
+    def newer(self, sha256: str, project_id: str) -> tuple[FileReading, ...]:
+        """The readings of this content frozen after the one the project uses, oldest first: what it could take
+        instead. Another project's imported reading is never among them. None when the project uses no reading."""
+        used = self.used(sha256, project_id)
+        if used is None:
+            return ()
+        return tuple(r for r in self.readings(sha256)
+                     if _number(r.reading_id) > _number(used.reading_id) and r.kind != IMPORTED)
+
+    def waiting_additive(self, sha256: str, project_id: str) -> FileReading | None:
+        """The additive reading waiting for this project: the newest one that adds checklist items to the reading it
+        uses, directly or through other additive readings; None when none does."""
+        used = self.used(sha256, project_id)
+        if used is None:
+            return None
+        chain, waiting = {used.reading_id}, None
+        for reading in self.newer(sha256, project_id):
+            if reading.kind == "additive" and reading.based_on in chain:
+                chain.add(reading.reading_id)
+                waiting = reading
+        return waiting
 
     # --- writes -----------------------------------------------------------------------------------------------------
 
@@ -438,6 +497,85 @@ def _bound(text: str) -> str:
     return re.sub(r"([<>≤≥])\s+", r"\1", _text(text))
 
 
+# --- what a newer reading changes (plan T80) ------------------------------------------------------------------------
+
+
+class ReadingDiff(_Frozen):
+    """What `new` gives otherwise than `old`, for a person to decide by (spec §5.1): facts added, removed and changed
+    (before, after), the checklist items whose outcome differs (before, after), the items only one of them asked, and
+    the tables added and removed (a table described otherwise is both)."""
+
+    added: tuple[ReadFact, ...] = ()
+    removed: tuple[ReadFact, ...] = ()
+    changed: tuple[tuple[ReadFact, ReadFact], ...] = ()
+    states: tuple[tuple[ItemStatus, ItemStatus], ...] = ()
+    new_items: tuple[ItemStatus, ...] = ()
+    dropped_items: tuple[ItemStatus, ...] = ()
+    tables_added: tuple[TableDescription, ...] = ()
+    tables_removed: tuple[TableDescription, ...] = ()
+
+
+def _about(f: ReadFact) -> tuple[str, str]:
+    """What a fact is about: its field and subject."""
+    return f.fact.field, _text(f.fact.subject)
+
+
+def _words(f: ReadFact) -> tuple[str, ...]:
+    """Everything a fact says. The unit keeps its case (mM is not MM); where it was quoted from is not said by it."""
+    unit = " ".join(unicodedata.normalize("NFKC", f.fact.unit).split())
+    return (*_about(f), _plain(f.fact.value), unit, _plain(f.fact.note), _plain(f.fact.product))
+
+
+def _outcome(status: ItemStatus) -> tuple[object, ...]:
+    """An item's outcome: its state, and what a state that gives no fact keeps (both sides of a disagreement)."""
+    return status.state, sorted(_words(v) for v in status.values), sorted(t.model_dump_json() for t in status.tables)
+
+
+def reading_diff(old: FileReading, new: FileReading) -> ReadingDiff:
+    """What `new` changes of `old`. A fact said the same way in both is no change; of the rest, two about the same
+    field and subject are one changed fact, and the others are added or removed."""
+    left = list(new.facts)
+    unmatched = []
+    for fact in old.facts:
+        same = next((n for n, other in enumerate(left) if _words(other) == _words(fact)), None)
+        if same is None:
+            unmatched.append(fact)
+        else:
+            del left[same]
+    changed, removed = [], []
+    for fact in unmatched:
+        other = next((n for n, o in enumerate(left) if _about(o) == _about(fact)), None)
+        if other is None:
+            removed.append(fact)
+        else:
+            changed.append((fact, left.pop(other)))
+    before, after = {s.item: s for s in old.items}, {s.item: s for s in new.items}
+    return ReadingDiff(
+        added=tuple(left), removed=tuple(removed), changed=tuple(changed),
+        states=tuple((s, after[s.item]) for s in old.items if s.item in after and _outcome(s) != _outcome(after[s.item])),
+        new_items=tuple(s for s in new.items if s.item not in before),
+        dropped_items=tuple(s for s in old.items if s.item not in after),
+        tables_added=tuple(t for t in new.tables if t not in old.tables),
+        tables_removed=tuple(t for t in old.tables if t not in new.tables))
+
+
+def missing_items(reading: FileReading, checklists: ChecklistSet) -> tuple[ChecklistItem, ...]:
+    """The items the checklists of the reading's document types ask that the reading never asked (spec §5.3)."""
+    asked = {s.item for s in reading.items}
+    return tuple(i for i in checklists.for_types(reading.doc_types) if i.id not in asked)
+
+
+def same_lines(reading: FileReading, doc: SourceDocument, *, ocr: bool) -> bool:
+    """Whether the reading was made from the lines `doc` gives now: the same line reader, parser and OCR setting. Its
+    facts point to lines, so a reading made from other lines is not put onto these (Review focus 4)."""
+    return (reading.reader.lines_version == LINES_VERSION
+            and reading.reader.parser == f"{doc.parser} {doc.parser_version}"
+            and reading.reader.reader_version.endswith(f"; ocr {'on' if ocr else 'off'}"))
+
+
+# --- a project's extraction from a reading ----------------------------------------------------------------------------
+
+
 def to_extraction(reading: FileReading, path: str) -> Extraction:
     """The project's extraction of a file from a frozen reading: the project's path set on every fact and table, and
     the fields of the checklist items not in the file as `not_found`. The reading itself is not changed."""
@@ -448,8 +586,28 @@ def to_extraction(reading: FileReading, path: str) -> Extraction:
                       not_found=not_found)
 
 
+def extraction_of(reading: FileReading, path: str) -> tuple[Extraction, dict[str, str]]:
+    """The project's extraction of the file at `path` from `reading`, and the agent record stored with it."""
+    models = reading.reader.models
+    return to_extraction(reading, path), {
+        "agent": READER, "reading": reading.reading_id, "reader_version": reading.reader.reader_version,
+        "model": " + ".join(models), "identity": models[0] if models else "", "prompt": reading.reader.prompt_version}
+
+
+def made_from(agent: dict[str, Any] | None, reading: FileReading) -> bool:
+    """Whether a stored extraction (its agent record) is this reading's: one that names it, or, for an imported reading,
+    the project's extraction from before the switch it was made from."""
+    if agent is None:
+        return False
+    if agent.get("agent") == READER:
+        return agent.get("reading") == reading.reading_id
+    return reading.kind == IMPORTED and agent.get("agent") != "code"
+
+
 __all__ = [
     "ACCEPTED",
+    "IMPORTED",
+    "READER",
     "READINGS_DIR",
     "FileReading",
     "ItemState",
@@ -458,9 +616,17 @@ __all__ = [
     "ReadFact",
     "ReadHow",
     "ReaderIdentity",
+    "ReadingCheck",
+    "ReadingDiff",
     "ReadingKind",
     "ReadingStore",
+    "TableFinding",
+    "extraction_of",
+    "made_from",
+    "missing_items",
     "reader_version",
+    "reading_diff",
+    "same_lines",
     "same_value",
     "to_extraction",
 ]

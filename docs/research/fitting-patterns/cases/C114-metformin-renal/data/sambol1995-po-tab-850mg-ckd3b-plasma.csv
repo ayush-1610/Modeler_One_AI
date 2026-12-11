@@ -1,0 +1,25 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S8.4.1 panel (o), ESM page 94: 'Metformin − 850 mg, po (CKD3B)', legend 'Venous Blood Plasma, Sambol et al. 1995',
+# y-axis 'Metformin Blood [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 403.462 = 0 h, point 506.229 = 72; y log point 270.918 = 10 µg/ml, point 358.538 = 0.001 (least squares over 7 x and 5 y labelled ticks; max residual x 0.004 pt, y 0.003 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+sambol1995-po-tab-850mg-ckd3b-plasma,ESM Fig S8.4.1 (o),94,venous blood plasma,1.0045,1.0045,h,1.794,µg/ml,,,404.896,287.261,0.701,0.189,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd3b-plasma,ESM Fig S8.4.1 (o),94,venous blood plasma,1.4888,1.4888,h,2.293,µg/ml,,,405.587,284.930,0.701,0.241,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd3b-plasma,ESM Fig S8.4.1 (o),94,venous blood plasma,2.0045,2.0045,h,2.669,µg/ml,,,406.323,283.485,0.701,0.281,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd3b-plasma,ESM Fig S8.4.1 (o),94,venous blood plasma,2.5243,2.5243,h,3.323,µg/ml,,,407.065,281.399,0.701,0.349,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd3b-plasma,ESM Fig S8.4.1 (o),94,venous blood plasma,3.0002,3.0002,h,3.713,µg/ml,,,407.744,280.343,0.701,0.39,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd3b-plasma,ESM Fig S8.4.1 (o),94,venous blood plasma,4.0232,4.0232,h,4.087,µg/ml,,,409.205,279.431,0.701,0.43,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd3b-plasma,ESM Fig S8.4.1 (o),94,venous blood plasma,6.021,6.021,h,3.873,µg/ml,,,412.056,279.942,0.701,0.407,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd3b-plasma,ESM Fig S8.4.1 (o),94,venous blood plasma,8.0083,8.0083,h,3.081,µg/ml,,,414.893,282.118,0.701,0.324,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd3b-plasma,ESM Fig S8.4.1 (o),94,venous blood plasma,9.9977,9.9977,h,2.621,µg/ml,,,417.732,283.656,0.701,0.276,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd3b-plasma,ESM Fig S8.4.1 (o),94,venous blood plasma,11.985,11.985,h,2.032,µg/ml,,,420.569,286.076,0.701,0.214,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd3b-plasma,ESM Fig S8.4.1 (o),94,venous blood plasma,15.997,15.997,h,1.258,µg/ml,,,426.295,290.636,0.701,0.132,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd3b-plasma,ESM Fig S8.4.1 (o),94,venous blood plasma,23.993,23.993,h,0.5996,µg/ml,,,437.707,297.688,0.701,0.0631,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd3b-plasma,ESM Fig S8.4.1 (o),94,venous blood plasma,29.971,29.971,h,0.43,µg/ml,,,446.241,300.851,0.701,0.0452,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd3b-plasma,ESM Fig S8.4.1 (o),94,venous blood plasma,35.998,35.998,h,0.2444,µg/ml,,,454.843,306.225,0.701,0.0257,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd3b-plasma,ESM Fig S8.4.1 (o),94,venous blood plasma,48.016,48.016,h,0.1253,µg/ml,,,471.997,312.583,0.701,0.0132,digitised UNVERIFIED
+sambol1995-po-tab-850mg-ckd3b-plasma,ESM Fig S8.4.1 (o),94,venous blood plasma,71.816,71.816,h,0.03391,µg/ml,,,505.966,325.015,0.701,0.00357,digitised UNVERIFIED

@@ -1,5 +1,6 @@
-"""The Data room's answers beside the room itself (plan 2026-11-21 v2 §9 "API"): its uploads, its background run, and
-the source viewer's file, part and page. The room is the engine's own model (`modeler_project.dataroom.DataRoomView`).
+"""The Data room's answers beside the room itself (plan 2026-11-21 v2 §9 "API"): its uploads, its background run, the
+frozen readings its files are read through, and the source viewer's file, part and page. The room is the engine's own
+model (`modeler_project.dataroom.DataRoomView`).
 """
 
 from __future__ import annotations
@@ -7,6 +8,7 @@ from __future__ import annotations
 from typing import Literal
 
 from modeler_api.views.common import View
+from modeler_project.dataroom.file_readings import ReadingDiff, ReadingKind
 
 
 class RoomUpload(View):
@@ -103,6 +105,18 @@ class RoomRunSlotEstimate(View):
     calibration: dict[str, str | int] | None = None
 
 
+class RoomRunReaderEstimate(View):
+    """A first reading's share of the estimate (T79): each file still to read is read into its frozen reading in several
+    conversations (its checklist's groups, a second reading of the required items, an open pass), each counted as one
+    A8 extraction of the calibration run. Not measured yet (`calibrated` false); a file with a frozen reading costs
+    nothing and is not counted."""
+
+    calibrated: bool
+    conversations_low: int
+    conversations_high: int
+    basis: str
+
+
 class RoomRunEstimate(View):
     """What the next run is expected to cost on paid models (`modeler_agents.dataroom.cost`; plan 2026-11-24 §2.4), from
     the files still to read and their sizes: tokens ≈ characters / 4, per file 8.5 to 10 calls and 9,000 to 13,000
@@ -123,6 +137,7 @@ class RoomRunEstimate(View):
     usd_high: float
     agents: list[RoomRunEstimateAgent]
     slots: RoomRunSlotEstimate
+    reader: RoomRunReaderEstimate | None = None
     basis: str
     run_cap_usd: float
     month_cap_usd: float
@@ -208,3 +223,53 @@ class RoomPublished(View):
     signature_id: str
     manifestation: str
     repeated: bool                   # this press was sent already: its publication is answered again, nothing signed (T70)
+
+
+class RoomItemCounts(View):
+    """A reading's checklist items by what became of them."""
+
+    read: int
+    not_in_file: int
+    readings_disagree: int
+    unreadable: int
+
+
+class RoomNewerReading(View):
+    """A reading of a file frozen after the one the project uses; the project takes it only on a person's word."""
+
+    reading_id: str
+    kind: ReadingKind
+    reader_version: str
+    read_at: str
+    by: str
+
+
+class RoomFileReading(View):
+    """The frozen reading a project uses for one file (plan 2026-12-11 §T80), and what it could take instead."""
+
+    path: str
+    sha256: str
+    reading_id: str                  # the reading the project uses
+    kind: ReadingKind
+    reader_version: str
+    items: RoomItemCounts
+    newer_readings: list[RoomNewerReading]
+    additive_waiting: str            # the reading with newly asked items the next send takes; "" when none
+    newer_reader: bool               # the file would be read otherwise now (reader or checklists changed): offer a re-read
+
+
+class RoomReadings(View):
+    """Every file of the room the project uses a frozen reading of."""
+
+    files: list[RoomFileReading]
+
+
+class RoomReadingDiff(View):
+    """What reading `new` of a file gives otherwise than reading `base`."""
+
+    sha256: str
+    path: str
+    base: str
+    new: str
+    diff: ReadingDiff
+
