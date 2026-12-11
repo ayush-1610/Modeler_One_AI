@@ -13,6 +13,32 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### FS-23: the "selection" data role, kept apart from final validation (2026-12-11; science)
+- **What changed:** a held-out study that chooses between two tied model alternatives (design §5 decisions 8 and 12,
+  tie-break step 3) now has its own role. `split.Assignment.SELECTION` (locked); `acceptance.Role` gains `"selection"`
+  (locked): judged by the tier like any held-out prediction, never by the MAP's internal |PE| target, and grouped apart,
+  so it is never counted as validation; `AcceptanceReport.has_selection` / `has_final_validation`. `map.py` (locked):
+  a SELECTION study of a core class is simulated in S5 beside the validation studies (otherwise it would silently get
+  no scenario). `campaign/evaluate.acceptance_role` maps a MAP assignment to its acceptance role and replaces
+  `campaign_activities.py`'s "anything not INTERNAL is validation" (which would have scored a selection study as
+  validation). Model plan: role `SELECTION` (`plan.py`, `PlacementRequest`); an error when a non-core study is placed
+  there, a warning `no-final-validation` when every held-out study selects. Campaign MAR: the S5 groups table labels the
+  role "selection (tie-break, not final validation)", S5 names the selection studies, and when no EXTERNAL study is
+  left in S5 (an S6 study verifies its application, not the base model) the limitations, the conclusion and the M15
+  table say "No study is left for final validation"; S5's coverage notes name a selection study that is not of a core
+  class (not simulated). Web: the role's
+  labels; the D3 canvas shows a selection study in the S5 node, marked "selection".
+- **Why:** studies that break a tie took part in choosing the model, so they cannot show its predictive performance
+  (owner, 2026-12-11; MS-01; EMA). Reporting them as validation would overstate the evidence.
+- **Impact:** no change to any existing split, MAP or verdict: `split_studies` never assigns SELECTION, and a 400-case
+  corpus (`packages/pbpk-domain/tests/split_corpus.py`) splits identically to `origin/main` cd56cb6
+  (`packages/pbpk-domain/tests/data/split_golden_fs23.json`).
+  API: `Placement.role` / `PlacementRequest.role` enum gains `SELECTION` (`docs/api/openapi.json`). Nothing assigns
+  the role automatically yet (the fitting plan generator and runner, FS-18/FS-21, will). Tests:
+  `packages/pbpk-domain/tests/test_split_selection.py` (3) and `test_plan.py::test_a_selection_study_reaches_the_map_apart_from_final_validation`,
+  `req("FS-23")`. Locked files `split.py`, `acceptance.py`, `map.py` changed with the owner's approval (FS-23 chat);
+  hashes refreshed in that commit.
+
 ### The switch: the room reads through frozen readings; A8's per-question extraction is retired (T79) (2026-12-11)
 - **What changed (agents, project model, API):** the Data room's extract stage (`stages.extract`) now reads each file
   through its frozen reading (`modeler_agents/dataroom/frozen.py`, new; spec §5.1, §5.4, plan §T79):

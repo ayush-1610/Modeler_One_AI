@@ -516,12 +516,12 @@ def _training_stage(study: StudyRecord, study_class: StudyClass, cpf: CPF, have_
 
 def _scenario_stages(assignment: Assignment, study_class: StudyClass, train: str | None = None) -> tuple[str, ...]:
     """The stages a study is simulated in: an internal study trains its stage and is re-simulated in S4; an
-    external study of a core class is judged in S5. Anything else (flagged classes, supportive studies) has no
-    S0–S5 scenario."""
+    external study of a core class is judged in S5, and so is a selection study (FS-23), in its own acceptance role.
+    Anything else (flagged classes, supportive studies) has no S0–S5 scenario."""
     if assignment is Assignment.INTERNAL:
         train = train or _CLASS_STAGE.get(study_class)
         return (train, "S4") if train else ()
-    if assignment is Assignment.EXTERNAL and study_class in _S5_CLASSES:
+    if assignment in (Assignment.EXTERNAL, Assignment.SELECTION) and study_class in _S5_CLASSES:
         return ("S5",)
     return ()
 
@@ -608,6 +608,9 @@ def stage_coverage(map_doc: MapDocument, stage: str) -> StageCoverage:
                              "in S6, not S5 (MS-01 §3.3 rule 4)")
             elif row.assignment == Assignment.SUPPORTIVE.value:
                 notes.append(f"{row.study_id} ({row.study_class}) is supportive context only; not simulated")
+            elif row.assignment == Assignment.SELECTION.value:
+                notes.append(f"{row.study_id} ({row.study_class}) is a selection study but not a core class: it is not "
+                             "simulated in S5 and chooses nothing (FS-23)")
     skip = _SKIP_REASON.get(stage) if kind in ("fit", "validate", "predict") and not studies else None
     if skip is None and kind in ("fit", "validate") and studies and map_doc.model_system_sha256:
         gated_studies = {s.study_id for s in map_doc.scenarios if s.stage == source and s.gated}

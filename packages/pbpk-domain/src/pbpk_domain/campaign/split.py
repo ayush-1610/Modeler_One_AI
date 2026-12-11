@@ -43,6 +43,9 @@ class Assignment(str, Enum):
     INTERNAL = "INTERNAL"      # used to fit the model
     EXTERNAL = "EXTERNAL"      # used to validate the model (not fitted)
     SUPPORTIVE = "SUPPORTIVE"  # flagged study with no planned application; context only
+    # held out, but spent choosing between tied model alternatives (design §5 decisions 8 and 12, FS-23): judged like a
+    # prediction, never counted as final validation. Set by a signed fitting plan or a person, never by `split_studies`.
+    SELECTION = "SELECTION"
 
 
 class Statistic(str, Enum):

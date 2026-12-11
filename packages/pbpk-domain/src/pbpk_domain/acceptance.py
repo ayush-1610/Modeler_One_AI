@@ -10,6 +10,10 @@ metabolite is judged by the same tier limits as the parent, and a good parent fi
 A MAP may set a stricter internal target, |prediction error| ≤ t % (MS-01 §8: "Stricter MAP criteria (e.g. |PE| ≤ 10 %)
 are allowed for internal groups; they must never be looser than the tier"). It applies to the AUC and Cmax of the
 fitting (internal) comparisons on top of the tier's limit; validation (external) comparisons are judged by the tier only.
+
+A "selection" comparison (FS-23; design §5 decisions 8 and 12) is a held-out study used to choose between tied model
+alternatives. It is judged by the tier like a validation study but in its own role, so it is never counted as final
+validation; `AcceptanceReport.has_final_validation` says whether any validation study is left.
 """
 
 from __future__ import annotations
@@ -25,7 +29,7 @@ import yaml
 from pbpk_domain.m15 import Rating
 from pbpk_domain.metrics import within_guest_limits
 
-Role = Literal["fitting", "validation"]
+Role = Literal["fitting", "selection", "validation"]
 _RULESET_SECTION = {"AUC": "pk_parameters", "Cmax": "pk_parameters", "AUCR": "ddi_ratios", "CmaxR": "ddi_ratios"}
 _BOUNDARY_RTOL = 1e-12
 
@@ -99,6 +103,16 @@ class AcceptanceReport:
 
     def failures(self) -> list[Verdict]:
         return [v for v in self.verdicts if not v.passes]
+
+    @property
+    def has_selection(self) -> bool:
+        """Some comparison is a selection study (it chose between tied model alternatives)."""
+        return any(g.role == "selection" for g in self.groups)
+
+    @property
+    def has_final_validation(self) -> bool:
+        """Some comparison is a validation study; selection studies never count as one."""
+        return any(g.role == "validation" for g in self.groups)
 
 
 def _judge(comparison: Comparison, rule: dict[str, Any], target_pe: float | None = None) -> Verdict:
