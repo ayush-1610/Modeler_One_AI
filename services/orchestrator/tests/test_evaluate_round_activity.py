@@ -41,7 +41,8 @@ def _cpf() -> CPF:
     ))
 
 
-def _write_map(tmp_path: Path, *, internal_target_pe: float | None = None, recorded_fold: float | None = None) -> str:
+def _write_map(tmp_path: Path, *, internal_target_pe: float | None = None, recorded_fold: float | None = None,
+               pe_rule: bool = True) -> str:
     studies = [
         StudyRecord(study_id="iv", n=12, design="SD", route=Route.IV_BOLUS, dose_mg=5.0, infusion_time_min=5.0,
                     formulation=FormulationKind.SOLUTION, food_state=FoodState.FASTED, n_timepoints=15),
@@ -56,6 +57,9 @@ def _write_map(tmp_path: Path, *, internal_target_pe: float | None = None, recor
         criteria = json.loads(json.dumps(m.acceptance.criteria))
         for rule in criteria["pk_parameters"].values():
             rule["max_fold"] = recorded_fold
+        m = m.model_copy(update={"acceptance": m.acceptance.model_copy(update={"criteria": criteria})})
+    if not pe_rule:   # a MAP signed before criteria 2026.3-draft recorded no |PE| < 10 % rule (FS-28)
+        criteria = {k: v for k, v in m.acceptance.criteria.items() if k != "prediction_error"}
         m = m.model_copy(update={"acceptance": m.acceptance.model_copy(update={"criteria": criteria})})
     p = tmp_path / "map.json"
     p.write_text(m.model_dump_json(), encoding="utf-8")
@@ -121,13 +125,19 @@ def test_without_results_bundle_cannot_pass(tmp_path: Path) -> None:
 
 
 def test_the_maps_internal_target_judges_the_internal_study(tmp_path: Path) -> None:
-    # predicted / observed = 1 / 1.15: within the high tier's 1.25-fold, but |PE| = 13 % exceeds a 10 % target (MS-01 §8)
+    # predicted / observed = 1 / 1.15: within the high tier's 1.25-fold, but |PE| = 13 % exceeds a 10 % target (MS-01 §8).
+    # A MAP signed before criteria 2026.3-draft (no |PE| rule): the tier passes it, the MAP's internal target fails it.
     results = RoundRunResult(results_uri=_write_profiles(tmp_path), cpf_uri="x", cpf_sha256="b" * 64)
     observed = _write_observed(tmp_path, GOLDEN_AUC * 1.15, GOLDEN_CMAX * 1.15)
-    assert evaluate_round(_ctx(tmp_path, map_uri=_write_map(tmp_path), observed_uri=observed), results).gate_passed
-    strict = evaluate_round(_ctx(tmp_path, map_uri=_write_map(tmp_path, internal_target_pe=10), observed_uri=observed), results)
+    old = _write_map(tmp_path, pe_rule=False)
+    assert evaluate_round(_ctx(tmp_path, map_uri=old, observed_uri=observed), results).gate_passed
+    strict = evaluate_round(_ctx(tmp_path, map_uri=_write_map(tmp_path, internal_target_pe=10, pe_rule=False),
+                                 observed_uri=observed), results)
     assert strict.gate_passed is False and strict.metrics["internal_target_pe"] == 10
     assert any("|PE| ≤ 10 %" in f for f in strict.findings)
+    # a new MAP records the |PE| < 10 % rule for every comparison (FS-28): it fails without any internal target
+    new = evaluate_round(_ctx(tmp_path, map_uri=_write_map(tmp_path), observed_uri=observed), results)
+    assert new.gate_passed is False and any("|PE| < 10 %" in f for f in new.findings)
 
 
 def test_the_criteria_the_map_was_signed_with_judge_the_round(tmp_path: Path) -> None:
@@ -135,5 +145,6 @@ def test_the_criteria_the_map_was_signed_with_judge_the_round(tmp_path: Path) ->
     results = RoundRunResult(results_uri=_write_profiles(tmp_path), cpf_uri="x", cpf_sha256="b" * 64)
     observed = _write_observed(tmp_path, GOLDEN_AUC * 2.5, GOLDEN_CMAX * 2.5)
     assert not evaluate_round(_ctx(tmp_path, map_uri=_write_map(tmp_path), observed_uri=observed), results).gate_passed
-    recorded = evaluate_round(_ctx(tmp_path, map_uri=_write_map(tmp_path, recorded_fold=3.0), observed_uri=observed), results)
+    recorded = evaluate_round(_ctx(tmp_path, map_uri=_write_map(tmp_path, recorded_fold=3.0, pe_rule=False),
+                                   observed_uri=observed), results)
     assert recorded.gate_passed is True

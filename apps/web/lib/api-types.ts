@@ -3795,6 +3795,7 @@ export interface components {
             min_fraction_within: number | null;
             /** Pk Parameters */
             pk_parameters: components["schemas"]["Criterion"][];
+            prediction_error: components["schemas"]["PredictionErrorRule"] | null;
             /** Ruleset */
             ruleset: string;
             /** Status */
@@ -12758,6 +12759,22 @@ export interface components {
             line?: number | null;
             /** Part */
             part: string;
+        };
+        /**
+         * PredictionErrorRule
+         * @description The |prediction error| rule on every comparison's AUC and Cmax, fitting and validation alike (FS-28).
+         */
+        PredictionErrorRule: {
+            /** Citation */
+            citation: string | null;
+            /** Max Abs Pct */
+            max_abs_pct: number;
+            /** Min Fraction Within */
+            min_fraction_within: number;
+            /** Parameters */
+            parameters: string[];
+            /** Strict */
+            strict: boolean;
         };
         /** PrepareRequest */
         PrepareRequest: {

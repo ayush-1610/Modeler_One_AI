@@ -87,7 +87,7 @@ BUDGET_FRACTION = {"S0": 0.01, "S1": 0.20, "S2": 0.20, "S3": 0.07, "SJ": 0.15, "
 # MS-01 v1.3 §7 (UNVERIFIED, D-25): when SM is planned it takes 10 % of the campaign and every other stage keeps 90 % of
 # its share, so the total stays the campaign budget.
 SM_BUDGET_FRACTION = 0.10
-MS01_VERSION = "1.4 (SJ, feedback cycles, metabolite stage SM, GFR-fraction ceiling UNVERIFIED)"
+MS01_VERSION = "1.4.1 (SJ, feedback cycles, metabolite stage SM, GFR-fraction ceiling, |PE| < 10 % on every comparison UNVERIFIED)"
 
 # Stage kinds (MS-01 §4). S1–S3 are round loops that may fit; S4/S5 simulate the final CPF once and judge it,
 # never fitting — a validation failure escalates rather than refits.

@@ -274,6 +274,10 @@ def _metrics(studies: Sequence[StudyPK], *, report: AcceptanceReport | None,
         metrics["ruleset"] = report.ruleset
         if report.internal_target_pe is not None:
             metrics["internal_target_pe"] = report.internal_target_pe
+        if report.prediction_error is not None:
+            metrics["prediction_error"] = report.prediction_error
+        # each comparison's |PE| with its role and group (FS-28): a failing validation never hides behind a passing fit
+        metrics["comparisons"] = report.prediction_errors()
         metrics["groups"] = [
             {"role": g.role, "group": g.group, "analyte": g.analyte, "quantity": g.quantity, "n": g.n,
              "fraction_within": g.fraction_within, "required_fraction": g.required_fraction, "passes": g.passes}

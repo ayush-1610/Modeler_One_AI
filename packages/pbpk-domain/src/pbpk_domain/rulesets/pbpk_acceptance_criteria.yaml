@@ -13,8 +13,14 @@
 # regulatory SMEs approve them; high-risk uses should be confirmed with the agency (scientific advice /
 # pre-submission meeting). A MAP may tighten any limit; loosening one requires a documented justification.
 id: pbpk-acceptance-criteria
-version: "2026.2-draft"
+version: "2026.3-draft"
 status: UNVERIFIED
+# 2026.3-draft (2026-12-11, the owner's decision, FS-28; UNVERIFIED pending SME sign-off): every tier adds
+#     `prediction_error`: the AUC and Cmax of every comparison (fitting and validation alike, every group and analyte)
+#     pass only with |prediction error| < 10 % (strict: 9.9 % passes, 10.0 % fails), on top of the tier's fold limit,
+#     and every such comparison must pass (min_fraction_within 1.0, not the tier's fraction). It is the owner's project
+#     standard, stricter than any FDA / EMA PBPK default (see the sources above). DDI ratios keep the tier rule. A MAP
+#     signed before this version keeps the criteria it recorded (D-35).
 # 2026.2-draft (2026-10-09, approved by the project owner with MS-01 v1.3, D-25; still UNVERIFIED pending SME
 #     sign-off): in a model system each analyte is judged as its own group (`acceptance.Comparison.analyte`). A
 #     metabolite, a co-parent and a racemic sum are held to the same tier limits and minimum fraction as the parent:
@@ -24,6 +30,7 @@ sources:
   ema_pbpk_reporting: "EMA Guideline on the reporting of PBPK modelling and simulation, EMA/CHMP/458101/2016 (effective 1 July 2019)"
   ich_m15: "ICH M15 General Principles for Model-Informed Drug Development, Step 4, 29 January 2026"
   fda_review_practice: "Li Y, Sun H, Zhang Z. The Evolution and Future Directions of PBPK Modeling in FDA Regulatory Review. Pharmaceutics 2025;17(11):1413"
+  owner_decision_2026_12_11: "Modeler One project standard, the owner's decision of 2026-12-11 (docs/plans/FS_TRACKER.md, Decisions): |prediction error| < 10 % for AUC and Cmax of every simulation compared with observed data. Precedent (not a PBPK rule): FDA guidance, Extended Release Oral Dosage Forms: Development, Evaluation, and Application of In Vitro/In Vivo Correlations (September 1997), internal and external predictability of an IVIVC judged by %PE of Cmax and AUC, mean absolute %PE <= 10 % (wording as summarised in docs/sme/2026-12-review-pack-p1.md ref. 10; [VERIFY] against the guidance)"
   guest_2011: "Guest EJ et al. Assessment of algorithms for predicting drug-drug interactions via inhibition mechanisms. Drug Metab Dispos 2011;39:170-173"
 
 tiers:
@@ -36,6 +43,7 @@ tiers:
       AUCR: {max_fold: 1.25, source: fda_review_practice}
       CmaxR: {max_fold: 1.25, source: fda_review_practice}
     min_fraction_within: 1.0
+    prediction_error: {max_abs_pct: 10, strict: true, parameters: [AUC, Cmax], roles: all, min_fraction_within: 1.0, source: owner_decision_2026_12_11}
   medium:
     description: "PBPK supports a decision together with substantial clinical evidence"
     pk_parameters:
@@ -45,6 +53,7 @@ tiers:
       AUCR: {guest_delta: 2, source: guest_2011}
       CmaxR: {guest_delta: 2, source: guest_2011}
     min_fraction_within: 0.8
+    prediction_error: {max_abs_pct: 10, strict: true, parameters: [AUC, Cmax], roles: all, min_fraction_within: 1.0, source: owner_decision_2026_12_11}
   low:
     description: "Exploratory or internal decisions; mechanistic understanding"
     pk_parameters:
@@ -54,6 +63,7 @@ tiers:
       AUCR: {max_fold: 2.0, source: guest_2011}
       CmaxR: {max_fold: 2.0, source: guest_2011}
     min_fraction_within: 0.8
+    prediction_error: {max_abs_pct: 10, strict: true, parameters: [AUC, Cmax], roles: all, min_fraction_within: 1.0, source: owner_decision_2026_12_11}
 
 # Evidence the report must contain regardless of tier (checked by the report generator).
 evidence_requirements:
