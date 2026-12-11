@@ -1494,7 +1494,6 @@ def read_extractions(inputs: Inputs) -> tuple[list[ReadTable], list[CheckedFact]
     by_path = {f.path: f for f in inputs.files}
     problems: list[Problem] = []
     tables: list[ReadTable] = []
-    facts: list[CheckedFact] = []
     for ext in inputs.extractions:
         for table in ext.tables:
             path = table.file or ext.file
@@ -1506,6 +1505,17 @@ def read_extractions(inputs: Inputs) -> tuple[list[ReadTable], list[CheckedFact]
             got = read_table(table.model_copy(update={"file": path}), doc, file=path, sha256=file.sha256)
             tables.append(got)
             problems += got.problems
+    facts = read_facts(inputs)
+    tables, found = _said_constants(tables, inputs.docs.values(), [f.fact.quote for f in facts if f.ok])
+    return tables, facts, problems + found
+
+
+def read_facts(inputs: Inputs) -> list[CheckedFact]:
+    """Every quoted fact of the extractions checked against its read document, in the extractions' order: the facts the
+    room reads (`read_extractions`), and the ones the slot agents read (T85, `modeler_agents.slots.stage.slot_facts`)."""
+    by_path = {f.path: f for f in inputs.files}
+    facts: list[CheckedFact] = []
+    for ext in inputs.extractions:
         for fact in ext.facts:
             path = fact.file or ext.file
             file = by_path.get(path)
@@ -1514,8 +1524,7 @@ def read_extractions(inputs: Inputs) -> tuple[list[ReadTable], list[CheckedFact]
                 facts.append(CheckedFact(fact=fact, ok=False, problem=f"{path}: no read document"))
                 continue
             facts.append(check_fact(fact.model_copy(update={"file": path}), doc, file=path, sha256=file.sha256))
-    tables, found = _said_constants(tables, inputs.docs.values(), [f.fact.quote for f in facts if f.ok])
-    return tables, facts, problems + found
+    return facts
 
 
 def _reading_grades(inputs: Inputs, facts: Sequence[CheckedFact]) -> list[Problem]:

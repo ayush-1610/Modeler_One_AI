@@ -81,7 +81,7 @@ _STATUS_RANK = {"missing": 3, "attention": 2, "ok": 1, "empty": 0}
 CHECK_SECTION: dict[str, str] = {
     "DOSE_BASIS_UNKNOWN": "model_input/substance", "DOSE_BASIS_NEEDS_MW": "model_input/substance",
     "SALT_MW_NOT_HEAVIER": "model_input/substance", "DOSE_EQUIVALENT_DIFFERS": "model_input/substance",
-    "UNIT_UNKNOWN": "model_input/substance", "DOSE_UNIT_NOT_STATED": "model_input/substance",
+    "DOSE_MW_PAIRS": "model_input/substance", "UNIT_UNKNOWN": "model_input/substance", "DOSE_UNIT_NOT_STATED": "model_input/substance",
     "DOSE_NUMBER_HELD_BACK": "model_input/substance",
     "LOT_TWO_PRODUCTS": "model_input/products", "LOT_CONFLICT": "model_input/products",
     "LOOKS_SIMULATED": "model_input/observed", "SPECIAL_POPULATION": "model_input/design",
@@ -95,7 +95,8 @@ READING_CHECKS = "source/files"
 NEEDS_YOU: dict[str, str] = {
     "DOSE_BASIS_UNKNOWN": "Is the dose the salt's or the free base's?",
     "DOSE_BASIS_NEEDS_MW": "The dose needs both molecular weights",
-    "SALT_MW_NOT_HEAVIER": "The salt's molecular weight is not above the base's",
+    "SALT_MW_NOT_HEAVIER": "The salt's molecular weight is not that of a salt of the base",
+    "DOSE_MW_PAIRS": "Two molecular weights of one form: which converts the dose?",
     "DOSE_EQUIVALENT_DIFFERS": "The dose's stated equivalent differs from the molecular weights",
     "DOSE_UNIT_NOT_STATED": "The dose states no unit",
     "LOOKS_SIMULATED": "Concentrations that look simulated",
