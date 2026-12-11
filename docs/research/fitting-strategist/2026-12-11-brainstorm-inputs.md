@@ -201,3 +201,4 @@ Fitting chronology (short):
 | G18 | Identifiability | no sensitivity analysis before choosing; correlation checks never fed |
 | G19 | Food effect | `food.fed_solubility_factor` has no PK-Sim path (project 2) |
 | G20 | Harvested names | the golden catalog comes from 4 models only; new structures need their PK-Sim names harvested from the engine first |
+| G21 | Structures only MoBi can build (some FS cases: C113, C118, C121; some target-mediated disposition) | not supported; stop as "not expressible (needs MoBi)" until closed, after biologics |
