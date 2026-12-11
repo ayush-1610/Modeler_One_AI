@@ -13,6 +13,24 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### FS-12: evidence signals, all computed (2026-12-11; science, thresholds UNVERIFIED)
+- **What changed:** new `pbpk_domain.campaign.evidence` computes the 13 evidence signals of the fitting-strategist design
+  §6.3 (`SignalId`: auc, cmax, tmax and t1/2 ratios, early and late bias, lag, secondary peak, dose proportionality,
+  accumulation ratio, fed/fasted shift, IV/oral consistency, flip-flop) from a round's simulated profiles, observed PK
+  and `StudyPK`, as frozen pydantic `Signal`s. Every `SignalId` is always in the output: without its data, or with too
+  few points (a terminal phase under 3 points, one dose level, no fed arm, no FS-17 sensitivity), a signal is
+  `observable=False` with the reason and never carries a number. Shape signals read the simulation at the observed
+  sampling times; time thresholds are relative to the observed tmax (no time unit assumed). An optional
+  `design: Mapping[str, StudyDesign]` (route, dose, food, regimen) is added beside the plan's interface (deviation:
+  the plan's inputs carry no dose, route or regimen, which dose proportionality, accumulation, lag and IV/oral need).
+  Thresholds in the new ruleset `rulesets/evidence_signals.yaml` 0.1, `UNVERIFIED` (ratio 0.8 / 1.25 from diag-rules
+  0.7; the rest the builder's proposals, each with its basis noted); SME questions added as R04b in
+  `docs/SME_SIGNOFF.md`. `diagnostics.py` is unchanged; nothing calls the new module yet (FS-21 will).
+- **Why:** half of today's evidence was never set (G15); each signal is now defined once, with its threshold, and tested.
+- **Impact:** no behaviour change in today's campaign loop. Tests: `packages/pbpk-domain/tests/test_evidence_signals.py`
+  (15, `req("FS-12")`). The new ruleset sits under a locked pattern: merged only with the owner's approval and refreshed
+  hashes.
+
 ### T92 fixes: the step bar above each screen comes out again; the four steps keep their names where four are listed (2026-12-11)
 - **What changed (web):** the three-step bar T92 put above each screen (`ScreenSteps`, in `AppShell`) is taken out of
   the shell (the component stays, unused, for the owner's call): the side navigation shows the three steps, as the
