@@ -4,7 +4,9 @@ uses that reading, with no model call and the same facts.
 
     reading_for(store, readings, path, doc, sha256, *, model, second, by, log_step, ocr) -> (FileReading, read now?)
     import_extraction(store, readings, sha256, extraction, *, project_id, by) -> FileReading
-    extraction_of(reading, path) -> (Extraction, agent record)
+    reread(store, readings, sha256, *, model, second, by, log_step) -> FileReading            (not accepted)
+    add_items(store, readings, sha256, doc, *, model, second, by, log_step, ocr, sets) -> FileReading | None
+    extraction_of(reading, path) -> (Extraction, agent record)                      (from `file_readings`)
 
 Rules:
 - **The reading a project uses** is found in this order: the one it accepted (`ReadingStore.used`), else the tenant's
@@ -12,7 +14,12 @@ Rules:
   project with no model call, else a first reading made now (`checklist_reader.read_file`), frozen (`put`) and
   accepted. Nothing of a file is frozen until its whole reading is made: a pause, a spent cap or a model that gave no
   answer leave nothing, and the next run reads the file from its start (Review focus 2).
-- **A frozen reading is never read again by a run**, `redo` included: re-reading on purpose is the room's offer (T80).
+- **A frozen reading is never read again by a run**, `redo` included: re-reading on purpose is the room's offer
+  (`reread`, plan T80). What it makes is frozen beside the project's reading and not accepted: a person sees what
+  changed and takes it or keeps the old one.
+- **A checklist that gained items** (spec §5.3): a run reads those items alone (`add_items`: an `additive` reading,
+  everything read before copied unchanged), only for a reading that differs from one made now by the checklists alone
+  (the same prompt, lines, parser and OCR), never for an imported one. It waits: the project takes it at its next send.
 - **A project's extraction from before the switch is kept as it is** (Review focus 1): it is wrapped as an `imported`
   reading accepted for that project only (never the tenant's, never offered to another project), and its
   `extractions/<sha>.json` is not written again, so nothing downstream changes and no model is asked.
@@ -20,7 +27,8 @@ Rules:
   and an agent record naming the reading (`{"agent": "reader", "reading": "r001", "reader_version": …}`), so every module
   after `read_extractions` reads it as before.
 - **Accepted, audited.** The run accepts a reading for a project the first time the project uses those bytes (the
-  run's starter, with why); a later change of reading is a person's (T80).
+  run's starter, with why); a later change of reading is a person's: accepting it, or the send that takes an additive
+  one (T80).
 """
 
 from __future__ import annotations
@@ -29,29 +37,36 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from modeler_agents.dataroom.checklist_reader import read_file, reading_version
+from modeler_agents.dataroom.checklist_reader import (
+    only_the_checklists_differ,
+    read_additional,
+    read_file,
+    reading_version,
+)
 from modeler_agents.llm import ChatModel
 from modeler_intake.room_specs import Extraction
 from modeler_intake.source_model import SourceDocument
 from modeler_project.dataroom.file_readings import (
+    IMPORTED,
+    READER,
     FileReading,
     ItemStatus,
     Position,
     ReaderIdentity,
     ReadFact,
     ReadingStore,
-    to_extraction,
+    extraction_of,
+    made_from,
+    missing_items,
 )
-from modeler_project.dataroom.reading_checklists import ChecklistSet, checklists
+from modeler_project.dataroom.reading_checklists import ChecklistItem, ChecklistSet, checklists
 from modeler_project.dataroom.store import DataRoomStore
 
-READER = "reader"            # the agent record of an extraction made from a frozen reading
-IMPORTED = "imported"        # … and the kind (and `how`) of a reading wrapped around an extraction from before the switch
+Second = ChatModel | Callable[[], ChatModel | None] | None     # the second reading's model, or a function giving it
 
 
 def reading_for(store: DataRoomStore, readings: ReadingStore, path: str, doc: SourceDocument, sha256: str, *,
-                model: ChatModel, second: ChatModel | Callable[[], ChatModel | None] | None, by: str,
-                log_step: Callable[[dict[str, Any]], None], ocr: bool,
+                model: ChatModel, second: Second, by: str, log_step: Callable[[dict[str, Any]], None], ocr: bool,
                 sets: ChecklistSet | None = None) -> tuple[FileReading, bool]:
     """The reading this project uses for the file at `path` (its content `sha256`, parsed as `doc`), and whether it was
     read now (True: the model was asked in this call). `ocr`: whether the run reads scans by OCR (part of the reading's
@@ -69,9 +84,7 @@ def reading_for(store: DataRoomStore, readings: ReadingStore, path: str, doc: So
         readings.accept(sha256, frozen.reading_id, project_id=project, by=by,
                         reason=f"{path}: the tenant's frozen reading of these bytes, used with no model call")
         return frozen, False
-    if callable(second) and not hasattr(second, "complete"):
-        second = second()
-    made = read_file(model, doc, sha256, checklists=sets, by=by, log_step=log_step, ocr=ocr, second=second)
+    made = read_file(model, doc, sha256, checklists=sets, by=by, log_step=log_step, ocr=ocr, second=_given(second))
     stored = readings.put(made)
     # another run may have frozen its first reading of the same bytes while this one read: that one is used (one first
     # reading per reader_version, plan T73), and this call's is dropped
@@ -81,6 +94,58 @@ def reading_for(store: DataRoomStore, readings: ReadingStore, path: str, doc: So
                         reason=f"{path}: {'read in this run' if read_now else 'read by another run at the same time'}, "
                                "this project's first reading of these bytes")
     return stored, read_now
+
+
+def _given(second: Second) -> ChatModel | None:
+    """The second reading's model, asked for now that a file is read (a function gives it only then)."""
+    return second() if callable(second) and not hasattr(second, "complete") else second
+
+
+def reread(store: DataRoomStore, readings: ReadingStore, sha256: str, *, model: ChatModel, second: Second, by: str,
+           log_step: Callable[[dict[str, Any]], None], sets: ChecklistSet | None = None) -> FileReading:
+    """The file read again from its start, on a person's word (spec §5.1, G5): a new reading beside the one the project
+    uses (kind "reread", based on it), frozen and NOT accepted, so nothing in the project changes until a person takes
+    it. A pause or a model that gave no answer (`NotAnswered`) freezes nothing."""
+    used = readings.used(sha256, store.ws.project_id)
+    file = next((f for f in store.files() if f.sha256 == sha256 and not f.duplicate_of), None)
+    doc = store.doc(sha256) if file is not None else None
+    if used is None or file is None or doc is None:
+        raise ValueError(f"this project has no reading of {sha256[:12]}… to read again: run the room first")
+    made = read_file(model, doc, sha256, checklists=sets or checklists(), by=by, log_step=log_step,
+                     ocr=bool(file.ocr_pages), second=_given(second))
+    return readings.put(made.model_copy(update={"kind": "reread", "based_on": used.reading_id}))
+
+
+def items_to_add(readings: ReadingStore, sha256: str, project_id: str, doc: SourceDocument, *, ocr: bool,
+                 sets: ChecklistSet | None = None) -> tuple[FileReading, tuple[ChecklistItem, ...]] | None:
+    """What the project's reading of a file lacks of the checklists as they are now: the reading to add to (the one
+    already waiting, else the one the project uses) and the items it never asked. None when there is nothing to add: it
+    asked them all, or it was made otherwise than this reader reads now (a re-read is offered instead), or it is an
+    imported reading, which is kept as it is."""
+    used = readings.used(sha256, project_id)
+    if used is None or used.kind == IMPORTED:
+        return None
+    sets = sets or checklists()
+    base = readings.waiting_additive(sha256, project_id) or used
+    if not only_the_checklists_differ(base, doc, checklists=sets, ocr=ocr):
+        return None
+    missing = missing_items(base, sets)
+    return (base, missing) if missing else None
+
+
+def add_items(store: DataRoomStore, readings: ReadingStore, sha256: str, doc: SourceDocument, *, model: ChatModel,
+              second: Second, by: str, log_step: Callable[[dict[str, Any]], None], ocr: bool,
+              sets: ChecklistSet | None = None) -> FileReading | None:
+    """The items the checklists gained since this project's reading of the file, read now into an additive reading,
+    frozen and not accepted: the project takes it at its next send (spec §5.3), or when a person accepts it. None when
+    there is nothing to add."""
+    sets = sets or checklists()
+    todo = items_to_add(readings, sha256, store.ws.project_id, doc, ocr=ocr, sets=sets)
+    if todo is None:
+        return None
+    base, items = todo
+    made = read_additional(model, doc, base, items, by=by, log_step=log_step, second=_given(second), checklists=sets)
+    return readings.put(made)
 
 
 def import_extraction(store: DataRoomStore, readings: ReadingStore, sha256: str, extraction: Extraction, *,
@@ -111,22 +176,5 @@ def import_extraction(store: DataRoomStore, readings: ReadingStore, sha256: str,
     return stored
 
 
-def extraction_of(reading: FileReading, path: str) -> tuple[Extraction, dict[str, str]]:
-    """The project's extraction of the file at `path` from `reading`, and the agent record stored with it."""
-    models = reading.reader.models
-    return to_extraction(reading, path), {
-        "agent": READER, "reading": reading.reading_id, "reader_version": reading.reader.reader_version,
-        "model": " + ".join(models), "identity": models[0] if models else "", "prompt": reading.reader.prompt_version}
-
-
-def made_from(agent: dict[str, Any] | None, reading: FileReading) -> bool:
-    """Whether a stored extraction (its agent record) is this reading's: one that names it, or, for an imported reading,
-    the project's extraction from before the switch it was made from."""
-    if agent is None:
-        return False
-    if agent.get("agent") == READER:
-        return agent.get("reading") == reading.reading_id
-    return reading.kind == IMPORTED and agent.get("agent") != "code"
-
-
-__all__ = ["IMPORTED", "READER", "extraction_of", "import_extraction", "made_from", "reading_for"]
+__all__ = ["IMPORTED", "READER", "add_items", "extraction_of", "import_extraction", "items_to_add", "made_from",
+           "read_additional", "reading_for", "reread"]

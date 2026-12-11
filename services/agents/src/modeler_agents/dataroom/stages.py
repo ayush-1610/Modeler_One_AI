@@ -635,7 +635,7 @@ def triage(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, st
 
 def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, step: Step, only: set[str] | None = None,
             focus_chars: int = FOCUS_CHARS, keep: Sequence[str] = (),
-            second: ChatModel | Callable[[], ChatModel | None] | None = None) -> str:
+            second: ChatModel | Callable[[], ChatModel | None] | None = None, again: bool = False) -> str:
     """Each file of the room read through its frozen reading (`frozen.reading_for`): the reading this project accepted,
     else the tenant's reading of the same bytes (no model call), else a first reading made now by the checklist reader
     on A8's model (`second`: the second reading's model, `reader_second`, or a function giving it when a file is read
@@ -646,13 +646,16 @@ def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, s
 
     A CDISC dataset code describes keeps its code reading (`describe_room`). A project's extraction from before frozen
     readings is kept exactly as it is, wrapped as this project's `imported` reading (`frozen.import_extraction`): no
-    model call, nothing written in the project. `redo` never reads a frozen file again (re-reading on purpose is T80's);
-    it does what it did for code's descriptions. A stop in the middle of a file (a pause, a spent cap) freezes nothing
+    model call, nothing written in the project. `redo` never reads a frozen file again; it does what it did for code's
+    descriptions. A file the project uses whose reading predates items its checklists now ask gets those items read
+    (`frozen.add_items`), kept apart until the next send. `again` (a person's "re-read", plan T80): each file is read
+    anew into a reading beside the project's (`frozen.reread`), and nothing the project uses changes until a person
+    accepts it. A stop in the middle of a file (a pause, a spent cap) freezes nothing
     of it, and a file whose reading got no answer (`NotAnswered`) is left unread, said in the stage's notes, and read
     from its start by the next run. `focus_chars` is not used: the reader shows a file as its own rules say. `keep`:
     the notes this pass keeps beside its own (`_Notes`)."""
     from modeler_agents.dataroom.checklist_reader import NotAnswered
-    from modeler_agents.dataroom.frozen import extraction_of, import_extraction, made_from, reading_for
+    from modeler_agents.dataroom.frozen import add_items, extraction_of, import_extraction, made_from, reading_for, reread
     from modeler_project.dataroom.file_readings import ReadingStore
     from modeler_project.dataroom.reading_checklists import checklists
 
@@ -663,7 +666,7 @@ def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, s
     readings, sets, project = ReadingStore(store.ws), checklists(), store.ws.project_id
     todo = [(path, f, doc) for path, (f, doc) in docs.items() if path not in coded]
     notes = _Notes(store, "extract", keep, failed=code_notes, done=coded)   # written as each file fails (P22)
-    read_now = frozen = imported = 0
+    read_now = frozen = imported = gained = anew = 0
     label = getattr(model, "label", f"{model.provider}/{model.model}")
     step(0, len(todo))
     for done, (path, f, doc) in enumerate(todo, start=1):
@@ -673,14 +676,23 @@ def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, s
             # made per question before the switch (Review focus 1): kept as it is, read "imported" for this project
             import_extraction(store, readings, f.sha256, known[0], project_id=project, by=actor)
             imported += 1
-            notes.done(path)
-            step(done, len(todo), path)
-            continue
+            if not again:                       # a re-read goes on: the imported reading is what it is compared with
+                notes.done(path)
+                step(done, len(todo), path)
+                continue
+
+        def log(s: dict[str, Any], path: str = path) -> None:
+            store.log_agent_step(stage="extract", file=path, model=label, step=s)
+
         try:
+            if again:
+                reread(store, readings, f.sha256, model=model, second=second, by=actor, log_step=log, sets=sets)
+                anew += 1
+                notes.done(path)
+                step(done, len(todo), path)
+                continue
             reading, now = reading_for(store, readings, path, doc, f.sha256, model=model, second=second, by=actor,
-                                       log_step=lambda s, path=path: store.log_agent_step(stage="extract", file=path,
-                                                                                         model=label, step=s),
-                                       ocr=bool(f.ocr_pages), sets=sets)
+                                       log_step=log, ocr=bool(f.ocr_pages), sets=sets)
         except NotAnswered as exc:
             notes.done(path, f"{path}: no answer ({exc.status}{': ' + exc.error[:200] if exc.error else ''})")
             step(done, len(todo), path)
@@ -693,12 +705,17 @@ def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, s
             store.record_author(stage="extract", file=path, model=agent["model"] or "no model", identity=agent["identity"],
                                 prompt=agent["prompt"], note=f"frozen reading {reading.reading_id}"
                                 + ("" if now else ", made before: no model call"))
+        if used and not now and add_items(store, readings, f.sha256, doc, model=model, second=second, by=actor,
+                                          log_step=log, ocr=bool(f.ocr_pages), sets=sets) is not None:
+            gained += 1
         notes.done(path)
         step(done, len(todo), path)
     unanswered = len(notes.failed) - len(code_notes)
-    said = [f"{read_now} read now" if read_now else "",
+    said = [f"{anew} read again, not used until accepted" if anew else "",
+            f"{read_now} read now" if read_now else "",
             f"{frozen} from a frozen reading (no model call)" if frozen else "",
             f"{imported} kept from before frozen readings (no model call)" if imported else "",
+            f"{gained} gained the checklists' new items, taken at the next send" if gained else "",
             f"{len(coded)} described by code" if coded else ""]
     head = (f"{len(todo) - unanswered} of {len(todo)} files read; {unanswered} gave no answer" if unanswered
             else f"{len(todo)} files read")

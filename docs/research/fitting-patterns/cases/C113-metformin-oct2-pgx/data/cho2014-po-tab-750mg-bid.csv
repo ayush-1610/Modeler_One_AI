@@ -1,0 +1,21 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.2 panel (r), ESM page 13: 'Metformin − 750 mg, po, bid', legend 'Venous Blood Plasma, Cho et al. 2014',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 403.300 = 0 h, point 510.520 = 36; y log point 417.370 = 10 µg/ml, point 520.300 = 0.01 (least squares over 7 x and 4 y labelled ticks; max residual x 0.000 pt, y 0.000 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+cho2014-po-tab-750mg-bid,ESM Fig S2.4.2 (r),13,venous blood plasma,12.499,12.499,h,1.121,µg/ml,0.314,0.8072,440.526,449.984,0.336,0.0752,digitised UNVERIFIED
+cho2014-po-tab-750mg-bid,ESM Fig S2.4.2 (r),13,venous blood plasma,13.003,13.003,h,1.396,µg/ml,0.357,1.039,442.028,446.711,0.336,0.0937,digitised UNVERIFIED
+cho2014-po-tab-750mg-bid,ESM Fig S2.4.2 (r),13,venous blood plasma,13.497,13.497,h,1.43,µg/ml,0.381,1.049,443.500,446.352,0.336,0.096,digitised UNVERIFIED
+cho2014-po-tab-750mg-bid,ESM Fig S2.4.2 (r),13,venous blood plasma,13.998,13.998,h,1.364,µg/ml,0.361,1.003,444.990,447.055,0.336,0.0916,digitised UNVERIFIED
+cho2014-po-tab-750mg-bid,ESM Fig S2.4.2 (r),13,venous blood plasma,14.502,14.502,h,1.256,µg/ml,0.274,0.9816,446.492,448.282,0.336,0.0843,digitised UNVERIFIED
+cho2014-po-tab-750mg-bid,ESM Fig S2.4.2 (r),13,venous blood plasma,15.001,15.001,h,1.059,µg/ml,0.258,0.8007,447.979,450.828,0.336,0.0711,digitised UNVERIFIED
+cho2014-po-tab-750mg-bid,ESM Fig S2.4.2 (r),13,venous blood plasma,15.996,15.996,h,0.7795,µg/ml,0.186,0.5936,450.941,455.391,0.336,0.0523,digitised UNVERIFIED
+cho2014-po-tab-750mg-bid,ESM Fig S2.4.2 (r),13,venous blood plasma,17.999,17.999,h,0.4652,µg/ml,0.126,0.3392,456.908,463.084,0.336,0.0312,digitised UNVERIFIED
+cho2014-po-tab-750mg-bid,ESM Fig S2.4.2 (r),13,venous blood plasma,20.006,20.006,h,0.2709,µg/ml,0.0924,0.1785,462.886,471.139,0.336,0.0182,digitised UNVERIFIED
+cho2014-po-tab-750mg-bid,ESM Fig S2.4.2 (r),13,venous blood plasma,22.015,22.015,h,0.1754,µg/ml,0.0483,0.1271,468.867,477.619,0.336,0.0118,digitised UNVERIFIED
+cho2014-po-tab-750mg-bid,ESM Fig S2.4.2 (r),13,venous blood plasma,24.008,24.008,h,0.1239,µg/ml,0.038,0.08595,474.803,482.793,0.336,0.00832,digitised UNVERIFIED
+cho2014-po-tab-750mg-bid,ESM Fig S2.4.2 (r),13,venous blood plasma,35.999,35.999,h,0.05581,µg/ml,,,510.517,494.680,0.336,0.00375,digitised UNVERIFIED

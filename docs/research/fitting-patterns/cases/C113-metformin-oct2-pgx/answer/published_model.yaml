@@ -1,0 +1,55 @@
+# BLINDED: the published metformin model and results (Hanke 2020, PMID 32449077). Never given to the strategist.
+# FS-02b, UNVERIFIED. Values as printed in ESM Table S2.3.1 (ESM p. 10) unless stated. "Optimized" = fitted by the
+# authors (Levenberg-Marquardt, multiple starting values, PK-Sim, all training studies simultaneously; ESM p. 4, main
+# text Methods > Software). "Assumed" and "Calculated" values are the authors' model choices.
+case_id: C113-metformin-oct2-pgx
+status: UNVERIFIED
+platform: 'PK-Sim and MoBi, Open Systems Pharmacology Suite 8.0 (Methods, Software)'
+fitted_parameters:
+- {name: PMAT Km, value: 367.57, unit: umol/l, literature_start: 1320.00, source: Optimized}
+- {name: PMAT kcat, value: 76.47, unit: 1/min, source: Optimized}
+- {name: OCT1 kcat, value: 641.19, unit: 1/min, source: Optimized}
+- {name: OCT2 (SLC22A2 808G) kcat, value: '5.17E+04', unit: 1/min, source: Optimized}
+- {name: OCT2 (SLC22A2 808T) kcat, value: '1.38E+05', unit: 1/min, source: 'Optimized, on the 808TT arms of Christensen
+    2013 and Wang 2008 only (ESM p. 70); "2.67-fold higher turnover" (ESM p. 70, main text)'}
+- {name: MATE1 kcat, value: 165.69, unit: 1/min, source: Optimized}
+- {name: luminal (transcellular specific) intestinal permeability, value: '8.49E-07', unit: cm/min,
+   calculated_value: '1.87E-07', source: Optimized}
+- {name: basolateral small intestinal permeability, value: '1.16E-05', unit: cm/min, calculated_value: '1.11E-06',
+   source: 'Optimized ("no information regarding active transport processes at the basolateral side", ESM p. 7)'}
+- {name: tablet fed Weibull shape, value: 0.11, unit: '-', source: 'Optimized (ref [18], Sambol 1996b)'}
+- {name: tablet fed Weibull time (50 % dissolved), value: 7.90, unit: min, source: 'Optimized (ref [18]); the printed value
+    equals the fasted literature value, so it cannot be blinded'}
+model_choices:
+- 'PMAT Hill coefficient used: 3.00 (table source "Literature"; literature value 2.64, ref [38])'
+- 'GFR fraction 1.00 (fraction of filtered drug in the urine), Assumed'
+- 'EHC continuous fraction 1.00, Assumed'
+- 'basolateral large intestinal permeability 0.00 cm/min, Assumed (calculated 1.11E-06)'
+- 'relative expression of PMAT and OCT1 in the large intestinal mucosa set to zero (late absorption inconsistent with
+  the profiles and the incomplete absorption; ESM p. 7)'
+- 'partition coefficients: PK-Sim standard method; cellular permeability 2.30E-04 cm/min, charge-dependent Schmitt
+  normalised to PK-Sim (Calculated)'
+- 'transporters: PMAT and OCT1 apical in the small intestine (saturable absorption); OCT1 liver uptake, PMAT (muscle),
+  OCT2 basolateral and MATE1 apical in the kidney; passive glomerular filtration (ESM p. 7; Fig 1; system table S9.0.1)'
+- 'SLC22A2 808G>T: same Km for both isoforms, increased kcat per 808T allele present in the simulated population'
+- 'blood-to-plasma ratio time-dependent (ref [8])'
+- 'dose form (from the OSP library snapshot, an update of this model, read for the cross-check; not stated in the paper):
+  the snapshot names oral arms at 0.78 x the printed dose (Stopfer 2016 and Wang 2008 "po 390 mg" for 500 mg; Sambol
+  1996a "662.9 mg" for 850 mg and "1988.745 mg" for the high dose, i.e. 2550 mg, not the 2250 mg of the ESM figure
+  title), Sirtori 1978 IV "iv 723 mg" for 1000 mg, and the Gormsen microdoses unchanged. Whether the 2020 paper dosed
+  the same way is not stated'
+- 'virtual individuals per study from the published demographics; defaults 30 y, male, European; populations of 100
+  (20-50 y) (ESM p. 4)'
+results:
+  sensitivity: 'a 500 mg fasted tablet simulation is most sensitive to fu and lipophilicity, then MATE1 and OCT2 kcat
+    (ESM p. 7, Fig S2.5.3)'
+  healthy_gmfe: 'Table S2.5.2 (ESM pp. 29-30): overall GMFE AUClast 1.20 (1.00-2.81), 38/39 with GMFE <= 2; Cmax 1.24
+    (1.00-2.43), 34/35 with GMFE <= 2'
+  dgi_table_S5_4_1: 'ESM p. 76, predicted / observed / ratio. AUC ratio: Christensen GT 0.85/1.00/0.86, TT 0.79/0.79/0.99;
+    Song GT 0.99/1.51/0.66, TT 0.93/1.89/0.49; Wang GT 0.86/1.09/0.79, TT 0.80/1.13/0.71; Chen GT 0.77/0.90/0.86. Cmax
+    ratio: Christensen GT 0.88/0.96/0.91, TT 0.82/0.78/1.06; Song GT 0.88/1.15/0.77, TT 0.83/1.48/0.56; Wang GT
+    0.89/0.97/0.92, TT 0.83/0.91/0.91; Chen GT 0.75/0.84/0.89. Overall GMFE AUC 1.36 (1.01-2.04), 6/7 <= 2; Cmax 1.20
+    (1.06-1.79), 7/7 <= 2'
+  note: 'Song 2008 reports higher exposure with the variant (main text, Impact of OCT2 polymorphism: "Except for one study
+    reporting a higher metformin exposure with the variant OCT2")'
+figures: 'main text Fig 2 (representative IV / oral), Fig 4 (genotypes); ESM Figs S2.4.1-S2.4.10, S5.3.1-S5.3.3'

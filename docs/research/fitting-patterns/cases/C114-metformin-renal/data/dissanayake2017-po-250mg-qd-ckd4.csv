@@ -1,0 +1,13 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S8.4.1 panel (g), ESM page 93: 'Metformin − 250 mg, po (CKD4)', legend 'Venous Blood Plasma, Dissayanake et al. 2017',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 106.158 = 72 h, point 208.942 = 120; y log point 466.258 = 10 µg/ml, point 569.186 = 0.001 (least squares over 5 x and 5 y labelled ticks; max residual x 0.004 pt, y 0.004 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+dissanayake2017-po-250mg-qd-ckd4,ESM Fig S8.4.1 (g),93,venous blood plasma,74.006,74.006,h,0.6132,µg/ml,0.31,0.3031,110.454,497.455,0.467,0.0549,digitised UNVERIFIED
+dissanayake2017-po-250mg-qd-ckd4,ESM Fig S8.4.1 (g),93,venous blood plasma,75.982,75.982,h,0.6856,µg/ml,0.319,0.3669,114.685,496.207,0.467,0.0614,digitised UNVERIFIED
+dissanayake2017-po-250mg-qd-ckd4,ESM Fig S8.4.1 (g),93,venous blood plasma,78.018,78.018,h,0.6969,µg/ml,0.281,0.4162,119.044,496.025,0.467,0.0624,digitised UNVERIFIED
+dissanayake2017-po-250mg-qd-ckd4,ESM Fig S8.4.1 (g),93,venous blood plasma,80.019,80.019,h,0.5803,µg/ml,0.228,0.3524,123.329,498.072,0.467,0.0519,digitised UNVERIFIED

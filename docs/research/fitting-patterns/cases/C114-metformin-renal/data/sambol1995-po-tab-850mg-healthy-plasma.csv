@@ -1,0 +1,21 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S8.4.1 panel (m), ESM page 94: 'Metformin − 850 mg, po (healthy)', legend 'Venous Blood Plasma, Sambol et al. 1995',
+# y-axis 'Metformin Blood [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 101.850 = 0 h, point 204.630 = 72; y log point 270.918 = 10 µg/ml, point 358.538 = 0.001 (least squares over 7 x and 5 y labelled ticks; max residual x 0.000 pt, y 0.003 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+sambol1995-po-tab-850mg-healthy-plasma,ESM Fig S8.4.1 (m),94,venous blood plasma,1.6445,1.6445,h,1.315,µg/ml,,,104.198,290.217,0.701,0.138,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-plasma,ESM Fig S8.4.1 (m),94,venous blood plasma,2.4347,2.4347,h,1.314,µg/ml,,,105.326,290.223,0.701,0.138,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-plasma,ESM Fig S8.4.1 (m),94,venous blood plasma,2.9084,2.9084,h,1.333,µg/ml,,,106.002,290.086,0.701,0.14,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-plasma,ESM Fig S8.4.1 (m),94,venous blood plasma,4.0088,4.0088,h,1.199,µg/ml,,,107.573,291.094,0.701,0.126,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-plasma,ESM Fig S8.4.1 (m),94,venous blood plasma,6.042,6.042,h,0.7746,µg/ml,,,110.475,295.253,0.701,0.0815,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-plasma,ESM Fig S8.4.1 (m),94,venous blood plasma,8.0689,8.0689,h,0.4436,µg/ml,,,113.368,300.555,0.701,0.0467,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-plasma,ESM Fig S8.4.1 (m),94,venous blood plasma,9.9406,9.9406,h,0.2699,µg/ml,,,116.040,305.282,0.701,0.0284,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-plasma,ESM Fig S8.4.1 (m),94,venous blood plasma,11.97,11.97,h,0.1642,µg/ml,,,118.937,310.013,0.701,0.0173,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-plasma,ESM Fig S8.4.1 (m),94,venous blood plasma,16.049,16.049,h,0.09246,µg/ml,,,124.759,315.474,0.701,0.00972,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-plasma,ESM Fig S8.4.1 (m),94,venous blood plasma,24.06,24.06,h,0.0373,µg/ml,,,136.195,324.109,0.701,0.00392,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-plasma,ESM Fig S8.4.1 (m),94,venous blood plasma,30.035,30.035,h,0.02194,µg/ml,,,144.726,329.156,0.701,0.00231,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-plasma,ESM Fig S8.4.1 (m),94,venous blood plasma,36.022,36.022,h,0.01642,µg/ml,,,153.271,331.918,0.701,0.00173,digitised UNVERIFIED

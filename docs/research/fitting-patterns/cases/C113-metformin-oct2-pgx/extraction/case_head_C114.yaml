@@ -1,0 +1,57 @@
+# C114: metformin in chronic kidney disease stages 2-5 (held out). FS-02b, UNVERIFIED. Sources: sources/PMC7658088.xml (the article, Europe PMC full text; it has no page numbers, so main-text
+# references name the section) and sources/40262_2020_896_MOESM1_ESM.pdf (the ESM, "ESM p." = its printed page = PDF page).
+# Values the paper marks as optimised, the values it calls assumed or calculated by PK-Sim, the published model
+# choices and results are blinded (kept out of this file). Open points for the owner: the FS-internal extraction record.
+id: C114-metformin-renal
+split: evaluation
+tier: 2
+origin: published
+objective:
+  text: 'The objective of this study was to provide mechanistic whole-body physiologically based pharmacokinetic models of
+    metformin and cimetidine, built and evaluated to describe the metformin-SLC22A2 808G>T drug-gene interaction, the
+    cimetidine-metformin drug-drug interaction, and the impact of renal impairment on metformin exposure.'
+  ref:
+    source: PMC7658088.xml
+    supplement: Abstract, Objective
+why_pbpk:
+  text: not stated
+scenarios:
+- renal
+- transporter
+citation:
+  title: A Comprehensive Whole-Body Physiologically Based Pharmacokinetic Drug-Drug-Gene Interaction Model of Metformin and
+    Cimetidine in Healthy Adults and Renally Impaired Individuals
+  doi: 10.1007/s40262-020-00896-w
+  pmid: '32449077'
+  supplement_refs:
+  - 'Hanke N, Türk D, Selzer D, et al. Clin Pharmacokinet 2020;59(11):1419-1431; PMC7658088'
+  - 'Electronic Supplementary Material 40262_2020_896_MOESM1_ESM.pdf (112 pages), in sources/'
+question:
+  text: 'Use the metformin PBPK model "to analyze the impact of renal impairment on metformin exposure and generate dose
+    recommendations for different stages of CKD" (Introduction, aim 3): describe metformin plasma profiles of patients in
+    CKD stages 2-5 after IV and oral doses. The healthy-adult model (case C113) is the starting point.'
+  context_of_use: 'As stated: dose recommendations for CKD stages; the Discussion compares them with the US and German
+    labels and calls a dose adjustment by renal function "with monitoring of the metformin plasma concentrations"
+    feasible for patients with stable renal disease. The models are to "support metformin therapy" (Conclusions). The
+    paper states no regulatory use and no model risk rating.'
+  ref:
+    source: PMC7658088.xml
+    supplement: Introduction, last paragraph; Discussion, last paragraphs; Conclusions; Fig 6 caption
+drugs:
+- name: metformin
+  role: single
+  modality: small molecule
+hard_case_tags:
+- 'renal impairment: CKD stages 2, 3A, 3B, 4, 5 (Table S8.2.1, ESM p. 91); GFR or creatinine clearance per arm as
+  printed'
+- 'metformin is excreted unchanged by the kidney (filtration and OCT2 / MATE1 secretion); three- to ten-fold higher
+  plasma trough concentrations in CKD 3A-5 (Introduction)'
+- 'the paper''s only fitting data for the disease are five single IV patients (Sirtori 1978); all oral CKD studies are
+  its test set'
+- 'oral CKD arms are multiple dose at steady state (Dissanayake 2017 once daily; Lalau 2018 twice daily with a
+  CKD-dependent evening dose that the ESM does not give)'
+- 'Sambol 1995 CKD arms have plasma and whole-blood profiles of the same subjects'
+- 'fraction excreted to urine in CKD exists in the ESM (Fig S8.4.3) but is not digitised in this batch'
+- 'doses are as printed in the paper (e.g. 500 mg); the paper does not state whether they are metformin hydrochloride
+  or metformin base, while the molecular weight it gives (129.16 g/mol) is the base: dose form UNVERIFIED, an owner
+  question'

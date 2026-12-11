@@ -1,0 +1,163 @@
+model_inputs:
+- name: molecular weight
+  value: '129.16'
+  unit: g/mol
+  ref:
+    source: 40262_2020_896_MOESM1_ESM.pdf
+    page: 10
+    table: S2.3.1 (literature value, ref [35])
+- name: pKa1 (base)
+  value: '2.80'
+  unit: '-'
+  ref:
+    source: 40262_2020_896_MOESM1_ESM.pdf
+    page: 10
+    table: S2.3.1 (literature value, ref [36])
+- name: pKa2 (base)
+  value: '11.50'
+  unit: '-'
+  ref:
+    source: 40262_2020_896_MOESM1_ESM.pdf
+    page: 10
+    table: S2.3.1 (literature value, ref [36])
+- name: solubility (pH 6.8)
+  value: '350.90'
+  unit: g/l
+  ref:
+    source: 40262_2020_896_MOESM1_ESM.pdf
+    page: 10
+    table: S2.3.1 (literature value, ref [36])
+- name: logP (lipophilicity)
+  value: '-1.43'
+  unit: '-'
+  ref:
+    source: 40262_2020_896_MOESM1_ESM.pdf
+    page: 10
+    table: S2.3.1 (literature value, ref [37])
+- name: fraction unbound in plasma
+  value: '100.00'
+  unit: '%'
+  ref:
+    source: 40262_2020_896_MOESM1_ESM.pdf
+    page: 10
+    table: S2.3.1 (literature value, refs [8-10]); Introduction "not bound to plasma proteins"
+- name: blood-to-plasma ratio
+  value: 'time-dependent (ref [8]); no numeric value given'
+  unit: '-'
+  ref:
+    source: 40262_2020_896_MOESM1_ESM.pdf
+    page: 10
+    table: S2.3.1
+- name: PMAT Michaelis-Menten constant Km (literature, in vitro)
+  value: '1320.00'
+  unit: µmol/l
+  ref:
+    source: 40262_2020_896_MOESM1_ESM.pdf
+    page: 10
+    table: S2.3.1 (literature column, ref [38])
+- name: PMAT Hill coefficient (literature, in vitro)
+  value: '2.64'
+  unit: '-'
+  ref:
+    source: 40262_2020_896_MOESM1_ESM.pdf
+    page: 10
+    table: S2.3.1 (literature column, ref [38])
+- name: OCT1 Michaelis-Menten constant Km (literature, in vitro)
+  value: '1180.00'
+  unit: µmol/l
+  ref:
+    source: 40262_2020_896_MOESM1_ESM.pdf
+    page: 10
+    table: S2.3.1 (literature value, ref [27])
+- name: OCT2 Michaelis-Menten constant Km (literature, in vitro)
+  value: '810.00'
+  unit: µmol/l
+  ref:
+    source: 40262_2020_896_MOESM1_ESM.pdf
+    page: 10
+    table: S2.3.1 (literature value, ref [27])
+- name: OCT2 808G and 808T isoforms, Km
+  value: 'the same Michaelis-Menten constant for both isoforms, according to in vitro reports (refs [27, 68, 70])'
+  unit: '-'
+  ref:
+    source: 40262_2020_896_MOESM1_ESM.pdf
+    page: 70
+    supplement: 5.1 PBPK model development
+- name: MATE1 Michaelis-Menten constant Km (literature, in vitro)
+  value: '283.00'
+  unit: µmol/l
+  ref:
+    source: 40262_2020_896_MOESM1_ESM.pdf
+    page: 10
+    table: S2.3.1 (literature value, ref [39])
+- name: transporter turnover rate constants for PMAT, OCT1, OCT2, MATE1
+  value: not given in the source (no literature value, ESM Table S2.3.1 literature column "-")
+  unit: '-'
+  ref:
+    source: 40262_2020_896_MOESM1_ESM.pdf
+    page: 10
+    table: S2.3.1
+- name: tablet dissolution, fasted, Weibull shape (in vitro, extracted from ref [41] Fig 1)
+  value: '1.36'
+  unit: '-'
+  ref:
+    source: 40262_2020_896_MOESM1_ESM.pdf
+    page: 10
+    table: S2.3.1 (literature, "Extracted (Fig. 1)", ref [41])
+- name: tablet dissolution, fasted, Weibull time (50 % dissolved; in vitro, extracted from ref [41] Fig 1)
+  value: '7.90'
+  unit: min
+  ref:
+    source: 40262_2020_896_MOESM1_ESM.pdf
+    page: 10
+    table: S2.3.1 (literature, "Extracted (Fig. 1)", ref [41])
+- name: tablet dissolution, fed
+  value: not given in the source (no literature value)
+  unit: '-'
+  ref:
+    source: 40262_2020_896_MOESM1_ESM.pdf
+    page: 10
+    table: S2.3.1
+- name: transporters reported for metformin (literature)
+  value: 'PMAT, OCT1, OCT2, MATE1; MATE2-K only negligible in human kidney (ref [10] of the article)'
+  unit: '-'
+  ref:
+    source: PMC7658088.xml
+    supplement: Introduction
+- name: metabolism and biliary secretion (literature)
+  value: 'not metabolised; not secreted to bile; excreted unchanged with the urine'
+  unit: '-'
+  ref:
+    source: PMC7658088.xml
+    supplement: Introduction; Fig 1 caption
+- name: renal clearance (literature)
+  value: 'approximately 500'
+  unit: mL/min
+  ref:
+    source: PMC7658088.xml
+    supplement: Introduction (ref [11] of the article)
+- name: oral bioavailability and faecal excretion (literature)
+  value: 'bioavailability 50-60 %; about 30 % of an oral dose excreted unabsorbed with the faeces; absorption saturable,
+    restricted to the upper intestine'
+  unit: '%'
+  ref:
+    source: PMC7658088.xml
+    supplement: Introduction (refs [2-5] of the article)
+- name: SLC22A2 808G>T effect (literature)
+  value: 'presumably increased function; ~13-20 % decreased Cmax'
+  unit: '%'
+  ref:
+    source: PMC7658088.xml
+    supplement: Introduction (refs [17, 18, 21] of the article); ESM p. 70
+- name: measured permeability (Caco-2 or other in vitro), intestinal or cellular
+  value: not given in the source (only values calculated by PK-Sim, which are model choices)
+  unit: '-'
+  ref:
+    source: 40262_2020_896_MOESM1_ESM.pdf
+    page: 10
+    table: S2.3.1
+extraction:
+  extracted_by: 'FS-02b task chat (Claude, AI), branch fs/02b-metformin'
+  extracted_on: 2026-12-11
+  status: UNVERIFIED
+criteria_changes: []

@@ -231,7 +231,7 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
              workers: int | None = None, files: Sequence[str] | None = None,
              focus_chars: int | None = None, resume: Literal["auto", "now"] | None = None,
              run_id: str | None = None, withheld: Callable[[], AbstractSet[str]] | None = None,
-             verify: Callable[[DataRoomStore], str] | None = None) -> dict[str, Any]:
+             verify: Callable[[DataRoomStore], str] | None = None, reread: bool = False) -> dict[str, Any]:
     """Run the Data room's stages in order and return the run's record (also in `store.run()`). `files` limits the
     agents' per-file stages (triage, extract, check) to those paths (a file added later, one to read again).
     `focus_chars` is the page budget an agent gets up front (default `stages.FOCUS_CHARS`; less for a model with a small
@@ -241,7 +241,8 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
     unchanged when it is not paused): "auto" when the clock resumes it, "now" when a person or an administrator's change
     does; `actor` is who resumed it. `run_id`: the new run's id (the paid spend's ledger names it); a new one when none.
     `withheld` and `verify` are the slot stage's (`slots.stage.fill_slots`): the sha256s of the files D-15 withholds now,
-    and the verifier with the public lookups; the API passes both (T53)."""
+    and the verifier with the public lookups; the API passes both (T53). `reread`: the extraction reads its files anew,
+    beside the readings the project uses (a person's "re-read", plan T80; a resumed run keeps it)."""
     from modeler_agents.dataroom import stages as agent_stages
     from modeler_agents.slots.stage import fill_slots
     from modeler_agents.spend import BudgetCapReached
@@ -257,12 +258,13 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
         # a run recorded before a stage was added (the slot stage, T53) goes on with the stages it was started with
         wanted = [sid for sid in wanted if any(s["id"] == sid for s in run.doc.get("stages", []))]
         redo, files = list(params.get("redo") or []), list(params.get("files") or []) or None
+        reread = bool(params.get("reread"))
         focus_chars, use_ocr = params.get("focus_chars"), bool(params.get("use_ocr", use_ocr))
         actor = str(run.doc.get("actor") or actor)          # the stages' work stays the run's starter's
     else:
         wanted = list(stages) if stages is not None else [sid for sid, _l, _a in RUN_STAGES]
         params = {"stages": wanted, "redo": list(redo), "files": list(files or []), "focus_chars": focus_chars,
-                  "use_ocr": use_ocr}
+                  "use_ocr": use_ocr, **({"reread": True} if reread else {})}
         run = _Run.new(store, wanted, actor, run_id or uuid.uuid4().hex[:12], params)
         # who started which stages on which files, on the project's audit chain (the governance review, 2026-11-22)
         store.audit(actor=actor, action="dataroom.run.start", resource_id="run",
@@ -310,6 +312,8 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
             extra: dict[str, Any] = {"withheld": withheld, "verify": verify, "already": base} if sid == "slots" else {}
             if sid == "extract":           # asked for only when a file is read now: a frozen one needs no second model
                 extra["second"] = lambda: _second(chat_for)
+                if reread:
+                    extra["again"] = True
             note = stage_fn(store, model, actor=actor, redo=sid in redo, only=only,
                             focus_chars=focus_chars or agent_stages.FOCUS_CHARS, step=step,
                             **({"keep": before} if before else {}), **extra)

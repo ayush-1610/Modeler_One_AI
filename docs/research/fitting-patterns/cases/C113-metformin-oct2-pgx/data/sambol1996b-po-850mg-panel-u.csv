@@ -1,0 +1,20 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.2 panel (u), ESM page 14: 'Metformin − 850 mg, po', legend 'Venous Blood Plasma, Sambol et al. 1996b',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 403.238 = 0 h, point 510.519 = 30; y log point 89.864 = 10 µg/ml, point 192.792 = 0.001 (least squares over 6 x and 5 y labelled ticks; max residual x 0.004 pt, y 0.004 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+sambol1996b-po-850mg-panel-u,ESM Fig S2.4.2 (u),14,venous blood plasma,1.0277,1.0277,h,1.094,µg/ml,,,406.913,114.592,0.28,0.0979,digitised UNVERIFIED
+sambol1996b-po-850mg-panel-u,ESM Fig S2.4.2 (u),14,venous blood plasma,1.518,1.518,h,1.261,µg/ml,,,408.666,113.006,0.28,0.113,digitised UNVERIFIED
+sambol1996b-po-850mg-panel-u,ESM Fig S2.4.2 (u),14,venous blood plasma,2.01,2.01,h,1.37,µg/ml,,,410.425,112.079,0.28,0.123,digitised UNVERIFIED
+sambol1996b-po-850mg-panel-u,ESM Fig S2.4.2 (u),14,venous blood plasma,2.5028,2.5028,h,1.387,µg/ml,,,412.188,111.938,0.28,0.124,digitised UNVERIFIED
+sambol1996b-po-850mg-panel-u,ESM Fig S2.4.2 (u),14,venous blood plasma,2.9956,2.9956,h,1.372,µg/ml,,,413.950,112.064,0.28,0.123,digitised UNVERIFIED
+sambol1996b-po-850mg-panel-u,ESM Fig S2.4.2 (u),14,venous blood plasma,4.0247,4.0247,h,1.235,µg/ml,,,417.630,113.234,0.28,0.111,digitised UNVERIFIED
+sambol1996b-po-850mg-panel-u,ESM Fig S2.4.2 (u),14,venous blood plasma,6.0069,6.0069,h,0.7207,µg/ml,,,424.719,119.257,0.28,0.0645,digitised UNVERIFIED
+sambol1996b-po-850mg-panel-u,ESM Fig S2.4.2 (u),14,venous blood plasma,8.0309,8.0309,h,0.4105,µg/ml,,,431.956,125.546,0.28,0.0367,digitised UNVERIFIED
+sambol1996b-po-850mg-panel-u,ESM Fig S2.4.2 (u),14,venous blood plasma,11.992,11.992,h,0.1647,µg/ml,,,446.121,135.755,0.28,0.0147,digitised UNVERIFIED
+sambol1996b-po-850mg-panel-u,ESM Fig S2.4.2 (u),14,venous blood plasma,15.991,15.991,h,0.07697,µg/ml,,,460.423,144.253,0.28,0.00689,digitised UNVERIFIED
+sambol1996b-po-850mg-panel-u,ESM Fig S2.4.2 (u),14,venous blood plasma,23.98,23.98,h,0.03032,µg/ml,,,488.992,154.665,0.28,0.00271,digitised UNVERIFIED

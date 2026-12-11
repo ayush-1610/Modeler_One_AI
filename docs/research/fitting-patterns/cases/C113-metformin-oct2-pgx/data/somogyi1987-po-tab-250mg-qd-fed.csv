@@ -1,0 +1,21 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.2 panel (c), ESM page 12: 'Metformin − 250 mg, po, qd', legend 'Venous Blood Plasma, Somogyi et al. 1987',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 403.601 = 90 h, point 513.568 = 126; y log point 89.864 = 10 µg/ml, point 192.792 = 0.001 (least squares over 7 x and 5 y labelled ticks; max residual x 0.004 pt, y 0.004 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+somogyi1987-po-tab-250mg-qd-fed,ESM Fig S2.4.2 (c),12,venous blood plasma,95.999,95.999,h,0.009792,µg/ml,,,421.927,167.295,0.327,0.000876,digitised UNVERIFIED
+somogyi1987-po-tab-250mg-qd-fed,ESM Fig S2.4.2 (c),12,venous blood plasma,96.5,96.5,h,0.1796,µg/ml,,,423.456,134.786,0.327,0.0161,digitised UNVERIFIED
+somogyi1987-po-tab-250mg-qd-fed,ESM Fig S2.4.2 (c),12,venous blood plasma,97,97,h,0.3255,µg/ml,,,424.982,128.138,0.327,0.0291,digitised UNVERIFIED
+somogyi1987-po-tab-250mg-qd-fed,ESM Fig S2.4.2 (c),12,venous blood plasma,97.5,97.5,h,0.4029,µg/ml,,,426.511,125.756,0.327,0.0361,digitised UNVERIFIED
+somogyi1987-po-tab-250mg-qd-fed,ESM Fig S2.4.2 (c),12,venous blood plasma,98,98,h,0.469,µg/ml,,,428.037,124.056,0.327,0.042,digitised UNVERIFIED
+somogyi1987-po-tab-250mg-qd-fed,ESM Fig S2.4.2 (c),12,venous blood plasma,99,99,h,0.5403,µg/ml,,,431.092,122.476,0.327,0.0484,digitised UNVERIFIED
+somogyi1987-po-tab-250mg-qd-fed,ESM Fig S2.4.2 (c),12,venous blood plasma,100,100,h,0.5727,µg/ml,,,434.147,121.824,0.327,0.0513,digitised UNVERIFIED
+somogyi1987-po-tab-250mg-qd-fed,ESM Fig S2.4.2 (c),12,venous blood plasma,102,102,h,0.3968,µg/ml,,,440.257,125.926,0.327,0.0355,digitised UNVERIFIED
+somogyi1987-po-tab-250mg-qd-fed,ESM Fig S2.4.2 (c),12,venous blood plasma,104,104,h,0.2106,µg/ml,,,446.366,133.003,0.327,0.0189,digitised UNVERIFIED
+somogyi1987-po-tab-250mg-qd-fed,ESM Fig S2.4.2 (c),12,venous blood plasma,106,106,h,0.1459,µg/ml,,,452.476,137.105,0.327,0.0131,digitised UNVERIFIED
+somogyi1987-po-tab-250mg-qd-fed,ESM Fig S2.4.2 (c),12,venous blood plasma,107,107,h,0.07638,µg/ml,,,455.531,144.340,0.327,0.00684,digitised UNVERIFIED
+somogyi1987-po-tab-250mg-qd-fed,ESM Fig S2.4.2 (c),12,venous blood plasma,120,120,h,0.01008,µg/ml,,,495.242,166.975,0.327,0.000902,digitised UNVERIFIED

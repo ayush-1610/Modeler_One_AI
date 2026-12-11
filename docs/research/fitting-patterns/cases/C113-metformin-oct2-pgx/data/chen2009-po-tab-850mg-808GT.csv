@@ -1,0 +1,19 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S5.3.1 panel (d), ESM page 72: 'Metformin − 850 mg, po', legend 'GT, Chen et al. 2009',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 327.838 = 0 h, point 435.119 = 30; y log point 301.508 = 10 µg/ml, point 404.436 = 0.001 (least squares over 6 x and 5 y labelled ticks; max residual x 0.004 pt, y 0.004 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+chen2009-po-tab-850mg-808GT,ESM Fig S5.3.1 (d),72,plasma,0.49188,0.49188,h,0.3032,µg/ml,0.166,0.1371,329.597,340.577,0.28,0.0271,digitised UNVERIFIED
+chen2009-po-tab-850mg-808GT,ESM Fig S5.3.1 (d),72,plasma,0.98345,0.98345,h,0.7488,µg/ml,0.21,0.5389,331.354,330.472,0.28,0.067,digitised UNVERIFIED
+chen2009-po-tab-850mg-808GT,ESM Fig S5.3.1 (d),72,plasma,1.9256,1.9256,h,1.145,µg/ml,0.377,0.7681,334.724,325.724,0.28,0.103,digitised UNVERIFIED
+chen2009-po-tab-850mg-808GT,ESM Fig S5.3.1 (d),72,plasma,2.9556,2.9556,h,1.094,µg/ml,0.407,0.6866,338.407,326.236,0.28,0.0979,digitised UNVERIFIED
+chen2009-po-tab-850mg-808GT,ESM Fig S5.3.1 (d),72,plasma,4.0073,4.0073,h,0.8602,µg/ml,0.33,0.5303,342.168,328.922,0.28,0.077,digitised UNVERIFIED
+chen2009-po-tab-850mg-808GT,ESM Fig S5.3.1 (d),72,plasma,5.9606,5.9606,h,0.4959,µg/ml,0.164,0.3319,349.153,335.078,0.28,0.0444,digitised UNVERIFIED
+chen2009-po-tab-850mg-808GT,ESM Fig S5.3.1 (d),72,plasma,7.9348,7.9348,h,0.3051,µg/ml,0.0761,0.229,356.213,340.508,0.28,0.0273,digitised UNVERIFIED
+chen2009-po-tab-850mg-808GT,ESM Fig S5.3.1 (d),72,plasma,9.9303,9.9303,h,0.1657,µg/ml,0.0461,0.1196,363.349,347.328,0.28,0.0148,digitised UNVERIFIED
+chen2009-po-tab-850mg-808GT,ESM Fig S5.3.1 (d),72,plasma,11.99,11.99,h,0.1099,µg/ml,,,370.714,351.915,0.28,0.00984,digitised UNVERIFIED
+chen2009-po-tab-850mg-808GT,ESM Fig S5.3.1 (d),72,plasma,23.916,23.916,h,0.03026,µg/ml,,,413.363,366.330,0.28,0.00271,digitised UNVERIFIED
