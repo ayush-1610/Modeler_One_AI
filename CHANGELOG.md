@@ -13,6 +13,26 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### T94: the kept Data room is kept by its store's folder and its files' content, never their time or size (2026-12-11)
+- **What changed (API, project model):** `modeler_api/room_cache.room_of` keys the assembled room by (tenant, project,
+  the store's resolved folder, stamp); the stamp is each file's path and the sha256 of its bytes (the skip list as it
+  was: run.json, uploads.json, publications/, dot files, locks), plus the names of the versions of the project's
+  slot-review evidence (`ev-sr*`, which `slot_mw` reads from outside the room's folder, T69). A store with no folder is
+  assembled each time. The other read caches keyed by time or size follow the same rule: `DocCache` (the read
+  documents) by path and the sha256 of the compressed bytes instead of inode, mtime and size; `formulation_way`'s
+  ledger signature by the logs' sha256 instead of size and mtime, and the client records' signature by each record's
+  version names instead of its folder's mtime. `_Memo` caches keyed by sha256 (`_copies`, `_pages`) and the
+  `lru_cache`s of packaged rules were already exact; `reference_models._published` is keyed by the installed
+  snapshot's full path (unchanged).
+- **Why:** two stores with the same tenant/project ids, relative paths, sizes and mtimes shared one room, so a D-15
+  masking test was served another test's room (order-dependent failures in `test_audit_masks_api.py` and
+  `test_evidence_masks_api.py`, CI on 84b3b7ca); in production a file rewritten in the same clock tick with the same
+  size (a withheld flag, a decision of equal length) left a stale room that could show or send what D-15 withholds.
+- **Impact:** no API or file format change. Cost measured on project 1's room (`01-metformin-vbe`, 14 files, 52 KB):
+  stamp 0.7-0.9 ms before, 0.5-1.0 ms after; a kept room is served in about 0.6 ms either way (about 1 ms more per MB
+  of room files). `services/api/tests/test_room_cache.py` (5 tests, T-94); the API suite passes in collection order
+  and reversed.
+
 ### T92 fixes: the step bar above each screen comes out again; the four steps keep their names where four are listed (2026-12-11)
 - **What changed (web):** the three-step bar T92 put above each screen (`ScreenSteps`, in `AppShell`) is taken out of
   the shell (the component stays, unused, for the owner's call): the side navigation shows the three steps, as the
@@ -16793,3 +16813,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-11 (desktop side session, branch `claude/t75-reading-checklists-4b3e0f`) | Claude Opus 5.5 | T75: reading checklists 0.1 for the CSR synopsis, CSR, drug substance summary, certificate of analysis, bioanalytical report and label (owner approved, UNVERIFIED); four new vocabulary fields (no locked file changed) |
 | 2026-12-11 (cloud task session, branch `claude/t72-evidence-masks`) | Claude Opus 5.5 | T72: values cited from a file blinded later are masked on read in GET /evidence, GET /inputs and the Inputs value row (`withheld`); read-side only (no locked file changed) |
 | 2026-12-11 (cloud task session, branch `claude/t91-solubility-ph`) | Claude Opus 5.5 | T91: the room suggests a reference solubility only with its pH (no pH-less suggestion; none when no line states one); advice wording left to T92; no locked file changed |
+| 2026-12-11 (cloud task session, branch `claude/t94-room-cache`) | Claude Opus 5.5 | T94: the room cache (and `DocCache`, `formulation_way`'s kept readings) keyed by the store's folder and the files' content, never time or size; fixes the order-dependent D-15 mask tests; no locked file |
