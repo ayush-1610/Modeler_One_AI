@@ -13,6 +13,19 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Three screens, the shared base: `/map`, `/run`, the screens map and the abilities hook (T92) (2026-12-11)
+- **What changed (web):** the product becomes three screens, Data room → MAP → Run (owner, 2026-12-11; spec
+  `docs/plans/T92/README.md`, one-place mapping `docs/plans/T92/mapping.md`, inventories `docs/plans/T92/inventory/`).
+  This base adds what the four screen streams build on: `lib/screens.ts` (the three screens, the API's four steps mapped
+  to them, Data room = start + inputs, no API or stored key renamed), `lib/abilities.ts` (`useAbilities`: change, sign,
+  blinding, decide, from `/me`'s roles and the members read, as the API rules them), two new addresses
+  `/projects/{id}/map` and `/projects/{id}/run` that show today's Review & sign and Run pages until their streams build
+  them, and a placeholder for the room's "Sent to PK-Sim" record (unused yet). `acceptance.spec.ts` checks the two new
+  addresses.
+- **Why:** the screen streams branch from `main`, and every one needs the same screen names, step mapping and role
+  answers; one writer for them avoids four copies.
+- **Impact:** no page changes yet; nothing redirects to the new addresses until each screen passes its tests.
+
 ### Code readers: label | value rows and molecular weights read by code, the same every run (T76) (2026-12-11)
 - **What changed (project model):** new `dataroom/code_readers.py` (spec §5.4 step 1, plan §T76).
   `read_by_code(doc, items)` answers only checklist items with `code_reads` (in set 0.1: `substance-mw` and
