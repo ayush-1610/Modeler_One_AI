@@ -171,7 +171,8 @@ test("R12 (UX-13): an unset field shows one \"not set\" and one warning, not bot
   expect(await states(page, path)).toEqual({ notSet: 1, warnings: 1 });
   await expect(page.getByTestId(`unset-${path}`)).toHaveCount(0);
   await page.getByTestId("brief-drug").screenshot({ path: test.info().outputPath("ux13-field.png") });
-  await page.unroute(/\/api\/v1\/projects\/[^/]+\/brief(\?.*)?$/);
+  // the page polls the brief: wait for a read still inside the handler, or its late fulfill throws "already handled"
+  await page.unrouteAll({ behavior: "wait" });
 
   // an agent's open question on the unset field (the back end's own): "not set", and the question is the one warning
   ask(id, path, "Is the SMILES the free base?");
