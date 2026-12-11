@@ -26,7 +26,7 @@ function when(at: string | null): string {
   return Number.isNaN(d.getTime()) ? at : `${d.toISOString().slice(0, 10)} ${d.toISOString().slice(11, 16)} UTC`;
 }
 
-export function RunStart({ projectId, running }: { projectId: string; running: { id: string; status: string } | null }) {
+export function RunStart({ projectId, running }: { projectId: string; running: { id: string; status: string } | "unknown" | null }) {
   const plan = useResource("/api/v1/projects/{project_id}/plan:view", { project_id: projectId });
   const able = useAbilities(projectId);
   const router = useRouter();

@@ -74,7 +74,8 @@ export const inProgress = (status: string | null | undefined) => IN_PROGRESS.inc
 /** The start of a campaign from the signed MAP (the call Review & sign made: `POST /campaigns` with the MAP's staged
  *  inputs), held back while the MAP is missing, unsigned, waits on deviations or is out of date, or a campaign is under
  *  way. The API checks the signature and the CPF again (`run_guard`); this only says why before the click. */
-export function startState(plan: PlanRead | null, problem: string | null, running: { id: string; status: string } | null): StartState {
+export function startState(plan: PlanRead | null, problem: string | null,
+                           running: { id: string; status: string } | "unknown" | null): StartState {
   const wait = (waits: StartState["waits"], why: string, map: StartState["map"] = null): StartState =>
     ({ ready: false, waits, why, map, body: null });
   if (problem) {
@@ -97,6 +98,11 @@ export function startState(plan: PlanRead | null, problem: string | null, runnin
     return wait("map", `MAP v${version} is out of date${reasons ? ` (${reasons})` : ""}: bring it up to date and sign it again on the MAP.`, map);
   }
   if (!plan.map.campaign) return wait("map", `MAP v${version} holds no staged campaign inputs: sign it again on the MAP.`, map);
+  if (running === "unknown") {
+    // the API starts a second campaign beside a running one: the screen is the only check, so it waits for the list
+    return wait("campaign", "This project's campaigns could not be read, so whether one is under way is not known: the start "
+      + "waits until they can be read.", map);
+  }
   if (running) {
     return wait("campaign", running.status === "ESCALATED"
       ? `Campaign ${running.id} waits on a decision: decide it first (a signed abort ends it); one campaign runs at a time.`

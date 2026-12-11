@@ -39,7 +39,7 @@ export default async function CampaignPage({ params, searchParams }: {
       <Hero tone="run" eyebrow="Campaign" title={c.compound} lede={c.question}
             actions={<>{c.status && <span data-testid="campaign-status"><StatusIndicator status={c.status} /></span>}
               <FixtureChip engine={c.engine} /><RiskBadge rating={c.modelRisk} /></>} />
-      <CampaignMonitor campaign={c} tab={tab} tabHref={(t) => `${base}?tab=${t}`} />
+      <CampaignMonitor campaign={c} tab={tab} tabHref={(t) => `${base}?tab=${t}`} on="campaign" />
     </main>
   );
 }

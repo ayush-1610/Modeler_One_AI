@@ -32,8 +32,11 @@ const STAGE_ORDER = ["S0", "S1", "S2", "S3", "S4", "S5", "S6", "S7"];
 export const CAMPAIGN_TABS = ["stages", "fit", "rounds", "feedback", "prediction", "package"] as const;
 export type CampaignTab = (typeof CAMPAIGN_TABS)[number];
 const TAB_LABEL: Record<CampaignTab, string> = {
-  stages: "Stages", fit: "Fit", rounds: "Rounds", feedback: "Feedback", prediction: "Prediction", package: "Report and delivery",
+  stages: "Stages", fit: "Fit", rounds: "Rounds", feedback: "Feedback", prediction: "Prediction", package: "Package",
 };
+// the Run screen names the S7 tab for what it holds (T92 spec, Screen 3); the campaign's own page keeps its words while
+// the owner decides what the old pages give up (the owner's hold, 2026-12-11)
+const RUN_LABEL: Partial<Record<CampaignTab, string>> = { package: "Report and delivery" };
 
 function minutes(s: number) {
   return `${Math.floor(s / 60)} min`;
@@ -49,10 +52,16 @@ function Panel({ title, aside, children, testId }: { title: string; aside?: Reac
 }
 
 /** The monitor below a campaign's head. `tabHref` gives each tab's address (the campaign page's `?tab=`, or the Run
- *  screen's `?campaign=…&tab=`), so a tab keeps the place it was opened from. */
-export async function CampaignMonitor({ campaign: c, tab: asked, tabHref }: {
-  campaign: CampaignDetail; tab?: string; tabHref: (tab: CampaignTab) => string;
+ *  screen's `?campaign=…&tab=`), so a tab keeps the place it was opened from. `on` says which of the two it is drawn on:
+ *  the Run screen's words and links (the MAP at `/map`), or the campaign page's as they were. */
+export async function CampaignMonitor({ campaign: c, tab: asked, tabHref, on }: {
+  campaign: CampaignDetail; tab?: string; tabHref: (tab: CampaignTab) => string; on: "run" | "campaign";
 }) {
+  const tabLabel = (t: CampaignTab) => (on === "run" ? RUN_LABEL[t] : undefined) ?? TAB_LABEL[t];
+  const reportTitle = on === "run" ? "Report and delivery" : "Report and package";
+  const planLink = on === "run"
+    ? (c.project ? screenHref(encodeURIComponent(c.project), "map") : null)
+    : `/projects/${encodeURIComponent(c.project)}/plan`;
   const gof = c.gof ?? [];
   const budgetPct = c.budgetSeconds > 0 ? Math.min(100, Math.round((c.elapsedSeconds / c.budgetSeconds) * 100)) : 0;
   // ICH M15 acceptance tiers: the stricter the model risk, the tighter the fold limit the model must meet.
@@ -62,7 +71,7 @@ export async function CampaignMonitor({ campaign: c, tab: asked, tabHref }: {
   // the ruleset, so the label names it and no more. Drug-interaction ratios are judged otherwise (Guest at medium risk).
   const limitSource = ["low", "medium", "high"].includes(c.modelRisk) ? (
     <>the acceptance ruleset&apos;s AUC and Cmax limit for a {c.modelRisk} model risk, UNVERIFIED until the SME signs it
-      {c.project && <>{" "}(<Link href={screenHref(encodeURIComponent(c.project), "map")} prefetch={false}>the plan</Link>)</>}</>
+      {planLink && <>{" "}(<Link href={planLink} prefetch={false}>the plan</Link>)</>}</>
   ) : null;
   const rows = c.stages.flatMap((s) => s.rounds.map((r) => ({ stage: s.stage, ...r })));
   const prediction = c.prediction ?? null;
@@ -149,7 +158,7 @@ export async function CampaignMonitor({ campaign: c, tab: asked, tabHref }: {
         {tabs.map((t) => (
           <Link key={t} href={tabHref(t)} prefetch={false} scroll={false} aria-current={t === tab ? "page" : undefined}
                 data-testid={`campaign-tab-${t}`}>
-            {TAB_LABEL[t]}{count[t] != null && count[t] !== 0 && <span className="tab-count">{count[t]}</span>}
+            {tabLabel(t)}{count[t] != null && count[t] !== 0 && <span className="tab-count">{count[t]}</span>}
           </Link>
         ))}
       </nav>
@@ -320,16 +329,16 @@ export async function CampaignMonitor({ campaign: c, tab: asked, tabHref }: {
 
       {tab === "package" && (
         !c.package ? (
-          <Panel title="Report and delivery">
+          <Panel title={reportTitle}>
             <p className="muted m-0" data-testid="package-none">No package yet: S7 writes the report and the package once the
               campaign reaches it.</p>
           </Panel>
         ) : !pkg ? (
-          <Panel title="Report and delivery">
+          <Panel title={reportTitle}>
             <ApiProblem problem={pkgLive?.problem ?? "The package could not be read."} />
           </Panel>
         ) : (
-          <Panel title="Report and delivery" testId="campaign-package"
+          <Panel title={reportTitle} testId="campaign-package"
                  aside={<>{pkg.reproduction?.passes ? "reproduced" : "not reproduced"} {label}</>}>
             <p className="muted mt-0">
               {pkg.exportable

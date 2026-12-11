@@ -35,8 +35,7 @@ export function EscalationDecision({ escalation }: { escalation: Escalation }) {
   // what the verdict being decided rests on (T92): a person signs on a fixture's, an unrecorded engine's or TEST ONLY
   // numbers only knowing it; a campaign whose record cannot be read says so
   const campaign = useResource("/api/v1/campaigns/{campaign_id}", { campaign_id: escalation.campaignId });
-  const notEvidence = campaign.data ? evidenceOf(campaign.data).label
-    : campaign.problem ? "its record could not be read, so what it ran on is not known" : null;
+  const notEvidence = campaign.data ? evidenceOf(campaign.data).label : null;
 
   const option = escalation.options.find((o) => o.id === choice);
   const needsDeviation = choice === "learn" && fb
@@ -71,10 +70,17 @@ export function EscalationDecision({ escalation }: { escalation: Escalation }) {
 
   return (
     <div className="decision-form">
-      {notEvidence && (
+      {notEvidence ? (
         <p className="banner err mb-8" data-testid="decision-evidence-label">
           Not PBPK evidence: this campaign&apos;s numbers are not a real PK-Sim result on real data ({notEvidence}).
         </p>
+      ) : campaign.problem ? (
+        <p className="banner warn mb-8" data-testid="decision-evidence-label">
+          What this campaign ran on is not known: its record could not be read ({campaign.problem}). Treat its numbers as
+          unverified.
+        </p>
+      ) : !campaign.data && (
+        <p className="muted mb-8" data-testid="decision-evidence-reading">Reading what this campaign&apos;s numbers rest on…</p>
       )}
       {/* what stopped, as the campaign recorded it (the console redesign's slice 6) */}
       <dl className="kv-list decision-facts" data-testid="decision-facts">
@@ -144,7 +150,8 @@ export function EscalationDecision({ escalation }: { escalation: Escalation }) {
       </div>
 
       <div className="row decision-submit">
-        <button className="btn primary" disabled={!choice || busy || incomplete} onClick={() => setConfirming(true)}
+        <button className="btn primary" disabled={!choice || busy || incomplete || (!campaign.data && !campaign.problem)}
+                onClick={() => setConfirming(true)}
           data-testid="decision-sign">
           Sign &amp; submit
         </button>

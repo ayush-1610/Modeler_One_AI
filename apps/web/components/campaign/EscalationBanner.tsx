@@ -21,11 +21,15 @@ export function EscalationBanner({ campaignId, status, stage }: { campaignId: st
   const router = useRouter();
   const live = useResource("/api/v1/escalations", {}, { poll: () => true, interval: 5000 });
   const waiting = (live.data?.escalations ?? []).map((e) => narrow<Escalation>(e)).filter((e) => e.campaignId === campaignId);
+  // drawn again when the decision leaves the list (taken here or elsewhere), and once when the campaign was drawn as
+  // waiting but its decision is already gone (taken between the page's read and this one); never in a loop
   const had = useRef(false);
+  const checked = useRef(false);
   useEffect(() => {
     if (waiting.length) had.current = true;
-    else if (had.current && live.data) {
+    else if (live.data && (had.current || !checked.current)) {
       had.current = false;
+      checked.current = true;
       router.refresh();
     }
   }, [waiting.length, live.data, router]);

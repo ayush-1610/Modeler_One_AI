@@ -5,34 +5,49 @@ import { CampaignMonitor } from "@/components/campaign/CampaignMonitor";
 import { EscalationBanner } from "@/components/campaign/EscalationBanner";
 import { EvidenceChips } from "@/components/campaign/FixtureChip";
 import { RunStart } from "@/components/campaign/RunStart";
+import { RunCampaignButton } from "@/components/RunCampaignButton";
 import { ApiProblem, Hero } from "@/components/kit";
 import { RiskBadge } from "@/components/kit/Badge";
+import { Panel } from "@/components/kit/Panel";
+import { ProjectReadOnlyNotice } from "@/components/kit/ReadOnlyNotice";
 import { StatusIndicator } from "@/components/kit/StatusIndicator";
+import { StepBlocked } from "@/components/kit/StepBlocked";
+import { preloadSteps, StepWaiting } from "@/components/kit/StepWaiting";
 import { serverGet } from "@/lib/api";
 import { headerRisk } from "@/lib/rated-risk";
-import { getCampaign, getCampaignList, getProject } from "@/lib/reads";
+import { getCampaign, getCampaignList, getProject, getStudies } from "@/lib/reads";
 import { campaignHref, inProgress, latestFirst, runHref } from "@/lib/run-plan";
 import { screenHref } from "@/lib/screens";
+import { valueWord } from "@/lib/words";
 
 // The Run screen (T92, Screen 3 of three: Data room → MAP → Run; before, `/projects/{id}/campaigns` and the campaign's
 // own page). In order: the readiness line and "Start the campaign" (moved from the MAP, owner only, no signature here:
-// the MAP is signed on the MAP, D3); this project's campaigns, latest first; the campaign chosen in the address
+// the MAP is signed on the MAP); this project's campaigns, latest first; the campaign chosen in the address
 // (`?campaign=`, the latest by default) through the monitor its own page shows (status, engine, the fixture and TEST
 // ONLY labels, the waiting decision, the tabs Stages · Fit · Rounds · Feedback · Prediction · Report and delivery); and
 // the questions of interest with where each stands (from the retired Overview). The campaign's own page stays for a
 // campaign with no project (a reference run).
+// Every element of the old Run page is kept here too while the owner decides what it gives up (the owner's hold,
+// 2026-12-11; D3 undecided): the "Waiting on you" line, the read-only notice, the uploaded studies' one-click prepare,
+// sign and start (RunCampaignButton) or what it waits on, and the observed studies.
 
 const minutes = (s: number) => `${Math.floor(s / 60)} min`;
+
+function points(study: { profile?: { times: number[] } | null }) {
+  return study.profile?.times?.length ?? 0;
+}
 
 export default async function RunPage({ params, searchParams }: {
   params: Promise<{ projectId: string }>; searchParams: Promise<{ campaign?: string; tab?: string }>;
 }) {
   const { projectId } = await params;
   const { campaign: asked, tab } = await searchParams;
-  const [live, liveList, liveBrief] = await Promise.all([
+  preloadSteps(projectId); // the "Waiting on you" line's read runs beside the page's own
+  const [live, liveList, liveBrief, liveStudies] = await Promise.all([
     getProject(projectId),
     getCampaignList(projectId),
     serverGet("/api/v1/projects/{project_id}/brief", { project_id: projectId }),
+    getStudies(projectId),
   ]);
   const project = live.data;
   if (!project) {
@@ -53,6 +68,13 @@ export default async function RunPage({ params, searchParams }: {
   const c = shown?.data ?? null;
   const ours = c !== null && c.project === project.id;
   const questions = project.questions ?? [];
+  // the old Run page's door (kept while D3 is undecided): "Prepare the plan" stages the uploaded studies
+  // (campaign:prepare); a Data-room project's studies come from its inputs and run from the MAP signed on the MAP
+  const studies = liveStudies.data;
+  const uploaded = (studies ?? []).filter((s) => (s.source ?? "upload") === "upload");
+  const compound = project.compounds[0] ?? "";
+  const question = questions[0];
+  const runnable = Boolean(question && compound && uploaded.length > 0);
   // the list refreshes with the campaign shown while that one runs (its monitor's own refresh); while another of this
   // project's campaigns runs, the screen refreshes for it
   const live2 = Boolean(underWay && underWay.status !== "ESCALATED" && !(ours && inProgress(c!.status) && c!.status !== "ESCALATED"));
@@ -62,8 +84,75 @@ export default async function RunPage({ params, searchParams }: {
       <Hero tone="run" title="Run"
             lede="Start the campaign on the signed MAP, follow it stage by stage, decide where it stops, and take its report and package."
             actions={<span data-testid="run-risk">{risk.problem ? <span className="chip neutral" title={risk.problem}>risk not read</span> : <RiskBadge rating={risk.tier} />}</span>} />
+      <StepWaiting projectId={project.id} current="run" />
+      {/* shared with the person to read: said once, and "Prepare the plan" is shown disabled (UX-09) */}
+      <ProjectReadOnlyNotice projectId={project.id} />
+      {liveStudies.problem && <ApiProblem problem={liveStudies.problem} />}
 
-      <RunStart projectId={project.id} running={underWay ? { id: underWay.id, status: underWay.status } : null} />
+      {/* the list unread: whether a campaign is under way is not known, so the start waits (the API does not check it) */}
+      <RunStart projectId={project.id}
+                running={liveList.problem ? "unknown" : underWay ? { id: underWay.id, status: underWay.status } : null} />
+
+      {!runnable && !liveStudies.problem && (
+        // the old Run page's card: what the uploaded studies' start lacks, in words, and the way there
+        <StepBlocked projectId={project.id} step="run" title="A campaign can run once these are in place" testId="run-blocked"
+                     fallback={(
+                       <>
+                         <ul>
+                           {!question && <li>a question of interest (set on Start)</li>}
+                           {!compound && <li>a compound with its parameter framework</li>}
+                           {!(studies && studies.length) && <li>at least one observed study to fit and validate against (added on Inputs)</li>}
+                         </ul>
+                         <Link className="btn primary" href={`/projects/${project.id}/inputs?tab=studies`}>Go to Inputs</Link>
+                       </>
+                     )} />
+      )}
+
+      {runnable && (
+        <Panel title="Run a modeling campaign" action={<span className="muted">MS-01 · S0 → S7</span>}>
+          <p className="muted mt-0">
+            Prepares the Model Analysis Plan from this project&apos;s CPF and {uploaded.length} observed
+            study(ies) for you to read; a MIDD lead signs it (Part 11), then the stage loop runs on the OSP engine —
+            building the model, simulating, scoring it against the acceptance tier, and either passing or stopping to
+            ask you for a signed decision, on whatever page you are on.
+          </p>
+          <RunCampaignButton projectId={project.id} questionId={question!.id} compound={compound}
+                             openAt={`${runHref(project.id)}?campaign=`} />
+        </Panel>
+      )}
+
+      <Panel title="Observed studies" action={<Link className="btn" href={`/projects/${project.id}/inputs?tab=studies`}>Add data</Link>}>
+        {studies && studies.length > 0 ? (
+          <table data-testid="overview-studies">
+            <thead><tr><th>Study</th><th>Route</th><th className="num">Dose</th><th className="num">Points</th><th>From</th></tr></thead>
+            <tbody>
+              {/* a summary: the first ten; the whole list, sortable and filtered, is on Inputs (audit item 11) */}
+              {studies.slice(0, 10).map((s) => (
+                <tr key={s.study_id} data-testid={`overview-study-${s.study_id}`}>
+                  <td>{s.study_id}</td>
+                  <td>{s.route ? valueWord(s.route) : "—"}</td>
+                  <td className="num">{s.dose_mg} mg</td>
+                  <td className="num">{s.blinded ? <span className="muted">blinded</span> : points(s)}</td>
+                  <td>{s.source === "inputs" ? <Link href={`/projects/${project.id}/inputs?tab=studies`}>Inputs</Link>
+                    : <span className="muted">uploaded</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
+        {studies && studies.length > 10 && (
+          <p className="muted m-8-0-0 fs-13" data-testid="overview-studies-more">
+            10 of {studies.length} studies shown.{" "}
+            <Link href={`/projects/${project.id}/inputs?tab=studies`}>All {studies.length} studies on Inputs →</Link>
+          </p>
+        )}
+        {studies && studies.length > 0 ? null : (
+          <p className="muted m-0">
+            No observed data yet. Use <strong>Add data</strong> to upload a clinical profile — a campaign
+            needs at least one study to fit and validate against.
+          </p>
+        )}
+      </Panel>
 
       <section className="panel" aria-labelledby="run-campaigns-title" data-testid="run-campaigns">
         <div className="panel-head"><h2 id="run-campaigns-title">This project&apos;s campaigns</h2><span className="grow" />
@@ -82,7 +171,7 @@ export default async function RunPage({ params, searchParams }: {
             <div className="tbl-scroll">
               <table>
                 <thead><tr><th scope="col">Campaign</th><th scope="col">Status</th><th scope="col">Current stage</th>
-                  <th scope="col" className="num">Time used</th></tr></thead>
+                  <th scope="col">Compound</th><th scope="col" className="num">Time used</th><th scope="col">Its own page</th></tr></thead>
                 <tbody>
                   {campaigns.map((row) => (
                     <tr key={row.id} data-testid={`run-row-${row.id}`} className={row.id === shownId ? "current" : undefined}>
@@ -91,7 +180,11 @@ export default async function RunPage({ params, searchParams }: {
                         {row.id === shownId && <span className="muted fs-13" data-testid="run-row-shown"> · shown below</span>}</td>
                       <td>{row.status ? <StatusIndicator status={row.status} /> : "—"} <EvidenceChips campaign={row} /></td>
                       <td>{row.currentStage}</td>
+                      <td>{row.compound}</td>
                       <td className="num tnum">{minutes(row.elapsedSeconds)} of {minutes(row.budgetSeconds)}</td>
+                      {/* the campaign's own page, as the old Run page linked it (kept while the owner decides) */}
+                      <td><Link href={`/campaigns/${encodeURIComponent(row.id)}`} prefetch={false} aria-label={`Campaign ${row.id} on its own page`}>
+                        Open</Link></td>
                     </tr>
                   ))}
                 </tbody>
@@ -142,7 +235,7 @@ export default async function RunPage({ params, searchParams }: {
             </div>
           </div>
           {c.status === "ESCALATED" && <EscalationBanner campaignId={c.id} status={c.status} stage={c.currentStage} />}
-          <CampaignMonitor campaign={c} tab={tab} tabHref={(t) => runHref(project.id, c.id, t)} />
+          <CampaignMonitor campaign={c} tab={tab} tabHref={(t) => runHref(project.id, c.id, t)} on="run" />
         </section>
       )}
 

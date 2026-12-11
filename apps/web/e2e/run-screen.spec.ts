@@ -49,6 +49,9 @@ test("the start waits, and says why: no MAP, inputs not ready, unsigned, deviati
   expect(startState(SIGNED, null, { id: "camp_2", status: "ESCALATED" }))
     .toMatchObject({ ready: false, waits: "campaign", why: expect.stringContaining("waits on a decision") });
   expect(startState({ ...SIGNED, map: { ...MAP, campaign: null } }, null, null)).toMatchObject({ ready: false, waits: "map" });
+  // the campaigns unread: whether one runs is not known, and the API would start a second beside it
+  expect(startState(SIGNED, null, "unknown"))
+    .toMatchObject({ ready: false, waits: "campaign", why: expect.stringContaining("could not be read") });
 });
 
 test("what produced a campaign's numbers: PK-Sim, a fixture, an unidentified engine, or none recorded; and TEST ONLY data", () => {
@@ -136,8 +139,11 @@ test("no campaign yet: the screen says what the start waits on and where, and th
   await expect(page.getByTestId("run-start")).toBeDisabled();
   await expect(page.getByTestId("run-campaigns-none")).toContainText("No campaign has run in this project yet");
   await expect(page.getByTestId("run-campaign")).toHaveCount(0);
-  // the retired door is not here: one signing path, on the MAP (D3)
+  // the old Run page's elements stay while the owner decides (D3): no uploaded study, so its card says what the
+  // one-click door lacks, and the observed studies panel is there
+  await expect(page.getByTestId("run-blocked")).toBeVisible();
   await expect(page.getByRole("button", { name: "Prepare the plan" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Observed studies" })).toBeVisible();
   // the questions of interest moved here from the Overview, with where each stands
   await expect(page.getByTestId("run-questions")).toContainText("Does the tablet give the exposure the label claims?");
   await page.screenshot({ path: test.info().outputPath("run-none.png"), fullPage: true });
@@ -188,6 +194,23 @@ test("shared to read: the start is not offered, one line says who starts it, and
   await expect(page.getByTestId("run-campaign")).toContainText(id);
 });
 
+test("uploaded studies: the old Run page's one-click door is on the Run screen too, the plan shown before it is signed", async ({ page, request }) => {
+  const projectId = await project(request, "Rundoor");
+  // an uploaded study (illustrative software test data, no simulation), as may-change.spec.ts gives it
+  const studies = await request.post(`/api/v1/projects/${projectId}/studies`, { headers: AUTH, data: { studies: [{
+    study_id: "iv", reference: "Illustrative IV profile (not clinical data)", origin: "ILLUSTRATIVE", route: "iv_bolus",
+    dose_mg: 250, infusion_time_min: 5, formulation: "solution", food_state: "fasted", n: 12, n_timepoints: 4,
+    profile: { times: [5, 30, 120, 480], values: [45, 24, 7, 0.35], time_unit: "min", unit: "µmol/l" } }] } });
+  expect(studies.ok(), await studies.text()).toBeTruthy();
+  await page.goto(`/projects/${projectId}/run`);
+  await expect(page.getByTestId("overview-study-iv")).toBeVisible();      // the observed studies panel
+  await expect(page.getByTestId("run-blocked")).toHaveCount(0);
+  await expect(page.getByTestId("run-start")).toBeVisible();              // the start from a signed MAP, beside it
+  await page.getByRole("button", { name: "Prepare the plan" }).click();
+  await expect(page.getByTestId("run-plan-facts")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign the plan and run" })).toBeVisible();
+});
+
 test("an out-of-date MAP holds the start back with the reason, and names the version it would run", async ({ page, request }) => {
   const projectId = await project(request, "Runstale");
   await answerPlan(page, { ...SIGNED, artifact: { status: "STALE", stale_reasons: ["CPF/main changed: v1 → v2"] } });
@@ -223,7 +246,7 @@ test("this project's campaigns, latest first; the latest shown by default; anoth
   await expect(page.getByTestId("run-campaign")).toContainText(newer);    // the latest, by default
   await expect(page.getByTestId("campaign-status")).toHaveText(/running/i);
 
-  await rows.nth(1).getByRole("link", { name: older }).click();
+  await rows.nth(1).getByRole("link", { name: older, exact: true }).click();
   await page.waitForURL(new RegExp(`\\?campaign=${older}$`));
   await expect(page.getByTestId("run-campaign")).toContainText(older);
   await expect(page.getByTestId("campaign-tab-package")).toHaveText("Report and delivery");
