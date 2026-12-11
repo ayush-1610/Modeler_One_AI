@@ -617,8 +617,8 @@ export function Inputs({ room, projectId, go }: { room: Room; projectId: string;
     <EnterableContext.Provider value={enterable}>
       <Card title="Values to enter or settle before the send" testId="inputs-to-settle"
             aside={<button type="button" className="dr-link" onClick={() => go("slots")} data-testid="inputs-to-slots">
-              Every input: Model inputs by building block</button>}>
-        <p className="muted dr-small m-0">Each PK-Sim input&apos;s state and source is in Model inputs by building block. Here: a value the
+              Every input, by building block</button>}>
+        <p className="muted dr-small m-0">Each PK-Sim input&apos;s state and source is in Every input, by building block. Here: a value the
           sources disagree on, one to enter with its unit, and one a person entered.</p>
         {waiting.length === 0 ? <Nothing>No value the room read waits for you.</Nothing> : (
           <Table head={["PK-Sim name", "Value", "Why", "Source"]} label="Values to enter or settle before the send">

@@ -110,6 +110,7 @@ test("the rail is slot-first; old ids open their section; the record shows once 
 
 /** Every control a locator finds is drawn, and disabled (the owner's hold: drawn, never hidden). */
 async function allDisabled(found: ReturnType<Page["locator"]>, atLeast = 1) {
+  if (atLeast > 0) await expect(found.first()).toBeVisible();          // drawn (the card may still be reading the brief)
   expect(await found.count()).toBeGreaterThanOrEqual(atLeast);
   for (const one of await found.all()) await expect(one).toBeDisabled();
 }
