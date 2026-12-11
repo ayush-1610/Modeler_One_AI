@@ -173,10 +173,12 @@ export default async function RunPage({ params, searchParams }: {
                 <thead><tr><th scope="col">Campaign</th><th scope="col">Status</th><th scope="col">Current stage</th>
                   <th scope="col">Compound</th><th scope="col" className="num">Time used</th><th scope="col">Its own page</th></tr></thead>
                 <tbody>
-                  {campaigns.map((row) => (
+                  {campaigns.map((row, i) => (
                     <tr key={row.id} data-testid={`run-row-${row.id}`} className={row.id === shownId ? "current" : undefined}>
                       <td><Link href={runHref(project.id, row.id)} prefetch={false} scroll={false}
                                 aria-current={row.id === shownId ? "true" : undefined}><code>{row.id}</code></Link>
+                        {/* the Overview's "Latest campaign" (OV-14), here: the first row */}
+                        {i === 0 && <span className="chip neutral ml-8" data-testid="run-latest">latest</span>}
                         {row.id === shownId && <span className="muted fs-13" data-testid="run-row-shown"> · shown below</span>}</td>
                       <td>{row.status ? <StatusIndicator status={row.status} /> : "—"} <EvidenceChips campaign={row} /></td>
                       <td>{row.currentStage}</td>

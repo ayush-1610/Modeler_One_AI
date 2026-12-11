@@ -17,18 +17,20 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **What changed (web):** `/projects/{id}/run` is the Run screen (spec `docs/plans/T92/README.md` §Screen 3; it
   re-exported the old campaigns page). In order: a readiness line (the MAP signed, by whom and when, or what it waits on,
   with a link to the MAP); **Start the campaign** from the signed MAP (owner decision D4): the call the MAP's "Run the
-  campaign" makes, `POST /projects/{id}/campaigns` with the signed MAP's staged inputs (`map.campaign`), read through
-  `GET /plan:view` (a reader's route: `GET /plan` would save a default plan when there is none); offered to the owner
-  only (`useAbilities().change`; others read "Only the project's owner, X, starts a campaign"); it names the MAP version
+  campaign" makes (it stays there too; one place later, the owner 2026-12-11), `POST /projects/{id}/campaigns` with the
+  signed MAP's staged inputs (`map.campaign`), read through `GET /plan:view` (a reader's route: `GET /plan` would save a
+  default plan when there is none); the owner's (`useAbilities().change`): a person who reads the project sees it held,
+  with the read-only notice and "Only the project's owner, X, starts a campaign"; it names the MAP version
   and signer it runs and is held back, with the reason, while the MAP is missing, unsigned, has deviations waiting, is
   out of date (the plan `STALE`), a campaign is queued, running or waits on a decision, or the campaign list cannot be
   read (the API itself starts a second campaign beside a running one); after a start the screen shows the new campaign
-  at `/projects/{id}/run?campaign={cid}`. Every element of the old Run page stays on it too while the owner decides
-  what it gives up (the owner's hold, 2026-12-11; D3 undecided): the "Waiting on you" line, the read-only notice, the
-  uploaded studies' one-click prepare, sign and start (`RunCampaignButton`, its started campaign now opening on the Run
+  at `/projects/{id}/run?campaign={cid}`. Every element of the old Run page stays on it too (the owner, 2026-12-11: the
+  door serves the projects with uploaded studies): the "Waiting on you" line, the read-only notice, the uploaded
+  studies' one-click prepare, sign and start (`RunCampaignButton`, its started campaign now opening on the Run
   screen when started there; `/projects/{id}/campaigns` unchanged) or the card saying what it lacks, and the observed
-  studies. Then **this project's campaigns**, latest first (status with its label, current stage, compound, time used,
-  and a link to the campaign's own page), and **the campaign** (`?campaign=`, the latest by default) through the
+  studies. Then **this project's campaigns**, latest first and the latest marked (the Overview's "Latest campaign", OV-14:
+  status with its label, current stage, compound, time used, a link to the campaign's own page; the campaigns that
+  cannot be read, named), and **the campaign** (`?campaign=`, the latest by default) through the
   monitor, extracted from `app/campaigns/[campaignId]/page.tsx` into `components/campaign/CampaignMonitor.tsx` and used
   by both: facts, banners, tabs Stages · Fit · Rounds · Feedback · Prediction · Package, named **Report and delivery** on
   the Run screen (`?tab=package` either way; the campaign's own page keeps "Package", "Report and package" and its link

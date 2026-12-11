@@ -176,7 +176,7 @@ test("the start runs the signed MAP's staged inputs and the screen shows the new
   await page.screenshot({ path: test.info().outputPath("run-running.png"), fullPage: true });
 });
 
-test("shared to read: the start is not offered, one line says who starts it, and the campaign is still followed", async ({ page, request }) => {
+test("shared to read: the start is held with one line saying who starts it, the notice, and the campaign is still followed", async ({ page, request }) => {
   const projectId = await project(request, "Runshared");
   const id = `camp-run-shared-${Date.now()}`;
   seedCampaign({ id, project: projectId, status: "COMPLETED", currentStage: "S7", engine: FIXTURE, stages: [stage("S7", "PASSED")] });
@@ -189,7 +189,9 @@ test("shared to read: the start is not offered, one line says who starts it, and
   });
   await page.goto(`/projects/${projectId}/run`);
   await expect(page.getByTestId("run-start-readonly")).toContainText("Only the project's owner, Ana, starts a campaign");
-  await expect(page.getByTestId("run-start")).toHaveCount(0);
+  await expect(page.getByTestId("run-start")).toBeDisabled();                  // held, not hidden (the owner, 2026-12-11)
+  await expect(page.getByTestId("read-only-notice")).toContainText("Ana");     // and the notice, once
+  await expect(page.getByRole("button", { name: "Prepare the plan" })).toHaveCount(0);   // no uploaded study here
   await expect(page.getByTestId("run-readiness")).toContainText("MAP v2 signed by Dr Ada Lead");
   await expect(page.getByTestId("run-campaign")).toContainText(id);
 });
@@ -206,9 +208,10 @@ test("uploaded studies: the old Run page's one-click door is on the Run screen t
   await expect(page.getByTestId("overview-study-iv")).toBeVisible();      // the observed studies panel
   await expect(page.getByTestId("run-blocked")).toHaveCount(0);
   await expect(page.getByTestId("run-start")).toBeVisible();              // the start from a signed MAP, beside it
+  // the door is the old page's own (its whole path, on a starting point's CPF, is campaign-monitor.spec.ts): here it
+  // reaches the API, which says what this project still lacks
   await page.getByRole("button", { name: "Prepare the plan" }).click();
-  await expect(page.getByTestId("run-plan-facts")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign the plan and run" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "no CPF for Runamide" })).toBeVisible();
 });
 
 test("an out-of-date MAP holds the start back with the reason, and names the version it would run", async ({ page, request }) => {
@@ -241,6 +244,8 @@ test("this project's campaigns, latest first; the latest shown by default; anoth
   const rows = page.getByTestId("run-campaigns").locator("tbody tr");
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText(newer);                           // latest first
+  await expect(rows.nth(0).getByTestId("run-latest")).toHaveText("latest");  // the Overview's "Latest campaign" (OV-14)
+  await expect(page.getByTestId("run-latest")).toHaveCount(1);
   await expect(rows.nth(1)).toContainText(older);
   await expect(rows.nth(0).getByTestId("fixture-chip")).toBeVisible();    // labelled on the list
   await expect(page.getByTestId("run-campaign")).toContainText(newer);    // the latest, by default

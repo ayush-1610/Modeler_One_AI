@@ -33,6 +33,7 @@ export function RunStart({ projectId, running }: { projectId: string; running: {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const state = startState(plan.data, plan.problem, running);
+  const readOnly = able.change === false;
   const mapHref = screenHref(encodeURIComponent(projectId), "map");
   const signed = state.map
     ? <>MAP v{state.map.version} signed{state.map.signer ? <> by {state.map.signer}</> : null}{state.map.at ? <> on {when(state.map.at)}</> : null}</>
@@ -76,23 +77,24 @@ export function RunStart({ projectId, running }: { projectId: string; running: {
               scores it against the MAP&apos;s acceptance criteria, and passes or stops for a signed decision.</>
               : "Runs the MAP once the MIDD lead has signed it on the MAP."}
           </p>
-          {able.change === false ? (
-            <p className="muted m-0" data-testid="run-start-readonly">
-              Only the project&apos;s owner{able.ownerName ? <>, {able.ownerName},</> : null} starts a campaign. You can follow it
-              here.
-            </p>
-          ) : (
-            <div className="row gap-8 flex-wrap">
-              <button type="button" className="btn primary" data-testid="run-start" disabled={!state.ready || busy}
-                      title={state.why ?? undefined} onClick={() => void start()}>
-                {busy ? "Starting the campaign on the engine…" : "Start the campaign"}
-              </button>
-              {/* why it is held: a campaign under way here; what the MAP waits on is the line above, said once */}
-              {state.waits === "campaign" && <span className="muted fs-13" data-testid="run-start-why">{state.why}</span>}
-              {state.waits === "map" && <span className="muted fs-13" data-testid="run-start-why">Held until the MAP is signed and
-                current: see above.</span>}
-            </div>
-          )}
+          {/* a person who reads the project sees the control held, with one line saying who starts it (the owner,
+              2026-12-11: controls disabled with the notice, as the old Run page's door) */}
+          <div className="row gap-8 flex-wrap">
+            <button type="button" className="btn primary" data-testid="run-start" disabled={readOnly || !state.ready || busy}
+                    title={readOnly ? "Only the project's owner starts a campaign" : state.why ?? undefined} onClick={() => void start()}>
+              {busy ? "Starting the campaign on the engine…" : "Start the campaign"}
+            </button>
+            {/* why it is held: a campaign under way here; what the MAP waits on is the line above, said once */}
+            {!readOnly && state.waits === "campaign" && <span className="muted fs-13" data-testid="run-start-why">{state.why}</span>}
+            {!readOnly && state.waits === "map" && <span className="muted fs-13" data-testid="run-start-why">Held until the MAP is
+              signed and current: see above.</span>}
+            {readOnly && (
+              <span className="muted fs-13" data-testid="run-start-readonly">
+                Only the project&apos;s owner{able.ownerName ? <>, {able.ownerName},</> : null} starts a campaign. You can follow
+                it here.
+              </span>
+            )}
+          </div>
           {problem && <div className="banner err mt-8" role="alert" data-testid="run-start-problem">{problem}</div>}
         </div>
       </section>
