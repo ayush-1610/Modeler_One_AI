@@ -108,7 +108,7 @@ function Readiness({ view, onValidator }: { view: PlanView; onValidator: () => v
       <button type="button" className="link-btn" onClick={onValidator} data-testid="go-validator">the live validator</button>.</>;
   } else if (view.signed && pending > 0) line = <>{pending} deviation{pending === 1 ? "" : "s"} wait{pending === 1 ? "s" : ""} for the MIDD lead&apos;s signature.</>;
   else if (nothingToSign(view)) line = <>Signed. The plan changed since without a deviation: nothing waits for a signature.</>;
-  else if (view.signed) line = <>Signed: nothing waits for a signature. The campaign starts on Run.</>;
+  else if (view.signed) line = <>Signed: nothing waits for a signature. The campaign can start.</>;
   else line = <>Ready to sign: the validator has nothing open.</>;
   return <p className="map-readiness" data-testid="map-readiness">{line}</p>;
 }
@@ -118,7 +118,7 @@ export type Said = { text: string; failed: boolean } | null;
 
 export function SignPanel({ projectId, view, review, readOnly, abilities, apply, run, showValidator, said, say }: {
   projectId: string; view: PlanView; review: ReviewPage | null;
-  /** the plan's edits are not offered (a viewer or QA, or a member who does not own the project) */
+  /** the plan's controls are not offered (a viewer or QA: no writing role) */
   readOnly: boolean;
   abilities: Abilities; apply: Apply; run: Run; showValidator: () => void;
   /** the page's last change, in words (a rebase, a study put back, a signature), and how to say a new one */
@@ -140,6 +140,7 @@ export function SignPanel({ projectId, view, review, readOnly, abilities, apply,
   // why the button cannot be pressed: what blocks the signature, else that signing is the MIDD lead's (`plan:sign`'s
   // MiddLead; the API refuses anyone else before the step-up)
   const signWhy = block ?? (maySign ? null : "Signing is the MIDD lead's (the reviewer role)");
+  const goToRun = <Link className="btn" href={screenHref(encodeURIComponent(projectId), "run")} data-testid="go-to-run">Go to Run</Link>;
 
   return (
     <section className="panel" aria-labelledby="signature-title" data-testid="plan-signature">
@@ -244,12 +245,9 @@ export function SignPanel({ projectId, view, review, readOnly, abilities, apply,
                   else say({ text: `The campaign did not start: ${started.error ?? "no campaign id returned"}`, failed: true });
                 }}>Run the campaign</button>
               )}
+              {signed && view.map && !pending.length && goToRun}
             </div>}
-            {signed && view.map && pending.length === 0 && (
-              <div className="row mt-8">
-                <Link className="btn" href={screenHref(encodeURIComponent(projectId), "run")} data-testid="go-to-run">Go to Run</Link>
-              </div>
-            )}
+            {readOnly && signed && view.map && pending.length === 0 && <div className="row mt-8">{goToRun}</div>}
             {signed && pending.length === 0 && !readOnly && (
               <p className="muted fs-12 m-4-0-0">A change now is a MAP deviation: it is recorded and
                 waits for the MIDD lead&apos;s signature.</p>

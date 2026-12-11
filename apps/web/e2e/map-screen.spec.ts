@@ -95,6 +95,7 @@ test("the MAP: what is signed and its meaning, signed by after a reload, the cha
   await page.reload();
   await expect(page.getByTestId("map-signed")).toContainText(/MAP v1 signed by .+ on \d{1,2} \w{3} \d{4}, \d\d:\d\d/);
   await expect(page.getByTestId("map-status")).toContainText("Signed");
+  await expect(page.getByTestId("sign-acceptance")).toContainText("medium model risk");          // the review read in
   await page.screenshot({ path: test.info().outputPath("map-signed.png"), fullPage: true });
 
   // a change after the signature is a deviation: the MAP reads "changed since signing", and the tab says what and who
