@@ -13,6 +13,53 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### T94: the kept Data room is kept by its store's folder and its files' content, never their time or size (2026-12-11)
+- **What changed (API, project model):** `modeler_api/room_cache.room_of` keys the assembled room by (tenant, project,
+  the store's resolved folder, stamp); the stamp is each file's path and the sha256 of its bytes (the skip list as it
+  was: run.json, uploads.json, publications/, dot files, locks), plus the names of the versions of the project's
+  slot-review evidence (`ev-sr*`, which `slot_mw` reads from outside the room's folder, T69). A store with no folder is
+  assembled each time. The other read caches keyed by time or size follow the same rule: `DocCache` (the read
+  documents) by path and the sha256 of the compressed bytes instead of inode, mtime and size; `formulation_way`'s
+  ledger signature by the logs' sha256 instead of size and mtime, and the client records' signature by each record's
+  version names instead of its folder's mtime. `_Memo` caches keyed by sha256 (`_copies`, `_pages`) and the
+  `lru_cache`s of packaged rules were already exact; `reference_models._published` is keyed by the installed
+  snapshot's full path (unchanged).
+- **Why:** two stores with the same tenant/project ids, relative paths, sizes and mtimes shared one room, so a D-15
+  masking test was served another test's room (order-dependent failures in `test_audit_masks_api.py` and
+  `test_evidence_masks_api.py`, CI on 84b3b7ca); in production a file rewritten in the same clock tick with the same
+  size (a withheld flag, a decision of equal length) left a stale room that could show or send what D-15 withholds.
+- **Impact:** no API or file format change. Cost measured on project 1's room (`01-metformin-vbe`, 14 files, 52 KB):
+  stamp 0.7-0.9 ms before, 0.5-1.0 ms after; a kept room is served in about 0.6 ms either way (about 1 ms more per MB
+  of room files). `services/api/tests/test_room_cache.py` (7 tests, T-94; also: a room made while a file changed is not kept, and the slot evidence counts before the room has a folder); the API suite passes in collection order
+  and reversed.
+- **Also (tests only):** reversing the API suite surfaced a second, unrelated order dependence: the intake loops set
+  `jobs.started_by` on the thread that runs them, and a test that runs one on its own thread left its person set for
+  `test_a_job_knows_who_started_it_and_each_agent_run_records_it`. An autouse fixture in `services/api/tests/conftest.py`
+  resets it around each test; production is unchanged (each job runs on its own thread, with its own context).
+### Proof in CI: the harness and the quoted-fact scorer; the readings are not recorded yet (T89) (2026-12-11)
+- **What changed (project model):** `value_score.score_facts(expected, facts, *, items=()) -> FactScore(found, wrong,
+  missing, flagged)` scores the facts a document states against a validation project's `expected.json` `dataroom`
+  section; every entry is in `SCORED` or `NOT_SCORED`. `dataroom.scoring.quoted_facts(ws)` gives the room's facts
+  (solubility table rows among them) and the item statuses of its frozen readings. `from_dataroom` is unchanged.
+- **New:** `validation/record_readings.py` records each project's readings with a real model (estimate only without
+  `--yes --cap`). `tests/validation/test_frozen_readings.py` replays them by zip and by loose files with a model that
+  refuses every call.
+- **Not proved yet:** no reading is recorded (it needs a paid model and the owner's yes), so the four proof tests of
+  plan §T89 **skip**. Only the harness is checked, with a scripted reader. The scorer's matching rules have not met a
+  real model's wording. The table floors of projects 2 and 5 have no measurement from before T79 (every readable key row).
+- **Estimate, not measured:** $10 to $24 on claude-sonnet-5-5, $20 to $47 on claude-opus-5-5 (the room's estimator);
+  a scripted run takes 357 conversations over the five projects. Every change of reader version needs a new recording.
+
+### A delivery with an image no longer fails the extract stage (T89) (2026-12-11)
+- **What was wrong:** since the switch to frozen readings (T79), a file the room reads from a copy it makes (an image
+  as a one-page scan, a rotated PDF turned upright, a `;`-delimited `.txt` export rewritten as CSV) gave a parsed
+  document naming the copy's content hash. The reader refused it ("the document is …, not the content … it is read
+  as"), and the whole run ended `failed`. Validation project 5 (its PNG figure) could not be read at all. Found by
+  T89 on a scripted run; no real run has hit it.
+- **What changed (intake, project model):** `modeler_intake.room.read_file` gives the document the delivered file's
+  hash, whatever copy the parser was given. `read_uploads` parses again a stored document that names another hash.
+  Parsed text, `SOURCE_VERSION` and the readings' key are unchanged.
+- **Impact:** such files are read and frozen like any other. Tests: `services/agents/tests/test_dataroom_reading_copy.py`.
 ### Re-reading is deliberate: a newer reader never replaces a reading by itself; added checklist items; the diff (T80) (2026-12-11)
 - **What changed (project model, agents, API):**
   - **Re-read on purpose** (`frozen.reread`): the file is read again from its start into a reading beside the one the
@@ -17296,6 +17343,7 @@ record it here so a reader knows which context produced which work.
 | 2026-12-11 (cloud task session, branch `claude/t72-evidence-masks`) | Claude Opus 5.5 | T72: values cited from a file blinded later are masked on read in GET /evidence, GET /inputs and the Inputs value row (`withheld`); read-side only (no locked file changed) |
 | 2026-12-11 (T92 record stream, branch `t92-record`) | Claude Opus 5.5 | T92: the Data room's "Sent to PK-Sim" record holds Inputs' workspace as it is (`within="room"`, summary of the last send, readers' controls held); `/inputs` unchanged; no locked file changed |
 | 2026-12-11 (cloud task session, branch `claude/t91-solubility-ph`) | Claude Opus 5.5 | T91: the room suggests a reference solubility only with its pH (no pH-less suggestion; none when no line states one); advice wording left to T92; no locked file changed |
+| 2026-12-11 (cloud task session, branch `claude/t94-room-cache`) | Claude Opus 5.5 | T94: the room cache (and `DocCache`, `formulation_way`'s kept readings) keyed by the store's folder and the files' content, never time or size; fixes the order-dependent D-15 mask tests; no locked file |
 | 2026-12-11 (cloud task session, branch `fs/05-followup-reports`) | per commit trailer | FS-05 follow-up: OSP evaluation reports applied to the tier-1 cases, T103 hold-out, owner's exposure criteria form (no locked file changed) |
 | 2026-12-11 (cloud task session, branch `fs/17-identifiability`) | Claude Opus 5.5 | FS-17: sensitivity and identifiability in the fit loop (identifiable set, profile flatness, absorption sensitivity; sensitivity and profile engine jobs); no locked file changed; profile fix unverified on the engine |
 | 2026-12-11 (cloud task session, branch `fs/10-catalog`) | Claude Opus 5.5 | FS-10: the mechanism catalog's schema, loader and checks (`pbpk_domain/mechanisms/`); catalog 0.1 header only, UNVERIFIED, content is FS-11; no locked file |

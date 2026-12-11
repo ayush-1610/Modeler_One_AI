@@ -24,6 +24,18 @@ def _settings_from_this_tests_environment():
 
 
 @pytest.fixture(autouse=True)
+def _no_job_starter_left_by_another_test():
+    """`jobs.started_by` is set by the intake loops on the thread that runs them (a job's own thread in the API); a test
+    that runs a loop on its own thread would leave its person set for every later test (T94: the suite in reversed
+    order failed `test_a_job_knows_who_started_it_and_each_agent_run_records_it`)."""
+    from modeler_api import jobs
+
+    token = jobs.started_by.set(None)
+    yield
+    jobs.started_by.reset(token)
+
+
+@pytest.fixture(autouse=True)
 def _intake_pipeline_legacy_unless_asked(monkeypatch):
     """The suite runs the legacy intake (contracts 2026-11-12 §2): several tests script the A4 model turn by turn, and a
     second consumer of that model (the intake pipeline's table mapper) would take their turns, while a second background
