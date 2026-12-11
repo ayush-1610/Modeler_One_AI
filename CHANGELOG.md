@@ -51,6 +51,15 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   strength a dose candidate; a duplicate "MW not given"; the key's rule version; a copied MW grouping), this entry the 6th. Not run on real PK-Sim or the server. The commit security
   review of the WIP commit did not run (HTTP 429).
 
+### A D-15 test no longer reads a timestamp's minutes as the withheld value (2026-12-12)
+- **What changed (tests):** `test_evidence_masks_api.py`'s `_says` takes ISO timestamps out before it looks for a
+  value as a number of its own, with a test of the helper. `test_a_withheld_values_flags_do_not_quote_it` failed in CI on
+  runs 48759205323, 48817514367, 48822940318 and 48881173880 because `GET /evidence`'s answer held a timestamp with :45
+  ("T21:45:01"), which the old pattern read as the withheld fraction 45; on the same runs the withheld item itself was
+  masked (its `withheld` and its flags' digits passed just before).
+- **Why:** a time-of-day false positive, not a D-15 leak (found by T92 while CI on main was red).
+- **Impact:** tests only; a real "45" anywhere else in the answers still fails the test.
+
 ### FS-28: acceptance everywhere, |PE| < 10 % for AUC and Cmax of every comparison (2026-12-11; science, UNVERIFIED)
 - **What changed:** acceptance criteria `2026.3-draft` add a `prediction_error` rule to every tier (`max_abs_pct: 10`,
   `strict: true`, `parameters: [AUC, Cmax]`, `roles: all`, `min_fraction_within: 1.0`, source
