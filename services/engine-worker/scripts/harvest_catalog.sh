@@ -34,6 +34,13 @@ fi
 echo "== fetch reference snapshots"
 bash "$REPO/services/engine-worker/scripts/fetch_reference_snapshots.sh" "$OUT/reference"
 
+# FS-13: also harvest from every OSP snapshot already committed as a golden fixture (Metformin, Digoxin, ...), so the
+# catalog covers the Hill process and all partition / permeability methods, not only the four downloaded models.
+echo "== add committed golden fixtures to the harvest input"
+for f in "$FIXTURES"/*-Model.json; do
+  [ -e "$OUT/reference/$(basename "$f")" ] || cp "$f" "$OUT/reference/"
+done
+
 echo "== harvest"
 Rscript "$REPO/services/engine-worker/r/harvest_catalog.R" "$OUT/catalog.json" "$OUT/reference"
 

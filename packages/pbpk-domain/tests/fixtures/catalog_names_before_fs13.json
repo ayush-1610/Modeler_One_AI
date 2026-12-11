@@ -1,0 +1,209 @@
+{
+ "process_types": {
+  "MetabolizationSpecific_FirstOrder": [
+   "Enzyme concentration",
+   "Specific clearance",
+   "CLspec/[Enzyme]"
+  ],
+  "GlomerularFiltration": [
+   "GFR fraction"
+  ],
+  "rCYP450_MM": [
+   "In vitro Vmax/recombinant enzyme",
+   "Km",
+   "kcat"
+  ],
+  "CompetitiveInhibition": [
+   "Ki"
+  ],
+  "SpecificBinding": [
+   "koff",
+   "Kd"
+  ],
+  "MetabolizationLiverMicrosomes_MM": [
+   "In vitro Vmax for liver microsomes",
+   "Km",
+   "kcat"
+  ],
+  "MetabolizationSpecific_MM": [
+   "Enzyme concentration",
+   "Vmax",
+   "Km",
+   "kcat"
+  ],
+  "ActiveTransportSpecific_MM": [
+   "Transporter concentration",
+   "Vmax",
+   "Km",
+   "kcat"
+  ],
+  "Induction": [
+   "EC50",
+   "Emax"
+  ]
+ },
+ "formulation_types": {
+  "Formulation_Dissolved": [],
+  "Formulation_Tablet_Weibull": [
+   "Dissolution time (50% dissolved)",
+   "Lag time",
+   "Dissolution shape",
+   "Use as suspension"
+  ]
+ },
+ "calculation_methods": {
+  "compound": [
+   "Cellular partition coefficient method - Rodgers and Rowland",
+   "Cellular permeability - PK-Sim Standard"
+  ],
+  "individual": [
+   "SurfaceAreaPlsInt_VAR1",
+   "Body surface area - Mosteller"
+  ]
+ },
+ "expression_types": [
+  "Enzyme",
+  "Transporter",
+  "OtherProtein"
+ ],
+ "species": [
+  "Beagle",
+  "Dog",
+  "Human",
+  "Minipig",
+  "Monkey",
+  "Mouse",
+  "Rabbit",
+  "Rat"
+ ],
+ "dimensions": [
+  "Abundance per mass protein",
+  "Abundance per tissue",
+  "Age in weeks",
+  "Age in years",
+  "Amount",
+  "Amount per area",
+  "Amount per area per time",
+  "Amount per time",
+  "Ampere",
+  "Area",
+  "Area per amount per time",
+  "AUC (mass)",
+  "AUC (molar)",
+  "AUCM (molar)",
+  "Becquerel",
+  "BMI",
+  "Candela",
+  "CL per mass protein",
+  "CL per recombinant enzyme",
+  "Compliance",
+  "Compliance (Area)",
+  "Concentration (mass)",
+  "Concentration (molar)",
+  "Concentration (molar) per time",
+  "Coulomb",
+  "Count",
+  "Count per mass",
+  "Count per volume",
+  "CV mmHg*s²/ml",
+  "CV Viscosity",
+  "CV Viscosity per Volume",
+  "Density",
+  "Diffusion coefficient",
+  "Dimensionless",
+  "Dose per body surface area",
+  "Dose per body weight",
+  "Elastance",
+  "Energy",
+  "Farad",
+  "Flow",
+  "Flow per body surface area",
+  "Flow per weight",
+  "Flow per weight organ",
+  "Flow²",
+  "Fraction",
+  "Gray",
+  "Henry",
+  "Hertz",
+  "Hydraulic conductivity",
+  "Inversed area",
+  "Inversed concentration (molar)",
+  "Inversed length",
+  "Inversed mol",
+  "Inversed time",
+  "Inversed volume",
+  "Joule",
+  "Katal",
+  "Kelvin",
+  "Length",
+  "Log Units",
+  "Lumen",
+  "Lux",
+  "Mass",
+  "Mass per area",
+  "Mass per area per time",
+  "Mass per time",
+  "Mass per tissue",
+  "Molecular weight",
+  "Newton",
+  "Ohm",
+  "Pressure",
+  "Radian",
+  "Resistance",
+  "Resolution",
+  "RT",
+  "Second order rate constant",
+  "Siemens",
+  "Sievert",
+  "Slope",
+  "Steradian",
+  "Temperature",
+  "Tesla",
+  "Time",
+  "Time²",
+  "Velocity",
+  "Viscosity",
+  "Vmax per mass protein",
+  "Vmax per recombinant enzyme",
+  "Vmax per transporter",
+  "Vmax per weight organ tissue",
+  "Volt",
+  "Volume",
+  "Volume per body weight",
+  "Watt",
+  "Weber"
+ ],
+ "pk_parameters": [
+  "C_max",
+  "C_max_norm",
+  "C_max_tD1_tD2",
+  "C_max_tD1_tD2_norm",
+  "C_max_tDLast_tEnd",
+  "C_max_tDLast_tEnd_norm",
+  "t_max",
+  "t_max_tD1_tD2",
+  "t_max_tDLast_tEnd",
+  "C_tEnd",
+  "C_trough_tD2",
+  "C_trough_tDLast",
+  "AUC_tEnd",
+  "AUC_tEnd_norm",
+  "AUC_inf",
+  "AUC_inf_norm",
+  "AUC_tD1_tD2",
+  "AUC_tD1_tD2_norm",
+  "AUC_tDLast_minus_1_tDLast",
+  "AUC_tDLast_minus_1_tDLast_norm",
+  "AUC_inf_tD1",
+  "AUC_inf_tD1_norm",
+  "AUC_inf_tDLast",
+  "AUC_inf_tDLast_norm",
+  "MRT",
+  "Thalf",
+  "Thalf_tDLast_tEnd",
+  "FractionAucLastToInf",
+  "CL",
+  "Vss",
+  "Vd"
+ ]
+}

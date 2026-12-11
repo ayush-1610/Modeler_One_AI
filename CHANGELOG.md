@@ -13,6 +13,15 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### FS-13: harvest script reads all golden fixtures; core-structure catalog tests (G20) (2026-12-11)
+- **What changed (science, engine catalog):** `harvest_catalog.sh` now adds every committed golden snapshot
+  (Metformin, Digoxin, ...) to the harvest input, so the regenerated `golden/catalog.json` will contain
+  `ActiveTransportSpecific_Hill` and every Cellular partition / permeability method present in them. New tests
+  `test_harvested_catalog_core.py` (names read from the snapshots, none typed) plus a derived baseline of the pre-FS-13
+  names. **`catalog.json` itself is not yet regenerated:** the engine run and the locked-file PR are the owner's step.
+- **Why:** the catalog came from 4 models and lacked the Hill process and the PK-Sim Standard partition method.
+- **Impact:** none until the regeneration lands; then FS-14/FS-15 can validate structures against engine names.
+
 ### FS-17: sensitivity and identifiability inside the fit loop (G18) (2026-12-11)
 - **What changed (science, fitting):** new `pbpk_domain.campaign.identifiability` (design §6.6, step 3):
   `identifiable_set` splits a stage's candidates into identifiable (most sensitive first) and insensitive (largest
