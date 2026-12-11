@@ -9,11 +9,13 @@ stages the campaign's CPF and studies.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from modeler_api.audit_masks import WITHHELD, evidence_mask, masked
 from modeler_api.deps import Reader, StoreDep, Writer, blinded_sources, redact, version_view, workspace_for
 from modeler_api.reference_models import published_models
 from modeler_api.responses import answers, envelope
@@ -30,6 +32,7 @@ from modeler_project.inputs import (
     choices,
     cpf_assembly,
     current_cpf,
+    evidence_view,
     placement,
     propose_identity_mw,
     set_choice,
@@ -78,20 +81,31 @@ def _view(ws: Workspace) -> dict[str, Any]:
         if is_process_id(record.id) and record.engine_binding is None:
             row["candidates"] = [c.process for c in binding_candidates(record.id)]
         records.append(row)
-    open_items = todo(ws)
+    # a value cited from a file withheld now (D-15, T72): masked wherever an evidence item or the value it gave is shown
+    hidden = blinded_sources(ws)
+    mask = evidence_mask(ws, hidden)
+    held = {e.id for e in items(ws) if mask(evidence_view(e))["withheld"]}
+    kept = {r["id"]: str((r.get("provenance") or {}).get("evidence") or "").split("@")[0] for r in records}
+    assembly = cpf_assembly(ws) if cpf_version else None
+    said = _held_messages(assembly, held)
+    open_items = [_masked_todo(t, mask) for t in todo(ws)]
     # a study's values are withheld by the rule every view of them follows (the project's list and the delivery's, by
     # name and by the sheet form's withheld groups; final review rounds 6 and 7): its catalog row's profile, and its row
     # on Studies says it is blinded, and why
-    hidden = blinded_sources(ws)
+    compound = _with_calculated(ws, [_masked_row(r, mask, kept.get(r["id"]), held)
+                                     for r in compound_rows(ws, open_items, empty=True)])
+    withheld = {r["id"] for r in compound if r["withheld"]}
     return {
-        "cpf": version_view(ws, cpf_version, with_content=False) | {"assembly": cpf_assembly(ws)} if cpf_version else None,
-        "records": records,
+        "cpf": version_view(ws, cpf_version, with_content=False) | {"assembly": _masked_assembly(assembly, held, said)}
+        if cpf_version else None,
+        "records": [{**r, "value": None, "withheld": WITHHELD} if r["id"] in withheld or kept[r["id"]] in held else r
+                    for r in records],
         "catalog": (version_view(ws, catalog) | {"content": redact(ws, ArtifactKind.STUDY_CATALOG, catalog.content, hidden)})
                    if catalog else None,
-        "readiness": version_view(ws, ready) if ready else None,
+        "readiness": _masked_readiness(version_view(ws, ready), said) if ready else None,
         "choices": choices(ws).model_dump(),
         "todo": open_items,
-        "compound": _with_calculated(ws, compound_rows(ws, open_items, empty=True)),
+        "compound": compound,
         "studies": study_rows(ws, hidden.withholds, hidden.study_why),
         "study_options": _study_options(ws),
         "selection_rule": f"source selection {rule().version} ({rule().status})",
@@ -99,6 +113,75 @@ def _view(ws: Workspace) -> dict[str, Any]:
         "release_models": [{"formulation": name, **state} for name, state in sorted(release_states(ws).items())],
         "slot_readiness": _slot_readiness(ws),
     }
+
+
+Mask = Callable[[dict[str, Any]], dict[str, Any]]
+
+
+def _held_messages(assembly: dict[str, Any] | None, held: set[str]) -> set[str]:
+    """The assembly's issue messages about a withheld value (they quote it: "phys.logp = 2.7 … is held"); the readiness
+    report repeats them as its problems."""
+    return {str(i.get("message")) for i in (assembly or {}).get("issues", []) if set(i.get("evidence", ())) & held}
+
+
+def _masked_assembly(assembly: dict[str, Any] | None, held: set[str], said: set[str]) -> dict[str, Any] | None:
+    """The assembly report as read (D-15, T72): the messages about a withheld value with their digits masked, and how far
+    an alternative stands from the kept value left out where either is withheld (with the other, it gives the value)."""
+    if not assembly or not held:
+        return assembly
+
+    def source(sel: Any) -> Any:
+        if not isinstance(sel, dict):
+            return sel
+        kept = sel.get("kept") in held
+        return {**sel, "alternatives": [{**a, "differs_pct": None} if kept or a.get("id") in held else a
+                                        for a in sel.get("alternatives", ())]}
+
+    return {**assembly,
+            "issues": [{**i, "message": masked(i.get("message"))} if i.get("message") in said else i
+                       for i in assembly.get("issues", [])],
+            "problems": [masked(p) if p in said else p for p in assembly.get("problems", [])],
+            "sources": {k: source(v) for k, v in (assembly.get("sources") or {}).items()}}
+
+
+def _masked_readiness(view: dict[str, Any], said: set[str]) -> dict[str, Any]:
+    """The readiness report as read: a check's detail that repeats an assembly message about a withheld value masked."""
+    content = view.get("content")
+    if not said or not isinstance(content, dict):
+        return view
+    checks = [{**c, "detail": [masked(d) if d in said else d for d in c.get("detail", [])]} for c in content.get("checks", [])]
+    return {**view, "content": {**content, "checks": checks}}
+
+
+def _masked_todo(entry: dict[str, Any], mask: Mask) -> dict[str, Any]:
+    """A to-do entry with its evidence items as read (`mask`), and the digits of its message masked when one of them is
+    withheld (a conflict's message quotes the values)."""
+    if entry.get("kind") == "datasets" or not entry.get("items"):
+        return entry
+    items = [mask(i) for i in entry["items"]]
+    if not any(i["withheld"] for i in items):
+        return {**entry, "items": items}
+    return {**entry, "items": items, "message": masked(entry.get("message"))}
+
+
+def _masked_row(row: dict[str, Any], mask: Mask, kept: str | None, held: set[str]) -> dict[str, Any]:
+    """A model input's row as read (D-15, T72): each source and alternative masked while its file or study is withheld;
+    the row's value withheld with the evidence the CPF record says it came from (`kept`; the first source when the row
+    has no record), an alternative's distance from the kept value left out where either is withheld, and the row's
+    message's digits masked when any of its values is. A row's sources from the to-do list are masked already (a mask of
+    a masked view leaves it as it is)."""
+    sources = [mask(s) for s in row["sources"]]
+    alternatives = [mask(a) for a in row["alternatives"]]
+    from_held = kept in held if kept else bool(sources) and sources[0]["withheld"] is not None
+    if from_held or any(a["withheld"] for a in alternatives):
+        alternatives = [{**a, "differs_pct": None} if from_held or a["withheld"] else a for a in alternatives]
+    hidden = from_held and row.get("value") is not None
+    out = {**row, "sources": sources, "alternatives": alternatives, "withheld": WITHHELD if hidden else None}
+    if hidden:
+        out["value"] = None
+    if hidden or any(v["withheld"] for v in (*sources, *alternatives)):
+        out["message"] = masked(row.get("message"))
+    return out
 
 
 def _slot_readiness(ws: Workspace) -> dict[str, Any]:

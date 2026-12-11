@@ -18,6 +18,8 @@ export type Ev = {
   id: string; target: string; value: number | string | null; unit: string | null; value_pksim: number | null;
   unit_pksim: string | null; state: string; confidence: string; flags: string[]; provider: string; source_type: string;
   conditions: Record<string, string>; quote: string;
+  /** "withheld (blinded)" while its file or study is withheld (D-15, T72): the API leaves its value and quote out */
+  withheld?: string | null;
   source: { title: string; authors: string; year: number | null; doi: string | null; page: number | null; locator: string | null;
             doc_sha256?: string | null; url?: string | null; pmid?: string | null };
   /** the unit PK-Sim holds a value of its target in ("" none); null: not named (a placeholder, filed under a pathway first) */
@@ -53,6 +55,8 @@ export type Run = <T>(fn: () => Promise<Envelope<T>>, ok: string, after: After<T
 export const LABEL: Record<string, string> = PARAM_LABEL;
 
 export const fmt = (v: number | string | null) => (v === null ? "—" : typeof v === "number" ? +v.toPrecision(4) : v);
+/** An item's value as a message says it: the API's word while it is withheld (D-15, T72), else its number. */
+const said = (e: Ev, v: number | string | null = e.value) => e.withheld ?? fmt(v);
 
 export function Source({ e }: { e: Ev }) {
   const s = e.source;
@@ -72,7 +76,8 @@ export function Source({ e }: { e: Ev }) {
 /** A value with its unit, and PK-Sim's where it differs. With `projectId`, the number opens the value's record in the
  *  value panel (its source, who decided it and when, its grade and its conversion; UX-22). */
 export function Value({ e, projectId }: { e: Ev; projectId?: string }) {
-  const number = <strong>{fmt(e.value)}</strong>;
+  // a value withheld (D-15) is said as the API says it, never drawn from anything on this side (T72)
+  const number = e.withheld ? <span className="muted" data-testid={`value-withheld-${e.id}`}>{e.withheld}</span> : <strong>{fmt(e.value)}</strong>;
   return (
     <span>
       {projectId ? <ValueOpen projectId={projectId} evidenceId={e.id} name={paramLabel(e.target)} testId={`value-open-${e.id}`}>{number}</ValueOpen>
@@ -203,13 +208,13 @@ function Correction({ e, t, projectId, run }: { e: Ev; t: TodoItem; projectId: s
                                                       { project_id: projectId, evidence_id: e.id },
                                                       pka ? { conditions: { type: kind }, reason }
                                                           : { target: concrete, reason, ...(statement ? { value: Number(number), unit: unit || null } : {}) }),
-                                        pka ? `pKa ${fmt(e.value)} recorded as ${kind === "acid" ? "acidic" : "basic"}.`
+                                        pka ? `pKa ${said(e)} recorded as ${kind === "acid" ? "acidic" : "basic"}.`
                                             : `Filed as ${paramLabel(concrete)}: check its value below and accept it.`, correctAfter(projectId, !pka))}>
           {pka ? "Save" : "Correct"}
         </button>
         <button className="btn" disabled={!reason.trim()}
                 onClick={() => void run(() => send("post", "/api/v1/projects/{project_id}/evidence/{evidence_id}:decide", { project_id: projectId, evidence_id: e.id }, { state: "REJECTED", reason }),
-                                        `${paramLabel(e.target)} ${fmt(e.value)}: rejected.`, evidenceAfter(projectId))}>Reject</button>
+                                        `${paramLabel(e.target)} ${said(e)}: rejected.`, evidenceAfter(projectId))}>Reject</button>
       </div>
     </div>
   );
@@ -256,7 +261,7 @@ export function Decide({ e, projectId, run, pathways, todo }: {
       {placeholder ? <FileUnderPathway e={e} pathways={pathways!} projectId={projectId} run={run} /> : (
         <>
           {byHand && (
-            <p className="fs-13 m-6-0-0" data-testid={`decide-by-hand-${e.id}`}>{fmt(e.value)} {unitText(e.unit)} is not converted
+            <p className="fs-13 m-6-0-0" data-testid={`decide-by-hand-${e.id}`}>{said(e)} {unitText(e.unit)} is not converted
               automatically: type its value in {unitWord} to accept it.</p>
           )}
           {unplaced && (
@@ -278,12 +283,12 @@ export function Decide({ e, projectId, run, pathways, todo }: {
                                                          { project_id: projectId, evidence_id: e.id },
                                                          { state: "ACCEPTED", reason,
                                                            ...(byHand ? { value_pksim: handValue, unit_pksim: e.pksim_unit || null } : {}) }),
-                                              `${name} = ${fmt(byHand ? handValue : e.value_pksim ?? e.value)}${byHand && e.pksim_unit ? ` ${e.pksim_unit}` : ""} accepted.`, evidenceAfter(projectId))}>
+                                              `${name} = ${byHand ? fmt(handValue) : said(e, e.value_pksim ?? e.value)}${byHand && e.pksim_unit ? ` ${e.pksim_unit}` : ""} accepted.`, evidenceAfter(projectId))}>
                 Accept</button>
             )}
             <button className="btn" disabled={!reason.trim()}
                     onClick={() => void run(() => send("post", "/api/v1/projects/{project_id}/evidence/{evidence_id}:decide", { project_id: projectId, evidence_id: e.id }, { state: "REJECTED", reason }),
-                                            `${name} ${fmt(e.value)}: rejected.`, evidenceAfter(projectId))}>Reject</button>
+                                            `${name} ${said(e)}: rejected.`, evidenceAfter(projectId))}>Reject</button>
           </div>
         </>
       )}

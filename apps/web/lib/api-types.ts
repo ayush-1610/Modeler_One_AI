@@ -4026,6 +4026,8 @@ export interface components {
             value: number | string | null;
             /** Value Pksim */
             value_pksim: number | null;
+            /** Withheld */
+            withheld: string | null;
         };
         /**
          * ApplicationInput
@@ -5382,6 +5384,8 @@ export interface components {
             unit: string | null;
             /** Value */
             value: number | string | null;
+            /** Withheld */
+            withheld: string | null;
         };
         /** CompoundSpec */
         CompoundSpec: {
@@ -8628,9 +8632,9 @@ export interface components {
             errors: components["schemas"]["ErrorItem"][];
             meta: components["schemas"]["Meta"];
         };
-        /** Envelope[EvidenceItem] */
-        Envelope_EvidenceItem_: {
-            data: components["schemas"]["EvidenceItem"];
+        /** Envelope[EvidenceItemView] */
+        Envelope_EvidenceItemView_: {
+            data: components["schemas"]["EvidenceItemView"];
             /** Errors */
             errors: components["schemas"]["ErrorItem"][];
             meta: components["schemas"]["Meta"];
@@ -9232,7 +9236,7 @@ export interface components {
                 [key: string]: unknown;
             }[];
             /** Evidence */
-            evidence: components["schemas"]["EvidenceItem"][];
+            evidence: components["schemas"]["EvidenceItemView"][];
             register: components["schemas"]["VersionView"] | null;
             /** Rejected */
             rejected: string[];
@@ -9254,7 +9258,7 @@ export interface components {
             blinding: components["schemas"]["Blinded"];
             /** Blocking */
             blocking: string[];
-            corrected: components["schemas"]["EvidenceItem"];
+            corrected: components["schemas"]["EvidenceItemView"];
             /** Coverage */
             coverage: components["schemas"]["CoverageRow"][];
             data_plan: components["schemas"]["DataPlanStatus"];
@@ -9263,15 +9267,20 @@ export interface components {
                 [key: string]: unknown;
             }[];
             /** Evidence */
-            evidence: components["schemas"]["EvidenceItem"][];
+            evidence: components["schemas"]["EvidenceItemView"][];
             register: components["schemas"]["VersionView"] | null;
             /** Running */
             running: boolean;
             /** Runs */
             runs: components["schemas"]["RunSummary"][];
         };
-        /** EvidenceItem */
-        EvidenceItem: {
+        /**
+         * EvidenceItemView
+         * @description A stored evidence item as read (T72, D-15): `withheld` "withheld (blinded)" when its file or study is withheld
+         *     now, its value, PK-Sim value, quote and conversion then left out and its text's digits masked
+         *     (`audit_masks.evidence_mask`); None when it is shown as written.
+         */
+        EvidenceItemView: {
             /** Conditions */
             conditions: {
                 [key: string]: string;
@@ -9366,6 +9375,8 @@ export interface components {
             value: number | string | null;
             /** Value Pksim */
             value_pksim: number | null;
+            /** Withheld */
+            withheld: string | null;
         };
         /** EvidencePage */
         EvidencePage: {
@@ -9385,7 +9396,7 @@ export interface components {
                 [key: string]: unknown;
             }[];
             /** Evidence */
-            evidence: components["schemas"]["EvidenceItem"][];
+            evidence: components["schemas"]["EvidenceItemView"][];
             register: components["schemas"]["VersionView"] | null;
             /** Running */
             running: boolean;
@@ -9442,6 +9453,8 @@ export interface components {
             value: number | string | null;
             /** Value Pksim */
             value_pksim: number | null;
+            /** Withheld */
+            withheld: string | null;
         };
         /** Exposure */
         Exposure: {
@@ -21595,7 +21608,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope_EvidenceItem_"];
+                    "application/json": components["schemas"]["Envelope_EvidenceItemView_"];
                 };
             };
             /** @description Validation Error */

@@ -19,7 +19,7 @@ import type { Schema } from "@/lib/api";
 import { useResource } from "@/lib/hooks";
 import { paramLabel, unitText, whenText, withheldWhy } from "@/lib/words";
 
-type Item = Schema<"EvidenceItem">;
+type Item = Schema<"EvidenceItemView">;
 
 /** A panel opened elsewhere on the page closes this one: one value's record at a time. */
 const OPENED = "value-panel-opened";
@@ -75,7 +75,8 @@ export function ValuePanel({ value: item, projectId, onClose }: {
   const doc = sha ? docs.data?.documents.find((d) => d.sha256 === sha) : undefined;
   // withheld: true, false, or not known yet (the documents are being read, or could not be): shown as withheld meanwhile
   const known = !sha || docs.data !== null;
-  const withheld = !known || Boolean(doc?.blinded);
+  // the API's own word first (T72: GET /evidence masks the value of a file or study withheld now), then the documents'
+  const withheld = Boolean(item.withheld) || !known || Boolean(doc?.blinded);
   const file = doc?.name ?? (s.title || null);
 
   // the focus goes back to what opened the panel when it closes (Close, Escape), unless another panel took it
@@ -113,7 +114,8 @@ export function ValuePanel({ value: item, projectId, onClose }: {
       )}
       <dl className="facts" style={{ overflowWrap: "anywhere" }}>
         <Row term="Value" testId="value-panel-value">{masked(<>{num(item.value)} {unitText(item.unit)}</>)}</Row>
-        {item.value_pksim !== null && <Row term="In PK-Sim" testId="value-panel-pksim">{masked(<>{num(item.value_pksim)} {unitText(item.unit_pksim)}</>)}</Row>}
+        {/* a withheld value's row is said withheld, whether it had a PK-Sim number or not (the API leaves it out, T72) */}
+        {(item.value_pksim !== null || withheld) && <Row term="In PK-Sim" testId="value-panel-pksim">{masked(<>{num(item.value_pksim)} {unitText(item.unit_pksim)}</>)}</Row>}
         <Row term="Conversion" testId="value-panel-conversion">{masked(item.conversion || <span className="muted">none recorded</span>)}</Row>
       </dl>
 

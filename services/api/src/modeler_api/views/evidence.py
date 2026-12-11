@@ -12,6 +12,14 @@ from modeler_api.views.common import AgentsStatus, DataPlanStatus, RunSummary, S
 from modeler_project.evidence import EvidenceItem
 
 
+class EvidenceItemView(EvidenceItem):
+    """A stored evidence item as read (T72, D-15): `withheld` "withheld (blinded)" when its file or study is withheld
+    now, its value, PK-Sim value, quote and conversion then left out and its text's digits masked
+    (`audit_masks.evidence_mask`); None when it is shown as written."""
+
+    withheld: str | None
+
+
 class Blinded(View):
     blinded: list[str]
 
@@ -32,7 +40,7 @@ class CoverageRow(View):
 
 class EvidencePage(View):
     data_plan: DataPlanStatus
-    evidence: list[EvidenceItem]           # each item with its review flags
+    evidence: list[EvidenceItemView]       # each item with its review flags, masked while its file is withheld (D-15)
     datasets: list[StoredContent]          # external values withheld until the MAP is signed (D-15): a redacted row
                                            # has no values and carries `blinded`, so it is not an ObservedDataset
     blinding: Blinded
@@ -85,7 +93,7 @@ class EvidenceChoice(EvidencePage):
 class EvidenceCorrection(EvidencePage):
     """A corrected copy of a value, and the page."""
 
-    corrected: EvidenceItem
+    corrected: EvidenceItemView
 
 
 class ValueReuseOffer(View):

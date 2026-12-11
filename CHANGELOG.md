@@ -41,6 +41,28 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   a live run). Known for T76/T77: `check_fact` refuses a statistical set given only as a count ("22 subjects"),
   which is what project 1's synopsis writes; the reader must settle this before that required item can be read.
 
+### Evidence — a value cited from a file blinded later is masked on read: GET /evidence and the Inputs value row (T72; D-15) (2026-12-11)
+- **What changed:** an evidence item cited from a file D-15 withholds now (the project's rule or the room's, the rule
+  GET /audit masks document events with, `audit_masks.evidence_mask`), or whose conditions name a withheld study, is
+  read with no `value`, `value_pksim`, `quote` or `conversion`, every digit of its note, decision and grade reasons,
+  flags (a failed conversion's flag quotes the value), conditions, proposal and locator masked, and a new field `withheld: "withheld (blinded)"` (None when shown as
+  written). Applied wherever evidence items are returned: `GET /projects/{id}/evidence` and every route answering that
+  page (`:decide`, `:choose`, `:correct`, access requests, dataset decisions), `POST /evidence`'s answer, and
+  `GET /projects/{id}/inputs` (and the routes answering that page): each compound row's sources and alternatives, the
+  row's `value` with its kept source (`CompoundRow.withheld`), its message's digits, the matching CPF record's value,
+  and the to-do list's evidence items. The Inputs value row now draws the API's word ("withheld (blinded)", as the
+  UX-22 value panel says it) with no client-side rule of its own; the value panel also honours the API's `withheld`.
+- **Why:** UX-22 found that a value cited from a client file was still returned (value and quote) by GET /evidence and
+  drawn on the Inputs value row after its study was blinded; only the value panel masked it (general bug, D-15
+  security; T61–T63 covered the send, T67 GET /audit).
+- **Impact:** read-side only: the stored item, the CPF and the audit chain are unchanged; unblinded, the value shows as
+  written again. A rule that cannot be read masks every item cited from a file (fail closed). API contract:
+  `EvidenceItemView` (`EvidenceItem` + `withheld`) replaces `EvidenceItem` in `EvidencePage.evidence`,
+  `EvidenceCorrection.corrected` and `POST /evidence`; `EvidenceView.withheld` and `CompoundRow.withheld` added
+  (`docs/api/openapi.json`, `apps/web/lib/api-types.ts` regenerated). Tests: `services/api/tests/test_evidence_masks_api.py`
+  (blinded → masked in both routes, unblinded → as written, another file's value as written), `e2e/inputs-blinded.spec.ts`
+  (the row says "withheld (blinded)" and no longer shows 2.7). No locked file changed.
+
 ### The Data room's remaining silent fallbacks become explicit states (T84) (2026-12-11)
 - **What changed (science: the send to PK-Sim; plan `docs/plans/2026-12-11-reproducible-complete-reading-plan.md`
   §T84, spec 2026-12-10 §5.5 and its anti-goal "a silent fallback anywhere"):** six places that filled in a value
@@ -16582,3 +16604,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-11 (desktop side session, branch `claude/t71-one-writer-per-input-db2f34`) | Claude Opus 5.5 | T71: one CPF value has one writer: a slot-review choice and a room decision that differ block the send naming both; the reference solubility and its pH go as one pair from one writer; the room suggests only a solubility with its pH (no locked file changed) |
 | 2026-12-11 (desktop side session, branch `claude/t70-one-send-one-signature-ecedeb`) | Claude Opus 5.5 | T70: one press of "Send to the model" is one signed send (`intent` per press, idempotent publish under a per-room lock, "Sent by … at …" and "Send again"); no locked file changed |
 | 2026-12-11 (desktop side session, branch `claude/t75-reading-checklists-4b3e0f`) | Claude Opus 5.5 | T75: reading checklists 0.1 for the CSR synopsis, CSR, drug substance summary, certificate of analysis, bioanalytical report and label (owner approved, UNVERIFIED); four new vocabulary fields (no locked file changed) |
+| 2026-12-11 (cloud task session, branch `claude/t72-evidence-masks`) | Claude Opus 5.5 | T72: values cited from a file blinded later are masked on read in GET /evidence, GET /inputs and the Inputs value row (`withheld`); read-side only (no locked file changed) |

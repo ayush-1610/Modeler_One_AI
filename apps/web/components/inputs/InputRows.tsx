@@ -156,7 +156,7 @@ function SourceLine({ e, projectId, run }: { e: Ev; projectId: string; run: Run 
         <button className="btn" disabled={!reason.trim()}
                 onClick={() => void run(() => send("post", "/api/v1/projects/{project_id}/evidence/{evidence_id}:decide",
                                                    { project_id: projectId, evidence_id: e.id }, { state: "REJECTED", reason }),
-                                        `${paramLabel(e.target)} ${fmt(e.value)} excluded; the next best source is used.`, evidenceAfter(projectId))}>Exclude</button>
+                                        `${paramLabel(e.target)} ${e.withheld ?? fmt(e.value)} excluded; the next best source is used.`, evidenceAfter(projectId))}>Exclude</button>
       </div>
     </li>
   );
@@ -265,6 +265,8 @@ function InputRow({ row, name, items, projectId, run }: { row: Row; name: string
         </div>
         <div className="input-value">
           {calculated ? <CalculatedNumber row={row} />
+            // a value cited from a file withheld now (D-15, T72): the API's word, as the value panel says it
+            : row.withheld ? opened(<span className="muted" data-testid={`value-withheld-${row.id}`}>{row.withheld}</span>)
             : row.value === null ? (row.state === "empty" ? null : <span className="muted">—</span>)
             : entry.kind === "neutral" ? opened(<strong>neutral</strong>)
             : <>{opened(<strong>{typeof row.value === "number" ? +row.value.toPrecision(5) : row.value}</strong>)} {unitText(row.unit)}</>}
