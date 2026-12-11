@@ -22,12 +22,9 @@ import yaml
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from pbpk_domain import parameters
+from pbpk_domain.campaign.evidence import SignalId  # defined once, with the signals (FS-12)
 from pbpk_domain.catalog import Catalog as EngineCatalog
 
-# Defined here until FS-12 (campaign/evidence.py) merges; FS-12 then moves it and this module imports it.
-SignalId = Literal["auc_ratio", "cmax_ratio", "tmax_ratio", "thalf_ratio", "early_bias", "late_bias", "lag",
-                   "secondary_peak", "dose_proportionality", "accumulation_ratio", "fed_fasted_shift",
-                   "iv_oral_consistency", "flip_flop"]
 Direction = Literal["low", "high", "present", "absent"]
 Family = Literal["distribution", "elimination", "absorption", "formulation", "binding", "interaction", "population",
                  "large_molecule"]
