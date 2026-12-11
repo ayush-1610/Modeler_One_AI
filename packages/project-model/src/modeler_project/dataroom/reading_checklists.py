@@ -22,10 +22,11 @@ from functools import lru_cache
 from importlib import resources
 from importlib.resources.abc import Traversable
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Literal, get_args
 
 import yaml
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
 from modeler_intake.room_specs import FIELDS, TableKind
 from modeler_project.dataroom.doc_types import DocType
@@ -82,6 +83,11 @@ class ChecklistSet(_Frozen):
     status: Status
     by_type: Mapping[DocType, Checklist]
 
+    @field_validator("by_type", mode="after")
+    @classmethod
+    def _read_only(cls, by_type: Mapping[DocType, Checklist]) -> Mapping[DocType, Checklist]:
+        return MappingProxyType(dict(by_type))     # the cached set is shared: nobody changes it in place
+
     def for_types(self, types: Sequence[DocType]) -> tuple[ChecklistItem, ...]:
         """The items a file of these types is read against: each type's in order, each id once (required when any type
         requires it, with every type's labels). A type with no checklist adds none."""
@@ -107,9 +113,10 @@ def _yaml(folder: Traversable | Path, name: str) -> dict[str, Any]:
 
 
 def _item(raw: Any, where: str) -> ChecklistItem:
+    if not isinstance(raw, dict) or not isinstance(raw.get("labels", []), list):
+        raise ChecklistError(f"{where}: an item is a mapping, and its labels a list")
     try:
-        item = ChecklistItem.model_validate({**raw, "labels": tuple(raw.get("labels") or ())} if isinstance(raw, dict)
-                                            else raw)
+        item = ChecklistItem.model_validate({**raw, "labels": tuple(raw.get("labels") or ())})
     except ValidationError as e:
         raise ChecklistError(f"{where}: {e}") from e
     where = f"{where} {item.id}"
@@ -162,6 +169,10 @@ def load_checklists(folder: Traversable | Path | None = None) -> ChecklistSet:
         if name in by_type:
             raise ChecklistError(f"{SET_FILE}: {name!r} is listed twice")
         by_type[name] = _checklist(folder, str(name), by_type)
+    unlisted = sorted(p.name for p in folder.iterdir() if p.name.endswith(".yaml") and p.name != SET_FILE
+                      and p.name.removesuffix(".yaml") not in by_type)
+    if unlisted:
+        raise ChecklistError(f"{SET_FILE}: the folder holds checklists the set does not list: {unlisted}")
     first: dict[str, tuple[str, ChecklistItem]] = {}
     for doc_type, checklist in by_type.items():
         for item in checklist.items:

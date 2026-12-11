@@ -26,8 +26,9 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **What changed (project model):** new loader `dataroom/reading_checklists.py`: `Form`, `ChecklistItem` (with
   `table_kind`), `Checklist`, `ChecklistSet.for_types` (each id once; required when any of the file's types requires
   it, with every type's labels; a type with no checklist adds nothing) and `checklists()` (cached). `load_checklists`
-  refuses a field outside the vocabulary, a table item without a table kind, an id twice in one list, and one id asked
-  differently in two lists. A test pins the set's content hash to its version, so a change without a version bump fails.
+  refuses a field outside the vocabulary, a table item without a table kind, an id twice in one list, one id asked
+  differently in two lists, labels that are not a list, and a checklist file the set does not list; the shared set
+  cannot be changed in place. A test pins the set's content hash to its version, so a change without a version bump fails.
 - **What changed (intake vocabulary):** four new fields in `room_specs.FIELDS`, placed in `dataroom_layers.yaml`:
   `study.periods` and `study.withdrawals` (the spec's required periods/sequences and withdrawals), `study.deviations`
   (Study Conduct and Deviations) and `batch.assay` (the certificate's assay).
@@ -37,7 +38,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   fact of the five validation projects' value keys, and project 1's study facts, have an item in their file's type.
   The new fields also reach today's extractor (A8) vocabulary; the withdrawals entry says a withdrawn subject left out
   of the analysis stays in `study.excluded_subjects`, so today's analysis-set reading should not change (not checked on
-  a live run).
+  a live run). Known for T76/T77: `check_fact` refuses a statistical set given only as a count ("22 subjects"),
+  which is what project 1's synopsis writes; the reader must settle this before that required item can be read.
 
 ### The Data room's remaining silent fallbacks become explicit states (T84) (2026-12-11)
 - **What changed (science: the send to PK-Sim; plan `docs/plans/2026-12-11-reproducible-complete-reading-plan.md`

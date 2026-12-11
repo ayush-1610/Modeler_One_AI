@@ -150,7 +150,8 @@ def test_for_types_deduplicates() -> None:
     assert len(ids) == len(set(ids))
     assert ids == [i.id for i in got.by_type["csr"].items]                 # the full report asks all the synopsis asks
     assert {i.id for i in got.by_type["csr_synopsis"].items} < set(ids)
-    assert got.for_types(("csr_synopsis", "csr")) == got.for_types(("csr_synopsis", "csr"))
+    synopsis_first = [i.id for i in got.for_types(("csr_synopsis", "csr"))]
+    assert synopsis_first == ids                                           # the same ids, each once, in the same order
     assert got.for_types(("other",)) == ()                                  # no checklist: the open pass only
     assert got.for_types(("csr_synopsis", "protocol_synopsis")) == got.by_type["csr_synopsis"].items
 
@@ -191,11 +192,25 @@ def _checklist(doc_type: str, *items: dict[str, str]) -> str:
     (_checklist("csr_synopsis", {}, {}), _checklist("label", {}), "twice"),
     (_checklist("csr_synopsis", {}), _checklist("label", {"description": "another wording"}), "differently"),
     (_checklist("protocol", {}), _checklist("label", {}), "csr_synopsis"),
+    (_checklist("csr_synopsis", {}).replace("group: study", "group: study\n    labels: LLOQ"), _checklist("label", {}),
+     "labels a list"),
 ])
 def test_a_broken_checklist_is_refused(tmp_path: Path, synopsis: str, label: str, problem: str) -> None:
     _write_set(tmp_path, {"set.yaml": SET, "csr_synopsis.yaml": synopsis, "label.yaml": label})
     with pytest.raises(ChecklistError, match=problem):
         load_checklists(tmp_path)
+
+
+def test_a_checklist_the_set_does_not_list_is_refused(tmp_path: Path) -> None:
+    _write_set(tmp_path, {"set.yaml": SET, "csr_synopsis.yaml": _checklist("csr_synopsis", {}),
+                          "label.yaml": _checklist("label", {}), "protocol.yaml": _checklist("protocol", {})})
+    with pytest.raises(ChecklistError, match="does not list"):
+        load_checklists(tmp_path)
+
+
+def test_the_shared_set_cannot_be_changed_in_place() -> None:
+    with pytest.raises(TypeError):
+        checklists().by_type["label"] = checklists().by_type["csr"]     # type: ignore[index]
 
 
 def test_a_well_formed_set_loads(tmp_path: Path) -> None:
