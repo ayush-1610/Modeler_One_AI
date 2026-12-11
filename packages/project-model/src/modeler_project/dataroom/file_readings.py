@@ -1,0 +1,312 @@
+"""Frozen file readings (spec 2026-12-10 §5.1, plan 2026-12-11 §T73): one complete, immutable reading of a file's
+content, kept per tenant and shared by every project of the tenant, so the same bytes give the same facts on every run.
+
+    <root>/<tenant>/readings/<sha256>/r001.json, r002.json, …   the readings of one content, oldest first, write-once
+    <root>/<tenant>/readings/<sha256>/accepted.jsonl            which reading each project accepted, append-only
+
+Rules:
+- **Keyed by content.** A reading is found by the file's content sha256 and its `reader_version` (checklist set,
+  reading prompt, line reader, parser and OCR setting), never by the path, the project, the question card, the triage
+  or the model. The models that read it are recorded in `reader`, not keyed.
+- **Context-free.** A reading holds no path: its facts and tables point to a part, a line and a cell. A project attaches
+  its own path when it turns a reading into its extraction (`to_extraction`).
+- **Immutable.** A reading file is written once, whole or not at all, and never rewritten. A re-read, an added
+  checklist item or a correction is a new reading beside it (`based_on` names the one it starts from).
+- **One first reading.** Two runs reading the same new file at once freeze one first reading: `put` creates each file
+  exclusively, and a run that finds a first reading of the same `reader_version` already there gets that one back.
+- **Accepted, audited.** A project uses a reading only once a person (or the run, for its first reading) accepted it:
+  a line in `accepted.jsonl` and a record in the tenant's audit chain. An `imported` reading (a project's extraction
+  from before the switch) is that project's alone and never becomes the tenant's reading.
+- **Per tenant.** Readings sit beside the tenant's projects and are never read for another tenant.
+- **Off** (every lookup a miss, nothing written) when the project store has no file root, as `AnswerCache` is.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+
+from modeler_intake.room_specs import Extraction, Fact, TableDescription
+from modeler_project.dataroom.answer_cache import _TENANT
+from modeler_project.store import _publish  # the project store's write-once primitive: linked into place, never replaced
+from modeler_project.workspace import Workspace
+from pbpk_domain.atomic_io import file_lock
+
+READINGS_DIR = "readings"
+ACCEPTED = "accepted.jsonl"
+
+ReadHow = Literal["code", "reader", "second", "open", "person", "imported"]
+ItemState = Literal["read", "not_in_file", "readings_disagree", "unreadable"]
+ReadingKind = Literal["first", "reread", "additive", "correction", "imported"]
+
+_SHA256 = re.compile(r"[0-9a-f]{64}")
+_READING_ID = re.compile(r"r(\d{3,})")
+_PUT_ATTEMPTS = 1000           # each failed attempt means another run froze a reading first, so this is never reached
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class Position(_Frozen):
+    """Where in the file's parsed lines a fact stands: a part (p<page>, sheet:<name> or body), a line, a cell."""
+
+    part: str
+    line: int | None = None
+    cell: str = ""
+
+
+class ReadFact(_Frozen):
+    """One fact as read from the file, with how it was read and the checklist item it answers ("" from the open pass)."""
+
+    fact: Fact
+    how: ReadHow
+    item: str = ""
+    position: Position
+
+    @field_validator("fact")
+    @classmethod
+    def _no_path(cls, fact: Fact) -> Fact:
+        if fact.file != "":
+            raise ValueError("a frozen reading holds no path: the fact's file must be empty (to_extraction sets it)")
+        return fact
+
+
+class ItemStatus(_Frozen):
+    """What became of one checklist item: read, not in the file (with the parts searched), two readings that disagree
+    (both values kept), or unreadable (an OCR page, say)."""
+
+    item: str
+    field: str
+    state: ItemState
+    searched: tuple[str, ...] = ()
+    values: tuple[ReadFact, ...] = ()
+    reason: str = ""
+
+
+class ReaderIdentity(_Frozen):
+    """Who read the file: the versions that make up `reader_version`, and the models (recorded, not keyed)."""
+
+    reader_version: str
+    checklist_version: str
+    prompt_version: str
+    lines_version: str
+    parser: str
+    models: tuple[str, ...]
+
+
+class FileReading(_Frozen):
+    """One frozen reading of one file's content. `reading_id` is assigned by `ReadingStore.put`."""
+
+    # identity
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    reading_id: str = Field(default="", pattern=r"^(r\d{3,})?$")
+    kind: ReadingKind
+    based_on: str = Field(default="", pattern=r"^(r\d{3,})?$")
+    project: str = ""                     # set only for an `imported` reading: the project it was imported for
+    # contents
+    doc_types: tuple[str, ...]
+    facts: tuple[ReadFact, ...]
+    tables: tuple[TableDescription, ...]
+    items: tuple[ItemStatus, ...]
+    # provenance
+    reader: ReaderIdentity
+    read_at: datetime
+    by: str
+    calls: int = Field(ge=0)
+    cost_usd: float = Field(ge=0)
+
+    @field_validator("tables")
+    @classmethod
+    def _tables_have_no_path(cls, tables: tuple[TableDescription, ...]) -> tuple[TableDescription, ...]:
+        if any(t.file != "" for t in tables):
+            raise ValueError("a frozen reading holds no path: every table's file must be empty (to_extraction sets it)")
+        return tables
+
+    @model_validator(mode="after")
+    def _project_only_when_imported(self) -> FileReading:
+        if (self.kind == "imported") != bool(self.project):
+            raise ValueError("an imported reading names the project it was imported for, and only an imported one does")
+        return self
+
+
+def reader_version(*, checklist_version: str, prompt_version: str, lines_version: str, parser: str, ocr: bool) -> str:
+    """The reading's version, which keys it with the content: a change to any part gives another reading (new lines,
+    new questions). Every part must be known; an empty one is refused rather than keyed as ""."""
+    parts = {"checklists": checklist_version, "prompt": prompt_version, "lines": lines_version, "parser": parser}
+    if empty := [name for name, value in parts.items() if not value.strip()]:
+        raise ValueError(f"reader_version: {', '.join(empty)} not given")
+    return "; ".join(f"{name} {value}" for name, value in parts.items()) + f"; ocr {'on' if ocr else 'off'}"
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _number(reading_id: str) -> int:
+    return int(reading_id[1:])
+
+
+class ReadingStore:
+    """The tenant's frozen file readings (see the module docstring)."""
+
+    def __init__(self, ws: Workspace):
+        self.ws = ws
+        root = getattr(ws.store, "root", None)
+        ok = root is not None and bool(_TENANT.fullmatch(ws.tenant_id))
+        self.base: Path | None = Path(root) / ws.tenant_id / READINGS_DIR if ok else None
+
+    @property
+    def available(self) -> bool:
+        return self.base is not None
+
+    def _folder(self, sha256: str) -> Path | None:
+        if self.base is None or not _SHA256.fullmatch(sha256):
+            return None
+        return self.base / sha256
+
+    def _load(self, path: Path, sha256: str) -> FileReading:
+        """A stored reading, checked against its place. A file that cannot be read is an error, never a miss: a frozen
+        reading is the record of what the file said, and skipping one would let a second first reading be frozen."""
+        try:
+            reading = FileReading.model_validate_json(path.read_text(encoding="utf-8"))
+        except (OSError, ValidationError, ValueError) as exc:
+            raise ValueError(f"frozen reading {path} cannot be read: {exc}") from exc
+        if reading.sha256 != sha256 or reading.reading_id != path.stem:
+            raise ValueError(f"frozen reading {path} names {reading.sha256[:12]}…/{reading.reading_id}, not its own place")
+        return reading
+
+    # --- reads ------------------------------------------------------------------------------------------------------
+
+    def readings(self, sha256: str) -> tuple[FileReading, ...]:
+        """Every reading of this content, oldest first."""
+        folder = self._folder(sha256)
+        if folder is None or not folder.is_dir():
+            return ()
+        paths = [p for p in folder.glob("r*.json") if _READING_ID.fullmatch(p.stem)]
+        return tuple(self._load(p, sha256) for p in sorted(paths, key=lambda p: _number(p.stem)))
+
+    def get(self, sha256: str, reading_id: str) -> FileReading | None:
+        folder = self._folder(sha256)
+        if folder is None or not _READING_ID.fullmatch(reading_id):
+            return None
+        path = folder / f"{reading_id}.json"
+        return self._load(path, sha256) if path.is_file() else None
+
+    def _accepted(self, sha256: str) -> list[dict[str, str]]:
+        folder = self._folder(sha256)
+        path = folder / ACCEPTED if folder is not None else None
+        if path is None or not path.is_file():
+            return []
+        rows = []
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if not line.strip():
+                continue
+            try:
+                rows.append(json.loads(line))
+            except ValueError as exc:
+                raise ValueError(f"{path} line {number} cannot be read: {exc}") from exc
+        return rows
+
+    def current(self, sha256: str, reader_version: str) -> FileReading | None:
+        """The tenant's reading of this content by this reader: the newest non-imported reading of that version any
+        project accepted, else its first reading; None when it was never read by this reader."""
+        ours = [r for r in self.readings(sha256) if r.reader.reader_version == reader_version]
+        accepted = {row["reading_id"] for row in self._accepted(sha256)}
+        taken = [r for r in ours if r.kind != "imported" and r.reading_id in accepted]
+        if taken:
+            return taken[-1]
+        return next((r for r in ours if r.kind == "first"), None)
+
+    def used(self, sha256: str, project_id: str) -> FileReading | None:
+        """The reading this project accepted last; None when it accepted none."""
+        mine = [row for row in self._accepted(sha256) if row["project"] == project_id]
+        return self.get(sha256, mine[-1]["reading_id"]) if mine else None
+
+    # --- writes -----------------------------------------------------------------------------------------------------
+
+    def put(self, reading: FileReading) -> FileReading:
+        """Freeze a reading under the next free id (r001, r002, …), created exclusively: no reading is ever written over.
+        A `first` reading when a first reading of the same `reader_version` is already there returns that one,
+        unchanged (two runs reading one new file at once keep one first reading). When the store is off nothing is
+        written and the reading comes back as given."""
+        folder = self._folder(reading.sha256)
+        if folder is None:
+            return reading
+        folder.mkdir(parents=True, exist_ok=True)
+        for _ in range(_PUT_ATTEMPTS):
+            existing = self.readings(reading.sha256)
+            if reading.kind == "first":
+                same = next((r for r in existing if r.kind == "first"
+                             and r.reader.reader_version == reading.reader.reader_version), None)
+                if same is not None:
+                    return same
+            taken = max((_number(r.reading_id) for r in existing), default=0)
+            stored = reading.model_copy(update={"reading_id": f"r{taken + 1:03d}"})
+            text = stored.model_dump_json(indent=1)
+            if _publish(folder / f"{stored.reading_id}.json", text.encode("utf-8")):
+                return stored
+            # another run froze a reading under that id first: look again (it may be this file's first reading)
+        raise RuntimeError(f"could not freeze a reading of {reading.sha256} after {_PUT_ATTEMPTS} attempts")
+
+    def accept(self, sha256: str, reading_id: str, *, project_id: str, by: str, reason: str) -> None:
+        """Record that this project uses this reading from now on: a line in `accepted.jsonl` and an audit record. An
+        imported reading can be accepted only by the project it was imported for. When the store is off nothing is
+        written."""
+        folder = self._folder(sha256)
+        if folder is None:
+            return
+        if not by.strip() or not reason.strip():
+            raise ValueError("accepting a reading needs who accepts it and why")
+        reading = self.get(sha256, reading_id)
+        if reading is None:
+            raise KeyError(f"no reading {reading_id} of {sha256}")
+        if reading.kind == "imported" and reading.project != project_id:
+            raise ValueError(f"reading {reading_id} was imported for project {reading.project}, not {project_id}")
+        path = folder / ACCEPTED
+        with file_lock(path):
+            before = self.used(sha256, project_id)
+            # the audit record first: if the chain (or its Part 11 mirror) refuses it, the project does not switch
+            self.ws.store.audit(self.ws.tenant_id).append(
+                actor=by, action="dataroom.reading.accept", resource_type="dataroom",
+                resource_id=f"{project_id}/{READINGS_DIR}/{sha256}/{reading_id}",
+                before={"reading_id": before.reading_id} if before is not None else None,
+                after={"reading_id": reading_id, "kind": reading.kind, "reader_version": reading.reader.reader_version},
+                reason=reason,
+            )
+            row = {"at": _now(), "reading_id": reading_id, "project": project_id, "by": by, "reason": reason}
+            with path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+                handle.flush()
+
+
+def to_extraction(reading: FileReading, path: str) -> Extraction:
+    """The project's extraction of a file from a frozen reading: the project's path set on every fact and table, and
+    the fields of the checklist items not in the file as `not_found`. The reading itself is not changed."""
+    not_found = list(dict.fromkeys(i.field for i in reading.items if i.state == "not_in_file"))
+    return Extraction(file=path,
+                      tables=[t.model_copy(update={"file": path}, deep=True) for t in reading.tables],
+                      facts=[f.fact.model_copy(update={"file": path}) for f in reading.facts],
+                      not_found=not_found)
+
+
+__all__ = [
+    "ACCEPTED",
+    "READINGS_DIR",
+    "FileReading",
+    "ItemState",
+    "ItemStatus",
+    "Position",
+    "ReadFact",
+    "ReadHow",
+    "ReaderIdentity",
+    "ReadingKind",
+    "ReadingStore",
+    "reader_version",
+    "to_extraction",
+]

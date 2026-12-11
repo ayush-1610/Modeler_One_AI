@@ -13,6 +13,38 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Frozen file readings: the tenant store, keyed by content (T73) (2026-12-11)
+- **What changed (project model):** a new module `modeler_project/dataroom/file_readings.py`, the store of frozen
+  file readings (spec `docs/plans/2026-12-10-reproducible-complete-reading.md` §5.1, plan
+  `docs/plans/2026-12-11-reproducible-complete-reading-plan.md` §T73). Frozen pydantic types `FileReading`,
+  `ReadFact`, `ItemStatus`, `Position`, `ReaderIdentity` and the literals `ReadHow`, `ItemState`, `ReadingKind`, named
+  and shaped exactly as the plan's Interfaces block, for T76-T87 to import. `reader_version(...)` makes the reading's
+  version from the checklist set, prompt, line-reader and parser versions and the OCR setting (an empty part is
+  refused, never keyed as ""). `ReadingStore(ws)` keeps readings per tenant at
+  `<root>/<tenant>/readings/<sha256>/r001.json, r002.json …` with `accepted.jsonl` beside them: `put` numbers and
+  writes each reading once (temporary file linked into place, the project store's `_publish`), never over another;
+  a `first` reading when a first reading of the same `reader_version` exists returns that one unchanged, also when two
+  runs put at the same moment (the losing run's exclusive create fails and it looks again). `current(sha256,
+  reader_version)` is the newest non-imported reading of that version any project accepted, else the first;
+  `used(sha256, project)` the project's last accepted reading; `accept(...)` writes an audit record
+  (`dataroom.reading.accept`, with the reading before and after) and then the `accepted.jsonl` line, under a lock,
+  and refuses an imported reading for another project. `to_extraction(reading, path)` gives a project's `Extraction`
+  with its path on every fact and table and the `not_in_file` items' fields as `not_found`. A reading holds no path
+  (a fact or table with a file is refused) and no project (only an `imported` reading names its own). A stored
+  reading that cannot be read, or names another place, raises rather than being skipped. Off (lookups miss, nothing
+  written) when the project store has no file root or the tenant id is not a folder name, as `AnswerCache` is.
+- **Why:** the same file gave different facts on different runs (T19: 20 facts, T66: 11 from the same CSR synopsis),
+  because the reading depended on the question, the triage and the path. G1 needs one immutable reading per content
+  hash and reader, shared by every project of the tenant, and reused with no model call (review focus 3 and 4).
+- **Impact:** nothing reads or writes the store yet; the room keeps reading through A8 until T79 switches it. No
+  locked file changed (`modeler_project/store.py` is imported from, not changed). No API change.
+- **Tests:** `packages/project-model/tests/test_dataroom_file_readings.py`, 8 tests (`req("T-73")`): numbering and
+  no overwrite; the first-reading race (a second first returns the first; the interleaving where one run looked
+  before the other wrote; eight threads at once keep one); found by content alone across projects, `current` and
+  `used`, imported readings; tenants apart and the off-switch; no path in a reading; `to_extraction`; the reader
+  version changes with parser and OCR and an old reading is not reused against new lines; `accept` audited. Writing
+  with a plain overwrite instead of the exclusive create makes the race test fail.
+
 ### One press of "Send to the model" is one signed send (T70) (2026-12-11)
 - **What changed (API, project model, web; T66 R-22, 12-04 F-26):**
   - `POST /projects/{id}/dataroom/publish` takes an optional `intent`: the press the request is (8 to 64 letters,
