@@ -144,11 +144,12 @@ def _studies_named(view: dict[str, Any]) -> list[str]:
 
 def withheld_evidence(view: dict[str, Any]) -> dict[str, Any]:
     """An evidence item's view with its value withheld: no value, PK-Sim value, quote or conversion; every digit of its
-    note, reasons, conditions, proposal and locator masked; which file and its decision kept (what a page says is withheld)."""
+    note, reasons, flags, conditions, proposal and locator masked; which file and its decision kept (what a page says is withheld)."""
     out = {**view, "withheld": WITHHELD, "value": None, "value_pksim": None, "quote": ""}
     if "conversion" in out:
         out["conversion"] = ""
-    for key in ("note", "decision_reason", "grade_reason", "conditions", "proposed"):
+    # flags too: a failed conversion's flag quotes the value ("needs_conversion: … 45.0 looks like a percentage")
+    for key in ("note", "decision_reason", "grade_reason", "conditions", "proposed", "flags"):
         if key in out:
             out[key] = masked(out[key])
     if isinstance(out.get("source"), dict):

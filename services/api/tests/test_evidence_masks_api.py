@@ -93,11 +93,12 @@ def test_a_value_cited_from_a_file_blinded_later_is_masked_in_get_evidence_and_o
     item = _evidence(p, eid)
     assert item["withheld"] == WITHHELD
     assert item["value"] is None and item["value_pksim"] is None and item["quote"] == "" and item["conversion"] == ""
-    assert not _digits([item["note"], item["decision_reason"], item["conditions"], item["source"]["locator"]]), item
+    assert not _digits([item["note"], item["decision_reason"], item["conditions"], item["source"]["locator"],
+                        item["flags"]]), item
     assert item["source"]["doc_sha256"] == sha and item["state"] == "ACCEPTED"     # which file, and its decision, stay
     assert not _says(p.get("evidence").text)
     row, record = _logp(p)
-    assert row["withheld"] == WITHHELD and row["value"] is None
+    assert row["withheld"] == WITHHELD and row["value"] is None and not _digits(row["sources"][0]["flags"])
     assert row["sources"][0]["withheld"] == WITHHELD and row["sources"][0]["value"] is None and row["sources"][0]["quote"] == ""
     assert record["value"] is None and record.get("withheld") == WITHHELD
     assert not _says(p.get("inputs").text)
@@ -160,3 +161,21 @@ def test_a_withheld_value_is_not_given_away_by_an_alternatives_distance_or_the_a
     for selection in (page["cpf"]["assembly"].get("sources") or {}).values():
         assert all(a["differs_pct"] is None for a in selection.get("alternatives", ()) if eid in (a["id"], selection.get("kept")))
     assert not _says(p.get("evidence").text)
+
+
+@pytest.mark.req("T-47")
+def test_a_withheld_values_flags_do_not_quote_it(project):
+    # a fraction stated without its unit fails conversion: its flag quotes the value ("45.0 looks like a percentage")
+    p = project(blinding=True)
+    sha = DocumentLibrary(p.ws).add_text("Study 230-25. The unbound fraction in plasma was 45 by equilibrium dialysis.",
+                                          "CSR 230-25.txt", role="client_report", by="u1").content["sha256"]
+    body = {"req_id": "REQ-bind.fu", "target": "bind.fu", "value": 45.0, "unit": None, "source_type": "CLIENT_REPORT",
+            "doc_sha256": sha, "page": 1, "quote": "The unbound fraction in plasma was 45 by equilibrium dialysis."}
+    added = p.post("evidence", body)
+    assert added.status_code == 201, added.text
+    eid = added.json()["data"]["id"]
+    assert any(_says(f, "45") for f in _evidence(p, eid)["flags"])
+    _blind(p, sha)
+    item = _evidence(p, eid)
+    assert item["withheld"] == WITHHELD and not _digits(item["flags"])
+    assert not _says(p.get("evidence").text, "45") and not _says(p.get("inputs").text, "45.0")

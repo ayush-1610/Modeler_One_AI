@@ -17,7 +17,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **What changed:** an evidence item cited from a file D-15 withholds now (the project's rule or the room's, the rule
   GET /audit masks document events with, `audit_masks.evidence_mask`), or whose conditions name a withheld study, is
   read with no `value`, `value_pksim`, `quote` or `conversion`, every digit of its note, decision and grade reasons,
-  conditions, proposal and locator masked, and a new field `withheld: "withheld (blinded)"` (None when shown as
+  flags (a failed conversion's flag quotes the value), conditions, proposal and locator masked, and a new field `withheld: "withheld (blinded)"` (None when shown as
   written). Applied wherever evidence items are returned: `GET /projects/{id}/evidence` and every route answering that
   page (`:decide`, `:choose`, `:correct`, access requests, dataset decisions), `POST /evidence`'s answer, and
   `GET /projects/{id}/inputs` (and the routes answering that page): each compound row's sources and alternatives, the
