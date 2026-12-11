@@ -13,6 +13,44 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Code readers: label | value rows and molecular weights read by code, the same every run (T76) (2026-12-11)
+- **What changed (project model):** new `dataroom/code_readers.py` (spec §5.4 step 1, plan §T76).
+  `read_by_code(doc, items)` answers only checklist items with `code_reads` (in set 0.1: `substance-mw` and
+  `statistical-set`), each fact `how="code"` with its part, line and cell. It reads label | value rows of PDF and Word
+  tables, sheets and "Label: value" lines, matched against the item's labels, with the value as written and the lines a
+  wrapped cell goes on to (a PDF line flush with the value's column just below it; a Word paragraph's own lines; in a
+  text file a bracket left open or a word broken by a hyphen); and, for `number_unit` items, one number and its unit.
+  `mw_pairs(doc)` gives each molecular weight a file states (`MwPair`: value, unit as written or as the label states it,
+  form salt or base by the words written with it, the counterion words, quote, place), also when the form word wraps
+  ("(hydro-" / "chloride)"). `base_mw` and `base_salt_pairs` are the slot agents' salt rule.
+- **What changed (slot agents, no behaviour change):** `slots/compound.py`'s `_mw_pairs` moved to
+  `code_readers.base_salt_pairs` (as `MwPair`s; the plan's name `mw_pairs` is the file reader's), and the base's
+  rounding to `code_readers.base_mw`, which `_as_base_mw` now uses, so one rule pairs what the agents read and what
+  code reads. Every `test_slot_*` passes unchanged.
+- **Decisions (mine, for T77; open to the owner's correction):**
+  - *Code facts pass `check_fact` unchanged, with no exemption*: a code fact the check refuses is not given, so a fact
+    means the same whoever read it. Project 1's PK population passes because code gives the value cell as written,
+    "22 subjects with evaluable profiles in both periods.", which `check_fact` accepts and `clinical.stated_count` reads
+    as 22 (T36). A set written only as a count ("PK population | 22 subjects") is refused for code as for the model, and
+    its item goes to the reader, which (T77's rule) asks once more and then marks it `unreadable` for a person. Whether
+    `check_fact` should now accept a bare count for `study.statistical_set` (the clinical sets read counts since T36 /
+    T68 / T84) is not changed here: it is a science call for the owner, taken with T77.
+  - *Whole or not at all*: code answers an item only when it reads every statement of it in the file. A row it finds
+    but cannot read whole (two value cells, a label with nothing beside it, a value that may go on, also onto the
+    next page, a page not graded good), a molecular weight whose unit or form is not written beside it, one in running text or another table, or a
+    set with no number in it ("Not applicable") leaves the whole item to the reader, never part of it answered.
+  - Only parts graded good are read by code; OCR digits stay the reader's and a person's.
+- **Why:** what code can read reliably is read by code, so it repeats exactly. T66's run missed project 1's "PK
+  population 22" and the salt's molecular weight; both are code-readable.
+- **Impact:** nothing calls `read_by_code` yet (T77's reader uses it first; the room switches in T79), so no run
+  changes. On the five validation projects code reads project 1's two molecular weights (165.62 g/mol hydrochloride,
+  129.16 g/mol free base) and its PK population, midazolam's pair (325.78 free base, 362.24 hydrochloride) and VTX-102's
+  PK population; it leaves to the reader dapagliflozin's, voriconazole's and digoxin's molecular weights (no form word
+  code reads: a formula in brackets, "free base; no salt", none) and the itraconazole label's (a label with no value).
+  Code facts carry no `subject`, so in a delivery of several studies a code-read set applies to each (as any fact
+  with no subject does today). When two rows of one file answer one item ("PK population" and "Per-protocol set"),
+  both facts are given and code picks neither.
+
 ### Reading checklists 0.1: what a complete reading of six document types gives (T75) (2026-12-11)
 - **What changed (science content, owner approved 2026-12-11, UNVERIFIED for the SME):** new YAML in
   `pbpk_domain/reading_checklists/` (`set.yaml` version 0.1, status UNVERIFIED, and a `README.md` with the governance
