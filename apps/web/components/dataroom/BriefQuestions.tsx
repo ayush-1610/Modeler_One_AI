@@ -16,6 +16,7 @@ import { useCitationPeek } from "@/components/brief/useCitationPeek";
 import { Card } from "./kit";
 import { Fields, HiddenMarks } from "@/components/start/Blocks";
 import { QuestionRow } from "@/components/start/FieldRow";
+import { useMayWrite } from "@/components/start/may-write";
 import { narrow, send } from "@/lib/api";
 import type { BriefView } from "@/lib/brief";
 import { useMutation, useResource, type After } from "@/lib/hooks";
@@ -39,6 +40,7 @@ export function BriefQuestions({ projectId }: { projectId: string }) {
   const { run, busy } = useMutation();
   const [note, setNote] = useState<string | null>(null);
   const { open, peek } = useCitationPeek(projectId);
+  const write = useMayWrite();     // read only (T92): Read again, Fill and Confirm all drawn disabled
   const view = page.data;
   if (page.problem) return <Card title="The drug and the brief" testId="brief-questions"><div className="banner err" role="alert">{page.problem}</div></Card>;
   if (!view) return null;
@@ -88,16 +90,16 @@ export function BriefQuestions({ projectId }: { projectId: string }) {
     <div data-testid="brief-questions" className="start-screen">
       <Card title="The drug and the brief" testId="brief-drug">
         <div className="row">
-          <button type="button" className="btn" disabled={busy || view.extraction_running} onClick={readAgain} data-testid="brief-read">
+          <button type="button" className="btn" disabled={!write || busy || view.extraction_running} onClick={readAgain} data-testid="brief-read">
             {view.extraction_running ? "Reading the proposal…" : "Read the proposal again"}</button>
           {view.start.room?.confirmed_card && (
-            <button type="button" className="btn" disabled={busy || view.extraction_running} onClick={fillFromRoom}
+            <button type="button" className="btn" disabled={!write || busy || view.extraction_running} onClick={fillFromRoom}
                     data-testid="brief-fill-from-room"
                     title="Draft the question, applications, products, scenarios and populations the room's confirmed card and studies state">
               Fill from the Data room</button>
           )}
           {drafts.length > 1 && (
-            <button type="button" className="btn" disabled={busy} data-testid="brief-confirm-all" onClick={confirmAll}
+            <button type="button" className="btn" disabled={!write || busy} data-testid="brief-confirm-all" onClick={confirmAll}
                     title="Each draft is kept as it is shown, recorded as confirmed by you">
               Confirm all {drafts.length} drafts as shown</button>
           )}

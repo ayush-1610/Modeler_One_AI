@@ -130,4 +130,20 @@ test("one press of Send is one publication signed once, though its request reach
   await again.click();
   await expect(publish.getByRole("status")).toContainText("Signed");
   await expect.poll(async () => sends(await events())).toEqual([2, 2]);
+
+  // T92 (D1, D2): once sent, the record of what was sent closes the rail, and every section before the send says that a
+  // change there reaches PK-Sim with the next send, with the way to it; the send's own card opens the record
+  const shots = process.env.T92_SHOTS;
+  await expect(page.getByTestId("rail-group-sent")).toBeVisible();
+  await expect(page.getByTestId("sent-line")).toHaveCount(0);              // the send's card says it itself
+  await expect(page.getByTestId("status-send")).toHaveCount(0);
+  await page.getByTestId("rail-slots").click();
+  await expect(page.getByTestId("sent-line")).toContainText("Sent to PK-Sim by Dev User at");
+  await expect(page.getByTestId("sent-line")).toContainText("a change here reaches PK-Sim when you send again");
+  await page.screenshot({ path: shots ? join(shots, "room-sent-line.png") : test.info().outputPath("room-sent-line.png") });
+  await page.getByTestId("sent-line-send").click();
+  await expect(page).toHaveURL(/section=scenarios/);
+  await page.getByTestId("publish-record").click();
+  await expect(page).toHaveURL(/section=sent/);
+  await expect(page.getByTestId("sent-record")).toBeVisible();
 });

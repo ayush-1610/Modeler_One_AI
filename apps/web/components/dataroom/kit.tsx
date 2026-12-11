@@ -8,6 +8,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 
 import { SECTION_STATE, STATUS, chipLabel, chipText, type Chip, type Section, type Status } from "@/lib/dataroom";
 import { Icon } from "@/components/kit/icons";
+import { useResource } from "@/lib/hooks";
 
 // --- paper: the report prints what the page shows, without its controls ---------------------------------------------
 
@@ -68,6 +69,32 @@ export function Sources({ chips, max = 1 }: { chips: readonly Chip[]; max?: numb
     </span>
   );
 }
+
+// --- people ----------------------------------------------------------------------------------------------------------
+
+// a sign-in subject (a Keycloak user id) as the API records who did something: never printed as a name (R-17)
+const SUBJECT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Who did something, by name (T92, R-17): the record keeps the person's subject; the page names them as the members
+ *  read names them (the project's members and the people who signed in to this workspace, and the reader's own name).
+ *  A subject no read names is "a person", never the id. */
+export function usePeople(projectId: string): (by: string | null | undefined) => string {
+  const me = useResource("/api/v1/me", {});
+  const members = useResource("/api/v1/projects/{project_id}/members", { project_id: projectId });
+  const names = new Map<string, string>();
+  for (const p of [...(members.data?.people ?? []), ...(members.data?.members ?? [])]) if (p.name) names.set(p.subject, p.name);
+  if (members.data?.owner && members.data.owner_name) names.set(members.data.owner, members.data.owner_name);
+  if (me.data?.name) names.set(me.data.user_id, me.data.name);
+  return (by) => {
+    const who = (by ?? "").trim();
+    if (!who) return "a person";
+    return names.get(who) ?? (SUBJECT.test(who) ? "a person" : who);
+  };
+}
+
+const SUBJECTS = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+/** A sentence the API wrote with a person's subject in it ("chosen by 884d5e4a-…"), with the person named (R-17). */
+export const namedIn = (text: string, people: (by: string) => string) => text.replace(SUBJECTS, (sub) => people(sub));
 
 // --- layout ----------------------------------------------------------------------------------------------------------
 

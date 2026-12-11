@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { InlineIssue } from "@/components/kit";
 import { Block } from "@/components/start/Blocks";
+import { useMayWrite } from "@/components/start/may-write";
 import { NeedsYou, QuestionRow, Seg, Source, ValueInput } from "@/components/start/FieldRow";
 import type { BriefView, FieldDef, FieldRecord } from "@/lib/brief";
 import { defOf, GATE_STATE, recordOf, valueOf, type Gate, type Marks, type Open, type Save } from "@/lib/start";
@@ -49,11 +50,12 @@ function Formulations({ def, stored, save }: { def: FieldDef; stored: unknown; s
 /** A scenario's dose, edited where its route is (page review 1: it was in the notes). */
 function Dose({ path, index, stored, save }: { path: string; index: number; stored: number | null; save: Save }) {
   const [text, setText] = useState(stored == null ? "" : String(stored));
+  const write = useMayWrite();
   const changed = text.trim() !== (stored == null ? "" : String(stored));
   return (
     <span className="route-dose">
       <input type="number" min={0} step="any" value={text} aria-label={`Dose of scenario ${index + 1} (mg)`} className="w-90"
-             data-testid={`dose-${index}`} onChange={(e) => setText(e.target.value)}
+             data-testid={`dose-${index}`} onChange={(e) => setText(e.target.value)} disabled={!write}
              onBlur={() => changed && save([text.trim() ? { path, status: "EDITED", value: Number(text) } : { path, status: "MISSING" }])} />
       <span className="muted"> mg</span>
     </span>
@@ -67,11 +69,12 @@ function Drafted({ record, path, save, open, with: also = [] }: {
   /** Other drafts confirmed with this one (a scenario's food state and dose, with its route). */
   with?: string[];
 }) {
+  const write = useMayWrite();
   if (record.status !== "DRAFTED" || record.value == null) return null;
   return (
     <span className="drafted" data-testid={`drafted-${path}`}>
       <Source record={record} open={open} />
-      <button type="button" className="btn small primary" data-testid={`confirm-${path}`}
+      <button type="button" className="btn small primary" data-testid={`confirm-${path}`} disabled={!write}
               onClick={() => void save([path, ...also].map((p) => ({ path: p, status: "CONFIRMED" as const })))}>Confirm</button>
     </span>
   );
@@ -81,6 +84,7 @@ function Drafted({ record, path, save, open, with: also = [] }: {
 function Routes({ view, save, open }: { view: BriefView; save: Save; open: Open }) {
   const items = view.brief.groups.scenarios ?? [];
   const [adding, setAdding] = useState(false);
+  const write = useMayWrite();
   const routeDef = defOf(view, "scenarios[0].route");
   const foodDef = defOf(view, "scenarios[0].food_state");
   const label = (v: unknown) => (v ? String(v).replace(/_/g, " ") : "—");
@@ -90,13 +94,13 @@ function Routes({ view, save, open }: { view: BriefView; save: Save; open: Open 
         <div key={i} className="route-row">
           <span className="muted">{i + 1}</span>
           <select aria-label={`Route of scenario ${i + 1}`} value={String(valueOf(view, `scenarios[${i}].route`) ?? "")}
-                  data-testid={`route-${i}`}
+                  data-testid={`route-${i}`} disabled={!write}
                   onChange={(e) => e.target.value && save([{ path: `scenarios[${i}].route`, status: "EDITED", value: e.target.value }])}>
             <option value="">—</option>
             {routeDef.options.map((o) => <option key={o} value={o}>{label(o)}</option>)}
           </select>
           <select aria-label={`Food state of scenario ${i + 1}`} value={String(valueOf(view, `scenarios[${i}].food_state`) ?? "")}
-                  onChange={(e) => e.target.value && save([{ path: `scenarios[${i}].food_state`, status: "EDITED", value: e.target.value }])}>
+                  disabled={!write} onChange={(e) => e.target.value && save([{ path: `scenarios[${i}].food_state`, status: "EDITED", value: e.target.value }])}>
             <option value="">food state —</option>
             {foodDef.options.map((o) => <option key={o} value={o}>{o}</option>)}
           </select>
@@ -126,7 +130,7 @@ function Routes({ view, save, open }: { view: BriefView; save: Save; open: Open 
           </select>
         </div>
       ) : (
-        <button type="button" className="btn" data-testid="route-add" onClick={() => setAdding(true)}>Add a route</button>
+        <button type="button" className="btn" data-testid="route-add" disabled={!write} onClick={() => setAdding(true)}>Add a route</button>
       )}
     </div>
   );
@@ -148,6 +152,7 @@ export function ScopeGates({ view, save, open, marks, numbered = true }: {
 }) {
   const gates = Object.fromEntries(view.start.gates.map((g) => [g.gate, g])) as Record<Gate["gate"], Gate>;
   const [opened, setOpened] = useState(false);
+  const write = useMayWrite();
   const product = PRODUCT.map((g) => gates[g]);
   const expanded = opened || product.some((g) => g.state !== "supported" || marks.questions(g.path).length > 0);
   const productLine = product.map((g) => {
@@ -184,7 +189,7 @@ export function ScopeGates({ view, save, open, marks, numbered = true }: {
           <div className="gate supported" data-testid="gate-product">
             <div className="gate-head">
               <span className="sb-label">What is built</span>
-              <button type="button" className="btn sb-change" data-testid="gate-product-change" onClick={() => setOpened(true)}>Change</button>
+              <button type="button" className="btn sb-change" data-testid="gate-product-change" disabled={!write} onClick={() => setOpened(true)}>Change</button>
             </div>
             <span className="sb-text" data-testid="gate-product-line">{productLine}</span>
           </div>
@@ -196,7 +201,7 @@ export function ScopeGates({ view, save, open, marks, numbered = true }: {
             <Formulations key={formsRecord.at ?? ""} def={formsDef}
                           stored={formsRecord.status === "NOT_APPLICABLE" ? [] : formsRecord.value} save={save} />
             <label className="gate-na">
-              <input type="checkbox" checked={formsRecord.status === "NOT_APPLICABLE"} data-testid="formulation-none"
+              <input type="checkbox" checked={formsRecord.status === "NOT_APPLICABLE"} data-testid="formulation-none" disabled={!write}
                      onChange={(e) => save([{ path: "scope.formulation_types", status: e.target.checked ? "NOT_APPLICABLE" : "MISSING" }])} />
               {" "}None: intravenous only
             </label>

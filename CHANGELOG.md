@@ -128,6 +128,51 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   person reads who may sign.
 - **Impact:** `e2e/map-screen.spec.ts` (new); `plan-viewer.spec.ts` and `review-tabs.spec.ts` run against `/map`.
 
+### The Data room before the send, Screen 1 of three: slot-first rail, status line, role-true cards, T71 in the room (T92) (2026-12-11)
+- **What changed (web):** the room's rail is regrouped on the page (no API change; `lib/dataroom.ts ROOM_GROUPS`,
+  `roomLayout`): **Question and model risk** (`question`, `needs`) · **What PK-Sim needs** (`slots` first as the spine,
+  then `substance` "Compound", `products`/`release` "Formulation: the products / the release", `design` "Administration,
+  individuals and events", `observed` "Observed data", `settings`) · **Evidence and sources** (`other_dissolution`,
+  `other_analytes`, `files`, `requests`) · **Send to PK-Sim** (`scenarios`) · **Sent to PK-Sim** (`sent`, drawing the
+  record stream's `SentRecord`, `?tab=` passed), shown when Inputs is reachable (D1: Start done, Inputs holds a value or a
+  study, a client file, or a send). Every `?section=` id, the old ids (`sectionFor`, `decision:<id>`), the mobile select,
+  the pool-only filter and the printed report are as they were. The status strip keeps its step chips and its "waits on
+  you" line as they were (the owner's hold on DR-16: nothing is removed until the owner rules) and adds, before a send,
+  "Not sent to PK-Sim yet: N things keep it from being sent · Open the send". After a send every section
+  before it says "Sent to PK-Sim by … at …: a change here reaches PK-Sim when you send again" with the way to the send
+  (D2); the send card's "Go to Inputs" became "Open what was sent" (`?section=sent`). Hero eyebrow from
+  `screenEyebrow("dataroom")`. **Role-true:** with `useAbilities(projectId).change === false` (a viewer, QA, a project
+  shared to read) the room's write controls are drawn and held disabled, never hidden (the owner's hold; the
+  `ReadOnlyControls` pattern): decisions' choices; Enter / Pick one / Withdraw; the question card's form, Confirm, Edit;
+  the brief's Read again, Fill from the Data room, Confirm all, Confirm / Change / Set, Add / Remove, answers; the model
+  risk's Save, Take, Keep, internal target; routes and gates; Needs you's Apply / Use the room's / Keep the brief's; data
+  requests' status and wording; slot Accept / Pick / Keep / Reject / Check against public sources; Exclude a subject by
+  hand; the send's reason and button ("Only the project's owner sends it"); Simulation settings' rows. "unknown" keeps
+  them enabled; the page keeps its one read-only notice (`components/start/may-write.ts`). **UX chat:** N-03 the exclusion placeholder is neutral ("for example: vomited
+  within 2 × Tmax; a protocol deviation"); N-05 "No observed dataset: …" says why (no study read, no profile read, studies
+  withheld until the MAP is signed, or what keeps the send); N-08 the stale-check reason gets "Check them again" (the
+  call Inputs makes on opening, `POST /inputs:assemble`); R-17 a person by name (the members read, `/me`), never a
+  sign-in id, on the slot map's "Chosen by", the dose card's "Basis chosen by" and rule, and the send card's lines; a
+  slot's source is its file and page (the review's chosen source, or the evidence register's title and page), never an
+  `ev-sr-…` id.
+- **T71 in the room (owner's yes, moved from T91):** the slot map's row offers **"Reject the slot review's choice"** with
+  a reason picked with one click, through the API Inputs uses (`POST /evidence/{id}:decide` REJECTED, audited); the
+  advice texts name the room's place beside the old one, both kept until the owner rules (`dataroom/publish.py`: "not one
+  pair" and "two values are chosen" say "on its row of the slot map … or on Inputs", the pH-less slot choice names the
+  slot review and the Reference pH row; `dataroom/assemble.py`: "the Reference pH row (PK-Sim inputs; in the room: Send to
+  PK-Sim, Values to enter or settle before the send)"). Wording only: no rule, block or value changes.
+- **D8 (checked, not changed):** `services/api/tests/test_t92_brief_blinded_quotes.py` (3 strict xfails) proves the brief
+  drafted from the live room carries a blinded study's synopsis quotes and file sha256 into its citations, served by
+  `GET /brief` (`brief_from_room.py:445` calls `room_basis(ws)` with no D-15 filter). Reported to the T92 coordinator; the
+  D-15 server code is not changed here.
+- **Why:** T92, the owner's three screens (OJ6(a), Start retired into the room, Inputs option (a)); the T66 re-run's N-03,
+  N-04, N-05, N-08 and R-17; "each role sees only what it may do".
+- **Impact:** web only, plus four advice strings. Tests: `test_dataroom.py` T-71 assertions (the slot map and Inputs both
+  named; the Reference pH row's place); e2e `dataroom-three-screens.spec.ts` (rail, D1, old ids, status line, read only, N-03, N-05,
+  room read error), `slot-review.spec.ts` (T71 reject, R-17, read only), `dataroom-send-once.spec.ts` (D1, D2, the
+  record link), `dataroom-model-risk.spec.ts` (R-20 guard: not reproduced on the fixture paths), `dataroom.spec.ts` (rail
+  ids and titles retargeted); `dataroom-pre-send.spec.ts` unchanged (its status-strip chips are kept).
+
 ### T92 fixes: the step bar above each screen comes out again; the four steps keep their names where four are listed (2026-12-11)
 - **What changed (web):** the three-step bar T92 put above each screen (`ScreenSteps`, in `AppShell`) is taken out of
   the shell (the component stays, unused, for the owner's call): the side navigation shows the three steps, as the

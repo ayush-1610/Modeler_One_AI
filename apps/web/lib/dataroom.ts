@@ -78,6 +78,57 @@ export function shownLayout(api: readonly LayoutGroup[]): LayoutGroup[] {
   return api.map((g) => ({ ...g, sections: g.sections.filter((s) => !POOL_ONLY.has(s.ref)) })).filter((g) => g.sections.length > 0);
 }
 
+/** The room's rail, slot-first (T92, Screen 1 of the three; client-side, no API change): the question and the model risk,
+ *  then what PK-Sim needs by building block with the slot map as its spine, the evidence and its sources, the send, and
+ *  the record of what was sent. Every section keeps its `?section=` id and its old ids (`answers`). */
+export const ROOM_GROUPS: readonly { id: string; title: string; meaning: string; sections: readonly string[] }[] = [
+  { id: "question", title: "Question and model risk", meaning: "What the modelling must answer, its model risk and what the applications require",
+    sections: ["question", "needs"] },
+  { id: "pksim", title: "What PK-Sim needs", meaning: "Every PK-Sim input by building block: its state, value and source",
+    sections: ["slots", "substance", "products", "release", "design", "observed", "settings"] },
+  { id: "evidence", title: "Evidence and sources", meaning: "Supporting evidence, the client's files and the data requests",
+    sections: ["other_dissolution", "other_analytes", "files", "requests"] },
+  { id: "send", title: "Send to PK-Sim", meaning: "What still keeps the data from PK-Sim, and the signed send", sections: ["scenarios"] },
+  { id: "sent", title: "Sent to PK-Sim", meaning: "What was sent, and every correction after the send", sections: ["sent"] },
+];
+/** The group a section the plan does not name goes to (a section the API adds later is never lost). */
+const OTHER_GROUP = "evidence";
+
+/** The sections of "What PK-Sim needs", titled by the building block they fill (the rail and the section's heading); the
+ *  others keep the API's title. */
+export const SECTION_TITLE: Record<string, string> = {
+  slots: "Every input, by building block", substance: "Compound", products: "Formulation: the products",
+  release: "Formulation: the release", design: "Administration, individuals and events", observed: "Observed data",
+  settings: "Simulation settings", scenarios: "Scenarios and the send",
+};
+export const sectionTitle = (s: Pick<LayoutSection, "id" | "title">) => SECTION_TITLE[s.id] ?? s.title;
+
+const WORST: readonly LayoutSection["status"][] = ["missing", "attention", "ok"];
+/** A group's dot: the worst of its sections' (empty when every one is). */
+function groupStatus(sections: readonly LayoutSection[]): LayoutGroup["status"] {
+  return WORST.find((w) => sections.some((s) => s.status === w)) ?? "empty";
+}
+
+/** The rail in the room's groups: the API's sections (pool-only left out) and the page's own (`added`: the data plan, the
+ *  slot map, the simulation settings, the record), placed by `ROOM_GROUPS`; "Sent to PK-Sim" only when `sent` (decision
+ *  D1: Inputs is reachable today). A group with no section is not drawn. */
+export function roomLayout(api: readonly LayoutGroup[], added: readonly LayoutSection[], sent: boolean): LayoutGroup[] {
+  const all = [...shownLayout(api).flatMap((g) => g.sections), ...added].filter((s) => sent || s.id !== "sent")
+    .map((s) => ({ ...s, title: sectionTitle(s) }));
+  const placed = new Set(ROOM_GROUPS.flatMap((g) => g.sections));
+  return ROOM_GROUPS.map((g) => {
+    const sections = g.sections.map((id) => all.find((s) => s.id === id)).filter((s): s is LayoutSection => s !== undefined)
+      .concat(g.id === OTHER_GROUP ? all.filter((s) => !placed.has(s.id)) : []);
+    return { id: g.id, title: g.title, meaning: g.meaning, status: groupStatus(sections), sections };
+  }).filter((g) => g.sections.length > 0);
+}
+
+/** A section the page adds to the API's (its parts drawn by the page, not placed by the room's layers map). */
+export function pageSection(id: string, title: string, finding: string, status: LayoutSection["status"], count: number): LayoutSection {
+  return { id, title, finding, holds: "", status, count, parts: [id], values: [], decisions: [], dissolution: [], checks: [],
+           answers: [], legacy: "", ref: id };
+}
+
 export const AREA: Record<DataRequest["area"], string> = {
   A: "Formulation and manufacturing", B: "In vitro", C: "Drug substance and disposition", D: "Clinical",
 };

@@ -1961,7 +1961,8 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
             # no line states a pH, so nothing is suggested (T71, T91): the card asks for the choice and its pH, and
             # where the pH is given (the Reference pH row)
             asked += (" A solubility written with no pH needs the pH it was measured at: once chosen, enter that pH "
-                      "on the Reference pH row (PK-Sim inputs); the send waits for it")
+                      "on the Reference pH row (PK-Sim inputs; in the room: Send to PK-Sim, Values to enter or settle "
+                      "before the send); the send waits for it")
         decisions.append(_decision(inputs.decisions, RoomDecision(
             id="solubility-ref", title="Reference solubility", question=asked,
             options=tuple(Option(id=f"sol-{i}", label=f"{r.as_written} in {r.medium}" + (f" (pH {r.ph:g})" if r.ph is not None else ""))
