@@ -1,0 +1,147 @@
+# Label: prescribing information, SmPC or package insert, often an extract (set 0.1, UNVERIFIED). Required: which drug
+# and product it is for (so its values are never taken as another drug's), the protein binding, the metabolism and the
+# interactions. The other PK and physicochemical facts a label states are asked but not required.
+doc_type: label
+about: "A product label (prescribing information, SmPC, package insert), whole or an extract; its facts are its drug's."
+items:
+  - id: product-name
+    field: product.name
+    description: "Each product as the file names it: the drug, its dosage form and, in a study, its role (test, reference)."
+    required: true
+    form: text
+    group: product
+    labels: [Prescribing information, Summary of product characteristics, Name of the medicinal product, Description]
+  - id: product-strength
+    field: product.strength
+    description: "Each product's strength per unit (tablet, capsule, mL), as written, with the salt or free base it is stated as."
+    required: false
+    form: number_unit
+    group: product
+    labels: [Strength, Description, Each tablet contains, Each capsule contains]
+  - id: dosage-form
+    field: product.dosage_form
+    description: "The dosage form as written (tablet, film-coated tablet, capsule, oral solution, ...)."
+    required: false
+    form: text
+    group: product
+    labels: [Dosage form, Pharmaceutical form, Description]
+  - id: substance-salt
+    field: substance.salt
+    description: "The form the drug substance is: the salt (e.g. hydrochloride) as written, or the file's statement that it is the free base, a solvate or hydrate, or not a salt."
+    required: false
+    form: text
+    group: identity
+    labels: [Description, Composition]
+  - id: substance-mw
+    field: substance.mw
+    description: "Every molecular weight the file gives, each with the form it is of as written (salt, free base, solvate or hydrate) and its formula when given."
+    required: false
+    form: number_unit
+    group: identity
+    labels: [Description, Molecular weight]
+    code_reads: true
+  - id: pka
+    field: substance.pka
+    description: "Every pKa with its type (acidic or basic) and the group it belongs to, as written; or the file's statement that the drug has no ionisable group."
+    required: false
+    form: number_unit
+    group: physchem
+    labels: [Description, pKa]
+  - id: logp
+    field: substance.logp
+    description: "Every log P the file gives, each with how it was obtained (measured, calculated, a published model's optimised value) and its conditions, as written."
+    required: false
+    form: number_unit
+    group: physchem
+    labels: [Description, log P]
+  - id: solubility
+    field: substance.solubility
+    description: "Every solubility value, each with its medium, pH (start and final when given), temperature and the form measured, as written; a bound (e.g. > 300 mg/mL) as written."
+    required: false
+    form: number_unit
+    group: physchem
+    labels: [Description, Solubility]
+  - id: bioavailability
+    field: adme.bioavailability
+    description: "The absolute oral bioavailability, with the product it is of and its source."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Absorption, Bioavailability]
+  - id: tmax
+    field: adme.tmax
+    description: "The time to the peak concentration, as written."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Absorption, tmax, Time to peak]
+  - id: food-effect
+    field: adme.food_effect
+    description: "The effect of food on exposure (Cmax, AUC, tmax) and the advice the file gives on taking the drug with food."
+    required: false
+    form: text
+    group: adme
+    labels: [Absorption, Food, Effect of food]
+  - id: fu
+    field: adme.fu
+    description: "The fraction unbound in plasma or the plasma protein binding, each value as written with its method and source (a % bound stays a % bound: it is not the fraction unbound)."
+    required: true
+    form: number_unit
+    group: adme
+    labels: [Distribution, Protein binding, Plasma protein binding]
+  - id: bp-ratio
+    field: adme.bp_ratio
+    description: "The blood-to-plasma concentration ratio with its source (measured or literature), or the file's statement that it was not measured."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Distribution]
+  - id: volume
+    field: adme.vd
+    description: "The volume of distribution (Vss, Vz, ...), with what it is and its source."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Distribution, Volume of distribution]
+  - id: metabolism
+    field: adme.metabolism
+    description: "How the drug is metabolised: the enzymes, each pathway's share (fm) when given, the main metabolites; or the file's statement that it is not metabolised."
+    required: true
+    form: text
+    group: adme
+    labels: [Metabolism, Biotransformation]
+  - id: excretion
+    field: adme.excretion
+    description: "The share of the dose excreted unchanged in urine (and in faeces), with the route it was given by, as written."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Elimination, Excretion]
+  - id: clearance
+    field: adme.cl
+    description: "Every clearance the file gives (total, renal, hepatic, oral), each with what it is and its source."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Elimination, Clearance]
+  - id: half-life
+    field: adme.half_life
+    description: "The elimination half-life, as written."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Elimination, Half-life]
+  - id: transporters
+    field: adme.transporters
+    description: "The transporters the drug is a substrate or an inhibitor of, as written."
+    required: false
+    form: text
+    group: adme
+    labels: [Transporters, Drug interactions]
+  - id: ddi
+    field: adme.ddi
+    description: "Every interaction the file states: the other drug, which drug is the victim and which the perpetrator, the mechanism (enzyme, transporter) and the change in exposure, as written."
+    required: true
+    form: text
+    group: adme
+    labels: [Drug interactions, Interactions, Contraindications and drug interactions]

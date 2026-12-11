@@ -142,6 +142,7 @@ placements:
   field:product.core_weight: {at: supporting/formulation_differences}
   field:product.composition_change: {at: supporting/formulation_differences}
   field:batch.api_batch: {at: supporting/formulation_differences}
+  field:batch.assay: {at: supporting/formulation_differences}
   # drug substance
   field:substance.mw: {at: model_input/substance}
   field:substance.salt: {at: model_input/substance}
@@ -173,6 +174,7 @@ placements:
   field:study.id: {at: model_input/design}
   field:study.title: {at: model_input/design}
   field:study.design: {at: model_input/design}
+  field:study.periods: {at: model_input/design}
   field:study.n_planned: {at: model_input/design}
   field:study.n_dosed: {at: model_input/design}
   field:study.sex: {at: model_input/design}
@@ -198,11 +200,13 @@ placements:
   field:study.washout: {at: supporting/conduct}
   field:study.bioanalytical_method: {at: supporting/conduct}
   field:study.dates: {at: supporting/conduct}
+  field:study.deviations: {at: supporting/conduct}
   # observed PK: analysis sets, what was measured and how, the BE result
   field:study.n_completed: {at: model_input/observed}
   field:study.completed_subjects: {at: model_input/observed}
   field:study.statistical_set: {at: model_input/observed}
   field:study.excluded_subjects: {at: model_input/observed}
+  field:study.withdrawals: {at: model_input/observed}
   field:study.sampling_times: {at: model_input/observed}
   field:study.analyte: {at: model_input/observed}
   field:study.matrix: {at: model_input/observed}

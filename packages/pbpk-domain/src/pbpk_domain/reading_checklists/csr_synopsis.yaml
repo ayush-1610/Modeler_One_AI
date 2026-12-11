@@ -1,0 +1,305 @@
+# CSR synopsis (set 0.1, UNVERIFIED). The required items are the spec's §5.3 example word for word (study id, design,
+# periods/sequences, n planned/dosed/completed, withdrawals, exclusions from the analysis, the statistical / PK
+# population, the dose as written with salt, fasting and meals, analyte, matrix, LLOQ, the BE results table); the PK
+# results table and deviations are not required. The other items are what a synopsis usually also states and the room
+# uses (treatment codes, route, demographics, sampling), asked but not required.
+doc_type: csr_synopsis
+about: "A clinical study report synopsis (ICH E3 synopsis): one study, its design, subjects, treatments and results."
+items:
+  # --- the study ---------------------------------------------------------------------------------------------------
+  - id: study-id
+    field: study.id
+    description: "The study's number as written (the sponsor's protocol or study number; a CRO's or laboratory's own project number is not it)."
+    required: true
+    form: text
+    group: study
+    labels: [Study number, Protocol number, Study code, Clinical Study Report Synopsis]
+  - id: study-title
+    field: study.title
+    description: "The study's title as written."
+    required: false
+    form: text
+    group: study
+    labels: [Title, Study title]
+  - id: study-dates
+    field: study.dates
+    description: "The study period or the dosing dates, as written."
+    required: false
+    form: text
+    group: study
+    labels: [Study period, Dates of study, Dosing dates]
+  # --- design ------------------------------------------------------------------------------------------------------
+  - id: design
+    field: study.design
+    description: "The design as written: crossover or parallel, randomised or fixed-sequence, single or replicate."
+    required: true
+    form: text
+    group: design
+    labels: [Title, Study design, Design, Methodology]
+  - id: periods-sequences
+    field: study.periods
+    description: "The number of periods and of sequences, and each sequence's order of treatments as written (e.g. TR / RT)."
+    required: true
+    form: text
+    group: design
+    labels: [Title, Study design, Design, Periods, Sequences]
+  - id: blinding
+    field: study.blinding
+    description: "Open-label or blinded, as written."
+    required: false
+    form: text
+    group: design
+    labels: [Title, Study design, Blinding]
+  - id: population
+    field: study.population
+    description: "Who took part: healthy volunteers or patients (with the condition and its severity), as written."
+    required: false
+    form: text
+    group: design
+    labels: [Subjects, Population, Study population, Diagnosis and main criteria for inclusion]
+  - id: route
+    field: study.route
+    description: "Each treatment's route of administration (oral, intravenous infusion and its duration, ...), as written."
+    required: false
+    form: text
+    group: design
+    labels: [Treatments, Administration, Route]
+  - id: regimen
+    field: study.regimen
+    description: "Single or multiple dosing; for multiple dosing the interval and the number of doses, per treatment, as written."
+    required: false
+    form: text
+    group: design
+    labels: [Treatments, Dosing regimen, Title]
+  - id: washout
+    field: study.washout
+    description: "The washout between periods, with its unit."
+    required: false
+    form: number_unit
+    group: design
+    labels: [Washout]
+  # --- treatments --------------------------------------------------------------------------------------------------
+  - id: treatment-codes
+    field: study.treatment_code
+    description: "Each treatment code or arm as written (T, R, A, B, Day 1, ...) and what it is: product, dose, route and condition (fasted, fed, with an interacting drug)."
+    required: false
+    form: text
+    group: treatments
+    labels: [Treatments, Test product, Reference product, Investigational product]
+  - id: dose
+    field: study.dose
+    description: "Each treatment's dose per administration: the number and unit as written, with the salt or free base it is stated as and any equivalence the file writes (e.g. 500 mg metformin hydrochloride, equivalent to 390 mg metformin)."
+    required: true
+    form: number_unit
+    group: treatments
+    labels: [Dose, Treatments, Investigational product, Dosage]
+  - id: water
+    field: study.water
+    description: "The water given with the dose, with its unit."
+    required: false
+    form: number_unit
+    group: treatments
+    labels: [Dose, Administration, Treatments]
+  - id: comedication
+    field: study.comedication
+    description: "Any other drug given in the study (an interacting drug, a co-medication): its name, dose, times relative to the study drug and lot, as written."
+    required: false
+    form: text
+    group: treatments
+    labels: [Treatments, Concomitant medication]
+  # --- products ----------------------------------------------------------------------------------------------------
+  - id: product-name
+    field: product.name
+    description: "Each product as the file names it: the drug, its dosage form and, in a study, its role (test, reference)."
+    required: false
+    form: text
+    group: product
+    labels: [Investigational product, Test product, Reference product, Product, Treatments]
+  - id: product-strength
+    field: product.strength
+    description: "Each product's strength per unit (tablet, capsule, mL), as written, with the salt or free base it is stated as."
+    required: false
+    form: number_unit
+    group: product
+    labels: [Strength, Investigational product, Product]
+  - id: product-batch
+    field: product.batch
+    description: "Each product's batch or lot number, as written."
+    required: false
+    form: text
+    group: product
+    labels: [Batch, Batch number, Batch No., Lot, Lot number]
+  # --- fasting and meals -------------------------------------------------------------------------------------------
+  - id: fasting
+    field: study.fasting
+    description: "Fasting before and after the dose, for each treatment, as written (e.g. an overnight fast of at least 10 hours; no food until 4 h after dosing)."
+    required: true
+    form: text
+    group: meals
+    labels: [Dose, Administration, Treatments, Food, Meals]
+  - id: fed-meal
+    field: study.fed
+    description: "For a fed treatment: the meal before dosing (what it was, its calories) and when it started relative to the dose, as written."
+    required: false
+    form: text
+    group: meals
+    labels: [Treatments, Meals, Food]
+  - id: meal-times
+    field: study.meal_times
+    description: "The meals after the dose with their times relative to it (e.g. lunch 4 h, dinner 10 h after dosing), in every treatment; or the file's statement that none was given."
+    required: true
+    form: number_unit
+    group: meals
+    labels: [Meals, Dose, Administration]
+  - id: meal-composition
+    field: study.meal_composition
+    description: "A meal's composition as written: kcal, fat, protein, carbohydrate."
+    required: false
+    form: text
+    group: meals
+    labels: [Meals, Treatments]
+  # --- subjects: numbers, withdrawals, exclusions, the analysis set -------------------------------------------------
+  - id: n-planned
+    field: study.n_planned
+    description: "The number of subjects planned (to be enrolled or randomised)."
+    required: true
+    form: number_unit
+    group: disposition
+    labels: [Number of subjects (planned), Planned, Subjects]
+  - id: n-dosed
+    field: study.n_dosed
+    description: "The number of subjects dosed (or randomised and dosed), per period or treatment when the file splits it."
+    required: true
+    form: number_unit
+    group: disposition
+    labels: [Subjects, Number of subjects, Disposition]
+  - id: n-completed
+    field: study.n_completed
+    description: "The number of subjects who completed the study (all periods)."
+    required: true
+    form: number_unit
+    group: disposition
+    labels: [Disposition, Subjects, Completed]
+  - id: withdrawals
+    field: study.withdrawals
+    description: "Every subject who withdrew, discontinued or was withdrawn, each with the reason and when (period or day), as written."
+    required: true
+    form: subjects
+    group: disposition
+    labels: [Disposition, Withdrawals, Discontinuations, Dropouts]
+  - id: exclusions
+    field: study.excluded_subjects
+    description: "Every dosed subject left out of the statistical or PK analysis, or of one of its periods (withdrawn subjects included), each with the reason as written (vomiting, a protocol deviation, a missing period, ...)."
+    required: true
+    form: subjects
+    group: disposition
+    labels: [Disposition, Analysis sets, PK population, Excluded]
+  - id: statistical-set
+    field: study.statistical_set
+    description: "The statistical / PK analysis set: its number of subjects and, when listed, their subject numbers (or how the file defines it, e.g. all who completed both periods)."
+    required: true
+    form: subjects
+    group: disposition
+    labels: [PK population, Pharmacokinetic population, PK analysis set, Statistical analysis set, Per-protocol population, Per-protocol set]
+    code_reads: true
+  - id: deviations
+    field: study.deviations
+    description: "Protocol deviations that touch dosing, meals, sampling or the analysis, each with the subject, the period and what happened, and whether the subject was kept in the analysis."
+    required: false
+    form: text
+    group: disposition
+    labels: [Protocol deviations, Deviations, Disposition]
+  # --- demographics ------------------------------------------------------------------------------------------------
+  - id: sex
+    field: study.sex
+    description: "The number or share of women and men."
+    required: false
+    form: text
+    group: demographics
+    labels: [Subjects, Demographics, Sex]
+  - id: age
+    field: study.age
+    description: "Age: mean, SD and range as written, with the unit."
+    required: false
+    form: number_unit
+    group: demographics
+    labels: [Subjects, Demographics, Age]
+  - id: weight
+    field: study.weight
+    description: "Body weight: mean, SD and range as written, with the unit."
+    required: false
+    form: number_unit
+    group: demographics
+    labels: [Subjects, Demographics, Body weight, Weight]
+  - id: height
+    field: study.height
+    description: "Height: mean, SD and range as written, with the unit."
+    required: false
+    form: number_unit
+    group: demographics
+    labels: [Subjects, Demographics, Height]
+  - id: bmi
+    field: study.bmi
+    description: "Body mass index: mean, SD and range as written, with the unit."
+    required: false
+    form: number_unit
+    group: demographics
+    labels: [Subjects, Demographics, BMI]
+  - id: ethnicity
+    field: study.ethnicity
+    description: "Ethnicity or race as written, with each group's count."
+    required: false
+    form: text
+    group: demographics
+    labels: [Ethnicity, Race, Demographics]
+  # --- bioanalysis and sampling -------------------------------------------------------------------------------------
+  - id: analyte
+    field: study.analyte
+    description: "Every analyte measured (the drug, its metabolites, an interacting drug), as written."
+    required: true
+    form: text
+    group: bioanalysis
+    labels: [Bioanalysis, Analyte, Sampling]
+  - id: matrix
+    field: study.matrix
+    description: "The matrix of each measurement (plasma, serum, whole blood, urine), with the anticoagulant when written."
+    required: true
+    form: text
+    group: bioanalysis
+    labels: [Bioanalysis, Matrix, Sampling]
+  - id: lloq
+    field: study.lloq
+    description: "The lower limit of quantification with its unit, for each analyte and matrix."
+    required: true
+    form: number_unit
+    group: bioanalysis
+    labels: [LLOQ, Lower limit of quantification, Bioanalysis]
+  - id: bioanalytical-method
+    field: study.bioanalytical_method
+    description: "The bioanalytical method (e.g. LC-MS/MS), its laboratory and its report number, as written."
+    required: false
+    form: text
+    group: bioanalysis
+    labels: [Bioanalysis, Method, Bioanalytical method]
+  - id: sampling-times
+    field: study.sampling_times
+    description: "The sampling times relative to the dose, per matrix and per treatment or day, as written (urine collection intervals included)."
+    required: false
+    form: text
+    group: bioanalysis
+    labels: [Sampling, Blood sampling, PK sampling]
+  # --- results -----------------------------------------------------------------------------------------------------
+  - id: be-results
+    field: study.be_result
+    description: "The comparison of treatments: for each metric (Cmax, AUC0-t, AUC0-inf, ...), the ratio of geometric means (test/reference, fed/fasted, with/without the interacting drug, oral/IV) with its 90 % confidence interval, and the within-subject CV when given."
+    required: true
+    form: table
+    group: results
+    labels: [Statistical analysis, Ratio, 90 % CI, Geometric mean ratio, Bioequivalence]
+  - id: pk-results
+    field: "table:pk_parameters"
+    description: "Every table of PK parameters: by treatment (means or medians) or by subject, as written."
+    required: false
+    form: table
+    group: results
+    labels: [Pharmacokinetic results, PK results, Geometric means, Individual PK parameters]

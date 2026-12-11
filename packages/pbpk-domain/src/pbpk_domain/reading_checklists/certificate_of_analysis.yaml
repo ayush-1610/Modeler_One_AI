@@ -1,0 +1,54 @@
+# Certificate of analysis (set 0.1, UNVERIFIED): which product and batch it certifies (required: name, strength, batch),
+# and the batch's own results the room may link (manufacturer and site, drug-substance batch, assay).
+doc_type: certificate_of_analysis
+about: "A certificate of analysis of one product batch: the batch's identity and its release results."
+items:
+  - id: product-name
+    field: product.name
+    description: "Each product as the file names it: the drug, its dosage form and, in a study, its role (test, reference)."
+    required: true
+    form: text
+    group: product
+    labels: [Product, Product name, Name of product]
+  - id: product-strength
+    field: product.strength
+    description: "Each product's strength per unit (tablet, capsule, mL), as written, with the salt or free base it is stated as."
+    required: true
+    form: number_unit
+    group: product
+    labels: [Product, Strength]
+  - id: product-batch
+    field: product.batch
+    description: "Each product's batch or lot number, as written."
+    required: true
+    form: text
+    group: product
+    labels: [Batch, Batch number, Batch No., Lot, Lot number]
+  - id: dosage-form
+    field: product.dosage_form
+    description: "The dosage form as written (tablet, film-coated tablet, capsule, oral solution, ...)."
+    required: false
+    form: text
+    group: product
+    labels: [Product, Dosage form, Pharmaceutical form]
+  - id: manufacturer
+    field: product.manufacturer
+    description: "Who made the product and where (the manufacturing site), as written."
+    required: false
+    form: text
+    group: product
+    labels: [Manufacturer, Site, Manufacturing site]
+  - id: api-batch
+    field: batch.api_batch
+    description: "The drug-substance batch the product batch was made from, as written."
+    required: false
+    form: text
+    group: batch
+    labels: [Drug substance batch, API batch, API lot]
+  - id: assay
+    field: batch.assay
+    description: "The assay of the batch: its content as % of label claim, with its limits, as written."
+    required: false
+    form: number_unit
+    group: batch
+    labels: [Assay, Content]

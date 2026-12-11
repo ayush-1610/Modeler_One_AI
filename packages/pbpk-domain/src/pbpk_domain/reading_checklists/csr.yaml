@@ -1,0 +1,41 @@
+# Clinical study report, the full report (set 0.1, UNVERIFIED): everything the synopsis asks (same items, same
+# required set), plus the subject-level tables a full report carries in its body and its 16.2 listings.
+doc_type: csr
+extends: csr_synopsis
+about: "A full clinical study report (ICH E3): the synopsis's facts, and the subject-level tables and listings."
+items:
+  - id: completed-subjects
+    field: study.completed_subjects
+    description: "The subject numbers that completed all periods, as listed."
+    required: false
+    form: subjects
+    group: disposition
+    labels: [Disposition, Completed, Subject disposition]
+  - id: disposition-table
+    field: "table:disposition"
+    description: "The table of each subject's disposition: completed, withdrawn or excluded, with the reason and the period."
+    required: false
+    form: table
+    group: listings
+    labels: [Subject disposition, Disposition, Discontinued subjects, Listing 16.2.1]
+  - id: demographics-table
+    field: "table:demographics"
+    description: "The table of each subject's demographics: sex, age, weight, height, BMI, race."
+    required: false
+    form: table
+    group: listings
+    labels: [Demographics, Demographic data, Listing 16.2.4]
+  - id: dosing-table
+    field: "table:dosing"
+    description: "The table of what each subject was given on each occasion: product, dose, route and time."
+    required: false
+    form: table
+    group: listings
+    labels: [Drug administration, Dosing, Exposure, Listing 16.2.5]
+  - id: concentrations-table
+    field: "table:concentrations"
+    description: "Every table of individual concentrations by subject, time and treatment (the 16.2 listings included)."
+    required: false
+    form: table
+    group: listings
+    labels: [Individual concentrations, Plasma concentrations, Concentration listing, Listing 16.2.5]

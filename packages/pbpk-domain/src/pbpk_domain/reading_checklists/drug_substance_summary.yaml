@@ -1,0 +1,171 @@
+# Drug substance summary, CMC Module 3.2.S or 2.3.S (set 0.1, UNVERIFIED). Required (plan T75): the molecular weight
+# (salt and base, each with its form), the salt, the pKa, the log P and the solubility (with medium and pH). The rest is
+# what these summaries also state and the model uses (fu, B:P, permeability, disposition), asked but not required.
+doc_type: drug_substance_summary
+about: "A summary of the drug substance: identity, physicochemical properties, and often ADME and disposition facts."
+items:
+  # --- identity ----------------------------------------------------------------------------------------------------
+  - id: substance-salt
+    field: substance.salt
+    description: "The form the drug substance is: the salt (e.g. hydrochloride) as written, or the file's statement that it is the free base, a solvate or hydrate, or not a salt."
+    required: true
+    form: text
+    group: identity
+    labels: [INN, Drug substance, Salt form, Solid form, Chemical name]
+  - id: substance-mw
+    field: substance.mw
+    description: "Every molecular weight the file gives, each with the form it is of as written (salt, free base, solvate or hydrate) and its formula when given."
+    required: true
+    form: number_unit
+    group: identity
+    labels: [Molecular weight, Molecular formula and weight, MW, Relative molecular mass]
+    code_reads: true
+  - id: solid-form
+    field: substance.solid_form
+    description: "The solid form: polymorph, crystalline or amorphous, solvate or hydrate, as written."
+    required: false
+    form: text
+    group: identity
+    labels: [Solid form, Polymorph, Crystal form]
+  - id: dose-basis
+    field: substance.dose_basis
+    description: "Whether a dose or strength is stated as the salt (or solvate) or as the free base, with any equivalence the file writes (e.g. 12.30 mg of the solvate, equivalent to 10 mg of the drug)."
+    required: false
+    form: text
+    group: identity
+    labels: [Strength, Dose, Equivalent to]
+  # --- physicochemical properties ----------------------------------------------------------------------------------
+  - id: pka
+    field: substance.pka
+    description: "Every pKa with its type (acidic or basic) and the group it belongs to, as written; or the file's statement that the drug has no ionisable group."
+    required: true
+    form: number_unit
+    group: physchem
+    labels: [pKa, Ionisation, Dissociation constant]
+  - id: logp
+    field: substance.logp
+    description: "Every log P the file gives, each with how it was obtained (measured, calculated, a published model's optimised value) and its conditions, as written."
+    required: true
+    form: number_unit
+    group: physchem
+    labels: [log P, log P (octanol/water), Partition coefficient, Lipophilicity]
+  - id: logd
+    field: substance.logd
+    description: "Every log D, each with its pH."
+    required: false
+    form: number_unit
+    group: physchem
+    labels: [log D, Distribution coefficient]
+  - id: solubility
+    field: substance.solubility
+    description: "Every solubility value, each with its medium, pH (start and final when given), temperature and the form measured, as written; a bound (e.g. > 300 mg/mL) as written."
+    required: true
+    form: number_unit
+    group: physchem
+    labels: [Solubility, Aqueous solubility, Equilibrium solubility]
+  - id: solubility-table
+    field: "table:solubility"
+    description: "The solubility table, when the file gives one: medium, pH and solubility on each row."
+    required: false
+    form: table
+    group: physchem
+    labels: [Equilibrium solubility, Solubility]
+  - id: bcs
+    field: substance.bcs
+    description: "The BCS class as written, with its reasons."
+    required: false
+    form: text
+    group: physchem
+    labels: [BCS class, BCS]
+  - id: permeability
+    field: substance.permeability
+    description: "Every permeability value (Caco-2, MDCK, Peff), each with its direction, concentration and conditions, and the reference compounds' values when given; or the file's statement that none was measured."
+    required: false
+    form: number_unit
+    group: physchem
+    labels: [Caco-2 permeability, Permeability, Papp]
+  - id: particle-size
+    field: substance.particle_size
+    description: "The particle size distribution (d10, d50, d90) with its unit, its method and the drug-substance batch."
+    required: false
+    form: number_unit
+    group: physchem
+    labels: [Particle size distribution, Particle size, d50]
+  - id: melting-point
+    field: substance.melting_point
+    description: "The melting point with its unit."
+    required: false
+    form: number_unit
+    group: physchem
+    labels: [Melting point]
+  # --- ADME and disposition ----------------------------------------------------------------------------------------
+  - id: fu
+    field: adme.fu
+    description: "The fraction unbound in plasma or the plasma protein binding, each value as written with its method and source (a % bound stays a % bound: it is not the fraction unbound)."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Fraction unbound, Fraction unbound in plasma, Plasma protein binding, Protein binding]
+  - id: bp-ratio
+    field: adme.bp_ratio
+    description: "The blood-to-plasma concentration ratio with its source (measured or literature), or the file's statement that it was not measured."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Blood-to-plasma ratio, Blood/plasma ratio, B:P]
+  - id: metabolism
+    field: adme.metabolism
+    description: "How the drug is metabolised: the enzymes, each pathway's share (fm) when given, the main metabolites; or the file's statement that it is not metabolised."
+    required: false
+    form: text
+    group: adme
+    labels: [Metabolism, Elimination, Biotransformation]
+  - id: excretion
+    field: adme.excretion
+    description: "The share of the dose excreted unchanged in urine (and in faeces), with the route it was given by, as written."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Excretion, Renal excretion, Elimination]
+  - id: transporters
+    field: adme.transporters
+    description: "The transporters the drug is a substrate or an inhibitor of, as written."
+    required: false
+    form: text
+    group: adme
+    labels: [Transporters]
+  - id: half-life
+    field: adme.half_life
+    description: "The elimination half-life, as written."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Half-life, Plasma half-life, Elimination half-life, t1/2]
+  - id: bioavailability
+    field: adme.bioavailability
+    description: "The absolute oral bioavailability, with the product it is of and its source."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Absolute bioavailability, Bioavailability]
+  - id: clearance
+    field: adme.cl
+    description: "Every clearance the file gives (total, renal, hepatic, oral), each with what it is and its source."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Clearance, Renal clearance, Total plasma clearance, Elimination, Disposition]
+  - id: volume
+    field: adme.vd
+    description: "The volume of distribution (Vss, Vz, ...), with what it is and its source."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Volume of distribution, Vss, Disposition]
+  - id: food-effect
+    field: adme.food_effect
+    description: "The effect of food on exposure (Cmax, AUC, tmax) and the advice the file gives on taking the drug with food."
+    required: false
+    form: text
+    group: adme
+    labels: [Food, Food effect, Effect of food]

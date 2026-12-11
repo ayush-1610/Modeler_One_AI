@@ -1,0 +1,40 @@
+# Bioanalytical report or summary (set 0.1, UNVERIFIED): the study whose samples it measured, and what, in what, down
+# to what limit (all required), and the method.
+doc_type: bioanalytical_report
+about: "A bioanalytical report, summary or method validation report for one clinical study's samples."
+items:
+  - id: study-id
+    field: study.id
+    description: "The study's number as written (the sponsor's protocol or study number; a CRO's or laboratory's own project number is not it)."
+    required: true
+    form: text
+    group: study
+    labels: [Study, Clinical study, Samples analysed, Study number]
+  - id: analyte
+    field: study.analyte
+    description: "Every analyte measured (the drug, its metabolites, an interacting drug), as written."
+    required: true
+    form: text
+    group: bioanalysis
+    labels: [Analyte, Determination of, Method]
+  - id: matrix
+    field: study.matrix
+    description: "The matrix of each measurement (plasma, serum, whole blood, urine), with the anticoagulant when written."
+    required: true
+    form: text
+    group: bioanalysis
+    labels: [Matrix, Biological matrix]
+  - id: lloq
+    field: study.lloq
+    description: "The lower limit of quantification with its unit, for each analyte and matrix."
+    required: true
+    form: number_unit
+    group: bioanalysis
+    labels: [LLOQ, Lower limit of quantification, Calibration range]
+  - id: bioanalytical-method
+    field: study.bioanalytical_method
+    description: "The bioanalytical method (e.g. LC-MS/MS), its laboratory and its report number, as written."
+    required: false
+    form: text
+    group: bioanalysis
+    labels: [Method, Assay method, Extraction]

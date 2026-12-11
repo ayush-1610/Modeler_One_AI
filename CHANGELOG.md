@@ -13,6 +13,32 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Reading checklists 0.1: what a complete reading of six document types gives (T75) (2026-12-11)
+- **What changed (science content, owner approved 2026-12-11, UNVERIFIED for the SME):** new YAML in
+  `pbpk_domain/reading_checklists/` (`set.yaml` version 0.1, status UNVERIFIED, and a `README.md` with the governance
+  rules): one checklist each for the CSR synopsis (41 items, 16 required: the spec §5.3 example word for word), the
+  full CSR (the synopsis's items plus the subject-level tables), the drug substance summary (23, 5 required: MW salt
+  and base, salt, pKa, log P, solubility), the certificate of analysis (7, 3 required), the bioanalytical report (5, 4
+  required) and the label (20, 4 required: which product, fu, metabolism, interactions). Each item names a fact in the
+  room's vocabulary, what to look for, required or not, its form, its call group, typical labels and whether code
+  reads it first (the molecular weights and the PK population row only). Plain words, item by item:
+  `docs/tasks/T75-checklists-review.md`.
+- **What changed (project model):** new loader `dataroom/reading_checklists.py`: `Form`, `ChecklistItem` (with
+  `table_kind`), `Checklist`, `ChecklistSet.for_types` (each id once; required when any of the file's types requires
+  it, with every type's labels; a type with no checklist adds nothing) and `checklists()` (cached). `load_checklists`
+  refuses a field outside the vocabulary, a table item without a table kind, an id twice in one list, and one id asked
+  differently in two lists. A test pins the set's content hash to its version, so a change without a version bump fails.
+- **What changed (intake vocabulary):** four new fields in `room_specs.FIELDS`, placed in `dataroom_layers.yaml`:
+  `study.periods` and `study.withdrawals` (the spec's required periods/sequences and withdrawals), `study.deviations`
+  (Study Conduct and Deviations) and `batch.assay` (the certificate's assay).
+- **Why:** "complete" needs a definition per document type before a reading can be frozen (spec §5.3); T66 failed on
+  the CSR synopsis and the drug substance summary, so the clinical and compound types come first.
+- **Impact:** nothing reads the checklists yet (T76-T78 read against them; the room switches in T79). Every substance
+  fact of the five validation projects' value keys, and project 1's study facts, have an item in their file's type.
+  The new fields also reach today's extractor (A8) vocabulary; the withdrawals entry says a withdrawn subject left out
+  of the analysis stays in `study.excluded_subjects`, so today's analysis-set reading should not change (not checked on
+  a live run).
+
 ### The Data room's remaining silent fallbacks become explicit states (T84) (2026-12-11)
 - **What changed (science: the send to PK-Sim; plan `docs/plans/2026-12-11-reproducible-complete-reading-plan.md`
   §T84, spec 2026-12-10 §5.5 and its anti-goal "a silent fallback anywhere"):** six places that filled in a value
@@ -16553,3 +16579,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-11 (desktop side session, branch `claude/t69-salt-dose-guard-8c88a4`) | Claude Opus 5.5 | T69: a salt dose with no free-base value never reaches the send (InputDose missing, the send blocked); the dose card uses the slot review's base MW; the slot agents' dose is in T43's study guard (no locked file changed) |
 | 2026-12-11 (desktop side session, branch `claude/t71-one-writer-per-input-db2f34`) | Claude Opus 5.5 | T71: one CPF value has one writer: a slot-review choice and a room decision that differ block the send naming both; the reference solubility and its pH go as one pair from one writer; the room suggests only a solubility with its pH (no locked file changed) |
 | 2026-12-11 (desktop side session, branch `claude/t70-one-send-one-signature-ecedeb`) | Claude Opus 5.5 | T70: one press of "Send to the model" is one signed send (`intent` per press, idempotent publish under a per-room lock, "Sent by … at …" and "Send again"); no locked file changed |
+| 2026-12-11 (desktop side session, branch `claude/t75-reading-checklists-4b3e0f`) | Claude Opus 5.5 | T75: reading checklists 0.1 for the CSR synopsis, CSR, drug substance summary, certificate of analysis, bioanalytical report and label (owner approved, UNVERIFIED); four new vocabulary fields (no locked file changed) |

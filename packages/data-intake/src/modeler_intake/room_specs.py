@@ -41,6 +41,7 @@ FIELDS: dict[str, str] = {
     "product.batch": "a batch or lot number as written", "product.coating": "film coat …",
     "product.core_weight": "core tablet weight", "product.composition_change": "what changed between products",
     "batch.use": "BE study, dissolution, stability … (subject: the batch)", "batch.api_batch": "the drug-substance batch used",
+    "batch.assay": "assay, % of label claim (subject: the batch)",
     # drug substance (subject: the drug)
     "substance.mw": "molecular weight", "substance.salt": "salt form", "substance.dose_basis": "dose as base or salt",
     "substance.pka": "pKa and type", "substance.logp": "log P", "substance.logd": "log D at a pH",
@@ -54,10 +55,14 @@ FIELDS: dict[str, str] = {
     "adme.food_effect": "food effect on exposure", "adme.ddi": "interaction", "adme.transporters": "transporters",
     # clinical study (subject: the study id)
     "study.id": "study number", "study.title": "title", "study.design": "crossover / parallel, periods, sequences",
+    "study.periods": "periods and sequences: how many, and each sequence's order (TR / RT)",
     "study.blinding": "open / blind", "study.n_planned": "subjects planned", "study.n_dosed": "subjects dosed (per period)",
     "study.n_completed": "subjects completed", "study.completed_subjects": "the subject numbers that completed",
     "study.statistical_set": "the subject numbers in the client's statistical analysis",
     "study.excluded_subjects": "subject numbers left out, each with its reason", "study.population": "healthy / patients",
+    "study.withdrawals": "subject numbers that withdrew or discontinued, each with its reason (one left out of the analysis"
+                         " is also in study.excluded_subjects)",
+    "study.deviations": "protocol deviations: the subject, what happened, whether kept in the analysis",
     "study.sex": "male / female / both", "study.ethnicity": "ethnicity", "study.age": "age (mean, SD, range)",
     "study.weight": "weight (mean, SD, range)", "study.height": "height", "study.bmi": "BMI", "study.dose": "dose per unit and per administration",
     "study.route": "oral, IV …", "study.regimen": "single / multiple, interval, number of doses",
