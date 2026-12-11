@@ -21,7 +21,8 @@ export type WorkItem = {
 export const NEXT: Record<StepId, string> = {
   start: "Confirm the brief", inputs: "Finish the inputs", review: "Sign the MAP", run: "Run the campaign",
 };
-export const STEP_NAME: Record<StepId, string> = { start: "Start", inputs: "Data", review: "Review & sign", run: "Run" };
+/** A step by the screen it is worked on (T92: Start and the data are the Data room; Review & sign is the MAP). */
+export const STEP_NAME: Record<StepId, string> = { start: "Data room", inputs: "Data room", review: "MAP", run: "Run" };
 export const STANDING_WORD: Record<Standing, string> = {
   needs_you: "Needs you", running: "Running", done: "Done", not_started: "Not started", unknown: "Steps not read",
 };

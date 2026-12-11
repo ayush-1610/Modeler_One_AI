@@ -13,6 +13,22 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Three screens, the shared frame: the three steps above each screen, the sidebar, Home and the words (T92) (2026-12-11)
+- **What changed (web):** every screen (the Data room, the MAP, Run, and the pages they replace: Inputs, Review & sign,
+  the project's campaigns) opens with one bar of the three steps, `Data room · MAP · Run`, each with where it stands
+  (the API's four steps read as three: the room is Start and the data) and the current one marked; a step after the room
+  that has not begun is held until the question is confirmed and says why (`components/project/ScreenSteps.tsx`). The
+  sidebar's workflow is the same three (`step-dataroom|map|run`, `nav-dataroom|map|run`; Inputs stays under the room
+  until the room's record holds it); breadcrumbs say Data room, MAP, Run; Home's project cards and step bars count three
+  (`x/3`; the accessible name "Data room: …, MAP: …, Run: …"); Your work names the screen. An archived project now says
+  so on every screen (it said so only on the Overview, Members and Settings). Words: the read-only notice says a shared
+  reviewer still signs "on the MAP"; the Run step's reason reads "The MAP is signed: start the campaign on Run"
+  (`steps.py`, from "… from Review & sign", since the start moves to Run); a locked step says "Finish the question first".
+- **Why:** the owner's three screens (OJ6(a), T92); one bar drawn by the shell, so no screen draws its own step chips.
+- **Impact:** wording and navigation only; no API field, step id or stored key changes (`relates to` keeps its four
+  keys). Specs retargeted: `console-shell`, `dashboard`, `may-change`, `review-sign` (step ids), `dataroom-to-map` (the
+  Run reason); `test_steps.py`.
+
 ### Three screens, the shared base: `/map`, `/run`, the screens map and the abilities hook (T92) (2026-12-11)
 - **What changed (web):** the product becomes three screens, Data room → MAP → Run (owner, 2026-12-11; spec
   `docs/plans/T92/README.md`, one-place mapping `docs/plans/T92/mapping.md`, inventories `docs/plans/T92/inventory/`).

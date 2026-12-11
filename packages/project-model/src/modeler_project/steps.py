@@ -216,7 +216,7 @@ def run_step(campaign_statuses: list[str], *, signed: bool = False) -> Step:
     the MAP is signed and current, so the campaign is the person's to start)."""
     if not campaign_statuses:
         if signed:
-            return _step("run", "not_started", "The MAP is signed: start the campaign from Review & sign")
+            return _step("run", "not_started", "The MAP is signed: start the campaign on Run")
         return _step("run", "not_started", "A campaign starts once the MAP is signed")
     if any(s in ("ESCALATED", "AWAITING_SIGNATURE") for s in campaign_statuses):
         return _step("run", "needs_you", "A campaign is waiting for your decision")
