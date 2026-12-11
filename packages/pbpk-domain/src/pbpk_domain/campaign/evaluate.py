@@ -5,7 +5,8 @@ study profile (concentration-time) and the observed PK for that study, this redu
 non-compartmental analysis (`pbpk_domain.nca`, T-18), compares predicted vs observed AUC and Cmax
 (`pbpk_domain.acceptance`, tiered by ICH M15 model risk), and reports whether the tier gate passes plus the
 fold-error metrics. Fitting and validation studies are judged in the same call but grouped separately by the
-acceptance ruleset, because only validation studies show predictive performance.
+acceptance ruleset, because only validation studies show predictive performance. A "selection" study (FS-23) chose
+between tied model alternatives: it is judged in its own group and never counted as final validation.
 
 Predicted and observed AUC/Cmax must be in the same units and the AUC of the same kind: predicted AUC is the
 trapezoidal AUC to the last simulated time (matching the engine's ``AUC_tEnd``); pass ``auc_kind="inf"`` to
@@ -28,10 +29,17 @@ from pbpk_domain.nca import nca
 AucKind = Literal["last", "inf"]
 
 
+def acceptance_role(assignment: str) -> Role:
+    """The acceptance role of a MAP study's assignment: INTERNAL fits, SELECTION breaks a tie between model alternatives
+    (design §5 decisions 8 and 12, FS-23) and is never final validation, everything else held out validates."""
+    value = getattr(assignment, "value", assignment)
+    return "fitting" if value == "INTERNAL" else "selection" if value == "SELECTION" else "validation"
+
+
 @dataclass(frozen=True)
 class SimulatedProfile:
     study_id: str
-    role: Role                      # "fitting" (INTERNAL) | "validation" (EXTERNAL)
+    role: Role                      # "fitting" (INTERNAL) | "selection" (SELECTION) | "validation" (EXTERNAL)
     times: Sequence[float]
     concentrations: Sequence[float]
     group: str = ""                 # judged as its own group within the role (S5: "fasted" / "fed")

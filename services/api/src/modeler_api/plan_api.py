@@ -319,7 +319,7 @@ def _change(ws: Workspace, principal: Principal, fn, reason: str, *, dry_run: bo
 
 
 class PlacementRequest(BaseModel):
-    role: Literal["S1", "S2", "S3", "S5", "S6", "SUPPORTIVE"]
+    role: Literal["S1", "S2", "S3", "S5", "S6", "SELECTION", "SUPPORTIVE"]  # = modeler_project.plan.Role
     reason: str = Field(min_length=1)
 
 

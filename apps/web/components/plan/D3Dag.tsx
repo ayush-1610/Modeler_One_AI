@@ -45,6 +45,7 @@ export function StudyChip({ s, view, compact = false }: { s: OverallStudy; view:
            .filter(Boolean).join("\n")}>
       <span className="sq">■</span>
       <span className="sid">{s.study_id}</span>
+      {s.role === "SELECTION" && <span className="muted" title="chooses between model alternatives; not final validation">selection</span>}
       {!compact && <span className="muted">{s.study_class}</span>}
       <span className={`origin ${test ? "test" : ""}`}>{s.origin.toLowerCase().replace("_", " ")}</span>
       {s.userLocked && <span className="lock" title={`placed by a person: ${s.reason}`}>🔒</span>}
@@ -78,7 +79,9 @@ export function D3Dag({ view, onDrop, onLayout }: {
     e.stopPropagation();
     const study = studies.find((s) => s.study_id === sid);
     const target = role ?? (study ? TRAINS[study.study_class] ?? "S2" : null);
-    if (study && target && target !== study.role) onDrop(sid, target, where);
+    // a selection study is shown in the S5 node: a drop there leaves it a selection study, never final validation
+    const shown = target === "S5" && study?.role === "SELECTION";
+    if (study && target && target !== study.role && !shown) onDrop(sid, target, where);
   };
   const dropOnCanvas = (e: React.DragEvent) => {
     const node = e.dataTransfer.getData(NODE_MIME);
@@ -133,7 +136,8 @@ export function D3Dag({ view, onDrop, onLayout }: {
         })}
         {nodes.map((n) => {
           const derived = n.id === "S4" || n.id === "SJ";
-          const here = derived ? trained : studies.filter((s) => s.role === n.role);
+          // a selection study (FS-23) is simulated in S5 beside the validation studies, so it shows there
+          const here = derived ? trained : studies.filter((s) => s.role === n.role || (n.id === "S5" && s.role === "SELECTION"));
           const fits = Object.entries(view.plan.fits).filter(([, f]) => f.stages.includes(n.id));
           return (
             <div key={n.id} className={`dag-node ${derived ? "derived" : ""}${over === n.id ? " over" : ""}`}

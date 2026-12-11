@@ -13,7 +13,8 @@ the diagnosis may fit it at its stages (D-37), unless a person holds it fixed. W
 
 A study's **role** on the D3 canvas: ``S1`` / ``S2`` / ``S3`` (trains that stage, INTERNAL; re-simulated in S4), ``S5``
 (external validation, EXTERNAL), ``S6`` (verifies a planned application: DDI, PGx, special population, preclinical;
-EXTERNAL), ``SUPPORTIVE`` (context only).
+EXTERNAL), ``SELECTION`` (held out, but chooses between tied model alternatives: judged in S5 apart from final
+validation, design §5 decisions 8 and 12, FS-23), ``SUPPORTIVE`` (context only).
 """
 
 from __future__ import annotations
@@ -72,11 +73,12 @@ if TYPE_CHECKING:
     from modeler_project.room_basis import RoomBasis
 
 MAIN = "main"
-Role = Literal["S1", "S2", "S3", "S5", "S6", "SUPPORTIVE"]
-ROLES: tuple[str, ...] = ("S1", "S2", "S3", "S5", "S6", "SUPPORTIVE")
+Role = Literal["S1", "S2", "S3", "S5", "S6", "SELECTION", "SUPPORTIVE"]
+ROLES: tuple[str, ...] = ("S1", "S2", "S3", "S5", "S6", "SELECTION", "SUPPORTIVE")
 TRAINING = ("S1", "S2", "S3")
 _ASSIGNMENT = {"S1": Assignment.INTERNAL, "S2": Assignment.INTERNAL, "S3": Assignment.INTERNAL,
-               "S5": Assignment.EXTERNAL, "S6": Assignment.EXTERNAL, "SUPPORTIVE": Assignment.SUPPORTIVE}
+               "S5": Assignment.EXTERNAL, "S6": Assignment.EXTERNAL, "SELECTION": Assignment.SELECTION,
+               "SUPPORTIVE": Assignment.SUPPORTIVE}
 ENGINE_DIGEST = "sha256:" + "0" * 64
 # The campaign's time budget when the person sets none. MS-01's fractions split it across the stages (`generate_map`);
 # 8 h gives every fit stage at least the 30 min a stage had before the MAP's budgets were honoured (S3, the smallest
@@ -494,6 +496,8 @@ def _role(split_row: StudySplit, train: dict[str, str | None]) -> Role:
         return train.get(split_row.study_id) or "SUPPORTIVE"  # type: ignore[return-value]
     if split_row.assignment is Assignment.EXTERNAL:
         return "S5" if split_row.study_class in S5_CLASSES else "S6"
+    if split_row.assignment is Assignment.SELECTION:
+        return "SELECTION"
     return "SUPPORTIVE"
 
 
@@ -704,7 +708,10 @@ def validate(plan: ModelPlan, cpf: CPF, rows: list[dict[str, Any]], *, explorato
                                                "DDI / PGx / special-population / preclinical applications")
         if p.role == "S5" and cls not in S5_CLASSES:
             add("error", "rule-4", s.study_id, f"{s.study_id} ({cls.value}) validates its S6 application, not the base model")
-        if p.role == "S5" and not s.evaluable:
+        if p.role == "SELECTION" and cls not in S5_CLASSES:
+            add("error", "selection", s.study_id, f"{s.study_id} ({cls.value}) is not a core study: a selection study is "
+                                                  "simulated in S5 to choose between model alternatives")
+        if p.role in ("S5", "SELECTION") and not s.evaluable:
             add("warning", "judged", s.study_id, f"{s.study_id} has no profile: the current campaign cannot judge it in S5")
         if p.role != "SUPPORTIVE" and s.origin not in {o.value for o in REAL_ORIGINS} and not exploratory:
             add("warning", "real-data", s.study_id, f"{s.study_id} is {s.origin.lower()} data: the S4/S5 evaluation judged on "
@@ -727,6 +734,12 @@ def validate(plan: ModelPlan, cpf: CPF, rows: list[dict[str, Any]], *, explorato
         if len(members) >= 2 and not any(roles[s.study_id] == "S5" and s.evaluable for s in members):
             add("warning", "rule-3", label, f"no external {label} study: this category is not validated externally "
                                             "(MS-01 §3.3 rule 3)")
+    selection = [sid for sid, r in roles.items() if r == "SELECTION"]
+    # final validation of the base model is an evaluable S5 study; an S6 study verifies its application only
+    if selection and not any(roles[s.study_id] == "S5" and s.evaluable for s in plan.studies):
+        add("warning", "no-final-validation", "SELECTION",
+            f"No study is left for final validation: every held-out study ({', '.join(selection)}) chooses between model "
+            "alternatives (FS-23); the report says so")
     for pid, fit in plan.fits.items():
         record = cpf.get(pid)
         if record is None or not (isinstance(record.value, int | float) or _calculated(record)):
@@ -810,7 +823,8 @@ def validate(plan: ModelPlan, cpf: CPF, rows: list[dict[str, Any]], *, explorato
     for s in plan.studies:
         planned = structure.room_roles.get(s.study_id)
         role = plan.placements[s.study_id].role
-        placed = "calibration" if role in TRAINING else "verification" if role in ("S5", "S6") else "supportive use"
+        placed = ("calibration" if role in TRAINING else "verification" if role in ("S5", "S6")
+                  else "selection" if role == "SELECTION" else "supportive use")
         if planned and planned != placed:
             add("warning", "room-roles", s.study_id,
                 f"{s.study_id}: the Data room's plan uses it for {planned}; the plan places it in {role} ({placed}, "

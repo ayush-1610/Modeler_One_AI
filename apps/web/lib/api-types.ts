@@ -10656,7 +10656,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "S1" | "S2" | "S3" | "S5" | "S6" | "SUPPORTIVE";
+            role: "S1" | "S2" | "S3" | "S5" | "S6" | "SELECTION" | "SUPPORTIVE";
             /** Study Id */
             study_id: string;
         };
@@ -11920,7 +11920,7 @@ export interface components {
              * Default Role
              * @enum {string}
              */
-            default_role: "S1" | "S2" | "S3" | "S5" | "S6" | "SUPPORTIVE";
+            default_role: "S1" | "S2" | "S3" | "S5" | "S6" | "SELECTION" | "SUPPORTIVE";
             /** Design */
             design: string;
             /** Dose Mg */
@@ -11958,7 +11958,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "S1" | "S2" | "S3" | "S5" | "S6" | "SUPPORTIVE";
+            role: "S1" | "S2" | "S3" | "S5" | "S6" | "SELECTION" | "SUPPORTIVE";
             /** Route */
             route: string;
             /** Score */
@@ -12449,7 +12449,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "S1" | "S2" | "S3" | "S5" | "S6" | "SUPPORTIVE";
+            role: "S1" | "S2" | "S3" | "S5" | "S6" | "SELECTION" | "SUPPORTIVE";
             /**
              * Userlocked
              * @default false
@@ -12476,7 +12476,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "S1" | "S2" | "S3" | "S5" | "S6" | "SUPPORTIVE";
+            role: "S1" | "S2" | "S3" | "S5" | "S6" | "SELECTION" | "SUPPORTIVE";
         };
         /** PlanPage */
         PlanPage: {
@@ -13974,7 +13974,7 @@ export interface components {
             /** Purpose */
             purpose: string | null;
             /** Role */
-            role: ("S1" | "S2" | "S3" | "S5" | "S6" | "SUPPORTIVE") | null;
+            role: ("S1" | "S2" | "S3" | "S5" | "S6" | "SELECTION" | "SUPPORTIVE") | null;
             /** Role By */
             role_by: string | null;
             /** Study Id */
@@ -14262,6 +14262,7 @@ export interface components {
             output_tokens_low: number;
             /** Paid */
             paid: boolean;
+            reader?: components["schemas"]["RoomRunReaderEstimate"] | null;
             /** Run Cap Usd */
             run_cap_usd: number;
             slots: components["schemas"]["RoomRunSlotEstimate"];
@@ -14322,6 +14323,23 @@ export interface components {
             total: number;
             /** Where */
             where: string;
+        };
+        /**
+         * RoomRunReaderEstimate
+         * @description A first reading's share of the estimate (T79): each file still to read is read into its frozen reading in several
+         *     conversations (its checklist's groups, a second reading of the required items, an open pass), each counted as one
+         *     A8 extraction of the calibration run. Not measured yet (`calibrated` false); a file with a frozen reading costs
+         *     nothing and is not counted.
+         */
+        RoomRunReaderEstimate: {
+            /** Basis */
+            basis: string;
+            /** Calibrated */
+            calibrated: boolean;
+            /** Conversations High */
+            conversations_high: number;
+            /** Conversations Low */
+            conversations_low: number;
         };
         /**
          * RoomRunSlotEstimate
@@ -16008,7 +16026,7 @@ export interface components {
              * Default Role
              * @enum {string}
              */
-            default_role: "S1" | "S2" | "S3" | "S5" | "S6" | "SUPPORTIVE";
+            default_role: "S1" | "S2" | "S3" | "S5" | "S6" | "SELECTION" | "SUPPORTIVE";
             /** Design */
             design: string;
             /** Dose Mg */
@@ -16559,7 +16577,7 @@ export interface components {
             /** Blinded */
             blinded: boolean;
             /** Role */
-            role: ("S1" | "S2" | "S3" | "S5" | "S6" | "SUPPORTIVE") | null;
+            role: ("S1" | "S2" | "S3" | "S5" | "S6" | "SELECTION" | "SUPPORTIVE") | null;
             /** Study Id */
             study_id: string;
         };

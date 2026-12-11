@@ -19893,6 +19893,7 @@
               "S3",
               "S5",
               "S6",
+              "SELECTION",
               "SUPPORTIVE"
             ],
             "title": "Role",
@@ -22949,6 +22950,7 @@
               "S3",
               "S5",
               "S6",
+              "SELECTION",
               "SUPPORTIVE"
             ],
             "title": "Default Role",
@@ -23012,6 +23014,7 @@
               "S3",
               "S5",
               "S6",
+              "SELECTION",
               "SUPPORTIVE"
             ],
             "title": "Role",
@@ -24458,6 +24461,7 @@
               "S3",
               "S5",
               "S6",
+              "SELECTION",
               "SUPPORTIVE"
             ],
             "title": "Role",
@@ -24524,6 +24528,7 @@
               "S3",
               "S5",
               "S6",
+              "SELECTION",
               "SUPPORTIVE"
             ],
             "title": "Role",
@@ -28498,6 +28503,7 @@
                   "S3",
                   "S5",
                   "S6",
+                  "SELECTION",
                   "SUPPORTIVE"
                 ],
                 "type": "string"
@@ -33784,6 +33790,7 @@
               "S3",
               "S5",
               "S6",
+              "SELECTION",
               "SUPPORTIVE"
             ],
             "title": "Default Role",
@@ -35275,6 +35282,7 @@
                   "S3",
                   "S5",
                   "S6",
+                  "SELECTION",
                   "SUPPORTIVE"
                 ],
                 "type": "string"

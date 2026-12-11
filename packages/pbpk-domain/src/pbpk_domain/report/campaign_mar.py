@@ -12,6 +12,7 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 
 from pbpk_domain.campaign.map import MapDocument
+from pbpk_domain.campaign.split import Assignment
 from pbpk_domain.cpf.models import CPF
 from pbpk_domain.m15 import AssessmentTable, RatedElement, Rating
 from pbpk_domain.report.mar import (
@@ -108,9 +109,13 @@ def _rounds_table(stage: str, rounds: Sequence[Mapping]) -> TableRef:
                     source=f"campaign rounds {stage}")
 
 
+# A selection study chose between tied model alternatives (FS-23): it is labelled apart wherever it is reported.
+_ROLE_LABELS = {"selection": "selection (tie-break, not final validation)"}
+
+
 def _groups_table(stage: str, groups: Sequence[Mapping]) -> TableRef:
-    rows = tuple((str(g.get("role")), str(g.get("group") or "all"), str(g.get("quantity")), str(g.get("n")),
-                  _fmt(g.get("fraction_within")), _fmt(g.get("required_fraction")),
+    rows = tuple((_ROLE_LABELS.get(str(g.get("role")), str(g.get("role"))), str(g.get("group") or "all"),
+                  str(g.get("quantity")), str(g.get("n")), _fmt(g.get("fraction_within")), _fmt(g.get("required_fraction")),
                   "pass" if g.get("passes") else "fail") for g in groups)
     return TableRef(id=f"groups_{stage.lower()}", title=f"Acceptance by group — stage {stage}",
                     columns=("Role", "Group", "Quantity", "n", "Fraction within limits", "Required", "Verdict"),
@@ -267,6 +272,17 @@ def assemble_campaign_mar(
             "{{table:system_analytes}}\n\nThe fitted compound's parameters, their origin and, when fitted, their "
             "precision:\n\n{{table:cpf_final}}")
     limitations: list[str] = list(map_doc.split_limitations)
+    # Held-out studies spent on the tie-break between model alternatives (design §5 decisions 8 and 12, FS-23).
+    selection = [s.study_id for s in map_doc.studies if s.assignment == Assignment.SELECTION.value]
+    # final validation of the base model is an EXTERNAL study judged in S5; an S6 study verifies its application only
+    s5_external = {sc.study_id for sc in map_doc.scenarios if sc.stage == "S5"}
+    no_final_validation = bool(selection) and not any(
+        s.assignment == Assignment.EXTERNAL.value and s.study_id in s5_external for s in map_doc.studies)
+    if no_final_validation:
+        limitations.append(
+            f"No study is left for final validation: every held-out study ({', '.join(selection)}) was used as a "
+            "selection study to choose between tied model alternatives (design §5 decision 8), so the model's "
+            "predictive performance is shown only on studies that took part in choosing it.")
 
     def stage_body(stage: str) -> str:
         ev = stage_evidence.get(stage) or {}
@@ -283,6 +299,9 @@ def assemble_campaign_mar(
             t = _groups_table(stage, metrics["groups"])
             tables.append(t)
             parts.append(f"{{{{table:{t.id}}}}}")
+        if stage == "S5" and selection:
+            parts.append(f"Selection studies ({', '.join(selection)}) chose between tied model alternatives; they are "
+                         "reported apart and not counted as final validation.")
         if metrics.get("vpc"):
             t = _vpc_table(stage, metrics["vpc"])
             tables.append(t)
@@ -365,6 +384,9 @@ def assemble_campaign_mar(
                      "{{value:internal_target_pe}} %" if target is not None else "")
                   + " for the stated context of use, within the limitations listed." if all_passed else
                   "Not every stage passed; the model does not yet support the stated context of use.")
+    if no_final_validation:
+        conclusion += (" No study was left for final validation: every held-out study chose between model alternatives "
+                       "(see the limitations).")
     vbe = (prediction or {}).get("vbe")
     if vbe and (vbe.get("status") != "RUN" or (vbe.get("validation") or {}).get("status") != "PASSED"):
         conclusion += (" The virtual bioequivalence is not validated against an observed BE study, so it does not "
@@ -391,7 +413,9 @@ def assemble_campaign_mar(
                            + (f", internal target |PE| ≤ {target:g} % for the internal groups (MS-01 §8)"
                               if target is not None else "")
                            + f"; diagnostics {map_doc.diagnostics_ruleset_version}",
-        evaluation_of_models_and_outcomes="See sections 4 and 5 of this report.",
+        evaluation_of_models_and_outcomes="See sections 4 and 5 of this report."
+                                          + (" No study is left for final validation; selection studies chose between "
+                                             "model alternatives (section 8)." if no_final_validation else ""),
     )
     m15_tables = (m15,)
     if vbe:

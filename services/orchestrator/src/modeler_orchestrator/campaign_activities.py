@@ -785,12 +785,13 @@ def evaluate_round(ctx: RoundContext, run_result: RoundRunResult) -> RoundEvalua
     if not profiles_doc or "profiles" not in profiles_doc:
         return _cannot("evaluation: no simulated profile bundle from the run yet (run_round/engine pending)")
 
-    from pbpk_domain.campaign.evaluate import ObservedPK, SimulatedProfile, assess_round
+    from pbpk_domain.campaign.evaluate import ObservedPK, SimulatedProfile, acceptance_role, assess_round
     from pbpk_domain.campaign.map import MapDocument
     from pbpk_domain.units import minutes_per
 
     map_doc = MapDocument.model_validate_json(map_text)
-    role_of = {s.study_id: ("fitting" if s.assignment == "INTERNAL" else "validation") for s in map_doc.studies}
+    # a SELECTION study (it chose between tied alternatives, FS-23) is judged apart, never as final validation
+    role_of = {s.study_id: acceptance_role(s.assignment) for s in map_doc.studies}
     # External validation judges fasted and fed as separate groups (MS-01 §4 S5, §8); elsewhere one group.
     food_of = {s.study_id: s.food_state for s in map_doc.scenarios if s.stage == ctx.stage}
     group_of = food_of if ctx.stage == "S5" else {}

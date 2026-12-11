@@ -18,7 +18,8 @@ export type Deviation = Schema<"Deviation">;
 
 export const ROLE_LABEL: Record<Role, string> = {
   S1: "S1 · IV disposition", S2: "S2 · oral absorption", S3: "S3 · formulation / fed",
-  S5: "S5 · external validation", S6: "S6 · application", SUPPORTIVE: "supportive",
+  S5: "S5 · external validation", S6: "S6 · application",
+  SELECTION: "selection · chooses between model alternatives (not final validation)", SUPPORTIVE: "supportive",
 };
 
 const project = (projectId: string) => ({ project_id: projectId });

@@ -773,3 +773,26 @@ def test_the_recheck_leaves_a_rejected_item_and_a_reworded_flag_alone(tmp_path):
     save(ws, _read(plan), by="u", reason="kidneys read")
     assert recheck_gfr_fraction(ws, by="u") == [old.id]                              # 15 < 17.39; the rejected 12 left
     assert len(ws.versions(ArtifactKind.EVIDENCE, rejected.id)) == before[rejected.id]
+
+
+@pytest.mark.req("FS-23")
+def test_a_selection_study_reaches_the_map_apart_from_final_validation():
+    cpf = _cpf()
+    plan = build_default(cpf, ROWS, Structure(model_risk="medium"))
+    held_out = [s for s, p in plan.placements.items() if p.role in ("S5", "S6")]
+    assert held_out and not any(p.role == "SELECTION" for p in plan.placements.values())  # the default never selects
+    # a core study chooses between alternatives: it stays SELECTION in the MAP and is simulated in S5
+    chosen = place(plan, held_out[0], "SELECTION", by="u", reason="decides between the two absorption alternatives")
+    assert not {v.rule for v in validate(chosen, cpf, ROWS)} & {"selection", "no-final-validation"}
+    doc = map_from_plan(chosen, cpf, ROWS)
+    assert {s.study_id: s.assignment for s in doc.studies}[held_out[0]] == "SELECTION"
+    assert [sc.stage for sc in doc.scenarios if sc.study_id == held_out[0]] == ["S5"]
+    # spending every held-out study on the tie-break is a warning the signer acknowledges
+    every = plan
+    for sid in held_out:
+        every = place(every, sid, "SELECTION", by="u", reason="tie-break")
+    assert any(v.rule == "no-final-validation" for v in blocking(validate(every, cpf, ROWS)))
+    # a flagged study cannot select: it is never simulated in S5
+    rows = [*ROWS, _row("ddi-itra", dose=50, co_medication="itraconazole")]
+    flagged = place(build_default(cpf, rows, Structure(model_risk="medium")), "ddi-itra", "SELECTION", by="u", reason="try")
+    assert ("selection", "ddi-itra") in {(v.rule, v.target) for v in validate(flagged, cpf, rows) if v.severity == "error"}

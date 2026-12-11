@@ -37,7 +37,7 @@ export type Options = Record<"route" | "formulation" | "food_state" | "purpose" 
 
 const ROLE: Record<string, string> = {
   S1: "calibration (IV)", S2: "calibration (oral)", S3: "calibration (formulation)", S5: "external validation",
-  S6: "application", SUPPORTIVE: "supportive",
+  S6: "application", SELECTION: "selection (tie-break, not final validation)", SUPPORTIVE: "supportive",
 };
 
 const fact = (s: StudyRow, key: string) => s.facts[key] as string | number | null | undefined;
@@ -48,7 +48,7 @@ const INDIVIDUAL: Record<StudyRow["demographics"], string> = {
 };
 
 // the Role column sorts in the pipeline's order, not alphabetically
-const roleOrder = ordinal(["S1", "S2", "S3", "S5", "S6", "SUPPORTIVE"]);
+const roleOrder = ordinal(["S1", "S2", "S3", "S5", "SELECTION", "S6", "SUPPORTIVE"]);
 const SHOW = [
   { id: "all", label: "All", test: () => true },
   { id: "used", label: "Used", test: (s: StudyRow) => !s.excluded },

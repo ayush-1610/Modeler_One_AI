@@ -29,7 +29,7 @@ import { startCampaign } from "@/lib/writes";
 type Apply = <T>(call: () => Promise<Envelope<T>>, ok?: string) => Promise<string | null>;
 type Run = ReturnType<typeof useMutation>["run"];
 
-const ROLES: Role[] = ["S1", "S2", "S3", "S5", "S6", "SUPPORTIVE"];
+const ROLES: Role[] = ["S1", "S2", "S3", "S5", "SELECTION", "S6", "SUPPORTIVE"];
 const STATE_CHIP = { draft: "neutral", signed: "low", changed: "medium" } as const;
 const hours = (seconds: number) => `${+(seconds / 3600).toFixed(2)} h`;
 
