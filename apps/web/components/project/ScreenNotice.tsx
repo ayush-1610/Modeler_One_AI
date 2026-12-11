@@ -16,10 +16,17 @@ export function ScreenNotice() {
   const match = /^\/projects\/([^/]+)(\/.*)?$/.exec(path);
   const projectId = match && match[1] !== "start" ? decodeURIComponent(match[1]!) : null;
   const onScreen = projectId !== null && screenAt(match?.[2] ?? "") !== null;
-  const archived = useResource("/api/v1/projects", {}, {
+  const read = useResource("/api/v1/projects", {}, {
     enabled: onScreen, select: (d) => d.projects.find((p) => p.id === projectId)?.archived ?? null,
-  }).data;
-  if (!onScreen || !archived) return null;
+  });
+  const archived = read.data;
+  if (!onScreen) return null;
+  // a read that failed is named, never shown as "not archived" (UX-08; it was the Overview's, OV-06)
+  if (read.problem) {
+    return <div className="banner warn mb-16" role="status" data-testid="archived-unknown">
+      Whether this project is archived could not be read ({read.problem}).</div>;
+  }
+  if (!archived) return null;
   const base = `/projects/${encodeURIComponent(projectId!)}`;
   return (
     <div className="banner warn mb-16" role="status" data-testid="project-archived-notice">

@@ -16,6 +16,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 
 import { Logo } from "@/components/Nav";
+import { RiskBadge } from "@/components/kit/Badge";
 import { Icon, type IconName } from "@/components/kit/icons";
 import { AddData, stepOf } from "@/components/library/AddData";
 import { useWorkCount } from "@/components/portfolio/useWork";
@@ -25,7 +26,9 @@ import { Search } from "@/components/shell/Search";
 import { useResource } from "@/lib/hooks";
 import { STEP_ROUTES, type StepRow } from "@/lib/pipeline";
 import { plain } from "@/lib/plain";
+import { listedRisk } from "@/lib/portfolio";
 import { SCREEN_LABEL, SCREENS, screenAt, screenRows, type ScreenId, type ScreenRow } from "@/lib/screens";
+import type { Project } from "@/lib/types";
 import { stepReason } from "@/lib/words";
 
 type Item = { href: string; label: string; icon?: IconName; active: boolean; testId?: string; sub?: boolean };
@@ -151,13 +154,34 @@ function StepsNav({ projectId, path }: { projectId: string; path: string }) {
   );
 }
 
+/** The project's owner, the model risk a person rated, and whether it is exploratory, under its name on every project
+ *  page (T92: they were the retired Overview's header, OV-01..OV-03). From the project list Your work's count already
+ *  reads (`?with=steps,owner`, one cached read): the owner's name, `listedRisk` (never the assumed "medium"), and
+ *  `exploratory` (an exploratory project may sign TEST ONLY verdicts, UX-05). Nothing until the list answers. */
+function ProjectFacts({ projectId }: { projectId: string }) {
+  const p = useResource("/api/v1/projects", {}, { query: { with: "steps,owner" },
+                                                  select: (d) => (d.projects as Project[]).find((x) => x.id === projectId) ?? null }).data;
+  if (!p) return null;
+  return (
+    <span className="sn-facts" data-testid="project-facts">
+      {p.owner_name && <span data-testid="project-owner">Owned by {p.owner_name}</span>}
+      <span className="sn-facts-chips">
+        <span data-testid="project-risk" title="ICH M15 model risk, as a person rated it"><RiskBadge rating={listedRisk(p)} /></span>
+        {p.exploratory && <span className="chip medium" data-testid="project-exploratory"
+                                 title="Exploratory: its S4/S5 verdicts may rest on test data and stay labelled TEST ONLY">Exploratory</span>}
+      </span>
+    </span>
+  );
+}
+
 function ProjectNav({ projectId, path }: { projectId: string; path: string }) {
   const base = `/projects/${encodeURIComponent(projectId)}`;
   const name = useResource("/api/v1/projects/{project_id}", { project_id: projectId }, { select: (d) => d.name }).data;
   const [adding, setAdding] = useState(false);
   return (
     <div className="sn-group" data-testid="nav-project">
-      <div className="sn-project"><span className="sn-heading">Project</span><strong>{name ?? projectId}</strong></div>
+      <div className="sn-project"><span className="sn-heading">Project</span><strong>{name ?? projectId}</strong>
+        <ProjectFacts projectId={projectId} /></div>
       {/* "Add data" opens a card over the page, at any step (the document library plan) */}
       <button type="button" className="sn-action" data-testid="nav-add-data" onClick={() => setAdding(true)}>
         <span className="sn-icon" aria-hidden><Icon name="plus" /></span><span className="sn-text">Add data</span>

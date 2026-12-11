@@ -437,3 +437,6 @@ a.ss-item:hover { background: var(--c-surface-2); }
   .ss-state { display: none; }
   .ss-text strong { font-size: var(--fs-sm); }
 }
+/* the project's facts under its name in the sidebar (T92: the retired Overview's owner, rated risk, Exploratory) */
+.sn-facts { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; font-size: var(--fs-xs); color: var(--c-ink-3); }
+.sn-facts-chips { display: flex; flex-wrap: wrap; gap: 4px; }
