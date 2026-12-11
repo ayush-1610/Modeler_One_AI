@@ -94,6 +94,40 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   root, the signed plan answered by the test); `dataroom-to-map.spec.ts` checks the Run screen's start on its signed MAP
   before starting from Review & sign as before.
 
+### The MAP screen, step 2 of 3: what is signed, who signed, the changes since signing (T92) (2026-12-11)
+- **What changed (web, no API, science or locked-file change):** `/projects/{id}/map` is the MAP screen (`/plan` shows
+  the same until the shell redirects it). Title "MAP"; its lede says it is the model analysis plan the MIDD lead signs
+  before anything runs. The signature panel (`components/plan/SignPanel.tsx`, moved out of `PlanCanvas`) now says where
+  the MAP stands, read from the API so it stays after a reload: draft, "MAP v{n} signed by {name} on {time} (Approved)"
+  (the MAP version's signed approval), or changed since signing; one readiness line says what signing waits on (the plan
+  out of date, open validator violations, deviations waiting) or that nothing does; **What you are signing** sits beside
+  the button (objective and context of use, studies and roles, parameters to estimate, model risk and acceptance
+  criteria with the ruleset's "provisional (SME)" / UNVERIFIED marker, budget, limitations, pending deviations, all from
+  `GET /plan` and `GET /plan/review`) with the signature's meaning (Approved; step-up from the token; name, time, meaning
+  and hash recorded). Owner's decisions (2026-12-11, after a hold: "remove nothing"): every control stays drawn for
+  the writing roles as on Review & sign; "Approve and sign" is disabled with the reason "Signing is the MIDD lead's (the
+  reviewer role)" for anyone but the MIDD lead (`useAbilities().sign`), and members who do not sign read "Waiting for the
+  MIDD lead's signature"; a member who does not own the project is told that only the owner changes it (controls kept;
+  the API refuses); "Run the campaign" stays after signing, with a "Go to Run" link beside it (the same `plan:sign` path,
+  D3). Tabs (ids, `?tab=` and `#review-<tab>` kept): Plan · Inputs used · Estimation plan · Validation plan ·
+  Applications · Credibility and model risk (the room's rating from `GET /brief` beside the plan's, "differs" when they
+  differ, D5) · **Changes since signing** (new, keeps the `validator` id, also opens as `?tab=changes`): why the MAP is
+  out of date (the plan's and the signed MAP's `stale_reasons`), every deviation with who, when, against which MAP and
+  the MAP it was signed into (`deviations`, never recounted in the browser), the plan versions saved since the signed MAP
+  was generated with their changes (`GET /artifacts/model_plan/main/history`), then the live validator and the changes
+  from the MS-01 default (moved from "Validator and changes"). UX-16: the drop and unlock confirms, the estimate and group
+  saves, the model risk, internal target, leave-out, exclude, acknowledge and proposal buttons say why they are disabled;
+  a refused rebase or signature now shows its reason in red.
+- **Dead end verified (inventory MAP-32), not fixed:** after a signature, a layout move (`PUT /plan/layout`, no
+  deviation) makes the signed MAP out of date: the review step says "review and sign again" while `plan:sign` answers 409
+  "signed and the plan has not changed since". `e2e/map-screen.spec.ts` proves it through the API; the page now says so
+  ("nothing to sign; the signed MAP stands for Run"). The rule (re-sign, or no staleness from the layout, or no layout
+  move after signing) is the owner's decision.
+- **Why:** T92 screen 2 (`docs/plans/T92/README.md` §Screen 2; inventory `map.md` (c), (e)): the signer reads what is
+  signed and its meaning beside the button (21 CFR 11.50), the state is persistent rather than session-only, and each
+  person reads who may sign.
+- **Impact:** `e2e/map-screen.spec.ts` (new); `plan-viewer.spec.ts` and `review-tabs.spec.ts` run against `/map`.
+
 ### T92 fixes: the step bar above each screen comes out again; the four steps keep their names where four are listed (2026-12-11)
 - **What changed (web):** the three-step bar T92 put above each screen (`ScreenSteps`, in `AppShell`) is taken out of
   the shell (the component stays, unused, for the owner's call): the side navigation shows the three steps, as the
