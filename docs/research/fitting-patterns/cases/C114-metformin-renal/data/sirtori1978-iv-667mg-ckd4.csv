@@ -1,0 +1,18 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S8.4.1 panel (e), ESM page 93: 'Metformin − 667 mg, iv (CKD4)', legend 'Venous Blood Plasma, Sirtori et al. 1978',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed values of one patient (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 252.762 = 0 h, point 359.710 = 24; y log point 316.818 = 100 µg/ml, point 404.438 = 0.01 (least squares over 5 x and 5 y labelled ticks; max residual x 0.004 pt, y 0.003 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+sirtori1978-iv-667mg-ckd4,ESM Fig S8.4.1 (e),93,venous blood plasma,0.082463,0.082463,h,30.52,µg/ml,,,253.129,328.107,0.224,3.21,digitised UNVERIFIED
+sirtori1978-iv-667mg-ckd4,ESM Fig S8.4.1 (e),93,venous blood plasma,0.16639,0.16639,h,29.1,µg/ml,,,253.503,328.562,0.224,3.06,digitised UNVERIFIED
+sirtori1978-iv-667mg-ckd4,ESM Fig S8.4.1 (e),93,venous blood plasma,0.49943,0.49943,h,24.44,µg/ml,,,254.988,330.220,0.224,2.57,digitised UNVERIFIED
+sirtori1978-iv-667mg-ckd4,ESM Fig S8.4.1 (e),93,venous blood plasma,0.99899,0.99899,h,19.63,µg/ml,,,257.214,332.308,0.224,2.06,digitised UNVERIFIED
+sirtori1978-iv-667mg-ckd4,ESM Fig S8.4.1 (e),93,venous blood plasma,1.4992,1.4992,h,16.5,µg/ml,,,259.443,333.960,0.224,1.74,digitised UNVERIFIED
+sirtori1978-iv-667mg-ckd4,ESM Fig S8.4.1 (e),93,venous blood plasma,1.9995,1.9995,h,14.38,µg/ml,,,261.672,335.264,0.224,1.51,digitised UNVERIFIED
+sirtori1978-iv-667mg-ckd4,ESM Fig S8.4.1 (e),93,venous blood plasma,3.9997,3.9997,h,10.24,µg/ml,,,270.585,338.499,0.224,1.08,digitised UNVERIFIED
+sirtori1978-iv-667mg-ckd4,ESM Fig S8.4.1 (e),93,venous blood plasma,5.9993,5.9993,h,8.182,µg/ml,,,279.496,340.632,0.224,0.86,digitised UNVERIFIED
+sirtori1978-iv-667mg-ckd4,ESM Fig S8.4.1 (e),93,venous blood plasma,7.9995,7.9995,h,6.673,µg/ml,,,288.409,342.571,0.224,0.702,digitised UNVERIFIED

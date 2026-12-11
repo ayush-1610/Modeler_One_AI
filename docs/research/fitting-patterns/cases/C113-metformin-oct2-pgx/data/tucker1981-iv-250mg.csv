@@ -1,0 +1,17 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.1 panel (b), ESM page 11: 'Metformin − 250 mg, iv', legend 'Venous Blood Plasma, Tucker et al. 1981',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 328.137 = 0 h, point 435.117 = 15; y log point 135.760 = 10 µg/ml, point 238.690 = 0.01 (least squares over 6 x and 4 y labelled ticks; max residual x 0.005 pt, y 0.000 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+tucker1981-iv-250mg,ESM Fig S2.4.1 (b),11,venous blood plasma,0.25002,0.25002,h,7.525,µg/ml,,,329.920,139.996,0.14,0.505,digitised UNVERIFIED
+tucker1981-iv-250mg,ESM Fig S2.4.1 (b),11,venous blood plasma,0.5353,0.5353,h,2.08,µg/ml,,,331.954,159.155,0.14,0.14,digitised UNVERIFIED
+tucker1981-iv-250mg,ESM Fig S2.4.1 (b),11,venous blood plasma,1.1159,1.1159,h,1.046,µg/ml,,,336.095,169.406,0.14,0.0702,digitised UNVERIFIED
+tucker1981-iv-250mg,ESM Fig S2.4.1 (b),11,venous blood plasma,2.0154,2.0154,h,0.5665,µg/ml,,,342.511,178.538,0.14,0.038,digitised UNVERIFIED
+tucker1981-iv-250mg,ESM Fig S2.4.1 (b),11,venous blood plasma,3.2274,3.2274,h,0.3023,µg/ml,,,351.155,187.897,0.14,0.0203,digitised UNVERIFIED
+tucker1981-iv-250mg,ESM Fig S2.4.1 (b),11,venous blood plasma,5.672,5.672,h,0.1161,µg/ml,,,368.590,202.154,0.14,0.00779,digitised UNVERIFIED
+tucker1981-iv-250mg,ESM Fig S2.4.1 (b),11,venous blood plasma,7.3657,7.3657,h,0.07305,µg/ml,,,380.669,209.060,0.14,0.0049,digitised UNVERIFIED
+tucker1981-iv-250mg,ESM Fig S2.4.1 (b),11,venous blood plasma,12.306,12.306,h,0.02276,µg/ml,,,415.904,226.438,0.14,0.00153,digitised UNVERIFIED

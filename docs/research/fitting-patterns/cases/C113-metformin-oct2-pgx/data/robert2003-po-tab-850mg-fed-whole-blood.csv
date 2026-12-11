@@ -1,0 +1,15 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.2 panel (ac), ESM page 15: 'Metformin − 850 mg, po', legend 'Venous Whole Blood, Robert et al. 2003 (fed)',
+# y-axis 'Metformin Blood [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 251.442 = 0 h, point 359.710 = 24; y log point 89.864 = 10 µg/ml, point 192.792 = 0.001 (least squares over 5 x and 5 y labelled ticks; max residual x 0.004 pt, y 0.004 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+robert2003-po-tab-850mg-fed-whole-blood,ESM Fig S2.4.2 (ac),15,venous whole blood,1.2502,1.2502,h,0.5014,µg/ml,,,257.082,123.311,0.222,0.0449,digitised UNVERIFIED
+robert2003-po-tab-850mg-fed-whole-blood,ESM Fig S2.4.2 (ac),15,venous whole blood,2.2504,2.2504,h,0.7974,µg/ml,,,261.594,118.126,0.222,0.0714,digitised UNVERIFIED
+robert2003-po-tab-850mg-fed-whole-blood,ESM Fig S2.4.2 (ac),15,venous whole blood,3.25,3.25,h,0.9259,µg/ml,,,266.103,116.456,0.222,0.0829,digitised UNVERIFIED
+robert2003-po-tab-850mg-fed-whole-blood,ESM Fig S2.4.2 (ac),15,venous whole blood,4.2502,4.2502,h,0.8873,µg/ml,,,270.615,116.932,0.222,0.0794,digitised UNVERIFIED
+robert2003-po-tab-850mg-fed-whole-blood,ESM Fig S2.4.2 (ac),15,venous whole blood,6.2499,6.2499,h,0.5285,µg/ml,,,279.636,122.722,0.222,0.0473,digitised UNVERIFIED
+robert2003-po-tab-850mg-fed-whole-blood,ESM Fig S2.4.2 (ac),15,venous whole blood,9.2505,9.2505,h,0.3152,µg/ml,,,293.173,128.500,0.222,0.0282,digitised UNVERIFIED

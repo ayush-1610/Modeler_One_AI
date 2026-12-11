@@ -1,0 +1,16 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S5.3.1 panel (b), ESM page 72: 'Metformin − 500 mg, po', legend 'TT, Song et al. 2008',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 327.661 = 0 h, point 424.369 = 18; y log point 136.758 = 10 µg/ml, point 239.690 = 0.001 (least squares over 4 x and 5 y labelled ticks; max residual x 0.003 pt, y 0.004 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+song2008-po-500mg-808TT,ESM Fig S5.3.1 (b),72,plasma,0.33076,0.33076,h,0.5673,µg/ml,,,329.438,168.826,0.186,0.0508,digitised UNVERIFIED
+song2008-po-500mg-808TT,ESM Fig S5.3.1 (b),72,plasma,0.64652,0.64652,h,1.071,µg/ml,,,331.135,161.726,0.186,0.0959,digitised UNVERIFIED
+song2008-po-500mg-808TT,ESM Fig S5.3.1 (b),72,plasma,0.98624,0.98624,h,1.483,µg/ml,,,332.960,158.090,0.186,0.133,digitised UNVERIFIED
+song2008-po-500mg-808TT,ESM Fig S5.3.1 (b),72,plasma,1.5042,1.5042,h,1.746,µg/ml,,,335.742,156.262,0.186,0.156,digitised UNVERIFIED
+song2008-po-500mg-808TT,ESM Fig S5.3.1 (b),72,plasma,2.9972,2.9972,h,1.897,µg/ml,,,343.764,155.338,0.186,0.17,digitised UNVERIFIED
+song2008-po-500mg-808TT,ESM Fig S5.3.1 (b),72,plasma,3.9958,3.9958,h,1.548,µg/ml,,,349.129,157.609,0.186,0.139,digitised UNVERIFIED
+song2008-po-500mg-808TT,ESM Fig S5.3.1 (b),72,plasma,12,12,h,0.2988,µg/ml,,,392.135,175.992,0.186,0.0267,digitised UNVERIFIED

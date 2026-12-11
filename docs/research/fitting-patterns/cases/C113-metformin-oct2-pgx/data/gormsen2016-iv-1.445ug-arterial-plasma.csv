@@ -1,0 +1,32 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.1 panel (a), ESM page 11: 'Metformin − 1.445 µg, iv', legend 'Arterial Blood Plasma, Gormsen et al. 2016',
+# y-axis 'Metformin Blood [ng/ml]', x-axis 'Time [min]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 175.142 = 0 min, point 266.122 = 20; y log point 135.760 = 10 ng/ml, point 238.690 = 0.01 (least squares over 5 x and 4 y labelled ticks; max residual x 0.003 pt, y 0.000 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.0089392,0.53635,min,0.7507,ng/ml,,,177.582,174.343,0.22,0.0504,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.01032,0.61923,min,0.8535,ng/ml,,,177.959,172.431,0.22,0.0573,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.011691,0.70144,min,0.6551,ng/ml,,,178.333,176.371,0.22,0.044,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.013061,0.78366,min,0.4495,ng/ml,,,178.707,181.985,0.22,0.0302,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.014442,0.86654,min,0.3323,ng/ml,,,179.084,186.485,0.22,0.0223,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.015813,0.94876,min,0.251,ng/ml,,,179.458,190.665,0.22,0.0169,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.019935,1.1961,min,0.1984,ng/ml,,,180.583,194.168,0.22,0.0133,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.024056,1.4434,min,0.165,ng/ml,,,181.708,196.921,0.22,0.0111,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.028178,1.6907,min,0.1435,ng/ml,,,182.833,199.004,0.22,0.00963,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.032311,1.9387,min,0.1243,ng/ml,,,183.961,201.134,0.22,0.00835,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.037113,2.2268,min,0.1124,ng/ml,,,185.272,202.642,0.22,0.00754,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.040555,2.4333,min,0.1028,ng/ml,,,186.211,203.967,0.22,0.0069,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.044677,2.6806,min,0.09564,ng/ml,,,187.336,205.045,0.22,0.00642,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.048799,2.9279,min,0.08847,ng/ml,,,188.461,206.206,0.22,0.00594,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.065297,3.9178,min,0.07412,ng/ml,,,192.964,208.842,0.22,0.00498,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.081785,4.9071,min,0.06217,ng/ml,,,197.464,211.463,0.22,0.00417,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.098974,5.9384,min,0.0526,ng/ml,,,202.156,213.952,0.22,0.00353,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.11546,6.9277,min,0.04782,ng/ml,,,206.656,215.373,0.22,0.00321,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.13264,7.9584,min,0.04304,ng/ml,,,211.345,216.941,0.22,0.00289,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.14914,8.9483,min,0.04065,ng/ml,,,215.848,217.794,0.22,0.00273,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.16563,9.9376,min,0.03826,ng/ml,,,220.348,218.698,0.22,0.00257,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.2481,14.886,min,0.02869,ng/ml,,,242.858,222.985,0.22,0.00193,digitised UNVERIFIED
+gormsen2016-iv-1.445ug-arterial-plasma,ESM Fig S2.4.1 (a),11,arterial blood plasma,0.33126,19.875,min,0.02152,ng/ml,,,265.556,227.270,0.22,0.00144,digitised UNVERIFIED

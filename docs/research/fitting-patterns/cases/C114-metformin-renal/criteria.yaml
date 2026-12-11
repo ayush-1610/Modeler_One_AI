@@ -1,0 +1,133 @@
+# PROPOSED criteria (FS-02b), NOT FROZEN: freezing waits for the owner's approval of this case's criteria. UNVERIFIED.
+# Held-out case (split: evaluation).
+#
+# Context of use (as the paper states it, Introduction aim 3, Discussion, Fig 6): metformin exposure in CKD stages and
+# model-based dose recommendations, compared with the US and German labels. No regulatory use stated.
+# M15 risk, PROPOSED BY FS, NOT STATED IN THE PAPER: model influence high (a dose for a population in which the labels
+# contraindicate the drug would rest mainly on the model), decision consequence medium to high (lactic acidosis risk
+# under accumulation, the reason for the contraindication; the paper proposes plasma-concentration monitoring) -> model
+# risk high. The owner decides; a high rating may call for tighter limits than the paper's own.
+#
+# Exposure: the paper's own acceptance, quoted (Methods, Model Evaluation; ESM p. 5): "MRD and GMFE values <= 2
+# characterize an adequate model performance". Applied per arm (AUClast and Cmax within 0.5-2.0) and as the profile
+# limit (gmfe_max 2.0). Development arms (the paper's training set: the five Sirtori 1978 IV patients and the healthy IV
+# reference) are fit-quality checks; evaluation arms (its test set: all oral CKD studies and the healthy oral reference)
+# must be predicted, not fitted. The Lalau 2018 evening dose is not given (CKD-dependent): FS-03 must record what the
+# strategist assumed for it; an arm whose dosing cannot be reconstructed may be scored as "not expressible" rather than
+# failed (owner decides). Sirtori CKD panels b and c cannot be matched to their patient's CLCR (extraction/README.md).
+# Mechanism statements follow the paper's model; the paper itself calls the basolateral intestinal permeability change
+# a hypothesis and the CKD4-5 transporter induction an assumption from rat data, so a strategist that stops and reports
+# these as not identifiable from the given data passes those statements.
+case_id: C114-metformin-renal
+exposure:
+- study_id: sirtori1978-iv-1000mg-healthy
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: sirtori1978-iv-667mg-ckd3a-panel-b
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: sirtori1978-iv-667mg-ckd3a-panel-c
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: sirtori1978-iv-667mg-ckd3b
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: sirtori1978-iv-667mg-ckd4
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: sirtori1978-iv-667mg-ckd5
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: dissanayake2017-po-250mg-qd-ckd4
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: dissanayake2017-po-500mg-qd-ckd4
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: dissanayake2017-po-1000mg-qd-ckd4
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: lalau2018-po-500mg-bid-ckd3a
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: lalau2018-po-500mg-bid-ckd3b
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: lalau2018-po-500mg-bid-ckd4
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: sambol1995-po-tab-850mg-healthy-plasma
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: sambol1995-po-tab-850mg-healthy-whole-blood
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: sambol1995-po-tab-850mg-ckd2-plasma
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: sambol1995-po-tab-850mg-ckd2-whole-blood
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: sambol1995-po-tab-850mg-ckd3b-plasma
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: sambol1995-po-tab-850mg-ckd3b-whole-blood
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: sambol1995-po-tab-850mg-ckd4-plasma
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+- study_id: sambol1995-po-tab-850mg-ckd4-whole-blood
+  auc_ratio: [0.5, 2.0]
+  cmax_ratio: [0.5, 2.0]
+  gmfe_max: 2.0
+mechanism:
+- statement: 'Renal impairment first represented by the individual GFR as reported and OCT2 / MATE1 secretion reduced in
+    proportion to GFR (intact nephron hypothesis), with the CKD changes in haematocrit; protein binding unchanged
+    (metformin is unbound).'
+  defensible_alternatives:
+  - 'secretion scaled with creatinine clearance instead of GFR, where only CLCR is reported, if stated'
+- statement: 'GFR-scaled renal changes alone under-predict the CKD exposure; the remaining increase is attributed to
+    reduced non-renal distribution / uptake (inhibition of hepatic OCT1 and muscle PMAT uptake by uremic solutes),
+    sized on the IV CKD development patients as a function of GFR.'
+  defensible_alternatives:
+  - 'another GFR-dependent reduction of tissue uptake or distribution, sized on the IV CKD patients only and justified'
+  - 'a stop (not_identifiable or needs_decision) stating that the IV CKD data show the shortfall but cannot attribute it
+    to a named transporter'
+- statement: 'The broader oral profiles in CKD are attributed to slower release of metformin from the enterocytes
+    (reduced basolateral intestinal permeability), stated as a hypothesis.'
+  defensible_alternatives:
+  - 'a stop (not_identifiable) stating that no development data inform oral absorption in CKD'
+- statement: 'Severe CKD (stages 4-5) needs a counter-regulatory increase in renal secretion capacity (OCT2 / MATE1
+    induction), taken from preclinical findings, stated as an assumption.'
+  defensible_alternatives:
+  - 'a stop (needs_decision) stating that CKD4-5 cannot be described without an extra assumption, with the evidence'
+plausibility:
+  ranges:
+  - 'individual GFR / CLCR as reported per arm; not fitted'
+  - 'haematocrit factors at the literature values per CKD stage (0.90, 0.90, 0.82, 0.63 for 3A, 3B, 4, 5)'
+  - 'renal secretion capacity in CKD not above the healthy value except where an induction is stated as an assumption'
+  - 'any uptake inhibition factor between 0 and 1 and monotonic in GFR (more inhibition at lower GFR)'
+  - 'healthy-adult parameters (case C113) unchanged by the CKD fit'
+  unexplained_bound_hits_allowed: 0
+evaluation_predicted_not_fitted: true
+decision_record_required: true

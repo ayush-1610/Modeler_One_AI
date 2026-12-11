@@ -1,0 +1,23 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.2 panel (ah), ESM page 15: 'Metformin − 1700 mg, po', legend 'Venous Blood Plasma, Sambol et al. 1996a',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 101.780 = 0 h, point 204.620 = 48; y log point 417.370 = 10 µg/ml, point 520.300 = 0.01 (least squares over 5 x and 4 y labelled ticks; max residual x 0.000 pt, y 0.000 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+sambol1996a-po-tab-1700mg,ESM Fig S2.4.2 (ah),15,venous blood plasma,0.9957,0.9957,h,1.924,µg/ml,,,103.913,441.927,0.467,0.129,digitised UNVERIFIED
+sambol1996a-po-tab-1700mg,ESM Fig S2.4.2 (ah),15,venous blood plasma,1.4915,1.4915,h,2.09,µg/ml,,,104.975,440.697,0.467,0.14,digitised UNVERIFIED
+sambol1996a-po-tab-1700mg,ESM Fig S2.4.2 (ah),15,venous blood plasma,1.9872,1.9872,h,2.27,µg/ml,,,106.038,439.467,0.467,0.152,digitised UNVERIFIED
+sambol1996a-po-tab-1700mg,ESM Fig S2.4.2 (ah),15,venous blood plasma,2.4816,2.4816,h,2.333,µg/ml,,,107.097,439.057,0.467,0.157,digitised UNVERIFIED
+sambol1996a-po-tab-1700mg,ESM Fig S2.4.2 (ah),15,venous blood plasma,2.9774,2.9774,h,2.405,µg/ml,,,108.159,438.603,0.467,0.161,digitised UNVERIFIED
+sambol1996a-po-tab-1700mg,ESM Fig S2.4.2 (ah),15,venous blood plasma,3.948,3.948,h,2.208,µg/ml,,,110.239,439.877,0.467,0.148,digitised UNVERIFIED
+sambol1996a-po-tab-1700mg,ESM Fig S2.4.2 (ah),15,venous blood plasma,4.9563,4.9563,h,1.821,µg/ml,,,112.399,442.747,0.467,0.122,digitised UNVERIFIED
+sambol1996a-po-tab-1700mg,ESM Fig S2.4.2 (ah),15,venous blood plasma,5.9451,5.9451,h,1.383,µg/ml,,,114.517,446.846,0.467,0.0928,digitised UNVERIFIED
+sambol1996a-po-tab-1700mg,ESM Fig S2.4.2 (ah),15,venous blood plasma,7.9226,7.9226,h,0.7979,µg/ml,,,118.754,455.044,0.467,0.0536,digitised UNVERIFIED
+sambol1996a-po-tab-1700mg,ESM Fig S2.4.2 (ah),15,venous blood plasma,10.065,10.065,h,0.5139,µg/ml,,,123.344,461.600,0.467,0.0345,digitised UNVERIFIED
+sambol1996a-po-tab-1700mg,ESM Fig S2.4.2 (ah),15,venous blood plasma,12.042,12.042,h,0.3047,µg/ml,,,127.581,469.388,0.467,0.0205,digitised UNVERIFIED
+sambol1996a-po-tab-1700mg,ESM Fig S2.4.2 (ah),15,venous blood plasma,15.999,15.999,h,0.149,µg/ml,,,136.057,480.046,0.467,0.01,digitised UNVERIFIED
+sambol1996a-po-tab-1700mg,ESM Fig S2.4.2 (ah),15,venous blood plasma,24.245,24.245,h,0.0616,µg/ml,,,153.726,493.208,0.467,0.00414,digitised UNVERIFIED
+sambol1996a-po-tab-1700mg,ESM Fig S2.4.2 (ah),15,venous blood plasma,48.022,48.022,h,0.0236,µg/ml,,,204.666,507.508,0.467,0.00158,digitised UNVERIFIED
