@@ -26,7 +26,9 @@ SYNOPSIS = "# Study EX-02\n\nTreatments: A = reference product; B = test product
 
 
 class Scripted:
-    """A chat model that answers by the submit tool it is offered, from a script, and says DONE after "saved"."""
+    """A chat model that answers by the submit tool it is offered, from a script, and says DONE after "saved". The reader
+    (T79) types these made-up files "other" by code: asked to type one, the model says "other" too (unless scripted),
+    and the reader's open pass (`submit_open`) is answered from the script."""
 
     provider, model = "scripted", "v1"
 
@@ -42,7 +44,12 @@ class Scripted:
             self.seen.append(last["content"])
         submit = next(t["function"]["name"] for t in tools if t["function"]["name"].startswith("submit_"))
         user = messages[1]["content"]
-        answer = _triage(user) if submit == "submit_triage" else self.answers[submit].pop(0)
+        if submit == "submit_triage":
+            answer = _triage(user)
+        elif submit == "submit_types" and not self.answers.get(submit):
+            answer = {"types": ["other"]}
+        else:
+            answer = self.answers[submit].pop(0)
         return ChatResult(content="", tool_calls=(ToolCall(id=f"c{len(self.seen)}", name=submit, arguments=answer,
                                                            raw_arguments=json.dumps(answer)),),
                           finish_reason="tool_calls", usage={}, model=self.model)
@@ -61,11 +68,13 @@ def _store(tmp_path) -> DataRoomStore:
 
 
 def _extraction(store: DataRoomStore) -> list[dict[str, Any]]:
+    """What the reader's open pass gives for each file, in the order the files are read (both type as "other": no
+    checklist, so the open pass reads them; T79): conc.tsv's table, then the synopsis's facts, a misread dose first."""
     from modeler_intake.room import document_parts
 
     conc = next(f for f in store.files() if f.name == "conc.tsv")
     part = document_parts(store.doc(conc.sha256))[0].name
-    table = {"file": "conc.tsv", "kind": "concentrations", "about": "EX-02", "part": part, "header_lines": [1],
+    table = {"kind": "concentrations", "about": "EX-02", "part": part, "header_lines": [1],
              "first_line": 2, "last_line": 9, "time_unit": "h", "value_unit": "ng/mL", "zero_means_blq": True,
              "columns": [{"index": 1, "role": "subject"}, {"index": 2, "role": "treatment"}, {"index": 3, "role": "period"}]
              + [{"index": 4 + i, "role": "value", "time": t} for i, t in enumerate(TIMES)]}
@@ -73,15 +82,15 @@ def _extraction(store: DataRoomStore) -> list[dict[str, Any]]:
     right = {"field": "study.dose", "subject": "EX-02", "value": "50", "unit": "mg", "quote": "Each subject received 50 mg."}
     code = {"field": "study.treatment_code", "subject": "A", "value": "reference product",
             "quote": "A = reference product; B = test product."}
-    return [{"file": "conc.tsv", "tables": [table]},                       # conc.tsv
-            {"file": "synopsis.md", "facts": [wrong, code]},              # synopsis: a misread dose, sent back …
-            {"file": "synopsis.md", "facts": [right, code]}]              # … and corrected
+    return [{"tables": [table]},                                           # conc.tsv
+            {"facts": [wrong, code]},                                      # synopsis: a misread dose, sent back …
+            {"facts": [right, code]}]                                      # … and corrected
 
 
 def test_a_run_reads_sorts_extracts_and_a_refused_fact_is_corrected_by_the_model(tmp_path):
     store = _store(tmp_path)
     run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
-    model = Scripted({"submit_extraction": _extraction(store),
+    model = Scripted({"submit_open": _extraction(store),
                       "submit_writing": [{"findings": {"clinical": "EX-02: 4 subjects in the modeling set."},
                                           "requests": {}}]})
     doc = run_room(store, chat_for=lambda agent: model, actor="user:m", stages=["triage", "extract", "write"], use_ocr=False)
@@ -161,7 +170,7 @@ def test_each_answer_names_its_author_the_report_says_how_it_was_made_and_each_r
     # starts and kept when it ends
     store = _store(tmp_path)
     run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
-    model = Scripted({"submit_extraction": _extraction(store),
+    model = Scripted({"submit_open": _extraction(store),
                       "submit_writing": [{"findings": {"clinical": "EX-02: 4 subjects in the modeling set."}, "requests": {}}]})
     run_room(store, chat_for=lambda agent: model, actor="user:m", stages=["triage", "extract", "write"], use_ocr=False)
     authors = {(a["stage"], a["file"]): a for a in store.authors()}
@@ -184,7 +193,7 @@ def test_the_checker_starts_on_another_model_than_the_one_that_wrote_the_extract
 
     store = _store(tmp_path)
     run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
-    writer = Scripted({"submit_extraction": _extraction(store)})
+    writer = Scripted({"submit_open": _extraction(store)})
     run_room(store, chat_for=lambda agent: writer, actor="user:m", stages=["triage", "extract"], use_ocr=False)
 
     class Other(Scripted):
@@ -204,30 +213,28 @@ def test_the_checker_starts_on_another_model_than_the_one_that_wrote_the_extract
     HEALTH.reset()
 
 
-def test_what_the_checker_finds_goes_back_to_the_extractor_once(tmp_path):
-    # a new delivery, 2026-11-24: A9 saw a column described wrongly, but A8 never heard of it. Now each file A9 flags is
-    # extracted again with the issue in its prompt, then checked again; one round only.
+def test_what_the_checker_finds_stays_for_a_person_and_the_frozen_reading_is_not_read_again(tmp_path):
+    # T79: a file's extraction is its frozen reading, which a run never reads again. What A9 finds is no longer sent back
+    # to an extractor (the checker's round of 2026-11-24 is retired with A8's per-question extraction): it stays on the
+    # room for a person, and re-reading a file on purpose is the room's offer (T80)
+    from modeler_project.dataroom.file_readings import ReadingStore
+
     store = _store(tmp_path)
     run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
-    first = _extraction(store)
-    model = Scripted({"submit_extraction": first + [first[0]],       # conc.tsv again, on the checker's word
-                      "submit_review": [{"tables": [{"table": 1, "ok": False, "issue": "column 3 is the period"}]},
-                                        {"tables": [{"table": 1, "ok": True, "issue": ""}]}]})
-    prompts: list[str] = []
-    complete = model.complete
-
-    def recording(messages, tools):
-        prompts.append(messages[1]["content"])
-        return complete(messages, tools)
-
-    model.complete = recording  # type: ignore[method-assign]
+    model = Scripted({"submit_open": _extraction(store), "submit_review": [{"tables": [ISSUE]}]})
     doc = run_room(store, chat_for=lambda agent: model, actor="user:m", stages=["triage", "extract", "check"],
                    use_ocr=False)
-    note = next(s["note"] for s in doc["stages"] if s["id"] == "check")
-    assert "1 flagged file extracted again with the checker's issues; 0 still have issues" in note
-    again = sorted({p for p in prompts if "A checker read your earlier description" in p})   # one conversation, two calls
-    assert len(again) == 1 and "column 3 is the period" in again[0] and "File: conc.tsv" in again[0]
-    assert store.reviews() == {}
+    assert doc["state"] == "done", doc["error"]
+    assert _notes(doc)["check"] == "1 files checked, 1 issues"
+    assert store.reviews() == {"conc.tsv": [ISSUE]}
+    sha = next(f.sha256 for f in store.files() if f.path == "conc.tsv")
+    assert len(ReadingStore(store.ws).readings(sha)) == 1 and model.answers["submit_open"] == []
+    # a later run: nothing is read again, the review of the unchanged extraction stands and is not asked again
+    again = Scripted({"submit_review": [{"tables": [{"table": 1, "ok": True, "issue": ""}]}]})
+    doc = run_room(store, chat_for=lambda agent: again, actor="user:m", stages=["extract", "check"], use_ocr=False)
+    assert _notes(doc)["extract"] == "2 files read; 2 from a frozen reading (no model call)"
+    assert _notes(doc)["check"] == "0 files checked, 0 issues" and len(again.answers["submit_review"]) == 1
+    assert store.reviews() == {"conc.tsv": [ISSUE]} and len(ReadingStore(store.ws).readings(sha)) == 1
 
 
 class Mute:
@@ -249,7 +256,7 @@ def test_a_check_that_submitted_nothing_records_no_author(tmp_path):
     answer in place of the one whose review stands."""
     store = _store(tmp_path)
     run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
-    writer = Scripted({"submit_extraction": _extraction(store)})
+    writer = Scripted({"submit_open": _extraction(store)})
     run_room(store, chat_for=lambda agent: writer, actor="user:m", stages=["triage", "extract"], use_ocr=False)
     sha = next(f.sha256 for f in store.files() if f.path == "conc.tsv")
 
@@ -276,74 +283,43 @@ def test_stage_notes_count_a_file_with_no_answer_as_failed(tmp_path):
     doc = run_room(store, chat_for=lambda agent: Mute(), actor="user:m", stages=["triage"], use_ocr=False)
     assert doc["state"] == "done" and _notes(doc)["triage"] == "0 of 2 files sorted; 2 gave no answer"
     assert store.stage_notes("triage") == ["conc.tsv: no answer (COMPLETED)", "synopsis.md: no answer (COMPLETED)"]
-    writer = Scripted({"submit_extraction": _extraction(store)})
+    writer = Scripted({"submit_open": _extraction(store)})
     run_room(store, chat_for=lambda agent: writer, actor="user:m", stages=["extract"], use_ocr=False)
     doc = run_room(store, chat_for=lambda agent: Mute(), actor="user:m", stages=["check"], use_ocr=False)
     assert _notes(doc)["check"] == "0 of 1 files checked, 0 issues; 1 gave no answer"
     assert store.stage_notes("check") == ["conc.tsv: no answer (COMPLETED)"]
 
 
-def test_a_round_whose_extractor_gives_no_answer_does_not_say_it_extracted_again(tmp_path):
-    """P22 (the audit's DR-10): the checker's round said "1 flagged file extracted again with the checker's issues" when
-    the extractor gave no new answer, and its notes replaced the main pass's files with no answer."""
+def test_a_file_whose_reading_gets_no_answer_freezes_nothing_and_is_read_by_the_next_run(tmp_path):
+    """T79, after P22 (the audit's DR-10): a file whose open pass the model ended without an answer is said in the stage's
+    note and notes; nothing of it is frozen (a reading with no open pass would say the file holds nothing else, which
+    nobody found), and the next run reads it from its start and drops its note."""
+    from modeler_project.dataroom.file_readings import ReadingStore
+
     store = _store(tmp_path)
     run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
 
     class Partial(Scripted):
-        """Describes conc.tsv once; no answer for synopsis.md, nor for conc.tsv sent back with the checker's issues."""
+        """Reads conc.tsv; ends synopsis.md's open pass in words."""
 
         def complete(self, messages, tools):
-            task = messages[1]["content"]
-            if (any(t["function"]["name"] == "submit_extraction" for t in tools)
-                    and ("File: synopsis.md" in task or "A checker read your earlier description" in task)):
+            if (any(t["function"]["name"] == "submit_open" for t in tools)
+                    and "Each subject received" in messages[1]["content"]):
                 return Mute().complete(messages, tools)
             return super().complete(messages, tools)
 
-    issue = {"table": 1, "ok": False, "issue": "column 3 is the period"}
-    model = Partial({"submit_extraction": _extraction(store)[:1], "submit_review": [{"tables": [issue]}]})
-    doc = run_room(store, chat_for=lambda agent: model, actor="user:m", stages=["triage", "extract", "check"],
-                   use_ocr=False)
-    assert _notes(doc)["extract"] == "1 of 2 files extracted; 1 gave no answer"
-    note = _notes(doc)["check"]
-    assert "extracted again" not in note and "1 flagged file gave no new answer and keeps the checker's issues" in note
-    assert store.reviews() == {"conc.tsv": [issue]}                       # its review stands, issues and all
-    assert store.stage_notes("extract") == ["synopsis.md: no answer (COMPLETED)", "conc.tsv: no answer (COMPLETED)"]
-    # P22's review: a later round that sends conc.tsv back again and gets an answer does not keep its note
-    again = Scripted({"submit_extraction": _extraction(store)[:1], "submit_review": [{"tables": [{"table": 1, "ok": True,
-                                                                                                    "issue": ""}]}]})
-    doc = run_room(store, chat_for=lambda agent: again, actor="user:m", stages=["check"], use_ocr=False)
-    assert "1 flagged file extracted again with the checker's issues; 0 still have issues" in _notes(doc)["check"]
+    model = Partial({"submit_open": _extraction(store)[:1]})
+    doc = run_room(store, chat_for=lambda agent: model, actor="user:m", stages=["triage", "extract"], use_ocr=False)
+    assert doc["state"] == "done", doc["error"]
+    assert _notes(doc)["extract"] == "1 of 2 files read; 1 gave no answer; 1 read now"
     assert store.stage_notes("extract") == ["synopsis.md: no answer (COMPLETED)"]
-
-
-def test_a_flagged_file_whose_check_again_gives_no_answer_is_not_said_to_still_have_issues(tmp_path):
-    """P22's review: the round counted a redone file as still having issues from the review of its earlier extraction,
-    when the look at the new one gave no answer: nobody checked the new extraction."""
-    store = _store(tmp_path)
-    run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
-
-    class FlagsThenMute(Scripted):
-        """Flags conc.tsv on its first look; answers in words on every look after."""
-
-        looks = 0
-
-        def complete(self, messages, tools):
-            if any(t["function"]["name"] == "submit_review" for t in tools) and messages[-1]["role"] == "user":
-                self.looks += 1
-                if self.looks > 1:
-                    return Mute().complete(messages, tools)
-            return super().complete(messages, tools)
-
-    first = _extraction(store)
-    issue = {"table": 1, "ok": False, "issue": "column 3 is the period"}
-    model = FlagsThenMute({"submit_extraction": first + [first[0]], "submit_review": [{"tables": [issue]}]})
-    doc = run_room(store, chat_for=lambda agent: model, actor="user:m", stages=["triage", "extract", "check"],
-                   use_ocr=False)
-    sha = next(f.sha256 for f in store.files() if f.path == "conc.tsv")
-    assert (store.extraction(sha) or (None, {}))[1].get("checker_issues") == "1" and not store.review_current(sha)
-    assert _notes(doc)["check"] == ("1 files checked, 1 issues; 1 flagged file extracted again with the checker's issues; "
-                                    "1 gave no answer when checked again")
-    assert store.stage_notes("check") == ["conc.tsv: no answer (COMPLETED)"]
+    synopsis = next(f.sha256 for f in store.files() if f.path == "synopsis.md")
+    assert ReadingStore(store.ws).readings(synopsis) == () and store.extraction(synopsis) is None
+    again = Scripted({"submit_open": _extraction(store)[2:]})
+    doc = run_room(store, chat_for=lambda agent: again, actor="user:m", stages=["extract"], use_ocr=False)
+    assert _notes(doc)["extract"] == "2 files read; 1 read now; 1 from a frozen reading (no model call)"
+    assert store.stage_notes("extract") == []
+    assert [f.field for f in store.extraction(synopsis)[0].facts] == ["study.dose", "study.treatment_code"]  # type: ignore[index]
 
 
 def test_a_resumed_stage_keeps_the_files_that_gave_no_answer_before_the_pause(tmp_path):
@@ -384,74 +360,6 @@ def test_a_resumed_stage_keeps_the_files_that_gave_no_answer_before_the_pause(tm
         HEALTH.reset()
 
 
-def test_a_pause_in_the_checkers_round_keeps_the_main_pass_notes_through_the_resume(tmp_path):
-    """P22's review: the round's extraction wrote its notes in place of the main pass's, and a pause in the round's look
-    skipped putting them back; after the resume, the check stage (no file left) wrote its notes in place of the main
-    pass's. Each stage's notes keep the main pass's files with no answer."""
-    from modeler_agents.llm import HEALTH
-    from modeler_agents.run import LLMUnavailableError
-    from modeler_intake.room import document_parts
-
-    store = _store(tmp_path)
-    store.add_upload("conc2.tsv", CONC.replace("\t10", "\t11").encode(), by="user:m")
-    run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
-    issue = {"table": 1, "ok": False, "issue": "column 3 is the period"}
-
-    def described(path: str) -> dict[str, Any]:
-        f = next(f for f in store.files() if f.path == path)
-        table = _extraction(store)[0]["tables"][0] | {"file": path, "part": document_parts(store.doc(f.sha256))[0].name}
-        return {"file": path, "tables": [table]}
-
-    class ByFile:
-        """synopsis.md: no description; conc.tsv: no review; conc2.tsv flagged, then its look again `again`."""
-
-        provider, model = "byfile", "v1"
-
-        def __init__(self, again: str):
-            self.again, self.looks = again, 0
-
-        def complete(self, messages, tools):
-            if messages[-1]["role"] == "tool" and messages[-1]["content"].startswith("saved"):
-                return ChatResult(content="DONE", tool_calls=(), finish_reason="stop", usage={}, model=self.model)
-            submit = next(t["function"]["name"] for t in tools if t["function"]["name"].startswith("submit_"))
-            task = messages[1]["content"]
-            path = task.split("File: ", 1)[1].split(" (", 1)[0].split("\n", 1)[0]
-            if submit == "submit_triage":
-                answer = _triage(task)
-            elif submit == "submit_extraction":
-                if path == "synopsis.md":
-                    return Mute().complete(messages, tools)
-                answer = described(path)
-            elif path == "conc.tsv":
-                return Mute().complete(messages, tools)
-            else:
-                self.looks += 1
-                if self.looks > 1 and self.again == "lost":
-                    raise LLMUnavailableError("no answer within 600 s", kind="timeout")
-                answer = {"tables": [issue if self.looks == 1 and self.again != "ok" else {"table": 1, "ok": True}]}
-            return ChatResult(content="", tool_calls=(ToolCall(id="c", name=submit, arguments=answer,
-                                                               raw_arguments=json.dumps(answer)),),
-                              finish_reason="tool_calls", usage={}, model=self.model)
-
-    lost, ok = ByFile("lost"), ByFile("ok")
-    try:
-        doc = run_room(store, chat_for=lambda agent: lost, actor="user:m", stages=["triage", "extract", "check"],
-                       use_ocr=False)
-        assert doc["state"] == "paused" and doc["pause"]["stage"] == "check"
-        assert store.stage_notes("extract") == ["synopsis.md: no answer (COMPLETED)"]
-        assert store.stage_notes("check") == ["conc.tsv: no answer (COMPLETED)"]
-        HEALTH.reset()
-        doc = run_room(store, chat_for=lambda agent: ok, actor="user:m", resume="now")
-        assert doc["state"] == "done"
-        assert _notes(doc)["check"] == ("0 files checked, 0 issues; 1 file tried before the pause gave no answer; 1 file "
-                                        "extracted again before the pause checked again")
-        assert store.stage_notes("extract") == ["synopsis.md: no answer (COMPLETED)"]
-        assert store.stage_notes("check") == ["conc.tsv: no answer (COMPLETED)"]
-        assert store.reviews() == {}                                    # conc2.tsv's new extraction checked: no issue
-    finally:
-        HEALTH.reset()
-
-
 ISSUE = {"table": 1, "ok": False, "issue": "column 3 is the period"}
 
 
@@ -460,8 +368,8 @@ def _described(store: DataRoomStore, path: str, **table: Any) -> dict[str, Any]:
     from modeler_intake.room import document_parts
 
     f = next(f for f in store.files() if f.path == path)
-    table = _extraction(store)[0]["tables"][0] | {"file": path, "part": document_parts(store.doc(f.sha256))[0].name} | table
-    return {"file": path, "tables": [table]}
+    table = _extraction(store)[0]["tables"][0] | {"part": document_parts(store.doc(f.sha256))[0].name} | table
+    return {"tables": [table]}
 
 
 def _lost(*_a: Any) -> None:
@@ -470,11 +378,24 @@ def _lost(*_a: Any) -> None:
     raise LLMUnavailableError("no answer within 600 s", kind="timeout")
 
 
+def _path_in(store: DataRoomStore, task: str) -> str:
+    """The file a request is about: named ("File: …") by the per-file agents; for the reader, which names no path (T79),
+    the file every line of which the request shows (it shows a small file whole)."""
+    from modeler_intake.room import document_parts
+
+    if "File: " in task:
+        return task.split("File: ", 1)[1].split(" (", 1)[0].split("\n", 1)[0]
+    shown = [f.path for f in store.files() if (doc := store.doc(f.sha256)) is not None
+             and all(ln.text in task for part in document_parts(doc) for ln in part.lines if ln.text.strip())]
+    assert len(shown) == 1, shown
+    return shown[0]
+
+
 class ByFile:
     """A chat model that answers each file by `rule(submit, path, look, again)`: the submission; `...` for the usual one
-    (sorted as used, the table described or the synopsis's facts, a review with no issue); None for an answer in words
-    with no submission; or it raises. `look`: the conversations on that file with that tool so far (1 for the first);
-    `again`: the extractor's pass on the checker's issues."""
+    (sorted as used, typed "other", the table described or the synopsis's facts, a review with no issue); None for an
+    answer in words with no submission; or it raises. `look`: the conversations on that file with that tool so far (1
+    for the first); `again`: always False since T79 (the checker's round that sent a file back is retired)."""
 
     provider, model = "byfile", "v1"
 
@@ -486,14 +407,14 @@ class ByFile:
             return ChatResult(content="DONE", tool_calls=(), finish_reason="stop", usage={}, model=self.model)
         submit = next(t["function"]["name"] for t in tools if t["function"]["name"].startswith("submit_"))
         task = messages[1]["content"]
-        path = task.split("File: ", 1)[1].split(" (", 1)[0].split("\n", 1)[0]
+        path = _path_in(self.store, task)
         if messages[-1]["role"] == "user":
             self.looks[(submit, path)] = self.looks.get((submit, path), 0) + 1
-        answer = self.rule(submit, path, self.looks[(submit, path)], "A checker read your earlier description" in task)
+        answer = self.rule(submit, path, self.looks[(submit, path)], False)
         if answer is ...:
             answer = (_triage(task) if submit == "submit_triage" else {"tables": [{"table": 1, "ok": True, "issue": ""}]}
-                      if submit == "submit_review" else _extraction(self.store)[2] if path == "synopsis.md"
-                      else _described(self.store, path))
+                      if submit == "submit_review" else {"types": ["other"]} if submit == "submit_types"
+                      else _extraction(self.store)[2] if path == "synopsis.md" else _described(self.store, path))
         if answer is None:
             return Mute().complete(messages, tools)
         return ChatResult(content="", tool_calls=(ToolCall(id="c", name=submit, arguments=answer,
@@ -561,197 +482,9 @@ def test_a_restart_in_a_resumed_stage_loses_none_of_the_notes_from_before_the_pa
         HEALTH.reset()
 
 
-def test_a_restart_in_the_checkers_round_loses_none_of_the_main_pass_notes(tmp_path):
-    """P22's second review: the round's extraction emptied the extract stage's notes as it started and put back the main
-    pass's only in a `finally`; after a restart in the round, the extract stage (done, never run again) kept no note of
-    the file that gave no answer, while its note still counted it."""
-    from modeler_agents.llm import HEALTH
-
-    store = _store(tmp_path)
-    run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
-    disk: dict[str, Any] = {}
-
-    def first(submit: str, path: str, look: int, again: bool) -> Any:
-        if submit == "submit_extraction" and again:                  # the server stops while A8 works on the issues
-            disk.update(_stopped(store))
-            raise Killed
-        if submit == "submit_extraction" and path == "synopsis.md":
-            return None
-        return {"tables": [ISSUE]} if submit == "submit_review" else ...
-
-    try:
-        with pytest.raises(Killed):
-            run_room(store, chat_for=lambda agent: ByFile(store, first), actor="user:m",
-                     stages=["triage", "extract", "check"], use_ocr=False)
-        assert disk["notes"]["extract"] == ["synopsis.md: no answer (COMPLETED)"]
-        _recovered(store, disk)
-        doc = run_room(store, chat_for=lambda agent: ByFile(store, lambda *_a: ...), actor="user:m", resume="now")
-        assert doc["state"] == "done" and _notes(doc)["extract"] == "1 of 2 files extracted; 1 gave no answer"
-        assert store.stage_notes("extract") == ["synopsis.md: no answer (COMPLETED)"]
-        assert "1 flagged file extracted again with the checker's issues; 0 still have issues" in _notes(doc)["check"]
-    finally:
-        HEALTH.reset()
-
-
-def test_a_flagged_file_extracted_again_with_no_table_is_not_said_to_have_given_no_answer(tmp_path):
-    """P22's second review: a file whose extraction made again on the checker's issues has no table is never put to the
-    checker (it checks tables), yet the round said it "gave no answer when checked again", and every later check run said
-    it was "extracted again before the pause checked again (1 gave no answer)", with no pause and no checker asked."""
-    store = _store(tmp_path)
-    run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
-
-    def rule(submit: str, path: str, look: int, again: bool) -> Any:
-        if submit == "submit_extraction" and again:
-            return {"file": path, "tables": []}                       # what could not be fixed, left out
-        return {"tables": [ISSUE]} if submit == "submit_review" else ...
-
-    model = ByFile(store, rule)
-    doc = run_room(store, chat_for=lambda agent: model, actor="user:m", stages=["triage", "extract", "check"],
-                   use_ocr=False)
-    assert doc["state"] == "done" and model.looks[("submit_review", "conc.tsv")] == 1     # the main pass's look only
-    assert _notes(doc)["check"] == ("1 files checked, 1 issues; 1 flagged file extracted again with the checker's "
-                                    "issues; 1 has no table left to check")
-    assert store.stage_notes("check") == []
-    later = ByFile(store, rule)
-    doc = run_room(store, chat_for=lambda agent: later, actor="user:m", stages=["check"], use_ocr=False)
-    assert _notes(doc)["check"] == "0 files checked, 0 issues" and later.looks == {}
-
-
-@pytest.mark.parametrize("resumed", ["answers", "answers in words"])
-def test_a_file_the_round_checks_again_after_a_pause_is_not_counted_as_tried_before_it(tmp_path, resumed):
-    """P22's second review: "F files tried before the pause gave no answer" was counted before the checker's round went
-    on, from notes that held the round's own; the round then checked those files again, so the stage note counted a file
-    as unanswered that had its review, or counted one file twice."""
-    from modeler_agents.llm import HEALTH
-
-    store = _store(tmp_path)
-    store.add_upload("conc2.tsv", CONC.replace("\t10", "\t11").encode(), by="user:m")
-    store.add_upload("conc3.tsv", CONC.replace("\t10", "\t12").encode(), by="user:m")
-    run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
-
-    def first(submit: str, path: str, look: int, again: bool) -> Any:
-        if submit != "submit_review" or path == "conc.tsv":
-            return ...
-        if look == 1:
-            return {"tables": [ISSUE]}
-        return None if path == "conc2.tsv" else _lost()               # the round: conc2 in words, conc3 pauses the run
-
-    def then(submit: str, path: str, look: int, again: bool) -> Any:
-        return None if submit == "submit_review" and path == "conc2.tsv" and resumed == "answers in words" else ...
-
-    one, two = ByFile(store, first), ByFile(store, then)
-    try:
-        doc = run_room(store, chat_for=lambda agent: one, actor="user:m", stages=["triage", "extract", "check"],
-                       use_ocr=False)
-        assert doc["state"] == "paused" and doc["pause"]["stage"] == "check"
-        assert store.stage_notes("check") == ["conc2.tsv: no answer (COMPLETED)"]
-        HEALTH.reset()
-        doc = run_room(store, chat_for=lambda agent: two, actor="user:m", resume="now")
-        assert doc["state"] == "done"
-        if resumed == "answers":
-            assert _notes(doc)["check"] == "0 files checked, 0 issues; 2 files extracted again before the pause checked again"
-            assert store.stage_notes("check") == [] and store.reviews() == {}
-        else:
-            assert _notes(doc)["check"] == ("0 files checked, 0 issues; 2 files extracted again before the pause checked "
-                                            "again (1 gave no answer)")
-            assert store.stage_notes("check") == ["conc2.tsv: no answer (COMPLETED)"]
-    finally:
-        HEALTH.reset()
-
-
-class _Other(ByFile):
-    """`ByFile` as another model, so the answer cache does not answer for it."""
-
-    provider, model = "other", "v9"
-
-
-def _sent_back_and_unchecked(store: DataRoomStore) -> None:
-    """Run 1: conc.tsv flagged, extracted again with the checker's issues, and its look again an answer in words."""
-    flags = ByFile(store, lambda submit, path, look, again: ({"tables": [ISSUE]} if look == 1 else None)
-                   if submit == "submit_review" else ...)
-    doc = run_room(store, chat_for=lambda agent: flags, actor="user:m", stages=["triage", "extract", "check"],
-                   use_ocr=False)
-    sha = next(f.sha256 for f in store.files() if f.path == "conc.tsv")
-    assert doc["state"] == "done" and doc["pause"] is None
-    assert (store.extraction(sha) or (None, {}))[1].get("checker_issues") and not store.review_current(sha)
-
-
-def test_a_file_the_main_pass_just_checked_is_not_checked_again_by_the_round(tmp_path):
-    """P22's third review: a file sent back in an earlier run whose look again gave no answer was taken by every later
-    check run as sent back before a pause: its main pass asked it, then the round asked it again, so the stage note
-    counted the one silent file twice ("0 of 1 files checked, 0 issues; 1 gave no answer; 1 file extracted again before
-    the pause checked again (1 gave no answer)"), of a run that never paused, while its notes held the file once."""
-    store = _store(tmp_path)
-    run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
-    _sent_back_and_unchecked(store)
-    for _later in range(2):                                           # each later run alike
-        quiet = _Other(store, lambda *_a: None)                       # the checker answers in words every time
-        doc = run_room(store, chat_for=lambda agent, model=quiet: model, actor="user:m", stages=["check"], use_ocr=False)
-        assert doc["state"] == "done" and doc["resumes"] == []
-        assert quiet.looks == {("submit_review", "conc.tsv"): 1}      # the main pass's look only
-        assert _notes(doc)["check"] == "0 of 1 files checked, 0 issues; 1 gave no answer"
-        assert store.stage_notes("check") == ["conc.tsv: no answer (COMPLETED)"]
-
-
-def test_a_resumed_check_stage_does_not_ask_twice_a_file_its_main_pass_asked(tmp_path):
-    """P22's third review: the round paused in its look at files the main pass had not checked (their reviews were
-    current); resumed, the main pass asked them, then the round asked the silent one again, so the note counted its one
-    failure in this call twice ("1 of 2 files checked, 0 issues; 1 gave no answer; 1 file extracted again before the
-    pause checked again (1 gave no answer)") and left out the other file it had also sent back."""
-    from modeler_agents.llm import HEALTH
-
-    store = _store(tmp_path)
-    store.add_upload("conc2.tsv", CONC.replace("\t10", "\t11").encode(), by="user:m")
-    run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
-    # both concentration files flagged; the round's extractor gives no answer, so their reviews stay current
-    flags = ByFile(store, lambda submit, path, look, again: None if again
-                   else {"tables": [ISSUE]} if submit == "submit_review" else ...)
-    run_room(store, chat_for=lambda agent: flags, actor="user:m", stages=["triage", "extract", "check"], use_ocr=False)
-    assert set(store.reviews()) == {"conc.tsv", "conc2.tsv"}
-    # a check run: no file for its main pass; the round sends both back, then conc.tsv answers in words and conc2 pauses
-    pausing = _Other(store, lambda submit, path, look, again: (None if path == "conc.tsv" else _lost())
-                     if submit == "submit_review" else ...)
-    try:
-        doc = run_room(store, chat_for=lambda agent: pausing, actor="user:m", stages=["check"], use_ocr=False)
-        assert doc["state"] == "paused" and doc["pause"]["stage"] == "check"
-        assert not next(s for s in doc["stages"] if s["id"] == "check").get("attempted")
-        HEALTH.reset()
-
-        class Third(ByFile):
-            provider, model = "third", "v3"
-
-        resumed = Third(store, lambda submit, path, look, again: None if submit == "submit_review" and path == "conc.tsv"
-                        else ...)
-        doc = run_room(store, chat_for=lambda agent: resumed, actor="user:m", resume="now")
-        assert doc["state"] == "done"
-        assert resumed.looks == {("submit_review", "conc.tsv"): 1, ("submit_review", "conc2.tsv"): 1}
-        assert _notes(doc)["check"] == "1 of 2 files checked, 0 issues; 1 gave no answer"
-        assert store.stage_notes("check") == ["conc.tsv: no answer (COMPLETED)"]
-    finally:
-        HEALTH.reset()
-
-
-@pytest.mark.parametrize("resumed", [True, False])
-def test_the_round_says_before_the_pause_only_of_a_resumed_check_stage(tmp_path, resumed):
-    """P22's third review: the round said a file sent back and not checked since was "extracted again before the pause"
-    whether or not the check stage had paused. It says so only when the stage went on after a pause in this call."""
-    from modeler_agents.dataroom import stages
-    from modeler_agents.dataroom.run import _check_again
-
-    store = _store(tmp_path)
-    run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
-    _sent_back_and_unchecked(store)
-    said, asked = _check_again(store, lambda agent: Mute(), "user:m", None, None, stages, resumed=resumed)
-    when = "before the pause" if resumed else "in an earlier run"
-    assert (said, asked) == (f"1 file extracted again {when} checked again (1 gave no answer)", {"conc.tsv"})
-    # a file the main pass was done with in the same call is left to that pass's note
-    assert _check_again(store, lambda agent: Mute(), "user:m", None, None, stages, checked={"conc.tsv"},
-                        resumed=resumed) == ("", set())
-
-
 def test_a_stage_that_fails_before_its_first_file_notes_no_file_twice(tmp_path, monkeypatch):
     """P22's second review: the notes kept from before were merged with the file as it stood, which still held them when
-    the stage failed before writing its own, so a resumed stage, or the checker's round, noted one failure twice."""
+    the stage failed before writing its own, so a resumed stage noted one failure twice."""
     from modeler_agents.dataroom import stages
     from modeler_agents.llm import HEALTH
 
@@ -778,98 +511,56 @@ def test_a_stage_that_fails_before_its_first_file_notes_no_file_twice(tmp_path, 
         assert store.stage_notes("extract") == ["conc.tsv: no answer (COMPLETED)"]
     finally:
         HEALTH.reset()
-    # the checker's round, whose extraction fails before its first file
-    calls.clear()
-    store = _store(tmp_path / "round")
-    run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
-    model = ByFile(store, lambda submit, path, look, again: None if submit == "submit_extraction" and path == "synopsis.md"
-                   else {"tables": [ISSUE]} if submit == "submit_review" else ...)
-    doc = run_room(store, chat_for=lambda agent: model, actor="user:m", stages=["triage", "extract", "check"],
-                   use_ocr=False)
-    assert doc["state"] == "failed" and len(calls) == 2
-    assert store.stage_notes("extract") == ["synopsis.md: no answer (COMPLETED)"]
 
 
-def test_the_round_keeps_the_main_pass_note_of_a_file_its_check_did_not_ask(tmp_path):
-    """P22's second review: the round dropped the main pass's note of every flagged file, even one its check never asked
-    (a file that got no new extraction keeps its review), so a check that gave no answer was noted by nothing."""
-    store = _store(tmp_path)
-    run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
-    flags = ByFile(store, lambda submit, path, look, again: None if again
-                   else {"tables": [ISSUE]} if submit == "submit_review" else ...)
-    run_room(store, chat_for=lambda agent: flags, actor="user:m", stages=["triage", "extract", "check"], use_ocr=False)
-    assert store.reviews() == {"conc.tsv": [ISSUE]}                   # A8 gave no new answer: the review stands
-    doc = run_room(store, chat_for=lambda agent: Mute(), actor="user:m", stages=["check"], use_ocr=False, redo=["check"])
-    assert _notes(doc)["check"] == ("0 of 1 files checked, 0 issues; 1 gave no answer; 1 flagged file gave no new answer "
-                                    "and keeps the checker's issues")
-    assert store.stage_notes("check") == ["conc.tsv: no answer (COMPLETED)"]
+COA = "Certificate of Analysis\nProduct: Exampleamide Tablets 50 mg\nBatch: EX-2401\nAssay: 99.1 % of label claim\n"
 
 
-def test_a_pause_in_the_round_keeps_the_note_of_a_flagged_file_it_did_not_reach(tmp_path):
-    """P22's second review: a pause in the round's extraction dropped the main pass's note of every flagged file, even
-    one the round had not reached, so the paused run's notes left out a failure that happened. A file the round reaches
-    after the resume is said as the round found it."""
-    from modeler_agents.llm import HEALTH
+def test_a_second_reader_that_cannot_answer_pauses_the_run_naming_its_own_agent(tmp_path):
+    """P21 with T79: a pause names its blocker, so an administrator's change resumes only the runs it unblocks. The
+    second reading of a file's required items runs on the `reader_second` agent's model when one is set: when that
+    model fails, the pause names reader_second, whose model must be fixed, not A8; nothing of the file is frozen. A
+    `reader_second` set to a model that cannot be used pauses the run before the stage reads anything."""
+    import re
 
-    store = _store(tmp_path)                                          # conc.tsv, synopsis.md, then conc2.tsv
-    store.add_upload("conc2.tsv", CONC.replace("\t10", "\t11").encode(), by="user:m")
-    run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
-    # conc2.tsv flagged, and no new answer in the round: it keeps its extraction and its review with the issue
-    one = ByFile(store, lambda submit, path, look, again: None if again
-                 else {"tables": [ISSUE]} if submit == "submit_review" and path == "conc2.tsv" else ...)
-    run_room(store, chat_for=lambda agent: one, actor="user:m", stages=["triage", "extract", "check"], use_ocr=False)
-
-    def two(submit: str, path: str, look: int, again: bool) -> Any:
-        if submit == "submit_extraction" and again:
-            return _lost()                                            # the round pauses on conc.tsv, before conc2.tsv
-        if submit == "submit_extraction" and path != "synopsis.md":
-            # conc2.tsv: no answer, so it keeps its extraction and review; conc.tsv: a new description, flagged
-            return None if path == "conc2.tsv" else _described(store, path, about="EX-02 (again)")
-        return {"tables": [ISSUE]} if submit == "submit_review" else ...
-
-    try:
-        model = ByFile(store, two)
-        doc = run_room(store, chat_for=lambda agent: model, actor="user:m", stages=["extract", "check"], redo=["extract"],
-                       use_ocr=False)
-        assert doc["state"] == "paused" and doc["pause"]["stage"] == "check"
-        assert model.looks[("submit_extraction", "conc2.tsv")] == 1     # the main pass only: the round never reached it
-        assert _notes(doc)["extract"] == "2 of 3 files extracted; 1 gave no answer"
-        assert store.stage_notes("extract") == ["conc2.tsv: no answer (COMPLETED)"]
-        HEALTH.reset()
-        doc = run_room(store, chat_for=lambda agent: ByFile(store, lambda *_a: ...), actor="user:m", resume="now")
-        assert doc["state"] == "done"
-        assert "2 flagged files extracted again with the checker's issues; 0 still have issues" in _notes(doc)["check"]
-        assert store.stage_notes("extract") == []                       # answered in the round: said as it found it
-    finally:
-        HEALTH.reset()
-
-
-def test_an_extractor_that_fails_in_the_checkers_round_pauses_the_run_naming_a8_not_the_checker(tmp_path):
-    """P21: a pause names its blocker (agent, provider, model), so an administrator's change resumes only the runs it
-    unblocks. The checker's round sends a flagged file back to the extractor during the check stage: when the extractor
-    fails there, the pause names A8, whose model must be fixed, not A9 (the stage's own agent)."""
     from modeler_agents.run import LLMUnavailableError
+    from modeler_project.dataroom.file_readings import ReadingStore
 
-    class Refused(Scripted):
-        provider, model = "anthropic", "claude-opus-5-5"
+    class Items(Scripted):
+        """Says every checklist item it is asked is not in the file; its open pass finds nothing else."""
 
         def complete(self, messages, tools):
-            if "A checker read your earlier description" in messages[1]["content"]:
-                raise LLMUnavailableError("The Claude API refused the key (401): invalid x-api-key", kind="key")
+            names = [t["function"]["name"] for t in tools]
+            if "submit_items" in names and messages[-1]["role"] == "user":
+                ids = re.findall(r"(?m)^- ([a-z0-9-]+) \(", messages[1]["content"])
+                answer = {"answers": [{"item": i, "not_in_file": True, "searched": ["body"]} for i in ids]}
+                return ChatResult(content="", tool_calls=(ToolCall(id="c", name="submit_items", arguments=answer,
+                                                                   raw_arguments=json.dumps(answer)),),
+                                  finish_reason="tool_calls", usage={}, model=self.model)
             return super().complete(messages, tools)
 
-    store = _store(tmp_path)
+    class Refused(Scripted):
+        provider, model = "anthropic", "claude-sonnet-5-5"
+
+        def complete(self, messages, tools):
+            raise LLMUnavailableError("The Claude API refused the key (401): invalid x-api-key", kind="key")
+
+    store = DataRoomStore(Workspace(FileProjectStore(tmp_path), "t1", "p1"))
+    store.add_upload("coa.txt", COA.encode(), by="user:m")
     run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
-    extractor = Refused({"submit_extraction": _extraction(store)})
-    checker = Scripted({"submit_review": [{"tables": [{"table": 1, "ok": False, "issue": "column 3 is the period"}]}]})
-    sorter = Scripted({})
-    models = {"A7": sorter, "A8": extractor, "A9": checker}
-    doc = run_room(store, chat_for=lambda agent: models[agent], actor="user:m", stages=["triage", "extract", "check"],
-                   use_ocr=False)
+    models = {"A8": Items({"submit_open": [{}]}), "reader_second": Refused({})}
+    doc = run_room(store, chat_for=lambda agent: models.get(agent), actor="user:m", stages=["extract"], use_ocr=False)
     pause = doc["pause"]
-    assert doc["state"] == "paused" and (pause["reason"], pause["stage"], pause["resume_at"]) == ("no_model", "check", None)
-    assert pause["blocker"] == {"agent": "A8", "provider": "anthropic", "model": "claude-opus-5-5", "providers": ["anthropic"]}
-    assert pause["said"] == "anthropic/claude-opus-5-5 cannot be used (its key was refused)."
+    assert doc["state"] == "paused" and (pause["reason"], pause["stage"]) == ("no_model", "extract")
+    assert pause["blocker"] == {"agent": "reader_second", "provider": "anthropic", "model": "claude-sonnet-5-5",
+                                "providers": ["anthropic"]}
+    sha = store.files()[0].sha256
+    assert ReadingStore(store.ws).readings(sha) == () and store.extraction(sha) is None
+    # one the console chose that cannot be used: said before anything is read
+    unusable = {"A8": Items({"submit_open": [{}]}), "reader_second": "no active key for the Claude API"}
+    doc = run_room(store, chat_for=lambda agent: unusable.get(agent), actor="user:m", stages=["extract"], use_ocr=False)
+    assert doc["state"] == "paused" and doc["pause"]["blocker"]["agent"] == "reader_second"
+    assert doc["pause"]["said"] == "reader_second's model cannot be used: no active key for the Claude API."
 
 
 def test_the_question_stage_reads_a_digest_of_every_file_first():

@@ -651,7 +651,7 @@ def _send(ws: Workspace, pub_id: str, *, keep_snapshot: bool = True) -> dict:
     store = DataRoomStore(ws)
     view = room_view(store)
     plan = plan_publication(view, by="u1", ws=ws)
-    basis = publication_basis(view, plan, hidden=None, question=store.question_record())
+    basis = publication_basis(view, plan, hidden=None, readings={}, question=store.question_record())
     if not keep_snapshot:                           # a send recorded before the snapshot was kept (format 1)
         basis = {k: v for k, v in basis.items() if k != "room_basis"} | {"format": "dataroom-publication-basis/1"}
     record = publication_record(pub_id, basis=basis, plan=plan, written={"evidence": 0, "datasets": 0, "skipped": 0,

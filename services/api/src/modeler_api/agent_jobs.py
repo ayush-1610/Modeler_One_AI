@@ -623,10 +623,11 @@ def room_slot_check(room: Any, budget: Any = None) -> str:
 def dataroom_estimate(store) -> dict[str, Any]:
     """What the next Data room run would cost on the paid models its agents start on (`modeler_agents.dataroom.cost`):
     every agent's model, the files still to read, and the estimate in dollars (none when no agent is on a paid model)."""
-    from modeler_agents.dataroom.cost import estimate, files_to_do
+    from modeler_agents.dataroom.cost import estimate, files_to_do, reader_conversations
 
     models: dict[str, tuple[str, str]] = {}
-    for agent in (*DATAROOM_AGENTS, "A2"):         # A2: the slot stage's public lookups
+    # A2: the slot stage's public lookups; reader_second: the second reading's own model, when one is set (T79)
+    for agent in (*DATAROOM_AGENTS, "A2", "reader_second"):
         model, _problem = project_model(agent, store.ws)
         if model is not None:
             first = model.models[0] if hasattr(model, "models") else model
@@ -637,6 +638,8 @@ def dataroom_estimate(store) -> dict[str, Any]:
 
     to_do = files_to_do(store)
     # the slot agents read every file the room uses once the run has read these (an upper bound: some are sorted out)
-    return estimate(to_do, models, platform_settings.PAID_PROVIDERS, pool_files=len(_used_files(store)) + len(to_do)) | {
+    # a first reading is several conversations a file (T79); a file with a frozen reading is not in `to_do`
+    return estimate(to_do, models, platform_settings.PAID_PROVIDERS, pool_files=len(_used_files(store)) + len(to_do),
+                    reading=reader_conversations(store, to_do)) | {
         "run_cap_usd": caps["run_usd"], "month_cap_usd": caps["month_usd"],
         "month_spent_usd": platform_settings.PaidSpend(root).month_usd()}

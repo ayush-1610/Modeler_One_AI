@@ -66,7 +66,7 @@ the plan and the MAP to read. Its shape (`publication_record`; format "dataroom-
      "by_name": "<who sent it, as signed>", "manifestation": "<the signature as printed>",   # T70 on; "" before
      "basis_sha256": "<sha256 of `basis`, canonical JSON: sort_keys, separators (',', ':'), UTF-8>",
      "basis": {
-        "format": "dataroom-publication-basis/3",     # /2 added "room_basis", /3 "blinded_studies"; a /1 basis has none
+        "format": "dataroom-publication-basis/4",     # /2 added "room_basis", /3 "blinded_studies", /4 "readings"
         "rules": "<the Data room rules' label and version>",
         "question": {"card": <QuestionCard as JSON> | null, "confirmed": bool, "confirmed_by": str, "confirmed_at": str},
         "applications": null | {"chosen": "<option id, e.g. pbbm_bridging_vbe+food_effect>", "by_person": bool,
@@ -80,7 +80,9 @@ the plan and the MAP to read. Its shape (`publication_record`; format "dataroom-
         "blq": [{"study_id", "lloq", "unit", "analysis_set", "arithmetic_mean", "geometric_mean"}],
         "blinded_studies": int,      # studies D-15 withheld at the send: none of their NCA, BLQ or decisions above (T61)
         "notes": ["<each non-blocking remark of the plan: the fed meal not given to a fasted arm, water not stated, …>"],
-        "room_basis": <modeler_project.room_basis.RoomBasis as JSON> | null},   # what the brief, plan, MAP and VBE read
+        "room_basis": <modeler_project.room_basis.RoomBasis as JSON> | null,    # what the brief, plan, MAP and VBE read
+        "readings": {"<file sha256>": "<reading id, e.g. r001>" | "extraction:<agent>"}},   # T79: what each extraction
+                                                                    # rests on: its frozen reading, or no reading
      "evidence": [{"id", "target", "value", "unit", "source_type", "provider", "extraction", "note"}],
      "datasets": [{"id", "study_id", "n", "route", "design", "formulation", "food_state", "meals", "water_ml_per_kg",
                    "demographics", "demographics_choice", "analyte", "matrix", "note"}],
@@ -146,11 +148,12 @@ from pbpk_domain import parameters
 
 if TYPE_CHECKING:
     from modeler_project.blinded_sources import BlindedSources
+    from modeler_project.dataroom.store import DataRoomStore
     from modeler_project.dataroom.withheld import RoomWithheld
 
 SUPERSEDED = "superseded by publication"
 FORMAT = "dataroom-publication/1"
-BASIS_FORMAT = "dataroom-publication-basis/3"
+BASIS_FORMAT = "dataroom-publication-basis/4"
 _LITERATURE_TOPICS = {"literature", "label"}          # as `assemble` tells a literature file (its triage's topics)
 _SENT_PREFIXES = ("ev-dr", "ds-dr")                     # the ids "Send to the model" gives
 
@@ -1231,12 +1234,33 @@ def plan_publication(view: DataRoomView, *, by: str, ws: Workspace | None = None
 # --- what the send rested on --------------------------------------------------------------------------------------------
 
 
-def publication_basis(view: DataRoomView, plan: Publication, *, hidden: BlindedSources | None,
+def sent_readings(store: DataRoomStore) -> dict[str, str]:
+    """The frozen readings a send rests on (spec 2026-12-10 §5.1, plan T79): for every file of the room whose extraction
+    the project holds, the reading the project accepted for its content (`ReadingStore.used`), sha256 → reading id. A
+    file whose extraction rests on no reading is listed too, never left out: "extraction:<its agent>" (a CDISC dataset
+    code described, "extraction:code"; an extraction from before frozen readings that no run has kept as an imported
+    reading yet, "extraction:A8")."""
+    from modeler_project.dataroom.file_readings import ReadingStore
+
+    readings, project = ReadingStore(store.ws), store.ws.project_id
+    out: dict[str, str] = {}
+    for f in store.files():
+        if f.duplicate_of or f.same_content_as or (got := store.extraction(f.sha256)) is None:
+            continue
+        used = readings.used(f.sha256, project)
+        out[f.sha256] = used.reading_id if used is not None else f"extraction:{got[1].get('agent') or 'unknown'}"
+    return dict(sorted(out.items()))
+
+
+def publication_basis(view: DataRoomView, plan: Publication, *, hidden: BlindedSources | None, readings: dict[str, str],
                       question: dict[str, Any] | None = None) -> dict[str, Any]:
     """What a send rests on, for the plan and the MAP to read (the shape is in the module docstring). `question`: the
     store's record of the question card (who confirmed it, when). `room_basis` is the reading of the room the brief,
     the plan, the MAP and the VBE panel take (`modeler_project.room_basis`), as it stood when sent: after a send they
     read it from here, so a decision changed in the room later reaches them only with the next send.
+
+    `readings` (required: `sent_readings`): the frozen reading behind each extraction the send rests on, so the record
+    names the readings with the project's choices (spec §5.1, plan T79).
 
     `hidden` (required: the basis is never written without the rule): what D-15 withholds now. A study it withholds (as
     the send holds it, `withheld.held_studies`) is recorded as existing, nothing more (T61): `blinded_studies` counts
@@ -1311,6 +1335,7 @@ def publication_basis(view: DataRoomView, plan: Publication, *, hidden: BlindedS
         "blinded_studies": len(held),
         "notes": list(plan.notes),
         "room_basis": room.model_dump(mode="json") if room is not None else None,
+        "readings": dict(sorted(readings.items())),
     }
 
 
