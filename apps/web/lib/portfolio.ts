@@ -29,8 +29,9 @@ export function listedRisk(p: Project): Tier | null {
   return highestRisk(p.model_risk, ratedRisk(p));
 }
 
-/** A step by the screen it is worked on (T92: Start and the data are the Data room; Review & sign is the MAP). */
-export const STEP_NAME: Record<StepId, string> = { start: "Data room", inputs: "Data room", review: "MAP", run: "Run" };
+/** A step's own name, where the four steps are listed one by one (the room's status chips, DR-16, parked by the owner;
+ *  Your work). T92 had named them by their screen, which made two chips read "Data room": restored until the owner rules. */
+export const STEP_NAME: Record<StepId, string> = { start: "Start", inputs: "Data", review: "Review & sign", run: "Run" };
 export const STANDING_WORD: Record<Standing, string> = {
   needs_you: "Needs you", running: "Running", done: "Done", not_started: "Not started", unknown: "Steps not read",
 };
