@@ -30,7 +30,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   size (a withheld flag, a decision of equal length) left a stale room that could show or send what D-15 withholds.
 - **Impact:** no API or file format change. Cost measured on project 1's room (`01-metformin-vbe`, 14 files, 52 KB):
   stamp 0.7-0.9 ms before, 0.5-1.0 ms after; a kept room is served in about 0.6 ms either way (about 1 ms more per MB
-  of room files). `services/api/tests/test_room_cache.py` (5 tests, T-94); the API suite passes in collection order
+  of room files). `services/api/tests/test_room_cache.py` (7 tests, T-94; also: a room made while a file changed is not kept, and the slot evidence counts before the room has a folder); the API suite passes in collection order
   and reversed.
 
 ### T92 fixes: the step bar above each screen comes out again; the four steps keep their names where four are listed (2026-12-11)
