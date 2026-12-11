@@ -13,6 +13,28 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### FS-10: the mechanism catalog: schema, loader and checks (2026-12-11)
+- **What changed (science infrastructure, no content):** new `pbpk_domain/mechanisms/` (fitting strategist design §6.2,
+  plan FS-10). `catalog.py` holds the frozen schema (`Source`, `Signature`, `Realisation`, `MechanismParameter`,
+  `Mechanism`, `Catalog` with `.get` and `.matching`), the loader (`catalog()`, cached; `load_catalog(dir)`: the header
+  `catalog.yaml` carries version and status, one `<family>.yaml` per family carries `mechanisms` only, each entry in its family's file, ids unique) and
+  `check_catalog(cat, harvested=...)`, which refuses a `realisation.pksim` name the engine harvest
+  (`golden/catalog.json`) does not confirm while `expressible=True` (keys `process`, `formulation`, `parameter`,
+  `calculation_method`, `expression`, `event`; any other key, or none, fails), a bound or start value without a source,
+  an entry without sources or signatures, an
+  empirical bound whose reason lacks "empirical, no physiological limit", and a parameter id the registry does not place in the model
+  (`model` or `process`; a `reference` id is not fittable).
+  The models also refuse a realisation whose gap does not go with `expressible=False`, and bounds that are not
+  lower < upper (positive for a log scale). `matching` ranks by satisfied signatures, then their share, then catalog
+  order; a signal seen in several studies matches if any study shows the pattern; a sized signature needs a known value; non-observable signals never match. `SignalId` is defined here until
+  FS-12 moves it. `catalog.yaml` is version 0.1, UNVERIFIED, with no entries (FS-11 writes them); `README.md` holds the
+  governance. Tests: `packages/pbpk-domain/tests/test_mechanism_catalog.py` (11, `req("FS-10")`), including the check on
+  the real catalog in `make test`.
+- **Why:** the strategist's knowledge lives as tested data in one place, so a rule is never added per drug in code (P6),
+  and an invented engine name or an unsourced bound fails before it can reach a plan.
+- **Impact:** nothing runs on it yet (FS-11, FS-18, FS-21 build on it); no locked file, no API change, no behaviour change
+  elsewhere.
+
 ### T92 fixes: the step bar above each screen comes out again; the four steps keep their names where four are listed (2026-12-11)
 - **What changed (web):** the three-step bar T92 put above each screen (`ScreenSteps`, in `AppShell`) is taken out of
   the shell (the component stays, unused, for the owner's call): the side navigation shows the three steps, as the
@@ -16793,3 +16815,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-11 (desktop side session, branch `claude/t75-reading-checklists-4b3e0f`) | Claude Opus 5.5 | T75: reading checklists 0.1 for the CSR synopsis, CSR, drug substance summary, certificate of analysis, bioanalytical report and label (owner approved, UNVERIFIED); four new vocabulary fields (no locked file changed) |
 | 2026-12-11 (cloud task session, branch `claude/t72-evidence-masks`) | Claude Opus 5.5 | T72: values cited from a file blinded later are masked on read in GET /evidence, GET /inputs and the Inputs value row (`withheld`); read-side only (no locked file changed) |
 | 2026-12-11 (cloud task session, branch `claude/t91-solubility-ph`) | Claude Opus 5.5 | T91: the room suggests a reference solubility only with its pH (no pH-less suggestion; none when no line states one); advice wording left to T92; no locked file changed |
+| 2026-12-11 (cloud task session, branch `fs/10-catalog`) | Claude Opus 5.5 | FS-10: the mechanism catalog's schema, loader and checks (`pbpk_domain/mechanisms/`); catalog 0.1 header only, UNVERIFIED, content is FS-11; no locked file |
