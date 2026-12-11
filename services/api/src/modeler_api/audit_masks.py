@@ -17,6 +17,13 @@ The evidence (T72, UX-22): a value cited from a file the project's rule or the r
 name a withheld study, is read with its value, PK-Sim value, quote and conversion left out and every digit of its text
 masked, `withheld` saying so (`evidence_mask`): the document events' rule, so a file is withheld for its values where its
 events are. Read-side only: the stored item is unchanged and is shown as written once the study is not blinded.
+
+The brief (T92, D8): a citation quoting a file the project's rule or the room withholds now (`withheld_files`) is left
+out of every answer that carries the brief: its pages (`GET /brief`, `PUT /brief`, the item and question routes, the
+fill's answer; `without_withheld_cites`), the artifact routes (a version's content; its history's and an impact's
+changes, `brief_changes`). Read-side only, as the evidence: the brief keeps the room's citations as drafted (stripping
+them on write would lose them for good, since an unchanged draft is not redrafted), so they show again once the study is
+not blinded. A rule that cannot be read hides every citation of a file.
 """
 
 from __future__ import annotations
@@ -154,6 +161,96 @@ def withheld_evidence(view: dict[str, Any]) -> dict[str, Any]:
             out[key] = masked(out[key])
     if isinstance(out.get("source"), dict):
         out["source"] = {**out["source"], "locator": masked(out["source"].get("locator"))}
+    return out
+
+
+def withheld_files(ws: Workspace, hidden: BlindedSources | None = None) -> frozenset[str] | None:
+    """The sha256 of every file D-15 withholds now, the project's rule's and the room's (as the send withholds them, the
+    document events' rule above); None when the rule cannot be read (the caller then hides every citation of a file).
+    `hidden`: the project's rule, when the caller has it."""
+    try:
+        hidden = blinded_sources(ws) if hidden is None else hidden
+        return frozenset(_files(hidden, _room(ws, hidden))) if hidden else frozenset()
+    except Exception:
+        log.exception("D-15 rule for the files unreadable in project %s: every citation of a file is hidden", ws.project_id)
+        return None
+
+
+def _cites_file(x: Any, files: frozenset[str] | None) -> bool:
+    """Whether `x` is a quote from a withheld file: a brief citation (`doc_sha256`, `quote`) or a room cite (`file`,
+    `sha256`, `quote`); with the rule unreadable (`files` None), any citation of a file."""
+    if not isinstance(x, dict) or "quote" not in x:
+        return False
+    sha = x.get("doc_sha256") if "doc_sha256" in x else x.get("sha256") if {"file", "sha256"} <= x.keys() else None
+    if sha is None:
+        return False
+    return files is None or sha in files
+
+
+def without_withheld_cites(item: Any, files: frozenset[str] | None) -> Any:
+    """`item` (a dumped brief, a brief view, a room basis) without any quote from a file D-15 withholds now, at any depth:
+    each such citation is left out of its list, with its words, its file's sha256 and its locator (T92, D8: the brief is
+    drafted from the live room, whose arms quote the study's synopsis). Read-side: the stored brief keeps its citations,
+    shown as written once the study is not blinded."""
+    if files is not None and not files:
+        return item
+
+    def strip(x: Any) -> Any:
+        if isinstance(x, dict):
+            # a client-review offer (`study_offers._offer`: value, label, source, document) whose source is a withheld
+            # citation keeps its value and loses its source; any other citation held as a field is left as it is
+            offer = {"value", "label", "source", "document"} <= x.keys() and _cites_file(x.get("source"), files)
+            return {k: None if offer and k == "source" else strip(v) for k, v in x.items()}
+        if isinstance(x, list | tuple):
+            return [strip(v) for v in x if not _cites_file(v, files)]
+        return x
+
+    return strip(item)
+
+
+def brief_changes(changes: list[dict[str, Any]], contents: Any, files: frozenset[str] | None) -> list[dict[str, Any]]:
+    """A brief's field changes (`diff.Change` as dicts: version history, an edit's impact) as a reader may see them under
+    D-15 (T92, D8): a change at the place of a withheld citation in any of `contents` (the brief versions the changes
+    compare), or inside it, is left out, as is one whose before or after is a whole withheld citation; a subtree before
+    or after keeps everything but its withheld citations. By place, never by comparing values: matching a change's value
+    against the withheld quotes would tell a reader which of their guesses is the quote (the second security review). A
+    rule that cannot be read (`files` None) leaves out every change to a citation."""
+    if files is not None and not files:
+        return changes
+    at = _withheld_paths(contents, files)
+
+    def under(path: str) -> bool:
+        # a change at a withheld citation or inside it (its quote, page, locator, source), in either version: by its
+        # place, whatever its value (the security review's leaf-diff case)
+        return any(path == p or path.startswith((f"{p}.", f"{p}[")) for p in at)
+
+    def shown(v: Any) -> Any:
+        return without_withheld_cites(v, files) if isinstance(v, dict | list) else v
+
+    return [{**c, "before": shown(c.get("before")), "after": shown(c.get("after"))} for c in changes
+            if not (files is None and "citations" in str(c.get("path", "")))
+            and not under(str(c.get("path", "")))
+            and not _cites_file(c.get("before"), files) and not _cites_file(c.get("after"), files)]
+
+
+def _withheld_paths(contents: Any, files: frozenset[str] | None) -> set[str]:
+    """The place of every withheld citation in each of `contents` (brief versions), spelled as `diff.Change.path` is:
+    keys joined by ".", list items as "[i]"."""
+    out: set[str] = set()
+
+    def walk(x: Any, path: str) -> None:
+        if isinstance(x, dict):
+            if path and _cites_file(x, files):
+                out.add(path)
+                return
+            for k, v in x.items():
+                walk(v, f"{path}.{k}" if path else str(k))
+        elif isinstance(x, list | tuple):
+            for i, v in enumerate(x):
+                walk(v, f"{path}[{i}]")
+
+    for content in contents if isinstance(contents, list | tuple) else [contents]:
+        walk(content, "")
     return out
 
 

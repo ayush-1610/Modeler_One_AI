@@ -13,6 +13,42 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### The Overview's header lives in the sidebar; an unreadable archive state is named on every screen (T92) (2026-12-11)
+- **What changed (web):** under the project's name in the sidebar, on every project page: "Owned by …", the model risk
+  a person rated (`listedRisk`; "not rated", never the assumed "medium") and "Exploratory" for an exploratory project,
+  from the project list Your work's count already reads (no new request). The archived notice above each screen now says
+  when whether the project is archived could not be read (`archived-unknown`).
+- **Why:** the owner retires the Overview only after its parts have homes (T92 review, 2026-12-11): its header (OV-01
+  to OV-03) and its archived-unknown banner (OV-06) had none.
+- **Impact:** additive; the Overview itself is unchanged until its redirect switches.
+
+### D-15: the brief quotes no file D-15 withholds (T92 D8, T93 folded in; owner's yes 2026-12-11) (2026-12-11)
+- **What changed (API, project model; security):** with a study blinded, "Fill from the Data room" (`POST
+  brief:from-dataroom`) and confirming the room's question card drafted the brief from the live room with no D-15
+  filter, so the study's synopsis quotes ("Route: oral.", "Each subject received 100 mg", "after an overnight fast",
+  the population line) and the withheld file's sha256 were stored in the brief's scenario and population citations and
+  served by `GET /brief` (drawn in the citation tooltip and the source peek); a study blinded after a fill kept them.
+  Now every answer that carries the brief leaves out any citation of a file D-15 withholds now (the project's rule's
+  and the room's, as the send withholds them; `audit_masks.withheld_files`): the brief's pages (`GET /brief`, `PUT
+  /brief`, the item and question routes, the fill's answer; `without_withheld_cites`) and the generic artifact routes
+  (`GET /artifacts/brief/main` at any version, its history's changes, `POST /impact` and the brief's edit preview;
+  `brief_changes`: a change at the place of a withheld citation in the compared versions, or inside it, is left out,
+  by place, never by comparing values, so a reader cannot test guesses of a quote against it), and the client review,
+  whose open groups' offers copy the brief's dose and formulation with the brief's citation (`GET /client-review`: an
+  offer keeps its value and loses a withheld source). A rule that cannot be read hides every citation of a file (the
+  safe failure). The arms' values (route, dose, food, population) stay: D-15 keeps a study's metadata, as the send's
+  snapshot does.
+- **Why:** a D-15 leak found by T92's room stream (three strict-xfail tests, D8); the owner chose to fix it in T92 tonight.
+  A first version also stripped the quotes when the brief was drafted; the code and security reviews showed that loses
+  them for good (an unchanged draft is not redrafted, so a field drafted while blinded never regains its citations: a
+  traceability loss) and that the artifact, history and impact routes still served them. So the fix is read-side only,
+  at every route that carries the brief (deviation from the approved "plus the blinded list in the room fill", reported
+  to the owner).
+- **Impact:** read side only; the stored brief keeps its citations as drafted and shows them again once the study is
+  not blinded; the History page's brief changes omit the withheld ones while blinded. No locked file. Tests:
+  `services/api/tests/test_t92_brief_blinded_quotes.py` (fill, card confirm, blinded after the fill, unreadable rule,
+  every route that carries the brief, the stored brief keeps its citations).
+
 ### T92 fixes: the step bar above each screen comes out again; the four steps keep their names where four are listed (2026-12-11)
 - **What changed (web):** the three-step bar T92 put above each screen (`ScreenSteps`, in `AppShell`) is taken out of
   the shell (the component stays, unused, for the owner's call): the side navigation shows the three steps, as the
