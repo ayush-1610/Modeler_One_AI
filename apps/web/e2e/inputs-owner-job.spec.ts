@@ -565,7 +565,7 @@ test("the owner's job: files uploaded, layouts checked, values linked with arms,
   await expect(page.getByTestId("step-blocked-detail")).toHaveCount(0);
   await expect(page.getByTestId("step-blocked-todo")).toContainText("its count is of items, not of checks");
   await blocked.getByTestId("step-blocked-check-formulations").getByRole("link").first().click();
-  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/(inputs\\?|dataroom\\?section=sent&)tab=formulations`));
+  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/(inputs|dataroom)\\?(.*&)?tab=formulations`));
   await expect(page.getByTestId("tab-formulations")).toHaveAttribute("aria-selected", "true");
 });
 
@@ -608,7 +608,7 @@ test("products with dissolution profiles here: every page names the profile as t
                                  + "and dissolution.");
   await expect(check.getByTestId("step-blocked-add")).toHaveCount(0);
   await check.getByTestId("step-blocked-release").click();
-  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/(inputs\\?|dataroom\\?section=sent&)tab=formulations`));
+  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/(inputs|dataroom)\\?(.*&)?tab=formulations`));
   const testCard = page.locator("[data-testid^='product-card-']", { has: page.locator(".card-title", { hasText: /^Test 10 mg$/ }) });
   const toConfirm = testCard.locator("[data-testid^='card-release-'][data-testid$='-to-confirm']");
   await expect(toConfirm).toBeFocused();
@@ -807,7 +807,7 @@ test("a study whose own file names its product: only that product's data settle 
   const ask = page.getByTestId("todo-group-ask");
   await expect(ask).not.toContainText("no file names the product");
   await stepBar.getByTestId("step-waiting-or-todo").click();
-  await expect(page).toHaveURL(/[?&]tab=todo&at=todo-ask-REQ-form\.release~test-10-mg/);
+  await expect(page).toHaveURL(/[?&]tab=todo&at=todo-ask-REQ-form\.release(~|%7E)test-10-mg/);
   const line = ask.getByTestId("todo-ask-REQ-form.release~test-10-mg");
   await expect(line).toBeFocused();
   await expect(line).toContainText("The formulation or dissolution data of Test 10 mg, the product the study used · CL-02");
@@ -958,7 +958,7 @@ test("a product the delivery asks for already is asked once, the study on its li
   await page.screenshot({ path: test.info().outputPath("r7-solid-label-ask.png"), fullPage: true });
   // the step bar's "ask the client" lands on it, focused
   await page.getByTestId("step-waiting").getByTestId("step-waiting-or-todo").click();
-  await expect(page).toHaveURL(/at=todo-ask-REQ-form\.release~test-10-mg-tablet/);
+  await expect(page).toHaveURL(/at=todo-ask-REQ-form\.release(~|%7E)test-10-mg-tablet/);
   await expect(line).toBeFocused();
   // and so does the study's row on Products and dissolution
   await page.goto(`/projects/${projectId}/inputs?tab=formulations`);

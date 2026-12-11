@@ -313,7 +313,7 @@ test("in the record a study is spot-checked and confirmed and signed through the
   await dialog.getByTestId("delivery-confirm-sign").click();
   const stepUp = page.getByRole("dialog", { name: "Confirm your identity to sign" });
   await expect(stepUp).toBeVisible();
-  await expect(stepUp).not.toContainText(/password/i);
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);       // the step-up is Keycloak's: no password typed here
   await shot(page, "record-step-up");
   await page.keyboard.press("Escape");
   await expect(dialog.getByTestId("delivery-confirm-problem")).toContainText("Confirm your identity to sign.");

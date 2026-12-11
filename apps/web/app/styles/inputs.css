@@ -107,6 +107,9 @@ html:has(.area-bar) { scroll-padding-top: 76px; }
 .sent-record { display: grid; gap: 16px; min-width: 0; }
 .sent-summary h3 { font-size: 15px; }
 .record-actions { display: flex; justify-content: flex-end; }
+/* the room's column is narrower than Inputs' page: on a wide screen the seven areas wrap rather than run off its edge
+   (below 900 px they stay one row that scrolls sideways, as on Inputs) */
+@media (min-width: 901px) { .record-workspace .area-bar .tabs.area-tabs { flex-wrap: wrap; } }
 .input-block { display: grid; gap: 10px; margin-bottom: 18px; }
 .input-block-title { margin: 4px 0 0; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-dim); }
 /* the rows to fill of a block, folded under "+ n more you can fill in" (plan 2026-11-14 §3 API 1) */
