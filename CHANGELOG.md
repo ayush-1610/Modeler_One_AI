@@ -13,6 +13,17 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### A new project never takes an existing project's ID (2026-12-11)
+- **What changed:** a second project of one name gets a random 4-character suffix (`exampleamide-pbpk-3f2a`). The
+  suffix is now drawn again while it is some project's ID, in both creation routes (`projects:initiate` and
+  `POST /projects`).
+- **Why:** it was drawn once and never checked. A repeat gave the new project the old one's ID: the old project's
+  record was overwritten, and its Data room (client files, runs, decisions) opened as the new project's. Found through
+  a red Browser flows run on `main` (`dataroom.spec.ts:41`, run 48766239555): a project just created already had files
+  in its room. The log does not print the IDs, so that this run drew a repeat is inferred: no other path adds files to
+  a room the test has not sent any.
+- **Impact:** new projects only. A project already overwritten this way is not repaired by this change.
+
 ### The three screens switched on: `/plan` → the MAP, `/campaigns` → the Run (T92) (2026-12-11)
 - **What changed (web):** the four T92 streams merged (the Data room's regrouped rail and its "Sent to PK-Sim" record,
   the MAP, the Run; each with its own entry below). `/projects/{id}/plan` answers 308 to `/projects/{id}/map` and

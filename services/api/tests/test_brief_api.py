@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -47,6 +48,22 @@ def _initiate(c) -> str:
                       files=[("files", ("proposal.txt", PROPOSAL, "text/plain"))])
     assert response.status_code == 201, response.text
     return response.json()["data"]["project_id"]
+
+
+def test_a_new_project_never_takes_an_existing_projects_id(client, monkeypatch):
+    """A second project of one name gets a random 4-character suffix. One already taken is drawn again: reusing it would
+    overwrite that project and open its Data room, client files and all, as the new one's."""
+    c, _ = client
+    draws = iter(["aaaa", "aaaa", "bbbb"])
+    monkeypatch.setattr(brief_api, "uuid", SimpleNamespace(uuid4=lambda: SimpleNamespace(hex=next(draws))))
+    assert _initiate(c) == "exampleamide-pbpk"
+    other = _initiate(c)
+    assert other == "exampleamide-pbpk-aaaa"
+    sent = c.post(f"/api/v1/projects/{other}/dataroom/uploads", headers=H, files=[("files", ("a.txt", b"x", "text/plain"))])
+    assert sent.status_code == 201, sent.text
+    new = _initiate(c)
+    assert new == "exampleamide-pbpk-bbbb"
+    assert c.get(f"/api/v1/projects/{new}/dataroom/uploads", headers=H).json()["data"]["uploads"] == []
 
 
 def test_initiate_creates_project_documents_and_a_first_brief(client):

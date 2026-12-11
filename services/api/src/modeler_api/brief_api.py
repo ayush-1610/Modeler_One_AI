@@ -313,9 +313,9 @@ async def initiate_project(
     given_tags = tags_form(tags)
     read, write = projects
     title = name.strip() or f"{drug_name.strip()} PBPK"
-    project_id = _slug(title)
-    if read.get_project(principal.tenant_id, project_id) is not None:
-        project_id = f"{project_id}-{uuid.uuid4().hex[:4]}"
+    project_id = base = _slug(title)
+    while read.get_project(principal.tenant_id, project_id) is not None:   # a taken id would take that project over
+        project_id = f"{base}-{uuid.uuid4().hex[:4]}"
     payloads = [(f.filename or "upload", await f.read()) for f in files]
     client_payloads = [(f.filename or "client-file", await f.read()) for f in client_files]
     if not payloads and not context.strip():
