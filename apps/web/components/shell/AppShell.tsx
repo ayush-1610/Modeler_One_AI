@@ -8,7 +8,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { ScreenNotice } from "@/components/project/ScreenNotice";
-import { ScreenSteps } from "@/components/project/ScreenSteps";
 import { PageBar } from "@/components/shell/PageBar";
 import { SideNav } from "@/components/shell/SideNav";
 
@@ -27,8 +26,8 @@ export function AppShell({ user, children }: { user?: string | null; children: R
       <SideNav open={navOpen} user={user} />
       <div className="page-frame">
         <PageBar navOpen={navOpen} onMenu={() => setNavOpen((o) => !o)} />
-        {/* the three screens (T92): their three steps and, for an archived project, that it is archived, above the page */}
-        <div className="content"><ScreenSteps /><ScreenNotice />{children}</div>
+        {/* the three screens (T92): an archived project says so above the page; the three steps are in the side navigation */}
+        <div className="content"><ScreenNotice />{children}</div>
       </div>
     </div>
   );
