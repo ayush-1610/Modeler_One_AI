@@ -1,0 +1,87 @@
+# Demographics listing (set 0.2, UNVERIFIED): the study it is of and the table of each subject's demographics (both
+# required). Summary rows (mean, SD, range), the subject groups and what the listing says about completion and
+# withdrawal are asked.
+doc_type: demographics_listing
+about: "A listing or dataset of each subject's demographics (sex, age, weight, height, BMI, race), often with more."
+items:
+  # --- the study ---------------------------------------------------------------------------------------------------
+  - id: study-id
+    field: study.id
+    description: "The study's number as written (the sponsor's protocol or study number; a CRO's or laboratory's own project number is not it)."
+    required: true
+    form: text
+    group: study
+    labels: [Study, STUDYID, Demographics]
+  # --- the listing -------------------------------------------------------------------------------------------------
+  - id: demographics-table
+    field: "table:demographics"
+    description: "The table of each subject's demographics: sex, age, weight, height, BMI, race."
+    required: true
+    form: table
+    group: listings
+    labels: [Subject, SUBJID, Sex, Age, Weight, Height, BMI, Race]
+  - id: subject-groups
+    field: study.groups
+    description: "Every group the subjects are put in by a characteristic rather than a treatment (CYP genotype or phenotype, renal or hepatic function, age): the group's name and definition as written, its number of subjects and, when listed, their subject numbers."
+    required: false
+    form: text
+    group: design
+    labels: [Groups, Renal function, eGFR, ARM, Phenotype]
+  # --- summaries ---------------------------------------------------------------------------------------------------
+  - id: sex
+    field: study.sex
+    description: "The number or share of women and men."
+    required: false
+    form: text
+    group: demographics
+    labels: [Sex, Summary, Total]
+  - id: age
+    field: study.age
+    description: "Age: mean, SD and range as written, with the unit."
+    required: false
+    form: number_unit
+    group: demographics
+    labels: [Age, Mean, SD, Range]
+  - id: weight
+    field: study.weight
+    description: "Body weight: mean, SD and range as written, with the unit."
+    required: false
+    form: number_unit
+    group: demographics
+    labels: [Weight, Mean, SD, Range]
+  - id: height
+    field: study.height
+    description: "Height: mean, SD and range as written, with the unit."
+    required: false
+    form: number_unit
+    group: demographics
+    labels: [Height, Mean, SD, Range]
+  - id: bmi
+    field: study.bmi
+    description: "Body mass index: mean, SD and range as written, with the unit."
+    required: false
+    form: number_unit
+    group: demographics
+    labels: [BMI, Mean, SD, Range]
+  - id: ethnicity
+    field: study.ethnicity
+    description: "Ethnicity or race as written, with each group's count."
+    required: false
+    form: text
+    group: demographics
+    labels: [Race, Ethnicity, ETHNIC]
+  # --- disposition -------------------------------------------------------------------------------------------------
+  - id: completed-subjects
+    field: study.completed_subjects
+    description: "The subject numbers that completed all periods, as listed."
+    required: false
+    form: subjects
+    group: disposition
+    labels: [COMPLETED, STATUS, Completed]
+  - id: withdrawals
+    field: study.withdrawals
+    description: "Every subject who withdrew, discontinued or was withdrawn, each with the reason and when (period or day), as written."
+    required: false
+    form: subjects
+    group: disposition
+    labels: [STATUS, Discontinued, Withdrawn, RFENDTC]

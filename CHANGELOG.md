@@ -29,6 +29,32 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   keys). Specs retargeted: `console-shell`, `dashboard`, `may-change`, `review-sign` (step ids), `dataroom-to-map` (the
   Run reason); `test_steps.py`.
 
+### Reading checklists 0.2: every other document type of projects 1-5 (T88) (2026-12-11)
+- **What changed (science content, owner approved as is 2026-12-11, UNVERIFIED for the SME):** ten new YAML checklists in
+  `pbpk_domain/reading_checklists/`, and `set.yaml` 0.1 → 0.2: protocol synopsis (28 items, 7 required: study number,
+  design, each treatment, dose with salt, fasting, meals after the dose, number planned), full protocol (asks what its
+  synopsis asks), drug product composition (10, 3: product, strength, composition table), dissolution report (12, 7:
+  product, batch, apparatus, speed, volume, medium, every profile), NCA output (9, 2: study, PK table), concentration
+  listing (10, 2: study, concentration table), demographics listing (11, 2: study, demographics table), literature (23,
+  1: which drug and product), proposal (9, 4: question, approach, regulator, products) and cover e-mail (5, none
+  required). Where a new list asks a T75 question it uses T75's id and wording. T75's six checklists are unchanged.
+  Plain words, item by item, with the calls made: `docs/tasks/T88-checklists-review.md`.
+- **What changed (intake vocabulary):** five new fields in `room_specs.FIELDS`, placed in `dataroom_layers.yaml`:
+  `study.groups` (subject groups by genotype or renal function), `study.analysis_rules` (a protocol's rules for leaving
+  subjects out of the analysis), `study.nca_method` (how the client's NCA was done), `dissolution.acceptance` (a
+  dissolution acceptance criterion and its stated result) and `question.data_not_provided` (data the client says is
+  missing or will follow).
+- **Why:** complete means every document type of validation projects 1-5 (spec §5.3, plan T88). With 0.1 alone, every
+  project's question card, its dissolution facts, the concentration tables' periods, markers and gaps, project 2's
+  meal-compliance exclusion and all of SKP-VRC-202 (no CSR) had no checklist item.
+- **Impact:** every type a file of projects 1-5 gets has a checklist, and every fact of their value keys (question,
+  studies, dissolution, solubility, substance) has an item in the checklist of a file it comes from
+  (`test_projects_1_to_5_expected_facts_are_covered`; on 0.1 it fails for all five). Nothing reads the checklists yet
+  (T77-T79). The set's version is part of the reading key, so readings frozen against 0.1 are not reused against 0.2
+  (T80 reads the added items only). Known gap: two value-key facts come only from files code types "other" (project
+  3's SDTM dosing records, project 4's genotyping workbook): the open pass reads them. The new fields also reach today's
+  extractor (A8) vocabulary (not checked on a live run).
+
 ### Three screens, the shared base: `/map`, `/run`, the screens map and the abilities hook (T92) (2026-12-11)
 - **What changed (web):** the product becomes three screens, Data room → MAP → Run (owner, 2026-12-11; spec
   `docs/plans/T92/README.md`, one-place mapping `docs/plans/T92/mapping.md`, inventories `docs/plans/T92/inventory/`).
