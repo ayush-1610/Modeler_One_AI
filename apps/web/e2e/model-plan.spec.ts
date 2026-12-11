@@ -31,7 +31,7 @@ test("the plan canvas: drag and drop with reasons, the live validator, approve a
   };
   await tab("validator");
   await expect(page.getByTestId("diff-empty")).toBeVisible();
-  await expect(page).toHaveURL(/\/plan\?tab=validator$/);
+  await expect(page).toHaveURL(/\/(plan|map)\?tab=validator$/);   // the MAP (T92)
   await tab("studies");
 
   // a DDI study dropped on S2 breaks MS-01 rule 4: the validator says so before anything is saved

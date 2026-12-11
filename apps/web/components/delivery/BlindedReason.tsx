@@ -16,10 +16,10 @@ import { useWithin, type Within } from "@/components/inputs/within";
 import { screenHref } from "@/lib/screens";
 import { inputsHref } from "@/lib/words";
 
-/** The plan's studies and roles, where a study's role is decided (Review & sign); from the Data room's record, the MAP
- *  screen (T92), Inputs' own page keeping its link. */
-export const rolesHref = (projectId: string, within: Within = "page") => (within === "room"
-  ? `${screenHref(encodeURIComponent(projectId), "map")}#review-studies` : `/projects/${encodeURIComponent(projectId)}/plan#review-studies`);
+/** The plan's studies and roles, where a study's role is decided: the MAP screen (T92), from the Data room's record and
+ *  from Inputs' own page alike (`/plan` answers 308 to `/map`, and a client-side redirect drops the `#review-studies`). */
+export const rolesHref = (projectId: string, _within: Within = "page") =>
+  `${screenHref(encodeURIComponent(projectId), "map")}#review-studies`;
 
 /** Where a blinded reason may lead, as the page knows it (round 6), given by the page that shows the reasons (Inputs):
  *  `roles`, Review & sign can show its studies and roles now (the plan is made from ready inputs, the API's

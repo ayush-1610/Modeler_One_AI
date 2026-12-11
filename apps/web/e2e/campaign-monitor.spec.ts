@@ -46,7 +46,7 @@ test("a campaign on the published Dapagliflozin model's real data runs from the 
   await expect(page.getByTestId("run-plan-facts")).toBeVisible();
   await page.getByRole("button", { name: "Sign the plan and run" }).click();
 
-  await page.waitForURL(/\/campaigns\/[^/]+$/);
+  await page.waitForURL(/(\/campaigns\/[^/]+|\/run\?campaign=[^&]+)$/);   // the monitor, or the Run screen that shows it (T92)
   await expect(page.getByTestId("api-problem")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: compound })).toBeVisible({ timeout: 60_000 });
   // the monitor refreshes itself; wait for the campaign to finish or stop for a human decision
@@ -86,7 +86,7 @@ test("the illustrative example runs, but its verdicts are shown as test only (pl
   await page.getByRole("button", { name: "Prepare the plan" }).click();   // the plan is shown before it is signed (T64)
   await expect(page.getByTestId("run-plan-facts")).toBeVisible();
   await page.getByRole("button", { name: "Sign the plan and run" }).click();
-  await page.waitForURL(/\/campaigns\/[^/]+$/);
+  await page.waitForURL(/(\/campaigns\/[^/]+|\/run\?campaign=[^&]+)$/);   // the monitor, or the Run screen that shows it (T92)
   await expect(page.getByTestId("campaign-status")).toHaveText(TERMINAL, { timeout: 8 * 60_000 });
   await expect(page.getByTestId("real-data-warning")).toContainText("TEST ONLY: no real observed data");
   // the studies behind it, by stage: the template's illustrative study is named (UX-05, R16)
