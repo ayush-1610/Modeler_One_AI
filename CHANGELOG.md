@@ -113,7 +113,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 ### Run: the old card hides once the new start is ready (T92; owner, 2026-12-12) (2026-12-12)
 - **What changed (web):** on the Run screen, the old Run page's card "A campaign can run once these are in place" shows
   only while the new "Start the campaign" waits on the MAP (no MAP, unsigned, deviations waiting, out of date, no staged
-  inputs). Once the signed MAP is ready to run it is hidden, and it stays hidden while a campaign is already under way
+  inputs; never while the MAP is still being read, so it does not come and go). Once the signed MAP is ready to run it is hidden, and it stays hidden while a campaign is already under way
   (the start says so itself). Decided as the start decides (`plan:view`, `startState`; `components/campaign/WhenStartWaits.tsx`).
 - **Why:** the owner: "Hide the old Run card once the new one is ready" — on project 1 the card asked for a question of
   interest beside a signed MAP's start.
