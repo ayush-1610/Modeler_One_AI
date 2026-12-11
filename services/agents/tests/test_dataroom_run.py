@@ -48,6 +48,8 @@ class Scripted:
             answer = _triage(user)
         elif submit == "submit_types" and not self.answers.get(submit):
             answer = {"types": ["other"]}
+        elif submit in ("submit_review", "submit_tables") and not self.answers.get(submit):
+            answer = {"tables": []}         # A9 (T80) finds nothing, or the reader changes none, unless scripted
         else:
             answer = self.answers[submit].pop(0)
         return ChatResult(content="", tool_calls=(ToolCall(id=f"c{len(self.seen)}", name=submit, arguments=answer,
@@ -188,35 +190,38 @@ def test_each_answer_names_its_author_the_report_says_how_it_was_made_and_each_r
 
 
 def test_the_checker_starts_on_another_model_than_the_one_that_wrote_the_extraction(tmp_path):
-    # plan §9's second opinion (the governance review, 2026-11-22): A9 is not A8's model when the chain has another
+    # plan §9's second opinion (the governance review, 2026-11-22): A9 is not the reader's model when the chain has
+    # another; since T80 A9 checks each reading as it is made
     from modeler_agents.llm import HEALTH, FallbackChat
-
-    store = _store(tmp_path)
-    run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
-    writer = Scripted({"submit_open": _extraction(store)})
-    run_room(store, chat_for=lambda agent: writer, actor="user:m", stages=["triage", "extract"], use_ocr=False)
 
     class Other(Scripted):
         provider, model = "scripted2", "v2"
 
     review = {"tables": [{"table": 1, "ok": True, "issue": ""}]}
+    store = _store(tmp_path)
+    run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
+    writer = Scripted({"submit_open": _extraction(store)})
     HEALTH.reset()
     chain = FallbackChat([Scripted({"submit_review": [review] * 3}), Other({"submit_review": [review] * 3})],
                          labels=["Writer", "Other"])
-    run_room(store, chat_for=lambda agent: chain, actor="user:m", stages=["check"], use_ocr=False)
+    run_room(store, chat_for=lambda agent: chain if agent == "A9" else writer, actor="user:m",
+             stages=["triage", "extract"], use_ocr=False)
     check = [a for a in store.authors() if a["stage"] == "check"]
-    assert check and all(a["identity"] == "scripted2/v2" and a["note"] == "" for a in check)
-    alone = Scripted({"submit_review": [review] * 3})                 # no other model: said, not hidden
-    run_room(store, chat_for=lambda agent: alone, actor="user:m", stages=["check"], use_ocr=False, redo=["check"])
-    last = [a for a in store.authors() if a["stage"] == "check"][-1]
-    assert last["note"] == "not a second opinion: the same model wrote the extraction"
+    assert check and all(a["identity"] == "scripted2/v2" and a["note"] == "checked when the file was read" for a in check)
+    # no other model: said, not hidden
+    alone_store = _store(tmp_path / "alone")
+    run_room(alone_store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
+    alone = Scripted({"submit_open": _extraction(alone_store), "submit_review": [review] * 3})
+    run_room(alone_store, chat_for=lambda agent: alone, actor="user:m", stages=["triage", "extract"], use_ocr=False)
+    last = [a for a in alone_store.authors() if a["stage"] == "check"][-1]
+    assert last["note"] == "checked when the file was read; not a second opinion: the same model wrote the extraction"
     HEALTH.reset()
 
 
 def test_what_the_checker_finds_stays_for_a_person_and_the_frozen_reading_is_not_read_again(tmp_path):
-    # T79: a file's extraction is its frozen reading, which a run never reads again. What A9 finds is no longer sent back
-    # to an extractor (the checker's round of 2026-11-24 is retired with A8's per-question extraction): it stays on the
-    # room for a person, and re-reading a file on purpose is the room's offer (T80)
+    # T79: a file's extraction is its frozen reading, which a run never reads again. T80: A9 checks a reading once, as
+    # it is made, and what it finds is put back to the reader once (here the reader changes nothing) and stays on the
+    # room for a person; a frozen reading is not checked again
     from modeler_project.dataroom.file_readings import ReadingStore
 
     store = _store(tmp_path)
@@ -225,15 +230,16 @@ def test_what_the_checker_finds_stays_for_a_person_and_the_frozen_reading_is_not
     doc = run_room(store, chat_for=lambda agent: model, actor="user:m", stages=["triage", "extract", "check"],
                    use_ocr=False)
     assert doc["state"] == "done", doc["error"]
-    assert _notes(doc)["check"] == "1 files checked, 1 issues"
+    assert _notes(doc)["check"] == "1 files checked, 1 issues; 1 checked when they were read (no model call)"
     assert store.reviews() == {"conc.tsv": [ISSUE]}
     sha = next(f.sha256 for f in store.files() if f.path == "conc.tsv")
     assert len(ReadingStore(store.ws).readings(sha)) == 1 and model.answers["submit_open"] == []
-    # a later run: nothing is read again, the review of the unchanged extraction stands and is not asked again
+    # a later run: nothing is read or checked again, the finding stands
     again = Scripted({"submit_review": [{"tables": [{"table": 1, "ok": True, "issue": ""}]}]})
     doc = run_room(store, chat_for=lambda agent: again, actor="user:m", stages=["extract", "check"], use_ocr=False)
     assert _notes(doc)["extract"] == "2 files read; 2 from a frozen reading (no model call)"
-    assert _notes(doc)["check"] == "0 files checked, 0 issues" and len(again.answers["submit_review"]) == 1
+    assert _notes(doc)["check"] == "1 files checked, 1 issues; 1 checked when they were read (no model call)"
+    assert len(again.answers["submit_review"]) == 1
     assert store.reviews() == {"conc.tsv": [ISSUE]} and len(ReadingStore(store.ws).readings(sha)) == 1
 
 
@@ -252,42 +258,37 @@ def _notes(doc: dict[str, Any]) -> dict[str, str]:
 
 def test_a_check_that_submitted_nothing_records_no_author(tmp_path):
     """P22 (the audit's DR-10): the checker was recorded as a file's author before it knew it had submitted a review, so
-    the report's "How this report was made" named a model that checked nothing, and after a redo the model that did not
-    answer in place of the one whose review stands."""
+    the report's "How this report was made" named a model that checked nothing. Since T80 A9 checks as the reading is
+    made: one that submits nothing is no author and leaves no review, and the reading says its tables were not checked."""
+    from modeler_project.dataroom.file_readings import ReadingStore
+
     store = _store(tmp_path)
     run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
     writer = Scripted({"submit_open": _extraction(store)})
-    run_room(store, chat_for=lambda agent: writer, actor="user:m", stages=["triage", "extract"], use_ocr=False)
+    run_room(store, chat_for=lambda agent: Mute() if agent == "A9" else writer, actor="user:m",
+             stages=["triage", "extract"], use_ocr=False)
     sha = next(f.sha256 for f in store.files() if f.path == "conc.tsv")
-
-    run_room(store, chat_for=lambda agent: Mute(), actor="user:m", stages=["check"], use_ocr=False)
     assert ("check", "conc.tsv") not in {(a["stage"], a["file"]) for a in store.authors()}
     assert not [m for m in room_view(store).made_by if m.stage == "check"] and store.review(sha) is None
-
-    class Other(Scripted):
-        provider, model = "scripted2", "v2"
-
-    other = Other({"submit_review": [{"tables": [{"table": 1, "ok": True, "issue": ""}]}]})
-    run_room(store, chat_for=lambda agent: other, actor="user:m", stages=["check"], use_ocr=False)
-    run_room(store, chat_for=lambda agent: Mute(), actor="user:m", stages=["check"], use_ocr=False, redo=["check"])
-    (row,) = [m for m in room_view(store).made_by if m.stage == "check"]
-    assert row.model == store.review(sha)["agent"] == "scripted2/v2"           # type: ignore[index]
-    assert [a["identity"] for a in store.authors() if a["stage"] == "check"] == ["scripted2/v2"]
+    (reading,) = ReadingStore(store.ws).readings(sha)
+    assert reading.check is not None and reading.check.identity == "" and "A9 gave no answer" in reading.check.not_checked
 
 
 def test_stage_notes_count_a_file_with_no_answer_as_failed(tmp_path):
     """P22 (the audit's DR-10): a stage whose model submitted nothing read "2 files sorted" or "1 files checked". The note
-    now counts a file with no answer as one, and the stage's notes name it with why."""
+    now counts a file with no answer as one, and the stage's notes name it with why. A9's no answer is now met as the
+    reading is made (T80): the check stage says which readings were not checked."""
     store = _store(tmp_path)
     run_room(store, chat_for=lambda agent: None, actor="user:m", stages=["read"], use_ocr=False, workers=1)
     doc = run_room(store, chat_for=lambda agent: Mute(), actor="user:m", stages=["triage"], use_ocr=False)
     assert doc["state"] == "done" and _notes(doc)["triage"] == "0 of 2 files sorted; 2 gave no answer"
     assert store.stage_notes("triage") == ["conc.tsv: no answer (COMPLETED)", "synopsis.md: no answer (COMPLETED)"]
     writer = Scripted({"submit_open": _extraction(store)})
-    run_room(store, chat_for=lambda agent: writer, actor="user:m", stages=["extract"], use_ocr=False)
+    run_room(store, chat_for=lambda agent: Mute() if agent == "A9" else writer, actor="user:m", stages=["extract"],
+             use_ocr=False)
     doc = run_room(store, chat_for=lambda agent: Mute(), actor="user:m", stages=["check"], use_ocr=False)
     assert _notes(doc)["check"] == "0 of 1 files checked, 0 issues; 1 gave no answer"
-    assert store.stage_notes("check") == ["conc.tsv: no answer (COMPLETED)"]
+    assert store.stage_notes("check") == ["conc.tsv: A9 gave no answer (COMPLETED): these tables had no second reader"]
 
 
 def test_a_file_whose_reading_gets_no_answer_freezes_nothing_and_is_read_by_the_next_run(tmp_path):

@@ -43,7 +43,8 @@ pytestmark = pytest.mark.req("T-47")
 RECORDED = json.loads((Path(__file__).resolve().parents[3] / "packages" / "project-model" / "tests" / "fixtures" / "dataroom"
                        / "exampleamide-recorded.json").read_text())
 AGENTS = {"submit_question": "A6 question", "submit_triage": "A7 triage", "submit_types": "A8 extract",
-          "submit_items": "A8 extract", "submit_open": "A8 extract", "submit_review": "A9 check", "submit_writing": "A10 write"}
+          "submit_items": "A8 extract", "submit_open": "A8 extract", "submit_tables": "A8 extract",
+          "submit_review": "A9 check", "submit_writing": "A10 write"}
 READER = ("submit_types", "submit_items", "submit_open")
 _ITEM = re.compile(r"(?m)^- ([a-z0-9-]+) \(")
 _ITEMS = {i.id: i for t in get_args(DocType) for i in checklists().for_types((t,))}
@@ -91,6 +92,8 @@ class Recording:
         self.calls[agent] += 1
         if submit in READER:
             self.files[agent].add(self.shown(task["content"]))
+        elif submit == "submit_review":                  # A9 checks a reading as it is made, and the file is `this-file` (T80)
+            self.files[agent].add(task["content"])      # so a file is told by its tables
         elif found := _FILE.search(task["content"]):
             self.files[agent].add(found.group(1))
         self.requests.append({"agent": agent, "system": messages[0]["content"], "tools": json.dumps(tools),
@@ -107,6 +110,9 @@ class Recording:
                           finish_reason="tool_calls", usage={}, model=self.model)
 
     def answer(self, submit: str, task: str) -> dict[str, Any]:
+        if submit == "submit_tables":                    # the reader's one re-ask (T80): each table described as it was
+            return {"tables": [{"table": int(n), **json.loads(d)}
+                               for n, d in re.findall(r"Table (\d+), as you described it:\n(\{.*\})", task)]}
         if submit == "submit_question":
             return RECORDED["question"]
         if submit == "submit_writing":
@@ -218,7 +224,11 @@ def test_a_second_run_of_the_same_delivery_in_a_new_project_of_the_tenant_asks_n
     assert len(notes) == 10 + 9 + 6
     assert all(x["model"] == "recorded/nemotron-replay" and x["identity"] == "recorded/nemotron-replay"
                and x["note"].startswith("reused: same file, same question, same model (from project p1, run 20")
-               for (stage, _f), x in notes.items() if stage != "extract")
+               for (stage, _f), x in notes.items() if stage == "triage")
+    # A9 checked each reading once, as it was made (p1); p2 uses the reading with its check, asking nothing (T80)
+    assert all(x["model"] == x["identity"] == "recorded/nemotron-replay" and x["note"] == (
+                   "checked when the file was read; not a second opinion: the same model wrote the extraction")
+               for (stage, _f), x in notes.items() if stage == "check")
     # a file's extraction is its frozen reading, made in p1 and used with no model call (T79)
     assert all(x["model"] == x["identity"] == "recorded/nemotron-replay" and x["prompt"] == READ_PROMPT_VERSION
                and x["note"] == "frozen reading r001, made before: no model call"
@@ -238,7 +248,7 @@ def test_a_second_run_of_the_same_delivery_in_a_new_project_of_the_tenant_asks_n
 def test_every_file_of_a_delivery_starts_its_request_with_the_same_instructions_tools_and_delivery_block(tmp_path):
     model = Recording()
     _run(_project(tmp_path, "t1", "p1"), model)
-    for agent in ("A7 triage", "A9 check"):
+    for agent in ("A7 triage",):
         files = {_FILE.search(r["task"]).group(1): r for r in model.requests if r["agent"] == agent}  # type: ignore[union-attr]
         assert len(files) >= 6, agent
         (one, a), (two, b) = list(files.items())[:2]
@@ -247,6 +257,11 @@ def test_every_file_of_a_delivery_starts_its_request_with_the_same_instructions_
         # the delivery's block first, the same for both (and marked as the shared start); the file's own block last
         assert a["task"][: a["shared"]] == b["task"][: b["shared"]], agent
         assert one in a["task"][a["shared"]:] and two in b["task"][b["shared"]:], agent
+    # A9 checks each reading as it is made (T80): the same instructions and tool every time, the file only `this-file`
+    checks = [r for r in model.requests if r["agent"] == "A9 check"]
+    assert len({r["task"] for r in checks}) >= 6 and len({(r["system"], r["tools"]) for r in checks}) == 1
+    assert all(r["task"].startswith("File: this-file\n\n") and "Exampleamide delivery/" not in r["task"]
+               and RECORDED["question"]["question"] not in r["task"] for r in checks)
     # A8's model reads each file into its frozen reading (T79): no question and no path reach it, the file is "this-file"
     # (the reader's own prompts are pinned by `test_dataroom_checklist_reader.py`)
     reader = [r for r in model.requests if r["agent"] == "A8 extract"]
@@ -291,8 +306,8 @@ def test_the_key_holds_the_question_and_the_model(tmp_path):
     b = _project(tmp_path, "t1", "p2")
     other = Other()
     _run(b, other)
-    # another model: triage and the check asked again; a frozen reading is not keyed by the model that read it (T79)
-    assert [other.asked(s) for s in PER_FILE] == [10, 0, 6]
+    # another model: the triage asked again; a frozen reading, with its check, is not keyed by the model (T79, T80)
+    assert [other.asked(s) for s in PER_FILE] == [10, 0, 0]
 
     # another question: a person rewords the card before the run (the card itself is cached since 2026-11-29, so the
     # model would be given the same card again)
@@ -309,21 +324,23 @@ def test_the_key_holds_the_question_and_the_model(tmp_path):
     # every answer kept: by model and by question; the card once per model, the wording once per room put to a model
     # (the reworded card changes the room the writer is given: written again)
     assert reworded.calls["A10 write"] > 0
-    assert kept == {"check": 6 * 2, "question": 2, "triage": 10 * 3, "write": 3}, kept     # readings are not in it
+    assert kept == {"question": 2, "triage": 10 * 3, "write": 3}, kept     # readings, with their check, are not in it
     cleared = AnswerCache(Workspace(FileProjectStore(tmp_path), "t1", "p1")).clear()
     assert cleared == sum(kept.values())
     again = Recording()
     _run(_project(tmp_path, "t1", "p4"), again)
-    assert [again.asked(s) for s in PER_FILE] == [10, 0, 6]          # a cleared cache: asked again (not the readings)
+    assert [again.asked(s) for s in PER_FILE] == [10, 0, 0]          # a cleared cache: asked again (not the readings)
 
 
-def test_what_the_checker_flags_stays_for_a_person_and_its_look_is_reused_on_the_next_run(tmp_path):
-    # T79: a file's extraction is its frozen reading, never read again by a run, so what A9 flags is no longer sent back
-    # (the checker's round is retired): it stays on the room, and the next project's look is answered from the cache
+def test_what_the_checker_flags_stays_for_a_person_and_no_project_checks_it_again(tmp_path):
+    # T79: a file's extraction is its frozen reading, never read again by a run. T80: A9 checks a reading once, as it is
+    # made; what it flags stays on the room (the reader is asked once, and here keeps its description), and the next
+    # project that uses the reading takes the check with it, asking nothing
     a = _project(tmp_path, "t1", "p1")
     first = Recording(review_issue="column 3 is the period")
     doc = _run(a, first)
-    assert {s["id"]: s["note"] for s in doc["stages"]}["check"] == "6 files checked, 6 issues"
+    assert {s["id"]: s["note"] for s in doc["stages"]}["check"] == (
+        "6 files checked, 6 issues; 6 checked when they were read (no model call)")
     assert first.calls["A9 check"] == 2 * 6                          # one look at each file (a submission, then DONE)
     b = _project(tmp_path, "t1", "p2")
     second = Recording(review_issue="column 3 is the period")
@@ -334,8 +351,8 @@ def test_what_the_checker_flags_stays_for_a_person_and_its_look_is_reused_on_the
 
 def test_a_new_version_of_one_agent_asks_only_that_agent_again(tmp_path, monkeypatch):
     """One prompt version per agent (plan 2026-11-26 §4, decision 4): a new version of the reader's prompt (a new
-    `reader_version`, the frozen reading's key with the content; T79) makes A8's model read every file again, while the
-    triage and the check of the same, unchanged extraction stay reused."""
+    `reader_version`, the frozen reading's key with the content; T79) makes A8's model read every file again, and A9
+    check each new reading as it is made (T80), while the triage stays reused."""
     from modeler_agents.dataroom import checklist_reader
 
     _run(_project(tmp_path, "t1", "p1"), Recording())
@@ -343,7 +360,8 @@ def test_a_new_version_of_one_agent_asks_only_that_agent_again(tmp_path, monkeyp
     again = Recording()
     b = _project(tmp_path, "t1", "p2")
     _run(b, again)
-    assert [again.calls[s] for s in PER_FILE] == [0, again.calls["A8 extract"], 0] and again.asked("A8 extract") == 10
+    assert [again.calls[s] for s in PER_FILE] == [0, again.calls["A8 extract"], 12] and again.asked("A8 extract") == 10
+    assert again.asked("A9 check") == 6
     assert {x["prompt"] for x in b.authors() if x["stage"] == "extract"} == {"read-2-test"}
     assert {x["prompt"] for x in b.authors() if x["stage"] == "triage"} == {"dataroom-6"}
 

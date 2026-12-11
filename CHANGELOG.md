@@ -48,8 +48,30 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Impact:** no change for a project until a person re-reads, or the checklists change. After a checklist change, the
   next run makes model calls for the new items only, and the next send takes them. The room shows none of this yet
   (T82). Tested with scripted fakes only; no real model has re-read a file.
-- **Still open:** the checker (A9) is still not run before a reading is frozen (T79's deviation). It was added to
-  T80's scope after the rest was built, and is not built.
+- **A9 checks a reading once, as it is made** (T79's open item, added to T80; `checklist_reader.check_tables`, called by
+  `frozen.reading_for`, `reread` and `add_items` before `put`):
+  - A9 is shown each table of a new reading as code reads it (the file is `this-file`: no path, no question), on another
+    model than the reader's when its chain has one. The tables it flags go back to the reader **once**, with A9's words
+    (`submit_tables`); a description code accepts replaces the table, otherwise the table stays as read. Nobody checks the
+    new description, so the room says so for a person ("the reader then described the table again; not checked again").
+  - Recorded in the reading (`FileReading.check`: checker, tables checked, findings with whether the reader changed the
+    table, or why nothing was checked: no model set up for A9, or no answer). A frozen reading, used or the tenant's, is
+    **never checked again**: `stages.check` no longer asks a model for a file that has one, `redo` included; it reports what
+    the reading's check found ("N checked when they were read (no model call)"), and says a reading whose tables were not
+    checked. An extraction with no frozen reading is checked as before.
+  - Taking a reading (the run, `:accept`, the send) writes the project's extraction, its review of the file (replacing the
+    earlier reading's, so old checker issues no longer outlive it) and the checker as the file's "check" author, with no
+    model call. An additive reading checks only its new tables.
+  - A9 unreachable pauses the run naming A9, and nothing of the file is frozen, as for the reader.
+  - **Reader prompt `read-2` → `read-3`** (the checker's and the re-ask's text are in `prompt_sha256`, pinned with the
+    version). Impact: a reading made by `read-2` is offered a re-read (it is not keyed as current; a project keeps its own),
+    and no checklist addition is read onto it. A reading made by `read-2` after T79 with tables was never checked by this
+    path; its project's check stage result, if any, stands.
+  - Cost: one A9 conversation per fresh reading with tables, and one reader re-ask when it flags any; not in the run
+    estimate yet (the estimate's A9 share is unchanged).
+  - **Science note:** a table description can now change after A9's finding, before it is frozen. It is recorded and shown
+    to a person; no real model has run this (scripted fakes only). Owner review of how often the re-ask changes a table is
+    for T89's recorded runs.
 
 ### The switch: the room reads through frozen readings; A8's per-question extraction is retired (T79) (2026-12-11)
 - **What changed (agents, project model, API):** the Data room's extract stage (`stages.extract`) now reads each file

@@ -635,7 +635,8 @@ def triage(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, st
 
 def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, step: Step, only: set[str] | None = None,
             focus_chars: int = FOCUS_CHARS, keep: Sequence[str] = (),
-            second: ChatModel | Callable[[], ChatModel | None] | None = None, again: bool = False) -> str:
+            second: ChatModel | Callable[[], ChatModel | None] | None = None, again: bool = False,
+            checker: ChatModel | Callable[[], ChatModel | None] | None = None) -> str:
     """Each file of the room read through its frozen reading (`frozen.reading_for`): the reading this project accepted,
     else the tenant's reading of the same bytes (no model call), else a first reading made now by the checklist reader
     on A8's model (`second`: the second reading's model, `reader_second`, or a function giving it when a file is read
@@ -655,8 +656,9 @@ def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, s
     from its start by the next run. `focus_chars` is not used: the reader shows a file as its own rules say. `keep`:
     the notes this pass keeps beside its own (`_Notes`)."""
     from modeler_agents.dataroom.checklist_reader import NotAnswered
-    from modeler_agents.dataroom.frozen import add_items, extraction_of, import_extraction, made_from, reading_for, reread
+    from modeler_agents.dataroom.frozen import add_items, import_extraction, made_from, reading_for, reread
     from modeler_project.dataroom.file_readings import ReadingStore
+    from modeler_project.dataroom.reading_changes import write_extraction
     from modeler_project.dataroom.reading_checklists import checklists
 
     docs = {p: v for p, v in _used_files(store).items() if only is None or p in only}
@@ -686,13 +688,14 @@ def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, s
 
         try:
             if again:
-                reread(store, readings, f.sha256, model=model, second=second, by=actor, log_step=log, sets=sets)
+                reread(store, readings, f.sha256, model=model, second=second, by=actor, log_step=log, sets=sets,
+                       checker=checker)
                 anew += 1
                 notes.done(path)
                 step(done, len(todo), path)
                 continue
             reading, now = reading_for(store, readings, path, doc, f.sha256, model=model, second=second, by=actor,
-                                       log_step=log, ocr=bool(f.ocr_pages), sets=sets)
+                                       log_step=log, ocr=bool(f.ocr_pages), sets=sets, checker=checker)
         except NotAnswered as exc:
             notes.done(path, f"{path}: no answer ({exc.status}{': ' + exc.error[:200] if exc.error else ''})")
             step(done, len(todo), path)
@@ -700,13 +703,10 @@ def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, s
         read_now, frozen = read_now + now, frozen + (not now)
         used = f.triage is None or f.triage.purpose == "used"
         if used and not made_from(known[1] if known is not None else None, reading):
-            extraction, agent = extraction_of(reading, path)
-            store.put_extraction(extraction, f.sha256, agent=agent)
-            store.record_author(stage="extract", file=path, model=agent["model"] or "no model", identity=agent["identity"],
-                                prompt=agent["prompt"], note=f"frozen reading {reading.reading_id}"
-                                + ("" if now else ", made before: no model call"))
+            write_extraction(store, reading, path, note=f"frozen reading {reading.reading_id}"
+                             + ("" if now else ", made before: no model call"))
         if used and not now and add_items(store, readings, f.sha256, doc, model=model, second=second, by=actor,
-                                          log_step=log, ocr=bool(f.ocr_pages), sets=sets) is not None:
+                                          log_step=log, ocr=bool(f.ocr_pages), sets=sets, checker=checker) is not None:
             gained += 1
         notes.done(path)
         step(done, len(todo), path)
@@ -745,17 +745,27 @@ def check(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, ste
     """A9 on each file whose extraction has tables. A file whose review checked its extraction as it now stands is not
     checked again (a second run, a paused run resumed), unless `redo`. `reuse`: answer from the tenant's answer cache
     when every input is the same (default: unless redoing). `keep`: the notes this pass keeps beside its own (`_Notes`).
-    What A9 finds stays on the room for a person: since T79 a file's extraction is its frozen reading, which a run never
-    reads again, so the issues are no longer sent back to an extractor (the checker's round, `run._check_again`, is
-    retired; re-reading on purpose is T80's)."""
+    What A9 finds stays on the room for a person. A file whose extraction is a frozen reading (T79) is not checked here,
+    `redo` included: A9 checked its tables once, as the reading was made, before it was frozen (T80,
+    `checklist_reader.check_tables`), and a frozen reading is never checked again. The stage only says what that check
+    found, from the reading, with no model call; a reading whose tables were not checked then is said, not hidden.
+    Only an extraction that rests on no frozen reading is checked here."""
+    from modeler_project.dataroom.file_readings import ReadingStore
+
     docs = {p: v for p, v in _used_files(store).items() if only is None or p in only}
+    readings, project = ReadingStore(store.ws), store.ws.project_id
+    frozen = {p: r for p, (f, _d) in docs.items() if (r := readings.used(f.sha256, project)) is not None}
     # a description code wrote is not reviewed by an agent: code read it back itself (`dataroom.cdisc`)
     todo = [(p, f, d, got[0]) for p, (f, d) in docs.items() if (got := store.extraction(f.sha256)) and got[0].tables
-            and got[1].get("agent") != "code" and (redo or not store.review_current(f.sha256))]
+            and got[1].get("agent") != "code" and p not in frozen and (redo or not store.review_current(f.sha256))]
     issues = 0
     cache, reused = AnswerCache(store.ws), 0
     reuse = not redo if reuse is None else reuse
     notes = _Notes(store, "check", keep)        # written as each file fails, so a pause keeps those before it (P22)
+    when_read = [(p, r.check) for p, r in frozen.items() if r.check is not None and (r.check.checked or r.check.not_checked)]
+    for path, check in when_read:
+        issues += len(check.findings)
+        notes.done(path, f"{path}: {check.not_checked}" if check.not_checked else "")
     step(0, len(todo))
     for done, (path, f, doc, ext) in enumerate(todo, start=1):
         parts = {p.name: p for p in _parts(doc)}
@@ -805,8 +815,10 @@ def check(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, ste
                    f"{path}: no answer ({done_check.status}{': ' + done_check.error[:200] if done_check.error else ''})")
         step(done, len(todo), path)
     failed = len(notes.failed)
-    return (f"{len(todo) - failed} of {len(todo)} files checked, {issues} issues; {failed} gave no answer"
-            if failed else f"{len(todo)} files checked, {issues} issues") + _reuse_note(reused)
+    total, early = len(todo) + len(when_read), sum(1 for _p, c in when_read if c.checked)
+    return ((f"{total - failed} of {total} files checked, {issues} issues; {failed} gave no answer"
+             if failed else f"{total} files checked, {issues} issues")
+            + (f"; {early} checked when they were read (no model call)" if early else "") + _reuse_note(reused))
 
 
 # --- A10: the writer ------------------------------------------------------------------------------------------------------
