@@ -1,4 +1,5 @@
-# BLINDED answer key (FS-05): values exactly as in the snapshot. Never given to the strategist. UNVERIFIED.
+# BLINDED answer key (FS-05): values exactly as in the snapshot, with what the OSP evaluation report states
+# (cited). Never given to the strategist. UNVERIFIED.
 status: UNVERIFIED
 snapshot: Clarithromycin-Model.json
 rule: fitted = value origin Source/Method ParameterIdentification, or a value-origin description naming fitting; not_determinable
@@ -15,6 +16,9 @@ fitted:
     Source: ParameterIdentification
     Description: optimized
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.1 and §2.3.4 table
+    report_value: 1.23 E-6 dm/min
 - location:
   - Compounds
   - Clarithromycin
@@ -25,43 +29,58 @@ fitted:
   value_origin:
     Source: ParameterIdentification
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.3 and §2.3.4 table
+    report_value: 76.5 1/min
+- location:
+  - Compounds
+  - Clarithromycin
+  - IrreversibleInhibition | CYP3A4 | DataSource fitted
+  - K_kinact_half
+  value: 6.04
+  unit: µmol/l
+  value_origin: null
+  evidence: evaluation report
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.3 and §2.3.4 table
+    report_value: 6.04 µmol/L
+- location:
+  - Compounds
+  - Clarithromycin
+  - IrreversibleInhibition | CYP3A4 | DataSource fitted
+  - kinact
+  value: 0.04
+  unit: 1/min
+  value_origin: null
+  evidence: evaluation report
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.3 and §2.3.4 table
+    report_value: 0.04 1/min
+- location:
+  - Simulations
+  - Clarithromycin iv, Chu 1992, 250 mg, 0.75 h
+  - Clarithromycin|P (plasma->blood cells)
+  value: 3.62e-05
+  unit: dm/min
+  value_origin:
+    Source: Unknown
+  evidence: evaluation report
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.2 and §2.3.4 table
+    report_value: 3.62 E-5 dm/min
+- location:
+  - Simulations
+  - Clarithromycin iv, Chu 1992, 250 mg, 0.75 h
+  - Clarithromycin|P (blood cells->plasma)
+  value: 1.04e-06
+  unit: dm/min
+  value_origin:
+    Source: Unknown
+  evidence: evaluation report
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.2 and §2.3.4 table
+    report_value: 1.04 E-6 dm/min
 not_determinable:
-- location:
-  - Compounds
-  - Clarithromycin
-  - MetabolizationLiverMicrosomes_MM | CYP3A4 | DataSource fit
-  - In vitro Vmax for liver microsomes
-  value: 0.0
-  unit: pmol/min/mg mic. protein
-  reason: inside 'MetabolizationLiverMicrosomes_MM | CYP3A4 | DataSource fit', which the library names as fitted; this parameter
-    has no value origin, so the snapshot does not say whether it was fitted
-- location:
-  - Compounds
-  - Clarithromycin
-  - KidneyClearance | DataSource fitted
-  - Body weight
-  value: 71.5
-  unit: kg
-  reason: inside 'KidneyClearance | DataSource fitted', which the library names as fitted; this parameter has no value origin,
-    so the snapshot does not say whether it was fitted
-- location:
-  - Compounds
-  - Clarithromycin
-  - KidneyClearance | DataSource fitted
-  - Blood flow rate (kidney)
-  value: 1.31
-  unit: l/min
-  reason: inside 'KidneyClearance | DataSource fitted', which the library names as fitted; this parameter has no value origin,
-    so the snapshot does not say whether it was fitted
-- location:
-  - Compounds
-  - Clarithromycin
-  - KidneyClearance | DataSource fitted
-  - Fraction unbound (experiment)
-  value: 0.4
-  unit: null
-  reason: inside 'KidneyClearance | DataSource fitted', which the library names as fitted; this parameter has no value origin,
-    so the snapshot does not say whether it was fitted
 - location:
   - Compounds
   - Clarithromycin
@@ -71,23 +90,124 @@ not_determinable:
   unit: ml/min/kg
   reason: inside 'KidneyClearance | DataSource fitted', which the library names as fitted; this parameter has no value origin,
     so the snapshot does not say whether it was fitted
-- location:
-  - Compounds
-  - Clarithromycin
-  - IrreversibleInhibition | CYP3A4 | DataSource fitted
-  - kinact
-  value: 0.04
-  unit: 1/min
-  reason: inside 'IrreversibleInhibition | CYP3A4 | DataSource fitted', which the library names as fitted; this parameter
-    has no value origin, so the snapshot does not say whether it was fitted
-- location:
-  - Compounds
-  - Clarithromycin
-  - IrreversibleInhibition | CYP3A4 | DataSource fitted
-  - K_kinact_half
-  value: 6.04
-  unit: µmol/l
-  reason: inside 'IrreversibleInhibition | CYP3A4 | DataSource fitted', which the library names as fitted; this parameter
-    has no value origin, so the snapshot does not say whether it was fitted
 parameter_identifications: []
 excluded_datasets: []
+evaluation_report:
+  repository: https://github.com/Open-Systems-Pharmacology/Clarithromycin-Model
+  commit: 90e9e333d213dadc9dd55a4ca54a32fc2baf2c92
+  commit_basis: pinned in services/engine-worker/golden/fixtures/SOURCES.md; its Clarithromycin-Model.json is byte-identical
+    to the golden copy
+  fitted_not_in_snapshot:
+  - parameter: Specific clearance in process renal clearance
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.3 and §2.3.4 table
+    report_value: 0.87 1/min
+    note: the snapshot stores the KidneyClearance process as 'Plasma clearance' 1.75 ml/min/kg (no 'Specific clearance' parameter);
+      the report does not state how the two relate, so 'Plasma clearance' stays not determinable
+  not_fitted_per_report:
+  - location:
+    - Compounds
+    - Clarithromycin
+    - KidneyClearance | DataSource fitted
+    - Body weight
+    value: 71.5
+    unit: kg
+    ref: not in the final parameter identification table, Section2.3_Model_Parameters_and_Assumptions.md §2.3.4
+  - location:
+    - Compounds
+    - Clarithromycin
+    - KidneyClearance | DataSource fitted
+    - Blood flow rate (kidney)
+    value: 1.31
+    unit: l/min
+    ref: not in the final parameter identification table, Section2.3_Model_Parameters_and_Assumptions.md §2.3.4
+  - location:
+    - Compounds
+    - Clarithromycin
+    - KidneyClearance | DataSource fitted
+    - Fraction unbound (experiment)
+    value: 0.4
+    unit: null
+    ref: not in the final parameter identification table, Section2.3_Model_Parameters_and_Assumptions.md §2.3.4
+  - location:
+    - Compounds
+    - Clarithromycin
+    - MetabolizationLiverMicrosomes_MM | CYP3A4 | DataSource fit
+    - In vitro Vmax for liver microsomes
+    value: 0.0
+    unit: pmol/min/mg mic. protein
+    ref: 'not in the final parameter identification table; §2.3.3: Km from in vitro literature, kcat optimized (Section2.3_Model_Parameters_and_Assumptions.md)'
+  notes: []
+evidence_roles_basis:
+- study_id: S001
+  dataset: Abduljalil 2009, 500 mg po MD
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2, row 'Abduljalil 2009'
+- study_id: S002
+  dataset: Chu 1991, 250 mg iv
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Chu 1992b'': intravenous infusion of 250 mg over 45 min; the snapshot''s only
+    IV dataset; its simulation is ''Clarithromycin iv, Chu 1992, 250 mg, 0.75 h'' (the dataset itself is named ''Chu 1991'')'
+- study_id: S003
+  dataset: Chu 1992, 100 mg po
+  role: evaluation
+  basis: 'Section2.2_Data.md §2.2.2.2, row ''Chu 1992a'': oral single doses 100 to 1200 mg'
+- study_id: S004
+  dataset: Chu 1992, 1200 mg po
+  role: evaluation
+  basis: 'Section2.2_Data.md §2.2.2.2, row ''Chu 1992a'': oral single doses 100 to 1200 mg'
+- study_id: S005
+  dataset: Chu 1992, 200 mg po
+  role: evaluation
+  basis: 'Section2.2_Data.md §2.2.2.2, row ''Chu 1992a'': oral single doses 100 to 1200 mg'
+- study_id: S006
+  dataset: Chu 1992, 400 mg po
+  role: evaluation
+  basis: 'Section2.2_Data.md §2.2.2.2, row ''Chu 1992a'': oral single doses 100 to 1200 mg'
+- study_id: S007
+  dataset: Chu 1992, 600 mg po
+  role: evaluation
+  basis: 'Section2.2_Data.md §2.2.2.2, row ''Chu 1992a'': oral single doses 100 to 1200 mg'
+- study_id: S008
+  dataset: Chu 1992, 800 mg po
+  role: evaluation
+  basis: 'Section2.2_Data.md §2.2.2.2, row ''Chu 1992a'': oral single doses 100 to 1200 mg'
+- study_id: S009
+  dataset: Chu 1993, 250 mg po
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Chu 1993a'': oral 250 or 500 mg, single dose or twice daily for 5 days; the report
+    says twice daily for 5 days; the snapshot''s multiple-dose simulations for Chu 1993 run 3.5 d'
+- study_id: S010
+  dataset: Chu 1993, 250 mg po MD
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Chu 1993a'': oral 250 or 500 mg, single dose or twice daily for 5 days; the report
+    says twice daily for 5 days; the snapshot''s multiple-dose simulations for Chu 1993 run 3.5 d'
+- study_id: S011
+  dataset: Chu 1993, 500 mg po
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Chu 1993a'': oral 250 or 500 mg, single dose or twice daily for 5 days; the report
+    says twice daily for 5 days; the snapshot''s multiple-dose simulations for Chu 1993 run 3.5 d'
+- study_id: S012
+  dataset: Chu 1993, 500 mg po MD
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Chu 1993a'': oral 250 or 500 mg, single dose or twice daily for 5 days; the report
+    says twice daily for 5 days; the snapshot''s multiple-dose simulations for Chu 1993 run 3.5 d'
+- study_id: S013
+  dataset: Kees 1995, 250 mg po
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2, row 'Kees 1995'
+- study_id: S014
+  dataset: Kees 1995, 250 mg po MD
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2, row 'Kees 1995'
+- study_id: S015
+  dataset: Kees 1995, 500 mg po
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2, row 'Kees 1995'
+- study_id: S016
+  dataset: Kees 1995, 500 mg po MD
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2, row 'Kees 1995'
+- study_id: S017
+  dataset: Rengelsh. 2003, 250 mg po MD
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2, row 'Rengelshausen 2003'

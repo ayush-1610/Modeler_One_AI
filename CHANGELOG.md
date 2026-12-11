@@ -13,6 +13,29 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### FS benchmark: tier-1 cases read their OSP evaluation reports; T103 held out; owner's exposure criteria (FS-05 follow-up)
+- **What:** each tier-1 model's OSP evaluation report sources (`Evaluation/Input/Content/*.md`, `evaluation_plan.json`)
+  fetched from GitHub at the commit whose snapshot is byte-identical to the golden copy (pinned for Clarithromycin,
+  Digoxin, Raltegravir; the latest such `master` commit for Dapagliflozin and Midazolam), vendored unedited under
+  `validation/benchmark/osp_reports/<Model>/repo/` with a cited `curation.yaml` (report file and section for every
+  statement), and copied into each case's `sources/evaluation_report/` with `SOURCE.md` (URL, commit, why). The
+  converter applies it: report-stated fitted values join the answer key (Clarithromycin kinact, K_kinact_half and the
+  blood-cell permeabilities; Dapagliflozin IC-tablet Weibull; Midazolam GABRG2 reference concentration), report-only
+  values (no snapshot parameter) are kept as the report gives them, items the final PI table omits are recorded as not
+  fitted, and conflicts are named, never resolved by guess. Evidence roles come from the report's building /
+  verification tables per arm; a dataset the snapshot's own PI fits is never called evaluation, and a dataset neither
+  source names stays not determinable (`answer/…`, `evidence_roles_basis`). `osp_tier1_cases.yaml` plus
+  `osp_to_case.py --manifest` regenerate all five; T103 Raltegravir is `split: evaluation` (owner, 2026-12-11).
+  Criteria: AUC and Cmax within 2-fold, GMFE no worse than 1.25× the library's own (`gmfe_vs_library`; schema adds it
+  with `library_gmfe`, at least one GMFE criterion still required); `validate_case.py --freeze` refuses until
+  `library_gmfe` is recorded. Record: `docs/research/fitting-patterns/2026-12-osp-tier1-cases.md`.
+- **Why:** the snapshots alone left fitted items and fitting vs evaluation datasets undetermined; the owner approved the
+  report fetch, the hold-out and the criteria form on 2026-12-11.
+- **Impact:** case data and tooling only; no product package, locked file or engine run; all UNVERIFIED, criteria still
+  proposed. Clarithromycin goes from 7 not-determinable items to 1, Dapagliflozin and Midazolam to 0; Clarithromycin,
+  Dapagliflozin and Midazolam now have dataset-level evaluation sets (12, 8, 77). Open for the owner: `library_gmfe`
+  (server tier-0 run), three report vs snapshot conflicts, Clarithromycin's renal `Plasma clearance`, Digoxin's roles.
+
 ### T92 fixes: the step bar above each screen comes out again; the four steps keep their names where four are listed (2026-12-11)
 - **What changed (web):** the three-step bar T92 put above each screen (`ScreenSteps`, in `AppShell`) is taken out of
   the shell (the component stays, unused, for the owner's call): the side navigation shows the three steps, as the
@@ -16793,3 +16816,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-11 (desktop side session, branch `claude/t75-reading-checklists-4b3e0f`) | Claude Opus 5.5 | T75: reading checklists 0.1 for the CSR synopsis, CSR, drug substance summary, certificate of analysis, bioanalytical report and label (owner approved, UNVERIFIED); four new vocabulary fields (no locked file changed) |
 | 2026-12-11 (cloud task session, branch `claude/t72-evidence-masks`) | Claude Opus 5.5 | T72: values cited from a file blinded later are masked on read in GET /evidence, GET /inputs and the Inputs value row (`withheld`); read-side only (no locked file changed) |
 | 2026-12-11 (cloud task session, branch `claude/t91-solubility-ph`) | Claude Opus 5.5 | T91: the room suggests a reference solubility only with its pH (no pH-less suggestion; none when no line states one); advice wording left to T92; no locked file changed |
+| 2026-12-11 (cloud task session, branch `fs/05-followup-reports`) | per commit trailer | FS-05 follow-up: OSP evaluation reports applied to the tier-1 cases, T103 hold-out, owner's exposure criteria form (no locked file changed) |

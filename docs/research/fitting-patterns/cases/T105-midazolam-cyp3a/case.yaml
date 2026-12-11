@@ -21,7 +21,7 @@ citation:
   - snapshot Version 80
 question:
   text: 'not stated in the snapshot: the snapshot has no purpose or question field; the model''s OSP evaluation report states
-    its purpose (the owner can supply it)'
+    its purpose (its Section 1 is in sources/evaluation_report/)'
   context_of_use: 'FS benchmark tier 1: re-fit of a published OSP library model on its own observed data. No regulatory, clinical
     or development decision depends on it.'
   ref:
@@ -2741,9 +2741,7 @@ evidence_roles:
   - S082
   - S084
   - S085
-  - S111
-  evaluation: []
-  not_determinable:
+  evaluation:
   - S001
   - S002
   - S003
@@ -2755,16 +2753,7 @@ evidence_roles:
   - S009
   - S010
   - S011
-  - S012
-  - S013
-  - S014
-  - S015
-  - S016
-  - S017
-  - S018
-  - S019
   - S020
-  - S021
   - S022
   - S023
   - S024
@@ -2796,29 +2785,19 @@ evidence_roles:
   - S056
   - S057
   - S058
-  - S059
-  - S061
-  - S062
   - S063
   - S065
-  - S066
-  - S068
   - S069
   - S070
   - S071
   - S072
   - S073
   - S074
-  - S075
   - S080
   - S081
-  - S083
   - S086
   - S087
   - S088
-  - S089
-  - S090
-  - S091
   - S092
   - S093
   - S094
@@ -2836,12 +2815,33 @@ evidence_roles:
   - S106
   - S107
   - S108
-  - S109
-  - S110
   - S112
   - S113
   - S114
   - S115
+  not_determinable:
+  - S012
+  - S013
+  - S014
+  - S015
+  - S016
+  - S017
+  - S018
+  - S019
+  - S021
+  - S059
+  - S061
+  - S062
+  - S066
+  - S068
+  - S075
+  - S083
+  - S089
+  - S090
+  - S091
+  - S109
+  - S110
+  - S111
 model_inputs:
 - name: Midazolam > Aqueous solubility > Solubility at reference pH
   value: '0.13'
@@ -2905,5 +2905,5 @@ model_inputs:
     supplement: 'Compounds; value origin: Source Publication, Description Klieber 2008'
 extraction:
   extracted_by: osp_to_case.py (FS-05)
-  extracted_on: '2026-12-09'
+  extracted_on: '2026-12-11'
   status: UNVERIFIED

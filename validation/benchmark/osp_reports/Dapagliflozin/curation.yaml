@@ -1,0 +1,116 @@
+# FS-05 follow-up: what the OSP evaluation report of the Dapagliflozin model states, cited. UNVERIFIED.
+model: Dapagliflozin
+repository: https://github.com/Open-Systems-Pharmacology/Dapagliflozin-Model
+commit: 440e09902dde4fe0bc25ffe638a8c1039706aab1
+commit_basis: "SOURCES.md pins no commit ('vendored earlier'); this is the latest master commit whose Dapagliflozin-Model.json is byte-identical to the golden copy (2025-04-07)"
+report_files: repo/Evaluation/Input/Content/ (report text blocks) and repo/Evaluation/Input/evaluation_plan.json, as the repository holds them
+final_pi_table: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification.')"
+fitted:
+  - parameter: Lipophilicity
+    report_value: "2.672 Log Units"
+    snapshot: [Compounds, Dapagliflozin, Optimized, Lipophilicity]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.2 and §2.3.4 table"
+  - parameter: logP (veg.oil/water)
+    report_value: "2.083 Log Units"
+    snapshot: [Simulations, "IV 0.08 mg (perm)", "Dapagliflozin|logP (veg.oil/water)"]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.2 and §2.3.4 table"
+  - parameter: Permeability
+    report_value: "3.75E-04 cm/min"
+    snapshot: [Compounds, Dapagliflozin, Optimized, Permeability]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table"
+  - parameter: Specific intestinal permeability
+    report_value: "3.97E-05 cm/min"
+    snapshot: [Compounds, Dapagliflozin, Optimized, "Specific intestinal permeability (transcellular)"]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table"
+  - parameter: Solubility at reference pH
+    report_value: "0.221 mg/ml"
+    snapshot: [Compounds, Dapagliflozin, Water solubility, Solubility at reference pH]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table"
+  - parameter: CLspec/[Enzyme] (UGT1A9)
+    report_value: "0.399 l/µmol/min"
+    snapshot: [Compounds, Dapagliflozin, "MetabolizationSpecific_FirstOrder | UGT1A9 | DataSource Optimized", "CLspec/[Enzyme]"]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table"
+  - parameter: CLspec/[Enzyme] (UGT2B7)
+    report_value: "6.60E-03 l/µmol/min"
+    snapshot: [Compounds, Dapagliflozin, "MetabolizationSpecific_FirstOrder | UGT2B7 | DataSource Optimized", "CLspec/[Enzyme]"]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table"
+  - parameter: CLspec/[Enzyme] (Hepatic-CYP)
+    report_value: "0.143 l/µmol/min"
+    snapshot: [Compounds, Dapagliflozin, "MetabolizationSpecific_FirstOrder | Hepatic-CYP | DataSource Optimized", "CLspec/[Enzyme]"]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table"
+  - parameter: GFR fraction
+    report_value: "0.79"
+    snapshot: [Compounds, Dapagliflozin, "GlomerularFiltration | DataSource assumed", GFR fraction]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table"
+  - parameter: Dissolution time (50% dissolved), IC tablet (Chang 2015)
+    snapshot: [Formulations, IC tablet (Chang 2015), Dissolution time (50% dissolved)]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.1: the IC tablet Weibull parameters 'were identified via manual sensitivity analysis'"
+  - parameter: Dissolution shape, IC tablet (Chang 2015)
+    snapshot: [Formulations, IC tablet (Chang 2015), Dissolution shape]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.1: the IC tablet Weibull parameters 'were identified via manual sensitivity analysis'"
+not_fitted:
+  - snapshot: [Compounds, Dapagliflozin, "MetabolizationSpecific_FirstOrder | UGT1A9 | DataSource Optimized", Enzyme concentration]
+    ref: "not in the final parameter identification table (the process's CLspec/[Enzyme] is), Section2.3_Model_Parameters_and_Assumptions.md §2.3.4"
+  - snapshot: [Compounds, Dapagliflozin, "MetabolizationSpecific_FirstOrder | UGT1A9 | DataSource Optimized", Specific clearance]
+    ref: "not in the final parameter identification table (the process's CLspec/[Enzyme] is), Section2.3_Model_Parameters_and_Assumptions.md §2.3.4"
+  - snapshot: [Compounds, Dapagliflozin, "MetabolizationSpecific_FirstOrder | UGT2B7 | DataSource Optimized", Enzyme concentration]
+    ref: "not in the final parameter identification table (the process's CLspec/[Enzyme] is), Section2.3_Model_Parameters_and_Assumptions.md §2.3.4"
+  - snapshot: [Compounds, Dapagliflozin, "MetabolizationSpecific_FirstOrder | UGT2B7 | DataSource Optimized", Specific clearance]
+    ref: "not in the final parameter identification table (the process's CLspec/[Enzyme] is), Section2.3_Model_Parameters_and_Assumptions.md §2.3.4"
+  - snapshot: [Compounds, Dapagliflozin, "MetabolizationSpecific_FirstOrder | Hepatic-CYP | DataSource Optimized", Enzyme concentration]
+    ref: "not in the final parameter identification table (the process's CLspec/[Enzyme] is), Section2.3_Model_Parameters_and_Assumptions.md §2.3.4"
+  - snapshot: [Compounds, Dapagliflozin, "MetabolizationSpecific_FirstOrder | Hepatic-CYP | DataSource Optimized", Specific clearance]
+    ref: "not in the final parameter identification table (the process's CLspec/[Enzyme] is), Section2.3_Model_Parameters_and_Assumptions.md §2.3.4"
+notes:
+  - about: Blood/Plasma concentration ratio
+    text: "the snapshot marks 0.88 as ParameterIdentification ('Value updated from PI full (perm)'); the report's final table lists it as '0.88 FIXED'"
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table"
+roles:
+  - match: "^Boulton 2013 - "
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1, row 'Boulton 2013': 14C-dapagliflozin intravenous and dapagliflozin oral"
+  - match: "^DeFronzo 2013 - Healthy Subjects"
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1, row 'DeFronzo 2013': healthy subjects, single oral dose of 10 mg"
+  - match: "^Imamura 2013 - Control"
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1, row 'Imamura 2013': control phase, single oral dose of 10 mg"
+  - match: "^Kasichayanula 2008 - Mass Balance"
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1, row 'Kasichayanula 2008': mass balance information"
+  - match: "^Kasichayanula 2011a - fasted"
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1, row 'Kasichayanula 2011a': fasted, single oral dose of 10 mg"
+  - match: "^Kasichayanula 2011b - Study [123]: .*Control"
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1, row 'Kasichayanula 2011b': control phases of study 1, 2 and 3"
+  - match: "^Kasichayanula 2011c - Healthy"
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1, row 'Kasichayanula 2011c'"
+  - match: "^Kasichayanula 2012 - Study 1: Control"
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1, row 'Kasichayanula 2012': control phase, single oral dose of 20 mg"
+  - match: "^Kasichayanula 2013a - Study [12]: Control"
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1, row 'Kasichayanula 2013a': control phases of study 1 and 2"
+  - match: "^Kasichayanula 2013b - Healthy subjects with normal kidney function"
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1, row 'Kasichayanula 2013b': healthy subjects with normal kidney function, 50 mg"
+  - match: "^Komoroski 2009 - SAD [0-9.]+ mg( fasted)?( \\(Urine\\))? - "
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1, row 'Komoroski 2009': SAD 2.5 to 500 mg (fasted)"
+  - match: "^Komoroski 2009 - MAD [0-9.]+ mg \\(day 1\\)"
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1, row 'Komoroski 2009': MAD 2.5 to 100 mg (day 1 data only)"
+  - match: "^Vakkalagadda 2016 - "
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1, row 'Vakkalagadda 2016': dapagliflozin only, single oral dose 10 mg"
+  - match: "^Chang 2015 - Study [12] Treatment A"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2, row 'Chang 2015': study 1 and study 2 treatment A (IC tablet)"
+  - match: "^Komoroski 2009 - MAD [0-9.]+ mg \\(day 7 and day 14\\)"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2, row 'Komoroski 2009': MAD 2.5 to 100 mg (day 7 and 14)"
+  - match: "^Komoroski 2009 - SAD 250 mg fed - "
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2, row 'Komoroski 2009': single oral dose 250 mg (fed)"

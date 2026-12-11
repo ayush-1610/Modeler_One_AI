@@ -1,0 +1,245 @@
+# FS-05 follow-up: what the OSP evaluation report of the Midazolam model states, cited. UNVERIFIED.
+model: Midazolam
+repository: https://github.com/Open-Systems-Pharmacology/Midazolam-Model
+commit: cc916b56d5e39d658c57401794ad992c0bb8886f
+commit_basis: "SOURCES.md pins no commit ('vendored earlier'); this is the latest master commit whose Midazolam-Model.json is byte-identical to the golden copy (2026-04-10)"
+report_files: repo/Evaluation/Input/Content/ (report text blocks) and repo/Evaluation/Input/evaluation_plan.json, as the repository holds them
+final_pi_table: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification for the base model' and 'for the dissolution parameters of a midazolam tablet')"
+fitted:
+  - parameter: Lipophilicity
+    report_value: "2.897 Log Units"
+    snapshot: [Compounds, Midazolam, Optimized, Lipophilicity]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.2 and §2.3.4 table"
+  - parameter: Specific intestinal permeability
+    report_value: "1.555E-4 cm/min"
+    snapshot: [Compounds, Midazolam, Optimized, "Specific intestinal permeability (transcellular)"]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.1 and §2.3.4 table"
+  - parameter: Basolateral mucosa permeability (P (interstitial->intracellular), P (intracellular->interstitial))
+    report_value: "1.924E-3 cm/min"
+    snapshot_match: "^Simulations > .* > Neighborhoods\\|.*_int_.*_cell\\|Midazolam\\|P \\((interstitial->intracellular|intracellular->interstitial)\\)$"
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.3 and §2.3.4 table"
+    note: "the snapshot holds it as simulation-level gut-wall permeabilities, each marked ParameterIdentification"
+  - parameter: kcat (CYP3A4)
+    report_value: "8.761 1/min"
+    snapshot: [Compounds, Midazolam, "MetabolizationLiverMicrosomes_MM | CYP3A4 | DataSource Optimized", kcat]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table"
+  - parameter: kcat (UGT1A4)
+    report_value: "3.591 1/min"
+    snapshot: [Compounds, Midazolam, "MetabolizationLiverMicrosomes_MM | UGT1A4 | DataSource Optimized", kcat]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table"
+  - parameter: GFR fraction
+    report_value: "0.6401"
+    snapshot: [Compounds, Midazolam, "GlomerularFiltration | DataSource Optimized", GFR fraction]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table"
+  - parameter: Reference concentration (GABRG2)
+    report_value: "1.088 µmol/L (updated to 1.041 with PK-Sim 10, footnote)"
+    snapshot: [ExpressionProfiles, "GABRG2|Reference concentration"]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table and its footnote"
+  - parameter: Dissolution time (50% dissolved), tablet
+    report_value: "0.0107 min"
+    snapshot: [Formulations, Tablet (Dormicum), Dissolution time (50% dissolved)]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4, tablet dissolution table"
+  - parameter: Dissolution shape, tablet
+    report_value: "4.3803"
+    snapshot: [Formulations, Tablet (Dormicum), Dissolution shape]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4, tablet dissolution table"
+not_fitted:
+  - snapshot: [Compounds, Midazolam, "MetabolizationLiverMicrosomes_MM | CYP3A4 | DataSource Optimized", "In vitro Vmax for liver microsomes"]
+    ref: "not in the final parameter identification table; §2.3.4 lists Km (CYP3A4) 4 FIXED and kcat (CYP3A4) optimized (Section2.3_Model_Parameters_and_Assumptions.md)"
+notes:
+  - about: Fraction unbound (plasma, reference value)
+    text: "the snapshot marks 0.031 as ParameterIdentification; the report's §2.3.2 says a value of 3.1% 'was used' and the final PI table does not list it"
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.2 and §2.3.4"
+  - about: Km (CYP3A4), Km (UGT1A4)
+    text: "listed in the final PI table as FIXED (4 and 37.8 µmol/L): not fitted"
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table"
+roles:
+  - match: "^Hohmann 2015 - (iv 0.001 mg|iv 1 mg|po 0.003 mg|po 3 mg) - "
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1 (model building) table, row 'Hohmann 2015': iv 0.001 mg, iv 1 mg, oral 0.003 mg, oral 3 mg"
+  - match: "^Hyland 2009 - (3-mg oral|1-mg i\\.v\\.) dose"
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1 (model building) table, row 'Hyland 2009': N-glucuronide in urine after 3 mg oral and 1 mg iv"
+  - match: "^Thummel 1996 - (iv|po) - (female|male) - "
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1 (model building) table, row 'Thummel 1996': unchanged midazolam in urine after 2 mg oral and 1 mg iv"
+  - match: "^Ahonen 1995 - Control"
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1 (model building) table, row 'Ahonen 1995': 7.5 mg tablet, absence of itraconazole"
+  - match: "^Olkkola 1994 - po Control"
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1 (model building) table, row 'Olkkola 1994': 7.5 mg tablet, absence of itraconazole"
+  - match: "^Olkkola 1996 - day [16] \\(po\\) Control"
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1 (model building) table, row 'Olkkola 1996': 7.5 mg tablet, absence of itraconazole"
+  - match: "^Saari 2006 - po Control"
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1 (model building) table, row 'Saari 2006': 7.5 mg tablet, absence of voriconazole"
+  - match: "^Link 2008 - po Control"
+    role: development
+    ref: "Section2.2_Data.md §2.2.2.1 (model building) table, row 'Link 2008': 7.5 mg tablet, absence of rifampicin"
+  - match: "^Olkkola 1993 - iv Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.05 mg/kg (2 min)', Olkkola 1993"
+  - match: "^Olkkola 1993 - po Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 15 mg (tablet)', Olkkola 1993"
+  - match: "^Gorski 1998 - iv Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.05 mg/kg (30 min)', Gorski 1998"
+  - match: "^Gorski 1998 - po Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 4 mg (solution)', Gorski 1998"
+  - match: "^Gorski 2003 - iv Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.05 mg/kg (30 min)', Gorski 2003"
+  - match: "^Gorski 2003 - po Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 4 mg (solution)', Gorski 2003"
+  - match: "^Quinney 2008 - Control iv"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.05 mg/kg (30 min)', Quinney 2008"
+  - match: "^Quinney 2008 - Control po"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 3.5 mg (solution)', Quinney 2008"
+  - match: "^Szalat 2007 - Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.05 mg/kg (bolus)', Szalat 2007"
+  - match: "^Allonen 1981 - iv"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.075 mg/kg (1 min)', Allonen 1981"
+  - match: "^Allonen 1981 - oral"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 15 mg (tablet)', Allonen 1981"
+  - match: "^Swart 2002 - day 5 Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.075 mg/kg (1 min)', Swart 2002"
+  - match: "^Heizmann 1983 - iv 0.15 mg/kg"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.15 mg/kg (bolus)', Heizmann 1983"
+  - match: "^Heizmann 1983 - po (10|20|40) mg"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 10 / 20 / 40 mg (tablet)', Heizmann 1983"
+  - match: "^Kharasch 1997 - Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'iv 1 mg (bolus)', Kharasch 1997"
+  - match: "^Kharasch 2004 - iv Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'iv 1 mg (bolus)', Kharasch 2004"
+  - match: "^Kharasch 2004 - po #1 Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 3 mg (solution)', Kharasch 2004"
+  - match: "^Kharasch 2011 - iv Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'iv 1 mg (bolus)', Kharasch 2011"
+  - match: "^Kharasch 2011 - po Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 3 mg (solution)', Kharasch 2011"
+  - match: "^Phimmasone 2001 - Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'iv 1 mg (bolus)', Phimmasone 2001"
+  - match: "^Shin 2013 - Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'iv 1 mg (bolus)', Shin 2013"
+  - match: "^Shin 2016 - Midazolam alone"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'iv 1 mg (bolus)', Shin 2016"
+  - match: "^Darwish 2008 - iv"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'iv 2 mg (bolus)', Darwish 2008"
+  - match: "^Darwish 2008 - oral"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 5 mg (solution)', Darwish 2008"
+  - match: "^Schwagmeier 1998 - iv"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'iv 5 mg (30 sec)', Schwagmeier 1998"
+  - match: "^Smith 1981 - iv 5 mg"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'iv 5 mg (bolus)', Smith 1981"
+  - match: "^Smith 1981 - oral solution 10 mg"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 10 mg (solution)', Smith 1981"
+  - match: "^Smith 1981 - oral tablet 10 mg"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 10 mg (tablet)', Smith 1981"
+  - match: "^Prueksaritanont 2017 - "
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 0.01 mg (solution)', Prueksaritanont 2017"
+  - match: "^Eap 2004 - 0.075 mg Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 0.075 mg (solution)', Eap 2004"
+  - match: "^Eap 2004 - 7.5 mg Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 7.5 mg (solution)', Eap 2004"
+  - match: "^Chung 2006 - Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 0.075 mg/kg (syrup)', Chung 2006"
+  - match: "^van Dyk 2018 - "
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 1 mg (solution)', van Dyk 2018"
+  - match: "^Wiesinger 2020 - Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 1 mg (solution)', Wiesinger 2020"
+  - match: "^Chattopadhyay 2018 - Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 1 mg (solution)', Chattopadhyay 2018"
+  - match: "^Lam 2003 - Midazolam before"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 10 mg (solution)', Lam 2003"
+  - match: "^Backman 1994 - Midazolam with placebo"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 15 mg (tablet)', Backman 1994"
+  - match: "^Backman 1996 - Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 15 mg (tablet)', Backman 1996"
+  - match: "^Backman 1998 - Phase I \\(Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 15 mg (tablet)', Backman 1998"
+  - match: "^Yeates 1996 - Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 15 mg (tablet)', Yeates 1996"
+  - match: "^Zimmermann 1996 - Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 15 mg (tablet)', Zimmermann 1996"
+  - match: "^Bornemann 1986 - 1 h after a meal"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 15 mg (tablet) - with 1h after high-fat breakfast', Bornemann 1986"
+  - match: "^Templeton 2010 - Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 2 mg (solution)', Templeton 2010"
+  - match: "^Lutz 2018 - Cohort [12], Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 2 mg (solution)', Lutz 2018"
+  - match: "^Katzenmaier 2010 - Midazolam control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 3 mg (solution)', Katzenmaier 2010"
+  - match: "^Markert 2013 - Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 3 mg (solution)', Markert 2013"
+  - match: "^Okudaira 2007 - EM 0 Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 5 mg (solution)', Okudaira 2007"
+  - match: "^Greenblat 2003 - Control"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 6 mg (solution)', Greenblat 2003"
+  - match: "^Gurley 2006 - Control pre-"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 8 mg (solution)', Gurley 2006"
+  - match: "^Gurley 2008a - Control pre-"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'po 8 mg (solution)', Gurley 2008a"
+  - match: "^Mikus 2017 - Midazolam control (PO|IV)"
+    role: evaluation
+    ref: "Section2.2_Data.md §2.2.2.2 verification table, 'Mikus 2017 (4 mg po solution, followed by 2 mg iv 6 h later)'"
+  - match: "^Yu 2004 - Control CYP3A5\\*3/\\*3"
+    role: not_determinable
+    ref: "Section2.2_Data.md §2.2.2 verification table lists 'iv 1 mg (2 min), Corean CYP3A5*3/*3 only, CYP3A4 reference concentration adjusted' (Yu 2004)"
+    basis: "the snapshot's 'PI Korean (Yu 2004 study)' fits the CYP3A4 reference concentration to this dataset, so it is not a pure verification dataset"
+  - match: "^Tham 2006 - "
+    role: not_determinable
+    ref: "Section2.2_Data.md §2.2.2 verification table lists Tham 2006 under 'po 5 mg (solution)'"
+    basis: "the snapshot's Tham 2006 dataset is IV 1 mg; the report's row does not match it"
+  - match: "^Bornemann 1986 - (fasting condition|1 h before a meal|with a meal)"
+    role: not_determinable
+    ref: "Section2.2_Data.md §2.2.2 verification table lists Bornemann 1986 under 'po 15 mg (tablet)' without a meal condition"
+    basis: "the snapshot has three non-'1 h after' Bornemann arms; the report does not say which one that row means"

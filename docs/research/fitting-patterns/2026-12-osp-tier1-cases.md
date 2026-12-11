@@ -3,14 +3,17 @@
 Task FS-05, 2026-12-09. Cases built by `validation/benchmark/osp_to_case.py` from the golden snapshots
 (`services/engine-worker/golden/fixtures/`, copied unedited into each case's `sources/`). Nothing was run on an engine.
 Everything here is **UNVERIFIED** until the owner or SME confirms. Criteria are **proposed, not frozen**.
+Follow-up of 2026-12-11 (owner decisions in `docs/plans/FS_TRACKER.md`): each model's OSP evaluation report settles what
+the snapshot leaves open (section "What the evaluation reports settle" below), T103 is the hold-out, and the exposure
+criteria take the owner's form.
 
-| Case | Model | Scenarios (FS-08 x / p, as re-tagged in 3b2a32c) | Datasets | Fitted (snapshot) | Not determinable | Evidence roles (dev / eval / n.d.) |
-|---|---|---|---|---|---|---|
-| `T101-digoxin-pgp` | Digoxin | transporter | 155 | 6 | 5 | 0 / 0 / 155 (no PI block) |
-| `T102-clarithromycin-mbi` | Clarithromycin | DDI-inhibition, nonlinear | 17 | 2 | 7 | 0 / 0 / 17 (no PI block) |
-| `T103-raltegravir-formulation` | Raltegravir | no-IV, IR/XR, particle-size/dissolution, food | 19 | 11 | 0 | 18 / 0 / 1 |
-| `T104-dapagliflozin-ugt` | Dapagliflozin | IR/XR, particle-size/dissolution, food, metabolite | 55 | 16 | 6 | 39 / 0 / 16 |
-| `T105-midazolam-cyp3a` | Midazolam | food, other-special-population, metabolite | 115 | 32 | 1 | 17 / 0 / 98 |
+| Case | Model | Split | Scenarios (FS-08 x / p, as re-tagged in 3b2a32c) | Datasets | Fitted (snapshot + report) | Not determinable | Evidence roles (dev / eval / n.d.) |
+|---|---|---|---|---|---|---|---|
+| `T101-digoxin-pgp` | Digoxin | development | transporter | 155 | 6 + 1 report-only | 5 | 0 / 0 / 155 (report does not separate) |
+| `T102-clarithromycin-mbi` | Clarithromycin | development | DDI-inhibition, nonlinear | 17 | 6 + 1 report-only | 1 | 5 / 12 / 0 |
+| `T103-raltegravir-formulation` | Raltegravir | **evaluation (hold-out)** | no-IV, IR/XR, particle-size/dissolution, food | 19 | 11 | 0 | 19 / 0 / 0 |
+| `T104-dapagliflozin-ugt` | Dapagliflozin | development | IR/XR, particle-size/dissolution, food, metabolite | 55 | 18 | 0 | 42 / 8 / 5 |
+| `T105-midazolam-cyp3a` | Midazolam | development | food, other-special-population, metabolite | 115 | 33 | 0 | 16 / 77 / 22 |
 
 Spread: one transporter (Digoxin, P-gp), one DDI perpetrator with mechanism-based inhibition and saturable kinetics
 (Clarithromycin), one formulation and food case without IV data (Raltegravir), plus two multi-PI models (Dapagliflozin,
@@ -57,24 +60,83 @@ Per model, what the snapshot leaves open:
   uses kcat, which is PI-marked).
 
 ## Evidence roles
-Datasets mapped as outputs of the snapshot's PIs are `development`. The rest are `evaluation` only when every fitted
-value names (in its value-origin description) a PI the snapshot holds and nothing is not determinable; that holds for no
-case, so no case has a dataset-level hold-out yet. The OSP evaluation report of each model would settle the fitting vs
-evaluation datasets; the owner can supply it.
+Without a report: datasets mapped as outputs of the snapshot's PIs are `development`; the rest are `evaluation` only
+when every fitted value names a PI the snapshot holds and nothing is not determinable (true for no case). With a
+report (below): the report's role per dataset, from its building / verification tables, except that a dataset the
+snapshot's own PI fits is never called `evaluation` (then `not_determinable`, both sides named). A dataset neither
+names is `not_determinable`. Each study's role and its basis are in `answer/fitted_parameters.yaml`,
+`evidence_roles_basis`.
 
-## Schema additions (FS-01, additive)
+## What the evaluation reports settle (follow-up, 2026-12-11)
+Source: each model repository's report text blocks (`Evaluation/Input/Content/*.md`) and `evaluation_plan.json`, from
+which the OSP report is generated, fetched from GitHub and copied unedited into the case's
+`sources/evaluation_report/` (with `SOURCE.md`: URL, commit, why that commit). The rendered PDF is published on the
+library's releases page, which was not used. The cited readings are in
+`validation/benchmark/osp_reports/<Model>/curation.yaml`; every statement names its report file and section.
+
+| Model | Commit used | Why |
+|---|---|---|
+| Clarithromycin | 90e9e333 | pinned in `SOURCES.md` |
+| Digoxin | 1550093a | pinned in `SOURCES.md` |
+| Raltegravir | 9217d915 | pinned in `SOURCES.md` |
+| Dapagliflozin | 440e0990 (2025-04-07) | no pin; latest `master` commit whose snapshot is byte-identical to the golden copy |
+| Midazolam | cc916b56 (2026-04-10) | no pin; latest `master` commit whose snapshot is byte-identical to the golden copy |
+
+Every commit's snapshot is byte-identical to the golden copy (git blob hash compared).
+
+- **Clarithromycin:** §2.3.4 (final PI table) names kcat, intestinal permeability, K_kinact_half 6.04 µmol/L, kinact
+  0.04 1/min, the two blood-cell permeabilities and the renal specific clearance 0.87 1/min. kinact, K_kinact_half and
+  the blood-cell permeabilities are now in the answer key. Body weight, kidney blood flow, fu (experiment) and the unused
+  in vitro Vmax are not in that table (recorded as not fitted). **Still open:** the snapshot stores renal clearance as
+  `Plasma clearance` 1.75 ml/min/kg, and the report names the derived specific clearance; how the two relate is not
+  stated. Roles (§2.2.2.1 / §2.2.2.2): Chu 1992b IV and Chu 1993a for building (the IV dataset is named "Chu 1991" in the
+  snapshot; its simulation is "Chu 1992, 250 mg, 0.75 h"); Chu 1992a, Kees 1995, Rengelshausen 2003 and Abduljalil 2009
+  for verification.
+- **Digoxin:** §2.3.1 states the P-gp reference concentration (1.41 µmol/L) and a 3.57-fold intestinal-mucosa
+  expression factor were optimized (the factor is not a snapshot parameter; recorded as report-only). The report does
+  not separate building and evaluation datasets, so all 155 stay not determinable. The five open snapshot items stay
+  open. **Conflict:** the snapshot marks the ATP1A2 Kd (25.6 nmol/l) fitted; the report lists the same value as a Katz 2010
+  literature input.
+- **Raltegravir:** §3 states the fitting steps: the Iwamoto lactose single-dose data (10 to 1600 mg) for clearance (one
+  scaling factor f_UGT on both UGT Vmax, ratio fixed), permeability and Weibull; then all other formulations (film-coated,
+  chewable fasted / fed, granules) for their Weibull parameters. All 19 datasets are fitting data (Wenning 2009 by the
+  snapshot's PI). No dataset-level evaluation set exists; the whole case is the hold-out. Note for the scorer: the
+  library fits one factor for both Vmax values.
+- **Dapagliflozin:** §2.3.4 confirms the PI-marked compound values; §2.3.1 says the IC-tablet Weibull parameters were
+  identified by manual sensitivity analysis (now in the answer key); the "Optimized" processes' enzyme concentration and
+  specific clearance are not in the final table. The colon surface-area factors (PI-marked, from a PI not in the
+  snapshot) are not named in the report. **Conflict:** B/P 0.88 is PI-marked in the snapshot, "FIXED" in the report.
+  Roles per arm from §2.2.2.1 / §2.2.2.2; not determinable: Kasichayanula 2011a fed and the four T2DM arms of
+  Kasichayanula 2013b (neither table lists them).
+- **Midazolam:** §2.3.4 confirms the PI-marked values and adds the GABRG2 reference concentration (1.088, updated to
+  1.041 with PK-Sim 10). The CYP3A4 in vitro Vmax is not in the final table (Km fixed, kcat fitted). **Conflict:** fu 0.031
+  is PI-marked in the snapshot, while §2.3.2 says 3.1% "was used". Roles: 16 building and 77 verification datasets.
+  Not determinable (22): arms neither table lists (Greenblat 1984, Majumdar 2007, Reitman 2011, Greenblat 2003 with
+  grapefruit juice, the IV control arms of Olkkola 1996, Saari 2006 and Link 2008, Yu 2004 *1/*1 and *1/*3), Yu 2004
+  *3/*3 (listed for verification, but the snapshot's "PI Korean" fits CYP3A4 to it), Tham 2006 (listed as 5 mg oral;
+  the dataset is 1 mg IV) and three Bornemann 1986 arms (the report's "po 15 mg (tablet)" row does not say which meal
+  condition).
+
+## Criteria (owner, 2026-12-11)
+Per concentration profile: AUC and Cmax within 2-fold of observed (`auc_ratio`, `cmax_ratio` [0.5, 2.0]) and the
+strategist's GMFE no worse than 1.25× the library model's own GMFE on the same dataset (`gmfe_vs_library: 1.25`).
+`library_gmfe` comes from the server tier-0 run and is pending; `validate_case.py --freeze` refuses a case until it is
+recorded. Dapagliflozin's exposure stays tied to the S1 SME question. Still proposed, not frozen.
+
+## Schema additions (FS-01)
 `case_schema.py`: ids `T1nn-drug-theme` for tier 1 (a T-id must be tier 1); `citation.url` (the model repository) when
 there is no DOI / PMID; `evidence_roles.not_determinable` for studies whose role the source does not state. FS-01's
-tests are unchanged and pass.
+tests are unchanged and pass. Follow-up: an exposure criterion takes `gmfe_max` or the tier-1 pair `gmfe_vs_library`
++ `library_gmfe` (at least one GMFE criterion is still required); freezing needs `library_gmfe` where the relative form
+is used.
 
 ## Needs the owner
-1. Approve or set each case's criteria before freezing (2-fold AUC / Cmax and GMFE ≤ 2 are placeholders; Dapagliflozin
-   depends on the S1 SME answer).
-2. The not-determinable items above (Clarithromycin's fitted set is only partly determinable): the OSP evaluation
-   reports for Digoxin, Clarithromycin, Raltegravir, Dapagliflozin and Midazolam would name the fitted parameters and the
-   fitting vs evaluation datasets.
-3. Which of the five is the hold-out (`split: evaluation`, 1 in 4); all are `development` now.
-4. A tier-0 re-run on the server on current `main` to confirm these five.
+1. The server tier-0 run on current `main`: it confirms these five and gives each dataset's `library_gmfe`, which the
+   criteria need before freezing.
+2. The conflicts the report and snapshot leave (Digoxin Kd, Dapagliflozin B/P, Midazolam fu: whether each counts as
+   fitted), the Clarithromycin renal `Plasma clearance`, and Digoxin's evidence roles (the report does not separate
+   them).
+3. Freezing each case's criteria once `library_gmfe` is recorded.
 
 ## Blinding note for FS-03
 `sources/` holds the unedited snapshot, which contains the fitted values (as a paper holds its results). The case loader

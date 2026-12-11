@@ -20,7 +20,7 @@ citation:
   - snapshot Version 80
 question:
   text: 'not stated in the snapshot: the snapshot has no purpose or question field; the model''s OSP evaluation report states
-    its purpose (the owner can supply it)'
+    its purpose (its Section 1 is in sources/evaluation_report/)'
   context_of_use: 'FS benchmark tier 1: re-fit of a published OSP library model on its own observed data. No regulatory, clinical
     or development decision depends on it.'
   ref:
@@ -425,26 +425,26 @@ data:
     source: Clarithromycin-Model.json
     supplement: ObservedData 'Rengelsh. 2003, 250 mg po MD'
 evidence_roles:
-  development: []
-  evaluation: []
-  not_determinable:
-  - S001
+  development:
   - S002
+  - S009
+  - S010
+  - S011
+  - S012
+  evaluation:
+  - S001
   - S003
   - S004
   - S005
   - S006
   - S007
   - S008
-  - S009
-  - S010
-  - S011
-  - S012
   - S013
   - S014
   - S015
   - S016
   - S017
+  not_determinable: []
 model_inputs:
 - name: Clarithromycin > Measurement > Lipophilicity
   value: '2.3'
@@ -502,5 +502,5 @@ model_inputs:
     supplement: 'Compounds; value origin: Source Publication, Description Vermeer 2016'
 extraction:
   extracted_by: osp_to_case.py (FS-05)
-  extracted_on: '2026-12-09'
+  extracted_on: '2026-12-11'
   status: UNVERIFIED

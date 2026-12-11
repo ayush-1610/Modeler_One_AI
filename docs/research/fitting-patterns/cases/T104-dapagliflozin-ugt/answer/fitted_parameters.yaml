@@ -1,4 +1,5 @@
-# BLINDED answer key (FS-05): values exactly as in the snapshot. Never given to the strategist. UNVERIFIED.
+# BLINDED answer key (FS-05): values exactly as in the snapshot, with what the OSP evaluation report states
+# (cited). Never given to the strategist. UNVERIFIED.
 status: UNVERIFIED
 snapshot: Dapagliflozin-Model.json
 rule: fitted = value origin Source/Method ParameterIdentification, or a value-origin description naming fitting; not_determinable
@@ -16,6 +17,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'PI full  (perm)' on 2019-08-23 15:34
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.2 and §2.3.4 table
+    report_value: 2.672 Log Units
 - location:
   - Compounds
   - Dapagliflozin
@@ -28,6 +32,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'PI full  (perm)' on 2019-08-23 15:34
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table
+    report_value: 0.221 mg/ml
 - location:
   - Compounds
   - Dapagliflozin
@@ -40,6 +47,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'PI full  (perm)' on 2019-08-23 15:34
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table
+    report_value: 3.97E-05 cm/min
 - location:
   - Compounds
   - Dapagliflozin
@@ -52,6 +62,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'PI full  (perm)' on 2019-08-23 15:34
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table
+    report_value: 3.75E-04 cm/min
 - location:
   - Compounds
   - Dapagliflozin
@@ -64,6 +77,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'PI full  (perm)' on 2019-08-23 15:34
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table
+    report_value: 0.399 l/µmol/min
 - location:
   - Compounds
   - Dapagliflozin
@@ -76,6 +92,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'PI full  (perm)' on 2019-08-23 15:34
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table
+    report_value: 6.60E-03 l/µmol/min
 - location:
   - Compounds
   - Dapagliflozin
@@ -88,6 +107,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'PI full  (perm)' on 2019-08-23 15:34
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table
+    report_value: '0.79'
 - location:
   - Compounds
   - Dapagliflozin
@@ -100,6 +122,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'PI full  (perm)' on 2019-08-23 15:34
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table
+    report_value: 0.143 l/µmol/min
 - location:
   - Individuals
   - Standard_Adult_UGT
@@ -111,6 +136,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'Parameter Identification-17457' on 2019-08-02 13:57
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification.')
+    note: not named in the report's final PI table
 - location:
   - Individuals
   - Standard_Adult_UGT
@@ -122,6 +150,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'Parameter Identification-17457' on 2019-08-02 13:57
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification.')
+    note: not named in the report's final PI table
 - location:
   - Individuals
   - Standard_Adult_UGT
@@ -133,6 +164,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'Parameter Identification-17457' on 2019-08-02 13:57
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification.')
+    note: not named in the report's final PI table
 - location:
   - Individuals
   - Standard_Adult_UGT
@@ -144,6 +178,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'Parameter Identification-17457' on 2019-08-02 13:57
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification.')
+    note: not named in the report's final PI table
 - location:
   - Individuals
   - Standard_Adult_UGT
@@ -155,6 +192,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'Parameter Identification-17457' on 2019-08-02 13:57
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification.')
+    note: not named in the report's final PI table
 - location:
   - Individuals
   - Standard_Adult_UGT
@@ -166,6 +206,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'Parameter Identification-17457' on 2019-08-02 13:57
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification.')
+    note: not named in the report's final PI table
 - location:
   - Simulations
   - IV 0.08 mg (perm)
@@ -187,6 +230,9 @@ fitted:
   - PO SD 100 mg (perm)
   - PO SD 250 mg (perm)
   - PO SD 500 mg (perm)
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification.')
+    note: not named in the report's final PI table
 - location:
   - Simulations
   - IV 0.08 mg (perm)
@@ -208,61 +254,32 @@ fitted:
   - PO SD 100 mg (perm)
   - PO SD 250 mg (perm)
   - PO SD 500 mg (perm)
-not_determinable:
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.2 and §2.3.4 table
+    report_value: 2.083 Log Units
 - location:
-  - Compounds
-  - Dapagliflozin
-  - MetabolizationSpecific_FirstOrder | UGT1A9 | DataSource Optimized
-  - Enzyme concentration
-  value: 1.0
-  unit: µmol/l
-  reason: inside 'MetabolizationSpecific_FirstOrder | UGT1A9 | DataSource Optimized', which the library names as fitted; this
-    parameter has no value origin, so the snapshot does not say whether it was fitted
+  - Formulations
+  - IC tablet (Chang 2015)
+  - Dissolution time (50% dissolved)
+  value: 30.0
+  unit: min
+  value_origin: null
+  evidence: evaluation report
+  report:
+    ref: 'Section2.3_Model_Parameters_and_Assumptions.md §2.3.1: the IC tablet Weibull parameters ''were identified via manual
+      sensitivity analysis'''
 - location:
-  - Compounds
-  - Dapagliflozin
-  - MetabolizationSpecific_FirstOrder | UGT1A9 | DataSource Optimized
-  - Specific clearance
-  value: 0.0
-  unit: 1/min
-  reason: inside 'MetabolizationSpecific_FirstOrder | UGT1A9 | DataSource Optimized', which the library names as fitted; this
-    parameter has no value origin, so the snapshot does not say whether it was fitted
-- location:
-  - Compounds
-  - Dapagliflozin
-  - MetabolizationSpecific_FirstOrder | UGT2B7 | DataSource Optimized
-  - Enzyme concentration
-  value: 1.0
-  unit: µmol/l
-  reason: inside 'MetabolizationSpecific_FirstOrder | UGT2B7 | DataSource Optimized', which the library names as fitted; this
-    parameter has no value origin, so the snapshot does not say whether it was fitted
-- location:
-  - Compounds
-  - Dapagliflozin
-  - MetabolizationSpecific_FirstOrder | UGT2B7 | DataSource Optimized
-  - Specific clearance
-  value: 0.0
-  unit: 1/min
-  reason: inside 'MetabolizationSpecific_FirstOrder | UGT2B7 | DataSource Optimized', which the library names as fitted; this
-    parameter has no value origin, so the snapshot does not say whether it was fitted
-- location:
-  - Compounds
-  - Dapagliflozin
-  - MetabolizationSpecific_FirstOrder | Hepatic-CYP | DataSource Optimized
-  - Enzyme concentration
-  value: 1.0
-  unit: µmol/l
-  reason: inside 'MetabolizationSpecific_FirstOrder | Hepatic-CYP | DataSource Optimized', which the library names as fitted;
-    this parameter has no value origin, so the snapshot does not say whether it was fitted
-- location:
-  - Compounds
-  - Dapagliflozin
-  - MetabolizationSpecific_FirstOrder | Hepatic-CYP | DataSource Optimized
-  - Specific clearance
-  value: 0.0
-  unit: 1/min
-  reason: inside 'MetabolizationSpecific_FirstOrder | Hepatic-CYP | DataSource Optimized', which the library names as fitted;
-    this parameter has no value origin, so the snapshot does not say whether it was fitted
+  - Formulations
+  - IC tablet (Chang 2015)
+  - Dissolution shape
+  value: 0.6
+  unit: null
+  value_origin: null
+  evidence: evaluation report
+  report:
+    ref: 'Section2.3_Model_Parameters_and_Assumptions.md §2.3.1: the IC tablet Weibull parameters ''were identified via manual
+      sensitivity analysis'''
+not_determinable: []
 parameter_identifications:
 - name: PI full  (perm)
   simulations:
@@ -1967,3 +1984,299 @@ parameter_identifications:
     - Name: MaxValue
       Value: 6.1244936725
 excluded_datasets: []
+evaluation_report:
+  repository: https://github.com/Open-Systems-Pharmacology/Dapagliflozin-Model
+  commit: 440e09902dde4fe0bc25ffe638a8c1039706aab1
+  commit_basis: SOURCES.md pins no commit ('vendored earlier'); this is the latest master commit whose Dapagliflozin-Model.json
+    is byte-identical to the golden copy (2025-04-07)
+  fitted_not_in_snapshot: []
+  not_fitted_per_report:
+  - location:
+    - Compounds
+    - Dapagliflozin
+    - MetabolizationSpecific_FirstOrder | UGT1A9 | DataSource Optimized
+    - Enzyme concentration
+    value: 1.0
+    unit: µmol/l
+    ref: not in the final parameter identification table (the process's CLspec/[Enzyme] is), Section2.3_Model_Parameters_and_Assumptions.md
+      §2.3.4
+  - location:
+    - Compounds
+    - Dapagliflozin
+    - MetabolizationSpecific_FirstOrder | UGT1A9 | DataSource Optimized
+    - Specific clearance
+    value: 0.0
+    unit: 1/min
+    ref: not in the final parameter identification table (the process's CLspec/[Enzyme] is), Section2.3_Model_Parameters_and_Assumptions.md
+      §2.3.4
+  - location:
+    - Compounds
+    - Dapagliflozin
+    - MetabolizationSpecific_FirstOrder | UGT2B7 | DataSource Optimized
+    - Enzyme concentration
+    value: 1.0
+    unit: µmol/l
+    ref: not in the final parameter identification table (the process's CLspec/[Enzyme] is), Section2.3_Model_Parameters_and_Assumptions.md
+      §2.3.4
+  - location:
+    - Compounds
+    - Dapagliflozin
+    - MetabolizationSpecific_FirstOrder | UGT2B7 | DataSource Optimized
+    - Specific clearance
+    value: 0.0
+    unit: 1/min
+    ref: not in the final parameter identification table (the process's CLspec/[Enzyme] is), Section2.3_Model_Parameters_and_Assumptions.md
+      §2.3.4
+  - location:
+    - Compounds
+    - Dapagliflozin
+    - MetabolizationSpecific_FirstOrder | Hepatic-CYP | DataSource Optimized
+    - Enzyme concentration
+    value: 1.0
+    unit: µmol/l
+    ref: not in the final parameter identification table (the process's CLspec/[Enzyme] is), Section2.3_Model_Parameters_and_Assumptions.md
+      §2.3.4
+  - location:
+    - Compounds
+    - Dapagliflozin
+    - MetabolizationSpecific_FirstOrder | Hepatic-CYP | DataSource Optimized
+    - Specific clearance
+    value: 0.0
+    unit: 1/min
+    ref: not in the final parameter identification table (the process's CLspec/[Enzyme] is), Section2.3_Model_Parameters_and_Assumptions.md
+      §2.3.4
+  notes:
+  - about: Blood/Plasma concentration ratio
+    text: the snapshot marks 0.88 as ParameterIdentification ('Value updated from PI full (perm)'); the report's final table
+      lists it as '0.88 FIXED'
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table
+evidence_roles_basis:
+- study_id: S001
+  dataset: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin Feces - Dapagliflozin - PO - 50 mg - Feces - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Kasichayanula 2008'': mass balance information'
+- study_id: S002
+  dataset: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin Urine - Dapagliflozin - PO - 50 mg - Urine - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Kasichayanula 2008'': mass balance information'
+- study_id: S003
+  dataset: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin oxid Metab - Dapagliflozin oxidative metabolites - PO -
+    50 mg - Fraction - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Kasichayanula 2008'': mass balance information'
+- study_id: S004
+  dataset: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin 2OG Gluc - Dapagliflozin-2-O-glucuronide - PO - 50 mg -
+    Fraction - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Kasichayanula 2008'': mass balance information'
+- study_id: S005
+  dataset: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin 3OG Gluc - Dapagliflozin-3-O-glucuronide - PO - 50 mg -
+    Fraction - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Kasichayanula 2008'': mass balance information'
+- study_id: S006
+  dataset: Kasichayanula 2011c - Healthy Volunteers - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6)
+  role: development
+  basis: Section2.2_Data.md §2.2.2.1, row 'Kasichayanula 2011c'
+- study_id: S007
+  dataset: DeFronzo 2013 - Healthy Subjects - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=12)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''DeFronzo 2013'': healthy subjects, single oral dose of 10 mg'
+- study_id: S008
+  dataset: Vakkalagadda 2016 - Dapagliflozin - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=42)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Vakkalagadda 2016'': dapagliflozin only, single oral dose 10 mg'
+- study_id: S009
+  dataset: Kasichayanula 2013b - T2DM with severe renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=4)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S010
+  dataset: Kasichayanula 2013b - T2DM with moderate renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S011
+  dataset: Kasichayanula 2013b - T2DM with mild renal impairment - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=8)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S012
+  dataset: Kasichayanula 2013b - T2DM with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S013
+  dataset: Kasichayanula 2013b - Healthy subjects with normal kidney function - Dapagliflozin - PO - 50 mg - Plasma - agg.
+    (n=8)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Kasichayanula 2013b'': healthy subjects with normal kidney function, 50 mg'
+- study_id: S014
+  dataset: 'Kasichayanula 2013a - Study 2: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=16)'
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Kasichayanula 2013a'': control phases of study 1 and 2'
+- study_id: S015
+  dataset: 'Kasichayanula 2013a - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14)'
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Kasichayanula 2013a'': control phases of study 1 and 2'
+- study_id: S016
+  dataset: 'Kasichayanula 2012 - Study 1: Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=24)'
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Kasichayanula 2012'': control phase, single oral dose of 20 mg'
+- study_id: S017
+  dataset: 'Kasichayanula 2011b - Study 3: 20 mg Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg.
+    (n=18)'
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Kasichayanula 2011b'': control phases of study 1, 2 and 3'
+- study_id: S018
+  dataset: 'Kasichayanula 2011b - Study 2: 20 mg Control (Perpetrator Placebo) - Dapagliflozin - PO - 20 mg - Plasma - agg.
+    (n=18)'
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Kasichayanula 2011b'': control phases of study 1, 2 and 3'
+- study_id: S019
+  dataset: 'Kasichayanula 2011b - Study 1: 50 mg Control (Perpetrator Placebo) - Dapagliflozin - PO - 50 mg - Plasma - agg.
+    (n=24)'
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Kasichayanula 2011b'': control phases of study 1, 2 and 3'
+- study_id: S020
+  dataset: Kasichayanula 2011a - fed - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S021
+  dataset: Kasichayanula 2011a - fasted - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=14)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Kasichayanula 2011a'': fasted, single oral dose of 10 mg'
+- study_id: S022
+  dataset: Imamura 2013 - Control (Perpetrator Placebo) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=22)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Imamura 2013'': control phase, single oral dose of 10 mg'
+- study_id: S023
+  dataset: Chang 2015 - Study 1 Treatment A (single oral doses) - Dapagliflozin - PO - 5 mg - Plasma - agg. (n=36)
+  role: evaluation
+  basis: 'Section2.2_Data.md §2.2.2.2, row ''Chang 2015'': study 1 and study 2 treatment A (IC tablet)'
+- study_id: S024
+  dataset: Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Boulton 2013'': 14C-dapagliflozin intravenous and dapagliflozin oral'
+- study_id: S025
+  dataset: Boulton 2013 - 14C-dapagliflozin iv - Dapagliflozin - IV - 0.08 mg - Plasma - agg. (n=7)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Boulton 2013'': 14C-dapagliflozin intravenous and dapagliflozin oral'
+- study_id: S026
+  dataset: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin 3OG Gluc (incl. unchanged feces exret.) - Dapagliflozin-3-O-glucuronide
+    - PO - 50 mg - Fraction - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Kasichayanula 2008'': mass balance information'
+- study_id: S027
+  dataset: Kasichayanula 2008 - Mass Balance of 14C-dapagliflozin 2OG Gluc (incl. unchanged feces exret.) - Dapagliflozin-2-O-glucuronide
+    - PO - 50 mg - Fraction - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Kasichayanula 2008'': mass balance information'
+- study_id: S028
+  dataset: Komoroski 2009 - SAD 2.5 mg - Dapagliflozin - PO - 2.5 mg - Plasma - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': SAD 2.5 to 500 mg (fasted)'
+- study_id: S029
+  dataset: Komoroski 2009 - SAD 5 mg - Dapagliflozin - PO - 5 mg - Plasma - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': SAD 2.5 to 500 mg (fasted)'
+- study_id: S030
+  dataset: Komoroski 2009 - SAD 10 mg - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': SAD 2.5 to 500 mg (fasted)'
+- study_id: S031
+  dataset: Komoroski 2009 - SAD 20 mg - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': SAD 2.5 to 500 mg (fasted)'
+- study_id: S032
+  dataset: Komoroski 2009 - SAD 50 mg - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': SAD 2.5 to 500 mg (fasted)'
+- study_id: S033
+  dataset: Komoroski 2009 - SAD 100 mg - Dapagliflozin - PO - 100 mg - Plasma - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': SAD 2.5 to 500 mg (fasted)'
+- study_id: S034
+  dataset: Komoroski 2009 - SAD 250 mg fasted - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': SAD 2.5 to 500 mg (fasted)'
+- study_id: S035
+  dataset: Komoroski 2009 - SAD 500 mg - Dapagliflozin - PO - 500 mg - Plasma - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': SAD 2.5 to 500 mg (fasted)'
+- study_id: S036
+  dataset: Komoroski 2009 - SAD 2.5 mg (Urine) - Dapagliflozin - PO - 2.5 mg - Urine - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': SAD 2.5 to 500 mg (fasted)'
+- study_id: S037
+  dataset: Komoroski 2009 - SAD 5 mg (Urine) - Dapagliflozin - PO - 5 mg - Urine - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': SAD 2.5 to 500 mg (fasted)'
+- study_id: S038
+  dataset: Komoroski 2009 - SAD 10 mg (Urine) - Dapagliflozin - PO - 10 mg - Urine - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': SAD 2.5 to 500 mg (fasted)'
+- study_id: S039
+  dataset: Komoroski 2009 - SAD 20 mg (Urine) - Dapagliflozin - PO - 20 mg - Urine - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': SAD 2.5 to 500 mg (fasted)'
+- study_id: S040
+  dataset: Komoroski 2009 - SAD 50 mg (Urine) - Dapagliflozin - PO - 50 mg - Urine - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': SAD 2.5 to 500 mg (fasted)'
+- study_id: S041
+  dataset: Komoroski 2009 - SAD 100 mg (Urine) - Dapagliflozin - PO - 100 mg - Urine - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': SAD 2.5 to 500 mg (fasted)'
+- study_id: S042
+  dataset: Komoroski 2009 - SAD 250 mg fasted (Urine) - Dapagliflozin - PO - 250 mg - Urine - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': SAD 2.5 to 500 mg (fasted)'
+- study_id: S043
+  dataset: Komoroski 2009 - SAD 500 mg (Urine) - Dapagliflozin - PO - 500 mg - Urine - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': SAD 2.5 to 500 mg (fasted)'
+- study_id: S044
+  dataset: Komoroski 2009 - SAD 250 mg fed - Dapagliflozin - PO - 250 mg - Plasma - agg. (n=6)
+  role: evaluation
+  basis: 'Section2.2_Data.md §2.2.2.2, row ''Komoroski 2009'': single oral dose 250 mg (fed)'
+- study_id: S045
+  dataset: Komoroski 2009 - MAD 2.5 mg (day 1) - Dapagliflozin - PO - 2.5 mg - Plasma - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': MAD 2.5 to 100 mg (day 1 data only)'
+- study_id: S046
+  dataset: Komoroski 2009 - MAD 10 mg (day 1) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': MAD 2.5 to 100 mg (day 1 data only)'
+- study_id: S047
+  dataset: Komoroski 2009 - MAD 20 mg (day 1) - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': MAD 2.5 to 100 mg (day 1 data only)'
+- study_id: S048
+  dataset: Komoroski 2009 - MAD 50 mg (day 1) - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': MAD 2.5 to 100 mg (day 1 data only)'
+- study_id: S049
+  dataset: Komoroski 2009 - MAD 100 mg (day 1) - Dapagliflozin - PO - 100 mg - Plasma - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1, row ''Komoroski 2009'': MAD 2.5 to 100 mg (day 1 data only)'
+- study_id: S050
+  dataset: Komoroski 2009 - MAD 2.5 mg (day 7 and day 14) - Dapagliflozin - PO - 2.5 mg - Plasma - agg. (n=6)
+  role: evaluation
+  basis: 'Section2.2_Data.md §2.2.2.2, row ''Komoroski 2009'': MAD 2.5 to 100 mg (day 7 and 14)'
+- study_id: S051
+  dataset: Komoroski 2009 - MAD 10 mg (day 7 and day 14) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=6)
+  role: evaluation
+  basis: 'Section2.2_Data.md §2.2.2.2, row ''Komoroski 2009'': MAD 2.5 to 100 mg (day 7 and 14)'
+- study_id: S052
+  dataset: Komoroski 2009 - MAD 20 mg (day 7 and day 14) - Dapagliflozin - PO - 20 mg - Plasma - agg. (n=6)
+  role: evaluation
+  basis: 'Section2.2_Data.md §2.2.2.2, row ''Komoroski 2009'': MAD 2.5 to 100 mg (day 7 and 14)'
+- study_id: S053
+  dataset: Komoroski 2009 - MAD 50 mg (day 7 and day 14) - Dapagliflozin - PO - 50 mg - Plasma - agg. (n=6)
+  role: evaluation
+  basis: 'Section2.2_Data.md §2.2.2.2, row ''Komoroski 2009'': MAD 2.5 to 100 mg (day 7 and 14)'
+- study_id: S054
+  dataset: Komoroski 2009 - MAD 100 mg (day 7 and day 14) - Dapagliflozin - PO - 100 mg - Plasma - agg. (n=6)
+  role: evaluation
+  basis: 'Section2.2_Data.md §2.2.2.2, row ''Komoroski 2009'': MAD 2.5 to 100 mg (day 7 and 14)'
+- study_id: S055
+  dataset: Chang 2015 - Study 2 Treatment A (single oral doses) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=36)
+  role: evaluation
+  basis: 'Section2.2_Data.md §2.2.2.2, row ''Chang 2015'': study 1 and study 2 treatment A (IC tablet)'

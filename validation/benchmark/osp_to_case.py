@@ -38,7 +38,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-GOLDEN_SOURCES = ROOT / "services" / "engine-worker" / "golden" / "fixtures" / "SOURCES.md"
+GOLDEN = ROOT / "services" / "engine-worker" / "golden" / "fixtures"
+GOLDEN_SOURCES = GOLDEN / "SOURCES.md"
+MANIFEST = Path(__file__).resolve().parent / "osp_tier1_cases.yaml"
 SCENARIO_DOC = ROOT / "docs" / "research" / "fitting-patterns" / "2026-12-osp-scenarios.md"
 EXCLUSIONS = ROOT / "packages" / "pbpk-domain" / "src" / "pbpk_domain" / "reference" / "exclusions.yaml"
 CASES = ROOT / "docs" / "research" / "fitting-patterns" / "cases"
@@ -300,11 +302,105 @@ def _pi_trace(fitted: list[dict], pi_names: set[str]) -> bool:
     return True
 
 
+# ---------------------------------------------------------------- the OSP evaluation report (FS-05 follow-up)
+
+REPORTS = Path(__file__).resolve().parent / "osp_reports"
+
+
+def load_report(model: str, reports: Path = REPORTS) -> dict | None:
+    """The cited curation of a model's OSP evaluation report (osp_reports/<Model>/curation.yaml), or None."""
+    path = reports / model / "curation.yaml"
+    if not path.is_file():
+        return None
+    cur = yaml.safe_load(path.read_text(encoding="utf-8"))
+    cur["_dir"] = path.parent
+    return cur
+
+
+def apply_report(cur: dict, snap: dict, fitted: list[dict], undetermined: list[dict]) -> dict:
+    """Fold what the report states into the snapshot's classification. Returns the answer's `report` section and
+    updates fitted / undetermined in place. A statement without a snapshot location is kept as the report gives it."""
+    entries = {json.dumps(loc): e for loc, e in iter_parameters(snap)}
+    by_loc = {json.dumps(f["location"]): f for f in fitted}
+    und_by_loc = {json.dumps(u["location"]): u for u in undetermined}
+
+    def entry(loc):
+        key = json.dumps(loc)
+        if key not in entries:
+            raise ValueError(f"{cur['model']} curation: no parameter at {loc} in the snapshot")
+        return key, entries[key]
+
+    report_only, not_fitted = [], []
+    for item in cur.get("fitted") or []:
+        cited = {"ref": item["ref"], **({"report_value": item["report_value"]} if item.get("report_value") else {}),
+                 **({"note": item["note"]} if item.get("note") else {})}
+        if item.get("snapshot_match"):  # a group the report names once, e.g. 22 gut-wall permeabilities
+            rx = re.compile(item["snapshot_match"])
+            hits = [f for f in fitted if rx.search(" > ".join(f["location"]))]
+            if not hits:
+                raise ValueError(f"{cur['model']} curation: snapshot_match {item['snapshot_match']!r} matches no fitted value")
+            for f in hits:
+                f["report"] = cited
+            continue
+        if not item.get("snapshot"):
+            report_only.append({"parameter": item["parameter"], **cited})
+            continue
+        key, e = entry(item["snapshot"])
+        if key in by_loc:
+            by_loc[key]["report"] = cited
+            continue
+        und_by_loc.pop(key, None)
+        new = {"location": item["snapshot"], "value": e.get("Value", e.get("Pka")), "unit": e.get("Unit"),
+               "value_origin": e.get("ValueOrigin"), "evidence": "evaluation report", "report": cited}
+        fitted.append(new)
+        by_loc[key] = new
+    for item in cur.get("not_fitted") or []:
+        key, e = entry(item["snapshot"])
+        if key in by_loc:
+            raise ValueError(f"{cur['model']} curation: {item['snapshot']} is marked fitted by the snapshot; record the "
+                             "disagreement under notes instead")
+        und_by_loc.pop(key, None)
+        not_fitted.append({"location": item["snapshot"], "value": e.get("Value", e.get("Pka")), "unit": e.get("Unit"),
+                           "ref": item["ref"]})
+    if cur.get("final_pi_table"):
+        for f in fitted:
+            if "report" not in f:
+                f["report"] = {"ref": cur["final_pi_table"], "note": "not listed as an optimized value in the report's final PI table (see notes)"}
+    undetermined[:] = list(und_by_loc.values())
+    return {
+        "repository": cur["repository"], "commit": cur["commit"], "commit_basis": cur["commit_basis"],
+        "fitted_not_in_snapshot": report_only, "not_fitted_per_report": not_fitted, "notes": cur.get("notes") or [],
+    }
+
+
+def report_roles(cur: dict | None, by_name: dict[str, str], mapped: set[str]) -> tuple[dict[str, str], list[dict]]:
+    """Each study's evidence role and its basis. The report's role (first matching rule) is used unless it says
+    evaluation for a dataset the snapshot's own PI fits: then not_determinable, with both sides named."""
+    rules = [(re.compile(r["match"]), r) for r in (cur or {}).get("roles") or []]
+    roles, basis = {}, []
+    for ds, sid in by_name.items():
+        rule = next((r for rx, r in rules if rx.search(ds)), None)
+        in_pi = ds in mapped
+        if rule and rule["role"] == "evaluation" and in_pi:
+            role, why = "not_determinable", (f"report: evaluation ({rule['ref']}); snapshot: an output of its own parameter "
+                                             "identification")
+        elif rule:
+            role, why = rule["role"], rule["ref"] + (f"; {rule['basis']}" if rule.get("basis") else "")
+        elif in_pi:
+            role, why = "development", "snapshot: an output of its own parameter identification (the report is silent)"
+        else:
+            role, why = "not_determinable", "neither the report nor the snapshot's parameter identifications name it"
+        roles[sid] = role
+        basis.append({"study_id": sid, "dataset": ds, "role": role, "basis": why})
+    return roles, basis
+
+
 # ---------------------------------------------------------------- the converter
 
 
 def convert(snapshot_path: Path, case_id: str, out: Path = CASES, roles: dict[str, str] | None = None,
-            split: str = "development", today: date | None = None, overwrite: bool = False) -> Path:
+            split: str = "development", today: date | None = None, overwrite: bool = False,
+            reports: Path | None = REPORTS) -> Path:
     snapshot_path = Path(snapshot_path)
     snap = json.loads(snapshot_path.read_text(encoding="utf-8"))
     name = snapshot_path.name
@@ -337,6 +433,15 @@ def convert(snapshot_path: Path, case_id: str, out: Path = CASES, roles: dict[st
         "line of that folder's `SOURCES.md`:\n\n| snapshot | repository commit |\n|---|---|\n"
         f"{sources_line(name)}\n", encoding="utf-8")
 
+    cur = load_report(model, reports) if reports else None
+    if cur:
+        dest = case_dir / "sources" / "evaluation_report"
+        shutil.copytree(cur["_dir"] / "repo", dest)
+        (dest / "SOURCE.md").write_text(
+            "# OSP evaluation report sources\n\nCopied unedited from the model repository, as fetched for FS-05:\n\n"
+            f"- repository: {cur['repository']}\n- commit: {cur['commit']}\n- why this commit: {cur['commit_basis']}\n"
+            f"- files: {cur['report_files']}\n", encoding="utf-8")
+
     excluded = excluded_datasets(model)
     datasets = [d for d in snap.get("ObservedData", []) if d["Name"] not in excluded]
     names = [d["Name"] for d in datasets]
@@ -354,17 +459,28 @@ def convert(snapshot_path: Path, case_id: str, out: Path = CASES, roles: dict[st
                      "units": f"time {ds['BaseGrid'].get('Unit', '')}; {col.get('Dimension')} {col.get('Unit') or '(no unit)'}",
                      "ref": _ref(name, f"ObservedData '{ds['Name']}'")})
         if col.get("Dimension") in CONCENTRATION:
-            criteria_exposure.append({"study_id": sid, "auc_ratio": [0.5, 2.0], "cmax_ratio": [0.5, 2.0], "gmfe_max": 2.0})
+            criteria_exposure.append({"study_id": sid, "auc_ratio": [0.5, 2.0], "cmax_ratio": [0.5, 2.0],
+                                      "gmfe_vs_library": 1.25})
 
     fitted, undetermined, inputs = classify(snap)
+    report_section = apply_report(cur, snap, fitted, undetermined) if cur else None
+    blinded = {json.dumps(f["location"]) for f in fitted}
+    inputs = [i for i in inputs if json.dumps(i["location"]) not in blinded]
     pis = snap.get("ParameterIdentifications") or []
     mapped = {m["ObservedData"] for p in pis for m in p.get("OutputMappings", [])}
-    development = [by_name[n] for n in by_name if n in mapped]
-    rest = [by_name[n] for n in by_name if n not in mapped]
-    if pis and _pi_trace(fitted, {p["Name"] for p in pis}) and not undetermined:
-        evaluation, not_det = rest, []
+    if cur:
+        role_of, role_basis = report_roles(cur, by_name, mapped)
+        development = [s for s, r in role_of.items() if r == "development"]
+        evaluation = [s for s, r in role_of.items() if r == "evaluation"]
+        not_det = [s for s, r in role_of.items() if r == "not_determinable"]
     else:
-        evaluation, not_det = [], rest
+        role_basis = []
+        development = [by_name[n] for n in by_name if n in mapped]
+        rest = [by_name[n] for n in by_name if n not in mapped]
+        if pis and _pi_trace(fitted, {p["Name"] for p in pis}) and not undetermined:
+            evaluation, not_det = rest, []
+        else:
+            evaluation, not_det = [], rest
 
     scenarios, dataset_only = scenario_tags(model)
     hard = list(dataset_only)
@@ -393,7 +509,8 @@ def convert(snapshot_path: Path, case_id: str, out: Path = CASES, roles: dict[st
                      "url": f"https://github.com/Open-Systems-Pharmacology/{model}-Model",
                      "supplement_refs": [f"repository commit: {commit}", f"snapshot Version {snap.get('Version')}"]},
         "question": {"text": f"{NOT_IN_SNAPSHOT}: the snapshot has no purpose or question field; the model's OSP evaluation "
-                             "report states its purpose (the owner can supply it)",
+                             "report states its purpose" + (" (its Section 1 is in sources/evaluation_report/)" if cur
+                                                            else " (the owner can supply it)"),
                      "context_of_use": "FS benchmark tier 1: re-fit of a published OSP library model on its own observed "
                                        "data. No regulatory, clinical or development decision depends on it.",
                      "ref": _ref(name, "whole snapshot (no question or purpose field)")},
@@ -422,10 +539,11 @@ def convert(snapshot_path: Path, case_id: str, out: Path = CASES, roles: dict[st
         "evaluation_predicted_not_fitted": True,
         "decision_record_required": True,
     }
-    head = ("# PROPOSED criteria (FS-05), not frozen: freezing waits for the owner's approval of this case's criteria.\n"
-            "# Exposure: 2-fold AUC / Cmax and GMFE <= 2 per concentration profile is a placeholder for the owner to set\n"
-            "# (the plan scores acceptance for the case's context of use and M15 risk). Fraction and mass datasets (e.g.\n"
-            "# urinary excretion) have no AUC / Cmax criterion here. Mechanism: the library's processes. UNVERIFIED.\n")
+    head = ("# PROPOSED criteria (FS-05), not frozen. Exposure per the owner's decision of 2026-12-11 (docs/plans/FS_TRACKER.md,\n"
+            "# Decisions): AUC and Cmax within 2-fold of observed, and the strategist's GMFE no worse than 1.25x the library\n"
+            "# model's own GMFE on the same dataset. library_gmfe is PENDING the server tier-0 run; the validator refuses\n"
+            "# to freeze until it is recorded. Fraction and mass datasets (e.g. urinary excretion) have no AUC / Cmax\n"
+            "# criterion here. Mechanism: the library's processes. UNVERIFIED.\n")
     if model in S1_ESCALATES:
         head += ("# Exposure depends on an SME answer: the published model as-is escalates at S1 on a short IV infusion's\n"
                  "# Cmax with AUC in band (docs/CONTINUATION_PACKAGE.md §4.1 S1; docs/SME_SIGNOFF.md §1).\n")
@@ -447,11 +565,15 @@ def convert(snapshot_path: Path, case_id: str, out: Path = CASES, roles: dict[st
         } for p in pis],
         "excluded_datasets": [{"dataset": k, "reason": v} for k, v in excluded.items()],
     }
+    if report_section:
+        answer["evaluation_report"] = report_section
+        answer["evidence_roles_basis"] = role_basis
     if not fitted:
         answer["note"] = ("no value in this snapshot is marked as fitted: the fitted set is not determinable from the "
                           "snapshot; the OSP evaluation report is needed")
     (case_dir / "answer" / "fitted_parameters.yaml").write_text(
-        "# BLINDED answer key (FS-05): values exactly as in the snapshot. Never given to the strategist. UNVERIFIED.\n"
+        "# BLINDED answer key (FS-05): values exactly as in the snapshot, with what the OSP evaluation report states\n"
+        "# (cited). Never given to the strategist. UNVERIFIED.\n"
         + yaml.safe_dump(answer, sort_keys=False, allow_unicode=True, width=120), encoding="utf-8")
     return case_dir
 
@@ -462,14 +584,24 @@ def _origin_text(vo: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("snapshot", type=Path)
-    ap.add_argument("case_id")
+    ap.add_argument("snapshot", type=Path, nargs="?")
+    ap.add_argument("case_id", nargs="?")
+    ap.add_argument("--manifest", type=Path, nargs="?", const=MANIFEST, default=None,
+                    help=f"regenerate every case the manifest lists (default {MANIFEST.relative_to(ROOT)})")
     ap.add_argument("--out", type=Path, default=CASES)
     ap.add_argument("--roles", default="", help="for multi-compound snapshots: Name=role,Name=role")
     ap.add_argument("--split", default="development", choices=("development", "evaluation"))
     ap.add_argument("--date", type=date.fromisoformat, default=None, help="extraction date (default: today, UTC)")
     ap.add_argument("--overwrite", action="store_true", help="regenerate an existing, unfrozen case folder")
     args = ap.parse_args(argv)
+    if args.manifest:
+        man = yaml.safe_load(args.manifest.read_text(encoding="utf-8"))
+        when = args.date or man.get("extracted_on")
+        for c in man["cases"]:
+            print(f"wrote {convert(GOLDEN / c['snapshot'], c['case_id'], args.out, None, c['split'], when, args.overwrite)}")
+        return 0
+    if not (args.snapshot and args.case_id):
+        ap.error("give a snapshot and a case id, or --manifest")
     roles = dict(r.split("=", 1) for r in args.roles.split(",") if r) or None
     case_dir = convert(args.snapshot, args.case_id, args.out, roles, args.split, args.date, args.overwrite)
     print(f"wrote {case_dir}")

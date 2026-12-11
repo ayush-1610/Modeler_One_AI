@@ -1,7 +1,8 @@
-# PROPOSED criteria (FS-05), not frozen: freezing waits for the owner's approval of this case's criteria.
-# Exposure: 2-fold AUC / Cmax and GMFE <= 2 per concentration profile is a placeholder for the owner to set
-# (the plan scores acceptance for the case's context of use and M15 risk). Fraction and mass datasets (e.g.
-# urinary excretion) have no AUC / Cmax criterion here. Mechanism: the library's processes. UNVERIFIED.
+# PROPOSED criteria (FS-05), not frozen. Exposure per the owner's decision of 2026-12-11 (docs/plans/FS_TRACKER.md,
+# Decisions): AUC and Cmax within 2-fold of observed, and the strategist's GMFE no worse than 1.25x the library
+# model's own GMFE on the same dataset. library_gmfe is PENDING the server tier-0 run; the validator refuses
+# to freeze until it is recorded. Fraction and mass datasets (e.g. urinary excretion) have no AUC / Cmax
+# criterion here. Mechanism: the library's processes. UNVERIFIED.
 case_id: T102-clarithromycin-mbi
 exposure:
 - study_id: S001
@@ -11,7 +12,7 @@ exposure:
   cmax_ratio:
   - 0.5
   - 2.0
-  gmfe_max: 2.0
+  gmfe_vs_library: 1.25
 - study_id: S002
   auc_ratio:
   - 0.5
@@ -19,7 +20,7 @@ exposure:
   cmax_ratio:
   - 0.5
   - 2.0
-  gmfe_max: 2.0
+  gmfe_vs_library: 1.25
 - study_id: S003
   auc_ratio:
   - 0.5
@@ -27,7 +28,7 @@ exposure:
   cmax_ratio:
   - 0.5
   - 2.0
-  gmfe_max: 2.0
+  gmfe_vs_library: 1.25
 - study_id: S004
   auc_ratio:
   - 0.5
@@ -35,7 +36,7 @@ exposure:
   cmax_ratio:
   - 0.5
   - 2.0
-  gmfe_max: 2.0
+  gmfe_vs_library: 1.25
 - study_id: S005
   auc_ratio:
   - 0.5
@@ -43,7 +44,7 @@ exposure:
   cmax_ratio:
   - 0.5
   - 2.0
-  gmfe_max: 2.0
+  gmfe_vs_library: 1.25
 - study_id: S006
   auc_ratio:
   - 0.5
@@ -51,7 +52,7 @@ exposure:
   cmax_ratio:
   - 0.5
   - 2.0
-  gmfe_max: 2.0
+  gmfe_vs_library: 1.25
 - study_id: S007
   auc_ratio:
   - 0.5
@@ -59,7 +60,7 @@ exposure:
   cmax_ratio:
   - 0.5
   - 2.0
-  gmfe_max: 2.0
+  gmfe_vs_library: 1.25
 - study_id: S008
   auc_ratio:
   - 0.5
@@ -67,7 +68,7 @@ exposure:
   cmax_ratio:
   - 0.5
   - 2.0
-  gmfe_max: 2.0
+  gmfe_vs_library: 1.25
 - study_id: S009
   auc_ratio:
   - 0.5
@@ -75,7 +76,7 @@ exposure:
   cmax_ratio:
   - 0.5
   - 2.0
-  gmfe_max: 2.0
+  gmfe_vs_library: 1.25
 - study_id: S010
   auc_ratio:
   - 0.5
@@ -83,7 +84,7 @@ exposure:
   cmax_ratio:
   - 0.5
   - 2.0
-  gmfe_max: 2.0
+  gmfe_vs_library: 1.25
 - study_id: S011
   auc_ratio:
   - 0.5
@@ -91,7 +92,7 @@ exposure:
   cmax_ratio:
   - 0.5
   - 2.0
-  gmfe_max: 2.0
+  gmfe_vs_library: 1.25
 - study_id: S012
   auc_ratio:
   - 0.5
@@ -99,7 +100,7 @@ exposure:
   cmax_ratio:
   - 0.5
   - 2.0
-  gmfe_max: 2.0
+  gmfe_vs_library: 1.25
 - study_id: S013
   auc_ratio:
   - 0.5
@@ -107,7 +108,7 @@ exposure:
   cmax_ratio:
   - 0.5
   - 2.0
-  gmfe_max: 2.0
+  gmfe_vs_library: 1.25
 - study_id: S014
   auc_ratio:
   - 0.5
@@ -115,7 +116,7 @@ exposure:
   cmax_ratio:
   - 0.5
   - 2.0
-  gmfe_max: 2.0
+  gmfe_vs_library: 1.25
 - study_id: S015
   auc_ratio:
   - 0.5
@@ -123,7 +124,7 @@ exposure:
   cmax_ratio:
   - 0.5
   - 2.0
-  gmfe_max: 2.0
+  gmfe_vs_library: 1.25
 - study_id: S016
   auc_ratio:
   - 0.5
@@ -131,7 +132,7 @@ exposure:
   cmax_ratio:
   - 0.5
   - 2.0
-  gmfe_max: 2.0
+  gmfe_vs_library: 1.25
 - study_id: S017
   auc_ratio:
   - 0.5
@@ -139,7 +140,7 @@ exposure:
   cmax_ratio:
   - 0.5
   - 2.0
-  gmfe_max: 2.0
+  gmfe_vs_library: 1.25
 mechanism:
 - statement: 'The OSP library model''s processes, as named in its snapshot: Clarithromycin: MetabolizationLiverMicrosomes_MM
     | CYP3A4 | DataSource fit; Clarithromycin: KidneyClearance | DataSource fitted; Clarithromycin: CompetitiveInhibition

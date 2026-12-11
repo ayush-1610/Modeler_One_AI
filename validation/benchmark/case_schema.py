@@ -211,13 +211,21 @@ class ExposureCriterion(_Frozen):
     study_id: str
     auc_ratio: tuple[float, float] = Field(description="allowed predicted/observed AUC range, e.g. (0.8, 1.25)")
     cmax_ratio: tuple[float, float]
-    gmfe_max: float = Field(gt=1.0, description="profile-level GMFE limit")
+    gmfe_max: float | None = Field(default=None, gt=1.0, description="profile-level GMFE limit (absolute)")
+    gmfe_vs_library: float | None = Field(
+        default=None, gt=1.0, description="tier 1: GMFE no worse than this multiple of the library model's own GMFE")
+    library_gmfe: float | None = Field(
+        default=None, ge=1.0, description="the library model's own GMFE on this study (from the server tier-0 run)")
 
     @model_validator(mode="after")
     def _ordered(self) -> ExposureCriterion:
         for lo, hi in (self.auc_ratio, self.cmax_ratio):
             if not 0 < lo <= 1 <= hi:
                 raise ValueError("ratio limits must satisfy 0 < low <= 1 <= high")
+        if self.gmfe_max is None and self.gmfe_vs_library is None:
+            raise ValueError("a GMFE criterion is required: gmfe_max, or gmfe_vs_library (tier 1)")
+        if self.library_gmfe is not None and self.gmfe_vs_library is None:
+            raise ValueError("library_gmfe is only used with gmfe_vs_library")
         return self
 
 

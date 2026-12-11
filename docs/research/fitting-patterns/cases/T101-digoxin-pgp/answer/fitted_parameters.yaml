@@ -1,4 +1,5 @@
-# BLINDED answer key (FS-05): values exactly as in the snapshot. Never given to the strategist. UNVERIFIED.
+# BLINDED answer key (FS-05): values exactly as in the snapshot, with what the OSP evaluation report states
+# (cited). Never given to the strategist. UNVERIFIED.
 status: UNVERIFIED
 snapshot: Digoxin-Model.json
 rule: fitted = value origin Source/Method ParameterIdentification, or a value-origin description naming fitting; not_determinable
@@ -53,6 +54,9 @@ fitted:
   value_origin:
     Source: ParameterIdentification
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.1 text and table
+    report_value: 1.41 µmol/L (optimized)
 - location:
   - ExpressionProfiles
   - ATP1A2|Reference concentration
@@ -110,3 +114,667 @@ not_determinable:
     so the snapshot does not say whether it was fitted
 parameter_identifications: []
 excluded_datasets: []
+evaluation_report:
+  repository: https://github.com/Open-Systems-Pharmacology/Digoxin-Model
+  commit: 1550093a710233ade2ac6ec413f94e4ebee4b54e
+  commit_basis: pinned in services/engine-worker/golden/fixtures/SOURCES.md; its Digoxin-Model.json is byte-identical to the
+    golden copy
+  fitted_not_in_snapshot:
+  - parameter: P-gp relative expression in intestinal mucosa, factor on the RT-PCR profile
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.1 text and table
+    report_value: 3.57-fold (optimized)
+    note: the snapshot stores the resulting expression profile, not the factor
+  not_fitted_per_report: []
+  notes:
+  - about: Kd (ATP1A2 specific binding)
+    text: the snapshot marks 25.6 nmol/l ParameterIdentification; the report's §2.2.1 table gives ATP1A2 KD 0.0256 µmol/L
+      from Katz 2010 (the same value) as literature input
+    ref: Section2.2_Data_used.md §2.2.1 table
+  - about: evidence roles
+    text: the report lists the publications 'for model building and evaluation' in one table without separating them; §2.1
+      says a base model was built on 'the single dose escalation study' without naming it
+    ref: Section2.2_Data_used.md §2.2.2; Section2.1_Modeling_Strategy.md
+evidence_roles_basis:
+- study_id: S001
+  dataset: Greiner 1999 - po Control (Perpetrator Placebo) - Digoxin - PO - 1 mg - Plasma - agg. (n=8)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S002
+  dataset: Greiner 1999 - iv Control (Perpetrator Placebo) - Digoxin - IV - 1 mg - Plasma - agg. (n=8)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S003
+  dataset: Jalava 1997 - po Control (Perpetrator Placebo) - Digoxin - PO - 0.5 mg - Serum - agg. (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S004
+  dataset: Jalava 1997 - po Control (Perpetrator Placebo) - Digoxin - PO - 0.5 mg - Urine - agg. (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S005
+  dataset: Kirby 2012 - Study 1 - Staggered Administration Control - Digoxin - PO - 0.5 mg - Plasma - agg. (n=16)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S006
+  dataset: Kirby 2012 - Study 2 - Simultaneous Administration Control - Digoxin - PO - 0.5 mg - Plasma - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S007
+  dataset: Larsen 2007 - Control (Perpetrator Placebo) - Digoxin - PO - 0.5 mg - Serum - typical (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S008
+  dataset: Reitman 2011 - Week 4 after Perpetrator (Rifampicin) - Digoxin - PO - 0.5 mg - Plasma - agg. (n=11)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S009
+  dataset: Ochs 1975 - 0.5mg Patient 1 with normal colon mucosa - Digoxin - Intracolonic - 0.5 mg - Plasma - indiv.
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S010
+  dataset: Ochs 1978 - 0.5mg - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S011
+  dataset: Verstuyft 2003 - 0.5mg with Placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S012
+  dataset: Verstuyft 2003 - 0.5mg with placebo - Digoxin - PO - 0.5 mg - Urine - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S013
+  dataset: Wagner 1981 - 0.5mg iv 1h - Digoxin - IV - 0.5 mg - Urine - agg. (n=6)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S014
+  dataset: Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Urine - agg. (n=6)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S015
+  dataset: Wagner 1981 - 0.5mg iv bolus - Digoxin - IV - 0.5 mg - Urine - agg. (n=6)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S016
+  dataset: Wagner 1981 - 0.5mg po - Digoxin - PO - 0.5 mg - Urine - agg. (n=6)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S017
+  dataset: Wagner 1981 - 0.5mg iv 1h - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S018
+  dataset: Wagner 1981 - 0.5mg iv 3h - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S019
+  dataset: Wagner 1981 - 0.5mg iv bolus - Digoxin - IV - 0.5 mg - Plasma - agg. (n=6)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S020
+  dataset: Wagner 1981 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=6)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S021
+  dataset: Ding 2004 - 0.5mg iv placebo - Digoxin - IV - 0.5 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S022
+  dataset: Koup 1975 - 0.75mg iv h - Digoxin - IV - 0.75 mg - Plasma - indiv.
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S023
+  dataset: Kramer 1979 - 1mg iv bolus - Digoxin - IV - 1 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S024
+  dataset: Lalonde 1985 - 0.01mg/kg iv control - Digoxin - IV - 10 (250 µg/ml) µg/kg - Plasma - agg. (n=11)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S025
+  dataset: Lalonde 1985 - 0.01mg/kg charcoal - Digoxin - IV - 10 (250 µg/ml) µg/kg - Plasma - agg. (n=11)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S026
+  dataset: Tsutsumi 2002 - 0.5mg iv - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S027
+  dataset: Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S028
+  dataset: Tsutsumi 2002 - 0.5mg iv with clarithromycin - Digoxin - IV - 0.5 mg - Plasma - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S029
+  dataset: Tsutsumi 2002 - 0.5mg iv - Digoxin - IV - 0.5 mg - Urine - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S030
+  dataset: Tsutsumi 2002 - 0.5mg iv with erythromycin - Digoxin - IV - 0.5 mg - Urine - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S031
+  dataset: Tsutsumi 2002 - 0.5mg iv with clarithromycin - Digoxin - IV - 0.5 mg - Urine - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S032
+  dataset: Becquemont 2001 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S033
+  dataset: Eckermann 2012 - 0.25mg po - Digoxin - PO - 250 µg - Plasma - agg. (n=16)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S034
+  dataset: Hawyard 1978 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=5)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S035
+  dataset: Martin 1997 - 0.6mg po - Digoxin - PO - 0.6 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S036
+  dataset: Oosterhuis 1991 - 1mg po - Digoxin - PO - 1 mg - Plasma - agg. (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S037
+  dataset: Ragueneau 1999 - 0.5mg po with placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=18)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S038
+  dataset: Tayrouz 2003 - 0.5mg po with placebo - Digoxin - PO - 0.5 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S039
+  dataset: Westphal 2000 - 0.5mg po - Digoxin - PO - 0.5 mg - Plasma - agg. (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S040
+  dataset: Sanofi-Aventis 2009 - 0.25mg md QD - Digoxin - PO - 0,25 / 0,5 mg - Plasma - agg. (n=20)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S041
+  dataset: Friedrich 2011 - 0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=20)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S042
+  dataset: Johne 1999 - 0.25mg po md with placebo day 6 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S043
+  dataset: Johne 1999 - 0.25mg po md with placebo day 15 - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S044
+  dataset: Kirch 1986 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=7)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S045
+  dataset: Qiu 2010 - 0.125mg md QD placebo - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S046
+  dataset: Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S047
+  dataset: Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Plasma - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S048
+  dataset: Vaidyanathan 2008 - 0.25mg po pd - Digoxin - PO - 0.25 mg - Plasma - agg. (n=22)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S049
+  dataset: Ochs 1975 - 0.5mg Patients with normal colon mucosa - Digoxin - Intracolonic - 0.5 mg - Urine - agg. (n=8)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S050
+  dataset: Ochs 1978 - 0.5mg - Digoxin - IV - 0.5 mg - Urine - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S051
+  dataset: Ochs 1978 - 1mg - Digoxin - IV - 1 mg - Plasma - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S052
+  dataset: Ochs 1978 - 1mg - Digoxin - IV - 1 mg - Urine - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S053
+  dataset: Ochs 1978 - 1.5mg - Digoxin - IV - 1.5 mg - Plasma - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S054
+  dataset: Ochs 1978 - 1.5mg - Digoxin - IV - 1.5 mg - Urine - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S055
+  dataset: Verstuyft 2003 - 0.5mg with dipyridamole - Digoxin - PO - 0.5 mg - Urine - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S056
+  dataset: Ochs 1975 - 0.5mg Patient 2 with normal colon mucosa - Digoxin - Intracolonic - 0.5 mg - Plasma - indiv.
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S057
+  dataset: Ochs 1975 - 0.5mg Patient 3 with normal colon mucosa - Digoxin - Intracolonic - 0.5 mg - Plasma - indiv.
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S058
+  dataset: Ochs 1975 - 0.5mg Patient 4 with normal colon mucosa - Digoxin - Intracolonic - 0.5 mg - Plasma - indiv.
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S059
+  dataset: Ochs 1975 - 0.5mg Patient 5 with normal colon mucosa - Digoxin - Intracolonic - 0.5 mg - Plasma - indiv.
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S060
+  dataset: Ochs 1975 - 0.5mg Patient 6 with normal colon mucosa - Digoxin - Intracolonic - 0.5 mg - Plasma - indiv.
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S061
+  dataset: Ochs 1975 - 0.5mg Patient 7 with normal colon mucosa - Digoxin - Intracolonic - 0.5 mg - Plasma - indiv.
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S062
+  dataset: Ochs 1975 - 0.5mg Patient 8 with normal colon mucosa - Digoxin - Intracolonic - 0.5 mg - Plasma - indiv.
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S063
+  dataset: Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Serum - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S064
+  dataset: Johnson et al. 1987 - Digoxin IV control - Digoxin - IV - 1 mg - Urine - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S065
+  dataset: Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Serum - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S066
+  dataset: Johnson et al. 1987 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Urine - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S067
+  dataset: Pedersen et al. 1983 - Digoxin IV control - Digoxin - IV - 1 mg - Plasma - indiv.
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S068
+  dataset: Pedersen et al. 1983 - Digoxin IV + Verapamil - Digoxin - IV - 1 mg - Plasma - indiv.
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S069
+  dataset: Pedersen et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 1/0.0625/0.125 mg - Plasma - agg. (n=7)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S070
+  dataset: Belz et al. 1983 - Digoxin + 80mg Verapamil - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S071
+  dataset: Belz et al. 1983 - Digoxin + 120mg Verapamil - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S072
+  dataset: Doering et al. 1983 - Digoxin control - Digoxin - PO - 0.125 mg - Serum - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S073
+  dataset: Doering et al. 1983 - Digoxin+ 80mg Verapamil - Digoxin - PO - 0.125 mg - Serum - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S074
+  dataset: Wiebe 2020 - Control digoxin - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S075
+  dataset: Wiebe 2020 - Control digoxin - urine - Digoxin - PO - 0.25 mg - Urine - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S076
+  dataset: Wiebe 2020 - DDI digoxin + verapamil - plasma - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S077
+  dataset: Wiebe 2020 - DDI digoxin + verapamil - urine - Digoxin - PO - 0.25 mg - Urine - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S078
+  dataset: Klein et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 0.25 mg - Serum - agg. (n=7)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S079
+  dataset: Schwartz et al. 1982 - Digoxin and Verapamil in MD setting - Digoxin - PO - 0.46 mg - Serum - agg. (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S080
+  dataset: Wiebe 2020 - Digoxin (Cocktail) + Rifampin - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S081
+  dataset: Wiebe 2020 - Digoxin (Cocktail) + Rifampin - Digoxin - PO - 0.25 mg - Urine - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S082
+  dataset: Wiebe 2020 - Digoxin + Placebo - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S083
+  dataset: Wiebe 2020 - Digoxin + Placebo - Digoxin - PO - 0.25 mg - Urine - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S084
+  dataset: Kurata 2002 - G/G2677C/C3435_Digoxin day 16 + Clarithromycin - Digoxin - PO - 0.25 mg - serum - agg. (n=5)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S085
+  dataset: Kurata 2002 - G/G2677C/C3435_Digoxin day 1 - Digoxin - PO - 0.5 mg - Serum - agg. (n=5)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S086
+  dataset: Kurata 2002 - G/G2677C/C3435_Digoxin day 16 + Clarithromycin - Digoxin - IV - 0.25 mg - serum - agg. (n=5)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S087
+  dataset: Kurata 2002 - G/G2677C/C3435_Digoxin day 1 - Digoxin - IV - 0.5 mg - serum - agg. (n=5)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S088
+  dataset: Kurata 2002 - T/T2677T/T3435_Digoxin day 16 + Clarithromycin - Digoxin - PO - 0.25 mg - serum - agg. (n=5)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S089
+  dataset: Kurata 2002 - T/T2677T/T3435_Digoxin day 1 - Digoxin - PO - 0.5 mg - serum - agg. (n=5)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S090
+  dataset: Kurata 2002 - T/T2677T/T3435_Digoxin day 16 + Clarithromycin - Digoxin - IV - 0.25 mg - serum - agg. (n=5)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S091
+  dataset: Kurata 2002 - T/T2677T/T3435_Digoxin day 1 - Digoxin - IV - 0.5 mg - serum - agg. (n=5)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S092
+  dataset: Kurata 2002 - G/T2677C/T3435_Digoxin day 16 + Clarithromycin - Digoxin - PO - 0.25 mg - serum - agg. (n=5)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S093
+  dataset: Kurata 2002 - G/T2677C/T3435_Digoxin day 1 - Digoxin - PO - 0.5 mg - serum - agg. (n=5)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S094
+  dataset: Kurata 2002 - G/T2677C/T3435_Digoxin day 16 + Clarithromycin - Digoxin - IV - 0.25 mg - serum - agg. (n=5)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S095
+  dataset: Kurata 2002 - G/T2677C/T3435_Digoxin day 1 - Digoxin - IV - 0.5 mg - serum - agg. (n=5)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S096
+  dataset: Gurley 2006 - day 7 plasma + Rifampin - Digoxin - PO - 0.4 mg - serum - agg. (n=16)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S097
+  dataset: Gurley 2006 - day 7 plasma + Clarithromycin - Digoxin - PO - 0.4 mg - serum - agg. (n=16)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S098
+  dataset: Gurley 2007 - Digoxin + Rifampicin - Digoxin - PO - 0.5 mg - serum - agg. (n=20)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S099
+  dataset: Gurley 2007 - Digoxin + Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S100
+  dataset: Partanen 1995 - Digoxin + Itraconazol in Part 1 - Digoxin - PO - 0.25 mg - serum - agg. (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S101
+  dataset: Partanen 1995 - Digoxin + Itraconazol in Part 2 - Digoxin - PO - 0.25 mg - serum - agg. (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S102
+  dataset: Rengelshausen 2003 - 0.01mg/kg iv with placebo - Digoxin - IV - 0.01 mg/kg - Plasma - agg. (n=3)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S103
+  dataset: Rengelshausen 2003 - 0.75mg/kg po with placebo - Digoxin - PO - 0.75 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S104
+  dataset: Gurley 2008b - Digoxin without Hyperforin - Digoxin - PO - 0.25 mg - Serum - agg. (n=18)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S105
+  dataset: Gurley 2008b - Digoxin with Hyperforin - Digoxin - PO - 0.25 mg - Serum - agg. (n=18)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S106
+  dataset: Arold 2005 - Study B - Digoxin without Hyperforin (Day 1) - Digoxin - PO - 0.75 (day 1 and 2); 0.25 days 3 (sampling
+    day) mg - Plasma - agg. (n=28)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S107
+  dataset: Arold 2005 - Study B - Digoxin with Hyperforin - Digoxin - PO - 0.75 (day 1 and 2); 0.25 days 3 to 13 mg - Plasma
+    - agg. (n=16)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S108
+  dataset: Arold 2005 - Study B - Digoxin with Placebo - Digoxin - PO - 0.75 (day 1 and 2); 0.25 days 3 to 13 mg - Plasma
+    - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S109
+  dataset: Mueller 2004 - study part 1 - Placebo -  before - Digoxin - PO - unknown, see comment  - Plasma - agg. (n=5)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S110
+  dataset: Mueller 2004 - study part 1 - Placebo -  after - Digoxin - PO - unknown, see comment  - Plasma - agg. (n=5)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S111
+  dataset: Mueller 2004 - study part 1 - LI160 (~28.9mg/d hyperforin) - without hyperforin - Digoxin - PO - unknown, see comment  -
+    Plasma - agg. (n=6)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S112
+  dataset: Mueller 2004 - study part 1 - LI160 (~28.9mg/d hyperforin) - with hyperforin - Digoxin - PO - unknown, see comment  -
+    Plasma - agg. (n=6)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S113
+  dataset: Mueller 2004 - study part 1 - Hypericum powder type A, 4 g/d (~21.1mg/d hyperforin) - without hyperforin - Digoxin
+    - PO - unknown, see comment  - Plasma - agg. (n=5)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S114
+  dataset: Mueller 2004 - study part 1 - Hypericum powder type A, 4 g/d (~21.1mg/d hyperforin) - with hyperforin - Digoxin
+    - PO - unknown, see comment  - Plasma - agg. (n=5)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S115
+  dataset: Mueller 2004 - study part 1 - Hypericum powder type A, 2 g/d (~10.6mg/d hyperforin) - without hyperforin - Digoxin
+    - PO - unknown, see comment  - Plasma - agg. (n=6)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S116
+  dataset: Mueller 2004 - study part 1 - Hypericum powder type A, 2 g/d (~10.6mg/d hyperforin) - with hyperforin - Digoxin
+    - PO - unknown, see comment  - Plasma - agg. (n=6)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S117
+  dataset: Mueller 2004 - study part 2 - Placebo -  before - Digoxin - PO - unknown, see comment  - Plasma - agg. (n=7)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S118
+  dataset: Mueller 2004 - study part 2 - Placebo -  after - Digoxin - PO - unknown, see comment  - Plasma - agg. (n=7)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S119
+  dataset: Mueller 2004 - Hypericum powder type A, 1 g/d (~5.3mg/d hyperforin) -  without hyperforin - Digoxin - PO - unknown,
+    see comment  - Plasma - agg. (n=7)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S120
+  dataset: Mueller 2004 - Hypericum powder type A, 1 g/d (~5.3mg/d hyperforin) -  with hyperforin - Digoxin - PO - unknown,
+    see comment  - Plasma - agg. (n=7)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S121
+  dataset: Mueller 2004 - Hypericum powder type A, 0.5 g/d (~2.6mg/d hyperforin) - without hyperforin - Digoxin - PO - unknown,
+    see comment  - Plasma - agg. (n=7)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S122
+  dataset: Mueller 2004 - Hypericum powder type A, 0.5 g/d (~2.6mg/d hyperforin) - with hyperforin - Digoxin - PO - unknown,
+    see comment  - Plasma - agg. (n=7)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S123
+  dataset: Mueller 2004 - Hypericum oil extract (~0.13mg/d hyperforin) - without hyperforin - Digoxin - PO - unknown, see
+    comment  - Plasma - agg. (n=7)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S124
+  dataset: Mueller 2004 - Hypericum oil extract (~0.13mg/d hyperforin) - with hyperforin - Digoxin - PO - unknown, see comment  -
+    Plasma - agg. (n=7)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S125
+  dataset: Mueller 2004 - Tea (~0.04mg/d hyperforin) - without hyperforin - Digoxin - PO - unknown, see comment  - Plasma
+    - agg. (n=7)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S126
+  dataset: Mueller 2004 - Tea (~0.04mg/d hyperforin) - with hyperforin - Digoxin - PO - unknown, see comment  - Plasma - agg.
+    (n=7)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S127
+  dataset: Mueller 2004 - study part 3 - Placebo -  before - Digoxin - PO - unknown, see comment  - Plasma - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S128
+  dataset: Mueller 2004 - study part 3 - Placebo -  after - Digoxin - PO - unknown, see comment  - Plasma - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S129
+  dataset: Mueller 2004 - Hypericum powder type B, 2 g/d (~0.3mg/d hyperforin) - without hyperforin - Digoxin - PO - unknown,
+    see comment  - Plasma - agg. (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S130
+  dataset: Mueller 2004 - Hypericum powder type B, 2 g/d (~0.3mg/d hyperforin) - with hyperforin - Digoxin - PO - unknown,
+    see comment  - Plasma - agg. (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S131
+  dataset: Mueller 2004 - Fresh plant juice (~3.56mg/d hyperforin) - without hyperforin - Digoxin - PO - unknown, see comment  -
+    Plasma - agg. (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S132
+  dataset: Mueller 2004 - Fresh plant juice (~3.56mg/d hyperforin) - with hyperforin - Digoxin - PO - unknown, see comment  -
+    Plasma - agg. (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S133
+  dataset: Mueller 2004 - ZE 117 (~ca-0.38mg/d hyperforin) - without hyperforin - Digoxin - PO - unknown, see comment  - Plasma
+    - agg. (n=7)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S134
+  dataset: Mueller 2004 - ZE 117 (~ca-0.38mg/d hyperforin) - with hyperforin - Digoxin - PO - unknown, see comment  - Plasma
+    - agg. (n=7)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S135
+  dataset: Johne 1999 - Digoxin MD with placebo - Digoxin - PO - 0.25 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S136
+  dataset: Johne 1999 - Digoxin after SD St John's Wort - Digoxin - PO - 0.25 mg - Plasma - agg. (n=13)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S137
+  dataset: Johne 1999 - Digoxin after MD St John's Wort - Digoxin - PO - 0.25 mg - Plasma - agg. (n=13)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S138
+  dataset: Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Urine - agg. (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S139
+  dataset: Rodin 1988 - 2x0.25mg po md with verapamil - Digoxin - PO - 0.25 mg - Urine - agg. (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S140
+  dataset: Rodin 1988 - 2x0.25mg po md - Digoxin - PO - 0.25 mg - Urine - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S141
+  dataset: Rodin 1988 - 2x0.25mg po md with isradipine - Digoxin - PO - 0.25 mg - Urine - agg. (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S142
+  dataset: Belz 1981 - Digoxin + Placebo - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S143
+  dataset: Belz 1981 - Digoxin + Verapamil - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S144
+  dataset: Pedersen 1981 - Digoxin without Verapamil - Digoxin - IV - 1 mg - Urine - agg. (n=7)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S145
+  dataset: Pedersen 1981 - Digoxin withVerapamil - Digoxin - IV - 0.75 mg - Urine - agg. (n=7)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S146
+  dataset: Gurley 2008b - with Perpetrator (Echinacea) - Digoxin - PO - 0.25 mg - Serum - agg. (n=18)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S147
+  dataset: Gurley 2008b - Control to Perpetrator Rifampicin - Digoxin - PO - 0.25 mg - Serum - agg. (n=18)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S148
+  dataset: Gurley 2008b - Control to Perpetrator Clarithromycin - Digoxin - PO - 0.25 mg - Serum - agg. (n=18)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S149
+  dataset: Gurley 2008b - Control to Perpetrator Echinacea - Digoxin - PO - 0.25 mg - Serum - agg. (n=18)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S150
+  dataset: Belz et al. 1983 - Digoxin control to 80mg Verapamil - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S151
+  dataset: Belz et al. 1983 - Digoxin control to 120mg Verapamil - Digoxin - PO - 0.125 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S152
+  dataset: Gurley 2006 - day 1 plasma before Rifampicin - Digoxin - PO - 0.4 mg - serum - agg. (n=16)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S153
+  dataset: Gurley 2006 - day 1 plasma before Clarithromycin - Digoxin - PO - 0.4 mg - serum - agg. (n=16)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S154
+  dataset: Gurley 2007 - control to Rifampicin - Digoxin - PO - 0.5 mg - serum - agg. (n=20)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S155
+  dataset: Gurley 2007 - control to Clarithromycin - Digoxin - PO - 0.5 mg - serum - agg. (n=20)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it

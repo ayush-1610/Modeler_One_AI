@@ -1,4 +1,5 @@
-# BLINDED answer key (FS-05): values exactly as in the snapshot. Never given to the strategist. UNVERIFIED.
+# BLINDED answer key (FS-05): values exactly as in the snapshot, with what the OSP evaluation report states
+# (cited). Never given to the strategist. UNVERIFIED.
 status: UNVERIFIED
 snapshot: Midazolam-Model.json
 rule: fitted = value origin Source/Method ParameterIdentification, or a value-origin description naming fitting; not_determinable
@@ -16,6 +17,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'PI Hohmann iv+po, Hyland feUr MDZG, Thummel feUr unchanged - Pint' on 2019-04-09 16:10
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.2 and §2.3.4 table
+    report_value: 2.897 Log Units
 - location:
   - Compounds
   - Midazolam
@@ -28,6 +32,10 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'PI Hohmann iv+po, Hyland feUr MDZG, Thummel feUr unchanged - Pint' on 2019-04-09 16:10
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification
+      for the base model' and 'for the dissolution parameters of a midazolam tablet')
+    note: not named in the report's final PI table
 - location:
   - Compounds
   - Midazolam
@@ -40,6 +48,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'PI Hohmann iv+po, Hyland feUr MDZG, Thummel feUr unchanged - Pint' on 2019-04-09 16:10
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.1 and §2.3.4 table
+    report_value: 1.555E-4 cm/min
 - location:
   - Compounds
   - Midazolam
@@ -52,6 +63,10 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'PI Hohmann iv+po, Hyland feUr MDZG, Thummel feUr unchanged - Pint' on 2019-04-09 16:10
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification
+      for the base model' and 'for the dissolution parameters of a midazolam tablet')
+    note: not named in the report's final PI table
 - location:
   - Compounds
   - Midazolam
@@ -64,6 +79,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'PI Hohmann iv+po, Hyland feUr MDZG, Thummel feUr unchanged - Pint' on 2019-04-09 16:10
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table
+    report_value: '0.6401'
 - location:
   - Compounds
   - Midazolam
@@ -76,6 +94,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'PI Hohmann iv+po, Hyland feUr MDZG, Thummel feUr unchanged - Pint' on 2019-04-09 16:10
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table
+    report_value: 8.761 1/min
 - location:
   - Compounds
   - Midazolam
@@ -88,6 +109,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'PI Hohmann iv+po, Hyland feUr MDZG, Thummel feUr unchanged - Pint' on 2019-04-09 16:10
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table
+    report_value: 3.591 1/min
 - location:
   - Formulations
   - Tablet (Dormicum)
@@ -99,6 +123,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'PI Tablet 7.5 mg' on 2019-04-09 16:30
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4, tablet dissolution table
+    report_value: 0.0107 min
 - location:
   - Formulations
   - Tablet (Dormicum)
@@ -110,6 +137,9 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'PI Tablet 7.5 mg' on 2019-04-09 16:30
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4, tablet dissolution table
+    report_value: '4.3803'
 - location:
   - ExpressionProfiles
   - CYP3A4|Reference concentration
@@ -120,6 +150,10 @@ fitted:
     Method: ParameterIdentification
     Description: Value updated from 'PI Korean (Yu 2004 study)' on 2020-03-26 11:40
   evidence: 'value origin: ParameterIdentification'
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification
+      for the base model' and 'for the dissolution parameters of a midazolam tablet')
+    note: not named in the report's final PI table
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -166,6 +200,10 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: &id001
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.3 and §2.3.4 table
+    report_value: 1.924E-3 cm/min
+    note: the snapshot holds it as simulation-level gut-wall permeabilities, each marked ParameterIdentification
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -212,6 +250,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -258,6 +297,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -304,6 +344,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -350,6 +391,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -396,6 +438,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -442,6 +485,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -488,6 +532,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -534,6 +579,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -580,6 +626,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -626,6 +673,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -672,6 +720,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -718,6 +767,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -764,6 +814,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -810,6 +861,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -856,6 +908,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -902,6 +955,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -948,6 +1002,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -994,6 +1049,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -1040,6 +1096,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -1086,6 +1143,7 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
+  report: *id001
 - location:
   - Simulations
   - iv 0.001 mg (5 min)
@@ -1132,16 +1190,19 @@ fitted:
   - po 0.01 mg (solution)
   - Mikus 2017
   - iv 1 mg (2 min)
-not_determinable:
+  report: *id001
 - location:
-  - Compounds
-  - Midazolam
-  - MetabolizationLiverMicrosomes_MM | CYP3A4 | DataSource Optimized
-  - In vitro Vmax for liver microsomes
-  value: 850.0
-  unit: pmol/min/mg mic. protein
-  reason: inside 'MetabolizationLiverMicrosomes_MM | CYP3A4 | DataSource Optimized', which the library names as fitted; this
-    parameter has no value origin, so the snapshot does not say whether it was fitted
+  - ExpressionProfiles
+  - GABRG2|Reference concentration
+  value: 1.04099689
+  unit: µmol/l
+  value_origin:
+    Source: Unknown
+  evidence: evaluation report
+  report:
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table and its footnote
+    report_value: 1.088 µmol/L (updated to 1.041 with PK-Sim 10, footnote)
+not_determinable: []
 parameter_identifications:
 - name: PI Hohmann iv+po, Hyland feUr MDZG, Thummel feUr unchanged - Pint
   simulations:
@@ -1541,3 +1602,504 @@ parameter_identifications:
       Value: 43.2
       Unit: µmol/l
 excluded_datasets: []
+evaluation_report:
+  repository: https://github.com/Open-Systems-Pharmacology/Midazolam-Model
+  commit: cc916b56d5e39d658c57401794ad992c0bb8886f
+  commit_basis: SOURCES.md pins no commit ('vendored earlier'); this is the latest master commit whose Midazolam-Model.json
+    is byte-identical to the golden copy (2026-04-10)
+  fitted_not_in_snapshot: []
+  not_fitted_per_report:
+  - location:
+    - Compounds
+    - Midazolam
+    - MetabolizationLiverMicrosomes_MM | CYP3A4 | DataSource Optimized
+    - In vitro Vmax for liver microsomes
+    value: 850.0
+    unit: pmol/min/mg mic. protein
+    ref: not in the final parameter identification table; §2.3.4 lists Km (CYP3A4) 4 FIXED and kcat (CYP3A4) optimized (Section2.3_Model_Parameters_and_Assumptions.md)
+  notes:
+  - about: Fraction unbound (plasma, reference value)
+    text: the snapshot marks 0.031 as ParameterIdentification; the report's §2.3.2 says a value of 3.1% 'was used' and the
+      final PI table does not list it
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.2 and §2.3.4
+  - about: Km (CYP3A4), Km (UGT1A4)
+    text: 'listed in the final PI table as FIXED (4 and 37.8 µmol/L): not fitted'
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table
+evidence_roles_basis:
+- study_id: S001
+  dataset: Bornemann 1986 - 1 h after a meal - Midazolam - PO - 15 mg - Plasma - agg. (n=18)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 15 mg (tablet) - with 1h after high-fat breakfast', Bornemann
+    1986
+- study_id: S002
+  dataset: Olkkola 1993 - po Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=12)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 15 mg (tablet)', Olkkola 1993
+- study_id: S003
+  dataset: Allonen 1981 - oral - Midazolam - PO - 15 mg - Plasma - agg. (n=6)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 15 mg (tablet)', Allonen 1981
+- study_id: S004
+  dataset: Allonen 1981 - iv - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=6)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.075 mg/kg (1 min)', Allonen 1981
+- study_id: S005
+  dataset: Backman 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=10)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 15 mg (tablet)', Backman 1996
+- study_id: S006
+  dataset: Backman 1998 - Phase I (Control (Perpetrator Placebo)) - Midazolam - PO - 15 mg - Plasma - agg. (n=9)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 15 mg (tablet)', Backman 1998
+- study_id: S007
+  dataset: Chung 2006 - Control (Perpetrator Placebo) - Midazolam - PO - 0.075 mg/kg - Plasma - agg. (n=18)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 0.075 mg/kg (syrup)', Chung 2006
+- study_id: S008
+  dataset: Gorski 1998 - po Control (Perpetrator Placebo) - Midazolam - PO - 4 mg - Whole Blood - agg. (n=16)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 4 mg (solution)', Gorski 1998
+- study_id: S009
+  dataset: Gorski 1998 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=16)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.05 mg/kg (30 min)', Gorski 1998
+- study_id: S010
+  dataset: Gorski 2003 - po Control (Perpetrator Placebo) - Midazolam - PO - 4 mg - Whole Blood - agg. (n=52)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 4 mg (solution)', Gorski 2003
+- study_id: S011
+  dataset: Gorski 2003 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=52)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.05 mg/kg (30 min)', Gorski 2003
+- study_id: S012
+  dataset: Greenblat 1984 - iv - f, 136kg, 36y (obese female) - Midazolam - IV - 5 mg - Plasma - typical (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S013
+  dataset: Greenblat 1984 - iv - f, 61kg, 37y (normal female) - Midazolam - IV - 5 mg - Plasma - typical (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S014
+  dataset: Greenblat 1984 - iv - m, 70kg, 32y (young male) - Midazolam - IV - 5 mg - Plasma - typical (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S015
+  dataset: Greenblat 1984 - iv - m, 80kg, 70y (elderly male) - Midazolam - IV - 5 mg - Plasma - typical (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S016
+  dataset: Greenblat 1984 - po - f, 136kg, 36y (obese female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S017
+  dataset: Greenblat 1984 - po - f, 61kg, 37y (normal female) - Midazolam - PO - 10 mg - Plasma - typical (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S018
+  dataset: Greenblat 1984 - po - m, 70kg, 32y (young male) - Midazolam - PO - 10 mg - Plasma - typical (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S019
+  dataset: Greenblat 1984 - po - m, 80kg, 70y (elderly male) - Midazolam - PO - 10 mg - Plasma - typical (n=9)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S020
+  dataset: Greenblat 2003 - Control (Perpetrator Placebo) - Midazolam - PO - 6 mg - Plasma - agg. (n=25)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 6 mg (solution)', Greenblat 2003
+- study_id: S021
+  dataset: Greenblat 2003 - with Perpetrator (GFJ) - Midazolam - PO - 6 mg - Plasma - agg. (n=25)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S022
+  dataset: Gurley 2006 - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 8 mg (solution)', Gurley 2006
+- study_id: S023
+  dataset: Gurley 2006 - Control pre-Clarithromycin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 8 mg (solution)', Gurley 2006
+- study_id: S024
+  dataset: Gurley 2006 - Control pre-Black cohosh (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 8 mg (solution)', Gurley 2006
+- study_id: S025
+  dataset: Gurley 2006 - Control pre-Milk thistle (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=19)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 8 mg (solution)', Gurley 2006
+- study_id: S026
+  dataset: Gurley 2008a - Control pre-Rifampicin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 8 mg (solution)', Gurley 2008a
+- study_id: S027
+  dataset: Gurley 2008a - Control pre-Clarithromycin (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 8 mg (solution)', Gurley 2008a
+- study_id: S028
+  dataset: Gurley 2008a - Control pre-Goldenseal (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 8 mg (solution)', Gurley 2008a
+- study_id: S029
+  dataset: Gurley 2008a - Control pre-Kava kava (Perpetrator Placebo) - Midazolam - PO - 8 mg - Plasma - agg. (n=16)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 8 mg (solution)', Gurley 2008a
+- study_id: S030
+  dataset: Heizmann 1983 - iv 0.15 mg/kg - Indiv. CH.B. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.15 mg/kg (bolus)', Heizmann 1983
+- study_id: S031
+  dataset: Heizmann 1983 - iv 0.15 mg/kg - Indiv. K.M. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.15 mg/kg (bolus)', Heizmann 1983
+- study_id: S032
+  dataset: Heizmann 1983 - iv 0.15 mg/kg - Indiv. E.Sch. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.15 mg/kg (bolus)', Heizmann 1983
+- study_id: S033
+  dataset: Heizmann 1983 - iv 0.15 mg/kg - Indiv. R.H. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.15 mg/kg (bolus)', Heizmann 1983
+- study_id: S034
+  dataset: Heizmann 1983 - iv 0.15 mg/kg - Indiv. A.St. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.15 mg/kg (bolus)', Heizmann 1983
+- study_id: S035
+  dataset: Heizmann 1983 - iv 0.15 mg/kg - Indiv. O.A. - Midazolam - IV - 0.15 mg/kg - Plasma - indiv.
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.15 mg/kg (bolus)', Heizmann 1983
+- study_id: S036
+  dataset: Heizmann 1983 - po 10 mg - Indiv. K.M. - Midazolam - PO - 10 mg - Plasma - indiv.
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 10 / 20 / 40 mg (tablet)', Heizmann 1983
+- study_id: S037
+  dataset: Heizmann 1983 - po 10 mg - Indiv. O.A. - Midazolam - PO - 10 mg - Plasma - indiv.
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 10 / 20 / 40 mg (tablet)', Heizmann 1983
+- study_id: S038
+  dataset: Heizmann 1983 - po 10 mg - Indiv. R.H. - Midazolam - PO - 10 mg - Plasma - indiv.
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 10 / 20 / 40 mg (tablet)', Heizmann 1983
+- study_id: S039
+  dataset: Heizmann 1983 - po 20 mg - Indiv. A.St. - Midazolam - PO - 20 mg - Plasma - indiv.
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 10 / 20 / 40 mg (tablet)', Heizmann 1983
+- study_id: S040
+  dataset: Heizmann 1983 - po 20 mg - Indiv. CH.B. - Midazolam - PO - 20 mg - Plasma - indiv.
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 10 / 20 / 40 mg (tablet)', Heizmann 1983
+- study_id: S041
+  dataset: Heizmann 1983 - po 20 mg - Indiv. E.Sch. - Midazolam - PO - 20 mg - Plasma - indiv.
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 10 / 20 / 40 mg (tablet)', Heizmann 1983
+- study_id: S042
+  dataset: Heizmann 1983 - po 20 mg - Indiv. K.M. - Midazolam - PO - 20 mg - Plasma - indiv.
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 10 / 20 / 40 mg (tablet)', Heizmann 1983
+- study_id: S043
+  dataset: Heizmann 1983 - po 20 mg - Indiv. O.A. - Midazolam - PO - 20 mg - Plasma - indiv.
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 10 / 20 / 40 mg (tablet)', Heizmann 1983
+- study_id: S044
+  dataset: Heizmann 1983 - po 20 mg - Indiv. R.H. - Midazolam - PO - 20 mg - Plasma - indiv.
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 10 / 20 / 40 mg (tablet)', Heizmann 1983
+- study_id: S045
+  dataset: Heizmann 1983 - po 40 mg - Indiv. A.St. - Midazolam - PO - 40 mg - Plasma - indiv.
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 10 / 20 / 40 mg (tablet)', Heizmann 1983
+- study_id: S046
+  dataset: Heizmann 1983 - po 40 mg - Indiv. CH.B. - Midazolam - PO - 40 mg - Plasma - indiv.
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 10 / 20 / 40 mg (tablet)', Heizmann 1983
+- study_id: S047
+  dataset: Heizmann 1983 - po 40 mg - Indiv. E.Sch. - Midazolam - PO - 40 mg - Plasma - indiv.
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 10 / 20 / 40 mg (tablet)', Heizmann 1983
+- study_id: S048
+  dataset: Hohmann 2015 - iv 0.001 mg - Midazolam - IV - 0.001 mg - Plasma - agg. (n=16)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1 (model building) table, row ''Hohmann 2015'': iv 0.001 mg, iv 1 mg, oral 0.003 mg, oral
+    3 mg'
+- study_id: S049
+  dataset: Hohmann 2015 - iv 1 mg - Midazolam - IV - 1 mg - Plasma - agg. (n=16)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1 (model building) table, row ''Hohmann 2015'': iv 0.001 mg, iv 1 mg, oral 0.003 mg, oral
+    3 mg'
+- study_id: S050
+  dataset: Hohmann 2015 - po 0.003 mg - Midazolam - PO - 0.003 mg - Plasma - agg. (n=16)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1 (model building) table, row ''Hohmann 2015'': iv 0.001 mg, iv 1 mg, oral 0.003 mg, oral
+    3 mg'
+- study_id: S051
+  dataset: Hohmann 2015 - po 3 mg - Midazolam - PO - 3 mg - Plasma - agg. (n=16)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1 (model building) table, row ''Hohmann 2015'': iv 0.001 mg, iv 1 mg, oral 0.003 mg, oral
+    3 mg'
+- study_id: S052
+  dataset: Hyland 2009 - 3-mg oral dose (as fraction of dose) - Midazolam-N-Glucuronide - PO - 3 mg - Urine - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1 (model building) table, row ''Hyland 2009'': N-glucuronide in urine after 3 mg oral
+    and 1 mg iv'
+- study_id: S053
+  dataset: Hyland 2009 - 1-mg i.v. dose (as fraction of dose) - Midazolam-N-Glucuronide - IV - 1 mg - Urine - agg. (n=6)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1 (model building) table, row ''Hyland 2009'': N-glucuronide in urine after 3 mg oral
+    and 1 mg iv'
+- study_id: S054
+  dataset: Kharasch 1997 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - typical (n=9)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 1 mg (bolus)', Kharasch 1997
+- study_id: S055
+  dataset: Kharasch 2004 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=10)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 1 mg (bolus)', Kharasch 2004
+- study_id: S056
+  dataset: 'Kharasch 2004 - po #1 Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=10)'
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 3 mg (solution)', Kharasch 2004
+- study_id: S057
+  dataset: Kharasch 2011 - po Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=12)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 3 mg (solution)', Kharasch 2011
+- study_id: S058
+  dataset: Kharasch 2011 - iv Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=12)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 1 mg (bolus)', Kharasch 2011
+- study_id: S059
+  dataset: Link 2008 - iv Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=8)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S060
+  dataset: Link 2008 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=8)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1 (model building) table, row ''Link 2008'': 7.5 mg tablet, absence of rifampicin'
+- study_id: S061
+  dataset: Majumdar 2007 - po Control (Perpetrator Placebo) - Midazolam - IV - 2 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S062
+  dataset: Majumdar 2007 - po with Perpetrator (Aprepitant) - Midazolam - IV - 2 mg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S063
+  dataset: Olkkola 1993 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=6)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.05 mg/kg (2 min)', Olkkola 1993
+- study_id: S064
+  dataset: Olkkola 1994 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=9)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1 (model building) table, row ''Olkkola 1994'': 7.5 mg tablet, absence of itraconazole'
+- study_id: S065
+  dataset: Phimmasone 2001 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=6)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 1 mg (bolus)', Phimmasone 2001
+- study_id: S066
+  dataset: Reitman 2011 - Week 4 after Perpetrator (Rifampicin) - Midazolam - PO - 2 mg - Plasma - agg. (n=11)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S067
+  dataset: Saari 2006 - po Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=10)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1 (model building) table, row ''Saari 2006'': 7.5 mg tablet, absence of voriconazole'
+- study_id: S068
+  dataset: Saari 2006 - iv Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=10)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S069
+  dataset: Schwagmeier 1998 - iv administration - Midazolam - IV - 5 mg - Plasma - agg. (n=8)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 5 mg (30 sec)', Schwagmeier 1998
+- study_id: S070
+  dataset: Smith 1981 - iv 5 mg - Midazolam - IV - 5 mg - Plasma - agg. (n=6)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 5 mg (bolus)', Smith 1981
+- study_id: S071
+  dataset: Smith 1981 - oral solution 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 10 mg (solution)', Smith 1981
+- study_id: S072
+  dataset: Smith 1981 - oral tablet 10 mg - Midazolam - PO - 10 mg - Plasma - agg. (n=6)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 10 mg (tablet)', Smith 1981
+- study_id: S073
+  dataset: Szalat 2007 - Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=3)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.05 mg/kg (bolus)', Szalat 2007
+- study_id: S074
+  dataset: Templeton 2010 - Control (Perpetrator Placebo) - Midazolam - PO - 2 mg - Plasma - agg. (n=6)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 2 mg (solution)', Templeton 2010
+- study_id: S075
+  dataset: Tham 2006 - Control (Perpetrator Placebo) - Midazolam - IV - 1 mg - Plasma - agg. (n=28)
+  role: not_determinable
+  basis: Section2.2_Data.md §2.2.2 verification table lists Tham 2006 under 'po 5 mg (solution)'; the snapshot's Tham 2006
+    dataset is IV 1 mg; the report's row does not match it
+- study_id: S076
+  dataset: Thummel 1996 - iv - female - Midazolam - IV - 1 mg - Urine - agg. (n=10)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1 (model building) table, row ''Thummel 1996'': unchanged midazolam in urine after 2 mg
+    oral and 1 mg iv'
+- study_id: S077
+  dataset: Thummel 1996 - iv - male - Midazolam - IV - 1 mg - Urine - agg. (n=10)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1 (model building) table, row ''Thummel 1996'': unchanged midazolam in urine after 2 mg
+    oral and 1 mg iv'
+- study_id: S078
+  dataset: Thummel 1996 - po - female - Midazolam - PO - 2 mg - Urine - agg. (n=10)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1 (model building) table, row ''Thummel 1996'': unchanged midazolam in urine after 2 mg
+    oral and 1 mg iv'
+- study_id: S079
+  dataset: Thummel 1996 - po - male - Midazolam - PO - 2 mg - Urine - agg. (n=10)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1 (model building) table, row ''Thummel 1996'': unchanged midazolam in urine after 2 mg
+    oral and 1 mg iv'
+- study_id: S080
+  dataset: Yeates 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=12)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 15 mg (tablet)', Yeates 1996
+- study_id: S081
+  dataset: Zimmermann 1996 - Control (Perpetrator Placebo) - Midazolam - PO - 15 mg - Plasma - agg. (n=12)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 15 mg (tablet)', Zimmermann 1996
+- study_id: S082
+  dataset: Olkkola 1996 - day 6 (po) Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=12)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1 (model building) table, row ''Olkkola 1996'': 7.5 mg tablet, absence of itraconazole'
+- study_id: S083
+  dataset: Olkkola 1996 - day 4 (iv) Control (Perpetrator Placebo) - Midazolam - IV - 0.05 mg/kg - Plasma - agg. (n=12)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S084
+  dataset: Olkkola 1996 - day 1 (po) Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=12)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1 (model building) table, row ''Olkkola 1996'': 7.5 mg tablet, absence of itraconazole'
+- study_id: S085
+  dataset: Ahonen 1995 - Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=12)
+  role: development
+  basis: 'Section2.2_Data.md §2.2.2.1 (model building) table, row ''Ahonen 1995'': 7.5 mg tablet, absence of itraconazole'
+- study_id: S086
+  dataset: Eap 2004 - 7.5 mg Control (Perpetrator Placebo) - Midazolam - PO - 7.5 mg - Plasma - agg. (n=13)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 7.5 mg (solution)', Eap 2004
+- study_id: S087
+  dataset: Eap 2004 - 0.075 mg Control (Perpetrator Placebo) - Midazolam - PO - 0.075 mg - Plasma - agg. (n=21)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 0.075 mg (solution)', Eap 2004
+- study_id: S088
+  dataset: Swart 2002 - day 5 Control (Perpetrator Placebo) - Midazolam - IV - 0.075 mg/kg - Plasma - agg. (n=8)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.075 mg/kg (1 min)', Swart 2002
+- study_id: S089
+  dataset: Bornemann 1986 - 1 h before a meal - Midazolam - PO - 15 mg - Plasma - agg. (n=18)
+  role: not_determinable
+  basis: Section2.2_Data.md §2.2.2 verification table lists Bornemann 1986 under 'po 15 mg (tablet)' without a meal condition;
+    the snapshot has three non-'1 h after' Bornemann arms; the report does not say which one that row means
+- study_id: S090
+  dataset: Bornemann 1986 - fasting condition - Midazolam - PO - 15 mg - Plasma - agg. (n=18)
+  role: not_determinable
+  basis: Section2.2_Data.md §2.2.2 verification table lists Bornemann 1986 under 'po 15 mg (tablet)' without a meal condition;
+    the snapshot has three non-'1 h after' Bornemann arms; the report does not say which one that row means
+- study_id: S091
+  dataset: Bornemann 1986 - with a meal - Midazolam - PO - 15 mg - Plasma - agg. (n=18)
+  role: not_determinable
+  basis: Section2.2_Data.md §2.2.2 verification table lists Bornemann 1986 under 'po 15 mg (tablet)' without a meal condition;
+    the snapshot has three non-'1 h after' Bornemann arms; the report does not say which one that row means
+- study_id: S092
+  dataset: Darwish 2008 - iv - Midazolam - IV - 2 mg - Plasma - agg. (n=24)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 2 mg (bolus)', Darwish 2008
+- study_id: S093
+  dataset: Darwish 2008 - oral - Midazolam - PO - 5 mg - Plasma - agg. (n=24)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 5 mg (solution)', Darwish 2008
+- study_id: S094
+  dataset: Lam 2003 - Midazolam before Fluvoxamine - Midazolam - PO - 10 mg - Plasma - agg. (n=10)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 10 mg (solution)', Lam 2003
+- study_id: S095
+  dataset: Lam 2003 - Midazolam before Ketoconazole - Midazolam - PO - 10 mg - Plasma - agg. (n=10)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 10 mg (solution)', Lam 2003
+- study_id: S096
+  dataset: van Dyk 2018 - Midazolam in South Asian at baseline - Midazolam - PO - 1 mg - Plasma - agg. (n=11)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 1 mg (solution)', van Dyk 2018
+- study_id: S097
+  dataset: van Dyk 2018 - Midazolam in Caucasian at baseline - Midazolam - PO - 1 mg - Plasma - agg. (n=19)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 1 mg (solution)', van Dyk 2018
+- study_id: S098
+  dataset: Markert 2013 - Control (Perpetrator Placebo) - Midazolam - PO - 3 mg - Plasma - agg. (n=11)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 3 mg (solution)', Markert 2013
+- study_id: S099
+  dataset: Prueksaritanont 2017 - Midazolam in microdosecocktail alone - Midazolam - PO - 10 µg - Plasma - agg. (n=12)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 0.01 mg (solution)', Prueksaritanont 2017
+- study_id: S100
+  dataset: Quinney 2008 - Control iv Midazolam All - Midazolam - IV - 0.05 mg/kg - Whole Blood - agg. (n=16)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 0.05 mg/kg (30 min)', Quinney 2008
+- study_id: S101
+  dataset: Quinney 2008 - Control po Midazolam All - Midazolam - PO - 3.0 - 4.0 mg - Whole Blood - agg. (n=16)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 3.5 mg (solution)', Quinney 2008
+- study_id: S102
+  dataset: Okudaira 2007 - EM 0 Control (Perpetrator Placebo) - Midazolam - PO - 5 mg - Plasma - agg. (n=12)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 5 mg (solution)', Okudaira 2007
+- study_id: S103
+  dataset: Shin 2013 - Control phase (Midazolam alone) - Midazolam - IV - 1 mg - Plasma - agg. (n=24)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 1 mg (bolus)', Shin 2013
+- study_id: S104
+  dataset: Shin 2016 - Midazolam alone - Midazolam - IV - 1 mg - Plasma - agg. (n=12)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'iv 1 mg (bolus)', Shin 2016
+- study_id: S105
+  dataset: Backman 1994 - Midazolam with placebo - Midazolam - PO - 15 mg - Plasma - agg. (n=9)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 15 mg (tablet)', Backman 1994
+- study_id: S106
+  dataset: Katzenmaier 2010 - Midazolam control - Midazolam - PO - 3 mg - Plasma - agg. (n=12)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 3 mg (solution)', Katzenmaier 2010
+- study_id: S107
+  dataset: Mikus 2017 - Midazolam control PO - Midazolam - PO - 4 mg - Plasma - agg. (n=12)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'Mikus 2017 (4 mg po solution, followed by 2 mg iv 6 h later)'
+- study_id: S108
+  dataset: Mikus 2017 - Midazolam control IV - Midazolam - IV - 2 mg - Plasma - agg. (n=12)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'Mikus 2017 (4 mg po solution, followed by 2 mg iv 6 h later)'
+- study_id: S109
+  dataset: Yu 2004 - Control CYP3A5*1/*1 - Midazolam - IV - 1 mg - Plasma - agg. (n=6)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S110
+  dataset: Yu 2004 - Control CYP3A5*1/*3 - Midazolam - IV - 1 mg - Plasma - agg. (n=6)
+  role: not_determinable
+  basis: neither the report nor the snapshot's parameter identifications name it
+- study_id: S111
+  dataset: Yu 2004 - Control CYP3A5*3/*3 - Midazolam - IV - 1 mg - Plasma - agg. (n=7)
+  role: not_determinable
+  basis: Section2.2_Data.md §2.2.2 verification table lists 'iv 1 mg (2 min), Corean CYP3A5*3/*3 only, CYP3A4 reference concentration
+    adjusted' (Yu 2004); the snapshot's 'PI Korean (Yu 2004 study)' fits the CYP3A4 reference concentration to this dataset,
+    so it is not a pure verification dataset
+- study_id: S112
+  dataset: Wiesinger 2020 - Control phase (no RIF) - Midazolam - PO - 1 mg - Plasma - agg. (n=65)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 1 mg (solution)', Wiesinger 2020
+- study_id: S113
+  dataset: Chattopadhyay 2018 - Control (without Rifampicin) - Midazolam - PO - 1 mg - Plasma - agg. (n=11)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 1 mg (solution)', Chattopadhyay 2018
+- study_id: S114
+  dataset: Lutz 2018 - Cohort 1, Control - Midazolam - PO - 2 mg - Plasma - agg. (n=20)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 2 mg (solution)', Lutz 2018
+- study_id: S115
+  dataset: Lutz 2018 - Cohort 2, Control - Midazolam - PO - 2 mg - Plasma - agg. (n=20)
+  role: evaluation
+  basis: Section2.2_Data.md §2.2.2.2 verification table, 'po 2 mg (solution)', Lutz 2018
