@@ -256,6 +256,21 @@ class FactCorrection(_Frozen):
         return self
 
 
+def _from_a_correction(reading: FileReading, by_id: dict[str, FileReading]) -> bool:
+    """Whether the reading holds a person's correction: it is one, or it is an additive reading (which copies the facts
+    of the reading it adds to) made on one. A re-read is read from the file afresh and holds none."""
+    seen: set[str] = set()
+    current: FileReading | None = reading
+    while current is not None and current.reading_id not in seen:
+        if current.kind == "correction":
+            return True
+        if current.kind != "additive":
+            return False
+        seen.add(current.reading_id)
+        current = by_id.get(current.based_on)
+    return False
+
+
 def reader_version(*, checklist_version: str, prompt_version: str, lines_version: str, parser: str, ocr: bool) -> str:
     """The reading's version, which keys it with the content: a change to any part gives another reading (new lines,
     new questions). Every part must be known; an empty one is refused rather than keyed as ""."""
@@ -346,14 +361,19 @@ class ReadingStore:
         return rows
 
     def current(self, sha256: str, reader_version: str) -> FileReading | None:
-        """The tenant's reading of this content by this reader: the newest non-imported reading of that version any
-        project accepted, else its first reading; None when it was never read by this reader."""
-        ours = [r for r in self.readings(sha256) if r.reader.reader_version == reader_version]
+        """The tenant's reading of this content by this reader, which a project reading it for the first time takes
+        with no person's word: the newest reading of that version any project accepted that the reader made (not
+        imported, not a person's correction nor a reading made on one), else its first reading; None when it was never
+        read by this reader. A correction reaches another project only when a person there accepts it (`newer`, spec
+        §5.1), never by being current."""
+        every = self.readings(sha256)
+        by_id = {r.reading_id: r for r in every}
         accepted = {row["reading_id"] for row in self._accepted(sha256)}
-        taken = [r for r in ours if r.kind != "imported" and r.reading_id in accepted]
+        taken = [r for r in every if r.reader.reader_version == reader_version and r.kind != "imported"
+                 and r.reading_id in accepted and not _from_a_correction(r, by_id)]
         if taken:
             return taken[-1]
-        return next((r for r in ours if r.kind == "first"), None)
+        return next((r for r in every if r.kind == "first" and r.reader.reader_version == reader_version), None)
 
     def used(self, sha256: str, project_id: str) -> FileReading | None:
         """The reading this project accepted last; None when it accepted none."""

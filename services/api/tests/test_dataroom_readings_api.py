@@ -320,6 +320,12 @@ def test_correction_needs_step_up(setup, monkeypatch):
     assert again.status_code == 409 and len(signed) == 1 and len(readings.corrections(sha)) == 1
     stale = {**body, "reading_id": "r009"}
     assert c.post(f"{API}/readings/{sha}/corrections", headers=H, json=stale).status_code == 404
+    # a correction frozen whose signed record is missing is no reading of the file: not compared, not taken
+    unsigned = readings.put(readings.get(sha, "r002").model_copy(update={"reading_id": "", "based_on": "r002"}))
+    assert c.get(f"{API}/readings/{sha}/diff", params={"base": "r002", "new": unsigned.reading_id}, headers=H).status_code == 404
+    assert c.post(f"{API}/readings/{sha}:accept", headers=H,
+                  json={"reading_id": unsigned.reading_id, "reason": "take it"}).status_code == 404
+    assert _file(c)["newer_readings"] == []
 
 
 @pytest.mark.req("T81")

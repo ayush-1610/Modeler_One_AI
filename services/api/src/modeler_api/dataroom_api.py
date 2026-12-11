@@ -725,9 +725,12 @@ def _readings(room: DataRoomStore, principal: Any, store: ProjectStore) -> dict[
 
 
 def _reading(room: DataRoomStore, sha256: str, reading_id: str) -> FileReading:
-    """A reading of this content the project may see: never another project's imported one (it is that project's)."""
-    got = ReadingStore(room.ws).get(sha256, reading_id)
-    if got is None or (got.kind == "imported" and got.project != room.ws.project_id):
+    """A reading of this content the project may see: never another project's imported one (it is that project's), nor a
+    correction whose signed record is missing (it is never used, plan T81)."""
+    readings = ReadingStore(room.ws)
+    got = readings.get(sha256, reading_id)
+    if (got is None or (got.kind == "imported" and got.project != room.ws.project_id)
+            or (got.kind == "correction" and reading_id not in {r["reading_id"] for r in readings.corrections(sha256)})):
         raise HTTPException(status_code=404, detail=f"no reading {reading_id} of this file")
     return got
 

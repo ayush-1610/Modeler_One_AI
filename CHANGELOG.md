@@ -30,7 +30,13 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
     new reading, the signature and digest, each item's status before and after); then the reading accepted for the
     project that made it (`dataroom.reading.accept`). Another project keeps its reading and is offered the correction,
     as a re-read (spec §5.1). A correction frozen with no line (the audit or the line failed) is never offered or
-    accepted. `ReadingStore.corrections(sha256)` reads the lines.
+    accepted, compared or served (`GET readings/{sha256}/diff` and `:accept` answer 404 for it). `ReadingStore.corrections(sha256)`
+    reads the lines.
+  - **A correction never becomes the tenant's reading by itself** (found by T81's security review): `ReadingStore.current`,
+    which a project reading the bytes for the first time takes with no person's word (`frozen.reading_for`), skips a
+    correction and an additive reading made on one (it copies the person's facts); such a project gets the reader's
+    reading and is offered the correction (`newer`). Without this, a writer of one project could put values into
+    another project of the tenant they cannot open. An accepted re-read stays current, as before.
   - **Refused, nothing written:** no signature, no reason, a reading the project does not use, a fact the reading does
     not hold, an item it never asked, a table (read the file again), a fact whose field is not its item's, a fact of no
     item on a checklist item's field, and an **imported reading** (one project's, from before frozen readings: read the

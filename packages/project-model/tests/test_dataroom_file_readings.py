@@ -434,6 +434,9 @@ def test_other_project_keeps_its_reading(tmp_path):
 
     assert p1.used(SHA, "p1") == new
     assert p2.used(SHA, "p2") == base and p2.newer(SHA, "p2") == (new,)
+    # a project reading these bytes for the first time takes the reader's reading, never a person's correction: it is
+    # offered the correction, as p2 is (security review, T81)
+    assert p1.current(SHA, RV) == base
     assert [f.value for f in to_extraction(p2.used(SHA, "p2"), PATH).facts] == ["24"]
     p2.accept(SHA, new.reading_id, project_id="p2", by="maria", reason="checked the synopsis too")
     assert p2.used(SHA, "p2") == new
@@ -447,6 +450,14 @@ def test_other_project_keeps_its_reading(tmp_path):
     with pytest.raises(ValueError):
         corrected(imported, [FactCorrection(item="population_n", before=read24, after=_person(read24, "22"))],
                   by="ayush", why=WHY)
+
+    # nor a reading made on a correction that copies its facts (additive); a re-read, read from the file afresh, may be
+    added = p1.put(new.model_copy(update={"reading_id": "", "kind": "additive", "based_on": new.reading_id}))
+    p1.accept(SHA, added.reading_id, project_id="p1", by="ayush", reason="taken at the send")
+    assert p1.current(SHA, RV) == base
+    reread = p1.put(base.model_copy(update={"reading_id": "", "kind": "reread", "based_on": added.reading_id}))
+    p1.accept(SHA, reread.reading_id, project_id="p1", by="ayush", reason="read again")
+    assert p1.current(SHA, RV) == reread
 
 
 @pytest.mark.req("T81")
