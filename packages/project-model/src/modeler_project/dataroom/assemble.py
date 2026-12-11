@@ -1130,13 +1130,14 @@ def _bound_decision(made: Mapping[str, Mapping[str, str]], row: SolubilityRow, *
 
 
 def _suggested_solubility(rows: Sequence[SolubilityRow], convention: RoomDecision | None, *, dose_mg: float | None,
-                          glass_ml: float) -> tuple[int, str, bool]:
-    """The reference solubility the room suggests (T71; T66 R-21), with why, and whether any line states a pH. PK-Sim
-    scales the reference solubility from the pH it was measured at, so the suggestion is a solubility whose own line
-    gives that pH (stated, or by a convention not left aside, D4), and one the send can use as it stands: a value, or a
-    lower bound the dose dissolves at (dose number ≤ 1, T26). Among those: a value before a bound, water first, a stated
-    pH before one by convention, then the files' order. With none, the solubility in water (else the first) as before:
-    the card then asks for its pH. The third value: whether the suggestion has a pH."""
+                          glass_ml: float) -> tuple[int | None, str, bool]:
+    """The reference solubility the room suggests (T71, T91; T66 R-21, N-04), with why, and whether it has a pH. PK-Sim
+    scales the reference solubility from the pH it was measured at, so the room suggests only a solubility whose own line
+    gives that pH (stated, or by a convention not left aside, D4) and a number: a value, or a lower bound. Among those: one
+    the send can use as it stands first (a value, or a bound the dose dissolves at, dose number ≤ 1, T26), then a value
+    before a bound, water first, a stated pH before one by convention, then the files' order. A bound whose dose number
+    is above 1 or not known (no dose yet) is still suggested: its own card (T26) decides whether it is used. With no line
+    that states a pH, no suggestion (None): the choice stays the person's, and the card asks for the pH with it."""
 
     def has_ph(r: SolubilityRow) -> bool:
         return r.ph is not None or (r.ph_convention is not None and (convention is None or convention.chosen != "leave"))
@@ -1150,39 +1151,47 @@ def _suggested_solubility(rows: Sequence[SolubilityRow], convention: RoomDecisio
     def water(r: SolubilityRow) -> bool:
         return "water" in r.medium.lower()
 
-    paired = [i for i, r in enumerate(rows) if has_ph(r) and usable(r)]
-    if paired:
-        i = min(paired, key=lambda n: (rows[n].solubility_mg_ml is None, not water(rows[n]),
-                                       rows[n].ph is None or rows[n].ph_by_convention, n))
-        r = rows[i]
-        if r.solubility_mg_ml is None:
-            why = (f"a solubility with the pH it was measured at, written as a lower bound the dose dissolves at (dose "
-                   f"number {dose_number(dose_mg, r.lower_bound_mg_ml, glass_ml):.3g} ≤ 1)")
-        else:
-            why = "the solubility in water" if water(r) else "the first measured solubility with the pH it was measured at"
-        passed = [x.medium for x in rows if water(x) and not has_ph(x)]
-        if passed and not water(r):
-            why += f"; {passed[0]} is written with no pH, and PK-Sim needs the pH the solubility was measured at"
-        return i, why, True
-    i = next((n for n, r in enumerate(rows) if water(r)), 0)
-    why = "the solubility in water" if water(rows[i]) else "the first measured medium; compare with the pKa"
-    if not has_ph(rows[i]):
-        why += ": it is written with no pH, so the pH it was measured at is entered with it"
-    if any(has_ph(r) for r in rows if r is not rows[i]):
-        why += ("; the solubilities that state a pH cannot be used as they stand (no number, or a lower bound the dose "
-                "may not dissolve at)")
-    return i, why, has_ph(rows[i])
+    paired = [i for i, r in enumerate(rows)
+              if has_ph(r) and (r.solubility_mg_ml is not None or (r.lower_bound_mg_ml or 0) > 0)]
+    if not paired:
+        return None, ("no suggestion: every solubility in the files is written with no pH (or no number), and PK-Sim "
+                      "needs the pH it was measured at; choose one and enter its pH, or enter both"), False
+    i = min(paired, key=lambda n: (not usable(rows[n]), rows[n].solubility_mg_ml is None, not water(rows[n]),
+                                   rows[n].ph is None or rows[n].ph_by_convention, n))
+    r = rows[i]
+    if r.solubility_mg_ml is not None:
+        why = "the solubility in water" if water(r) else "the first measured solubility with the pH it was measured at"
+    else:
+        do = dose_number(dose_mg, r.lower_bound_mg_ml, glass_ml)
+        why = "a solubility with the pH it was measured at, written as a lower bound"
+        why += (f" the dose dissolves at (dose number {do:.3g} ≤ 1)" if do is not None and do <= 1 else
+                f": the dose may not dissolve at it (dose number {do:.3g} > 1), so its own card decides whether it is used"
+                if do is not None else
+                ": the dose is not known yet, so its own card decides whether the bound is used")
+    if r.ph is None:
+        # its pH by convention, suggested on its own card and applied only once a person confirms it (D4)
+        why += (f"; its pH, {r.ph_convention:g} by convention for {r.medium}, is used once confirmed (Decisions: pH of "
+                "media named without one)")
+    passed = [x.medium for x in rows if water(x) and not has_ph(x)]
+    if passed and not water(r):
+        why += f"; {passed[0]} is written with no pH, and PK-Sim needs the pH the solubility was measured at"
+    return i, why, True
 
 
 def _reference_solubility(row: SolubilityRow | None, entered: Mapping[str, Value], bound: RoomDecision | None,
-                          convention: RoomDecision | None) -> list[InputRow]:
+                          convention: RoomDecision | None, *, offered: bool = False) -> list[InputRow]:
     """The reference solubility and its pH (T26): an entered value is read for each, and the pH row is always there
-    once a solubility is, saying how to give it when it has no value; a lower bound goes only by a person's choice, labelled."""
+    once a solubility is, saying how to give it when it has no value; a lower bound goes only by a person's choice, labelled.
+    `offered`: the files give solubilities, none chosen yet (none states its pH, so none is suggested, T91)."""
     key, name, unit = "phys.solubility.ref", label_of("phys.solubility.ref"), "mg/ml"
     out: list[InputRow] = []
     if key in entered:
         v = entered[key]
         out.append(InputRow(block="compound", name=key, label=name, value=v.value, unit=v.unit, status="entered", note=v.note))
+    elif row is None and offered:
+        out.append(InputRow(block="compound", name=key, label=name, unit=unit, status="missing", decision="solubility-ref",
+                            note="no solubility in the files states both a number and the pH it was measured at: choose "
+                                 "one (Decisions: Reference solubility) and enter its pH, or enter both"))
     elif row is None:
         out.append(InputRow(block="compound", name=key, label=name, unit=unit, status="missing",
                             note="not in the delivery: literature or a data request"))
@@ -1220,6 +1229,9 @@ def _reference_solubility(row: SolubilityRow | None, entered: Mapping[str, Value
         said = f" (the chosen solubility, {row.medium}, is at pH {row.ph:g})" if row is not None and row.ph is not None else ""
         out.append(InputRow(block="compound", name=REF_PH, label=ph_label, status="missing",
                             note=f"the solubility was entered: enter the pH it was measured at{said}"))
+    elif row is None and offered:
+        out.append(InputRow(block="compound", name=REF_PH, label=ph_label, status="missing", decision="solubility-ref",
+                            note="the pH the chosen solubility was measured at: enter it once one is chosen"))
     elif row is not None:
         if row.ph is None:
             ways = ["enter the pH it was measured at"]
@@ -1946,14 +1958,15 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                                                         glass_ml=rules.solubility.glass_volume_ml)
         asked = "Which measured solubility is the compound's reference solubility (PK-Sim scales it with pH from the pKa)?"
         if not with_ph:
-            # the suggestion states no pH (T71): the card asks for it, and where it is given (the Reference pH row)
+            # no line states a pH, so nothing is suggested (T71, T91): the card asks for the choice and its pH, and
+            # where the pH is given (the Reference pH row)
             asked += (" A solubility written with no pH needs the pH it was measured at: once chosen, enter that pH "
                       "on the Reference pH row (PK-Sim inputs); the send waits for it")
         decisions.append(_decision(inputs.decisions, RoomDecision(
             id="solubility-ref", title="Reference solubility", question=asked,
             options=tuple(Option(id=f"sol-{i}", label=f"{r.as_written} in {r.medium}" + (f" (pH {r.ph:g})" if r.ph is not None else ""))
                           for i, r in enumerate(solubility)),
-            suggested=f"sol-{suggested}", why=why,
+            suggested=f"sol-{suggested}" if suggested is not None else "", why=why,
             evidence=tuple(r.sources[0] for r in solubility if r.sources)[:3])))
         ref = _reference_row(solubility, _pick(decisions[-1]))
         if (ref is not None and ref.solubility_mg_ml is None and ref.lower_bound_mg_ml is not None
@@ -2103,7 +2116,8 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
         if key == "phys.solubility.ref":
             inputs_rows += _reference_solubility(
                 _reference_row(solubility, chosen.get("solubility-ref", "")), entered,
-                next((d for d in decisions if d.id.startswith(f"{SOLUBILITY_BOUND}:")), None), convention)
+                next((d for d in decisions if d.id.startswith(f"{SOLUBILITY_BOUND}:")), None), convention,
+                offered=bool(solubility))
             continue
         if key == "phys.pka.base.0":
             # an entered pKa settles its own row (or a conflict's rows) there, not every pKa row (T27)

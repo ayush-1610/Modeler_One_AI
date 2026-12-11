@@ -1,0 +1,77 @@
+# Drug product composition, Q1/Q2 (set 0.2, UNVERIFIED): which products, at which strength, and the composition table
+# (all required); what changed between the products and the unit's make-up (weights, coating, release) are asked.
+doc_type: drug_product_composition
+about: "The qualitative and quantitative composition of one or more drug products (a Q1/Q2 comparison, CMC 3.2.P.1)."
+items:
+  # --- products ----------------------------------------------------------------------------------------------------
+  - id: product-name
+    field: product.name
+    description: "Each product as the file names it: the drug, its dosage form and, in a study, its role (test, reference)."
+    required: true
+    form: text
+    group: product
+    labels: [Composition per tablet, Site A (reference), Site B (test), Product]
+  - id: product-strength
+    field: product.strength
+    description: "Each product's strength per unit (tablet, capsule, mL), as written, with the salt or free base it is stated as."
+    required: true
+    form: number_unit
+    group: product
+    labels: [Active substance, Strength, Composition per tablet]
+  - id: dosage-form
+    field: product.dosage_form
+    description: "The dosage form as written (tablet, film-coated tablet, capsule, oral solution, ...)."
+    required: false
+    form: text
+    group: product
+    labels: [Total (film-coated tablet), Dosage form, Pharmaceutical form]
+  - id: release
+    field: product.release
+    description: "The release type as written (immediate, delayed, extended or modified release)."
+    required: false
+    form: text
+    group: product
+    labels: [Immediate-release, Modified release, Release]
+  - id: manufacturer
+    field: product.manufacturer
+    description: "Who made the product and where (the manufacturing site), as written."
+    required: false
+    form: text
+    group: product
+    labels: [Site A, Site B, Manufacturer, Manufacturing site]
+  - id: product-batch
+    field: product.batch
+    description: "Each product's batch or lot number, as written."
+    required: false
+    form: text
+    group: product
+    labels: [Batch, Lot]
+  # --- composition -------------------------------------------------------------------------------------------------
+  - id: composition-table
+    field: "table:composition"
+    description: "Every composition table: each component with its function and grade, and its amount per unit (mg per tablet) or its share (%), per product, as written."
+    required: true
+    form: table
+    group: composition
+    labels: [Composition per tablet, Qualitative and quantitative composition, Component, Function]
+  - id: composition-change
+    field: product.composition_change
+    description: "What differs between the products (a component, its grade or amount, the process, the site or the supplier), as the file states it."
+    required: false
+    form: text
+    group: composition
+    labels: [Changes, Difference, Binder]
+  - id: core-weight
+    field: product.core_weight
+    description: "The unit's weight, core (uncoated) and coated, per product, with its unit."
+    required: false
+    form: number_unit
+    group: composition
+    labels: [Total, Core tablet weight, Tablet weight]
+  - id: coating
+    field: product.coating
+    description: "The coating (its type and amount per unit), per product, as written."
+    required: false
+    form: text
+    group: composition
+    labels: [Coating, Film coat]

@@ -15,7 +15,10 @@ test("Home and Projects read each project's steps from the list, and the side na
   await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
   const row = page.getByTestId("home-projects").getByTestId(`project-row-${projectId}`);
   await expect(row).toBeVisible();
-  await expect(row.getByRole("img", { name: /Start: .*, Data: .*, Review & sign: .*, Run: / })).toBeVisible();   // the four steps
+  await expect(row.getByRole("img", { name: /^Data room: .*, MAP: .*, Run: [^,]*$/ })).toBeVisible();   // the three screens (T92)
+  // the risk a person rated, not the record's assumed "medium" (T92, I-1): no one rated this one yet
+  await expect(row).toContainText("not rated");
+  await expect(row).not.toContainText("medium");
   await expect(row.getByRole("link", { name: "Confirm the brief" })).toHaveAttribute("href", `/projects/${projectId}/dataroom?section=question`);
   await expect(page.getByTestId("kpi-projects")).toContainText(/\d+/);
   await expect(page.getByTestId("dash-attention")).toBeVisible();
@@ -39,10 +42,11 @@ test("Home and Projects read each project's steps from the list, and the side na
   await page.getByRole("button", { name: "Clear the filter" }).click();
   await expect(page.getByTestId(`project-row-${projectId}`)).toBeVisible();
 
-  // the cards stay as an option: each card shows its four steps and opens the step that waits
+  // the cards stay as an option: each card shows its three screens and opens the one that waits
   await page.getByTestId("dash-view-cards").click();
   const card = page.getByTestId(`project-card-${projectId}`);
-  await expect(card.getByRole("list", { name: "Steps" }).getByRole("listitem")).toHaveCount(4);
+  await expect(card.getByRole("list", { name: "Steps" }).getByRole("listitem")).toHaveCount(3);
+  await expect(card.getByRole("list", { name: "Steps" })).toContainText("Data room");
   await expect(card).toHaveAttribute("href", new RegExp(`/projects/${projectId}/`));
   await page.getByTestId("dash-search").fill("no-such-compound-xyz");
   await expect(page.getByText("No projects match.")).toBeVisible();

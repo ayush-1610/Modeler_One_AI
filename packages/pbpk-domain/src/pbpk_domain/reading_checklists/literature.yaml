@@ -1,0 +1,172 @@
+# Literature paper (set 0.2, UNVERIFIED): required is only which drug and product its values are of (so a paper's
+# values are never taken as another drug's). Everything else is asked, not required: a paper is chosen for some of
+# these facts, never all. The disposition, physicochemical and study items are the drug substance summary's, the
+# label's and the CSR synopsis's questions. No validation project's delivery holds a paper.
+doc_type: literature
+about: "A published paper or abstract: the drug's properties and disposition, and the studies it reports."
+items:
+  # --- which drug --------------------------------------------------------------------------------------------------
+  - id: product-name
+    field: product.name
+    description: "Each product as the file names it: the drug, its dosage form and, in a study, its role (test, reference)."
+    required: true
+    form: text
+    group: product
+    labels: [Title, Abstract, Methods, Study drug]
+  # --- the study it reports ----------------------------------------------------------------------------------------
+  - id: design
+    field: study.design
+    description: "The design as written: crossover or parallel, randomised or fixed-sequence, single or replicate."
+    required: false
+    form: text
+    group: design
+    labels: [Methods, Study design, Design]
+  - id: population
+    field: study.population
+    description: "Who took part: healthy volunteers or patients (with the condition and its severity), as written."
+    required: false
+    form: text
+    group: design
+    labels: [Methods, Subjects, Patients, Participants]
+  - id: route
+    field: study.route
+    description: "Each treatment's route of administration (oral, intravenous infusion and its duration, ...), as written."
+    required: false
+    form: text
+    group: design
+    labels: [Methods, Administration, Dosing]
+  - id: dose
+    field: study.dose
+    description: "Each treatment's dose per administration: the number and unit as written, with the salt or free base it is stated as and any equivalence the file writes (e.g. 500 mg metformin hydrochloride, equivalent to 390 mg metformin)."
+    required: false
+    form: number_unit
+    group: treatments
+    labels: [Methods, Dose, Dosing]
+  - id: n-dosed
+    field: study.n_dosed
+    description: "The number of subjects dosed (or randomised and dosed), per period or treatment when the file splits it."
+    required: false
+    form: number_unit
+    group: disposition
+    labels: [Methods, Subjects, Participants, "n"]
+  - id: pk-results
+    field: "table:pk_parameters"
+    description: "Every table of PK parameters: by treatment (means or medians) or by subject, as written."
+    required: false
+    form: table
+    group: results
+    labels: [Results, Pharmacokinetic parameters, Table]
+  # --- physicochemical properties ----------------------------------------------------------------------------------
+  - id: pka
+    field: substance.pka
+    description: "Every pKa with its type (acidic or basic) and the group it belongs to, as written; or the file's statement that the drug has no ionisable group."
+    required: false
+    form: number_unit
+    group: physchem
+    labels: [pKa, Physicochemical properties]
+  - id: logp
+    field: substance.logp
+    description: "Every log P the file gives, each with how it was obtained (measured, calculated, a published model's optimised value) and its conditions, as written."
+    required: false
+    form: number_unit
+    group: physchem
+    labels: [log P, Lipophilicity, Model parameters]
+  - id: solubility
+    field: substance.solubility
+    description: "Every solubility value, each with its medium, pH (start and final when given), temperature and the form measured, as written; a bound (e.g. > 300 mg/mL) as written."
+    required: false
+    form: number_unit
+    group: physchem
+    labels: [Solubility, Model parameters]
+  - id: permeability
+    field: substance.permeability
+    description: "Every permeability value (Caco-2, MDCK, Peff), each with its direction, concentration and conditions, and the reference compounds' values when given; or the file's statement that none was measured."
+    required: false
+    form: number_unit
+    group: physchem
+    labels: [Permeability, Peff, Caco-2, Model parameters]
+  # --- ADME and disposition ----------------------------------------------------------------------------------------
+  - id: fu
+    field: adme.fu
+    description: "The fraction unbound in plasma or the plasma protein binding, each value as written with its method and source (a % bound stays a % bound: it is not the fraction unbound)."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Fraction unbound, Protein binding, Model parameters]
+  - id: bp-ratio
+    field: adme.bp_ratio
+    description: "The blood-to-plasma concentration ratio with its source (measured or literature), or the file's statement that it was not measured."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Blood-to-plasma ratio, B:P, Model parameters]
+  - id: clearance
+    field: adme.cl
+    description: "Every clearance the file gives (total, renal, hepatic, oral), each with what it is and its source."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Clearance, CL, Results]
+  - id: volume
+    field: adme.vd
+    description: "The volume of distribution (Vss, Vz, ...), with what it is and its source."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Volume of distribution, Vss, Results]
+  - id: bioavailability
+    field: adme.bioavailability
+    description: "The absolute oral bioavailability, with the product it is of and its source."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Bioavailability, F, Results]
+  - id: half-life
+    field: adme.half_life
+    description: "The elimination half-life, as written."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Half-life, t1/2, Results]
+  - id: tmax
+    field: adme.tmax
+    description: "The time to the peak concentration, as written."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [tmax, Results]
+  - id: metabolism
+    field: adme.metabolism
+    description: "How the drug is metabolised: the enzymes, each pathway's share (fm) when given, the main metabolites; or the file's statement that it is not metabolised."
+    required: false
+    form: text
+    group: adme
+    labels: [Metabolism, fm, CYP]
+  - id: excretion
+    field: adme.excretion
+    description: "The share of the dose excreted unchanged in urine (and in faeces), with the route it was given by, as written."
+    required: false
+    form: number_unit
+    group: adme
+    labels: [Excretion, fe, Urinary recovery]
+  - id: transporters
+    field: adme.transporters
+    description: "The transporters the drug is a substrate or an inhibitor of, as written."
+    required: false
+    form: text
+    group: adme
+    labels: [Transporters, P-gp, OATP]
+  - id: ddi
+    field: adme.ddi
+    description: "Every interaction the file states: the other drug, which drug is the victim and which the perpetrator, the mechanism (enzyme, transporter) and the change in exposure, as written."
+    required: false
+    form: text
+    group: adme
+    labels: [Interaction, DDI, AUC ratio]
+  - id: food-effect
+    field: adme.food_effect
+    description: "The effect of food on exposure (Cmax, AUC, tmax) and the advice the file gives on taking the drug with food."
+    required: false
+    form: text
+    group: adme
+    labels: [Food effect, Fed, Fasted]

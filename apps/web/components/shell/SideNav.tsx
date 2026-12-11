@@ -11,7 +11,7 @@
 // sign-in work, 2026-11-24); Agent activity since slice 7.
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -23,8 +23,9 @@ import { Account } from "@/components/shell/Account";
 import { useCampaignProject } from "@/components/shell/Breadcrumbs";
 import { Search } from "@/components/shell/Search";
 import { useResource } from "@/lib/hooks";
-import { STEP_ROUTES, type StepId, type StepRow } from "@/lib/pipeline";
+import { STEP_ROUTES, type StepRow } from "@/lib/pipeline";
 import { plain } from "@/lib/plain";
+import { SCREEN_LABEL, SCREENS, screenAt, screenRows, type ScreenId, type ScreenRow } from "@/lib/screens";
 import { stepReason } from "@/lib/words";
 
 type Item = { href: string; label: string; icon?: IconName; active: boolean; testId?: string; sub?: boolean };
@@ -88,71 +89,57 @@ function PortfolioNav({ admin }: { admin: boolean }) {
   );
 }
 
-const STEP_LABEL: Record<StepId, string> = { start: "1 · Start", inputs: "2 · Data", review: "3 · Review & sign", run: "4 · Run" };
 const STATE_ICON: Record<StepRow["state"], IconName> = { done: "checkc", needs_you: "alert", running: "half", not_started: "dotc" };
 const STATE_WORD: Record<StepRow["state"], string> = { done: "done", needs_you: "needs you", running: "running", not_started: "not started" };
-const ORDER: StepId[] = ["start", "inputs", "review", "run"];
+const label = (s: ScreenId) => `${SCREENS.indexOf(s) + 1} · ${SCREEN_LABEL[s]}`;
 /** A step's reasons as a person reads them: a check by its words, with no internal reference (UX-03 ST-36; lib/plain.ts). */
 const said = (s: StepRow) => s.reasons.map((r) => plain(stepReason(r, s.formulation)));
+/** Where a screen is worked on today (T92: the MAP and Run screens keep their old addresses until their redirects switch). */
+const screenLink = (base: string, projectId: string, s: ScreenId) =>
+  s === "dataroom" ? `${base}/dataroom` : STEP_ROUTES[s === "map" ? "review" : "run"](encodeURIComponent(projectId));
 
-/** The step a page belongs to, from its address (the step bar's `current`). Start is the Data room's question section
- *  (T18c: `/start` is a 308 to it, so no page of its own renders); the rest of the room is the Data step (UX-03 ST-35). */
-function stepAt(path: string, base: string, section: string | null): StepId | null {
-  const rest = path.slice(base.length);
-  if (rest.startsWith("/campaigns")) return "run";
-  if (rest.startsWith("/dataroom") && section === "question") return "start";
-  if (rest.startsWith("/inputs") || rest.startsWith("/dataroom")) return "inputs";
-  if (rest.startsWith("/plan")) return "review";
-  return null;
-}
-
-/** The project's four steps with where each stands (`GET /steps`), as the step bar had them: until Start is done, a step
- *  after it that has not begun cannot be opened from here (page review 1), and says why on hover. Data holds two pages:
- *  the Data room (what the client sent) and Inputs (what goes into the model), decision G1-1. */
+/** The project's three screens (T92, OJ6(a)): Data room, MAP, Run, each with where it stands from the API's four steps
+ *  (`GET /steps`; the Data room holds Start and the data, `lib/screens.ts`). Until Start is done, a screen after the room
+ *  that has not begun cannot be opened from here (page review 1), and says why on hover. */
 function StepsNav({ projectId, path }: { projectId: string; path: string }) {
   const base = `/projects/${encodeURIComponent(projectId)}`;
   const steps = useResource("/api/v1/projects/{project_id}/steps", { project_id: projectId }, { select: (d) => d.steps });
-  const rows: StepRow[] = steps.data ?? ORDER.map((step) => ({ step, label: step, state: "not_started", reasons: [], formulation: null } as unknown as StepRow));
   const known = steps.data !== null;
-  // the room's rail changes the section through the history API, which useSearchParams follows (DataRoom.tsx)
-  const section = useSearchParams().get("section");
-  const current = stepAt(path, base, section);
-  const start = rows.find((s) => s.step === "start");
+  const rows: ScreenRow[] = known ? screenRows(steps.data!) : SCREENS.map((screen) => ({ screen, state: "not_started", reasons: [], steps: [] }));
+  const current = screenAt(path.slice(base.length));
+  const start = steps.data?.find((s) => s.step === "start");
   const locked = known && start !== undefined && start.state !== "done";
   return (
     <nav className="sn-group" aria-label="Project steps" data-testid="stepper">
       <span className="sn-heading">Workflow</span>
       <ol>
-        {rows.map((s) => {
-          // Start's lock is on sending to the model (D4; plan 2026-11-27-one-way-in step 5): Inputs (the Data room) is open
-          // before Start is done; Review & sign and Run wait for it
-          const shut = locked && s.step !== "start" && s.step !== "inputs" && s.state === "not_started" && current !== s.step;
-          const title = s.reasons.length ? said(s).join("\n") : `${STEP_LABEL[s.step]}: ${STATE_WORD[s.state]}`;
-          const href = s.step === "inputs" ? `${base}/dataroom` : STEP_ROUTES[s.step](encodeURIComponent(projectId));
-          const icon = known ? <span className={`sn-icon state-${s.state}`} role="img" aria-label={STATE_WORD[s.state]}><Icon name={STATE_ICON[s.state]} /></span>
+        {rows.map((r) => {
+          // Start's lock is on sending to the model (D4; plan 2026-11-27-one-way-in step 5): the Data room is open before
+          // Start is done; the MAP and Run wait for it
+          const shut = locked && r.screen !== "dataroom" && r.state === "not_started" && current !== r.screen;
+          const title = r.steps.some((s) => s.reasons.length) ? r.steps.flatMap(said).join("\n") : `${label(r.screen)}: ${STATE_WORD[r.state]}`;
+          const icon = known ? <span className={`sn-icon state-${r.state}`} role="img" aria-label={STATE_WORD[r.state]}><Icon name={STATE_ICON[r.state]} /></span>
             : <span className="sn-icon" aria-hidden />;
           return (
-            <li key={s.step} className={`sn-step ${s.state}`}>
-              {/* the step's own row carries its id and state (as the step bar's did): the Data step's two pages sit under it */}
-              <div data-testid={`step-${s.step}`} data-state={known ? s.state : undefined}>
+            <li key={r.screen} className={`sn-step ${r.state}`}>
+              {/* the screen's own row carries its id and state (as the step bar's did) */}
+              <div data-testid={`step-${r.screen}`} data-state={known ? r.state : undefined}>
               {shut ? (
-                <span className="sn-item locked" aria-disabled="true" data-testid={`step-${s.step}-locked`} title={`Finish Start first: ${said(start!).join("; ")}`}>
+                <span className="sn-item locked" aria-disabled="true" data-testid={`step-${r.screen}-locked`} title={`Finish the question first: ${said(start!).join("; ")}`}>
                   <span className="sn-icon" aria-hidden><Icon name="lock" /></span>
-                  <span className="sn-text">{STEP_LABEL[s.step]}<span className="sn-state">after Start</span></span>
+                  <span className="sn-text">{label(r.screen)}<span className="sn-state">after the question</span></span>
                 </span>
               ) : (
-                <Link href={href} prefetch={false} className="sn-item" title={title}
-                      aria-current={current === s.step && s.step !== "inputs" ? "page" : undefined}>
-                  {icon}<span className="sn-text">{STEP_LABEL[s.step]}</span>
+                <Link href={screenLink(base, projectId, r.screen)} prefetch={false} className="sn-item" title={title} data-testid={`nav-${r.screen}`}
+                      aria-current={current === r.screen && !path.startsWith(`${base}/inputs`) ? "page" : undefined}>
+                  {icon}<span className="sn-text">{label(r.screen)}</span>
                 </Link>
               )}
               </div>
-              {s.step === "inputs" && (
+              {/* Inputs is the Data room's "Sent to PK-Sim" record (T92 option (a)); its own page stays until that record
+                  holds it, under the room */}
+              {r.screen === "dataroom" && (
                 <ul>
-                  {/* the Data room's link was always in the sidebar, whatever Start's state (dataroom.spec.ts); on the question
-                      section, Start is the current page instead */}
-                  <NavItem it={{ href: `${base}/dataroom`, label: "Data room", active: path.startsWith(`${base}/dataroom`) && current !== "start",
-                                 testId: "nav-dataroom", sub: true }} />
                   <NavItem it={{ href: `${base}/inputs`, label: "Inputs", active: path.startsWith(`${base}/inputs`), testId: "nav-inputs", sub: true }} />
                 </ul>
               )}

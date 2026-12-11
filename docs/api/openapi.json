@@ -25143,6 +25143,17 @@
             "title": "Id",
             "type": "string"
           },
+          "model_risk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Risk"
+          },
           "name": {
             "title": "Name",
             "type": "string"

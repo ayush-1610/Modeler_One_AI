@@ -13,6 +13,76 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### The project lists show the model risk a person rated, not an assumed "medium" (T92, UX-04's I-1) (2026-12-11)
+- **What changed (API + web):** `GET /projects?with=steps` gives each project `model_risk`: the ICH M15 tier a person
+  rated, the plan's once it exists, else the brief's `acceptance.tier` (`deps.model_risk`, the same tier the D-15
+  blinding and a campaign read); null when no one rated it. Home's risk counts, the project cards (badge and the "High
+  risk" filter) and the Projects table (column and its sort) read it (`lib/portfolio.ts` `listedRisk`), with the
+  questions' ratings, never the record's `risk`, which the API fills with "medium" when no one rated (UX-04). OpenAPI
+  (`ProjectListItem.model_risk`) and `api-types.ts` regenerated.
+- **Why:** a project the Data room rated "high" showed "medium" in every list (T66 R-27; UX-04's lists waited on it).
+- **Impact:** read side only; no record, rule or tier changes. Test: `test_project_list_with.py` (rated "high" → "high";
+  unrated → null; absent without `with=steps`); `dashboard.spec.ts` (an unrated project reads "not rated").
+
+### The room suggests a reference solubility only with its pH (T91; T66 re-run N-04) (2026-12-11)
+- **What changed (project model, `dataroom/assemble.py`):** `_suggested_solubility` suggests only a solubility whose
+  own line gives its pH (stated, or by a convention not left aside, D4) and a number (a value, or a lower bound > 0).
+  A line the send can use as it stands comes first (a value, or a bound with dose number ≤ 1), then the T71 order. A
+  pH-stated bound whose dose number is above 1 or not known (no dose yet) is still suggested, and its why says that its
+  own card (T26) decides whether the bound is used. A pH that comes only by convention is suggested with a why that says
+  it is used once the convention is confirmed. With no such line, the card has **no suggestion** (`suggested=""`): the
+  choice stays the person's, the question asks for the pH (Reference pH row), and the Reference solubility and
+  Reference pH rows say so (missing, `decision="solubility-ref"`), not "not in the delivery".
+- **Why:** on the T66 re-run (project 1) the dose was not known yet (N-01), so the pH 6.8 bound's dose number could
+  not be computed and the room fell back to "350 mg/mL in Water", which states no pH and blocked the send.
+- **Impact:** a pH-less solubility is never the room's suggestion; project 1 gets "> 300 mg/mL" (pH 6.8) with or
+  without a dose, and the bound card decides its use. The two-writer conflict's advice wording ("on Inputs") moved to
+  T92 (owner, 2026-12-11) and is unchanged here. Tests: `test_project_1_with_no_dose_known_the_room_still_suggests_the_solubility_that_states_its_ph`,
+  `test_a_room_whose_solubilities_state_no_ph_suggests_none_and_asks_for_the_choice_and_its_ph` (`T-91`). No locked
+  file changed.
+
+### Three screens, the shared frame: the three steps above each screen, the sidebar, Home and the words (T92) (2026-12-11)
+- **What changed (web):** every screen (the Data room, the MAP, Run, and the pages they replace: Inputs, Review & sign,
+  the project's campaigns) opens with one bar of the three steps, `Data room · MAP · Run`, each with where it stands
+  (the API's four steps read as three: the room is Start and the data) and the current one marked; a step after the room
+  that has not begun is held until the question is confirmed and says why (`components/project/ScreenSteps.tsx`). The
+  sidebar's workflow is the same three (`step-dataroom|map|run`, `nav-dataroom|map|run`; Inputs stays under the room
+  until the room's record holds it); breadcrumbs say Data room, MAP, Run; Home's project cards and step bars count three
+  (`x/3`; the accessible name "Data room: …, MAP: …, Run: …"); Your work names the screen. An archived project now says
+  so on every screen (it said so only on the Overview, Members and Settings). Words: the read-only notice says a shared
+  reviewer still signs "on the MAP"; the Run step's reason reads "The MAP is signed: start the campaign on Run"
+  (`steps.py`, from "… from Review & sign", since the start moves to Run); a locked step says "Finish the question first".
+- **Why:** the owner's three screens (OJ6(a), T92); one bar drawn by the shell, so no screen draws its own step chips.
+- **Impact:** wording and navigation only; no API field, step id or stored key changes (`relates to` keeps its four
+  keys). Specs retargeted: `console-shell`, `dashboard`, `may-change`, `review-sign` (step ids), `dataroom-to-map` (the
+  Run reason); `test_steps.py`.
+
+### Reading checklists 0.2: every other document type of projects 1-5 (T88) (2026-12-11)
+- **What changed (science content, owner approved as is 2026-12-11, UNVERIFIED for the SME):** ten new YAML checklists in
+  `pbpk_domain/reading_checklists/`, and `set.yaml` 0.1 → 0.2: protocol synopsis (28 items, 7 required: study number,
+  design, each treatment, dose with salt, fasting, meals after the dose, number planned), full protocol (asks what its
+  synopsis asks), drug product composition (10, 3: product, strength, composition table), dissolution report (12, 7:
+  product, batch, apparatus, speed, volume, medium, every profile), NCA output (9, 2: study, PK table), concentration
+  listing (10, 2: study, concentration table), demographics listing (11, 2: study, demographics table), literature (23,
+  1: which drug and product), proposal (9, 4: question, approach, regulator, products) and cover e-mail (5, none
+  required). Where a new list asks a T75 question it uses T75's id and wording. T75's six checklists are unchanged.
+  Plain words, item by item, with the calls made: `docs/tasks/T88-checklists-review.md`.
+- **What changed (intake vocabulary):** five new fields in `room_specs.FIELDS`, placed in `dataroom_layers.yaml`:
+  `study.groups` (subject groups by genotype or renal function), `study.analysis_rules` (a protocol's rules for leaving
+  subjects out of the analysis), `study.nca_method` (how the client's NCA was done), `dissolution.acceptance` (a
+  dissolution acceptance criterion and its stated result) and `question.data_not_provided` (data the client says is
+  missing or will follow).
+- **Why:** complete means every document type of validation projects 1-5 (spec §5.3, plan T88). With 0.1 alone, every
+  project's question card, its dissolution facts, the concentration tables' periods, markers and gaps, project 2's
+  meal-compliance exclusion and all of SKP-VRC-202 (no CSR) had no checklist item.
+- **Impact:** every type a file of projects 1-5 gets has a checklist, and every fact of their value keys (question,
+  studies, dissolution, solubility, substance) has an item in the checklist of a file it comes from
+  (`test_projects_1_to_5_expected_facts_are_covered`; on 0.1 it fails for all five). Nothing reads the checklists yet
+  (T77-T79). The set's version is part of the reading key, so readings frozen against 0.1 are not reused against 0.2
+  (T80 reads the added items only). Known gap: two value-key facts come only from files code types "other" (project
+  3's SDTM dosing records, project 4's genotyping workbook): the open pass reads them. The new fields also reach today's
+  extractor (A8) vocabulary (not checked on a live run).
+
 ### Three screens, the shared base: `/map`, `/run`, the screens map and the abilities hook (T92) (2026-12-11)
 - **What changed (web):** the product becomes three screens, Data room → MAP → Run (owner, 2026-12-11; spec
   `docs/plans/T92/README.md`, one-place mapping `docs/plans/T92/mapping.md`, inventories `docs/plans/T92/inventory/`).
@@ -16663,3 +16733,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-11 (desktop side session, branch `claude/t70-one-send-one-signature-ecedeb`) | Claude Opus 5.5 | T70: one press of "Send to the model" is one signed send (`intent` per press, idempotent publish under a per-room lock, "Sent by … at …" and "Send again"); no locked file changed |
 | 2026-12-11 (desktop side session, branch `claude/t75-reading-checklists-4b3e0f`) | Claude Opus 5.5 | T75: reading checklists 0.1 for the CSR synopsis, CSR, drug substance summary, certificate of analysis, bioanalytical report and label (owner approved, UNVERIFIED); four new vocabulary fields (no locked file changed) |
 | 2026-12-11 (cloud task session, branch `claude/t72-evidence-masks`) | Claude Opus 5.5 | T72: values cited from a file blinded later are masked on read in GET /evidence, GET /inputs and the Inputs value row (`withheld`); read-side only (no locked file changed) |
+| 2026-12-11 (cloud task session, branch `claude/t91-solubility-ph`) | Claude Opus 5.5 | T91: the room suggests a reference solubility only with its pH (no pH-less suggestion; none when no line states one); advice wording left to T92; no locked file changed |

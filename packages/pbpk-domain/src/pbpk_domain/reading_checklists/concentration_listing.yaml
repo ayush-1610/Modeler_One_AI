@@ -1,0 +1,83 @@
+# Concentration listing (set 0.2, UNVERIFIED): the study it is of and every table of individual concentrations (both
+# required). What the listing's title, header and footnotes state is asked: the analyte, matrix and LLOQ, the treatment
+# codes, the subject groups, the analysis set it lists and any subject it leaves out. How the file writes a value below
+# the LLOQ or a missing sample (BLQ, ND, NS) and its time and concentration units are part of the table's description.
+doc_type: concentration_listing
+about: "A listing or dataset of individual concentrations (plasma, serum, urine) by subject, time and treatment."
+items:
+  # --- the study ---------------------------------------------------------------------------------------------------
+  - id: study-id
+    field: study.id
+    description: "The study's number as written (the sponsor's protocol or study number; a CRO's or laboratory's own project number is not it)."
+    required: true
+    form: text
+    group: study
+    labels: [Study, STUDYID, Protocol, Listing]
+  # --- treatments and groups ---------------------------------------------------------------------------------------
+  - id: treatment-codes
+    field: study.treatment_code
+    description: "Each treatment code or arm as written (T, R, A, B, Day 1, ...) and what it is: product, dose, route and condition (fasted, fed, with an interacting drug)."
+    required: false
+    form: text
+    group: treatments
+    labels: [Treatment, Trt, Treatment A, PCTPTREF]
+  - id: subject-groups
+    field: study.groups
+    description: "Every group the subjects are put in by a characteristic rather than a treatment (CYP genotype or phenotype, renal or hepatic function, age): the group's name and definition as written, its number of subjects and, when listed, their subject numbers."
+    required: false
+    form: text
+    group: design
+    labels: [CYP2C19, CYP2C19 phenotype, Renal Function Group, Group]
+  # --- bioanalysis -------------------------------------------------------------------------------------------------
+  - id: analyte
+    field: study.analyte
+    description: "Every analyte measured (the drug, its metabolites, an interacting drug), as written."
+    required: false
+    form: text
+    group: bioanalysis
+    labels: [Analyte, PCTEST, Concentrations]
+  - id: matrix
+    field: study.matrix
+    description: "The matrix of each measurement (plasma, serum, whole blood, urine), with the anticoagulant when written."
+    required: false
+    form: text
+    group: bioanalysis
+    labels: [Matrix, PCSPEC, Plasma concentrations, Serum concentrations]
+  - id: lloq
+    field: study.lloq
+    description: "The lower limit of quantification with its unit, for each analyte and matrix."
+    required: false
+    form: number_unit
+    group: bioanalysis
+    labels: [LLOQ, PCLLOQ, BLQ, BQL, ND]
+  - id: bioanalytical-method
+    field: study.bioanalytical_method
+    description: "The bioanalytical method (e.g. LC-MS/MS), its laboratory and its report number, as written."
+    required: false
+    form: text
+    group: bioanalysis
+    labels: [Validated LC-MS/MS, PCNAM, Laboratory]
+  # --- the listing -------------------------------------------------------------------------------------------------
+  - id: concentrations-table
+    field: "table:concentrations"
+    description: "Every table of individual concentrations by subject, time and treatment (the 16.2 listings included)."
+    required: true
+    form: table
+    group: listings
+    labels: [Subject, Nominal time, Actual time, Concentration, Individual plasma concentrations, Listing 16.2.5]
+  # --- subjects ----------------------------------------------------------------------------------------------------
+  - id: statistical-set
+    field: study.statistical_set
+    description: "The statistical / PK analysis set: its number of subjects and, when listed, their subject numbers (or how the file defines it, e.g. all who completed both periods)."
+    required: false
+    form: subjects
+    group: disposition
+    labels: [PK analysis set, PK population, Pharmacokinetic population]
+    code_reads: true
+  - id: exclusions
+    field: study.excluded_subjects
+    description: "Every dosed subject left out of the statistical or PK analysis, or of one of its periods (withdrawn subjects included), each with the reason as written (vomiting, a protocol deviation, a missing period, ...)."
+    required: false
+    form: subjects
+    group: disposition
+    labels: [Excluded, Comment, Not included in the PK analysis set]
