@@ -1,0 +1,18 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S8.4.1 panel (j), ESM page 94: 'Metformin − 500 mg, po (CKD3A)', legend 'Venous Blood Plasma, Lalau et al. 2018',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 101.700 = 660 h, point 208.928 = 708; y log point 110.307 = 10 µg/ml, point 193.788 = 0.01 (least squares over 5 x and 4 y labelled ticks; max residual x 0.004 pt, y 0.004 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+lalau2018-po-500mg-bid-ckd3a,ESM Fig S8.4.1 (j),94,venous blood plasma,672,672,h,1.34,µg/ml,0.773,0.5671,128.505,134.597,0.448,0.111,digitised UNVERIFIED
+lalau2018-po-500mg-bid-ckd3a,ESM Fig S8.4.1 (j),94,venous blood plasma,672.5,672.5,h,1.308,µg/ml,0.877,0.4302,129.624,134.893,0.448,0.108,digitised UNVERIFIED
+lalau2018-po-500mg-bid-ckd3a,ESM Fig S8.4.1 (j),94,venous blood plasma,673,673,h,1.707,µg/ml,0.89,0.8164,130.740,131.674,0.448,0.141,digitised UNVERIFIED
+lalau2018-po-500mg-bid-ckd3a,ESM Fig S8.4.1 (j),94,venous blood plasma,674,674,h,1.856,µg/ml,0.742,1.113,132.976,130.659,0.448,0.154,digitised UNVERIFIED
+lalau2018-po-500mg-bid-ckd3a,ESM Fig S8.4.1 (j),94,venous blood plasma,676,676,h,1.908,µg/ml,0.586,1.322,137.443,130.327,0.448,0.158,digitised UNVERIFIED
+lalau2018-po-500mg-bid-ckd3a,ESM Fig S8.4.1 (j),94,venous blood plasma,678,678,h,1.871,µg/ml,0.575,1.296,141.910,130.564,0.448,0.155,digitised UNVERIFIED
+lalau2018-po-500mg-bid-ckd3a,ESM Fig S8.4.1 (j),94,venous blood plasma,680,680,h,1.306,µg/ml,0.116,1.19,146.377,134.911,0.448,0.108,digitised UNVERIFIED
+lalau2018-po-500mg-bid-ckd3a,ESM Fig S8.4.1 (j),94,venous blood plasma,684,684,h,0.912,µg/ml,0.359,0.5535,155.315,139.247,0.448,0.0755,digitised UNVERIFIED
+lalau2018-po-500mg-bid-ckd3a,ESM Fig S8.4.1 (j),94,venous blood plasma,696,696,h,0.1916,µg/ml,0.171,0.02068,182.121,158.103,0.448,0.0159,digitised UNVERIFIED

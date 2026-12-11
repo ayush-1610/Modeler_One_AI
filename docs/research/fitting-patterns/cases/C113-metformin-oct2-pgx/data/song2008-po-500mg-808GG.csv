@@ -1,0 +1,19 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S5.3.1 panel (b), ESM page 72: 'Metformin − 500 mg, po', legend 'GG, Song et al. 2008',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 327.661 = 0 h, point 424.369 = 18; y log point 136.758 = 10 µg/ml, point 239.690 = 0.001 (least squares over 4 x and 5 y labelled ticks; max residual x 0.003 pt, y 0.004 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+song2008-po-500mg-808GG,ESM Fig S5.3.1 (b),72,plasma,0.67048,0.67048,h,0.9602,µg/ml,0.372,0.5883,331.263,162.945,0.186,0.0859,digitised UNVERIFIED
+song2008-po-500mg-808GG,ESM Fig S5.3.1 (b),72,plasma,1.0035,1.0035,h,1.1,µg/ml,0.348,0.7517,333.053,161.422,0.186,0.0985,digitised UNVERIFIED
+song2008-po-500mg-808GG,ESM Fig S5.3.1 (b),72,plasma,1.4975,1.4975,h,1.159,µg/ml,0.278,0.8808,335.707,160.842,0.186,0.104,digitised UNVERIFIED
+song2008-po-500mg-808GG,ESM Fig S5.3.1 (b),72,plasma,1.997,1.997,h,1.195,µg/ml,0.29,0.9047,338.390,160.504,0.186,0.107,digitised UNVERIFIED
+song2008-po-500mg-808GG,ESM Fig S5.3.1 (b),72,plasma,2.4966,2.4966,h,1.28,µg/ml,0.406,0.8744,341.074,159.729,0.186,0.115,digitised UNVERIFIED
+song2008-po-500mg-808GG,ESM Fig S5.3.1 (b),72,plasma,2.9961,2.9961,h,1.201,µg/ml,0.307,0.8943,343.758,160.444,0.186,0.108,digitised UNVERIFIED
+song2008-po-500mg-808GG,ESM Fig S5.3.1 (b),72,plasma,3.9869,3.9869,h,1.096,µg/ml,0.313,0.7827,349.081,161.470,0.186,0.0981,digitised UNVERIFIED
+song2008-po-500mg-808GG,ESM Fig S5.3.1 (b),72,plasma,4.9916,4.9916,h,0.7775,µg/ml,0.2,0.5776,354.479,165.303,0.186,0.0696,digitised UNVERIFIED
+song2008-po-500mg-808GG,ESM Fig S5.3.1 (b),72,plasma,5.9734,5.9734,h,0.5772,µg/ml,0.168,0.4094,359.754,168.633,0.186,0.0517,digitised UNVERIFIED
+song2008-po-500mg-808GG,ESM Fig S5.3.1 (b),72,plasma,7.9749,7.9749,h,0.3471,µg/ml,0.145,0.2021,370.508,174.315,0.186,0.0311,digitised UNVERIFIED

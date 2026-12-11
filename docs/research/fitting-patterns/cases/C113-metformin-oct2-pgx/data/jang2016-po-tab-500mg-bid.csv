@@ -1,0 +1,21 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.2 panel (o), ESM page 13: 'Metformin − 500 mg, po, bid', legend 'Venous Blood Plasma, Jang et al. 2016',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 403.170 = 0 h, point 506.222 = 24; y log point 253.621 = 10 µg/ml, point 356.539 = 0.01 (least squares over 5 x and 4 y labelled ticks; max residual x 0.004 pt, y 0.003 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+jang2016-po-tab-500mg-bid,ESM Fig S2.4.2 (o),13,venous blood plasma,12.004,12.004,h,0.2186,µg/ml,0.0705,0.1481,454.714,310.581,0.233,0.0147,digitised UNVERIFIED
+jang2016-po-tab-500mg-bid,ESM Fig S2.4.2 (o),13,venous blood plasma,12.494,12.494,h,0.6633,µg/ml,0.175,0.4883,456.818,294.044,0.233,0.0445,digitised UNVERIFIED
+jang2016-po-tab-500mg-bid,ESM Fig S2.4.2 (o),13,venous blood plasma,12.997,12.997,h,0.961,µg/ml,0.189,0.7718,458.978,288.520,0.233,0.0645,digitised UNVERIFIED
+jang2016-po-tab-500mg-bid,ESM Fig S2.4.2 (o),13,venous blood plasma,13.495,13.495,h,1.05,µg/ml,0.247,0.802,461.114,287.207,0.233,0.0705,digitised UNVERIFIED
+jang2016-po-tab-500mg-bid,ESM Fig S2.4.2 (o),13,venous blood plasma,13.994,13.994,h,1.078,µg/ml,0.271,0.8073,463.257,286.806,0.233,0.0724,digitised UNVERIFIED
+jang2016-po-tab-500mg-bid,ESM Fig S2.4.2 (o),13,venous blood plasma,14.505,14.505,h,1.058,µg/ml,0.256,0.8014,465.450,287.093,0.233,0.071,digitised UNVERIFIED
+jang2016-po-tab-500mg-bid,ESM Fig S2.4.2 (o),13,venous blood plasma,14.996,14.996,h,0.9569,µg/ml,0.229,0.7279,467.559,288.583,0.233,0.0642,digitised UNVERIFIED
+jang2016-po-tab-500mg-bid,ESM Fig S2.4.2 (o),13,venous blood plasma,16.001,16.001,h,0.7167,µg/ml,0.198,0.5184,471.874,292.889,0.233,0.0481,digitised UNVERIFIED
+jang2016-po-tab-500mg-bid,ESM Fig S2.4.2 (o),13,venous blood plasma,18.003,18.003,h,0.404,µg/ml,0.104,0.3,480.470,301.431,0.233,0.0271,digitised UNVERIFIED
+jang2016-po-tab-500mg-bid,ESM Fig S2.4.2 (o),13,venous blood plasma,20,20,h,0.2398,µg/ml,0.0698,0.17,489.049,309.202,0.233,0.0161,digitised UNVERIFIED
+jang2016-po-tab-500mg-bid,ESM Fig S2.4.2 (o),13,venous blood plasma,22.002,22.002,h,0.1664,µg/ml,0.0331,0.1333,497.645,314.644,0.233,0.0112,digitised UNVERIFIED
+jang2016-po-tab-500mg-bid,ESM Fig S2.4.2 (o),13,venous blood plasma,24.006,24.006,h,0.1093,µg/ml,,,506.247,320.907,0.233,0.00734,digitised UNVERIFIED

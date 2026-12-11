@@ -1,0 +1,20 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.2 panel (ae), ESM page 15: 'Metformin − 1000 mg, po', legend 'Venous Blood Plasma, Johansson et al. 2014',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 101.780 = 0 h, point 204.620 = 48; y log point 253.620 = 10 µg/ml, point 356.540 = 0.001 (least squares over 5 x and 5 y labelled ticks; max residual x 0.000 pt, y 0.000 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+johansson2014-po-tab-1000mg,ESM Fig S2.4.2 (ae),15,venous blood plasma,0.61584,0.61584,h,0.9276,µg/ml,,,103.099,280.190,0.467,0.083,digitised UNVERIFIED
+johansson2014-po-tab-1000mg,ESM Fig S2.4.2 (ae),15,venous blood plasma,1.9118,1.9118,h,1.228,µg/ml,,,105.876,277.058,0.467,0.11,digitised UNVERIFIED
+johansson2014-po-tab-1000mg,ESM Fig S2.4.2 (ae),15,venous blood plasma,2.7665,2.7665,h,1.475,µg/ml,,,107.707,275.008,0.467,0.132,digitised UNVERIFIED
+johansson2014-po-tab-1000mg,ESM Fig S2.4.2 (ae),15,venous blood plasma,4.8697,4.8697,h,1.011,µg/ml,,,112.213,279.227,0.467,0.0905,digitised UNVERIFIED
+johansson2014-po-tab-1000mg,ESM Fig S2.4.2 (ae),15,venous blood plasma,7.8541,7.8541,h,0.4626,µg/ml,,,118.607,287.964,0.467,0.0414,digitised UNVERIFIED
+johansson2014-po-tab-1000mg,ESM Fig S2.4.2 (ae),15,venous blood plasma,11.866,11.866,h,0.1921,µg/ml,,,127.204,297.787,0.467,0.0172,digitised UNVERIFIED
+johansson2014-po-tab-1000mg,ESM Fig S2.4.2 (ae),15,venous blood plasma,15.78,15.78,h,0.09274,µg/ml,,,135.588,305.922,0.467,0.0083,digitised UNVERIFIED
+johansson2014-po-tab-1000mg,ESM Fig S2.4.2 (ae),15,venous blood plasma,23.801,23.801,h,0.03205,µg/ml,,,152.774,317.795,0.467,0.00287,digitised UNVERIFIED
+johansson2014-po-tab-1000mg,ESM Fig S2.4.2 (ae),15,venous blood plasma,31.798,31.798,h,0.01733,µg/ml,,,169.907,324.665,0.467,0.00155,digitised UNVERIFIED
+johansson2014-po-tab-1000mg,ESM Fig S2.4.2 (ae),15,venous blood plasma,39.818,39.818,h,0.01163,µg/ml,,,187.091,329.123,0.467,0.00104,digitised UNVERIFIED
+johansson2014-po-tab-1000mg,ESM Fig S2.4.2 (ae),15,venous blood plasma,47.741,47.741,h,0.007275,µg/ml,,,204.065,334.365,0.467,0.000651,digitised UNVERIFIED

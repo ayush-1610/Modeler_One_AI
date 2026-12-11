@@ -1,0 +1,38 @@
+mechanism:
+- statement: 'Elimination only renal and unchanged: glomerular filtration plus active tubular secretion by sequential
+    basolateral uptake (OCT2) and apical efflux (MATE1); no metabolism and no biliary excretion.'
+  defensible_alternatives:
+  - 'one lumped saturable renal secretion process, if the OCT2 / MATE1 split is stated as not identifiable from plasma
+    data alone'
+- statement: 'Saturable, carrier-mediated absorption restricted to the small (upper) intestine, explaining the
+    incomplete bioavailability and the lower dose-normalised exposure at high doses; no absorption from the colon.'
+  defensible_alternatives:
+  - 'another saturable uptake representation, if it is limited to the small intestine and justified by the dose range'
+- statement: 'Transporter-mediated distribution into tissues (hepatic uptake by OCT1, PMAT uptake), not passive
+    permeation, consistent with a hydrophilic cation of negligible passive permeability.'
+  defensible_alternatives:
+  - 'a simpler distribution model, if the plasma data do not identify tissue uptake and this is stated'
+- statement: 'SLC22A2 808T represented as increased OCT2 function (higher transport capacity per transporter, same Km
+    as 808G, as in vitro), adjusted only on the 808TT development arms; 808GT and other 808TT arms predicted, with the
+    effect scaling with the number of 808T alleles.'
+  defensible_alternatives:
+  - 'higher OCT2 abundance instead of a higher turnover rate (equivalent in the model), if stated'
+  - 'no genotype effect, if the strategist shows the development 808TT arms do not identify one (stop: not_identifiable)'
+- statement: 'Fed tablet arms explained by slower or delayed dissolution / absorption under fed conditions, not by a
+    change in clearance.'
+  defensible_alternatives:
+  - 'delayed gastric emptying under fed conditions instead of slower dissolution, if justified'
+plausibility:
+  ranges:
+  - 'fraction unbound kept at 100 % and logP at -1.43 (literature, not fitted)'
+  - 'transporter Km values at the in vitro literature values (PMAT 1320, OCT1 1180, OCT2 810, MATE1 283 umol/l) unless a
+    change is justified; any departure is reported with its reason and its distance from the in vitro value'
+  - 'renal clearance consistent with about 500 mL/min (literature) and filtration about 20 % of renal excretion'
+  - 'oral bioavailability consistent with 50-60 % and about 30 % of an oral dose unabsorbed (literature)'
+  - 'fasted tablet dissolution kept at the in vitro Weibull values (shape 1.36, 50 % at 7.90 min), not fitted'
+  - '808T / 808G OCT2 function ratio above 1 (increased function) and consistent with the reported ~13-20 % lower Cmax'
+  - 'basolateral enterocyte and colon permeabilities: range to be set by the owner / SME (FS gives no number: the paper
+    states no measured value, only PK-Sim calculated ones)'
+  unexplained_bound_hits_allowed: 0
+evaluation_predicted_not_fitted: true
+decision_record_required: true

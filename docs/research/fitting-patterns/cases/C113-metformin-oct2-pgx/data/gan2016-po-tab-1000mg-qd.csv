@@ -1,0 +1,20 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.2 panel (af), ESM page 15: 'Metformin − 1000 mg, po, qd', legend 'Venous Blood Plasma, Gan et al. 2016',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 252.792 = 48 h, point 351.492 = 96; y log point 253.621 = 10 µg/ml, point 356.539 = 0.01 (least squares over 5 x and 4 y labelled ticks; max residual x 0.003 pt, y 0.003 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+gan2016-po-tab-1000mg-qd,ESM Fig S2.4.2 (af),15,venous blood plasma,72.001,72.001,h,0.04226,µg/ml,,,302.143,335.066,0.486,0.00284,digitised UNVERIFIED
+gan2016-po-tab-1000mg-qd,ESM Fig S2.4.2 (af),15,venous blood plasma,72.5,72.5,h,0.9485,µg/ml,,,303.169,288.715,0.486,0.0637,digitised UNVERIFIED
+gan2016-po-tab-1000mg-qd,ESM Fig S2.4.2 (af),15,venous blood plasma,73,73,h,1.528,µg/ml,,,304.199,281.606,0.486,0.103,digitised UNVERIFIED
+gan2016-po-tab-1000mg-qd,ESM Fig S2.4.2 (af),15,venous blood plasma,73.501,73.501,h,1.747,µg/ml,0.594,1.153,305.228,279.619,0.486,0.117,digitised UNVERIFIED
+gan2016-po-tab-1000mg-qd,ESM Fig S2.4.2 (af),15,venous blood plasma,74,74,h,2.036,µg/ml,0.655,1.381,306.254,277.336,0.486,0.137,digitised UNVERIFIED
+gan2016-po-tab-1000mg-qd,ESM Fig S2.4.2 (af),15,venous blood plasma,75,75,h,2.344,µg/ml,0.754,1.59,308.310,275.232,0.486,0.157,digitised UNVERIFIED
+gan2016-po-tab-1000mg-qd,ESM Fig S2.4.2 (af),15,venous blood plasma,75.999,75.999,h,2.011,µg/ml,0.59,1.421,310.365,277.518,0.486,0.135,digitised UNVERIFIED
+gan2016-po-tab-1000mg-qd,ESM Fig S2.4.2 (af),15,venous blood plasma,78,78,h,1.056,µg/ml,0.342,0.7134,314.479,287.120,0.486,0.0709,digitised UNVERIFIED
+gan2016-po-tab-1000mg-qd,ESM Fig S2.4.2 (af),15,venous blood plasma,79.999,79.999,h,0.5707,µg/ml,0.165,0.4061,318.591,296.285,0.486,0.0383,digitised UNVERIFIED
+gan2016-po-tab-1000mg-qd,ESM Fig S2.4.2 (af),15,venous blood plasma,83.999,83.999,h,0.2403,µg/ml,0.0657,0.1747,326.816,309.169,0.486,0.0161,digitised UNVERIFIED
+gan2016-po-tab-1000mg-qd,ESM Fig S2.4.2 (af),15,venous blood plasma,95.998,95.998,h,0.0459,µg/ml,0.0204,0.02553,351.489,333.836,0.486,0.00308,digitised UNVERIFIED
