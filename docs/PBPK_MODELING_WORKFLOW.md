@@ -20,6 +20,9 @@ individuals' GFR and renal plasma flow read from PK-Sim, instead of [0, 3]. UNVE
 2026-12-08 (`docs/sme/2026-12-review-pack-p1.md` §1, task T37), awaiting SME sign-off; the B:P form of the ceiling is an
 open SME question.**
 
+**v1.4.1 (2026-12-11): §8 states the |PE| < 10 % rule for AUC and Cmax of every comparison (criteria 2026.3-draft).
+UNVERIFIED — the owner's decision of 2026-12-11 (FS-28, `docs/plans/FS_TRACKER.md` Decisions), awaiting SME sign-off.**
+
 This document is the operating procedure the platform executes for every compound. It is embedded verbatim, with its
 ruleset versions, in the Model Analysis Plan (MAP) of each project, so that what regulators read is what the machine ran.
 
@@ -462,6 +465,18 @@ Guest limits (medium). Internal and external groups are judged separately and bo
 analyte is its own group (v1.3, UNVERIFIED, criteria 2026.2-draft): a metabolite, a co-parent and a racemic sum are held
 to the parent's tier limits, the conservative placeholder until an SME sets metabolite-specific criteria. Stricter MAP criteria
 (e.g. |PE| ≤ 10 %) are allowed for internal groups; they must never be looser than the tier.
+
+**|PE| < 10 % for every comparison (criteria 2026.3-draft, the owner's decision of 2026-12-11, UNVERIFIED pending SME
+sign-off).** On top of the tier's fold limit, the AUC and Cmax of every simulation compared with observed data (IV,
+oral, absorption, model building and calibration, internal and external validation, every group and analyte) pass
+only with |prediction error| < 10 % (9.9 % passes, 10.0 % fails); the stricter of the two wins, and every such
+comparison must pass (the tier's ≥ 80 % fraction does not apply to them). DDI ratios keep the tier rule. Each
+comparison's |PE| is reported with its role and group. On development (internal) data the rule is met by fitting. A
+validation (external) miss is never closed by fitting the validation data: the model is revisited on the development
+data and the mechanism and predicted again, every attempt recorded in the change ledger; a miss that cannot be closed
+this way stops for a decision, with its evidence (e.g. the observed study-to-study variability). A MAP signed before
+criteria 2026.3-draft keeps the criteria it recorded. VBE (S6) keeps its own rule: the 90 % CI of the test/reference
+GMR of AUC and Cmax within 80.00–125.00 %.
 
 ---
 

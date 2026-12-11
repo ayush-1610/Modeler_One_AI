@@ -446,7 +446,8 @@ def test_start_edits_ask_no_reason_refuse_a_risk_outside_its_m15_range_and_keep_
     assert issues["acceptance.tier"] == "Model risk: not set yet (it is never assumed)"
     assert [i["message"] for i in view["start"]["issues"]] == view["start"]["problems"]
     risk = view["start"]["risk"]
-    assert risk["criteria"]["medium"] == "AUC within 1.5-fold and Cmax within 1.5-fold, in 80% of studies"
+    assert risk["criteria"]["medium"] == ("AUC within 1.5-fold and Cmax within 1.5-fold, in 80% of studies; "
+                                          "and |prediction error| < 10 % for AUC and Cmax of every study")
     assert risk["target_max"]["medium"] == 33.3 and risk["ruleset"].endswith("(UNVERIFIED)")
     food = next(a for a in view["start"]["applications"] if a["code"] == "APP-12")
     assert food["name"] == "food effect" and "FaSSIF / FeSSIF solubility" in food["adds"]

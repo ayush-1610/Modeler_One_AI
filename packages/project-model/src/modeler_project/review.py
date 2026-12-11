@@ -251,6 +251,17 @@ def _criteria(block: dict[str, Any], ruleset: dict[str, Any]) -> list[dict[str, 
              "citation": sources.get(c.get("source", ""), c.get("source"))} for quantity, c in block.items()]
 
 
+def _pe_rule(rule: dict[str, Any] | None, ruleset: dict[str, Any]) -> dict[str, Any] | None:
+    """The |prediction error| rule the MAP recorded for every comparison's AUC and Cmax (FS-28), or None (a MAP signed
+    before criteria 2026.3-draft)."""
+    if not rule:
+        return None
+    sources = ruleset.get("sources", {})
+    return {"max_abs_pct": rule["max_abs_pct"], "strict": bool(rule.get("strict", True)),
+            "parameters": list(rule["parameters"]), "min_fraction_within": rule.get("min_fraction_within", 1.0),
+            "citation": sources.get(rule.get("source", ""), rule.get("source"))}
+
+
 def acceptance(plan: ModelPlan, doc: MapDocument) -> dict[str, Any]:
     """The limits every round is judged by at the chosen tier, as the MAP records them, and the internal target. With
     no tier set there are no criteria: the tier is never assumed."""
@@ -264,6 +275,7 @@ def acceptance(plan: ModelPlan, doc: MapDocument) -> dict[str, Any]:
         "pk_parameters": _criteria((criteria or {}).get("pk_parameters", {}), ruleset),
         "ddi_ratios": _criteria((criteria or {}).get("ddi_ratios", {}), ruleset),
         "min_fraction_within": criteria.get("min_fraction_within") if criteria else None,
+        "prediction_error": _pe_rule((criteria or {}).get("prediction_error"), ruleset),
         "internal_target_pe": target, "target_set_here": "internal_target_pe" in plan.structure.locked,
         "target_default": source == "default",           # applied where no one set one (the owner, 2026-11-06)
         "loosest_target_pe": round(loosest_internal_target(tier), 1) if tier else None,

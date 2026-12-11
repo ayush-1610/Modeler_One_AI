@@ -13,6 +13,35 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### FS-28: acceptance everywhere, |PE| < 10 % for AUC and Cmax of every comparison (2026-12-11; science, UNVERIFIED)
+- **What changed:** acceptance criteria `2026.3-draft` add a `prediction_error` rule to every tier (`max_abs_pct: 10`,
+  `strict: true`, `parameters: [AUC, Cmax]`, `roles: all`, `min_fraction_within: 1.0`, source
+  `owner_decision_2026_12_11`). `acceptance.evaluate` applies it to every comparison's AUC and Cmax, fitting and
+  validation alike, every group and analyte, on top of the tier's fold limit: 9.9 % passes, 10.0 % fails (strict, with a
+  1e-12 relative guard so 0.9/1.0 fails), and every such comparison must pass (the tier's 80 % fraction no longer
+  applies to AUC / Cmax groups). DDI ratios keep the tier rule. `AcceptanceReport` gains `prediction_error` (the
+  recorded rule) and `prediction_errors()` (each comparison's |PE| with role, group, analyte, limit, verdict); a round's
+  metrics carry both (`metrics["prediction_error"]`, `metrics["comparisons"]`). MS-01 §8 states the rule (v1.4.1,
+  `MS01_VERSION`), including that a validation miss is closed by revisiting the model on development data and
+  mechanism, never by fitting the validation data, every attempt recorded. SME register item R02b.
+- **Why:** the owner's decision of 2026-12-11 ("We don't have any options"): every simulation compared with observed
+  data passes only at |PE| < 10 %. Before, |PE| was an optional MAP target on fitting comparisons only, and validation
+  was judged by the tier's 1.25- / 1.5- / 2-fold limit.
+- **Impact:** new MAPs record the rule in their criteria and are judged by it; MAPs signed before keep the criteria they
+  recorded (D-35; tested on the two signed fixtures). Results judged on the ruleset file change: a comparison inside
+  the fold limit but at |PE| ≥ 10 % now fails, at every tier and role. Tests that assert the tier's own fold logic now
+  pass the pre-2026.3 criteria explicitly (as an old MAP would). VBE unchanged and confirmed: the 90 % CI of the GMR
+  within 80.00–125.00 % (`bioequivalence.STANDARD_LIMITS`), now tested at 79.9 / 80.0 / 124.9 / 125.01 %.
+- **API:** `AcceptanceView` (Review & sign, `GET …/plan/review`) gains `prediction_error: PredictionErrorRule | null`
+  (`max_abs_pct`, `strict`, `parameters`, `min_fraction_within`, `citation`; null for a MAP signed before 2026.3-draft);
+  `docs/api/openapi.json` and `apps/web/lib/api-types.ts` regenerated. Review & sign shows the rule under the tier's
+  table and no longer says S5 is "judged by the tier alone" when the rule is recorded. The brief's tier description
+  (`brief_api._tier_criteria`) appends the rule. A verdict's limit names the MAP's internal target only when it is
+  stricter than the rule (no "|PE| ≤ 10 % and |PE| < 10 %"); a `prediction_error` rule without `parameters` or
+  `max_abs_pct` is refused; `roles` may be "all", one role or a list.
+- **Tests:** `packages/pbpk-domain/tests/test_acceptance_pe10.py` (`FS-28`); `test_plan_api` (review payload);
+  `e2e/review-sign.spec.ts` (the rule on screen).
+
 ### FS-12: evidence signals, all computed (2026-12-11; science, thresholds UNVERIFIED)
 - **What changed:** new `pbpk_domain.campaign.evidence` computes the 13 evidence signals of the fitting-strategist design
   §6.3 (`SignalId`: auc, cmax, tmax and t1/2 ratios, early and late bias, lag, secondary peak, dose proportionality,

@@ -617,6 +617,10 @@ def _tier_criteria() -> dict[str, Any]:
         folds = {name: rule["max_fold"] for name, rule in rules["pk_parameters"].items() if "max_fold" in rule}
         within = " and ".join(f"{name} within {fold:g}-fold" for name, fold in folds.items())
         criteria[tier] = f"{within}, in {rules['min_fraction_within']:.0%} of studies"
+        if pe := rules.get("prediction_error"):   # FS-28: on top of the fold limit, for every comparison
+            bound = "<" if pe.get("strict", True) else "≤"
+            criteria[tier] += (f"; and |prediction error| {bound} {pe['max_abs_pct']:g} % for "
+                               f"{' and '.join(pe['parameters'])} of every study")
     return {"criteria": criteria, "target_max": {tier: round(loosest_internal_target(tier, ruleset), 1) for tier in criteria},
             "ruleset": f"{ruleset['id']}@{ruleset['version']} ({ruleset['status']})"}
 

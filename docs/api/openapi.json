@@ -116,6 +116,16 @@
             "title": "Pk Parameters",
             "type": "array"
           },
+          "prediction_error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PredictionErrorRule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "ruleset": {
             "title": "Ruleset",
             "type": "string"
@@ -161,6 +171,7 @@
           "pk_parameters",
           "ddi_ratios",
           "min_fraction_within",
+          "prediction_error",
           "internal_target_pe",
           "target_set_here",
           "target_default",
@@ -24836,6 +24847,65 @@
           "upper"
         ],
         "title": "Plausibility",
+        "type": "object"
+      },
+      "PredictionErrorRule": {
+        "additionalProperties": false,
+        "description": "The |prediction error| rule on every comparison's AUC and Cmax, fitting and validation alike (FS-28).",
+        "properties": {
+          "citation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation"
+          },
+          "max_abs_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Max Abs Pct"
+          },
+          "min_fraction_within": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Min Fraction Within"
+          },
+          "parameters": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "strict": {
+            "title": "Strict",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "max_abs_pct",
+          "strict",
+          "parameters",
+          "min_fraction_within",
+          "citation"
+        ],
+        "title": "PredictionErrorRule",
         "type": "object"
       },
       "PrepareRequest": {
