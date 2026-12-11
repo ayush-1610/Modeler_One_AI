@@ -4,7 +4,7 @@
 import { expect, test } from "@playwright/test";
 
 import { dropEscalations } from "./fixtures/escalations";
-import { AUTH, projectWithInputs } from "./fixtures/inputs";
+import { projectWithInputs } from "./fixtures/inputs";
 
 // The campaign this flow starts may stop for a decision, and the decision pop-up asks for it on every page (the review
 // inbox is gone, 2026-11-11): the flow waits for its run to stop, then closes what it left open for the next specs.
@@ -111,18 +111,13 @@ test("the plan canvas: drag and drop with reasons, the live validator, approve a
   await page.getByTestId("move-reason").fill("the external dose range is covered by po-50; po-10 trains absorption");
   await page.getByTestId("move-confirm").click();
   await expect(page.getByTestId("deviations-pending")).toContainText("po-10");
-  await expect(page.getByTestId("go-to-run")).toHaveCount(0);              // nothing runs on an unsigned deviation
+  await expect(page.getByTestId("run-campaign")).toHaveCount(0);           // nothing runs on an unsigned deviation
   await expect(sign).toHaveText("Sign the deviation (1)");
   await sign.click();
   await expect(page.getByTestId("map-signed")).toContainText("MAP v2 signed");
   await expect(page.getByTestId("map-signed")).toContainText("supersedes");
-  // the campaign starts on Run (T92, D4): the MAP links there; the start itself is the signed MAP's staged inputs, as
-  // Run posts them (`startCampaign`), here through the API until Run's own spec drives its button
-  await expect(page.getByTestId("go-to-run")).toHaveAttribute("href", `/projects/${projectId}/run`);
-  const plan = (await (await page.request.get(`/api/v1/projects/${projectId}/plan`, { headers: AUTH })).json()).data;
-  const started = await page.request.post(`/api/v1/projects/${projectId}/campaigns`, { headers: AUTH, data: plan.map.campaign });
-  expect(started.ok(), await started.text()).toBeTruthy();
-  await page.goto(`/campaigns/${(await started.json()).campaign_id}`);     // the start answers without the envelope
+  await page.getByTestId("run-campaign").click();
+  await page.waitForURL(/\/campaigns\/[^/]+$/);
   await expect(page.getByRole("heading", { name: "Planamide" })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("campaign-status")).toHaveText(/completed|escalated|awaiting signature|aborted|failed/,
                                                                { timeout: 8 * 60_000 });

@@ -3,10 +3,12 @@
 // The MAP's signature panel (T92 screen 2; moved out of the plan page, MAP-10 to MAP-22): where the MAP stands (draft,
 // signed by whom and when, changed since signing: read from the API, so it stays after a reload), what blocks signing,
 // what the MIDD lead signs and what the signature means, beside the button (21 CFR 11.50; the Run page's prepare path
-// said it, this one did not, inventory (c) 4). "Approve and sign" is drawn for the MIDD lead only (`modeler-reviewer`:
-// `plan:sign`'s `MiddLead`); every other member reads that it waits for the MIDD lead. The step-up comes from the token
-// (`lib/api.ts` opens the step-up dialog on the API's 403 STEP_UP_*), never a password. After signing the campaign
-// starts on Run (D4): the panel links there.
+// said it, this one did not, inventory (c) 4). The controls are drawn as Review & sign drew them for every writing role
+// (the owner's hold, 2026-12-11: nothing removed until the owner rules): "Approve and sign" is disabled, with why, for a
+// person who is not the MIDD lead (`plan:sign`'s `MiddLead`, `modeler-reviewer`), and every member who does not sign
+// reads that it waits for the MIDD lead. The step-up comes from the token (`lib/api.ts` opens the step-up dialog on the
+// API's 403 STEP_UP_*), never a password. After signing, "Run the campaign" starts it here as before, and "Go to Run"
+// leads to the Run screen.
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -22,6 +24,7 @@ import {
 import type { ReviewPage } from "@/lib/review";
 import { screenHref } from "@/lib/screens";
 import { agentName, readinessText, upperFirst, whenText } from "@/lib/words";
+import { startCampaign } from "@/lib/writes";
 
 type Apply = <T>(call: () => Promise<Envelope<T>>, ok?: string) => Promise<string | null>;
 type Run = ReturnType<typeof useMutation>["run"];
@@ -110,17 +113,18 @@ function Readiness({ view, onValidator }: { view: PlanView; onValidator: () => v
   return <p className="map-readiness" data-testid="map-readiness">{line}</p>;
 }
 
-export function SignPanel({ projectId, view, review, readOnly, abilities, apply, run, showValidator, notice }: {
+/** One line under the panel: the last change's outcome, said once (a later one replaces it). */
+export type Said = { text: string; failed: boolean } | null;
+
+export function SignPanel({ projectId, view, review, readOnly, abilities, apply, run, showValidator, said, say }: {
   projectId: string; view: PlanView; review: ReviewPage | null;
   /** the plan's edits are not offered (a viewer or QA, or a member who does not own the project) */
   readOnly: boolean;
   abilities: Abilities; apply: Apply; run: Run; showValidator: () => void;
-  /** the page's last change that went through, in words (a rebase, a study put back) */
-  notice?: string | null;
+  /** the page's last change, in words (a rebase, a study put back, a signature), and how to say a new one */
+  said: Said; say: (s: Said) => void;
 }) {
   const [note, setNote] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
   // the manifestation the signature answered with, in this session; after a reload the approval says who and when
   const [signature, setSignature] = useState<Schema<"SignatureView"> | null>(null);
   const state = mapState(view);
@@ -128,9 +132,14 @@ export function SignPanel({ projectId, view, review, readOnly, abilities, apply,
   const pending = pendingDeviations(view);
   const block = signBlock(view);
   const signer = mapSigner(view);
-  const mapVersion = view.map?.map_version ?? view.map?.version;
+  // the MAP's own version (its content's, the one deviations name), never the artifact's
+  const mapName = view.map?.map_version ? `MAP v${view.map.map_version}` : "the MAP";
   const stale = view.artifact.status === "STALE";
   const mayAsk = !signed || pending.length > 0;          // something waits for a signature (or will, once unblocked)
+  const maySign = offered(abilities.sign);
+  // why the button cannot be pressed: what blocks the signature, else that signing is the MIDD lead's (`plan:sign`'s
+  // MiddLead; the API refuses anyone else before the step-up)
+  const signWhy = block ?? (maySign ? null : "Signing is the MIDD lead's (the reviewer role)");
 
   return (
     <section className="panel" aria-labelledby="signature-title" data-testid="plan-signature">
@@ -138,7 +147,7 @@ export function SignPanel({ projectId, view, review, readOnly, abilities, apply,
         <h2 id="signature-title">Model plan v{view.artifact.version} · the signature</h2>
         <span className="grow" />
         <span className={`chip ${STATE_CHIP[state]}`} data-testid="map-status" data-state={state}>
-          {state === "draft" ? "Draft: not signed yet" : state === "signed" ? `Signed: MAP v${mapVersion}` : "Changed since signing"}
+          {state === "draft" ? "Draft: not signed yet" : state === "signed" ? `Signed: ${mapName}` : "Changed since signing"}
         </span>
       </div>
       <div className="panel-body">
@@ -146,24 +155,32 @@ export function SignPanel({ projectId, view, review, readOnly, abilities, apply,
         {stale && (
           <div className="banner warn" data-testid="plan-stale">
             The inputs changed since this plan ({view.artifact.stale_reasons.join("; ")}).
-            {!readOnly && <button className="btn tiny ml-8" onClick={() => apply(() => planApi.rebase(projectId), "Plan brought up to date; your choices kept.")}>
-              Bring it up to date</button>}
+            {!readOnly && <button className="btn tiny ml-8" onClick={async () => {
+              const problem = await apply(() => planApi.rebase(projectId), "Plan brought up to date; your choices kept.");
+              if (problem) say({ text: problem, failed: true });
+            }}>Bring it up to date</button>}
           </div>
         )}
         {nothingToSign(view) && (
           <div className="banner info" data-testid="map-nothing-to-sign">
-            The signed MAP v{mapVersion} is out of date ({view.map?.stale_reasons.join("; ") || "the plan changed"}), but the change
-            is no deviation (the canvas layout), so there is nothing to sign: the API refuses a new signature until a change
-            to the plan itself is made. The signed MAP v{mapVersion} stands for Run.
+            The signed {mapName} is out of date ({view.map?.stale_reasons.join("; ") || "the plan changed"}), but by a change the
+            MAP does not record as a deviation, so there is nothing to sign: the API refuses a new signature until the plan
+            itself changes. The signed {mapName} stands for Run.
           </div>
         )}
         {readOnly && (
           <div className="banner warn mb-8" data-testid="plan-read-only">
-            You can read this plan. Changing it is its owner&apos;s; signing it is the MIDD lead&apos;s (the reviewer role).</div>
+            You can read this plan. Changing it takes a curator or a reviewer who owns the project; signing it is the MIDD
+            lead&apos;s (the reviewer role).</div>
+        )}
+        {!readOnly && abilities.change === false && (
+          <div className="banner info mb-8" data-testid="map-not-owner">
+            Shared with you: only the owner{abilities.ownerName ? <>, <strong>{abilities.ownerName}</strong>,</> : ""} changes this
+            plan, and the API refuses a change by anyone else{maySign ? "; as a MIDD lead you still sign it" : ""}.</div>
         )}
         {signed && (
           <p className="muted fs-13" data-testid="map-signed">
-            MAP v{mapVersion} signed{signer ? ` by ${signer.printed_name || signer.by} on ${whenText(signer.at)} (${signer.meaning})` : ""}
+            {mapName} signed{signer ? ` by ${signer.printed_name || signer.by} on ${whenText(signer.at)} (${signer.meaning})` : ""}
             {signature ? `: ${signature.manifestation}` : ""} · {view.map?.map_sha256.slice(0, 12)}
             {view.map?.supersedes ? " · supersedes the earlier version" : ""}</p>
         )}
@@ -185,56 +202,61 @@ export function SignPanel({ projectId, view, review, readOnly, abilities, apply,
             <p className="m-0 fs-13" data-testid="map-meaning">
               <strong>Meaning: Approved.</strong>{" "}
               {signed && pending.length
-                ? <>You approve these deviations into a new MAP version that supersedes MAP v{mapVersion}; campaigns then run under it.</>
+                ? <>You approve these deviations into a new MAP version that supersedes {mapName}; campaigns then run under it.</>
                 : <>You approve this model analysis plan: the campaign runs under it and is judged by its criteria, and every later
                   change is a deviation signed again.</>}
               {" "}Your identity provider asks you to confirm it is you; your name, the time, this meaning and the MAP&apos;s hash are
               recorded (21 CFR Part 11).
             </p>
-            {offered(abilities.sign) ? (
-              <div className="row mt-8">
-                <input placeholder="signature note" aria-label="signature note" value={note} onChange={(e) => setNote(e.target.value)}
-                       className="flex-1 minw-140" />
-                <Button className="btn primary" disabled={block !== null} why={block} hint data-testid="approve-and-sign"
-                        title={block ? undefined : "generate the MAP from this plan and sign it (MIDD lead)"}
-                        onClick={async () => {
-                          const done = pending.length ? `Deviations signed into a new MAP version superseding v${mapVersion}.`
-                            : "MAP generated from the plan and signed.";
-                          const { data, problem } = await run(() => planApi.sign(projectId, note), PLAN_CHANGED);
-                          if (data) { setSignature(data.signature); toast(done); setNote(""); }
-                          setMessage(problem ? readinessText(problem) : done);
-                          setFailed(Boolean(problem));
-                        }}>
-                  {signed && pending.length ? `Sign the deviation${pending.length === 1 ? "" : "s"} (${pending.length})` : "Approve and sign"}
-                </Button>
-              </div>
-            ) : mayAsk ? (
+            {!maySign && mayAsk && (
               <p className="banner info mt-8 mb-0" data-testid="map-waiting-signer">Waiting for the MIDD lead&apos;s signature: a MIDD
                 lead (the reviewer role) signs the MAP, the owner or a reviewer the project is shared with.</p>
-            ) : null}
-            <div className="row mt-8">
-              {!readOnly && (
-                <Button className="btn" disabled={!view.agents.enabled || view.running || signed}
-                        why={signed ? "The plan is signed" : !view.agents.enabled ? "Agents are off on this server" : view.running && "A draft is already running"}
-                        onClick={async () => {
-                          const problem = await apply(() => planApi.draft(projectId));
-                          setMessage(problem ?? `${upperFirst(agentName("A5"))} is drafting the rationale; proposals appear in the changes.`);
-                          setFailed(Boolean(problem));
-                        }}>
-                  Draft with {agentName("A5")}</Button>
+            )}
+            {/* the controls as Review & sign drew them for every writing role (the owner's hold, 2026-12-11: nothing removed
+                until the owner rules); a person who is not the MIDD lead sees the signature disabled, with why */}
+            {!readOnly && <div className="row mt-8">
+              <Button className="btn" disabled={!view.agents.enabled || view.running || signed}
+                      why={signed ? "The plan is signed" : !view.agents.enabled ? "Agents are off on this server" : view.running && "A draft is already running"}
+                      onClick={async () => {
+                        const problem = await apply(() => planApi.draft(projectId));
+                        say({ text: problem ?? `${upperFirst(agentName("A5"))} is drafting the rationale; proposals appear in the changes.`,
+                              failed: Boolean(problem) });
+                      }}>
+                Draft with {agentName("A5")}</Button>
+              <input placeholder="signature note" aria-label="signature note" value={note} onChange={(e) => setNote(e.target.value)}
+                     className="flex-1 minw-140" />
+              <Button className="btn primary" disabled={signWhy !== null} why={signWhy} hint data-testid="approve-and-sign"
+                      title={signWhy ? undefined : "generate the MAP from this plan and sign it (MIDD lead)"}
+                      onClick={async () => {
+                        const done = pending.length ? `Deviations signed into a new MAP version superseding ${mapName}.`
+                          : "MAP generated from the plan and signed.";
+                        const { data, problem } = await run(() => planApi.sign(projectId, note), PLAN_CHANGED);
+                        if (data) { setSignature(data.signature); toast(done); setNote(""); }
+                        say({ text: problem ? readinessText(problem) : done, failed: Boolean(problem) });
+                      }}>
+                {signed && pending.length ? `Sign the deviation${pending.length === 1 ? "" : "s"} (${pending.length})` : "Approve and sign"}
+              </Button>
+              {signed && view.map && !pending.length && (
+                <button className="btn" data-testid="run-campaign" onClick={async () => {
+                  // the MAP artifact's staged campaign inputs (stored content), the body a campaign starts from
+                  const started = await startCampaign(projectId, view.map!.campaign as Parameters<typeof startCampaign>[1]);
+                  if (started.campaign_id) window.location.assign(`/campaigns/${started.campaign_id}`);
+                  else say({ text: `The campaign did not start: ${started.error ?? "no campaign id returned"}`, failed: true });
+                }}>Run the campaign</button>
               )}
-              {signed && view.map && pending.length === 0 && (
+            </div>}
+            {signed && view.map && pending.length === 0 && (
+              <div className="row mt-8">
                 <Link className="btn" href={screenHref(encodeURIComponent(projectId), "run")} data-testid="go-to-run">Go to Run</Link>
-              )}
-            </div>
+              </div>
+            )}
             {signed && pending.length === 0 && !readOnly && (
               <p className="muted fs-12 m-4-0-0">A change now is a MAP deviation: it is recorded and
                 waits for the MIDD lead&apos;s signature.</p>
             )}
           </div>
         </div>
-        {message && <div className={`banner ${failed ? "err" : "ok"} mt-8`}>{message}</div>}
-        {notice && notice !== message && <div className="banner ok mt-8">{notice}</div>}
+        {said && <div className={`banner ${said.failed ? "err" : "ok"} mt-8`} data-testid="map-said">{said.text}</div>}
       </div>
     </section>
   );

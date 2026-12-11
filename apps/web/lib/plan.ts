@@ -97,10 +97,11 @@ export function mapState(view: PlanView): MapState {
   return view.deviations_pending > 0 || view.map?.status === "STALE" ? "changed" : "signed";
 }
 
-/** Who signed the latest MAP and when: its approval, kept with the MAP version (so it shows after a reload too). */
+/** Who signed the latest MAP and when: its signed approval (one carrying a signature id), kept with the MAP version, so
+ *  it shows after a reload too. */
 export function mapSigner(view: PlanView): Schema<"ApprovalView"> | null {
-  const approvals = view.map?.approvals ?? [];
-  return approvals.length ? approvals[approvals.length - 1] : null;
+  const signedOnes = (view.map?.approvals ?? []).filter((a) => a.signature_id);
+  return signedOnes.length ? signedOnes[signedOnes.length - 1] : null;
 }
 
 /** The plan version the latest MAP was generated from (its `derived_from`): later versions changed the plan. */

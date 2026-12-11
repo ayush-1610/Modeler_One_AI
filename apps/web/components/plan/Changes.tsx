@@ -108,7 +108,7 @@ function WhyOutOfDate({ view }: { view: PlanView }) {
     <ul className="flags" data-testid="changes-stale">
       {plan.map((r) => <li key={`plan-${r}`}>The plan: {r}</li>)}
       {map.map((r) => <li key={`map-${r}`}>The signed MAP: {r}</li>)}
-      {nothingToSign(view) && <li>No deviation waits: the change is not one the MAP records (the canvas layout), so there is
+      {nothingToSign(view) && <li>No deviation waits: the change is not one the MAP records as a deviation, so there is
         nothing to sign and the signed MAP stands.</li>}
     </ul>
   );

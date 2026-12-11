@@ -11,13 +11,13 @@ import { ChangesSinceSigning } from "@/components/plan/Changes";
 import { D3Dag, STUDY_MIME, StudyChip } from "@/components/plan/D3Dag";
 import { D1Disposition, D2Absorption } from "@/components/plan/Diagrams";
 import { PlanReadOnly } from "@/components/plan/ReadOnly";
-import { SignPanel } from "@/components/plan/SignPanel";
+import { SignPanel, type Said } from "@/components/plan/SignPanel";
 import { Credibility, StudiesTable } from "@/components/review/Credibility";
 import { EstimationPlan } from "@/components/review/EstimationPlan";
 import { ReviewTable } from "@/components/review/ReviewTable";
 import { Applications } from "@/components/review/Applications";
 import { ValidationPlan } from "@/components/review/ValidationPlan";
-import { offered, useAbilities } from "@/lib/abilities";
+import { useAbilities } from "@/lib/abilities";
 import type { Envelope, Schema } from "@/lib/api";
 import { useMutation, useResource } from "@/lib/hooks";
 import { PLAN_CHANGED, ROLE_LABEL, pendingDeviations, planApi, type PlanView, type Role, type Violation } from "@/lib/plan";
@@ -127,8 +127,8 @@ function DropDialog({ pending, onConfirm, onCancel }: { pending: Pending; onConf
   );
 }
 
-/** D-15: whether external values are blinded, and the switch, offered to the MIDD lead who owns the project (the API's
- *  `PUT /blinding`: MiddLead and owner), with its reason on the audit chain; everyone else reads the state. */
+/** D-15: whether external values are blinded, and the MIDD lead's switch (with its reason, on the audit chain; the API's
+ *  `PUT /blinding` takes the MIDD lead who owns the project). A member who may not change the plan reads the state. */
 function BlindingPanel({ projectId, mayToggle }: { projectId: string; mayToggle: boolean }) {
   const { data: state } = useResource("/api/v1/projects/{project_id}/blinding", { project_id: projectId });
   const { run } = useMutation();
@@ -168,10 +168,11 @@ const WRITE_ROLES = ["modeler-curator", "modeler-reviewer"];
  *  plan (the studies and their roles on the MS-01 canvas, the three diagrams, "Overall Data"), the inputs used with their
  *  sources, the estimation and validation plans (R4b), the applications, credibility and model risk (ICH M15: the risk
  *  beside the room's rating, the tier's acceptance criteria, the budget split, the limitations), and the changes since
- *  signing with the live validator and the changes from the MS-01 default. Role-true: a viewer or QA reads it through
- *  `plan:view`; a member who does not own the project reads it too (`useAbilities().change`); either way no edit is
- *  offered (`PlanReadOnly`). Signing is the MIDD lead's (`useAbilities().sign`), the blinding switch the MIDD lead's who
- *  owns it. The fitting strategist's signed fitting plan (FS-18) is to come as a tab of its own. */
+ *  signing with the live validator and the changes from the MS-01 default. A viewer or QA reads it through `plan:view`
+ *  with no control (`PlanReadOnly`); the writing roles see the controls as before (the owner's hold, 2026-12-11), a member
+ *  who does not own the project told that only the owner changes it, and "Approve and sign" disabled with why for anyone
+ *  but the MIDD lead (`useAbilities()`). The fitting strategist's signed fitting plan (FS-18) is to come as a tab of its
+ *  own. */
 export function PlanCanvas({ projectId, steps }: { projectId: string; steps?: ReactNode }) {
   // A viewer reads the plan through `plan:view`: `GET /plan` is a writer's (it makes the MS-01 default plan when there is
   // none), and a viewer got its 403 instead of the plan (redesign review R-S03). The roles are the API's own answer.
@@ -193,7 +194,7 @@ export function PlanCanvas({ projectId, steps }: { projectId: string; steps?: Re
   const [tab, setTab] = useState<(typeof TABS)[number]>(TABS[0]);
   const [pending, setPending] = useState<Pending | null>(null);
   const [unlocking, setUnlocking] = useState<Unlocking | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [said, say] = useState<Said>(null);
   // a link to a section of the one-page review (#review-studies, Inputs' blinded study) opens its tab
   useEffect(() => {
     const at = asTab(window.location.hash.replace(/^#review-/, ""));
@@ -205,8 +206,9 @@ export function PlanCanvas({ projectId, steps }: { projectId: string; steps?: Re
     window.history.replaceState(null, "", `${pathname}?tab=${t}`);
   };
   const view = page.data;
-  // the plan's edits: a writing role (curator, reviewer) who owns the project; while the owner read answers, as it was
-  const readOnly = writer === false || abilities.change === false;
+  // the plan's controls: a writing role (curator, reviewer), as Review & sign drew them (ownership is said, not gated,
+  // until the owner rules: the hold of 2026-12-11)
+  const readOnly = writer === false;
   const head = { tone: "review" as const, steps, slim: true, eyebrow: screenEyebrow("map"), title: "MAP" };
 
   if (page.problem || !view) {
@@ -231,7 +233,7 @@ export function PlanCanvas({ projectId, steps }: { projectId: string; steps?: Re
   // ("S0 completeness (MS-01 §2.2); …": round 3, OWN-8); any other refusal reads as it came
   const apply = async <T,>(call: () => Promise<Envelope<T>>, ok?: string) => {
     const { problem } = await mutation.run(call, PLAN_CHANGED);
-    if (!problem && ok) setMessage(ok);
+    if (!problem && ok) say({ text: ok, failed: false });
     return problem ? readinessText(problem) : problem;
   };
   const onDrop = async (studyId: string, role: Role, where: string) => {
@@ -273,7 +275,7 @@ export function PlanCanvas({ projectId, steps }: { projectId: string; steps?: Re
         {view.blocking ? `Validator: ${view.blocking} open violation${view.blocking === 1 ? "" : "s"}` : "Validator: no open violation"}</span>}
     >
       <SignPanel projectId={projectId} view={view} review={review.data} readOnly={readOnly} abilities={abilities} apply={apply}
-                 run={mutation.run} showValidator={() => showTab("validator")} notice={message} />
+                 run={mutation.run} showValidator={() => showTab("validator")} said={said} say={say} />
       <div className="area-bar review-bar" data-testid="review-tabs">
         <Tabs label="Review sections" prefix="review" value={reviewTab} onChange={showTab} tabs={tabs} className="area-tabs" />
       </div>
@@ -294,7 +296,7 @@ export function PlanCanvas({ projectId, steps }: { projectId: string; steps?: Re
                     <div className="muted fs-11">{s.route.replace("_", " ")} · {s.dose_mg} mg · {s.food_state} · {s.design} · n {s.n} → {s.role}</div>
                   </div>
                 ))}
-                <BlindingPanel projectId={projectId} mayToggle={!readOnly && offered(abilities.blinding)} />
+                <BlindingPanel projectId={projectId} mayToggle={!readOnly} />
                 <h3>Dissolution</h3>
                 {view.d2.dissolution.length ? view.d2.dissolution.map((d) => <div key={d.id} className="muted fs-12">◆ {d.label}</div>)
                   : <p className="muted fs-12">none</p>}
@@ -313,8 +315,7 @@ export function PlanCanvas({ projectId, steps }: { projectId: string; steps?: Re
                 </div>
                 <div className="panel-body">
                   {tab === TABS[0] && <D3Dag view={view} onDrop={onDrop}
-                                             fixedLayout={Boolean(view.signed)}
-                                             onLayout={(layout) => { if (!readOnly && !view.signed) void apply(() => planApi.layout(projectId, layout)); }} />}
+                                             onLayout={(layout) => { if (!readOnly) void apply(() => planApi.layout(projectId, layout)); }} />}
                   {tab === TABS[1] && <D1Disposition view={view} onFit={(pid, fit) => apply(() => planApi.fit(projectId, pid, fit))}
                                                      onUnfit={(pid, reason) => apply(() => planApi.unfit(projectId, pid, reason))} />}
                   {tab === TABS[2] && <D2Absorption view={view} onFit={(pid, fit) => apply(() => planApi.fit(projectId, pid, fit))}

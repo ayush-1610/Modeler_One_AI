@@ -54,13 +54,10 @@ export function StudyChip({ s, view, compact = false }: { s: OverallStudy; view:
   );
 }
 
-export function D3Dag({ view, onDrop, onLayout, fixedLayout = false }: {
+export function D3Dag({ view, onDrop, onLayout }: {
   view: PlanView;
   onDrop: (studyId: string, role: Role, where: string) => void;
   onLayout: (layout: PlanView["plan"]["layout"]) => void;
-  /** the nodes stay where they are: once the MAP is signed a layout move saves a plan version that is no deviation, so
-   *  the signed MAP would read out of date with nothing to sign (T92, inventory MAP-32) */
-  fixedLayout?: boolean;
 }) {
   const canvas = useRef<HTMLDivElement | null>(null);
   const readOnly = useReadOnly();
@@ -144,14 +141,13 @@ export function D3Dag({ view, onDrop, onLayout, fixedLayout = false }: {
                  onDragOver={n.role ? (e) => { accept(e); setOver(n.id); } : undefined}
                  onDragLeave={n.role ? () => setOver(null) : undefined}
                  onDrop={n.role ? dropStudy(n.role, n.title) : undefined}>
-              <div className="dag-node-head" draggable={!readOnly && !fixedLayout}
+              <div className="dag-node-head" draggable={!readOnly}
                    onDragStart={(e) => {
                      const rect = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
                      const scale = rect.width / n.w;
                      e.dataTransfer.setData(NODE_MIME, `${n.id}|${Math.round((e.clientX - rect.left) / scale)}|${Math.round((e.clientY - rect.top) / scale)}`);
                    }}
-                   title={readOnly ? undefined : fixedLayout ? "the layout is kept as signed with the MAP"
-                     : "drag to move the node (the layout is saved with the plan)"}>
+                   title="drag to move the node (the layout is saved with the plan)">
                 <strong>{n.title}</strong>
                 <span className="muted">{n.sub}{view.plan.budgets[n.id] ? ` · ${Math.round(view.plan.budgets[n.id] / 60)} min` : ""}</span>
               </div>

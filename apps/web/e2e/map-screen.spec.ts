@@ -1,10 +1,10 @@
 // T92 · the MAP, step 2 of 3 (`/projects/{id}/map`; today's Review & sign, `/plan` showing the same until the switch).
 // The signer reads what they sign beside the button and the signature's meaning; the MAP's state (draft, signed by whom
-// and when, changed since signing) is read from the API and stays after a reload; after signing the start is Run's ("Go
-// to Run"); "Changes since signing" lists why the MAP is out of date, the deviations pending and signed (who, when,
-// against which MAP, into which), the plan versions since the signature, the live validator and the changes from the
-// MS-01 default; the room's model-risk rating stands beside the plan's. Each role sees the controls it may use.
-// Software test data only (the DEV sign-in, the stub engine): nothing here is a simulation.
+// and when, changed since signing) is read from the API and stays after a reload; after signing "Run the campaign" stays
+// (the owner's hold, 2026-12-11) and "Go to Run" leads to Run; "Changes since signing" lists why the MAP is out of date,
+// the deviations pending and signed (who, when, against which MAP, into which), the plan versions since the signature,
+// the live validator and the changes from the MS-01 default; the room's model-risk rating stands beside the plan's. Who
+// may sign is said to everyone. Software test data only (the DEV sign-in, the stub engine): nothing here is a simulation.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
 import { AUTH, projectWithInputs } from "./fixtures/inputs";
@@ -85,11 +85,11 @@ test("the MAP: what is signed and its meaning, signed by after a reload, the cha
   await expect(page.getByTestId("risk-differs")).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("map-draft.png"), fullPage: true });
 
-  // signed: who and when, from the API, and the start is Run's
+  // signed: who and when, from the API; the campaign starts here as before, and the MAP also leads to Run
   await page.getByTestId("approve-and-sign").click();
   await expect(page.getByTestId("map-signed")).toContainText("MAP v1 signed by");
   await expect(page.getByTestId("map-status")).toContainText("Signed");
-  await expect(page.getByTestId("run-campaign")).toHaveCount(0);
+  await expect(page.getByTestId("run-campaign")).toBeVisible();                  // kept until the owner rules (hold, 2026-12-11)
   await expect(page.getByTestId("go-to-run")).toHaveAttribute("href", `/projects/${projectId}/run`);
   await expect(page.getByTestId("approve-and-sign")).toBeDisabled();             // nothing waits for a signature
   await page.reload();
@@ -141,35 +141,40 @@ test("the MAP: what is signed and its meaning, signed by after a reload, the cha
   await expect(page.getByTestId("map-nothing-to-sign")).toBeVisible();
   await expect(page.getByTestId("approve-and-sign")).toBeDisabled();
   await expect(page.getByTestId("go-to-run")).toBeVisible();                      // the signed MAP still stands for Run
+  await expect(page.getByTestId("run-campaign")).toBeVisible();
 });
 
-test("each role sees what it may do: the MIDD lead signs, others wait; a member who does not own it edits nothing", async ({ page, request }) => {
+test("each role reads who signs: the MIDD lead signs, others see why not; a member who does not own it is told", async ({ page, request }) => {
   const projectId = await projectWithInputs(request, "Rolamide", STUDIES);
   await readyToSign(request, projectId);
 
-  // a curator who owns the project changes the plan and does not sign it
+  // a curator who owns the project changes the plan; the signature is drawn, disabled, with why (the owner's hold)
   await seenAs(page, { roles: ["modeler-curator"] });
   await page.goto(`/projects/${projectId}/map?tab=credibility`);
   await expect(page.getByTestId("map-waiting-signer")).toContainText("Waiting for the MIDD lead's signature");
-  await expect(page.getByTestId("approve-and-sign")).toHaveCount(0);
-  await expect(page.getByTestId("risk-and-budget").locator("select")).toBeVisible();           // edits are the owner's
-  await page.getByTestId("review-tab-studies").click();
-  await expect(page.getByTestId("blinding")).toBeVisible();
-  await expect(page.getByTestId("blinding-toggle")).toHaveCount(0);                           // the MIDD lead's switch
+  await expect(page.getByTestId("approve-and-sign")).toBeDisabled();
+  await expect(page.getByTestId("approve-and-sign")).toHaveAccessibleDescription("Signing is the MIDD lead's (the reviewer role)");
+  await expect(page.getByTestId("risk-and-budget").locator("select")).toBeVisible();
+  await expect(page.getByTestId("map-not-owner")).toHaveCount(0);
   await page.unrouteAll({ behavior: "wait" });
 
-  // a MIDD lead the project is shared with signs it and changes nothing
+  // a MIDD lead the project is shared with signs it, and is told that only the owner changes it
   await seenAs(page, { roles: ["modeler-reviewer"], owns: false });
   await page.goto(`/projects/${projectId}/map`);
   await expect(page.getByTestId("approve-and-sign")).toBeEnabled();
+  await expect(page.getByTestId("map-not-owner")).toContainText("only the owner, Someone Else, changes this plan");
+  await expect(page.getByTestId("map-not-owner")).toContainText("as a MIDD lead you still sign it");
+  await expect(page.getByTestId("map-waiting-signer")).toHaveCount(0);
+  await page.unrouteAll({ behavior: "wait" });
+
+  // a viewer reads everything, the signature's meaning and what is signed included, with no control
+  await seenAs(page, { roles: ["modeler-viewer"] });
+  await page.goto(`/projects/${projectId}/map?tab=validator`);
   await expect(page.getByTestId("plan-read-only")).toBeVisible();
-  await expect(page.getByTestId("overall-data").getByTestId("chip-po-50")).toHaveAttribute("draggable", "false");
-  await expect(page.locator("[data-testid^='leave-out-'], [data-testid^='unlock-']")).toHaveCount(0);
-  await expect(page.getByTestId("blinding-toggle")).toHaveCount(0);
-  await page.getByTestId("review-tab-estimation").click();
-  await expect(page.getByTestId("estimation-plan")).toBeVisible();
-  await expect(page.locator("[data-testid^='estimate-'], [data-testid^='fix-'], [data-testid='group-add']")).toHaveCount(0);
-  await page.getByTestId("review-tab-validator").click();
+  await expect(page.getByTestId("approve-and-sign")).toHaveCount(0);
+  await expect(page.getByTestId("map-waiting-signer")).toBeVisible();
+  await expect(page.getByTestId("map-what-you-sign")).toBeVisible();
+  await expect(page.getByTestId("map-meaning")).toBeVisible();
   await expect(page.getByTestId("validator").getByRole("button")).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("map-read-only.png"), fullPage: true });
   await page.unrouteAll({ behavior: "wait" });
