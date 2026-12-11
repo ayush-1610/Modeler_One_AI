@@ -1,6 +1,7 @@
 # Fitting strategist: a modeller's fitting, planned and signed (design, 2026-12-11)
 
-Status: **draft for the owner's approval**, brainstormed with the owner in the T66 chat on 2026-12-11. Nothing here is
+Status: **for the owner's approval**, brainstormed with the owner in the T66 chat on 2026-12-11. The builder check is
+done, and the owner's three answers are in. Nothing here is
 built. Priority: the owner's second, after reproducible reading (T73–T90).
 
 This is the design FS-00 asked for: "how a modeller does PI and fitting, parts A–J". The FS workstream
@@ -155,7 +156,8 @@ Anti-goals (a failure even if it works)
 8. **The tie-break is signed in the plan (B).** In order:
    1. prefer the alternative with independent support (OSP model, in vitro data, literature);
    2. then the one with fewer fitted parameters;
-   3. then carry both into validation, where held-out studies decide;
+   3. then carry both into validation, where held-out studies decide. Those studies are labelled "selection" and are
+      not counted as final validation. If none remain for final validation, the report says so;
    4. if still tied, stop and report both, with how far apart their predictions are for the question.
 9. **Order (A).**
    - First, the shared core, proven on metformin. Per decision 11, the core includes metformin's G4, G5 and G6.
@@ -164,6 +166,9 @@ Anti-goals (a failure even if it works)
 10. **Approach 2.**
 11. **The first proof (B).** Metformin's needs (G4, G5, G6) are in the core; the proof is the OSP metformin model
     rebuilt (tier 0) and refitted on its own published data (tier 1); project 1 runs as a product test.
+12. **Tie-break data (a):** a "selection" role, kept apart from final validation.
+13. **Bounds without a physiological limit:** a cited empirical range, labelled; a person's bound is a signed plan
+    amendment.
 
 ## 6. The design
 
@@ -193,7 +198,10 @@ Versioned YAML, one entry per mechanism, `UNVERIFIED` until the SME signs, then 
 - **realisation:** how PK-Sim builds it (building blocks, processes and parameters by their harvested names), and
   `expressible: yes | needs builder work (G#)`;
 - **parameters:** each with its start-value source and bounds, both with sources and a physiological reason. Bounds
-  are physiology, never "0.1–10×";
+  are physiology, never "0.1–10×". Where physiology gives no limit, a cited empirical range is allowed, labelled
+  "empirical, no physiological limit", for example EMA 2018's 10-fold for CYP and 30-fold for transporters (owner,
+  2026-12-11). A person's own reasoned bound for one project is a signed plan amendment, so the plan stays the one
+  writer of bounds;
 - **identifiability notes:** known correlations (e.g. Ki and kinact; uptake clearance vs metabolism), and the data that
   separates them;
 - **cases:** the case-library cases that prove the entry, and the version.
@@ -507,13 +515,12 @@ From the builder check (2026-12-11):
 
 1. **The first proof: decided (owner, 2026-12-11), B.** Metformin's needs (G4, G5, G6) are in the core, and the proof
    is the OSP metformin model at tier 0 and tier 1, with project 1 as a product test (§7).
-2. **Tie-break step 3 uses held-out studies.** Studies that choose between tied structures are no longer independent
-   validation (MS-01; EMA). Choose one:
-   - **a.** A "selection" data role, kept apart from final validation (`split.py`, locked).
-   - **b.** Accept it and say so in the report.
-   - **c.** Drop step 3, so an unresolved tie stops.
-3. **Bounds where physiology gives no limit.** This covers a transporter kcat with no in vitro value, the EHC
-   fraction, permeability scaling and Weibull parameters. Choose:
-   - whether a cited empirical range, labelled as such, is acceptable (e.g. EMA's 10-fold for CYP, 30-fold for
-     transporters), or whether such parameters are unfittable and stop;
-   - whether a person's reasoned bound becomes a signed plan amendment, so the plan stays the one writer.
+2. **Tie-break step 3: decided (owner, 2026-12-11), a.** Studies that choose between tied structures get a
+   "selection" data role, kept apart from final validation. This changes `split.py` (locked) in its own approved PR.
+   If no study remains for final validation, the report says so.
+3. **Bounds where physiology gives no limit: decided (owner, 2026-12-11).**
+   - A cited empirical range is allowed, labelled "empirical, no physiological limit" (e.g. EMA's 10-fold for CYP,
+     30-fold for transporters).
+   - A person's reasoned bound is a signed plan amendment (6.2).
+
+Nothing is left open.
