@@ -13,6 +13,8 @@ import pytest
 from modeler_agents.dataroom.stages import _used_files
 from modeler_agents.llm import ChatResult, ToolCall
 from modeler_agents.slots import administration as adm
+from modeler_agents.slots import stage
+from modeler_intake.room_specs import Extraction, Fact
 from modeler_project.dataroom import DataRoomStore
 from modeler_project.dataroom.reading import read_uploads
 from modeler_project.store import FileProjectStore
@@ -66,8 +68,12 @@ def _by_slot(got):
 
 def test_route_and_regimen_with_their_quotes_and_an_infusion_time_with_its_unit(tmp_path):
     store = _store(tmp_path, "p.md", PROTOCOL)
+    # T85: the agent reads the room's frozen facts, here the reading's regimen fact of the protocol's line
+    sha = store.files()[0].sha256
+    store.put_extraction(Extraction(file="p.md", facts=[Fact(field="study.regimen", value="twice daily", quote=Q)]), sha,
+                         agent={"agent": "reader", "model": "recorded"})
     model = Scripted([{"slots": [ROUTE, DOSES, INTERVAL, INFUSION, DOSE]}, {"slots": [ROUTE, DOSES, INTERVAL, INFUSION]}])
-    got = _by_slot(adm.run_administration(store, model, actor="user:m"))
+    got = _by_slot(adm.run_administration(store, model, actor="user:m", facts=stage.slot_facts(store, withheld=set())))
 
     assert "administration.dose" not in got  # the Compound agent's
     assert "the dose is the Compound agent's" in model.seen[0]
