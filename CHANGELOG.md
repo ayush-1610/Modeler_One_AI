@@ -49,6 +49,51 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   `services/api/tests/test_t92_brief_blinded_quotes.py` (fill, card confirm, blinded after the fill, unreadable rule,
   every route that carries the brief, the stored brief keeps its citations).
 
+### Three screens, the Run screen: the start from the signed MAP, the campaign monitor as a component, every result labelled (T92) (2026-12-11)
+- **What changed (web):** `/projects/{id}/run` is the Run screen (spec `docs/plans/T92/README.md` §Screen 3; it
+  re-exported the old campaigns page). In order: a readiness line (the MAP signed, by whom and when, or what it waits on,
+  with a link to the MAP); **Start the campaign** from the signed MAP (owner decision D4): the call the MAP's "Run the
+  campaign" makes (it stays there too; one place later, the owner 2026-12-11), `POST /projects/{id}/campaigns` with the
+  signed MAP's staged inputs (`map.campaign`), read through `GET /plan:view` (a reader's route: `GET /plan` would save a
+  default plan when there is none); the owner's (`useAbilities().change`): a person who reads the project sees it held,
+  with the read-only notice and "Only the project's owner, X, starts a campaign"; it names the MAP version
+  and signer it runs and is held back, with the reason, while the MAP is missing, unsigned, has deviations waiting, is
+  out of date (the plan `STALE`), a campaign is queued, running or waits on a decision, or the campaign list cannot be
+  read (the API itself starts a second campaign beside a running one); after a start the screen shows the new campaign
+  at `/projects/{id}/run?campaign={cid}`. Every element of the old Run page stays on it too (the owner, 2026-12-11: the
+  door serves the projects with uploaded studies): the "Waiting on you" line, the read-only notice, the uploaded
+  studies' one-click prepare, sign and start (`RunCampaignButton`, its started campaign now opening on the Run
+  screen when started there; `/projects/{id}/campaigns` unchanged) or the card saying what it lacks, and the observed
+  studies. Then **this project's campaigns**, latest first and the latest marked (the Overview's "Latest campaign", OV-14:
+  status with its label, current stage, compound, time used, a link to the campaign's own page) with the Overview's
+  notices of what cannot be read (UX-08, its words: "N campaigns cannot be read", named; "N escalations cannot be
+  read: one may wait on a decision here"; the escalations list unread), and **the campaign** (`?campaign=`, the latest by default) through the
+  monitor, extracted from `app/campaigns/[campaignId]/page.tsx` into `components/campaign/CampaignMonitor.tsx` and used
+  by both: facts, banners, tabs Stages · Fit · Rounds · Feedback · Prediction · Package, named **Report and delivery** on
+  the Run screen (`?tab=package` either way; the campaign's own page keeps "Package", "Report and package" and its link
+  to `/plan`). On the Run screen an escalated campaign shows what stopped and "Open the decision" for those the API lets
+  decide (`can_decide`; the same signed dialog, step-up from the token), else who decides it; the screen is drawn again
+  when the decision is taken elsewhere. The questions of interest with their stage and failing criteria are shown here
+  too (from the Overview). States: no campaign yet, queued/running (live refresh, the list with it), escalated,
+  completed, failed or aborted (the cause from the stage notes, on both pages; before, a red chip only), not recorded
+  (re-checked), unreadable (409, named on the list and on the campaign), and a campaign of another project or of none
+  (a link to its own page, which stays). Pure logic in `lib/run-plan.ts` (`startState`, `evidenceOf`, `failureCause`,
+  `runHref`, `campaignHref`, `latestFirst`), for the screen and for the integrator's redirect.
+- **Stub labelling (results count only on real PK-Sim):** a campaign whose record has no engine now reads "engine not
+  recorded" (chip and banner), and one not identified as PK-Sim "engine not identified as PK-Sim", where both read as real
+  before (FixtureChip, so also the global list and the Overview). The fixture / TEST ONLY label is now on the Run list,
+  the Fit, Prediction and Report panels, inside the decision dialog (the person signs knowing what the verdict rests on:
+  it reads the campaign, and "Sign & submit" waits for that read) and beside and in the names of the download buttons.
+  The escalation read polls every 5 s on the Run screen, as on a campaign's page.
+- **Why:** T92: three screens; the start sits on Run; the inventory (`inventory/run.md` (e)) listed the surfaces with no
+  label and the engine-less record that read as real.
+- **Impact:** no API, science, ruleset, acceptance or locked-file change; the fold-limit copy keeps its UNVERIFIED label
+  (linking to the MAP's `/map` on the Run screen). Nothing is removed from the old pages. `CampaignRecord` has no start
+  time, so the list shows time used, not "started" (an API field `startedAt` would add it). New `run-screen.spec.ts`
+  (pure logic, every state, the old door on the Run screen, read-only; campaigns and escalations seeded in the read
+  root, the signed plan answered by the test); `dataroom-to-map.spec.ts` checks the Run screen's start on its signed MAP
+  before starting from Review & sign as before.
+
 ### T92 fixes: the step bar above each screen comes out again; the four steps keep their names where four are listed (2026-12-11)
 - **What changed (web):** the three-step bar T92 put above each screen (`ScreenSteps`, in `AppShell`) is taken out of
   the shell (the component stays, unused, for the owner's call): the side navigation shows the three steps, as the
