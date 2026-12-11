@@ -130,6 +130,8 @@ dependencies finish.
 - 2026-12-11: FS-02 batch 04 (C113–C123) started by the owner: rows FS-02b–e, brief `docs/tasks/FS-02-batch04.md`;
   queued behind the 3-chat limit. FS-02b (metformin) relates to FS-26 (OSP metformin tier-1) and FS-25 (answer
   sources barred): C113 / C114 answers come from the same model family.
+- 2026-12-11: FS-02 batch 04 rows stay queued behind the 3-chat limit (no over-limit start). OSP library snapshot
+  observed data are a cross-check only (one digitised arm per paper); every case's `data/` is digitised from the paper.
 - 2026-12-09: FS-01 verified done (coordinator: 19 tests pass on `main`, CHANGELOG and tracker row present).
 - 2026-12-09: FS-07 and FS-08 approved. Direction (purpose, case requirements, case origin, what is scored,
   coverage columns) recorded in `docs/plans/FS_FITTING_STRATEGIST.md`, "Owner direction".
