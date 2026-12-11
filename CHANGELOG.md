@@ -24,6 +24,23 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Impact:** read side only; no record, rule or tier changes. Test: `test_project_list_with.py` (rated "high" → "high";
   unrated → null; absent without `with=steps`); `dashboard.spec.ts` (an unrated project reads "not rated").
 
+### The room suggests a reference solubility only with its pH (T91; T66 re-run N-04) (2026-12-11)
+- **What changed (project model, `dataroom/assemble.py`):** `_suggested_solubility` suggests only a solubility whose
+  own line gives its pH (stated, or by a convention not left aside, D4) and a number (a value, or a lower bound > 0).
+  A line the send can use as it stands comes first (a value, or a bound with dose number ≤ 1), then the T71 order. A
+  pH-stated bound whose dose number is above 1 or not known (no dose yet) is still suggested, and its why says that its
+  own card (T26) decides whether the bound is used. A pH that comes only by convention is suggested with a why that says
+  it is used once the convention is confirmed. With no such line, the card has **no suggestion** (`suggested=""`): the
+  choice stays the person's, the question asks for the pH (Reference pH row), and the Reference solubility and
+  Reference pH rows say so (missing, `decision="solubility-ref"`), not "not in the delivery".
+- **Why:** on the T66 re-run (project 1) the dose was not known yet (N-01), so the pH 6.8 bound's dose number could
+  not be computed and the room fell back to "350 mg/mL in Water", which states no pH and blocked the send.
+- **Impact:** a pH-less solubility is never the room's suggestion; project 1 gets "> 300 mg/mL" (pH 6.8) with or
+  without a dose, and the bound card decides its use. The two-writer conflict's advice wording ("on Inputs") moved to
+  T92 (owner, 2026-12-11) and is unchanged here. Tests: `test_project_1_with_no_dose_known_the_room_still_suggests_the_solubility_that_states_its_ph`,
+  `test_a_room_whose_solubilities_state_no_ph_suggests_none_and_asks_for_the_choice_and_its_ph` (`T-91`). No locked
+  file changed.
+
 ### Three screens, the shared frame: the three steps above each screen, the sidebar, Home and the words (T92) (2026-12-11)
 - **What changed (web):** every screen (the Data room, the MAP, Run, and the pages they replace: Inputs, Review & sign,
   the project's campaigns) opens with one bar of the three steps, `Data room · MAP · Run`, each with where it stands
@@ -16716,3 +16733,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-11 (desktop side session, branch `claude/t70-one-send-one-signature-ecedeb`) | Claude Opus 5.5 | T70: one press of "Send to the model" is one signed send (`intent` per press, idempotent publish under a per-room lock, "Sent by … at …" and "Send again"); no locked file changed |
 | 2026-12-11 (desktop side session, branch `claude/t75-reading-checklists-4b3e0f`) | Claude Opus 5.5 | T75: reading checklists 0.1 for the CSR synopsis, CSR, drug substance summary, certificate of analysis, bioanalytical report and label (owner approved, UNVERIFIED); four new vocabulary fields (no locked file changed) |
 | 2026-12-11 (cloud task session, branch `claude/t72-evidence-masks`) | Claude Opus 5.5 | T72: values cited from a file blinded later are masked on read in GET /evidence, GET /inputs and the Inputs value row (`withheld`); read-side only (no locked file changed) |
+| 2026-12-11 (cloud task session, branch `claude/t91-solubility-ph`) | Claude Opus 5.5 | T91: the room suggests a reference solubility only with its pH (no pH-less suggestion; none when no line states one); advice wording left to T92; no locked file changed |
