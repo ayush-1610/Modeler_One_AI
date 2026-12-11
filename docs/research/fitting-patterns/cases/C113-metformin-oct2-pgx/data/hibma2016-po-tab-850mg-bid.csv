@@ -1,0 +1,25 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.2 panel (ad), ESM page 15: 'Metformin − 850 mg, po, bid', legend 'Venous Blood Plasma, Hibma et al. 2016',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 403.331 = 0 h, point 499.799 = 36; y log point 89.860 = 10 µg/ml, point 192.790 = 0.01 (least squares over 4 x and 4 y labelled ticks; max residual x 0.003 pt, y 0.000 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+hibma2016-po-tab-850mg-bid,ESM Fig S2.4.2 (ad),15,venous blood plasma,12,12,h,0.2363,µg/ml,0.0944,0.1419,435.487,145.668,0.373,0.0159,digitised UNVERIFIED
+hibma2016-po-tab-850mg-bid,ESM Fig S2.4.2 (ad),15,venous blood plasma,12.498,12.498,h,0.6301,µg/ml,0.255,0.3749,436.822,131.052,0.373,0.0423,digitised UNVERIFIED
+hibma2016-po-tab-850mg-bid,ESM Fig S2.4.2 (ad),15,venous blood plasma,13.006,13.006,h,1.051,µg/ml,0.292,0.7584,438.183,123.434,0.373,0.0705,digitised UNVERIFIED
+hibma2016-po-tab-850mg-bid,ESM Fig S2.4.2 (ad),15,venous blood plasma,14,14,h,1.14,µg/ml,0.326,0.8136,440.846,122.219,0.373,0.0765,digitised UNVERIFIED
+hibma2016-po-tab-850mg-bid,ESM Fig S2.4.2 (ad),15,venous blood plasma,14.247,14.247,h,1.146,µg/ml,,,441.507,122.141,0.373,0.0769,digitised UNVERIFIED
+hibma2016-po-tab-850mg-bid,ESM Fig S2.4.2 (ad),15,venous blood plasma,14.499,14.499,h,1.138,µg/ml,0.331,0.8068,442.183,122.246,0.373,0.0764,digitised UNVERIFIED
+hibma2016-po-tab-850mg-bid,ESM Fig S2.4.2 (ad),15,venous blood plasma,14.763,14.763,h,1.089,µg/ml,0.308,0.7813,442.890,122.898,0.373,0.0731,digitised UNVERIFIED
+hibma2016-po-tab-850mg-bid,ESM Fig S2.4.2 (ad),15,venous blood plasma,15.019,15.019,h,1.039,µg/ml,0.3,0.7391,443.578,123.599,0.373,0.0697,digitised UNVERIFIED
+hibma2016-po-tab-850mg-bid,ESM Fig S2.4.2 (ad),15,venous blood plasma,15.502,15.502,h,0.916,µg/ml,0.258,0.6576,444.870,125.478,0.373,0.0615,digitised UNVERIFIED
+hibma2016-po-tab-850mg-bid,ESM Fig S2.4.2 (ad),15,venous blood plasma,16.005,16.005,h,0.7846,µg/ml,0.192,0.5929,446.220,127.784,0.373,0.0527,digitised UNVERIFIED
+hibma2016-po-tab-850mg-bid,ESM Fig S2.4.2 (ad),15,venous blood plasma,17.002,17.002,h,0.5802,µg/ml,0.187,0.3931,448.892,132.282,0.373,0.0389,digitised UNVERIFIED
+hibma2016-po-tab-850mg-bid,ESM Fig S2.4.2 (ad),15,venous blood plasma,18.005,18.005,h,0.4365,µg/ml,0.175,0.2617,451.579,136.521,0.373,0.0293,digitised UNVERIFIED
+hibma2016-po-tab-850mg-bid,ESM Fig S2.4.2 (ad),15,venous blood plasma,19.996,19.996,h,0.233,µg/ml,0.0711,0.1618,456.914,145.878,0.373,0.0156,digitised UNVERIFIED
+hibma2016-po-tab-850mg-bid,ESM Fig S2.4.2 (ad),15,venous blood plasma,21.998,21.998,h,0.1518,µg/ml,0.0217,0.1301,462.278,152.263,0.373,0.0102,digitised UNVERIFIED
+hibma2016-po-tab-850mg-bid,ESM Fig S2.4.2 (ad),15,venous blood plasma,24,24,h,0.1001,µg/ml,,,467.643,158.471,0.373,0.00672,digitised UNVERIFIED
+hibma2016-po-tab-850mg-bid,ESM Fig S2.4.2 (ad),15,venous blood plasma,36,36,h,0.03572,µg/ml,,,499.799,173.821,0.373,0.0024,digitised UNVERIFIED

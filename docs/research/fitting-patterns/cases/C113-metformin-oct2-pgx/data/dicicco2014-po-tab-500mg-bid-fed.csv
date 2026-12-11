@@ -1,0 +1,23 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.2 panel (q), ESM page 13: 'Metformin − 500 mg, po, bid', legend 'Venous Blood Plasma, DiCicco et al. 2014 (fed)',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 252.791 = 60 h, point 349.019 = 96; y log point 417.370 = 10 µg/ml, point 520.300 = 0.01 (least squares over 4 x and 4 y labelled ticks; max residual x 0.003 pt, y 0.000 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+dicicco2014-po-tab-500mg-bid-fed,ESM Fig S2.4.2 (q),13,venous blood plasma,72.252,72.252,h,0.2373,µg/ml,0.0932,0.1441,285.540,473.110,0.374,0.0159,digitised UNVERIFIED
+dicicco2014-po-tab-500mg-bid-fed,ESM Fig S2.4.2 (q),13,venous blood plasma,72.496,72.496,h,0.2479,µg/ml,0.0834,0.1645,286.192,472.461,0.374,0.0166,digitised UNVERIFIED
+dicicco2014-po-tab-500mg-bid-fed,ESM Fig S2.4.2 (q),13,venous blood plasma,72.749,72.749,h,0.3486,µg/ml,0.123,0.2256,286.868,467.384,0.374,0.0234,digitised UNVERIFIED
+dicicco2014-po-tab-500mg-bid-fed,ESM Fig S2.4.2 (q),13,venous blood plasma,72.993,72.993,h,0.4494,µg/ml,0.205,0.2443,287.521,463.599,0.374,0.0302,digitised UNVERIFIED
+dicicco2014-po-tab-500mg-bid-fed,ESM Fig S2.4.2 (q),13,venous blood plasma,73.248,73.248,h,0.5539,µg/ml,0.248,0.3054,288.203,460.484,0.374,0.0372,digitised UNVERIFIED
+dicicco2014-po-tab-500mg-bid-fed,ESM Fig S2.4.2 (q),13,venous blood plasma,73.748,73.748,h,0.6711,µg/ml,0.245,0.4259,289.540,457.623,0.374,0.045,digitised UNVERIFIED
+dicicco2014-po-tab-500mg-bid-fed,ESM Fig S2.4.2 (q),13,venous blood plasma,74.242,74.242,h,0.7941,µg/ml,0.204,0.5905,290.860,455.116,0.374,0.0533,digitised UNVERIFIED
+dicicco2014-po-tab-500mg-bid-fed,ESM Fig S2.4.2 (q),13,venous blood plasma,74.743,74.743,h,0.8121,µg/ml,0.164,0.6481,292.200,454.781,0.374,0.0545,digitised UNVERIFIED
+dicicco2014-po-tab-500mg-bid-fed,ESM Fig S2.4.2 (q),13,venous blood plasma,75.237,75.237,h,0.8713,µg/ml,0.164,0.7076,293.520,453.734,0.374,0.0585,digitised UNVERIFIED
+dicicco2014-po-tab-500mg-bid-fed,ESM Fig S2.4.2 (q),13,venous blood plasma,76.227,76.227,h,0.8269,µg/ml,0.195,0.6316,296.165,454.512,0.374,0.0555,digitised UNVERIFIED
+dicicco2014-po-tab-500mg-bid-fed,ESM Fig S2.4.2 (q),13,venous blood plasma,78.208,78.208,h,0.7318,µg/ml,0.137,0.5947,301.461,456.334,0.374,0.0491,digitised UNVERIFIED
+dicicco2014-po-tab-500mg-bid-fed,ESM Fig S2.4.2 (q),13,venous blood plasma,80.19,80.19,h,0.4376,µg/ml,0.103,0.3342,306.760,463.993,0.374,0.0294,digitised UNVERIFIED
+dicicco2014-po-tab-500mg-bid-fed,ESM Fig S2.4.2 (q),13,venous blood plasma,82.192,82.192,h,0.2752,µg/ml,0.0693,0.2058,312.110,470.908,0.374,0.0185,digitised UNVERIFIED
+dicicco2014-po-tab-500mg-bid-fed,ESM Fig S2.4.2 (q),13,venous blood plasma,84.221,84.221,h,0.2033,µg/ml,0.0563,0.147,317.534,475.417,0.374,0.0136,digitised UNVERIFIED

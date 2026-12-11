@@ -1,0 +1,24 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.2 panel (k), ESM page 13: 'Metformin − 500 mg, po', legend 'Venous Blood Plasma, Caille et al. 1993 (fed)',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 252.261 = 0 h, point 348.969 = 18; y log point 89.864 = 10 µg/ml, point 192.792 = 0.001 (least squares over 4 x and 5 y labelled ticks; max residual x 0.003 pt, y 0.004 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+caille1993-po-tab-500mg-fed,ESM Fig S2.4.2 (k),13,venous blood plasma,1.0288,1.0288,h,0.5608,µg/ml,,,257.788,122.061,0.186,0.0502,digitised UNVERIFIED
+caille1993-po-tab-500mg-fed,ESM Fig S2.4.2 (k),13,venous blood plasma,1.2977,1.2977,h,0.6001,µg/ml,,,259.233,121.304,0.186,0.0537,digitised UNVERIFIED
+caille1993-po-tab-500mg-fed,ESM Fig S2.4.2 (k),13,venous blood plasma,1.6937,1.6937,h,0.5975,µg/ml,,,261.361,121.351,0.186,0.0535,digitised UNVERIFIED
+caille1993-po-tab-500mg-fed,ESM Fig S2.4.2 (k),13,venous blood plasma,1.9839,1.9839,h,0.6144,µg/ml,,,262.920,121.040,0.186,0.055,digitised UNVERIFIED
+caille1993-po-tab-500mg-fed,ESM Fig S2.4.2 (k),13,venous blood plasma,2.5296,2.5296,h,0.6075,µg/ml,,,265.852,121.166,0.186,0.0544,digitised UNVERIFIED
+caille1993-po-tab-500mg-fed,ESM Fig S2.4.2 (k),13,venous blood plasma,3.0169,3.0169,h,0.6348,µg/ml,,,268.470,120.675,0.186,0.0568,digitised UNVERIFIED
+caille1993-po-tab-500mg-fed,ESM Fig S2.4.2 (k),13,venous blood plasma,3.9926,3.9926,h,0.5996,µg/ml,,,273.712,121.313,0.186,0.0537,digitised UNVERIFIED
+caille1993-po-tab-500mg-fed,ESM Fig S2.4.2 (k),13,venous blood plasma,5.004,5.004,h,0.5022,µg/ml,,,279.146,123.293,0.186,0.045,digitised UNVERIFIED
+caille1993-po-tab-500mg-fed,ESM Fig S2.4.2 (k),13,venous blood plasma,6.0204,6.0204,h,0.3806,µg/ml,,,284.606,126.390,0.186,0.0341,digitised UNVERIFIED
+caille1993-po-tab-500mg-fed,ESM Fig S2.4.2 (k),13,venous blood plasma,6.9994,6.9994,h,0.279,µg/ml,,,289.866,129.861,0.186,0.025,digitised UNVERIFIED
+caille1993-po-tab-500mg-fed,ESM Fig S2.4.2 (k),13,venous blood plasma,8.0169,8.0169,h,0.2104,µg/ml,,,295.333,133.015,0.186,0.0188,digitised UNVERIFIED
+caille1993-po-tab-500mg-fed,ESM Fig S2.4.2 (k),13,venous blood plasma,10.013,10.013,h,0.1246,µg/ml,,,306.060,138.873,0.186,0.0112,digitised UNVERIFIED
+caille1993-po-tab-500mg-fed,ESM Fig S2.4.2 (k),13,venous blood plasma,11.999,11.999,h,0.08226,µg/ml,,,316.730,143.511,0.186,0.00736,digitised UNVERIFIED
+caille1993-po-tab-500mg-fed,ESM Fig S2.4.2 (k),13,venous blood plasma,15.016,15.016,h,0.04132,µg/ml,,,332.935,151.204,0.186,0.0037,digitised UNVERIFIED
+caille1993-po-tab-500mg-fed,ESM Fig S2.4.2 (k),13,venous blood plasma,17.978,17.978,h,0.0184,µg/ml,,,348.853,160.243,0.186,0.00165,digitised UNVERIFIED
