@@ -244,7 +244,7 @@ def test_a_well_formed_set_loads(tmp_path: Path) -> None:
 PROJECTS_1_TO_5 = ("01-metformin-vbe", "02-dapagliflozin-food", "03-midazolam-ddi", "04-voriconazole-pgx",
                    "05-digoxin-renal")
 
-# The required items of each type T88 adds, by field (owner approved with the set)
+# The required items of each type T88 adds, by field (set 0.2, for the owner's approval)
 REQUIRED_0_2 = {
     "protocol_synopsis": {"study.id", "study.design", "study.treatment_code", "study.dose", "study.fasting",
                           "study.meal_times", "study.n_planned"},
@@ -398,8 +398,8 @@ def test_projects_1_to_5_expected_facts_are_covered(project: str) -> None:
 
     for row in expected["solubility"]:
         assert set(row) - NOTES <= {"medium", "mg_ml", "ph", "final_ph"}, row
-        if "substance.solubility" not in section["solubility"]:
-            missing.append("solubility")
+    if expected["solubility"] and "substance.solubility" not in section["solubility"]:
+        missing.append("solubility")
     more = expected.get("substance_more", {})
     for name in {*expected["substance"], *more} - NOTES - {"iv_literature"}:
         if SUBSTANCE_FIELDS[name] not in section["substance"]:
