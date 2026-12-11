@@ -238,6 +238,8 @@ class ReadingStore:
         folder = self._folder(reading.sha256)
         if folder is None:
             return reading
+        if reading.based_on and self.get(reading.sha256, reading.based_on) is None:
+            raise KeyError(f"reading {reading.based_on} of {reading.sha256}, which this one is based on, does not exist")
         folder.mkdir(parents=True, exist_ok=True)
         for _ in range(_PUT_ATTEMPTS):
             existing = self.readings(reading.sha256)
@@ -271,7 +273,8 @@ class ReadingStore:
         path = folder / ACCEPTED
         with file_lock(path):
             before = self.used(sha256, project_id)
-            # the audit record first: if the chain (or its Part 11 mirror) refuses it, the project does not switch
+            # the audit record first: if the chain (or its Part 11 mirror) refuses it, the project does not switch; a
+            # line that then fails to be written leaves an audited acceptance not taken, the safer of the two failures
             self.ws.store.audit(self.ws.tenant_id).append(
                 actor=by, action="dataroom.reading.accept", resource_type="dataroom",
                 resource_id=f"{project_id}/{READINGS_DIR}/{sha256}/{reading_id}",

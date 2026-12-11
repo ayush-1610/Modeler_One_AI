@@ -68,7 +68,9 @@ def test_put_never_overwrites_and_numbers_readings(tmp_path):
     # a reading id already taken is never written over: the store takes the next free one
     third = store.put(_reading("26", kind="correction", based_on="r002").model_copy(update={"reading_id": "r001"}))
     assert third.reading_id == "r003" and (folder / "r001.json").read_bytes() == before
-    assert not list(folder.glob(".*.part"))                                  # no temporary file is left behind
+    assert not list(folder.glob(".*.part"))
+    with pytest.raises(KeyError):                                           # a reading is based on one that exists
+        store.put(_reading("27", kind="reread", based_on="r009"))                                  # no temporary file is left behind
 
 
 def test_first_reading_race_keeps_one(tmp_path, monkeypatch):
