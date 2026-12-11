@@ -13,6 +13,13 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Tests — UX-13 test: the R12 browser test waits for in-flight brief reads before removing its route (CI flake) (2026-12-11)
+- **What:** `e2e/dataroom-brief-questions.spec.ts` (R12) removes its brief route with
+  `page.unrouteAll({ behavior: "wait" })` instead of `page.unroute(...)`.
+- **Why:** main CI run 48736935395 (c935cfa0) failed with `route.fulfill: Route is already handled!`: the page polls
+  the brief, and `unroute` returned while a read was still between `route.fetch()` and `route.fulfill()`.
+- **Impact:** tests only; the spec passed 10 of 10 repeats locally.
+
 ### Reading checklists 0.1: what a complete reading of six document types gives (T75) (2026-12-11)
 - **What changed (science content, owner approved 2026-12-11, UNVERIFIED for the SME):** new YAML in
   `pbpk_domain/reading_checklists/` (`set.yaml` version 0.1, status UNVERIFIED, and a `README.md` with the governance
