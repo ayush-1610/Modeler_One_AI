@@ -299,7 +299,8 @@ function useSourceWords(projectId: string, slots: readonly SlotRow[] | undefined
       const place = [src.page ? `p. ${src.page}` : "", src.locator ?? ""].filter(Boolean).join(", ");
       return `${src.title || src.doi || "a source"}${place ? ` · ${place}` : ""}`;
     }).filter((w): w is string => Boolean(w));
-    return [...new Set(words)].join("; ") || (register.data ? "a value in the evidence register" : "…");
+    // while the register is read, "…"; a register that cannot be read still names no evidence id
+    return [...new Set(words)].join("; ") || (register.data || register.problem ? "a value in the evidence register" : "…");
   };
 }
 
