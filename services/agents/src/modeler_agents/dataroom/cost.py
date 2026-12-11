@@ -77,9 +77,21 @@ def _frozen(readings: ReadingStore, store: DataRoomStore, sha: str, doc: Any, oc
                and f" {SOURCE_VERSION}+" in r.reader.parser for r in readings.readings(sha))
 
 
+def _gained(readings: ReadingStore, store: DataRoomStore, f: Any, doc: Any) -> tuple[ChecklistItem, ...]:
+    """The checklist items the run will read for a file the project uses whose reading predates them (`frozen.add_items`,
+    T80); none for a file read in whole or not at all."""
+    from modeler_agents.dataroom.frozen import items_to_add
+
+    if doc is None or (f.triage is not None and f.triage.purpose != "used"):
+        return ()
+    todo = items_to_add(readings, f.sha256, store.ws.project_id, doc, ocr=bool(f.ocr_pages), sets=checklists())
+    return todo[1] if todo else ()
+
+
 def files_to_do(store: DataRoomStore) -> list[tuple[str, int]]:
     """Each file the agents still have to read, with its text's characters (a file not read yet: its bytes): every file
-    with no extraction in this project and no frozen reading to use (T79), whatever its triage says."""
+    with no extraction in this project and no frozen reading to use (T79), whatever its triage says; and every file
+    whose reading the run adds new checklist items to (T80)."""
     from modeler_intake.room import document_text, expand_uploads
 
     readings = ReadingStore(store.ws)
@@ -100,7 +112,8 @@ def files_to_do(store: DataRoomStore) -> list[tuple[str, int]]:
         if f.duplicate_of or f.same_content_as or f.state not in ("read", "partly_read"):
             continue
         doc = store.doc(sha)
-        if store.extraction(sha) is not None or _frozen(readings, store, sha, doc, bool(f.ocr_pages)):
+        if not _gained(readings, store, f, doc) and (store.extraction(sha) is not None
+                                                     or _frozen(readings, store, sha, doc, bool(f.ocr_pages))):
             continue
         chars = sum(len(line) for _part, lines in document_text(doc) for line in lines) if doc is not None else len(data)
         out.append((f.path, chars))
@@ -124,10 +137,16 @@ def reader_conversations(store: DataRoomStore, files: list[tuple[str, int]],
     a file not read yet, 2 to the largest checklist's."""
     sets = sets or checklists()
     largest = max(_conversations(sets.for_types((t,))) for t in _TYPES if t != "other")
-    docs = {f.path: store.doc(f.sha256) for f in store.files()}
+    readings = ReadingStore(store.ws)
+    records = {f.path: f for f in store.files()}
+    docs = {path: store.doc(f.sha256) for path, f in records.items()}
     out: dict[str, tuple[int, int]] = {}
     for path, _chars in files:
         doc = docs.get(path)
+        if path in records and (gained := _gained(readings, store, records[path], doc)):
+            n = len({i.group for i in gained}) + any(i.required for i in gained)      # no open pass
+            out[path] = (n, n)
+            continue
         if doc is None:
             out[path] = (2, largest + 1)
             continue

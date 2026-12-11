@@ -13,6 +13,44 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Re-reading is deliberate: a newer reader never replaces a reading by itself; added checklist items; the diff (T80) (2026-12-11)
+- **What changed (project model, agents, API):**
+  - **Re-read on purpose** (`frozen.reread`): the file is read again from its start into a reading beside the one the
+    project uses (`kind="reread"`), **not accepted**. The project's facts change only when a person accepts it.
+  - **What changed** (`file_readings.reading_diff` → `ReadingDiff`): facts added, removed and changed, checklist items
+    whose outcome differs. Beyond the plan's four fields it also lists tables added and removed, and items only one of
+    the two readings asked, so a changed table unit or a new unsettled item cannot be accepted unseen.
+  - **A checklist that gained items** (`checklist_reader.read_additional`, `frozen.add_items`): the next run asks only
+    the new items (code first, a required one twice, no open pass) and freezes an `additive` reading with everything
+    read before copied unchanged. A value the earlier open pass read for a new item that differs from the item's own
+    reading makes the item `readings_disagree`. Only for a reading that differs from one made now by the checklists
+    alone: after a prompt, parser, line-reader or OCR change a re-read is offered instead. Imported readings are never
+    added to. The run estimate counts these files.
+  - **Taken at the next send** (spec §5.3): the send's preview and its notes list what the reading adds; the project
+    takes it only when the send is signed (audited, naming the publication), and the publication's basis records it.
+    The plan said `plan_publication` accepts it; `plan_publication` stays read-only (the preview calls it) and the
+    send does the accepting. If what is added raises a new block, the send says so and the reading can be accepted
+    first, to settle it in the room.
+  - `extraction_of` and `made_from` moved from `frozen.py` to `file_readings.py` (still importable from `frozen`); new
+    module `dataroom/reading_changes.py`; `room_view(store, replaced=…)` assembles the room with other extractions,
+    writing nothing.
+- **API contract** (`docs/api/openapi.json`, `apps/web/lib/api-types.ts`): four new routes under
+  `/projects/{project_id}/dataroom`:
+  - `GET readings`: per file the reading in use, its items by outcome, newer readings, a waiting additive one, and
+    `newer_reader` (the file would be read otherwise now);
+  - `POST readings/{sha256}:reread` (202, the run);
+  - `GET readings/{sha256}/diff?base=&new=`;
+  - `POST readings/{sha256}:accept` `{reading_id, reason}`: audited; 409 for the reading already used, or one made
+    from other lines of the file.
+  A file D-15 withholds is not re-read, compared or accepted (409 `BLINDED`), judged also on what the other reading
+  holds. `GET publication` now includes what a waiting additive reading adds.
+- **Why:** G5. The same bytes must give the same facts until a person decides otherwise.
+- **Impact:** no change for a project until a person re-reads, or the checklists change. After a checklist change, the
+  next run makes model calls for the new items only, and the next send takes them. The room shows none of this yet
+  (T82). Tested with scripted fakes only; no real model has re-read a file.
+- **Still open:** the checker (A9) is still not run before a reading is frozen (T79's deviation). It was added to
+  T80's scope after the rest was built, and is not built.
+
 ### The switch: the room reads through frozen readings; A8's per-question extraction is retired (T79) (2026-12-11)
 - **What changed (agents, project model, API):** the Data room's extract stage (`stages.extract`) now reads each file
   through its frozen reading (`modeler_agents/dataroom/frozen.py`, new; spec §5.1, §5.4, plan §T79):

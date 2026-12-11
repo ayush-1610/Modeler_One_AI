@@ -54,27 +54,30 @@ def _after(store: ProjectStore, tenant_id: str, project_id: str, doc: dict[str, 
 
 
 def begin(store: ProjectStore, room: DataRoomStore, *, by: str, stages: list[str] | None = None,
-          redo: list[str] | None = None, files: list[str] | None = None) -> None:
+          redo: list[str] | None = None, files: list[str] | None = None, reread: bool = False) -> None:
     """Start a run of `room` now: its first record written at once (each wanted stage waiting, the others skipped), so a
-    page reads it as running, the start audited, then the job. The Data room's Run (`POST …/dataroom/run`) and a project
-    started with its client's files (`projects:initiate`, plan 2026-11-27 step 1, D1) start a run this one way."""
+    page reads it as running, the start audited, then the job. The Data room's Run (`POST …/dataroom/run`), a re-read of
+    a file (`reread`, plan T80) and a project started with its client's files (`projects:initiate`, plan 2026-11-27
+    step 1, D1) start a run this one way."""
     stages_all = agent_jobs.dataroom_stages()
     wanted = stages if stages is not None else [sid for sid, _label, _agent in stages_all]
     room.set_run({"state": "running", "started_at": None, "finished_at": None, "error": "", "agents": {},
                   "stages": [{"id": sid, "label": label, "agent": agent, "state": "waiting" if sid in wanted else "skipped",
                               "done": 0, "total": 0, "note": ""} for sid, label, agent in stages_all]})
     room.audit(actor=by, action="dataroom.run", resource_id="run",
-               after={"stages": list(wanted), "redo": list(redo or ()), "files": list(files or ())})
+               after={"stages": list(wanted), "redo": list(redo or ()), "files": list(files or ()),
+                      **({"reread": True} if reread else {})})
     start(store, room.ws.tenant_id, room.ws.project_id, by=by, stages=list(wanted), redo=list(redo or ()),
-          files=list(files or ()))
+          files=list(files or ()), reread=reread)
 
 
 def start(store: ProjectStore, tenant_id: str, project_id: str, *, by: str, stages: list[str] | None,
-          redo: list[str], files: list[str]) -> None:
+          redo: list[str], files: list[str], reread: bool = False) -> None:
     """Run the project's Data room in the background, started by `by`; 409 while one runs."""
 
     def job() -> None:
-        doc = agent_jobs.dataroom_run(_room(store, tenant_id, project_id), actor=by, stages=stages, redo=redo, files=files)
+        doc = agent_jobs.dataroom_run(_room(store, tenant_id, project_id), actor=by, stages=stages, redo=redo, files=files,
+                                      reread=reread)
         _after(store, tenant_id, project_id, doc)
 
     jobs.start(store, tenant_id, project_id, "dataroom", job, busy=BUSY, by=by, name=f"dataroom-{project_id}")
