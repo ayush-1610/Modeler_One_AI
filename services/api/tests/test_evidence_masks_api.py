@@ -32,9 +32,22 @@ QUOTE = "The partition coefficient of exampleamide (log P) was 2.7 in octanol/wa
 WITHHELD = "withheld (blinded)"
 
 
+#: an ISO timestamp, as the API writes them (`created_at`, the envelope's `meta.timestamp`): its minutes and seconds are
+#: numbers of their own ("21:45:01"), so they are taken out before a value is looked for (T92: the check below failed in
+#: CI whenever a timestamp held :45, while the withheld value itself was masked)
+_TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?")
+
+
 def _says(text: str, value: str = "2.7") -> bool:
     """Whether an answer says the value as a number of its own (not inside a timestamp or an id)."""
-    return re.search(rf"(?<![\d.]){re.escape(value)}(?![\d])", text) is not None
+    return re.search(rf"(?<![\d.]){re.escape(value)}(?![\d])", _TIMESTAMP.sub("", text)) is not None
+
+
+def test_a_timestamp_is_not_read_as_a_value():
+    """The helper's own check: a value inside a timestamp is not said; the same value as a number is."""
+    assert not _says('{"meta":{"timestamp":"2026-12-11T21:45:01.241433+00:00"},"created_at":"2026-12-11T13:07:45Z"}', "45")
+    assert _says('{"value":45.0,"meta":{"timestamp":"2026-12-11T21:45:01+00:00"}}', "45")
+    assert _says('"flags":["needs_conversion: 45.0 looks like a percentage"]', "45")
 
 
 def _digits(x: Any) -> bool:

@@ -13,6 +13,15 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### A D-15 test no longer reads a timestamp's minutes as the withheld value (2026-12-12)
+- **What changed (tests):** `test_evidence_masks_api.py`'s `_says` takes ISO timestamps out before it looks for a
+  value as a number of its own, with a test of the helper. `test_a_withheld_values_flags_do_not_quote_it` failed in CI on
+  runs 48759205323, 48817514367, 48822940318 and 48881173880 because `GET /evidence`'s answer held a timestamp with :45
+  ("T21:45:01"), which the old pattern read as the withheld fraction 45; on the same runs the withheld item itself was
+  masked (its `withheld` and its flags' digits passed just before).
+- **Why:** a time-of-day false positive, not a D-15 leak (found by T92 while CI on main was red).
+- **Impact:** tests only; a real "45" anywhere else in the answers still fails the test.
+
 ### The three screens switched on: `/plan` → the MAP, `/campaigns` → the Run (T92) (2026-12-11)
 - **What changed (web):** the four T92 streams merged (the Data room's regrouped rail and its "Sent to PK-Sim" record,
   the MAP, the Run; each with its own entry below). `/projects/{id}/plan` answers 308 to `/projects/{id}/map` and
