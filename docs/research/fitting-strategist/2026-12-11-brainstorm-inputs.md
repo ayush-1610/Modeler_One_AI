@@ -161,6 +161,20 @@ Fitting chronology (short):
    4. if they are still tied there, stop and report both, with how far apart their predictions are for the question.
 
    One is never picked silently.
+9. **Order of closing the gaps: option A, the shared core first, proven on metformin.**
+   1. The core:
+      - structure changes that run;
+      - every curve signal computed;
+      - stepwise fitting with identifiability checks;
+      - the plan generator;
+      - the case-library runner.
+   2. Proof on the OSP small-molecule cases and project 1.
+   3. Then the type-specific gaps, in the order the case library needs them:
+      1. DDI and pharmacogenomics;
+      2. renal clearance (tubular secretion, kidney-disease populations);
+      3. biliary clearance;
+      4. formulations and routes;
+      5. biologics last.
 
 
 ## F. Builder and campaign gaps: running list (design scope)
