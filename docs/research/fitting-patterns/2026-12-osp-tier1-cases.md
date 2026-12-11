@@ -12,7 +12,7 @@ criteria take the owner's form.
 | `T101-digoxin-pgp` | Digoxin | development | transporter | 155 | 6 + 1 report-only | 5 | 0 / 0 / 155 (report does not separate) |
 | `T102-clarithromycin-mbi` | Clarithromycin | development | DDI-inhibition, nonlinear | 17 | 6 + 1 report-only | 1 | 5 / 12 / 0 |
 | `T103-raltegravir-formulation` | Raltegravir | **evaluation (hold-out)** | no-IV, IR/XR, particle-size/dissolution, food | 19 | 11 | 0 | 19 / 0 / 0 |
-| `T104-dapagliflozin-ugt` | Dapagliflozin | development | IR/XR, particle-size/dissolution, food, metabolite | 55 | 18 | 0 | 42 / 8 / 5 |
+| `T104-dapagliflozin-ugt` | Dapagliflozin | development | IR/XR, particle-size/dissolution, food, metabolite | 55 | 18 | 0 | 42 / 6 / 7 |
 | `T105-midazolam-cyp3a` | Midazolam | development | food, other-special-population, metabolite | 115 | 33 | 0 | 16 / 77 / 22 |
 
 Spread: one transporter (Digoxin, P-gp), one DDI perpetrator with mechanism-based inhibition and saturable kinetics
@@ -107,7 +107,9 @@ Every commit's snapshot is byte-identical to the golden copy (git blob hash comp
   specific clearance are not in the final table. The colon surface-area factors (PI-marked, from a PI not in the
   snapshot) are not named in the report. **Conflict:** B/P 0.88 is PI-marked in the snapshot, "FIXED" in the report.
   Roles per arm from §2.2.2.1 / §2.2.2.2; not determinable: Kasichayanula 2011a fed and the four T2DM arms of
-  Kasichayanula 2013b (neither table lists them).
+  Kasichayanula 2013b (neither table lists them), and Chang 2015 (listed for verification, but it is the only IC-tablet
+  data and the report does not say what the IC-tablet Weibull was identified on, so a re-fit could not predict it
+  without fitting it).
 - **Midazolam:** §2.3.4 confirms the PI-marked values and adds the GABRG2 reference concentration (1.088, updated to
   1.041 with PK-Sim 10). The CYP3A4 in vitro Vmax is not in the final table (Km fixed, kcat fitted). **Conflict:** fu 0.031
   is PI-marked in the snapshot, while §2.3.2 says 3.1% "was used". Roles: 16 building and 77 verification datasets.
@@ -134,8 +136,9 @@ is used.
 1. The server tier-0 run on current `main`: it confirms these five and gives each dataset's `library_gmfe`, which the
    criteria need before freezing.
 2. The conflicts the report and snapshot leave (Digoxin Kd, Dapagliflozin B/P, Midazolam fu: whether each counts as
-   fitted), the Clarithromycin renal `Plasma clearance`, and Digoxin's evidence roles (the report does not separate
-   them).
+   fitted), the Clarithromycin renal `Plasma clearance`, Digoxin's evidence roles (the report does not separate them),
+   Dapagliflozin's Chang 2015 / IC-tablet Weibull, and the Clarithromycin IV dataset's identity (named "Chu 1991" in the
+   snapshot, simulated as "Chu 1992 … 0.75 h", mapped to the report's Chu 1992b training row).
 3. Freezing each case's criteria once `library_gmfe` is recorded.
 
 ## Blinding note for FS-03

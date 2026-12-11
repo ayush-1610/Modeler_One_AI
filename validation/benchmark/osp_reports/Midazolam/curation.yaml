@@ -50,6 +50,12 @@ notes:
   - about: Fraction unbound (plasma, reference value)
     text: "the snapshot marks 0.031 as ParameterIdentification; the report's §2.3.2 says a value of 3.1% 'was used' and the final PI table does not list it"
     ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.2 and §2.3.4"
+  - about: koff (GABRG2 specific binding)
+    text: "the snapshot marks 1.0 1/min ParameterIdentification; the report's final PI table does not list koff (it lists the GABRG2 reference concentration; §2.2.1 gives KD 1.8 nmol/L from Buhr 1997)"
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4; Section2.2_Data.md §2.2.1"
+  - about: CYP3A4 reference concentration (ExpressionProfiles, 'PI Korean (Yu 2004 study)')
+    text: "the snapshot marks it fitted by 'PI Korean (Yu 2004 study)'; the report's verification table describes that scenario as 'Corean CYP3A5*3/*3 only, CYP3A4 reference concentration adjusted', outside the base-model PI table"
+    ref: "Section2.2_Data.md §2.2.2 verification table"
   - about: Km (CYP3A4), Km (UGT1A4)
     text: "listed in the final PI table as FIXED (4 and 37.8 µmol/L): not fitted"
     ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table"

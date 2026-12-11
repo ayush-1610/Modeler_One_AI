@@ -138,7 +138,7 @@ fitted:
   evidence: 'value origin: ParameterIdentification'
   report:
     ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification.')
-    note: not named in the report's final PI table
+    note: not listed as an optimized value in the report's final PI table (see notes)
 - location:
   - Individuals
   - Standard_Adult_UGT
@@ -152,7 +152,7 @@ fitted:
   evidence: 'value origin: ParameterIdentification'
   report:
     ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification.')
-    note: not named in the report's final PI table
+    note: not listed as an optimized value in the report's final PI table (see notes)
 - location:
   - Individuals
   - Standard_Adult_UGT
@@ -166,7 +166,7 @@ fitted:
   evidence: 'value origin: ParameterIdentification'
   report:
     ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification.')
-    note: not named in the report's final PI table
+    note: not listed as an optimized value in the report's final PI table (see notes)
 - location:
   - Individuals
   - Standard_Adult_UGT
@@ -180,7 +180,7 @@ fitted:
   evidence: 'value origin: ParameterIdentification'
   report:
     ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification.')
-    note: not named in the report's final PI table
+    note: not listed as an optimized value in the report's final PI table (see notes)
 - location:
   - Individuals
   - Standard_Adult_UGT
@@ -194,7 +194,7 @@ fitted:
   evidence: 'value origin: ParameterIdentification'
   report:
     ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification.')
-    note: not named in the report's final PI table
+    note: not listed as an optimized value in the report's final PI table (see notes)
 - location:
   - Individuals
   - Standard_Adult_UGT
@@ -208,7 +208,7 @@ fitted:
   evidence: 'value origin: ParameterIdentification'
   report:
     ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification.')
-    note: not named in the report's final PI table
+    note: not listed as an optimized value in the report's final PI table (see notes)
 - location:
   - Simulations
   - IV 0.08 mg (perm)
@@ -232,7 +232,7 @@ fitted:
   - PO SD 500 mg (perm)
   report:
     ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 ('This is the result of the final parameter identification.')
-    note: not named in the report's final PI table
+    note: not listed as an optimized value in the report's final PI table (see notes)
 - location:
   - Simulations
   - IV 0.08 mg (perm)
@@ -2046,6 +2046,10 @@ evaluation_report:
     ref: not in the final parameter identification table (the process's CLspec/[Enzyme] is), Section2.3_Model_Parameters_and_Assumptions.md
       §2.3.4
   notes:
+  - about: Effective surface area enhancement factor (colon segments, Standard_Adult_UGT)
+    text: the snapshot marks these ParameterIdentification ('Parameter Identification-17457', a PI the snapshot does not hold);
+      the report does not name them
+    ref: Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 (not in the final table)
   - about: Blood/Plasma concentration ratio
     text: the snapshot marks 0.88 as ParameterIdentification ('Value updated from PI full (perm)'); the report's final table
       lists it as '0.88 FIXED'
@@ -2148,8 +2152,11 @@ evidence_roles_basis:
   basis: 'Section2.2_Data.md §2.2.2.1, row ''Imamura 2013'': control phase, single oral dose of 10 mg'
 - study_id: S023
   dataset: Chang 2015 - Study 1 Treatment A (single oral doses) - Dapagliflozin - PO - 5 mg - Plasma - agg. (n=36)
-  role: evaluation
-  basis: 'Section2.2_Data.md §2.2.2.2, row ''Chang 2015'': study 1 and study 2 treatment A (IC tablet)'
+  role: not_determinable
+  basis: Section2.2_Data.md §2.2.2.2 lists 'Chang 2015' (IC tablet) for verification; Section2.3_Model_Parameters_and_Assumptions.md
+    §2.3.1 says the IC-tablet Weibull parameters 'were identified via manual sensitivity analysis'; the report does not say
+    on which data the IC-tablet Weibull was identified, and Chang 2015 is the only IC-tablet data, so a re-fit cannot predict
+    it without fitting it; the owner decides
 - study_id: S024
   dataset: Boulton 2013 - Dapagliflozin po - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=7)
   role: development
@@ -2278,5 +2285,8 @@ evidence_roles_basis:
   basis: 'Section2.2_Data.md §2.2.2.2, row ''Komoroski 2009'': MAD 2.5 to 100 mg (day 7 and 14)'
 - study_id: S055
   dataset: Chang 2015 - Study 2 Treatment A (single oral doses) - Dapagliflozin - PO - 10 mg - Plasma - agg. (n=36)
-  role: evaluation
-  basis: 'Section2.2_Data.md §2.2.2.2, row ''Chang 2015'': study 1 and study 2 treatment A (IC tablet)'
+  role: not_determinable
+  basis: Section2.2_Data.md §2.2.2.2 lists 'Chang 2015' (IC tablet) for verification; Section2.3_Model_Parameters_and_Assumptions.md
+    §2.3.1 says the IC-tablet Weibull parameters 'were identified via manual sensitivity analysis'; the report does not say
+    on which data the IC-tablet Weibull was identified, and Chang 2015 is the only IC-tablet data, so a re-fit cannot predict
+    it without fitting it; the owner decides

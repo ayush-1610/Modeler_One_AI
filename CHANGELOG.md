@@ -33,7 +33,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   report fetch, the hold-out and the criteria form on 2026-12-11.
 - **Impact:** case data and tooling only; no product package, locked file or engine run; all UNVERIFIED, criteria still
   proposed. Clarithromycin goes from 7 not-determinable items to 1, Dapagliflozin and Midazolam to 0; Clarithromycin,
-  Dapagliflozin and Midazolam now have dataset-level evaluation sets (12, 8, 77). Open for the owner: `library_gmfe`
+  Dapagliflozin and Midazolam now have dataset-level evaluation sets (12, 6, 77; Dapagliflozin's Chang 2015 stays
+  not determinable: the report does not say what its IC-tablet Weibull was identified on). Open for the owner: `library_gmfe`
   (server tier-0 run), three report vs snapshot conflicts, Clarithromycin's renal `Plasma clearance`, Digoxin's roles.
 
 ### T92 fixes: the step bar above each screen comes out again; the four steps keep their names where four are listed (2026-12-11)

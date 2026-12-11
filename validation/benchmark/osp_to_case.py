@@ -352,6 +352,11 @@ def apply_report(cur: dict, snap: dict, fitted: list[dict], undetermined: list[d
         und_by_loc.pop(key, None)
         new = {"location": item["snapshot"], "value": e.get("Value", e.get("Pka")), "unit": e.get("Unit"),
                "value_origin": e.get("ValueOrigin"), "evidence": "evaluation report", "report": cited}
+        if item["snapshot"][0] == "Simulations":  # every simulation carrying the same override, as for PI-marked ones
+            same = json.dumps([item["snapshot"][2:], new["value"], new["unit"], new["value_origin"]], sort_keys=True)
+            new["simulations"] = [json.loads(k)[1] for k, x in entries.items() if json.loads(k)[0] == "Simulations"
+                                  and json.dumps([json.loads(k)[2:], x.get("Value"), x.get("Unit"), x.get("ValueOrigin")],
+                                                 sort_keys=True) == same]
         fitted.append(new)
         by_loc[key] = new
     for item in cur.get("not_fitted") or []:
@@ -509,7 +514,8 @@ def convert(snapshot_path: Path, case_id: str, out: Path = CASES, roles: dict[st
                      "url": f"https://github.com/Open-Systems-Pharmacology/{model}-Model",
                      "supplement_refs": [f"repository commit: {commit}", f"snapshot Version {snap.get('Version')}"]},
         "question": {"text": f"{NOT_IN_SNAPSHOT}: the snapshot has no purpose or question field; the model's OSP evaluation "
-                             "report states its purpose" + (" (its Section 1 is in sources/evaluation_report/)" if cur
+                             "report states its purpose" + (" (its Section 1 is kept in sources/evaluation_report/, which the "
+                                                            "strategist does not see)" if cur
                                                             else " (the owner can supply it)"),
                      "context_of_use": "FS benchmark tier 1: re-fit of a published OSP library model on its own observed "
                                        "data. No regulatory, clinical or development decision depends on it.",

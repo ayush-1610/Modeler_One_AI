@@ -62,6 +62,9 @@ not_fitted:
   - snapshot: [Compounds, Dapagliflozin, "MetabolizationSpecific_FirstOrder | Hepatic-CYP | DataSource Optimized", Specific clearance]
     ref: "not in the final parameter identification table (the process's CLspec/[Enzyme] is), Section2.3_Model_Parameters_and_Assumptions.md §2.3.4"
 notes:
+  - about: Effective surface area enhancement factor (colon segments, Standard_Adult_UGT)
+    text: "the snapshot marks these ParameterIdentification ('Parameter Identification-17457', a PI the snapshot does not hold); the report does not name them"
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 (not in the final table)"
   - about: Blood/Plasma concentration ratio
     text: "the snapshot marks 0.88 as ParameterIdentification ('Value updated from PI full (perm)'); the report's final table lists it as '0.88 FIXED'"
     ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.4 table"
@@ -106,8 +109,9 @@ roles:
     role: development
     ref: "Section2.2_Data.md §2.2.2.1, row 'Vakkalagadda 2016': dapagliflozin only, single oral dose 10 mg"
   - match: "^Chang 2015 - Study [12] Treatment A"
-    role: evaluation
-    ref: "Section2.2_Data.md §2.2.2.2, row 'Chang 2015': study 1 and study 2 treatment A (IC tablet)"
+    role: not_determinable
+    ref: "Section2.2_Data.md §2.2.2.2 lists 'Chang 2015' (IC tablet) for verification; Section2.3_Model_Parameters_and_Assumptions.md §2.3.1 says the IC-tablet Weibull parameters 'were identified via manual sensitivity analysis'"
+    basis: "the report does not say on which data the IC-tablet Weibull was identified, and Chang 2015 is the only IC-tablet data, so a re-fit cannot predict it without fitting it; the owner decides"
   - match: "^Komoroski 2009 - MAD [0-9.]+ mg \\(day 7 and day 14\\)"
     role: evaluation
     ref: "Section2.2_Data.md §2.2.2.2, row 'Komoroski 2009': MAD 2.5 to 100 mg (day 7 and 14)"

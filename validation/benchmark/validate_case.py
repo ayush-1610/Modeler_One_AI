@@ -151,7 +151,7 @@ def freeze(case_dir: Path, who: str) -> list[str]:
     pending = [e["study_id"] for e in crit_data.get("exposure", [])
                if e.get("gmfe_vs_library") is not None and e.get("library_gmfe") is None]
     if pending:
-        return [(f"criteria: library_gmfe not set for {len(pending)} studies ({', '.join(pending[:5])}...): a relative GMFE "
+        return [(f"criteria: library_gmfe not set for {len(pending)} studies ({', '.join(pending[:5])}{'...' if len(pending) > 5 else ''}): a relative GMFE "
                  "criterion cannot be frozen before the library model's own GMFE is recorded (server tier-0 run)")]
     crit = case_dir / "criteria.yaml"
     lock = {

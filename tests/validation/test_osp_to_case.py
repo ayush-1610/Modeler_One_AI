@@ -289,3 +289,21 @@ def test_t103_is_the_hold_out():
     assert case["split"] == "evaluation"
     others = [p for p in CASES.glob("T1*") if p.name != "T103-raltegravir-formulation"]
     assert all(yaml.safe_load((p / "case.yaml").read_text(encoding="utf-8"))["split"] == "development" for p in others)
+
+
+@pytest.mark.parametrize("case_dir", sorted(CASES.glob("T1*")), ids=lambda p: p.name)
+def test_committed_report_copies_equal_the_vendored_sources(case_dir):
+    answer = yaml.safe_load((case_dir / "answer" / "fitted_parameters.yaml").read_text(encoding="utf-8"))
+    src = REPORTS / answer["snapshot"].removesuffix("-Model.json") / "repo"
+    dest = case_dir / "sources" / "evaluation_report"
+    files = sorted(p.relative_to(src) for p in src.rglob("*") if p.is_file())
+    assert files and all((dest / f).read_bytes() == (src / f).read_bytes() for f in files)
+
+
+def test_report_added_simulation_override_lists_every_simulation(clarithromycin_with_report):
+    answer = yaml.safe_load((clarithromycin_with_report / "answer" / "fitted_parameters.yaml").read_text(encoding="utf-8"))
+    entry = next(f for f in answer["fitted"] if f["location"][-1] == "Clarithromycin|P (plasma->blood cells)")
+    snap = json.loads((GOLDEN / "Clarithromycin-Model.json").read_text(encoding="utf-8"))
+    carrying = {loc[1] for loc, e in otc.iter_parameters(snap)
+                if loc[0] == "Simulations" and loc[-1] == entry["location"][-1] and e.get("Value") == entry["value"]}
+    assert set(entry["simulations"]) == carrying
