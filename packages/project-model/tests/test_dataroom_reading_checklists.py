@@ -60,7 +60,7 @@ SUBSTANCE_REQUIRED = {"substance.mw", "substance.salt", "substance.pka", "substa
 
 # The set's content, by version: a change to any checklist file must bump the version (README.md)
 CONTENT_SHA256 = {"0.1": "0ea9fd3ebe71e091621e8f66e6fc2e337a0c91a661ff8b306cd2a1aa273fba62",     # owner approved 2026-12-11
-                  "0.2": "b30aa2521c04b9b228f83545cae616d706b657a321902b742090bbde68dbb906"}     # T88, for the owner's approval
+                  "0.2": "b30aa2521c04b9b228f83545cae616d706b657a321902b742090bbde68dbb906"}     # owner approved 2026-12-11
 
 
 def _types(path: Path) -> tuple[DocType, ...]:
@@ -244,7 +244,7 @@ def test_a_well_formed_set_loads(tmp_path: Path) -> None:
 PROJECTS_1_TO_5 = ("01-metformin-vbe", "02-dapagliflozin-food", "03-midazolam-ddi", "04-voriconazole-pgx",
                    "05-digoxin-renal")
 
-# The required items of each type T88 adds, by field (set 0.2, for the owner's approval)
+# The required items of each type T88 adds, by field (set 0.2, owner approved 2026-12-11)
 REQUIRED_0_2 = {
     "protocol_synopsis": {"study.id", "study.design", "study.treatment_code", "study.dose", "study.fasting",
                           "study.meal_times", "study.n_planned"},

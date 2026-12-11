@@ -1,8 +1,8 @@
-# T88: reading checklists 0.2, the remaining document types, for the owner's approval
+# T88: reading checklists 0.2, the remaining document types (owner approved)
 
 What a complete reading of each remaining document type gives, in plain words, generated from the YAML in
 `packages/pbpk-domain/src/pbpk_domain/reading_checklists/` (the YAML is the record; this page only reads it out).
-Science content: UNVERIFIED for the SME. **Waiting for the owner's approval** (set 0.2, content sha256
+Science content: UNVERIFIED for the SME. **Approved by the owner as is, 2026-12-11** (set 0.2, content sha256
 `b30aa252…8dbb906`, pinned in `test_dataroom_reading_checklists.py`). T75's six checklists (approved 2026-12-11,
 `docs/tasks/T75-checklists-review.md`) are unchanged; only `set.yaml` moves to 0.2.
 

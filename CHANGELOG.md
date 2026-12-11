@@ -14,7 +14,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
 ### Reading checklists 0.2: every other document type of projects 1-5 (T88) (2026-12-11)
-- **What changed (science content, owner approval: see below; UNVERIFIED for the SME):** ten new YAML checklists in
+- **What changed (science content, owner approved as is 2026-12-11, UNVERIFIED for the SME):** ten new YAML checklists in
   `pbpk_domain/reading_checklists/`, and `set.yaml` 0.1 → 0.2: protocol synopsis (28 items, 7 required: study number,
   design, each treatment, dose with salt, fasting, meals after the dose, number planned), full protocol (asks what its
   synopsis asks), drug product composition (10, 3: product, strength, composition table), dissolution report (12, 7:
