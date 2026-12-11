@@ -13,6 +13,42 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### The checklist reader: explicit asks, code's checks, one re-ask, no context (T77) (2026-12-11)
+- **What changed (agents):** new `modeler_agents/dataroom/checklist_reader.py` (spec §5.4 steps 1, 2 and 5, plan
+  §T77). `read_file(model, doc, sha256, checklists=, by=, log_step=, ocr=)` gives a file's first `FileReading`: its
+  types by code (`doc_types`), or by the model only when code says `("other",)` (`classify`); the items code reads
+  (`read_by_code`, T76), never asked; then every other item of its checklists asked (`read_items`), one conversation per
+  `group`, with outline / read lines / search over the one file. Each item ends `read` (facts `how="reader"` placed by
+  code), `not_in_file` (the parts searched) or `unreadable` (the reason), in the checklists' order.
+  `READ_PROMPT_VERSION = "read-1"`; `prompt_sha256()` hashes the instructions, tools and templates and a test pins it, so
+  a change to what is sent needs a version bump (the version keys the frozen reading). `ItemsRead` has the plan's
+  fields plus `tables` (a `table` item is answered by a table description, checked by `read_table`) and `models`.
+- **Rules (mine, open to the owner's correction):**
+  - *One re-ask, then a stated outcome.* Every answer goes through code's checks (`check_fact`, `read_table`, a searched
+    part must be one of the file's). A refused answer is sent back once with its problem; refused again, the item is
+    `unreadable` with the problem and the value given as its reason. An item read whole or not at all: one refused value
+    leaves none of its values. An item the model never answered is asked once more on its own, then `unreadable`.
+  - *A count for a subject set (the open point of T75/T76).* `check_fact` still refuses "22 subjects" as a statistical
+    set, excluded or completed subjects, for the model as for code. The reader re-asks once with that problem; a second
+    count, or "not in the file" after it, makes the item `unreadable` with the reason, so a person sees the count: it is
+    never dropped silently, never turned into a set and never `not_in_file` (absence is not taken after a value was
+    seen). Accepting a bare count stays a `check_fact` change for the owner. Project 1's synopsis is not affected: code
+    reads its set ("22 subjects with evaluable profiles in both periods.").
+  - *Unreadable, never absent (Review focus 5).* A file no part of which could be read (project 1's scanned CoA without
+    OCR, or OCR whose two readings disagree) is not sent to a model: every item is `unreadable`, zero calls. An item not
+    found in a file with a page read only in part or not at all is `unreadable` with that page named, never `not_in_file`.
+  - *No context.* No question card, triage, product, path or file name reaches a prompt (the file is `this-file`; the
+    functions take none of them); the instructions are the same for every file and group.
+  - *A model that cannot answer* pauses the run (`RunPaused`, naming A8 as today's extraction does); nothing of the
+    file is returned, so nothing partial is frozen. `read_file` takes a required `ocr` (part of `reader_version`; not in
+    the plan's signature) and refuses `second` until T78 builds it.
+- **Why:** each checklist item must end in a stated outcome in one run, the same way every run (G2); A8 asked one open
+  question in the question's context.
+- **Impact:** nothing calls the reader yet (T79 switches the room to frozen readings; T78 adds the second reading and
+  the open pass). Not checked with a real model. Left for T78/T79: two different code values for one item (e.g. "PK
+  population" and "Per-protocol set" rows) pass as two facts, and a scanned file typed "other" gets no item to flag it.
+  `test_dataroom_checklist_reader.py` (12 tests, `req("T77")`).
+
 ### CI runs on `main` are no longer cancelled by a newer push (owner, 2026-12-11)
 - **What changed (CI, locked `.github/workflows/ci.yml`, owner-approved):** the concurrency rule keeps cancelling an
   older run on a branch or pull request, but on `main` `cancel-in-progress` is false. A run on `main` finishes. A newer
