@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { RiskBadge } from "@/components/kit/Badge";
-import { nextHref, standing, STANDING_WORD, type Standing } from "@/lib/portfolio";
+import { listedRisk, nextHref, standing, STANDING_WORD, type Standing } from "@/lib/portfolio";
 import { SCREEN_LABEL, SCREEN_OF_STEP, screenRows } from "@/lib/screens";
 import type { Campaign, Project } from "@/lib/types";
 
@@ -16,7 +16,7 @@ type Filter = (typeof FILTERS)[number];
 
 function matches(p: Project, state: Standing, f: Filter): boolean {
   if (f === "All") return true;
-  if (f === "High risk") return p.risk === "high";
+  if (f === "High risk") return listedRisk(p) === "high";
   return STANDING_WORD[state] === f;
 }
 
@@ -78,7 +78,7 @@ function ProjectCard({ p, running }: { p: Project; running: number }) {
         {st.reason && <p className="pcard-reason">{st.reason}</p>}
         <div className="pcard-foot">
           <span className="pcard-state">{STANDING_WORD[st.state]}{running > 0 ? ` · ${running} campaign${running === 1 ? "" : "s"}` : ""}</span>
-          <RiskBadge rating={p.risk} />
+          <RiskBadge rating={listedRisk(p)} />
           <span className="pcard-next">{st.next} →</span>
         </div>
       </Link>

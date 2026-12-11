@@ -13,6 +13,17 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### The project lists show the model risk a person rated, not an assumed "medium" (T92, UX-04's I-1) (2026-12-11)
+- **What changed (API + web):** `GET /projects?with=steps` gives each project `model_risk`: the ICH M15 tier a person
+  rated, the plan's once it exists, else the brief's `acceptance.tier` (`deps.model_risk`, the same tier the D-15
+  blinding and a campaign read); null when no one rated it. Home's risk counts, the project cards (badge and the "High
+  risk" filter) and the Projects table (column and its sort) read it (`lib/portfolio.ts` `listedRisk`), with the
+  questions' ratings, never the record's `risk`, which the API fills with "medium" when no one rated (UX-04). OpenAPI
+  (`ProjectListItem.model_risk`) and `api-types.ts` regenerated.
+- **Why:** a project the Data room rated "high" showed "medium" in every list (T66 R-27; UX-04's lists waited on it).
+- **Impact:** read side only; no record, rule or tier changes. Test: `test_project_list_with.py` (rated "high" → "high";
+  unrated → null; absent without `with=steps`); `dashboard.spec.ts` (an unrated project reads "not rated").
+
 ### Three screens, the shared frame: the three steps above each screen, the sidebar, Home and the words (T92) (2026-12-11)
 - **What changed (web):** every screen (the Data room, the MAP, Run, and the pages they replace: Inputs, Review & sign,
   the project's campaigns) opens with one bar of the three steps, `Data room · MAP · Run`, each with where it stands

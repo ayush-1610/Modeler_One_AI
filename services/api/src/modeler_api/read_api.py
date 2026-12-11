@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse
 from modeler_api.auth import Principal, require_project, require_role
 from modeler_api.config import SettingsDep
 from modeler_api.cpf_view import project_cpf_view
-from modeler_api.deps import get_project_store
+from modeler_api.deps import get_project_store, model_risk
 from modeler_api.memberships import archive_for, memberships_for
 from modeler_api.ownership import may_change
 from modeler_api.responses import answers, envelope
@@ -77,6 +77,9 @@ def list_projects(principal: PrincipalDep, store: StoreDep, settings: SettingsDe
         for item in items:
             ws = Workspace(projects_store, principal.tenant_id, item["id"])
             item["steps"] = [s.model_dump(mode="json") for s in project_steps(ws, statuses.get(item["id"], []))]
+            # the model risk a person rated (T92, UX-04's I-1): the same tier the blinding and a campaign read, the
+            # plan's once it exists, else the brief's; null when no one rated it (the record's `risk` is assumed)
+            item["model_risk"] = model_risk(ws)
     if "owner" in parts:
         memberships = memberships_for(settings, principal.tenant_id) if settings.read_root else None
         for item in items:

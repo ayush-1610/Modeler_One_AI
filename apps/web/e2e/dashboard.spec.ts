@@ -16,6 +16,9 @@ test("Home and Projects read each project's steps from the list, and the side na
   const row = page.getByTestId("home-projects").getByTestId(`project-row-${projectId}`);
   await expect(row).toBeVisible();
   await expect(row.getByRole("img", { name: /^Data room: .*, MAP: .*, Run: [^,]*$/ })).toBeVisible();   // the three screens (T92)
+  // the risk a person rated, not the record's assumed "medium" (T92, I-1): no one rated this one yet
+  await expect(row).toContainText("not rated");
+  await expect(row).not.toContainText("medium");
   await expect(row.getByRole("link", { name: "Confirm the brief" })).toHaveAttribute("href", `/projects/${projectId}/dataroom?section=question`);
   await expect(page.getByTestId("kpi-projects")).toContainText(/\d+/);
   await expect(page.getByTestId("dash-attention")).toBeVisible();

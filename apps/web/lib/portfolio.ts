@@ -7,6 +7,7 @@
 // shared with for its signature, and whoever the API says may decide an escalation (`can_decide`, R-S02).
 
 import { STEP_ROUTES, type StepId, type StepRow } from "@/lib/pipeline";
+import { highestRisk, ratedRisk, type Tier } from "@/lib/rated-risk";
 import type { Campaign, Escalation, Project } from "@/lib/types";
 import { stepReason } from "@/lib/words";
 
@@ -21,6 +22,13 @@ export type WorkItem = {
 export const NEXT: Record<StepId, string> = {
   start: "Confirm the brief", inputs: "Finish the inputs", review: "Sign the MAP", run: "Run the campaign",
 };
+/** The model risk a person rated, for a listed project (T92, UX-04's I-1): the list's `model_risk` (with `?with=steps`:
+ *  the plan's tier, else the brief's), else the highest its questions were given; null when no one rated it. Never the
+ *  record's `risk`, which the API fills with "medium" for a project no one rated (`lib/rated-risk.ts`). */
+export function listedRisk(p: Project): Tier | null {
+  return highestRisk(p.model_risk, ratedRisk(p));
+}
+
 /** A step by the screen it is worked on (T92: Start and the data are the Data room; Review & sign is the MAP). */
 export const STEP_NAME: Record<StepId, string> = { start: "Data room", inputs: "Data room", review: "MAP", run: "Run" };
 export const STANDING_WORD: Record<Standing, string> = {

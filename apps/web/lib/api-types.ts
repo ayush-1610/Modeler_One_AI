@@ -12701,6 +12701,8 @@ export interface components {
             exploratory?: boolean;
             /** Id */
             id: string;
+            /** Model Risk */
+            model_risk?: string | null;
             /** Name */
             name: string;
             /** Openquestions */

@@ -29,6 +29,9 @@ class ProjectListItem(ProjectRecord):
     archived: ArchivedView | None = None
     # only with `?with=steps` / `?with=owner` (the redesign's R-N03); absent otherwise
     steps: list[StepRow] | None = None
+    # with `?with=steps` (T92, I-1): the ICH M15 model risk a person rated, the plan's once it exists, else the brief's
+    # `acceptance.tier`; null when no one rated it. Not `risk`, which the record fills with "medium" when unrated.
+    model_risk: str | None = None
     owner: str | None = None             # the owner's id (`GET /me`'s `user_id` when it is this person)
     owner_name: str | None = None
 
