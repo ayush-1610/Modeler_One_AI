@@ -1,0 +1,17 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.2 panel (ag), ESM page 15: 'Metformin − 1500 mg, po', legend 'Venous Blood Plasma, Tucker et al. 1981 (fed)',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 403.238 = 0 h, point 510.519 = 30; y log point 253.621 = 10 µg/ml, point 356.539 = 0.01 (least squares over 6 x and 4 y labelled ticks; max residual x 0.004 pt, y 0.003 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+tucker1981-po-tab-1500mg-fed,ESM Fig S2.4.2 (ag),15,venous blood plasma,0.60848,0.60848,h,2.194,µg/ml,,,405.414,276.223,0.28,0.147,digitised UNVERIFIED
+tucker1981-po-tab-1500mg-fed,ESM Fig S2.4.2 (ag),15,venous blood plasma,2.3237,2.3237,h,2.328,µg/ml,,,411.547,275.340,0.28,0.156,digitised UNVERIFIED
+tucker1981-po-tab-1500mg-fed,ESM Fig S2.4.2 (ag),15,venous blood plasma,3.1035,3.1035,h,2.067,µg/ml,,,414.336,277.109,0.28,0.139,digitised UNVERIFIED
+tucker1981-po-tab-1500mg-fed,ESM Fig S2.4.2 (ag),15,venous blood plasma,4.679,4.679,h,1.995,µg/ml,,,419.970,277.638,0.28,0.134,digitised UNVERIFIED
+tucker1981-po-tab-1500mg-fed,ESM Fig S2.4.2 (ag),15,venous blood plasma,6.4922,6.4922,h,1.431,µg/ml,,,426.454,282.590,0.28,0.096,digitised UNVERIFIED
+tucker1981-po-tab-1500mg-fed,ESM Fig S2.4.2 (ag),15,venous blood plasma,9.7051,9.7051,h,0.5874,µg/ml,,,437.944,295.854,0.28,0.0394,digitised UNVERIFIED
+tucker1981-po-tab-1500mg-fed,ESM Fig S2.4.2 (ag),15,venous blood plasma,11.638,11.638,h,0.3654,µg/ml,,,444.855,302.927,0.28,0.0245,digitised UNVERIFIED
+tucker1981-po-tab-1500mg-fed,ESM Fig S2.4.2 (ag),15,venous blood plasma,23.75,23.75,h,0.08587,µg/ml,,,488.169,324.503,0.28,0.00576,digitised UNVERIFIED

@@ -6,17 +6,24 @@ The agents describe (tables, quoted facts); code reads, checks and computes (`ex
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
+from modeler_intake.room_specs import Extraction
 from modeler_project.dataroom.assemble import Inputs, assemble
 from modeler_project.dataroom.dosecard import SlotMw
 from modeler_project.dataroom.model import DataRoomView, MadeBy
 from modeler_project.dataroom.store import DataRoomStore
 
 
-def room_inputs(store: DataRoomStore) -> Inputs:
-    """What the room is assembled from, read from the store: only the documents an extraction points into are loaded."""
+def room_inputs(store: DataRoomStore, replaced: Mapping[str, Extraction] | None = None) -> Inputs:
+    """What the room is assembled from, read from the store: only the documents an extraction points into are loaded.
+    `replaced` (sha256 → extraction): the room as it would be with these in place of the stored ones (a reading not
+    taken yet, T80); nothing is written."""
     question, confirmed = store.question()
     files = store.files()
-    extractions = store.extractions()
+    extractions = store.extractions() if not replaced else [
+        e for f in files if not f.duplicate_of
+        and (e := replaced.get(f.sha256) or ((got := store.extraction(f.sha256)) and got[0]))]
     wanted = {t.file or e.file for e in extractions for t in e.tables} | {f.file or e.file for e in extractions for f in e.facts}
     by_path = {f.path: f.sha256 for f in files}
     docs = {sha: d for path in wanted if (sha := by_path.get(path)) and (d := store.doc(sha)) is not None}
@@ -52,9 +59,10 @@ def slot_mw(store: DataRoomStore) -> SlotMw | None:
     return SlotMw(value=float(item.value), by=item.decided_by or "", source=chip)
 
 
-def room_view(store: DataRoomStore) -> DataRoomView:
-    """The room assembled from the store."""
-    view = assemble(room_inputs(store))
+def room_view(store: DataRoomStore, replaced: Mapping[str, Extraction] | None = None) -> DataRoomView:
+    """The room assembled from the store (`replaced`: with these extractions in place of the stored ones,
+    `room_inputs`)."""
+    view = assemble(room_inputs(store, replaced))
     made = made_by(store.authors(), store.agent_steps())
     return view.model_copy(update={"made_by": made, "made_summary": made_summary(made)})
 

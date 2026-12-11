@@ -8,18 +8,19 @@ fakes only; no paid model is called."""
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from modeler_agents.dataroom import run_room
+from modeler_agents.dataroom import cost, frozen, run_room
 from modeler_agents.dataroom.cost import estimate, files_to_do, reader_conversations
 from modeler_agents.llm import ChatResult, ToolCall
 from modeler_agents.spend import BudgetCapReached
 from modeler_intake.room import document_parts
 from modeler_intake.room_specs import Extraction, Fact, FileTriage, QuestionCard
-from modeler_project.dataroom import DataRoomStore, room_view
+from modeler_project.dataroom import DataRoomStore, reading_checklists, room_view
 from modeler_project.dataroom.file_readings import ReadingStore, to_extraction
 from modeler_project.dataroom.publish import plan_publication, publication_basis, sent_readings
 from modeler_project.store import FileProjectStore
@@ -268,3 +269,94 @@ def test_send_records_reading_ids(tmp_path):
     old = _room(tmp_path, "t1", "p2", {"notes.md": NOTES})
     sha, _old = _before_the_switch(old, "notes.md")
     assert sent_readings(old) == {sha: "extraction:A8"}
+
+
+# --- a checklist that gains items (plan T80) --------------------------------------------------------------------------
+
+COA = (b"Certificate of Analysis\nProduct: Exampleamide Tablets 50 mg\nBatch: EX-2401\n"
+       b"Manufacturer: Example Pharma, Site North\nAssay: 99.1 % of label claim (limit 95.0-105.0 %)\n")
+# the items the certificate's checklist gains
+GAINED = ("product-batch", "assay")
+ANSWERS = {"product-name": {"value": "Exampleamide Tablets 50 mg", "quote": "Product: Exampleamide Tablets 50 mg"},
+           "product-batch": {"value": "EX-2401", "quote": "Batch: EX-2401"},
+           "assay": {"value": "99.1", "unit": "%", "quote": "Assay: 99.1 % of label claim (limit 95.0-105.0 %)"}}
+
+
+class Items(Reader):
+    """The scripted reader answering checklist items by their id (`ANSWERS`; any other: not in the file), keeping the ids
+    it was asked."""
+
+    def __init__(self):
+        super().__init__()
+        self.ids: set[str] = set()
+
+    def complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> ChatResult:
+        names = [t["function"]["name"] for t in tools]
+        last = messages[-1]
+        if "submit_items" not in names or (last["role"] == "tool" and str(last["content"]).startswith("saved")):
+            return super().complete(messages, tools)
+        self.calls += 1
+        self.asked.append("submit_items")
+        ids = re.findall(r"(?m)^- ([a-z0-9-]+) \(", messages[1]["content"])
+        self.ids |= set(ids)
+        answers = [{"item": i, "values": [{**ANSWERS[i], "part": "body"}]} if i in ANSWERS
+                   else {"item": i, "not_in_file": True, "searched": ["body"]} for i in ids]
+        arguments = {"answers": answers}
+        return ChatResult(content="", tool_calls=(ToolCall(id=f"c{self.calls}", name="submit_items", arguments=arguments,
+                                                           raw_arguments=json.dumps(arguments)),),
+                          finish_reason="tool_calls", usage={}, model=self.model)
+
+
+def _checklists_without(monkeypatch, *ids: str):
+    """The packaged checklists as they were before the certificate's gained `ids` (an older version of the set)."""
+    now = reading_checklists.load_checklists()
+    coa = now.by_type["certificate_of_analysis"]
+    older = now.model_copy(update={"version": "0.1-before", "by_type": {**now.by_type, "certificate_of_analysis":
+                                   coa.model_copy(update={"items": tuple(i for i in coa.items if i.id not in ids)})}})
+    _use_checklists(monkeypatch, older)
+    return older
+
+
+def _use_checklists(monkeypatch, sets) -> None:
+    for module in (reading_checklists, frozen, cost):
+        monkeypatch.setattr(module, "checklists", lambda: sets)
+
+
+@pytest.mark.req("T80")
+def test_additive_reads_only_new_items(tmp_path, monkeypatch):
+    _checklists_without(monkeypatch, *GAINED)
+    store = _room(tmp_path, "t1", "p1", {"coa.txt": COA})
+    first = Items()
+    doc = _extract(store, first)
+    assert doc["state"] == "done", doc["error"]
+    assert "product-name" in first.ids and not first.ids & set(GAINED)
+    sha, readings = _sha(store, "coa.txt"), ReadingStore(store.ws)
+    base = readings.used(sha, "p1")
+    assert base is not None and base.kind == "first"
+    before = _raw(store, sha)
+
+    # the set gains two items: the next run asks for those two and nothing else
+    _use_checklists(monkeypatch, reading_checklists.load_checklists())
+    assert [p for p, _c in files_to_do(store)] == ["coa.txt"]                  # the estimate counts it
+    assert reader_conversations(store, files_to_do(store))["coa.txt"] == (3, 3)  # two groups and the second reading
+    later = Items()
+    doc = _extract(store, later)
+    assert doc["state"] == "done", doc["error"]
+    assert later.ids == set(GAINED) and "submit_open" not in later.asked and "submit_types" not in later.asked
+    assert "1 gained the checklists' new items" in {s["id"]: s["note"] for s in doc["stages"]}["extract"]
+    _first, added = readings.readings(sha)
+    assert added.kind == "additive" and added.based_on == base.reading_id
+    assert added.reader.checklist_version == reading_checklists.load_checklists().version != base.reader.checklist_version
+    # the earlier facts, tables and item outcomes are copied unchanged; only the new items are added
+    assert added.facts[:len(base.facts)] == base.facts and added.tables[:len(base.tables)] == base.tables
+    assert added.items[:len(base.items)] == base.items
+    assert {s.item for s in added.items[len(base.items):]} == set(GAINED)
+    assert {(f.item, f.fact.value) for f in added.facts[len(base.facts):]} == {("product-batch", "EX-2401"), ("assay", "99.1")}
+    # it waits: the project's reading and extraction are as they were
+    assert readings.used(sha, "p1") == base and _raw(store, sha) == before
+    assert readings.waiting_additive(sha, "p1") == added
+    # a further run asks nothing more
+    assert files_to_do(store) == []
+    again = Items()
+    _extract(store, again)
+    assert again.calls == 0 and len(readings.readings(sha)) == 2

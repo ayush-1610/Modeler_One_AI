@@ -17,8 +17,10 @@ from modeler_project.dataroom.file_readings import (
     Position,
     ReaderIdentity,
     ReadFact,
+    ReadingDiff,
     ReadingStore,
     reader_version,
+    reading_diff,
     to_extraction,
 )
 from modeler_project.store import FileProjectStore
@@ -238,3 +240,56 @@ def test_a_disagreement_keeps_its_values_and_gives_no_fact(tmp_path):
         ItemStatus(item="be", field="study.be_result", state="readings_disagree",
                    tables=(TableDescription(file=PATH, kind="be_statistics", part="p2", first_line=3, last_line=6,
                                             columns=[ColumnSpec(index=1, role="parameter")]),))
+
+
+# --- what a newer reading changes (plan T80) --------------------------------------------------------------------------
+
+
+def _said(field: str, value: str, *, item: str = "", unit: str = "", note: str = "", how: str = "reader") -> ReadFact:
+    fact = Fact(field=field, subject="230-25", value=value, unit=unit, note=note, quote=f"{field}: {value} {unit}", part="p1")
+    return ReadFact(fact=fact, how=how, item=item, position=Position(part="p1", line=1))
+
+
+def _table(value_unit: str) -> TableDescription:
+    return TableDescription(file="", kind="concentrations", part="p3", first_line=4, last_line=20, value_unit=value_unit,
+                            columns=[ColumnSpec(index=1, role="time")])
+
+
+def _status(item: str, field: str, state: str, **extra) -> ItemStatus:
+    return ItemStatus(item=item, field=field, state=state, **extra)
+
+
+@pytest.mark.req("T80")
+def test_diff_added_removed_changed_states():
+    n22, n24 = (_said("study.population.n", v, item="population_n") for v in ("22", "24"))
+    design = _said("study.design", "crossover", item="design")
+    dose_mg, dose_ug = (_said("study.dose", "50", unit=u, how="open") for u in ("mg", "µg"))
+    strength = _said("product.strength", "50", unit="mg", how="open")
+    fasted = _said("study.fasting", "fasted", item="fasting")
+    old = _reading().model_copy(update={
+        "reading_id": "r001", "facts": (n22, design, dose_mg, strength), "tables": (_table("ng/mL"),),
+        "items": (_status("population_n", "study.population.n", "read"), _status("design", "study.design", "read"),
+                  _status("fasting", "study.fasting", "not_in_file", searched=("p1",)))})
+    lloq = _status("lloq", "study.lloq", "unreadable", reason="a scanned page")
+    new = old.model_copy(update={
+        "reading_id": "r002", "kind": "reread", "based_on": "r001",
+        # the same strength quoted from elsewhere is no change; the unit of the dose is one
+        "facts": (n24, dose_ug, strength.model_copy(update={"position": Position(part="p2", line=9)}), fasted),
+        "tables": (_table("µg/mL"),),
+        "items": (_status("population_n", "study.population.n", "read"),
+                  _status("design", "study.design", "not_in_file", searched=("p1",)),
+                  _status("fasting", "study.fasting", "read"), lloq)})
+
+    diff = reading_diff(old, new)
+    assert diff.added == (fasted,)
+    assert diff.removed == (design,)
+    assert diff.changed == ((n22, n24), (dose_mg, dose_ug))
+    assert [(a.item, a.state, b.state) for a, b in diff.states] == [("design", "read", "not_in_file"),
+                                                                    ("fasting", "not_in_file", "read")]
+    assert diff.new_items == (lloq,) and diff.dropped_items == ()          # an item only one side asked is never hidden
+    assert diff.tables_removed == old.tables and diff.tables_added == new.tables   # a table whose unit changed
+
+    same = reading_diff(old, old)
+    assert same == ReadingDiff()
+    back = reading_diff(new, old)
+    assert back.added == (design,) and back.removed == (fasted,) and back.dropped_items == (lloq,)

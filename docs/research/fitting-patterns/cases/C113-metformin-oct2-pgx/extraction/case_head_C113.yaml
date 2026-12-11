@@ -1,0 +1,63 @@
+# C113: metformin whole-body model (IV and oral, transporters) and the SLC22A2 808G>T drug-gene interaction. FS-02b,
+# UNVERIFIED. Sources: sources/PMC7658088.xml (the article, Europe PMC full text; it has no page numbers, so main-text
+# references name the section) and sources/40262_2020_896_MOESM1_ESM.pdf (the ESM, "ESM p." = its printed page = PDF page).
+# Values the paper marks as optimised, the values it calls assumed or calculated by PK-Sim, the published model
+# choices and results are blinded (kept out of this file). Open points for the owner: the FS-internal extraction record.
+id: C113-metformin-oct2-pgx
+split: development
+tier: 2
+origin: published
+objective:
+  text: 'The objective of this study was to provide mechanistic whole-body physiologically based pharmacokinetic models of
+    metformin and cimetidine, built and evaluated to describe the metformin-SLC22A2 808G>T drug-gene interaction, the
+    cimetidine-metformin drug-drug interaction, and the impact of renal impairment on metformin exposure.'
+  ref:
+    source: PMC7658088.xml
+    supplement: Abstract, Objective
+why_pbpk:
+  text: not stated
+scenarios:
+- PGx
+- transporter
+- nonlinear
+- food
+citation:
+  title: A Comprehensive Whole-Body Physiologically Based Pharmacokinetic Drug-Drug-Gene Interaction Model of Metformin and
+    Cimetidine in Healthy Adults and Renally Impaired Individuals
+  doi: 10.1007/s40262-020-00896-w
+  pmid: '32449077'
+  supplement_refs:
+  - 'Hanke N, Türk D, Selzer D, et al. Clin Pharmacokinet 2020;59(11):1419-1431; PMC7658088'
+  - 'Electronic Supplementary Material 40262_2020_896_MOESM1_ESM.pdf (112 pages), in sources/'
+question:
+  text: 'Build and evaluate a whole-body PBPK model of metformin (IV and oral, 0.001-2550 mg) and use it to "describe the
+    impact of the metformin-SLC22A2 808G>T DGI on metformin exposure" (Introduction, aim 1). This case covers the
+    healthy-adult model and the drug-gene interaction; the cimetidine interaction and renal impairment (C114) are not in it.'
+  context_of_use: 'As stated: the aims (1)-(3) of the Introduction; the models are to "support metformin therapy, OCT2/MATE
+    DDI studies during drug development, and to be used as input for pharmacodynamic glucose-homeostasis models"
+    (Conclusions). The paper states no regulatory use and no model risk rating.'
+  ref:
+    source: PMC7658088.xml
+    supplement: Introduction, last paragraph; Conclusions
+drugs:
+- name: metformin
+  role: single
+  modality: small molecule
+hard_case_tags:
+- 'BCS class III, hydrophilic, positively charged at physiological pH; crosses membranes by active transport
+  (Introduction)'
+- 'saturable absorption restricted to the upper intestine; oral bioavailability 50-60 %, about 30 % of an oral dose
+  excreted unabsorbed with the faeces (Introduction)'
+- 'renal excretion unchanged by glomerular filtration and OCT2 / MATE1 secretion; renal clearance about 500 mL/min
+  (Introduction); glomerular filtration about 20 % of renal excretion (ESM p. 7)'
+- 'SLC22A2 808G>T (OCT2 A270S), reported ~13-20 % lower Cmax in carriers (Introduction; ESM p. 70)'
+- 'dosing range 0.001-2550 mg (microdose to high dose), single and multiple dose, solution and tablet, fasted and fed'
+- 'observed data are published means digitised from the ESM vector figures; several arms share subjects (plasma and
+  whole blood); the healthy Wang 2008 and Chen 2009 arms are the same data as their 808GG arms (same n, coinciding
+  points), so each pair counts once'
+- 'fraction excreted to urine and PET tissue data exist in the ESM but are not digitised in this batch'
+- 'doses are as printed in the paper (e.g. 500 mg); the paper does not state whether they are metformin hydrochloride
+  or metformin base, while the molecular weight it gives (129.16 g/mol) is the base: dose form UNVERIFIED, an owner
+  question'
+- 'Wang 2008 arms are plotted from about 146 h after the start; the dosing before that time is not given, so the
+  regimen behind these arms is not stated'

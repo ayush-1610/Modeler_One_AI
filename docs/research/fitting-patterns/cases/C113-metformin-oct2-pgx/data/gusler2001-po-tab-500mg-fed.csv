@@ -1,0 +1,21 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.2 panel (l), ESM page 13: 'Metformin − 500 mg, po', legend 'Venous Blood Plasma, Gustler et al. 2001 (fed)',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 403.170 = 0 h, point 506.222 = 24; y log point 89.864 = 10 µg/ml, point 192.792 = 0.001 (least squares over 5 x and 5 y labelled ticks; max residual x 0.004 pt, y 0.004 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+gusler2001-po-tab-500mg-fed,ESM Fig S2.4.2 (l),13,venous blood plasma,0.99984,0.99984,h,0.3583,µg/ml,0.0871,0.2713,407.463,127.066,0.233,0.0321,digitised UNVERIFIED
+gusler2001-po-tab-500mg-fed,ESM Fig S2.4.2 (l),13,venous blood plasma,1.5002,1.5002,h,0.5148,µg/ml,0.0803,0.4345,409.611,123.015,0.233,0.0461,digitised UNVERIFIED
+gusler2001-po-tab-500mg-fed,ESM Fig S2.4.2 (l),13,venous blood plasma,1.9998,1.9998,h,0.5894,µg/ml,0.0867,0.5025,411.757,121.504,0.233,0.0528,digitised UNVERIFIED
+gusler2001-po-tab-500mg-fed,ESM Fig S2.4.2 (l),13,venous blood plasma,2.9998,2.9998,h,0.6964,µg/ml,0.0931,0.6032,416.050,119.640,0.233,0.0623,digitised UNVERIFIED
+gusler2001-po-tab-500mg-fed,ESM Fig S2.4.2 (l),13,venous blood plasma,3.9997,3.9997,h,0.7054,µg/ml,0.119,0.5868,420.344,119.496,0.233,0.0631,digitised UNVERIFIED
+gusler2001-po-tab-500mg-fed,ESM Fig S2.4.2 (l),13,venous blood plasma,5.9996,5.9996,h,0.4836,µg/ml,,,428.931,123.715,0.233,0.0433,digitised UNVERIFIED
+gusler2001-po-tab-500mg-fed,ESM Fig S2.4.2 (l),13,venous blood plasma,8.0003,8.0003,h,0.2996,µg/ml,,,437.522,129.065,0.233,0.0268,digitised UNVERIFIED
+gusler2001-po-tab-500mg-fed,ESM Fig S2.4.2 (l),13,venous blood plasma,10,10,h,0.1636,µg/ml,,,446.109,135.830,0.233,0.0146,digitised UNVERIFIED
+gusler2001-po-tab-500mg-fed,ESM Fig S2.4.2 (l),13,venous blood plasma,12,12,h,0.0947,µg/ml,,,454.696,141.937,0.233,0.00848,digitised UNVERIFIED
+gusler2001-po-tab-500mg-fed,ESM Fig S2.4.2 (l),13,venous blood plasma,14,14,h,0.06411,µg/ml,,,463.284,146.297,0.233,0.00574,digitised UNVERIFIED
+gusler2001-po-tab-500mg-fed,ESM Fig S2.4.2 (l),13,venous blood plasma,16,16,h,0.04454,µg/ml,,,471.871,150.366,0.233,0.00399,digitised UNVERIFIED
+gusler2001-po-tab-500mg-fed,ESM Fig S2.4.2 (l),13,venous blood plasma,20,20,h,0.02497,µg/ml,,,489.046,156.835,0.233,0.00223,digitised UNVERIFIED

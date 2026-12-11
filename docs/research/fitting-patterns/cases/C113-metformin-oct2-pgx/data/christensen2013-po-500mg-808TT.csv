@@ -1,0 +1,22 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S5.3.1 panel (a), ESM page 72: 'Metformin − 500 mg, po', legend 'TT, Christensen et al. 2013',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 177.039 = 0 h, point 284.311 = 30; y log point 136.758 = 10 µg/ml, point 239.690 = 0.001 (least squares over 6 x and 5 y labelled ticks; max residual x 0.003 pt, y 0.004 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+christensen2013-po-500mg-808TT,ESM Fig S5.3.1 (a),72,plasma,1.013,1.013,h,0.5907,µg/ml,,,180.661,168.374,0.28,0.0529,digitised UNVERIFIED
+christensen2013-po-500mg-808TT,ESM Fig S5.3.1 (a),72,plasma,1.5041,1.5041,h,0.7338,µg/ml,,,182.417,165.951,0.28,0.0657,digitised UNVERIFIED
+christensen2013-po-500mg-808TT,ESM Fig S5.3.1 (a),72,plasma,2.0104,2.0104,h,0.8739,µg/ml,,,184.227,163.997,0.28,0.0782,digitised UNVERIFIED
+christensen2013-po-500mg-808TT,ESM Fig S5.3.1 (a),72,plasma,2.5058,2.5058,h,0.8407,µg/ml,,,185.999,164.431,0.28,0.0752,digitised UNVERIFIED
+christensen2013-po-500mg-808TT,ESM Fig S5.3.1 (a),72,plasma,3.0087,3.0087,h,0.7886,µg/ml,,,187.797,165.146,0.28,0.0706,digitised UNVERIFIED
+christensen2013-po-500mg-808TT,ESM Fig S5.3.1 (a),72,plasma,3.504,3.504,h,0.7877,µg/ml,,,189.568,165.158,0.28,0.0705,digitised UNVERIFIED
+christensen2013-po-500mg-808TT,ESM Fig S5.3.1 (a),72,plasma,4.0145,4.0145,h,0.7148,µg/ml,,,191.393,166.244,0.28,0.064,digitised UNVERIFIED
+christensen2013-po-500mg-808TT,ESM Fig S5.3.1 (a),72,plasma,4.996,4.996,h,0.6001,µg/ml,,,194.903,168.198,0.28,0.0537,digitised UNVERIFIED
+christensen2013-po-500mg-808TT,ESM Fig S5.3.1 (a),72,plasma,5.9934,5.9934,h,0.461,µg/ml,,,198.470,171.145,0.28,0.0413,digitised UNVERIFIED
+christensen2013-po-500mg-808TT,ESM Fig S5.3.1 (a),72,plasma,7.9967,7.9967,h,0.281,µg/ml,,,205.633,176.677,0.28,0.0252,digitised UNVERIFIED
+christensen2013-po-500mg-808TT,ESM Fig S5.3.1 (a),72,plasma,9.9932,9.9932,h,0.1446,µg/ml,,,212.772,184.101,0.28,0.0129,digitised UNVERIFIED
+christensen2013-po-500mg-808TT,ESM Fig S5.3.1 (a),72,plasma,11.991,11.991,h,0.08875,µg/ml,,,219.917,189.558,0.28,0.00794,digitised UNVERIFIED
+christensen2013-po-500mg-808TT,ESM Fig S5.3.1 (a),72,plasma,23.977,23.977,h,0.03097,µg/ml,,,262.776,201.323,0.28,0.00277,digitised UNVERIFIED

@@ -1,0 +1,17 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S8.4.1 panel (a), ESM page 93: 'Metformin − 1000 mg, iv (healthy)', legend 'Venous Blood Plasma, Sirtori et al. 1978',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 101.550 = 0 h, point 208.910 = 24; y log point 152.072 = 100 µg/ml, point 239.688 = 0.01 (least squares over 5 x and 5 y labelled ticks; max residual x 0.000 pt, y 0.004 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+sirtori1978-iv-1000mg-healthy,ESM Fig S8.4.1 (a),93,venous blood plasma,0.24938,0.24938,h,32.28,µg/ml,5.35,26.93,102.666,162.829,0.224,3.39,digitised UNVERIFIED
+sirtori1978-iv-1000mg-healthy,ESM Fig S8.4.1 (a),93,venous blood plasma,0.49887,0.49887,h,16.7,µg/ml,9.04,7.659,103.782,169.100,0.224,1.76,digitised UNVERIFIED
+sirtori1978-iv-1000mg-healthy,ESM Fig S8.4.1 (a),93,venous blood plasma,0.99919,0.99919,h,6.787,µg/ml,3.74,3.049,106.020,177.664,0.224,0.714,digitised UNVERIFIED
+sirtori1978-iv-1000mg-healthy,ESM Fig S8.4.1 (a),93,venous blood plasma,1.4995,1.4995,h,5.288,µg/ml,2.02,3.264,108.258,180.036,0.224,0.556,digitised UNVERIFIED
+sirtori1978-iv-1000mg-healthy,ESM Fig S8.4.1 (a),93,venous blood plasma,1.9992,1.9992,h,3.379,µg/ml,1.14,2.236,110.493,184.297,0.224,0.355,digitised UNVERIFIED
+sirtori1978-iv-1000mg-healthy,ESM Fig S8.4.1 (a),93,venous blood plasma,3.9991,3.9991,h,1.205,µg/ml,0.276,0.929,119.439,194.108,0.224,0.127,digitised UNVERIFIED
+sirtori1978-iv-1000mg-healthy,ESM Fig S8.4.1 (a),93,venous blood plasma,5.9997,5.9997,h,0.2982,µg/ml,0.158,0.1403,128.389,207.390,0.224,0.0314,digitised UNVERIFIED
+sirtori1978-iv-1000mg-healthy,ESM Fig S8.4.1 (a),93,venous blood plasma,7.9996,7.9996,h,0.2142,µg/ml,0.0952,0.1191,137.335,210.538,0.224,0.0225,digitised UNVERIFIED

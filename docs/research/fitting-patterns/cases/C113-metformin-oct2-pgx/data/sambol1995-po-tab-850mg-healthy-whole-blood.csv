@@ -1,0 +1,22 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.2 panel (x), ESM page 14: 'Metformin − 850 mg, po', legend 'Venous Whole Blood, Sambol et al. 1995',
+# y-axis 'Metformin Blood [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 403.420 = 0 h, point 510.520 = 60; y log point 253.620 = 10 µg/ml, point 356.540 = 0.001 (least squares over 6 x and 5 y labelled ticks; max residual x 0.000 pt, y 0.000 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+sambol1995-po-tab-850mg-healthy-whole-blood,ESM Fig S2.4.2 (x),14,venous whole blood,1.6801,1.6801,h,0.8183,µg/ml,,,406.419,281.591,0.56,0.0733,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-whole-blood,ESM Fig S2.4.2 (x),14,venous whole blood,2.4696,2.4696,h,0.8566,µg/ml,,,407.828,281.079,0.56,0.0767,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-whole-blood,ESM Fig S2.4.2 (x),14,venous whole blood,2.9456,2.9456,h,0.8965,µg/ml,,,408.678,280.570,0.56,0.0803,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-whole-blood,ESM Fig S2.4.2 (x),14,venous whole blood,4.0486,4.0486,h,0.8557,µg/ml,,,410.647,281.091,0.56,0.0766,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-whole-blood,ESM Fig S2.4.2 (x),14,venous whole blood,5.9377,5.9377,h,0.6584,µg/ml,,,414.019,284.020,0.56,0.0589,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-whole-blood,ESM Fig S2.4.2 (x),14,venous whole blood,7.9811,7.9811,h,0.4549,µg/ml,,,417.666,288.152,0.56,0.0407,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-whole-blood,ESM Fig S2.4.2 (x),14,venous whole blood,10.024,10.024,h,0.3047,µg/ml,,,421.314,292.629,0.56,0.0273,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-whole-blood,ESM Fig S2.4.2 (x),14,venous whole blood,11.915,11.915,h,0.2455,µg/ml,,,424.689,295.043,0.56,0.022,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-whole-blood,ESM Fig S2.4.2 (x),14,venous whole blood,16.01,16.01,h,0.1618,µg/ml,,,431.998,299.705,0.56,0.0145,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-whole-blood,ESM Fig S2.4.2 (x),14,venous whole blood,24.056,24.056,h,0.1202,µg/ml,,,446.360,303.020,0.56,0.0108,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-whole-blood,ESM Fig S2.4.2 (x),14,venous whole blood,30.052,30.052,h,0.09961,µg/ml,,,457.063,305.124,0.56,0.00892,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-whole-blood,ESM Fig S2.4.2 (x),14,venous whole blood,36.048,36.048,h,0.08381,µg/ml,,,467.766,307.053,0.56,0.0075,digitised UNVERIFIED
+sambol1995-po-tab-850mg-healthy-whole-blood,ESM Fig S2.4.2 (x),14,venous whole blood,48.038,48.038,h,0.05666,µg/ml,,,489.168,311.428,0.56,0.00507,digitised UNVERIFIED

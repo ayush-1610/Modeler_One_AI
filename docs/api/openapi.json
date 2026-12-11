@@ -4165,6 +4165,55 @@
         "title": "CoCompoundSpec",
         "type": "object"
       },
+      "ColumnSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "group": {
+            "default": "",
+            "description": "a side-by-side block this column belongs to (a batch, a treatment), as written",
+            "title": "Group",
+            "type": "string"
+          },
+          "index": {
+            "description": "1-based position of the cell in a line (cells are separated by ' | ')",
+            "title": "Index",
+            "type": "integer"
+          },
+          "label": {
+            "default": "",
+            "description": "the column's header as written",
+            "title": "Label",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "for a column whose header is a time: that time, in time_unit",
+            "title": "Time"
+          },
+          "unit": {
+            "default": "",
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "role"
+        ],
+        "title": "ColumnSpec",
+        "type": "object"
+      },
       "CompanyChange": {
         "properties": {
           "reason": {
@@ -15237,6 +15286,56 @@
         "title": "Envelope[RoomPublished]",
         "type": "object"
       },
+      "Envelope_RoomReadingDiff_": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RoomReadingDiff"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ErrorItem"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "errors"
+        ],
+        "title": "Envelope[RoomReadingDiff]",
+        "type": "object"
+      },
+      "Envelope_RoomReadings_": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RoomReadings"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ErrorItem"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "errors"
+        ],
+        "title": "Envelope[RoomReadings]",
+        "type": "object"
+      },
       "Envelope_RoomRunEstimate_": {
         "additionalProperties": false,
         "properties": {
@@ -19372,6 +19471,66 @@
           "reason"
         ],
         "title": "ItemRemoval",
+        "type": "object"
+      },
+      "ItemStatus": {
+        "additionalProperties": false,
+        "description": "What became of one checklist item: read, not in the file (with the parts searched), two readings that disagree\n(both values kept), or unreadable (an OCR page, say). `values` and `tables` hold what the readings gave for an item\nthat is not read (both sides of a disagreement; what an unreadable item was read as elsewhere): never facts of the\nreading, so no value of theirs reaches a project.",
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "item": {
+            "title": "Item",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "searched": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Searched",
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "read",
+              "not_in_file",
+              "readings_disagree",
+              "unreadable"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "tables": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TableDescription"
+            },
+            "title": "Tables",
+            "type": "array"
+          },
+          "values": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReadFact"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "item",
+          "field",
+          "state"
+        ],
+        "title": "ItemStatus",
         "type": "object"
       },
       "KeyAdd": {
@@ -24838,6 +24997,37 @@
         "title": "Plausibility",
         "type": "object"
       },
+      "Position": {
+        "additionalProperties": false,
+        "description": "Where in the file's parsed lines a fact stands: a part (p<page>, sheet:<name> or body), a line, a cell.",
+        "properties": {
+          "cell": {
+            "default": "",
+            "title": "Cell",
+            "type": "string"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "part": {
+            "title": "Part",
+            "type": "string"
+          }
+        },
+        "required": [
+          "part"
+        ],
+        "title": "Position",
+        "type": "object"
+      },
       "PrepareRequest": {
         "properties": {
           "applications": {
@@ -26077,6 +26267,42 @@
         "title": "ReadBefore",
         "type": "object"
       },
+      "ReadFact": {
+        "additionalProperties": false,
+        "description": "One fact as read from the file, with how it was read and the checklist item it answers (\"\" from the open pass).",
+        "properties": {
+          "fact": {
+            "$ref": "#/components/schemas/Fact"
+          },
+          "how": {
+            "enum": [
+              "code",
+              "reader",
+              "second",
+              "open",
+              "person",
+              "imported"
+            ],
+            "title": "How",
+            "type": "string"
+          },
+          "item": {
+            "default": "",
+            "title": "Item",
+            "type": "string"
+          },
+          "position": {
+            "$ref": "#/components/schemas/Position"
+          }
+        },
+        "required": [
+          "fact",
+          "how",
+          "position"
+        ],
+        "title": "ReadFact",
+        "type": "object"
+      },
       "ReadFile": {
         "additionalProperties": false,
         "properties": {
@@ -26158,6 +26384,98 @@
           "words"
         ],
         "title": "ReadPhrase",
+        "type": "object"
+      },
+      "ReadingDiff": {
+        "additionalProperties": false,
+        "description": "What `new` gives otherwise than `old`, for a person to decide by (spec §5.1): facts added, removed and changed\n(before, after), the checklist items whose outcome differs (before, after), the items only one of them asked, and\nthe tables added and removed (a table described otherwise is both).",
+        "properties": {
+          "added": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReadFact"
+            },
+            "title": "Added",
+            "type": "array"
+          },
+          "changed": {
+            "default": [],
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/components/schemas/ReadFact"
+                },
+                {
+                  "$ref": "#/components/schemas/ReadFact"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "dropped_items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ItemStatus"
+            },
+            "title": "Dropped Items",
+            "type": "array"
+          },
+          "new_items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ItemStatus"
+            },
+            "title": "New Items",
+            "type": "array"
+          },
+          "removed": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReadFact"
+            },
+            "title": "Removed",
+            "type": "array"
+          },
+          "states": {
+            "default": [],
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/components/schemas/ItemStatus"
+                },
+                {
+                  "$ref": "#/components/schemas/ItemStatus"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "States",
+            "type": "array"
+          },
+          "tables_added": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TableDescription"
+            },
+            "title": "Tables Added",
+            "type": "array"
+          },
+          "tables_removed": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TableDescription"
+            },
+            "title": "Tables Removed",
+            "type": "array"
+          }
+        },
+        "title": "ReadingDiff",
         "type": "object"
       },
       "ReadingItem": {
@@ -28812,6 +29130,70 @@
         "title": "RoomExclusion",
         "type": "object"
       },
+      "RoomFileReading": {
+        "additionalProperties": false,
+        "description": "The frozen reading a project uses for one file (plan 2026-12-11 §T80), and what it could take instead.",
+        "properties": {
+          "additive_waiting": {
+            "title": "Additive Waiting",
+            "type": "string"
+          },
+          "items": {
+            "$ref": "#/components/schemas/RoomItemCounts"
+          },
+          "kind": {
+            "enum": [
+              "first",
+              "reread",
+              "additive",
+              "correction",
+              "imported"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "newer_reader": {
+            "title": "Newer Reader",
+            "type": "boolean"
+          },
+          "newer_readings": {
+            "items": {
+              "$ref": "#/components/schemas/RoomNewerReading"
+            },
+            "title": "Newer Readings",
+            "type": "array"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "reader_version": {
+            "title": "Reader Version",
+            "type": "string"
+          },
+          "reading_id": {
+            "title": "Reading Id",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "sha256",
+          "reading_id",
+          "kind",
+          "reader_version",
+          "items",
+          "newer_readings",
+          "additive_waiting",
+          "newer_reader"
+        ],
+        "title": "RoomFileReading",
+        "type": "object"
+      },
       "RoomFilled": {
         "additionalProperties": false,
         "description": "`brief:from-dataroom`: the brief fields drafted from the Data room (DRAFTED, each to confirm on Start), the fields\nkept because a person or a document set another value, and Start's advice where they differ.",
@@ -28844,6 +29226,78 @@
           "advice"
         ],
         "title": "RoomFilled",
+        "type": "object"
+      },
+      "RoomItemCounts": {
+        "additionalProperties": false,
+        "description": "A reading's checklist items by what became of them.",
+        "properties": {
+          "not_in_file": {
+            "title": "Not In File",
+            "type": "integer"
+          },
+          "read": {
+            "title": "Read",
+            "type": "integer"
+          },
+          "readings_disagree": {
+            "title": "Readings Disagree",
+            "type": "integer"
+          },
+          "unreadable": {
+            "title": "Unreadable",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "read",
+          "not_in_file",
+          "readings_disagree",
+          "unreadable"
+        ],
+        "title": "RoomItemCounts",
+        "type": "object"
+      },
+      "RoomNewerReading": {
+        "additionalProperties": false,
+        "description": "A reading of a file frozen after the one the project uses; the project takes it only on a person's word.",
+        "properties": {
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "first",
+              "reread",
+              "additive",
+              "correction",
+              "imported"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "read_at": {
+            "title": "Read At",
+            "type": "string"
+          },
+          "reader_version": {
+            "title": "Reader Version",
+            "type": "string"
+          },
+          "reading_id": {
+            "title": "Reading Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reading_id",
+          "kind",
+          "reader_version",
+          "read_at",
+          "by"
+        ],
+        "title": "RoomNewerReading",
         "type": "object"
       },
       "RoomPublication": {
@@ -29013,6 +29467,79 @@
           "card"
         ],
         "title": "RoomQuestionBody",
+        "type": "object"
+      },
+      "RoomReadingAccept": {
+        "additionalProperties": false,
+        "properties": {
+          "reading_id": {
+            "description": "the reading of this file the project uses from now on",
+            "title": "Reading Id",
+            "type": "string"
+          },
+          "reason": {
+            "description": "why it is taken",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reading_id",
+          "reason"
+        ],
+        "title": "RoomReadingAccept",
+        "type": "object"
+      },
+      "RoomReadingDiff": {
+        "additionalProperties": false,
+        "description": "What reading `new` of a file gives otherwise than reading `base`.",
+        "properties": {
+          "base": {
+            "title": "Base",
+            "type": "string"
+          },
+          "diff": {
+            "$ref": "#/components/schemas/ReadingDiff"
+          },
+          "new": {
+            "title": "New",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sha256",
+          "path",
+          "base",
+          "new",
+          "diff"
+        ],
+        "title": "RoomReadingDiff",
+        "type": "object"
+      },
+      "RoomReadings": {
+        "additionalProperties": false,
+        "description": "Every file of the room the project uses a frozen reading of.",
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/RoomFileReading"
+            },
+            "title": "Files",
+            "type": "array"
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "title": "RoomReadings",
         "type": "object"
       },
       "RoomRequestEdit": {
@@ -34646,6 +35173,140 @@
           "sha256"
         ],
         "title": "SystemView",
+        "type": "object"
+      },
+      "TableDescription": {
+        "additionalProperties": false,
+        "description": "Where a table is (a part of a file and a range of its lines) and what its cells mean. Code reads every value.",
+        "properties": {
+          "about": {
+            "default": "",
+            "description": "study, product or batch the whole table belongs to, as written",
+            "title": "About",
+            "type": "string"
+          },
+          "blq_tokens": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blq Tokens",
+            "type": "array"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnSpec"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "constants": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "values every row shares (analyte, matrix, medium, batch …), each also given as a Fact",
+            "title": "Constants",
+            "type": "object"
+          },
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "first_line": {
+            "description": "first data line",
+            "title": "First Line",
+            "type": "integer"
+          },
+          "header_lines": {
+            "description": "the lines that hold the headers",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Header Lines",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "concentrations",
+              "pk_parameters",
+              "demographics",
+              "disposition",
+              "dosing",
+              "dissolution",
+              "composition",
+              "solubility",
+              "particle_size",
+              "physchem",
+              "be_statistics",
+              "process",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_line": {
+            "description": "last data line (inclusive)",
+            "title": "Last Line",
+            "type": "integer"
+          },
+          "missing_tokens": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Tokens",
+            "type": "array"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "part": {
+            "description": "p<page>, sheet:<name> or body",
+            "title": "Part",
+            "type": "string"
+          },
+          "skip_lines": {
+            "description": "lines inside the range that are not data (a repeated header, a subtotal)",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Skip Lines",
+            "type": "array"
+          },
+          "summary_lines": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "the client's own summary lines, e.g. {'mean': 25, 'rsd': 26}",
+            "title": "Summary Lines",
+            "type": "object"
+          },
+          "time_unit": {
+            "default": "",
+            "title": "Time Unit",
+            "type": "string"
+          },
+          "value_unit": {
+            "default": "",
+            "title": "Value Unit",
+            "type": "string"
+          },
+          "zero_means_blq": {
+            "default": false,
+            "description": "true when the file writes concentrations below the LLOQ as 0",
+            "title": "Zero Means Blq",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "file",
+          "kind",
+          "part",
+          "first_line",
+          "last_line",
+          "columns"
+        ],
+        "title": "TableDescription",
         "type": "object"
       },
       "TagBody": {
@@ -41340,7 +42001,7 @@
     },
     "/api/v1/projects/{project_id}/dataroom/publication": {
       "get": {
-        "description": "What \"Send to the model\" would send now (evidence items and observed datasets), what blocks it (a study already\nin the project through Delivery or Inputs too), and what is sent otherwise than the files might suggest; nothing is\nwritten. `last`: the room's latest send, who made it and when.",
+        "description": "What \"Send to the model\" would send now (evidence items and observed datasets), what blocks it (a study already\nin the project through Delivery or Inputs too), and what is sent otherwise than the files might suggest (what the\nchecklists' new items add among it); nothing is written. `last`: the room's latest send, who made it and when.",
         "operationId": "get_dataroom_publication_api_v1_projects__project_id__dataroom_publication_get",
         "parameters": [
           {
@@ -41530,6 +42191,301 @@
           }
         },
         "summary": "Put Dataroom Question",
+        "tags": [
+          "dataroom"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/dataroom/readings": {
+      "get": {
+        "description": "The frozen reading the project uses for each file, how its checklist items ended, the readings frozen since, whether\none with newly asked items waits for the next send, and whether the file would be read otherwise now.",
+        "operationId": "get_dataroom_readings_api_v1_projects__project_id__dataroom_readings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RoomReadings_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Dataroom Readings",
+        "tags": [
+          "dataroom"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/dataroom/readings/{sha256}/diff": {
+      "get": {
+        "description": "What reading `new` of a file gives otherwise than reading `base`: facts added, removed and changed, checklist\nitems whose outcome differs, and tables.",
+        "operationId": "get_dataroom_reading_diff_api_v1_projects__project_id__dataroom_readings__sha256__diff_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sha256",
+            "required": true,
+            "schema": {
+              "title": "Sha256",
+              "type": "string"
+            }
+          },
+          {
+            "description": "the reading compared from",
+            "in": "query",
+            "name": "base",
+            "required": true,
+            "schema": {
+              "description": "the reading compared from",
+              "title": "Base",
+              "type": "string"
+            }
+          },
+          {
+            "description": "the reading compared with it",
+            "in": "query",
+            "name": "new",
+            "required": true,
+            "schema": {
+              "description": "the reading compared with it",
+              "title": "New",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RoomReadingDiff_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Dataroom Reading Diff",
+        "tags": [
+          "dataroom"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/dataroom/readings/{sha256}:accept": {
+      "post": {
+        "description": "Use another reading of a file from now on (audited, with the reason): the project's facts of the file become that\nreading's. 409 while a run runs, for the reading already used, and for one made from other lines of the file.",
+        "operationId": "accept_dataroom_reading_api_v1_projects__project_id__dataroom_readings__sha256__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sha256",
+            "required": true,
+            "schema": {
+              "title": "Sha256",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomReadingAccept"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RoomReadings_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept Dataroom Reading",
+        "tags": [
+          "dataroom"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/dataroom/readings/{sha256}:reread": {
+      "post": {
+        "description": "Read a file again with the reader as it is now, as a run (`GET run`). The new reading is kept beside the one the\nproject uses; nothing changes until a person accepts it. 409 while a run runs or is paused, and for a file no model\nhas read.",
+        "operationId": "reread_dataroom_file_api_v1_projects__project_id__dataroom_readings__sha256__reread_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sha256",
+            "required": true,
+            "schema": {
+              "title": "Sha256",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RoomRun_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reread Dataroom File",
         "tags": [
           "dataroom"
         ]

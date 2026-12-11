@@ -37,6 +37,43 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   hash, whatever copy the parser was given. `read_uploads` parses again a stored document that names another hash.
   Parsed text, `SOURCE_VERSION` and the readings' key are unchanged.
 - **Impact:** such files are read and frozen like any other. Tests: `services/agents/tests/test_dataroom_reading_copy.py`.
+### Re-reading is deliberate: a newer reader never replaces a reading by itself; added checklist items; the diff (T80) (2026-12-11)
+- **What changed (project model, agents, API):**
+  - **Re-read on purpose** (`frozen.reread`): the file is read again from its start into a reading beside the one the
+    project uses (`kind="reread"`), **not accepted**. The project's facts change only when a person accepts it.
+  - **What changed** (`file_readings.reading_diff` → `ReadingDiff`): facts added, removed and changed, checklist items
+    whose outcome differs. Beyond the plan's four fields it also lists tables added and removed, and items only one of
+    the two readings asked, so a changed table unit or a new unsettled item cannot be accepted unseen.
+  - **A checklist that gained items** (`checklist_reader.read_additional`, `frozen.add_items`): the next run asks only
+    the new items (code first, a required one twice, no open pass) and freezes an `additive` reading with everything
+    read before copied unchanged. A value the earlier open pass read for a new item that differs from the item's own
+    reading makes the item `readings_disagree`. Only for a reading that differs from one made now by the checklists
+    alone: after a prompt, parser, line-reader or OCR change a re-read is offered instead. Imported readings are never
+    added to. The run estimate counts these files.
+  - **Taken at the next send** (spec §5.3): the send's preview and its notes list what the reading adds; the project
+    takes it only when the send is signed (audited, naming the publication), and the publication's basis records it.
+    The plan said `plan_publication` accepts it; `plan_publication` stays read-only (the preview calls it) and the
+    send does the accepting. If what is added raises a new block, the send says so and the reading can be accepted
+    first, to settle it in the room.
+  - `extraction_of` and `made_from` moved from `frozen.py` to `file_readings.py` (still importable from `frozen`); new
+    module `dataroom/reading_changes.py`; `room_view(store, replaced=…)` assembles the room with other extractions,
+    writing nothing.
+- **API contract** (`docs/api/openapi.json`, `apps/web/lib/api-types.ts`): four new routes under
+  `/projects/{project_id}/dataroom`:
+  - `GET readings`: per file the reading in use, its items by outcome, newer readings, a waiting additive one, and
+    `newer_reader` (the file would be read otherwise now);
+  - `POST readings/{sha256}:reread` (202, the run);
+  - `GET readings/{sha256}/diff?base=&new=`;
+  - `POST readings/{sha256}:accept` `{reading_id, reason}`: audited; 409 for the reading already used, or one made
+    from other lines of the file.
+  A file D-15 withholds is not re-read, compared or accepted (409 `BLINDED`), judged also on what the other reading
+  holds. `GET publication` now includes what a waiting additive reading adds.
+- **Why:** G5. The same bytes must give the same facts until a person decides otherwise.
+- **Impact:** no change for a project until a person re-reads, or the checklists change. After a checklist change, the
+  next run makes model calls for the new items only, and the next send takes them. The room shows none of this yet
+  (T82). Tested with scripted fakes only; no real model has re-read a file.
+- **Still open:** the checker (A9) is still not run before a reading is frozen (T79's deviation). It was added to
+  T80's scope after the rest was built, and is not built.
 
 ### The switch: the room reads through frozen readings; A8's per-question extraction is retired (T79) (2026-12-11)
 - **What changed (agents, project model, API):** the Data room's extract stage (`stages.extract`) now reads each file
@@ -153,6 +190,33 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   Dapagliflozin and Midazolam now have dataset-level evaluation sets (12, 6, 77; Dapagliflozin's Chang 2015 stays
   not determinable: the report does not say what its IC-tablet Weibull was identified on). Open for the owner: the server tier-0
   run, three report vs snapshot conflicts, Clarithromycin's renal `Plasma clearance`, Digoxin's roles.
+
+### FS benchmark: tier-2 cases C113 / C114 metformin (FS-02b, batch 04)
+- **What:** two published-paper cases from Hanke 2020 (Clin Pharmacokinet, PMID 32449077; Europe PMC XML and ESM,
+  CC BY-NC, copied unedited into each `sources/` with the main-text figure images Fig 2 / 4 / 6 from Europe PMC) under
+  `docs/research/fitting-patterns/cases/`: `C113-metformin-oct2-pgx` (development: healthy IV and oral, 0.001–2550 mg,
+  and the SLC22A2 808G>T genotype arms; 53 arms) and `C114-metformin-renal` (held out: Sirtori 1978 IV CKD patients as
+  development, all oral CKD studies as evaluation; 20 arms). Evidence roles are the paper's own training / test labels
+  (ESM Tables S2.2.1, S5.2.1, S8.2.1). `case.yaml` holds the ESM Table S2.3.1 literature values (MW, pKa, solubility,
+  logP, fu, transporter Km and Hill coefficient, in vitro fasted tablet Weibull) and literature statements; everything
+  the ESM marks "Optimized", "Assumed" or "Calculated", the renal-impairment changes and all results are only in
+  `answer/published_model.yaml`. Observed data: 851 mean points (319 with SD) read from the ESM's vector figures
+  (marker glyphs and paths, tick labels; mapping with `pbpk_domain.digitize`; tick residual ≤ 0.007 pt) by
+  `C113-metformin-oct2-pgx/extraction/digitise.py`, `arms.py` and `write_cases.py`; one CSV per arm with calibration
+  and "digitised, UNVERIFIED". Cross-check against the OSP snapshot on one arm (Stopfer 2016): times identical,
+  concentrations within 0.03 %; nothing copied from the snapshot. Urine, PET tissue and cimetidine arms are not
+  digitised in this batch (listed with ESM pages). Proposed, unfrozen `criteria.yaml` per case on the owner's
+  acceptance rule (|PE| < 10 % for AUC and Cmax of every arm, `pe_limit_pct: 10`; the paper's own GMFE ≤ 2 quoted for
+  reference); M15 risk proposed by FS (C113 medium, C114 high), not stated in the paper. Coverage: C113 gains `food`
+  (FS proposal). Record and open points (dose form salt or base not stated, Wang 2008 regimen before 146 h, two
+  duplicated arms, unmapped Sambol 1996b panels, 2250 vs 2550 mg, Sirtori CKD3A panels, Lalau evening dose):
+  `C113-metformin-oct2-pgx/extraction/README.md`. Tests: `tests/validation/test_metformin_cases.py`.
+  Everything UNVERIFIED.
+- **Why:** the owner approved C113–C123 (2026-12-10) with C114 held out; metformin fills the PGx and renal-impairment
+  columns of the coverage matrix.
+- **Impact:** benchmark content only; no product code, no locked or SME-governed file. FS-03 can build test projects
+  from both cases once the owner approves the open points and the criteria.
+
 ### A new project never takes an existing project's ID (2026-12-11)
 - **What changed:** a second project of one name gets a random 4-character suffix (`exampleamide-pbpk-3f2a`). The
   suffix is now drawn again while it is some project's ID, in both creation routes (`projects:initiate` and
@@ -17237,3 +17301,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-11 (cloud task session, branch `fs/05-followup-reports`) | per commit trailer | FS-05 follow-up: OSP evaluation reports applied to the tier-1 cases, T103 hold-out, owner's exposure criteria form (no locked file changed) |
 | 2026-12-11 (cloud task session, branch `fs/17-identifiability`) | Claude Opus 5.5 | FS-17: sensitivity and identifiability in the fit loop (identifiable set, profile flatness, absorption sensitivity; sensitivity and profile engine jobs); no locked file changed; profile fix unverified on the engine |
 | 2026-12-11 (cloud task session, branch `fs/10-catalog`) | Claude Opus 5.5 | FS-10: the mechanism catalog's schema, loader and checks (`pbpk_domain/mechanisms/`); catalog 0.1 header only, UNVERIFIED, content is FS-11; no locked file |
+| 2026-12-11 (cloud task session, branch `fs/02b-metformin`) | Claude Opus 5.5 | FS-02b: C113 / C114 metformin tier-2 cases (ESM vector figures digitised, paper training / test roles, proposed criteria, UNVERIFIED; no locked file changed) |

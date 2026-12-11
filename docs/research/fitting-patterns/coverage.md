@@ -27,7 +27,7 @@ Status: **A** = approved by the owner; **P** = proposed, awaiting approval; **c*
 | C110-bambuterol-prodrug | A | Berkeley-Madonna (lumped) | | | | | | | | | | | | ✓ | ✓ | | | |
 | ~~C111-diclofenac-pellet-fasted~~ | dropped | STELLA | ✓ | | ✓ | | | | | | | | | | | | | |
 | ~~C112-diclofenac-pellet-food~~ | dropped | STELLA | ✓ | | ✓ | ✓ | | | | | | | | | | | | |
-| C113-metformin-oct2-pgx | A (FS-09) | PK-Sim / MoBi 8.0 | | | | | | | ✓ | | | | | | | ✓ | ✓ | |
+| C113-metformin-oct2-pgx | A (FS-09) | PK-Sim / MoBi 8.0 | | | | ✓ | | | ✓ | | | | | | | ✓ | ✓ | |
 | C114-metformin-renal | A, H (FS-09) | PK-Sim 8.0 | | | | | | | | ✓ | | | | | | ✓ | | |
 | C115-cabozantinib-ehc | A (FS-09) | PK-Sim 8 | ✓ | ✓ | | | | | | | | | | | | ✓ | | ✓ |
 | C116-cabozantinib-hepatic | A, H (FS-09) | PK-Sim 8 | ✓ | | | | | | | | ✓ | | | | | | | |
@@ -64,3 +64,5 @@ dropped. All UNVERIFIED until extraction (FS-02):
   FS-03).
 
 Update 2026-12-11: owner decisions applied (C105–C110 approved; C111/C112 dropped; T103 held out; C102 loses `IR/XR`). C113–C123 (FS-09, approved 2026-12-10) are in `2026-12-gap-search.md` and join this table when extracted. Counts above are from 2026-12-09.
+
+Update 2026-12-11 (FS-02b, extraction of C113 / C114): C113 gains `food` (fed tablet studies, one training and seven test, with a fitted fed dissolution; FS proposal, the owner may revert); C114 unchanged. Record: `cases/C113-metformin-oct2-pgx/extraction/README.md`, open point 7.
