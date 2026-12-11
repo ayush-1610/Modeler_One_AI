@@ -140,6 +140,10 @@ test("one press of Send is one publication signed once, though its request reach
   await page.getByTestId("rail-slots").click();
   await expect(page.getByTestId("sent-line")).toContainText("Sent to PK-Sim by Dev User at");
   await expect(page.getByTestId("sent-line")).toContainText("a change here reaches PK-Sim when you send again");
+  // R-17: a sent value's source is its file and page, never an evidence id
+  const sources = page.locator("[data-testid^='slot-source-']");
+  await expect(sources.filter({ hasText: "…" })).toHaveCount(0);
+  expect((await sources.allInnerTexts()).filter((t) => /\bev-[a-z]{2}-/.test(t))).toEqual([]);
   await page.screenshot({ path: shots ? join(shots, "room-sent-line.png") : test.info().outputPath("room-sent-line.png") });
   await page.getByTestId("sent-line-send").click();
   await expect(page).toHaveURL(/section=scenarios/);
