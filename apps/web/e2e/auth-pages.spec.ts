@@ -89,7 +89,8 @@ test.describe("pure: Help and the role words (R08)", () => {
     expect(user).not.toContain("## 6b.");
     expect(user).not.toContain("<!-- admin -->");
     expect(user).toContain("## 6a. The Data room");
-    expect(user).toContain("## 8. Review & sign");
+    expect(user).toContain("## The three steps: Data room, MAP, Run");
+    expect(user).toContain("## 8. The MAP");
     const admin = helpSections(GUIDE, ["modeler-admin"]);
     expect(admin).toContain(RUNBOOK);
     expect(admin).toContain("## 6b. AI model keys, end to end (the server, GroqCloud, NVIDIA, the Claude API)");  // /admin/system links it

@@ -22,7 +22,7 @@ citation:
   - snapshot Version 80
 question:
   text: 'not stated in the snapshot: the snapshot has no purpose or question field; the model''s OSP evaluation report states
-    its purpose (the owner can supply it)'
+    its purpose (its Section 1 is kept in sources/evaluation_report/, which the strategist does not see)'
   context_of_use: 'FS benchmark tier 1: re-fit of a published OSP library model on its own observed data. No regulatory, clinical
     or development decision depends on it.'
   ref:
@@ -1349,6 +1349,7 @@ evidence_roles:
   - S004
   - S005
   - S006
+  - S007
   - S008
   - S013
   - S014
@@ -1365,7 +1366,9 @@ evidence_roles:
   - S027
   - S028
   - S029
+  - S030
   - S031
+  - S032
   - S033
   - S034
   - S035
@@ -1382,23 +1385,20 @@ evidence_roles:
   - S047
   - S048
   - S049
-  evaluation: []
-  not_determinable:
-  - S007
-  - S009
-  - S010
-  - S011
-  - S012
-  - S020
-  - S023
-  - S030
-  - S032
+  evaluation:
   - S044
   - S050
   - S051
   - S052
   - S053
   - S054
+  not_determinable:
+  - S009
+  - S010
+  - S011
+  - S012
+  - S020
+  - S023
   - S055
 model_inputs:
 - name: Dapagliflozin > Human > Fraction unbound (plasma, reference value)
@@ -1421,5 +1421,5 @@ model_inputs:
     supplement: 'Compounds; value origin: Source Database, Description DrugBank DB06292'
 extraction:
   extracted_by: osp_to_case.py (FS-05)
-  extracted_on: '2026-12-09'
+  extracted_on: '2026-12-11'
   status: UNVERIFIED

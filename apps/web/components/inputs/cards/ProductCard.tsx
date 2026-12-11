@@ -23,6 +23,7 @@ import { askAt, inputsHref, profileText } from "@/lib/words";
 import { releaseAfter } from "../after";
 import { ReleaseView } from "../DatasetView";
 import type { Run } from "../InputsTodo";
+import { Held, useMayWrite } from "../within";
 
 import { CardHead, ConfirmPath, cardStatus, type CardEnv } from "./ConfirmPath";
 import { CardFiles } from "./StudyCard";
@@ -74,6 +75,7 @@ function ProfileLine({ p, projectId, run, product, drawn, notes, short, above = 
 }) {
   const [name, setName] = useState(product);
   const [problem, setProblem] = useState<string | null>(null);
+  const may = useMayWrite();            // a reader in the room's record (T92): drawn, held (UX-09)
   const fit = p.fit;
   return (
     <li className="profile-line" data-testid={`profile-${p.id}`}>
@@ -85,7 +87,7 @@ function ProfileLine({ p, projectId, run, product, drawn, notes, short, above = 
       {above ? <p className="muted m-0 fs-12" data-testid={`profile-use-above-${p.id}`}>Its fit is offered as the release above
         (&ldquo;Use this profile as the release&rdquo;).</p>
         : p.release_model !== "Table" ? (
-        <form className="row gap-6 profile-use" onSubmit={async (e) => {
+        <Held held={!may}><form className="row gap-6 profile-use" onSubmit={async (e) => {
           e.preventDefault();
           if (!name.trim()) return;
           setProblem(await proposeRelease(projectId, run, p, name.trim()));
@@ -96,7 +98,7 @@ function ProfileLine({ p, projectId, run, product, drawn, notes, short, above = 
           </label>
           {/* named by its profile: every product card open shows its own (final review round 5, A11Y-7) */}
           <button type="submit" className="btn small" disabled={!name.trim()} aria-label={`Use as release: ${profileText(p.label)}`}>Use as release</button>
-        </form>
+        </form></Held>
       ) : <p className="muted m-0 fs-12">Read as a table: no Weibull fit to use as the release.</p>}
       {problem && <p className="inline-issue error" role="alert">{problem}</p>}
     </li>
@@ -174,6 +176,7 @@ function ReleaseLine({ subject, profiles, release, env }: {
 }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [name, setName] = useState(subject.label);
+  const may = useMayWrite();
   const can = profiles.filter(usable);
   const offered = offeredAbove(subject, profiles, release);
   const id = releaseAnchor(subject);
@@ -198,6 +201,8 @@ function ReleaseLine({ subject, profiles, release, env }: {
     <section className="card-section card-release" data-testid={id} id={id}>
       <p className="m-0 fs-13"><strong>{kept ? "Its dissolution profile is kept; the formulation's release is not set yet"
         : "The formulation's release is not set yet"}</strong>{release.needed ? ": a tablet or capsule study needs it." : "."}</p>
+      {/* a person who may not change the project (the room's record, T92): drawn, held (UX-09) */}
+      <Held held={!may}>
       {waiting ? (
         <div className="row gap-6 items-center" data-testid={`${id}-confirm-first`}>
           <button type="button" className="btn" onClick={toConfirm} data-testid={`${id}-to-confirm`}
@@ -238,6 +243,7 @@ function ReleaseLine({ subject, profiles, release, env }: {
                   aria-label={`ask the client for the dissolution data of ${subject.label}`}>ask the client</Link> for it</span>
         </div>
       )}
+      </Held>
       {problem && <p className="inline-issue error" role="alert">{problem}</p>}
     </section>
   );

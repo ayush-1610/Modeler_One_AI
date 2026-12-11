@@ -230,10 +230,17 @@ test("a made-up delivery goes from the Data room through Start and Inputs to a s
   expect(steps.find((s) => s.step === "review")?.state).toBe("done");
   expect(steps.find((s) => s.step === "run")?.reasons).toEqual(["The MAP is signed: start the campaign on Run"]);
 
+  // the Run screen (T92) offers the same start on this signed MAP, naming it (its click is run-screen.spec.ts's; one
+  // campaign is started here, from Review & sign, as before, while the owner decides where the start lives)
+  await page.goto(`/projects/${projectId}/run`);
+  await expect(page.getByTestId("run-readiness")).toContainText("MAP v1 signed");
+  await expect(page.getByTestId("run-start-map")).toContainText("MAP v1");
+  await expect(page.getByTestId("run-start")).toBeEnabled();
+
   // --- the campaign, started where a person starts it (Review & sign), runs to an end and shows on its page: the user's
   // whole path from the delivery to results (the owner's end-to-end goal, 2026-12-04). On the stub engine the curves are
   // synthetic and flagged; the same steps on the server's PK-Sim are the evidence run.
-  await page.reload();
+  await page.goto(`/projects/${projectId}/plan`);
   await page.getByTestId("run-campaign").click();
   await page.waitForURL(/\/campaigns\/[^/]+$/);
   await expect(page.getByTestId("api-problem")).toHaveCount(0);

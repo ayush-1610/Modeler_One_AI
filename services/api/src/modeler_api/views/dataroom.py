@@ -103,6 +103,18 @@ class RoomRunSlotEstimate(View):
     calibration: dict[str, str | int] | None = None
 
 
+class RoomRunReaderEstimate(View):
+    """A first reading's share of the estimate (T79): each file still to read is read into its frozen reading in several
+    conversations (its checklist's groups, a second reading of the required items, an open pass), each counted as one
+    A8 extraction of the calibration run. Not measured yet (`calibrated` false); a file with a frozen reading costs
+    nothing and is not counted."""
+
+    calibrated: bool
+    conversations_low: int
+    conversations_high: int
+    basis: str
+
+
 class RoomRunEstimate(View):
     """What the next run is expected to cost on paid models (`modeler_agents.dataroom.cost`; plan 2026-11-24 §2.4), from
     the files still to read and their sizes: tokens ≈ characters / 4, per file 8.5 to 10 calls and 9,000 to 13,000
@@ -123,6 +135,7 @@ class RoomRunEstimate(View):
     usd_high: float
     agents: list[RoomRunEstimateAgent]
     slots: RoomRunSlotEstimate
+    reader: RoomRunReaderEstimate | None = None
     basis: str
     run_cap_usd: float
     month_cap_usd: float

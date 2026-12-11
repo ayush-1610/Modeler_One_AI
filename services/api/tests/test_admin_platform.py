@@ -235,7 +235,8 @@ GPT_OSS = {"provider": "groq", "model": "openai/gpt-oss-120b", "effort": "medium
 
 def test_the_data_rooms_five_agents_are_switched_each_on_its_own_by_their_run_names():
     """Plan 2026-11-21 v2 §9: A6 … A10, so a run named "A10-…" takes A10's setting, not A1's."""
-    assert list(ps.AGENTS)[5:] == ["A6", "A7", "A8", "A9", "A10"]
+    assert list(ps.AGENTS)[5:10] == ["A6", "A7", "A8", "A9", "A10"]
+    assert list(ps.AGENTS)[10:] == ["reader_second"]      # T79: the second reading's model, set on purpose
     assert ps.AGENTS["A10"] == "A10 · Data room: writes findings and requests"
     assert [ps.agent_of(name) for name in ("A10-writer", "A1-proposal", "A9", "A6-question", "A11-x", "B1-y")] == [
         "A10", "A1", "A9", "A6", None, None]
@@ -461,9 +462,11 @@ def test_a_preset_puts_every_agent_on_it_with_its_estimated_cost_and_needs_its_k
     client.post(f"/api/v1/admin/keys/{key_id}:activate", json={"reason": "in use"}, headers=_as("owner"))
     data = client.post("/api/v1/admin/agents:preset", json={"preset": "in-house", "reason": "client files stay here"},
                        headers=_as("owner")).json()["data"]
-    assert {(a["provider"], a["model"]) for a in data["agents"]} == {("litellm", "qwen-coder")}
+    # every agent but the second reader (T79), which a preset leaves as it is: a second model is chosen on purpose
+    assert {(a["provider"], a["model"]) for a in data["agents"] if a["agent"] != "reader_second"} == {("litellm", "qwen-coder")}
+    assert next((a["provider"], a["model"]) for a in data["agents"] if a["agent"] == "reader_second") == ("environment", "")
     assert next(p for p in data["presets"] if p["id"] == "in-house")["current"]
-    assert all(h["reason"].startswith("preset In-house only") for h in data["history"][:len(data["agents"])])
+    assert all(h["reason"].startswith("preset In-house only") for h in data["history"][:len(ps.PRESET_AGENTS)])
     assert client.post("/api/v1/admin/agents:preset", json={"preset": "nope", "reason": "x"},
                        headers=_as("owner")).status_code == 404
 

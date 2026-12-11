@@ -44,6 +44,11 @@ test("T92: the side navigation's three steps mark the screen of every address, o
     await expect(steps.getByTestId(current)).toHaveAttribute("aria-current", "page");
     await expect(steps.getByTestId("step-dataroom")).toHaveAttribute("data-state", /done|needs_you|running|not_started/);
   }
+  // the retired Overview's header (OV-01..03) under the project's name: its owner and the risk a person rated
+  const facts = page.getByTestId("nav-project").getByTestId("project-facts");
+  await expect(facts.getByTestId("project-risk")).toHaveText("not rated");          // nobody rated it: never "medium"
+  await expect(facts.getByTestId("project-owner")).toContainText("Owned by");
+  await expect(facts.getByTestId("project-exploratory")).toHaveCount(0);
 });
 
 test("T92: the Data room is step 1 on every section, Start's old address included; a locked step says why in words",

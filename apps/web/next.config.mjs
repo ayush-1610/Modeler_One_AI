@@ -18,6 +18,11 @@ const nextConfig = {
       { source: "/projects/:projectId/data-plan", destination: "/projects/:projectId/dataroom?section=needs", permanent: true },
       // T18c: every Start row passes in the room's question section (e2e/dataroom-*.spec.ts); the old address answers 308
       { source: "/projects/:projectId/start", destination: "/projects/:projectId/dataroom?section=question", permanent: true },
+      // T92 (the three screens): Review & sign is the MAP, the project's campaigns are the Run; each old address answers
+      // 308 to its screen, its query (`?tab=`) carried, once the screen passed its specs (map-screen, run-screen, and every
+      // MAP and Run spec on its stream's branch, 2026-12-11)
+      { source: "/projects/:projectId/plan", destination: "/projects/:projectId/map", permanent: true },
+      { source: "/projects/:projectId/campaigns", destination: "/projects/:projectId/run", permanent: true },
     ];
   },
   async rewrites() {

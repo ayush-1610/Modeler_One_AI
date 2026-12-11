@@ -30,6 +30,7 @@ import { LayoutEditor, columnsSent } from "./LayoutEditor";
 import { ChipFor, MAPPING_STATE, Problem, WITHHELD, Why, plural, useDecide } from "./shared";
 import { writeMapping } from "./writes";
 import { Icon } from "@/components/kit/icons";
+import { Held, useMayWrite } from "@/components/inputs/within";
 
 type Mapping = Schema<"DeliveryMapping">;
 type Finding = Schema<"DeliveryMappingFinding">;
@@ -185,6 +186,7 @@ function MappingBody({ projectId, mappingId, version, at, onSaid, queue, startEd
   const client = useQueryClient();
   const { decide, busy, problem } = useDecide();
   const [mode, setMode] = useState<"none" | "reject" | "edit">(startEdit ? "edit" : "none");
+  const may = useMayWrite();
   const [refused, setRefused] = useState<Finding[]>([]);
   const [sent, setSent] = useState<number[]>([]);
   const rejectButton = useRef<HTMLButtonElement>(null);
@@ -357,7 +359,7 @@ function MappingBody({ projectId, mappingId, version, at, onSaid, queue, startEd
                                     data-testid={`mapping-table-show-${t.region_id}`} aria-label={`Show the layout on ${t.file}`}>Show it here</button>
                           )}
                           {fix && (
-                            <button type="button" className="link-btn" data-testid={`mapping-table-fix-${t.region_id}`}
+                            <button type="button" className="link-btn" data-testid={`mapping-table-fix-${t.region_id}`} disabled={!may}
                                     aria-label={`Correct the layout for the table of ${t.file}`}
                                     onClick={() => (here ? (setRefused([]), setMode("edit")) : onTable({ file_sha256: t.file_sha256, region_id: t.region_id }, true))}>
                               Correct the layout for this table…</button>
@@ -403,8 +405,9 @@ function MappingBody({ projectId, mappingId, version, at, onSaid, queue, startEd
                  onCancel={() => setMode("none")} testId="mapping-reject" kind="layout rejected"
                  suggestions={["the columns are read as the wrong fields", "the table is not data"]} />
           )}
+          {/* a person who may not change the project (the room's record, T92): the decision drawn, held (UX-09) */}
           {mode === "none" && (
-            <div className="delivery-mapping-actions">
+            <Held held={!may}><div className="delivery-mapping-actions">
               {/* what the approval changes for the layout's other tables, said before it is made (final review round 3:
                   the pipeline reads each table with the approved version that leaves the fewest numbers unread) */}
               {m.status === "proposed" && m.tables.some((t) => t.moves && !sameTable(t, shownAt)) && (
@@ -433,7 +436,7 @@ function MappingBody({ projectId, mappingId, version, at, onSaid, queue, startEd
                 <button ref={editButton} type="button" className="btn small" disabled={busy} data-testid="mapping-edit-open"
                         onClick={() => { setRefused([]); setMode("edit"); }}>Correct the layout…</button>
               </div>
-            </div>
+            </div></Held>
           )}
         </div>
       )}

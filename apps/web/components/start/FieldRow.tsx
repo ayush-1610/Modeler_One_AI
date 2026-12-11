@@ -7,6 +7,8 @@ import { display, type FieldDef, type FieldRecord, type Question } from "@/lib/b
 import { drafter, type Answer, type BriefChange, type Open, type Save } from "@/lib/start";
 import { Icon } from "@/components/kit/icons";
 
+import { useMayWrite } from "./may-write";
+
 /** What a box still needs from the person, in red with a warning sign (page review 1: the side panel is gone; Start
  *  cannot be left until these are resolved). */
 export function NeedsYou({ issues, testId }: { issues: string[]; testId?: string }) {
@@ -21,15 +23,18 @@ export function NeedsYou({ issues, testId }: { issues: string[]; testId?: string
 /** An open question on a field, answered (or accepted as a limitation) where the field is. */
 export function QuestionRow({ q, onAnswer }: { q: Question; onAnswer: Answer }) {
   const [text, setText] = useState("");
+  const write = useMayWrite();     // read only (T92): the answer drawn, held disabled
   return (
     <div className="start-question needs-you" data-testid={`question-${q.id}`}>
       <p><Icon name="alert" /> {q.question}</p>
+      <fieldset disabled={!write} style={{ display: "contents" }}>
       <div className="row">
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="The answer, or why it is acceptable" />
         <button type="button" className="btn" disabled={!text.trim()} onClick={() => onAnswer(q.id, text, "answered")}>Answer</button>
         <button type="button" className="btn" disabled={!text.trim()}
                 onClick={() => onAnswer(q.id, text, "accepted_as_limitation")}>Accept as a limitation</button>
       </div>
+      </fieldset>
     </div>
   );
 }
@@ -78,10 +83,11 @@ export function Seg({ options, value, labels, onPick, disabled, testId }: {
   options: string[]; value: unknown; labels?: Record<string, string>; onPick: (option: string) => void;
   disabled?: boolean; testId?: string;
 }) {
+  const write = useMayWrite();     // read only (T92): the choice is shown, not changed
   return (
     <div className="seg" role="group" data-testid={testId}>
       {options.map((o) => (
-        <button key={o} type="button" aria-pressed={value === o} disabled={disabled} onClick={() => onPick(o)}
+        <button key={o} type="button" aria-pressed={value === o} disabled={disabled || !write} onClick={() => onPick(o)}
                 data-testid={testId ? `${testId}-${o}` : undefined}>{labels?.[o] ?? o.replace(/_/g, " ")}</button>
       ))}
     </div>
@@ -171,6 +177,7 @@ export function FieldRow({ path, def, record, save, open, allowNotApplicable, su
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState<unknown>(record.value);
   const [problem, setProblem] = useState<string | null>(null);
+  const write = useMayWrite();     // read only (T92): Confirm, Change and Set drawn disabled
   const shown = display(record, def);
 
   async function commit(change: BriefChange) {
@@ -212,10 +219,10 @@ export function FieldRow({ path, def, record, save, open, allowNotApplicable, su
       {!editing && (
         <div className="sb-actions">
           {confirmable && shown && (record.status === "DRAFTED" || record.status === "EXTRACTED") && (
-            <button type="button" className="btn primary" data-testid={`confirm-${path}`}
+            <button type="button" className="btn primary" data-testid={`confirm-${path}`} disabled={!write}
                     onClick={() => commit({ path, status: "CONFIRMED" })}>Confirm</button>
           )}
-          <button type="button" className="btn sb-change" data-testid={`edit-${path}`}
+          <button type="button" className="btn sb-change" data-testid={`edit-${path}`} disabled={!write}
                   onClick={() => { setValue(record.value); setProblem(null); setEditing(true); }}>{shown ? "Change" : "Set"}</button>
         </div>
       )}

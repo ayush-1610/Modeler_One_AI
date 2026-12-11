@@ -1,0 +1,465 @@
+{
+    "$schema": "https://github.com/Open-Systems-Pharmacology/QualificationPlan/releases/download/v3.3/OSP_Qualification_Plan_Schema.json",
+    "Projects": [
+        {
+            "Id": "Raltegravir",
+            "Path": "../../Raltegravir-Model.json",
+            "BuildingBlocks": []
+        }
+    ],
+    "ObservedDataSets": [],
+    "Plots": {
+        "PlotSettings": {
+            "ChartWidth": 500,
+            "ChartHeight": 400,
+            "Fonts": {
+                "AxisSize": 11,
+                "LegendSize": 9,
+                "OriginSize": 9,
+                "FontFamilyName": "Arial",
+                "WatermarkSize": 40
+            }
+        },
+        "AxesSettings": {
+            "ComparisonTimeProfile": [
+                {
+                    "Unit": "h",
+                    "Dimension": "Time",
+                    "Type": "X",
+                    "GridLines": false,
+                    "Scaling": "Linear"
+                },
+                {
+                    "Unit": "µg/l",
+                    "Dimension": "Concentration (mass)",
+                    "Type": "Y",
+                    "GridLines": false,
+                    "Scaling": "Log"
+                }
+            ],
+            "DDIRatioPlotsPredictedVsObserved": [
+                {
+                    "Unit": "",
+                    "Dimension": "Dimensionless",
+                    "Type": "X",
+                    "GridLines": false,
+                    "Scaling": "Log"
+                },
+                {
+                    "Unit": "",
+                    "Dimension": "Dimensionless",
+                    "Type": "Y",
+                    "GridLines": false,
+                    "Scaling": "Log"
+                }
+            ],
+            "DDIRatioPlotsResidualsVsObserved": [
+                {
+                    "Unit": "",
+                    "Dimension": "Dimensionless",
+                    "Type": "X",
+                    "GridLines": false,
+                    "Scaling": "Log"
+                },
+                {
+                    "Unit": "",
+                    "Dimension": "Dimensionless",
+                    "Type": "Y",
+                    "GridLines": false,
+                    "Scaling": "Linear"
+                }
+            ],
+            "GOFMergedPlotsPredictedVsObserved": [
+                {
+                    "Unit": "µg/l",
+                    "Dimension": "Concentration (mass)",
+                    "Type": "X",
+                    "GridLines": false,
+                    "Scaling": "Log"
+                },
+                {
+                    "Unit": "µg/l",
+                    "Dimension": "Concentration (mass)",
+                    "Type": "Y",
+                    "GridLines": false,
+                    "Scaling": "Log"
+                }
+            ],
+            "GOFMergedPlotsResidualsOverTime": [
+                {
+                    "Unit": "h",
+                    "Dimension": "Time",
+                    "Type": "X",
+                    "GridLines": false,
+                    "Scaling": "Linear"
+                },
+                {
+                    "Unit": "",
+                    "Dimension": "Dimensionless",
+                    "Type": "Y",
+                    "GridLines": false,
+                    "Scaling": "Linear"
+                }
+            ],
+            "PKRatioPlots": [
+                {
+                    "Unit": "year(s)",
+                    "Dimension": "Age",
+                    "Type": "X",
+                    "GridLines": false,
+                    "Scaling": "Log"
+                },
+                {
+                    "Unit": "",
+                    "Dimension": "Dimensionless",
+                    "Type": "Y",
+                    "GridLines": false,
+                    "Scaling": "Log"
+                }
+            ]
+        },
+        "AllPlots": [
+            {
+                "Project": "Raltegravir",
+                "Simulation": "Raltegravir 400mg chewable fasted",
+                "SectionReference": "ct-profiles"
+            },
+            {
+                "Project": "Raltegravir",
+                "Simulation": "Raltegravir 400mg chewable fed",
+                "SectionReference": "ct-profiles"
+            },
+            {
+                "Project": "Raltegravir",
+                "Simulation": "Raltegravir 100 mg filmcoated tablet md",
+                "SectionReference": "ct-profiles"
+            },
+            {
+                "Project": "Raltegravir",
+                "Simulation": "Raltegravir 200 mg filmcoated tablet md",
+                "SectionReference": "ct-profiles"
+            },
+            {
+                "Project": "Raltegravir",
+                "Simulation": "Raltegravir 400 mg filmcoated tablet md",
+                "SectionReference": "ct-profiles"
+            },
+            {
+                "Project": "Raltegravir",
+                "Simulation": "Raltegravir 400mg filmcoated tablet",
+                "SectionReference": "ct-profiles"
+            },
+            {
+                "Project": "Raltegravir",
+                "Simulation": "Raltegravir 400mg (granules in suspension)",
+                "SectionReference": "ct-profiles"
+            },
+            {
+                "Project": "Raltegravir",
+                "Simulation": "Raltegravir 10 mg   (lactose formulation)",
+                "SectionReference": "ct-profiles"
+            },
+            {
+                "Project": "Raltegravir",
+                "Simulation": "Raltegravir 100 mg  (lactose formulation)",
+                "SectionReference": "ct-profiles"
+            },
+            {
+                "Project": "Raltegravir",
+                "Simulation": "Raltegravir 1200 mg   (lactose formulation)",
+                "SectionReference": "ct-profiles"
+            },
+            {
+                "Project": "Raltegravir",
+                "Simulation": "Raltegravir 1600 mg  (lactose formulation)",
+                "SectionReference": "ct-profiles"
+            },
+            {
+                "Project": "Raltegravir",
+                "Simulation": "Raltegravir 200 mg   (lactose formulation)",
+                "SectionReference": "ct-profiles"
+            },
+            {
+                "Project": "Raltegravir",
+                "Simulation": "Raltegravir 25 mg  (lactose formulation)",
+                "SectionReference": "ct-profiles"
+            },
+            {
+                "Project": "Raltegravir",
+                "Simulation": "Raltegravir 400mg (lactose formulation)",
+                "SectionReference": "ct-profiles"
+            },
+            {
+                "Project": "Raltegravir",
+                "Simulation": "Raltegravir 50 mg  (lactose formulation)",
+                "SectionReference": "ct-profiles"
+            },
+            {
+                "Project": "Raltegravir",
+                "Simulation": "Raltegravir 800 mg  (lactose formulation)",
+                "SectionReference": "ct-profiles"
+            }
+        ],
+        "GOFMergedPlots": [
+            {
+                "Title": "Goodness of fit plot for concentration in plasma.",
+                "SectionReference": "diagnostics-plots",
+                "Artifacts": [
+                    "Plot",
+                    "GMFE",
+                    "Measure"
+                ],
+                "PlotTypes": [
+                    "predictedVsObserved",
+                    "residualsOverTime"
+                ],
+                "Groups": [
+                    {
+                        "Caption": "Raltegravir lactose formulation",
+                        "Symbol": "Triangle",
+                        "OutputMappings": [
+                            {
+                                "Project": "Raltegravir",
+                                "Simulation": "Raltegravir 10 mg   (lactose formulation)",
+                                "Output": "Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)",
+                                "ObservedData": "Iwamoto 2008 - 10mg - Raltegravir - PO - 10 mg - Plasma - agg. (n=24)",
+                                "Color": "#000000"
+                            },
+                            {
+                                "Project": "Raltegravir",
+                                "Simulation": "Raltegravir 25 mg  (lactose formulation)",
+                                "Output": "Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)",
+                                "ObservedData": "Iwamoto 2008 - 25mg - Raltegravir - PO - 25 mg - Plasma - agg. (n=24)",
+                                "Color": "#000000"
+                            },
+                            {
+                                "Project": "Raltegravir",
+                                "Simulation": "Raltegravir 50 mg  (lactose formulation)",
+                                "Output": "Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)",
+                                "ObservedData": "Iwamoto 2008 - 50mg - Raltegravir - PO - 50 mg - Plasma - agg. (n=24)",
+                                "Color": "#000000"
+                            },
+                            {
+                                "Project": "Raltegravir",
+                                "Simulation": "Raltegravir 100 mg  (lactose formulation)",
+                                "Output": "Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)",
+                                "ObservedData": "Iwamoto 2008 - 100mg - Raltegravir - PO - 100 mg - Plasma - agg. (n=24)",
+                                "Color": "#000000"
+                            },
+                            {
+                                "Project": "Raltegravir",
+                                "Simulation": "Raltegravir 200 mg   (lactose formulation)",
+                                "Output": "Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)",
+                                "ObservedData": "Iwamoto 2008 - 200mg - Raltegravir - PO - 200 mg - Plasma - agg. (n=24)",
+                                "Color": "#000000"
+                            },
+                            {
+                                "Project": "Raltegravir",
+                                "Simulation": "Raltegravir 400mg (lactose formulation)",
+                                "Output": "Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)",
+                                "ObservedData": "Iwamoto 2008 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=24)",
+                                "Color": "#000000"
+                            },
+                            {
+                                "Project": "Raltegravir",
+                                "Simulation": "Raltegravir 800 mg  (lactose formulation)",
+                                "Output": "Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)",
+                                "ObservedData": "Iwamoto 2008 - 800mg - Raltegravir - PO - 800 mg - Plasma - agg. (n=24)",
+                                "Color": "#000000"
+                            },
+                            {
+                                "Project": "Raltegravir",
+                                "Simulation": "Raltegravir 1200 mg   (lactose formulation)",
+                                "Output": "Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)",
+                                "ObservedData": "Iwamoto 2008 - 1200mg - Raltegravir - PO - 1200 mg - Plasma - agg. (n=24)",
+                                "Color": "#000000"
+                            },
+                            {
+                                "Project": "Raltegravir",
+                                "Simulation": "Raltegravir 1600 mg  (lactose formulation)",
+                                "Output": "Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)",
+                                "ObservedData": "Iwamoto 2008 - 1600mg - Raltegravir - PO - 1600 mg - Plasma - agg. (n=24)",
+                                "Color": "#000000"
+                            }
+                        ]
+                    },
+                    {
+                        "Caption": "Raltegravir filmcoated tablet",
+                        "Symbol": "Circle",
+                        "OutputMappings": [
+                            {
+                                "Project": "Raltegravir",
+                                "Simulation": "Raltegravir 100 mg filmcoated tablet md",
+                                "Output": "Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)",
+                                "ObservedData": "Markowitz 2006 - 100mg FCT MD - Raltegravir - PO - 100 mg - Plasma - agg. (n=7)",
+                                "Color": "#000000"
+                            },
+                            {
+                                "Project": "Raltegravir",
+                                "Simulation": "Raltegravir 200 mg filmcoated tablet md",
+                                "Output": "Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)",
+                                "ObservedData": [
+                                    "Markowitz 2006 - 200mg FCT MD - Raltegravir - PO - 200 mg - Plasma - agg. (n=7)",
+                                    "Kassahun 2007 - 200mg FCT SD - Raltegravir - PO - 200 mg - Plasma - agg. (n=8)"
+                                ],
+                                "Color": "#000000"
+                            },
+                            {
+                                "Project": "Raltegravir",
+                                "Simulation": "Raltegravir 400 mg filmcoated tablet md",
+                                "Output": "Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)",
+                                "ObservedData": "Markowitz 2006 - 400mg FCT MD - Raltegravir - PO - 400 mg - Plasma - agg. (n=6)",
+                                "Color": "#000000"
+                            },
+                            {
+                                "Project": "Raltegravir",
+                                "Simulation": "Raltegravir 400mg filmcoated tablet",
+                                "Output": "Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)",
+                                "ObservedData": [
+                                    "Rhee 2014 - filmcoated tablet - Raltegravir - po - 400 mg - Plasma - agg. (n=12)",
+                                    "Wenning 2009 - 400mg - Raltegravir - PO - 400 mg - Plasma - agg. (n=10)",
+                                    "Iwamoto 2008 - 400mg FCT - Raltegravir - PO - 400 mg - Plasma - agg. (n=14)"
+                                ],
+                                "Color": "#000000"
+                            }
+                        ]
+                    },
+                    {
+                        "Caption": "Raltegravir chewable tablet",
+                        "Symbol": "Asterisk",
+                        "OutputMappings": [
+                            {
+                                "Project": "Raltegravir",
+                                "Simulation": "Raltegravir 400mg chewable fasted",
+                                "Output": "Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)",
+                                "ObservedData": "Rhee 2014 - Chewable tablet fasted - Raltegravir - po - 400 mg - Plasma - agg. (n=12)",
+                                "Color": "#000000"
+                            },
+                            {
+                                "Project": "Raltegravir",
+                                "Simulation": "Raltegravir 400mg chewable fed",
+                                "Output": "Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)",
+                                "ObservedData": "Rhee 2014 - Chewable tablet fed - Raltegravir - po - 400 mg - Plasma - agg. (n=12)",
+                                "Color": "#000000"
+                            }
+                        ]
+                    },
+                    {
+                        "Caption": "Raltegravir granules in suspension",
+                        "Symbol": "Square",
+                        "OutputMappings": [
+                            {
+                                "Project": "Raltegravir",
+                                "Simulation": "Raltegravir 400mg (granules in suspension)",
+                                "Output": "Organism|PeripheralVenousBlood|Raltegravir|Plasma (Peripheral Venous Blood)",
+                                "ObservedData": "Rhee 2014 - granules suspension - Raltegravir - po - 400 mg - Plasma - agg. (n=12)",
+                                "Color": "#000000"
+                            }
+                        ]
+                    }
+                ]
+            }
+        ],
+        "ComparisonTimeProfilePlots": [],
+        "DDIRatioPlots": [],
+        "PKRatioPlots": []
+    },
+    "Inputs": [
+        {
+            "Project": "Raltegravir",
+            "Name": "Raltegravir",
+            "Type": "Compound",
+            "SectionReference": "final-input-parameters"
+        },
+        {
+            "Name": "filmcoated tablet (original Merck formulation)",
+            "Project": "Raltegravir",
+            "Type": "Formulation",
+            "SectionReference": "final-input-parameters"
+        },
+        {
+            "Name": "chewable tablet",
+            "Project": "Raltegravir",
+            "Type": "Formulation",
+            "SectionReference": "final-input-parameters"
+        },
+        {
+            "Name": "Weibull (lactose formulation)",
+            "Project": "Raltegravir",
+            "Type": "Formulation",
+            "SectionReference": "final-input-parameters"
+        },
+        {
+            "Name": "Weibull (granules)",
+            "Project": "Raltegravir",
+            "Type": "Formulation",
+            "SectionReference": "final-input-parameters"
+        }
+    ],
+    "Sections": [
+        {
+            "Reference": "introduction",
+            "Title": "Introduction",
+            "Content": "Content/Section1_Introduction.md"
+        },
+        {
+            "Reference": "methods",
+            "Title": "Methods",
+            "Content": "Content/Section2_Methods.md",
+            "Sections": [
+                {
+                    "Reference": "modeling-strategy",
+                    "Content": "Content/Section2.1_Modeling_Strategy.md",
+                    "Title": "Modeling strategy"
+                },
+                {
+                    "Reference": "data",
+                    "Content": "Content/Section2.2_Data_used.md",
+                    "Title": "Data used"
+                },
+                {
+                    "Reference": "model-parameters-and-assumptions",
+                    "Content": "Content/Section2.3_Model_Parameters_and_Assumptions.md",
+                    "Title": "Model parameters and assumptions"
+                }
+            ]
+        },
+        {
+            "Reference": "results-and-discussion",
+            "Content": "Content/Section3_Results_and_Discussion.md",
+            "Title": "Results and Discussion",
+            "Sections": [
+                {
+                    "Reference": "final-input-parameters",
+                    "Content": "Content/Input_table.md",
+                    "Title": "Raltegravir final input parameters"
+                },
+                {
+                    "Reference": "diagnostics-plots",
+                    "Content": "Content/GOF_diagnostics.md",
+                    "Title": "Raltegravir Diagnostics Plots"
+                },
+                {
+                    "Reference": "ct-profiles",
+                    "Content": "Content/Concentration_time_profiles.md",
+                    "Title": "Raltegravir Concentration-Time profiles"
+                }
+            ]
+        },
+        {
+            "Reference": "conclusion",
+            "Content": "Content/Section4_Conclusion.md",
+            "Title": "Conclusion"
+        },
+        {
+            "Reference": "main-references",
+            "Content": "Content/References.md",
+            "Title": "References"
+        }
+    ],
+    "Intro": [
+        {
+            "Path": "Content/titlepage.md"
+        }
+    ]
+}

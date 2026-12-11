@@ -13,6 +13,7 @@ import runpy
 import sys
 import time
 from pathlib import Path
+from typing import get_args
 
 import pytest
 
@@ -132,15 +133,50 @@ def test_the_report_says_what_the_room_holds_and_a_finished_runs_folder_can_be_s
 
 
 _FILE = re.compile(r"^File: (.+?)(?: \(|$)", re.MULTILINE)
+_ITEM = re.compile(r"(?m)^- ([a-z0-9-]+) \(")
+_VALUE = ("value", "unit", "quote", "part", "subject", "note")
 
 
-def _answering(parts_of):
+def _reader(extractions, docs, submit: str, task: str, said: str) -> dict:
+    """The checklist reader's answer (T79: A8's model reads each file into its frozen reading, naming no path) from the
+    file's hand-written extraction: each item asked, its field's facts (a table item: its kind's tables), else not in
+    the file; the open pass, the rest. The file is the one every first line of which the request shows."""
+    from modeler_intake.room import document_parts
+    from modeler_project.dataroom.doc_types import DocType, doc_types
+    from modeler_project.dataroom.reading_checklists import checklists
+
+    if submit == "submit_types":
+        return {"types": ["other"]}
+    path = next(p for p, d in docs.items()
+                if all(ln.text in task for part in document_parts(d) for ln in part.lines[:3] if ln.text.strip()))
+    doc, rec = docs[path], extractions.get(path, {})
+    facts, tables = rec.get("facts", []), [{k: v for k, v in t.items() if k != "file"} for t in rec.get("tables", [])]
+    items = checklists().for_types(doc_types(doc, name=doc.name).types)
+    if submit == "submit_open":
+        fields, kinds = {i.field for i in items if i.form != "table"}, {i.table_kind for i in items if i.table_kind}
+        return {"facts": [{k: f.get(k, "") for k in ("field", *_VALUE)} for f in facts if f["field"] not in fields],
+                "tables": [t for t in tables if t["kind"] not in kinds]}
+    every = {i.id: i for t in get_args(DocType) for i in checklists().for_types((t,))}
+    ids = [i for i in _ITEM.findall(task) if not said or f"- {i}:" in said]
+    answers = []
+    for i in ids:
+        item = every[i]
+        mine = ([t for t in tables if t["kind"] == item.table_kind] if item.form == "table"
+                else [{k: f.get(k, "") for k in _VALUE} for f in facts if f["field"] == item.field])
+        answers.append({"item": i, ("tables" if item.form == "table" else "values"): mine} if mine
+                       else {"item": i, "not_in_file": True, "searched": [document_parts(doc)[0].name]})
+    return {"answers": answers}
+
+
+def _answering(parts_of, docs_of):
     """A scripted model whose answers code accepts for every stage: each submit tool is answered from the made-up
-    delivery's hand-written answers (`synthetic`), so the answer cache is filled. Paid (anthropic) with usage, and one
-    identity for every run, as the cache key holds `provider/model`."""
+    delivery's hand-written answers (`synthetic`), so the answer cache is filled; the reader (T79) from the same
+    extractions (`_reader`). Paid (anthropic) with usage, and one identity for every run, as the cache key holds
+    `provider/model`."""
     from modeler_project.dataroom.synthetic import QUESTION, answers
 
     triage, extractions = answers(parts_of())
+    docs = docs_of()
     by_file = {"submit_triage": {t.path: t.model_dump(mode="json") for t in triage},
                "submit_extraction": {e.file: e.model_dump(mode="json") for e in extractions}}
 
@@ -154,10 +190,16 @@ def _answering(parts_of):
             type(self).calls += 1
             submit = next(t["function"]["name"] for t in tools if t["function"]["name"].startswith("submit_"))
             task = messages[1]["content"]
-            if messages[-1]["role"] == "tool":      # code took the answer
+            said = str(messages[-1].get("content", "")) if messages[-1]["role"] == "tool" else ""
+            if said.startswith("saved"):            # code took the answer
                 return ChatResult(content="DONE", tool_calls=(), finish_reason="stop", model=self.model,
                                   usage={"input_tokens": 1000, "output_tokens": 100})
-            if submit == "submit_question":
+            if submit in ("submit_types", "submit_items", "submit_open"):
+                answer = _reader(by_file["submit_extraction"], docs, submit, task, said)
+            elif said:                              # anything else code refused: done, as before
+                return ChatResult(content="DONE", tool_calls=(), finish_reason="stop", model=self.model,
+                                  usage={"input_tokens": 1000, "output_tokens": 100})
+            elif submit == "submit_question":
                 answer = QUESTION.model_dump(mode="json")
             elif submit == "submit_writing":
                 answer = {"findings": {}, "requests": {}}
@@ -182,19 +224,17 @@ def answering(server, monkeypatch, tmp_path_factory):
     from modeler_project.dataroom.reading import read_uploads
     from modeler_project.dataroom.synthetic import delivery
 
-    def parts_of() -> dict[str, str]:
+    def docs_of() -> dict:
         store = DataRoomStore(Workspace(FileProjectStore(tmp_path_factory.mktemp("parts")), "t1", "p"))
         for name, data in delivery().items():
             store.add_upload(name, data, by="user:test")
         read_uploads(store, use_ocr=False, workers=1)
-        out = {}
-        for f in store.files():
-            doc = store.doc(f.sha256) if not f.duplicate_of else None
-            if doc is not None and (found := document_parts(doc)):
-                out[f.path] = found[0].name
-        return out
+        return {f.path: doc for f in store.files() if not f.duplicate_of and (doc := store.doc(f.sha256)) is not None}
 
-    model = _answering(parts_of)
+    def parts_of() -> dict[str, str]:
+        return {path: found[0].name for path, doc in docs_of().items() if (found := document_parts(doc))}
+
+    model = _answering(parts_of, docs_of)
     monkeypatch.setattr(llm, "chat_model_from_env", lambda env=None: model(env["MODELER_LLM_MODEL"]))
     return model
 

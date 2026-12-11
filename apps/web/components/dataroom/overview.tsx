@@ -12,7 +12,9 @@ import type { BriefView } from "@/lib/brief";
 import { useResource } from "@/lib/hooks";
 import { plain } from "@/lib/plain";
 
-import { PURPOSE, baseName, fullCard, roleColour, shownLayout, type FileView, type NeedItem, type Problem, type QuestionCard as Card_, type Room, type Run } from "@/lib/dataroom";
+import { PURPOSE, baseName, fullCard, roleColour, sectionTitle, shownLayout, type FileView, type NeedItem, type Problem, type QuestionCard as Card_, type Room, type Run } from "@/lib/dataroom";
+
+import { useMayWrite } from "@/components/start/may-write";
 
 import { useRoomActs } from "./acts";
 import { Card, Nothing, Row, Sources, Table, usePaper } from "./kit";
@@ -69,6 +71,7 @@ function QuestionForm({ card, onDone }: { card: Card_ | null; onDone: () => void
  *  so the form starts from the brief's question and context of use as drafted from the proposal (A1) or set there, and
  *  confirming it here confirms them in the brief too. */
 function QuestionFromBrief({ projectId }: { projectId: string }) {
+  const write = useMayWrite();
   const brief = useResource("/api/v1/projects/{project_id}/brief", { project_id: projectId }, {
     select: (d) => {
       const fields = narrow<BriefView>(d).brief.fields;
@@ -87,14 +90,19 @@ function QuestionFromBrief({ projectId }: { projectId: string }) {
       <p className="dr-lede" data-testid="question-from-brief">
         {drafted ? "The question as drafted from the proposal: confirm it here and the brief has it too."
           : "No question card yet: the question agent drafts it when it runs, or write it here."}</p>
-      <QuestionForm key={drafted ? "brief" : "empty"} card={card} onDone={() => undefined} />
+      {/* read only (T92): the form drawn, held disabled */}
+      <fieldset disabled={!write} style={{ display: "contents" }}>
+        <QuestionForm key={drafted ? "brief" : "empty"} card={card} onDone={() => undefined} />
+      </fieldset>
     </Card>
   );
 }
 
 export function QuestionCard({ room }: { room: Room }) {
   const card = room.question ? fullCard(room.question) : null;
+  // read only (T92 role-true): Confirm and Edit drawn disabled
   const acts = useRoomActs();
+  const write = useMayWrite();
   const paper = usePaper();
   const [editing, setEditing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -129,12 +137,12 @@ export function QuestionCard({ room }: { room: Room }) {
       {acts && !paper && (
         <div className="dr-actions">
           {!room.question_confirmed && (
-            <button type="button" className="btn primary" disabled={acts.busy} data-testid="question-confirm"
+            <button type="button" className="btn primary" disabled={!write || acts.busy} data-testid="question-confirm"
                     onClick={async () => { const got = await acts.question(card, true, "confirmed as drafted"); setProblem(got.problem); }}>
               Confirm
             </button>
           )}
-          <button type="button" className="btn" onClick={() => setEditing(true)} data-testid="question-edit">Edit</button>
+          <button type="button" className="btn" disabled={!write} onClick={() => setEditing(true)} data-testid="question-edit">Edit</button>
         </div>
       )}
     </Card>
@@ -177,6 +185,7 @@ const TAKE: Record<"apply" | "room" | "start", string> = { apply: "Apply", room:
 function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
   const paper = usePaper();
   const acts = useRoomActs();
+  const write = useMayWrite();
   const [problems, setProblems] = useState<Record<string, string>>({});
   const settle = async (n: NeedItem, take: "apply" | "room" | "start") => {
     if (!acts) return;
@@ -195,7 +204,7 @@ function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
   const items = mine.filter((n) => !kind || n.kind === kind);
   const waitingOnClient = only ? [] : room.requests.filter((r) => r.status === "open");
   const kinds = [...new Set(mine.map((n) => n.kind))];
-  const titles = new Map(shownLayout(room.layout ?? []).flatMap((g) => g.sections.map((s) => [s.id, s.title] as const)));
+  const titles = new Map(shownLayout(room.layout ?? []).flatMap((g) => g.sections.map((s) => [s.id, sectionTitle(s)] as const)));
   // a section the page does not show (pool only) has no "Open": the item says where its facts are kept
   const shownAt = (n: NeedItem) => titles.has(n.section);
   const shown = paper ? items : items.slice(0, 10);
@@ -235,7 +244,7 @@ function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
               {!paper && (n.takes ?? []).length > 0 && (
                 <span className="dr-need-open">
                   {(n.takes ?? []).map((take) => (
-                    <button key={take} type="button" className="btn small" disabled={!acts || acts.busy}
+                    <button key={take} type="button" className="btn small" disabled={!write || !acts || acts.busy}
                             aria-label={`${TAKE[take]}: ${n.title}`} onClick={() => settle(n, take)} data-testid={`need-take-${take}-${n.id}`}>{TAKE[take]}</button>
                   ))}
                 </span>
@@ -272,9 +281,9 @@ function NeedsYou({ room, go }: { room: Room; go: (section: string) => void }) {
 function SendFromOverview({ room, go }: { room: Room; go: (section: string) => void }) {
   const target = (room.layout ?? []).flatMap((g) => g.sections).find((s) => s.parts.includes("inputs"))?.id ?? "inputs";
   return (
-    <Card title="Send to the model" testId="overview-send">
+    <Card title="Send to PK-Sim" testId="overview-send">
       <p className="dr-note m-0">What is sent, what still blocks it and the signature are in the section that holds the send.</p>
-      <button type="button" className="btn primary" onClick={() => go(target)} data-testid="overview-send-go">Send to the model</button>
+      <button type="button" className="btn primary" onClick={() => go(target)} data-testid="overview-send-go">Open the send</button>
     </Card>
   );
 }

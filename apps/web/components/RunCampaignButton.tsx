@@ -19,12 +19,16 @@ export function RunCampaignButton({
   questionId,
   compound,
   stages,
+  openAt = "/campaigns/",
 }: {
   projectId: string;
   questionId: string;
   compound: string;
   /** Omit to run every MS-01 stage (the default): a stage without data is skipped with its reason. */
   stages?: string[];
+  /** Where the started campaign opens, its id appended: its own page (the default), or the Run screen's
+   *  `/projects/{id}/run?campaign=` (T92), so a start from there stays on the Run screen. */
+  openAt?: string;
 }) {
   const me = useResource("/api/v1/me", {}, { select: (d) => d.roles });
   const [prepared, setPrepared] = useState<Prepared | null>(null);
@@ -67,7 +71,7 @@ export function RunCampaignButton({
       doing = "starting the campaign";
       setStep("Starting the campaign on the engine…");
       const started = await startCampaign(projectId, startBody(p));
-      if (started.campaign_id) window.location.assign(`/campaigns/${started.campaign_id}`);
+      if (started.campaign_id) window.location.assign(`${openAt}${started.campaign_id}`);
       else setError(`The plan is signed; the campaign did not start: ${started.error ?? "no campaign id returned"}`);
     } catch {
       setError(`Could not reach the API while ${doing}.`);

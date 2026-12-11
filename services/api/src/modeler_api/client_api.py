@@ -16,6 +16,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field, ValidationError
 
 from modeler_api import agent_jobs, delivery_routes, intake_pipeline_jobs, jobs
+from modeler_api.audit_masks import withheld_files, without_withheld_cites
 from modeler_api.deps import (
     Reader,
     StoreDep,
@@ -675,6 +676,12 @@ def _withheld(group: dict[str, Any]) -> None:
 
 
 def _review(ws: Workspace) -> dict[str, Any]:
+    """The client review as the reader may see it: no quote of a file D-15 withholds now (T92, D8: an open group's draft
+    item offers the brief's dose and formulation with the brief's citation, `study_offers._from_start`)."""
+    return without_withheld_cites(_review_page(ws), withheld_files(ws))
+
+
+def _review_page(ws: Workspace) -> dict[str, Any]:
     found = review_groups(ws)
     register = {p["id"]: p for p in profiles(ws)}
     blinding = blinding_view(ws)

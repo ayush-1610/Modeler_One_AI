@@ -6,6 +6,7 @@
 
 import { useState } from "react";
 
+import { Button } from "@/components/kit/Button";
 import { useReadOnly } from "@/components/plan/ReadOnly";
 import type { Envelope } from "@/lib/api";
 import { planApi, type PlanView } from "@/lib/plan";
@@ -50,9 +51,9 @@ export function RiskAndBudget({ projectId, view, apply }: {
         <>
           <input aria-label="Why this risk" placeholder="why: model influence and decision consequence" value={why}
                  onChange={(e) => setWhy(e.target.value)} className="flex-1 minw-200" />
-          <button className="btn" disabled={!why.trim()}
+          <Button className="btn" disabled={!why.trim()} why="Type why first"
                   onClick={async () => setProblem(await apply(() => planApi.structure(projectId, "model_risk", risk, why.trim()),
-                                                              `Model risk set to ${risk}.`))}>Set risk</button>
+                                                              `Model risk set to ${risk}.`))}>Set risk</Button>
         </>
       )}
       <label className="muted fs-13 ml-12" htmlFor="plan-budget">Time budget (hours)</label>

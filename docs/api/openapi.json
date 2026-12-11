@@ -29187,6 +29187,16 @@
             "title": "Paid",
             "type": "boolean"
           },
+          "reader": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoomRunReaderEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "run_cap_usd": {
             "title": "Run Cap Usd",
             "type": "number"
@@ -29335,6 +29345,36 @@
           "kind"
         ],
         "title": "RoomRunPause",
+        "type": "object"
+      },
+      "RoomRunReaderEstimate": {
+        "additionalProperties": false,
+        "description": "A first reading's share of the estimate (T79): each file still to read is read into its frozen reading in several\nconversations (its checklist's groups, a second reading of the required items, an open pass), each counted as one\nA8 extraction of the calibration run. Not measured yet (`calibrated` false); a file with a frozen reading costs\nnothing and is not counted.",
+        "properties": {
+          "basis": {
+            "title": "Basis",
+            "type": "string"
+          },
+          "calibrated": {
+            "title": "Calibrated",
+            "type": "boolean"
+          },
+          "conversations_high": {
+            "title": "Conversations High",
+            "type": "integer"
+          },
+          "conversations_low": {
+            "title": "Conversations Low",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "calibrated",
+          "conversations_low",
+          "conversations_high",
+          "basis"
+        ],
+        "title": "RoomRunReaderEstimate",
         "type": "object"
       },
       "RoomRunSlotEstimate": {

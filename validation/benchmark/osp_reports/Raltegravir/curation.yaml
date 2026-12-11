@@ -1,0 +1,35 @@
+# FS-05 follow-up: what the OSP evaluation report of the Raltegravir model states, cited. UNVERIFIED.
+model: Raltegravir
+repository: https://github.com/Open-Systems-Pharmacology/Raltegravir-Model
+commit: 9217d915e2d09e0c73471c646f24213b0615aa43
+commit_basis: pinned in services/engine-worker/golden/fixtures/SOURCES.md; its Raltegravir-Model.json is byte-identical to the golden copy
+report_files: repo/Evaluation/Input/Content/ (report text blocks) and repo/Evaluation/Input/evaluation_plan.json, as the repository holds them
+final_pi_table: null
+fitted:
+  - parameter: Specific intestinal permeability (transcellular)
+    snapshot: [Compounds, Raltegravir, Fit, "Specific intestinal permeability (transcellular)"]
+    ref: "Section3_Results_and_Discussion.md, first step: 'Specific intestinal permeability (transcellular)' estimated"
+  - parameter: Vmax UGT1A1 (through the joint scaling factor f_UGT)
+    snapshot: [Compounds, Raltegravir, "MetabolizationLiverMicrosomes_MM | UGT1A1 | DataSource Kassahun 2007", "In vitro Vmax for liver microsomes"]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.3 (f_UGT on both in vitro Vmax, ratio 0.89 : 0.53 fixed) and Section3_Results_and_Discussion.md, first step"
+  - parameter: Vmax UGT1A9 (through the joint scaling factor f_UGT)
+    snapshot: [Compounds, Raltegravir, "MetabolizationLiverMicrosomes_MM | UGT1A9 | DataSource Kassahun 2007", "In vitro Vmax for liver microsomes"]
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.3 (f_UGT on both in vitro Vmax, ratio 0.89 : 0.53 fixed) and Section3_Results_and_Discussion.md, first step"
+  - parameter: Weibull dissolution time and shape, every formulation
+    snapshot_match: "^Formulations > .* > Dissolution (time \\(50% dissolved\\)|shape)$"
+    ref: "Section3_Results_and_Discussion.md: lactose formulation in the first step, the other formulations in the second step, then only dissolution shape in a last step"
+not_fitted: []
+notes:
+  - about: the two UGT Vmax values
+    text: "the report fits one scaling factor f_UGT and keeps the in vitro Vmax ratio (0.89 : 0.53) fixed; a re-fit that moves the two Vmax independently is not the library's parameterisation"
+    ref: "Section2.3_Model_Parameters_and_Assumptions.md §2.3.3"
+roles:
+  - match: "^Iwamoto 2008 - (10|25|50|100|200|400|800|1200|1600)mg - "
+    role: development
+    ref: "Section3_Results_and_Discussion.md, first step: the lactose-formulation single-dose escalation data (10 to 1600 mg, Iwamoto) were fitted"
+  - match: "^(Markowitz 2006 - [124]00mg FCT MD|Kassahun 2007 - 200mg FCT SD|Iwamoto 2008 - 400mg FCT|Rhee 2014 - filmcoated tablet) - "
+    role: development
+    ref: "Section3_Results_and_Discussion.md, second step: film-coated tablets (100-400 mg MD, 200-400 mg SD) included for model fitting"
+  - match: "^Rhee 2014 - (Chewable tablet fasted|Chewable tablet fed|granules suspension) - "
+    role: development
+    ref: "Section3_Results_and_Discussion.md, second step: chewable tablets (400 mg fasted + fed) and oral granules in suspension (400 mg) included for model fitting"
