@@ -146,6 +146,14 @@ Fitting chronology (short):
    - the literature, with sources, frozen per lookup and checked by code;
    - a qualified OSP model, when one exists for the drug: its structure is the plan's first alternative, provided
      the rules find that it fits this context of use.
+7. **Trust is earned on a case library run on real PK-Sim: option B.** The cases are:
+   - the 15 OSP reference models, refitted from deliberately wrong starts, so the answer is known;
+   - validation projects 1–5;
+   - the FS literature cases already approved.
+
+   A case passes when the strategist reaches the right structure within the acceptance criteria, or stops with the
+   right reason. A rule changes only if every case still passes. Some cases stay held out until the final check. The
+   design builds on the FS benchmark code.
 
 
 ## F. Builder and campaign gaps: running list (design scope)
