@@ -16,6 +16,7 @@ export function WhenStartWaits({ projectId, running, children }: {
 }) {
   const plan = useResource("/api/v1/projects/{project_id}/plan:view", { project_id: projectId });
   const state = startState(plan.data, plan.problem, running);
-  if (state.ready || state.waits === "campaign") return null;
+  // only once the start is known to wait on the MAP: never while the MAP is read (the card would come and go)
+  if (state.waits !== "map") return null;
   return <>{children}</>;
 }
