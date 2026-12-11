@@ -718,7 +718,7 @@ def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables:
                facts: Sequence[CheckedFact] = (), arms: Sequence[Arm] = (), study_values: Sequence[Value] = (),
                release: str = "", rules: Rules | None = None,
                treatments: Mapping[tuple[str, str], str] | None = None, reports: Sequence[Chip] = (),
-               by_hand: Mapping[str, str] | None = None, none_excluded: bool = False) -> RoomStudy:
+               by_hand: Mapping[str, str] | None = None, none_excluded: bool = False, sets_stand: str = "") -> RoomStudy:
     """The study: samples → sets → mean profiles → NCA → exposure, every step's rule written on the view.
 
     A profile is one subject on one occasion: a period when the data names periods, else a treatment (a crossover
@@ -728,7 +728,11 @@ def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables:
     T68: `reports` are the study's clinical study reports in the room (where to read its sets); `by_hand` the subjects a
     person left out (subject -> why, as said on the view), out of the sets as one the client excludes; `none_excluded`:
     a person said the report leaves no one out. A report whose statistical set and excluded subjects were both not read
-    is a blocking check (ANALYSIS_SET_NOT_READ) until a person excludes by hand or says no one, never a silent fallback."""
+    is a blocking check (ANALYSIS_SET_NOT_READ) until a person excludes by hand or says no one, never a silent fallback.
+
+    T84: a statistical set the client states as a count no set here has is a blocking check (STATISTICAL_SET_DIFFERS)
+    until a person excludes by hand or says the room's sets stand (`sets_stand`: who said so); no set is offered as the
+    client's while its subjects are not known."""
     rules = rules or load_rules()
     problems: list[Problem] = []
     raw: list[Sample] = []
@@ -963,14 +967,28 @@ def study_view(study_id: str, *, concentrations: Sequence[ReadTable], pk_tables:
         less = "the subjects the client excludes" if not hand else "the subjects excluded by the client or by hand"
         candidates = ((f"the completers less {less}", [s for s in completed if s not in out]),
                       ("the proposed modeling set", modeling))
-        how, members_ = next(((w, m) for w, m in candidates if len(m) == n_stated), candidates[0])
-        if len(members_) != n_stated:
-            problems.append(Problem(code="STATISTICAL_SET_DIFFERS", where=statistical[0].chip, message=(
-                f"the client states a statistical set of {n_stated} subjects without naming them; {how} are "
-                f"{len(members_)} and the proposed modeling set {len(modeling)}: ask the client which subjects")))
-        sets.append(SubjectSet(name="client_statistical", label="Client's statistical set", source="sponsor",
-                               subjects=tuple(members_), sources=tuple(f.chip for f in statistical if f.chip),
-                               rule=f"the client states {n_stated} subjects and names none: {how} ({len(members_)})"))
+        matched = next(((w, m) for w, m in candidates if len(m) == n_stated), None)
+        if matched is None:
+            # T84: no set of ours has the stated count, so its subjects are not known: no set is offered as the
+            # client's (never the first candidate's subjects), and a person settles it, by excluding by hand the
+            # subjects the client leaves out, or by saying the room's sets stand (`sets_stand`)
+            ours = (f"{candidates[0][0]} are {len(candidates[0][1])} and the proposed modeling set {len(modeling)}")
+            if sets_stand:
+                problems.append(Problem(code="STATISTICAL_SET_STANDS", severity="info", where=statistical[0].chip, message=(
+                    f"the client states a statistical set of {n_stated} subjects without naming them, and no set here "
+                    f"has {n_stated} ({ours}): {sets_stand} said the room's sets stand, so none is offered as the "
+                    "client's")))
+            else:
+                problems.append(Problem(code="STATISTICAL_SET_DIFFERS", severity="error", where=statistical[0].chip,
+                                        message=(
+                    f"the client states a statistical set of {n_stated} subjects without naming them; {ours}, so "
+                    "none is offered as the client's: exclude by hand each subject the client leaves out, or say the "
+                    "room's sets stand (and ask the client which subjects)")))
+        else:
+            how, members_ = matched
+            sets.append(SubjectSet(name="client_statistical", label="Client's statistical set", source="sponsor",
+                                   subjects=tuple(members_), sources=tuple(f.chip for f in statistical if f.chip),
+                                   rule=f"the client states {n_stated} subjects and names none: {how} ({len(members_)})"))
     elif statistical:
         sets.append(SubjectSet(name="client_statistical", label="Client's statistical set", source="sponsor",
                                subjects=tuple(s for s in subjects if s in set(subjects_in(statistical[0].fact.value, subjects))),

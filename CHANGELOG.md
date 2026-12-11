@@ -13,6 +13,67 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### The Data room's remaining silent fallbacks become explicit states (T84) (2026-12-11)
+- **What changed (science: the send to PK-Sim; plan `docs/plans/2026-12-11-reproducible-complete-reading-plan.md`
+  §T84, spec 2026-12-10 §5.5 and its anti-goal "a silent fallback anywhere"):** six places that filled in a value
+  nobody stated now say so, and the send waits where the value matters.
+  1. **A statistical set stated as a count that no set has** (`clinical.study_view`): the client's set was the first
+     candidate's subjects (the completers less those excluded) with a warning. Now no set is offered as the client's
+     while its subjects are not known, and `STATISTICAL_SET_DIFFERS` is an error that blocks the send
+     (`publish._BLOCKING_STUDY`). A person settles it by excluding by hand the subjects the client leaves out (a set
+     then has the count and is the client's, as before), or by the new decision `statistical-set:<study>` ("the
+     room's sets stand", no suggestion), after which the check is `STATISTICAL_SET_STANDS` (info, naming who said so).
+  2. **A share of women no file counts** (`assemble`, individual rows): the sex counts were `or 0`, and a study whose
+     files count no one and name no single sex had no `ProportionOfFemales` row at all. Now it has a `missing` row,
+     "not stated" (with what the files do say). The study record still carries no share, so the population runs keep
+     PK-Sim's default and the MAP lists it, as T50 decided. The counts are now whole numbers in the notes ("5 men",
+     not "5.0 men").
+  3. **A dose's unit** (`administration.dose_unit`, `dose_in_mg`; `dosecard.dose_card`; the arms' `InputDose` rows):
+     a dose with no unit field was taken as mg. The unit is now the one the fact states: its unit, else the one dose
+     unit its own words write ("0.1 g" read with an empty unit is 0.1 g, so 100 mg, no longer 0.1 mg). A dose that
+     states none is a `missing` row ("states no unit … not taken as mg") and the send says "the dose unit is not
+     stated"; the dose card gives no amount and raises `DOSE_UNIT_NOT_STATED` (error). The dose card now holds a mass
+     in mg (a dose written in g or µg was carried in its own unit, labelled mg), and an arm's own dose and the card's
+     salt dose are compared with the study's in mg (0.1 g and 100 mg are one dose). A dose per kg is unchanged.
+  4. **The solubility dose number** (`assemble`, the in vitro block; `_doses`): the dose numbers, the volume the dose
+     needs, the limiting steps, the sink indexes and the bound decision's suggestion used the first strength's number
+     as written, a salt's mass for a salt. They now use the free base's dose from the dose card, as PK-Sim is given it,
+     and each product's strength times the card's salt ratio. When the base amount cannot be worked out (`held_back`),
+     the dose states no unit, or the dose is per kg body weight (no amount in mg), they are held back and said
+     (`DOSE_NUMBER_HELD_BACK`).
+  5. **A client's mean profile with no stated time unit** (`observed._hours`, `client_means`): its times were read as
+     hours (`or 1.0`). Now such a table's client means are not read, and `TIME_UNIT_NOT_STATED` (error) says so, as
+     the table's own samples already did. A table with no mean line (an actual-times sheet) says nothing.
+  6. **A concentration table that names no study** (`assemble`): its study was named "study". Now it is the
+     "unnamed study", with `STUDY_NOT_NAMED` (error, blocks the send) naming the files and the studies the delivery
+     names elsewhere, a missing "Study id" row and a data request. A person enters the id (`POST …/dataroom/entered`,
+     key `study.id`, with its reason) and the study takes it.
+  Kept, said on screen and a person's decision (plan §T84): the population `European_ICRP_2002` with its reason, the
+  route sent as oral with a note, and the analysis set "modeling".
+- **Why:** the owner's first priority is that the same delivery gives the same, complete facts on every run and that
+  nothing is filled in silently. T68, T69 and T71 fixed three such fallbacks; these six remained on `main` (the code
+  map of 2026-12-11).
+- **Impact:** existing projects whose files state everything are unchanged. A project with one of these gaps now shows
+  it and, for rows 1, 3 and 6, waits for a person before the send. Row 4 changes the solubility numbers of salt
+  projects (500 mg of metformin hydrochloride with both molecular weights known: the dose numbers and the sink indexes
+  use the free base's 390 mg, not 500 mg; with the base amount unknown they are held back) and of projects whose study
+  dose differs from the first product strength (the card's dose, the study's, is used now). A project assembled before
+  T84 whose study was "study" now waits for its name, and its per-study choices (analysis set, population, sex, dose
+  groups) were keyed by "study", so they are asked again once it is named. Not re-run on the validation projects here.
+  No API schema changed (new problem codes and one new decision id only); no locked file was touched. UNVERIFIED for
+  the SME as every room rule is; not yet run on the server or on real PK-Sim.
+- **Tests:** `packages/project-model/tests/test_dataroom_no_silent_fallback.py` (T84): one test per row of the plan's
+  table, each failing on `main` before this change (13 fail there; the hand-exclusion and actual-times guards pass on
+  both). Reviewed with `/code-review` (high): two findings fixed (an actual-times sheet with no unit no longer blocks; a
+  per-kg dose is held back); left: the study-id request can shift later D-request numbers in a project that had the
+  study "study", and salt-labelled strengths are still read as the base's when the basis is "base" (pre-existing).
+  `test_dataroom_checks.py` (T25) asserted a 200 µg dose as `dose_as_base_mg == 200`, the card's old µg-labelled-mg
+  amount; it now expects 0.2 mg (its point, that a µg dose is not taken for a salt's base amount, is unchanged).
+- **Deviation from the plan:** row 3's "dose unit not stated" applies only when neither the fact's unit nor its own
+  words give one: the recorded real reading writes the dose as value "100 mg" with an empty unit, so treating every
+  empty unit field as "not stated" would have blocked deliveries that state their unit. Row 1 adds a decision
+  ("the room's sets stand") because a client count above every set of ours cannot be reached by excluding by hand.
+
 ### Every client file gets a document type by code (T74) (2026-12-11)
 - **What changed (project model):** new `dataroom/doc_types.py`: `doc_types(doc, name=…)` gives a file one or more
   types (`DocType`: CSR or protocol and their synopses, bioanalytical report, drug substance summary, composition,

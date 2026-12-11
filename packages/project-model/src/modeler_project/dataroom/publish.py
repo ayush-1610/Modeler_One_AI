@@ -106,6 +106,7 @@ from pydantic import BaseModel, ConfigDict
 
 from modeler_project.dataroom import checklist, elimination
 from modeler_project.dataroom.administration import (
+    DOSE_UNIT_NOT_STATED,
     INFUSION_LABEL,
     NO_ROUTE,
     arm_administration,
@@ -576,6 +577,9 @@ def _dataset(study: RoomStudy, arm: Arm, set_name: str, *, view: DataRoomView, r
     if dose is None or not isinstance(dose.value, float):
         # T69: a salt's dose no free-base amount can be worked out for is missing, and its row says why
         return None, f"{owner}: the dose is missing" + (f": {dose.note}" if dose is not None and dose.note else "")
+    if not dose.unit.strip():
+        # T84: never taken as mg
+        return None, f"{owner}: the dose unit is not stated: {DOSE_UNIT_NOT_STATED}"
     in_mg = dose_in_mg(dose.value, dose.unit)
     if in_mg is None:
         return None, f"{owner}: the dose's unit {dose.unit!r} is not a mass PK-Sim is given (mg, g, µg, or per kg)"
@@ -651,9 +655,10 @@ DECIDED_WITHHELD = "decided on evidence only in a withheld file"   # a row that 
 USE_VISIBLE_EVIDENCE = "give the decision evidence from a file you can see, or Reveal for this check"
 # a number as written ("0.20", "250mg", "−1.43"); never a run after an id's separator ("EX-01") nor "1,000"
 _NUMBER = re.compile(r"(?<![\w.,\-/\u2212])([-+\u2212]?)(\d+(?:\.\d+)?)(?![.,]?\d)")
-# T68: a report whose statistical set and excluded subjects were not read blocks until a person settles who is out
+# T68: a report whose statistical set and excluded subjects were not read blocks until a person settles who is out;
+# T84: so does a client's statistical set stated as a count no set has, and a concentration table that names no study
 _BLOCKING_STUDY = ("TIME_UNIT_NOT_STATED", "UNIT_NOT_STATED", "SAMPLE_CONFLICT", "NO_CONCENTRATIONS", "SPECIAL_POPULATION",
-                   "GENOTYPE_GROUPS", "ANALYSIS_SET_NOT_READ")
+                   "GENOTYPE_GROUPS", "ANALYSIS_SET_NOT_READ", "STATISTICAL_SET_DIFFERS", "STUDY_NOT_NAMED")
 
 
 def _study_of(owner: str) -> str:

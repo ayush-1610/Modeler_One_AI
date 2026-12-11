@@ -28,6 +28,7 @@ from collections.abc import Mapping, Sequence
 
 from pydantic import BaseModel, ConfigDict
 
+from modeler_project.dataroom.administration import dose_unit
 from modeler_project.dataroom.model import CheckedFact, Chip, DoseCard, Option, Problem, RoomDecision
 from modeler_project.identity import SALT_PER_BASE, salt_of
 
@@ -128,9 +129,13 @@ def dose_card(facts: Sequence[CheckedFact], *, chosen: Mapping[str, str] | None 
     stated = next((f for f in ok if f.fact.field == "substance.dose_basis"), None)
     salt = next((f for f in ok if f.fact.field == "substance.salt" and _SALT.search(f.fact.value)
                  and not _BASE.search(f.fact.value)), None)
-    mg = dose.number
+    # T84: the dose's unit as the fact states it (its unit, else its own words: "0.1 g"), never "mg" by default; a mass
+    # is in mg on the card (0.1 g is 100 mg), a dose per kg stays as written; no unit stated: no amount (said below)
+    unit = dose_unit(dose.fact.unit, dose.fact.value).lower().replace("μ", "µ")
+    mg = dose.number * _MG[unit] if unit in _MG else dose.number  # type: ignore[operator]
+    if unit in _MG:
+        unit = "mg"
     # "500 mg <salt> (equivalent to 390 mg <base>)": the written dose is the other form's (T25)
-    unit = (dose.fact.unit or "mg").strip().lower().replace("μ", "µ")
     equivalent = _equivalent(stated, mg, unit) or _equivalent(dose, mg, unit)  # type: ignore[arg-type]
     stated_base = stated_salt = None
     if equivalent is not None:
@@ -159,6 +164,17 @@ def dose_card(facts: Sequence[CheckedFact], *, chosen: Mapping[str, str] | None 
             counterion = salt_of(mw_salt.number, base_mw) or "" if mw_salt else ""  # type: ignore[arg-type]
     problems: list[Problem] = []
     written = f"{dose.fact.value} {dose.fact.unit}".strip()
+    slot = (slot_mw.source,) if slot_mw is not None and slot_mw.source else ()
+    if not unit:
+        # T84: a dose whose unit neither the fact nor its words state has no amount in mg, never one taken as mg
+        problems.append(Problem(code="DOSE_UNIT_NOT_STATED", severity="error", where=dose.chip, message=(
+            f"the dose {written} states no one unit: its amount in mg (what PK-Sim is given) is not known and is not taken "
+            "as mg; read the unit in the file, or ask the client")))
+        return DoseCard(
+            dose_written=written, basis=basis or "unknown", salt=salt.fact.value if salt else "",  # type: ignore[arg-type]
+            mw_base=base_mw, mw_salt=mw_salt.number if mw_salt else None, rule="the dose's unit is not stated",
+            sources=_chips(dose, stated, salt, mw_base, mw_salt) + slot, basis_by=by, basis_reason=reason,
+            basis_read=read or "unknown"), problems  # type: ignore[arg-type]
     as_base = as_salt = None
     factor = None
     rule = ""
@@ -210,7 +226,6 @@ def dose_card(facts: Sequence[CheckedFact], *, chosen: Mapping[str, str] | None 
         as_base = mg
         rule = f"no salt form is stated: {written} is the molecule's dose"
     molar = round(as_base / base_mw * 1000.0, 4) if as_base is not None and base_mw else None
-    slot = (slot_mw.source,) if slot_mw is not None and slot_mw.source else ()
     return DoseCard(
         dose_written=written, basis=basis or "unknown", salt=salt.fact.value if salt else "",  # type: ignore[arg-type]
         mw_base=base_mw, mw_salt=mw_salt.number if mw_salt else None,

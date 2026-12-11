@@ -18,6 +18,7 @@ from modeler_intake.room_specs import Extraction, QuestionCard
 from modeler_intake.source_model import SourceDocument
 from modeler_project.dataroom import checklist, elimination
 from modeler_project.dataroom.administration import (
+    DOSE_UNIT_NOT_STATED,
     FORM_LABEL,
     INFUSION_LABEL,
     NO_ROUTE,
@@ -25,6 +26,8 @@ from modeler_project.dataroom.administration import (
     arm_administration,
     arm_dose,
     comedication,
+    dose_in_mg,
+    dose_unit,
     drug_part,
     infusion_key,
     oral_form,
@@ -75,6 +78,7 @@ from modeler_project.dataroom.layout import build_layout, needs_you, required_fr
 from modeler_project.dataroom.model import (
     EXCLUDED_BY_HAND,
     NO_ONE_EXCLUDED,
+    SETS_STAND,
     Arm,
     CheckedFact,
     Chip,
@@ -514,6 +518,21 @@ def meal_times(text: str) -> list[float] | None:
 PLAN_PROPOSED = "proposed; the MS-01 split decides"
 #: what an oral study record without its water means (StudyRecord.water_ml_per_kg None), said wherever it is not given
 WATER_DEFAULT = "PK-Sim's default (3.5 ml/kg) applies unless it is given"
+# T84: the study a concentration table that names no study stands for until a person names it, and the room input they
+# name it on (an entered value; the entered-value API's key pattern)
+UNNAMED_STUDY = "unnamed study"
+STUDY_ID_INPUT = "study.id"
+_PER_KG = re.compile(r"(?i)(?:mg|µg|μg|mcg|ug|g)\s*/\s*kg\b")
+
+
+def _study_not_named(tables: Sequence[ReadTable], named: Sequence[str]) -> Problem:
+    """A concentration table that names no study (T84): blocking until a person names it, never the study "study"."""
+    files = ", ".join(dict.fromkeys(t.description.file for t in tables))
+    one = len(tables) == 1
+    return Problem(code="STUDY_NOT_NAMED", severity="error", message=(
+        f"the concentration table{'' if one else 's'} of {files} name{'s' if one else ''} no study (neither "
+        f"{'its' if one else 'their'} description nor file name): the study's id is required; enter it on the Study id "
+        "row, as the protocol or the report writes it" + (f" (the delivery names {', '.join(named)})" if named else "")))
 
 _NUMBER_TEXT = r"\d+(?:\.\d+)?"
 _RANGE = re.compile(rf"between\s+({_NUMBER_TEXT})\s+and\s+({_NUMBER_TEXT})|({_NUMBER_TEXT})\s*(?:-|–|—|to)\s*({_NUMBER_TEXT})",
@@ -1374,8 +1393,9 @@ class SetsSaid:
     """A study's reports and what a person said of the subjects they leave out (T68), for `study_view`."""
 
     def __init__(self, reports: Sequence[Chip] = (), by_hand: Mapping[str, str] | None = None,
-                 none_excluded: bool = False) -> None:
+                 none_excluded: bool = False, sets_stand: str = "") -> None:
         self.reports, self.by_hand, self.none_excluded = tuple(reports), dict(by_hand or {}), none_excluded
+        self.sets_stand = sets_stand      # T84: who said the study's sets stand beside a client's count none of them has
 
 
 def _subject_order(subject: str) -> tuple:
@@ -1413,6 +1433,19 @@ def _no_one_decision(sid: str, reports: Sequence[Chip]) -> RoomDecision:
         suggested="", why=f"where to read: {reports[0].file}, {place_of(reports[0])}", evidence=tuple(reports[:1]))
 
 
+def _sets_stand_decision(sid: str, check: Problem) -> RoomDecision:
+    """A person's word that a study's sets stand (T84): offered while the client states its statistical set as a count no
+    set here has (STATISTICAL_SET_DIFFERS); no suggestion. Excluding by hand the subjects the client leaves out is the
+    other way, and needs no word here once a set has the client's count."""
+    return RoomDecision(
+        id=f"{SETS_STAND}:{sid}", title=f"The client's statistical set of {sid}",
+        question=("The client states its statistical set as a count, names none of its subjects, and no set here has that "
+                  "count. Exclude by hand each subject the client leaves out (Subject flow), or say here that the room's "
+                  "sets stand: then no set is offered as the client's."),
+        options=(Option(id="ours", label="The room's sets stand: no set is offered as the client's"),),
+        suggested="", why=check.message, evidence=(check.where,) if check.where else ())
+
+
 def _analyte_view(sid: str, analyte: str, *, named: Sequence[str], concentrations: Sequence[ReadTable],
                   pk_tables: Sequence[ReadTable], facts: Sequence[CheckedFact], arms: Sequence[Arm], release: str,
                   rules: Rules, question: QuestionCard | None, study_values: Sequence[Value] = (),
@@ -1426,7 +1459,8 @@ def _analyte_view(sid: str, analyte: str, *, named: Sequence[str], concentration
     tables = _of_analyte(concentrations, analyte, named, unnamed_too=False)
     view = study_view(sid, concentrations=tables, pk_tables=_of_analyte(pk_tables, analyte, named, unnamed_too=unnamed_pk),
                       facts=facts, arms=arms, study_values=study_values, release=release, rules=rules,
-                      treatments=treatments, reports=said.reports, by_hand=said.by_hand, none_excluded=said.none_excluded)
+                      treatments=treatments, reports=said.reports, by_hand=said.by_hand, none_excluded=said.none_excluded,
+                      sets_stand=said.sets_stand)
     if not warn_hand:
         view = view.model_copy(update={"problems": tuple(p for p in view.problems if p.code != "EXCLUDED_BY_HAND_NOT_IN_DATA")})
     # the tables the profiles are read from: each arm's dataset names them as its source (ICH M15)
@@ -1507,6 +1541,16 @@ _STUDY_KINDS = ("concentrations", "pk_parameters", "demographics", "disposition"
 _FILE_PH = re.compile(r"(?i)(?<![a-z0-9.])ph ?\d+(?:[.,]\d+)?(?![\d.,]*\d)")
 
 
+def _named_studies(facts: Sequence[CheckedFact], triage: Mapping[str, Any]) -> list[str]:
+    """The studies the delivery names: a checked study fact's subject, or the study the triage gave a file; a study
+    number (three characters or more, a digit among them), not a treatment code."""
+    studies = list(dict.fromkeys(
+        [f.fact.subject.strip() for f in facts if f.ok and f.fact.field.startswith("study.")
+         and f.fact.field != "study.treatment_code"]
+        + [str(getattr(t, "study", "") or "").strip() for t in triage.values() if t]))
+    return [s for s in studies if len(s) >= 3 and re.search(r"\d", s)]
+
+
 def _named_by_file_name(tables: Sequence[ReadTable], facts: Sequence[CheckedFact], triage: Mapping[str, Any]
                         ) -> tuple[list[ReadTable], list[Problem]]:
     """What a table's file name alone writes, when its description leaves it out: the study a clinical table is about
@@ -1516,11 +1560,7 @@ def _named_by_file_name(tables: Sequence[ReadTable], facts: Sequence[CheckedFact
     file name writes. Each is said (info). The calibration of 2026-11-29: Claude Opus left both out, as the extractor's
     instructions say ("only as a file writes them"), so the study was "study" and every lot had no pH: 8 of 60 for a
     room that held every value."""
-    studies = list(dict.fromkeys(
-        [f.fact.subject.strip() for f in facts if f.ok and f.fact.field.startswith("study.")
-         and f.fact.field != "study.treatment_code"]
-        + [str(getattr(t, "study", "") or "").strip() for t in triage.values() if t]))
-    studies = [s for s in studies if len(s) >= 3 and re.search(r"\d", s)]       # a study number, not a treatment code
+    studies = _named_studies(facts, triage)
     out, problems = [], []
     for table in tables:
         desc = table.description
@@ -1611,9 +1651,16 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
     problems += [c for f in inputs.files for c in f.checks if (c.code, c.where.file if c.where else "") not in said]
 
     # --- clinical ---------------------------------------------------------------------------------------------------
+    # T84: a concentration table that names no study (not its description, its constants nor its file name) is never
+    # the study "study": a person names it, an entered value (`STUDY_ID_INPUT`), and until then it is the unnamed
+    # study, whose send waits (STUDY_NOT_NAMED)
+    named_by = entered.get(STUDY_ID_INPUT)
+    entered_id = str(named_by.value).strip() if named_by and named_by.value is not None else ""
+    unnamed = [t for t in by_kind["concentrations"]
+               if not (t.description.about or t.description.constants.get("study", "")).strip()]
     study_ids: list[str] = []
     for t in by_kind["concentrations"]:
-        sid = t.description.about or t.description.constants.get("study", "") or "study"
+        sid = (t.description.about or t.description.constants.get("study", "")).strip() or entered_id or UNNAMED_STUDY
         if not any(_same_study(sid, s) for s in study_ids):
             study_ids.append(sid)
     studies: list[RoomStudy] = []
@@ -1687,7 +1734,10 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
         if reports and not sets_read and not by_hand:
             no_one = _decision(inputs.decisions, _no_one_decision(sid, reports))
             decisions.append(no_one)
-        said = SetsSaid(reports, by_hand, none_excluded=no_one is not None and no_one.chosen == "none")
+        # T84: a person's word that the study's sets stand beside a client's count none of them has (asked below)
+        stands = inputs.decisions.get(f"{SETS_STAND}:{sid}") or {}
+        said = SetsSaid(reports, by_hand, none_excluded=no_one is not None and no_one.chosen == "none",
+                        sets_stand=(stands.get("by") or "a person") if stands.get("chosen") == "ours" else "")
         view = _analyte_view(sid, modeled, named=named, concentrations=conc, pk_tables=pk, facts=sfacts, arms=arms,
                              study_values=study_values, release=release, rules=rules, question=question,
                              unnamed_pk=True, treatments=treatments, said=said)
@@ -1728,6 +1778,12 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                 decisions.extend(made)
                 view = _tie_codes(view, made, question)
                 other_analytes[mark:] = [_tie_codes(v, made, question) for v in other_analytes[mark:]]
+        if sid == UNNAMED_STUDY:
+            view = view.model_copy(update={"problems": (_study_not_named(unnamed, _named_studies(facts, triage)),
+                                                        *view.problems)})
+        # T84: a client's statistical set stated as a count no set here has: the person's decision, settled or waiting
+        if check := next((p for p in view.problems if p.code in ("STATISTICAL_SET_DIFFERS", "STATISTICAL_SET_STANDS")), None):
+            decisions.append(_decision(inputs.decisions, _sets_stand_decision(sid, check)))
         sets = {s.name: s for s in view.sets}
         options = [Option(id=name, label=f"{sets[name].label}: {len(sets[name].subjects)} subjects", detail=sets[name].rule)
                    for name in ("modeling", "client_statistical", "completed", "dosed") if name in sets]
@@ -1820,9 +1876,23 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
             named.append(d)
         diss = named
     composition = composition_rows(by_kind["composition"], rules)
+    # T84: the dose the solubility is compared with (the dose number, the volume the dose needs, the sink index) is the
+    # free base's, as PK-Sim is given it: the dose card's, and each product's strength times the card's salt ratio;
+    # held back, and said, when a salt's free-base amount cannot be worked out (`held_back`) or the dose states no
+    # unit, never the salt's mass as written
     strength = _first(facts, "product.strength") or _first(facts, "study.dose")
-    dose = strength.number if strength else None
-    doses = _doses(facts, question, strength)
+    dose = dose_info.dose_as_base_mg if dose_info else None
+    held = dose_held or (f"the dose {dose_info.dose_written} states no one unit" if dose_info and dose is None and any(
+        p.code == "DOSE_UNIT_NOT_STATED" for p in problems) else "")
+    if not held and dose_info and dose is not None and _PER_KG.search(dose_info.dose_written):
+        # a dose per kg body weight is no amount: its mg depend on the subject's weight (never the number taken as mg)
+        held = f"the dose {dose_info.dose_written} is per kg body weight, not an amount in mg"
+    doses = [] if held else _doses(facts, question, strength, ratio=salt_ratio)
+    if held:
+        dose = None
+        problems.append(Problem(code="DOSE_NUMBER_HELD_BACK", message=(
+            "the dose numbers (the dose against each solubility), the volume the dose needs and the sink indexes are held "
+            f"back: {held}")))
     medium_volume = next((d.volume_ml for d in diss if d.volume_ml), None)
     solubility, found = solubility_rows(by_kind["solubility"], dose_mg=dose, medium_volume_ml=medium_volume, rules=rules)
     problems += found
@@ -2136,6 +2206,19 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
     plan: list[PlanRow] = []
     for view in studies:
         sid = view.study_id
+        if unnamed and (sid == UNNAMED_STUDY or (entered_id and _same_study(sid, entered_id))):
+            # T84: the study's id, which no concentration table states: a person's entry, or the row that asks for it
+            files = ", ".join(dict.fromkeys(t.description.file for t in unnamed))
+            inputs_rows.append(InputRow(
+                block="observed", owner=sid, name=STUDY_ID_INPUT, label="Study id",
+                value=entered_id if sid != UNNAMED_STUDY else None, status="entered" if sid != UNNAMED_STUDY else "missing",
+                note=(f"entered by a person: {named_by.note}" if sid != UNNAMED_STUDY and named_by and named_by.note else
+                      "entered by a person" if sid != UNNAMED_STUDY else
+                      f"{files}: no study named; enter its id, as the protocol or the report writes it")))
+            if sid == UNNAMED_STUDY:
+                request("D", "The study's id", (
+                    f"the concentrations of {files} name no study, and the room never makes one up: enter the study's id "
+                    "(as the protocol or the report writes it) with its source, or ask the client"), input=STUDY_ID_INPUT)
         sets = {s.name: s for s in view.sets}
         set_name = chosen.get(f"analysis-set:{sid}", "modeling")
         population = chosen.get(f"population:{sid}", "European_ICRP_2002")
@@ -2161,8 +2244,10 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                                             status="missing", sources=got.sources,
                                             note=got.note or "no demographics table read, and no file states it"))
         sex = next((v for v in view.facts if v.key.startswith("study.sex")), None)
-        males = next((v.value for v in view.facts if v.key.endswith(".demographics.male")), 0) or 0
-        females = next((v.value for v in view.facts if v.key.endswith(".demographics.female")), 0) or 0
+        # T84: the men and women the demographics table counts; no count is "not stated", never 0 men and 0 women
+        counted = {k: v.value for v in view.facts if isinstance(v.value, int | float)
+                   for k in ("male", "female") if v.key.endswith(f".demographics.{k}")}
+        males, females = int(counted.get("male", 0)), int(counted.get("female", 0))
         gender = chosen.get(f"sex:{sid}") or ("FEMALE" if females and not males else "MALE" if males and not females else
                                               (sex_of(sex.as_written) if sex else None))
         sex_decision = next((d for d in decisions if d.id == f"sex:{sid}"), None)
@@ -2188,6 +2273,14 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
             inputs_rows.append(InputRow(block="individual", owner=sid, name="ProportionOfFemales",
                                         label="Share of females (%)", value=100.0 if one_sex == "FEMALE" else 0.0, unit="%",
                                         status=sex.status, sources=sex.sources, note=f"the files say {sex.as_written!r}"))
+        else:
+            # T84: no file counts the study's men and women, nor says all are of one sex: the share is not stated, said
+            # (the population runs keep their default and the MAP lists it), never a share made from no count
+            inputs_rows.append(InputRow(
+                block="individual", owner=sid, name="ProportionOfFemales", label="Share of females (%)", unit="%",
+                status="missing", sources=sex.sources if sex else (),
+                note=(f"not stated: the files say {sex.as_written!r} but no file counts the study's men and women"
+                      if sex else "not stated: no file counts the study's men and women")))
         fed = next((v for v in view.facts if v.key.startswith("study.fed")), None)
         fasting = next((v for v in view.facts if v.key.startswith("study.fasting")), None)
         food = "fed" if fed else ("fasted" if fasting else None)
@@ -2227,6 +2320,11 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                                         sources=(fed or fasting).sources if food else (),  # type: ignore[union-attr]
                                         note="" if food else "the study does not say fed or fasted"))
         dose_v = next((v for v in view.facts if v.key.startswith("study.dose")), None)
+        # T84: the study dose's unit as stated (its unit, else its own words: "0.1 g"), never "mg" by default, and its
+        # amount in mg when it is a mass (not per kg): what an arm's own dose and the dose card's are compared with
+        dose_u = dose_unit(dose_v.unit, dose_v.as_written) if dose_v else ""
+        dose_mass = dose_in_mg(dose_v.value, dose_u) if dose_v and isinstance(dose_v.value, float) else None
+        dose_v_mg = dose_mass[0] if dose_mass and not dose_mass[1] else None
         water = next((v for v in view.facts if v.key.startswith("study.water")), None)
         # the mean weight the water is divided by: the demographics table's, else the one the files state
         weight: tuple[float, str] | None = None
@@ -2291,9 +2389,9 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                                                   if with_drug else unclear)))
             own_dose = arm_dose(" ; ".join(t for t in (arm.treatment, arm.meaning) if t),
                                 [view.analyte] if view.analyte else [])
-            if own_dose is not None and not (dose_v and isinstance(dose_v.value, float)
-                                             and abs(dose_v.value - own_dose[0]) < 1e-9
-                                             and (dose_v.unit or "mg") == own_dose[1]):
+            own_mass = dose_in_mg(own_dose[0], own_dose[1]) if own_dose is not None else None
+            if own_dose is not None and not (dose_mass and own_mass and dose_mass[1] == own_mass[1]
+                                             and abs(dose_mass[0] - own_mass[0]) < 1e-9):
                 # the arm states its own dose, unlike the study's one (1 mg IV against 3 mg oral in one crossover)
                 value, unit, written = own_dose
                 if dose_info and salt_ratio and unit == "mg":
@@ -2311,34 +2409,39 @@ def assemble(inputs: Inputs, *, rules: Rules | None = None) -> DataRoomView:
                     inputs_rows.append(InputRow(block="protocol", owner=owner, name="InputDose", label="Dose", value=value,
                                                 unit=unit, status="sponsor", sources=(arm.source,) if arm.source else (),
                                                 note=f"as the arm states it: {written}"))
+            elif dose_v and dose_v.value is not None and not dose_u:
+                # T84: a dose no word gives a unit for is never sent as mg; the send waits for its unit
+                inputs_rows.append(InputRow(
+                    block="protocol", owner=owner, name="InputDose", label="Dose", status="missing", sources=dose_v.sources,
+                    note=f"the dose {dose_v.as_written or dose_v.value} states no one unit: {DOSE_UNIT_NOT_STATED}"))
             elif (dose_v and dose_info and dose_info.basis == "salt" and dose_info.dose_as_base_mg is not None
-                    and isinstance(dose_v.value, float) and abs(dose_v.value - (dose_info.dose_as_salt_mg or 0)) < 1e-9):
+                    and dose_v_mg is not None and abs(dose_v_mg - (dose_info.dose_as_salt_mg or 0)) < 1e-9):
                 # the study's dose is the salt's: PK-Sim is given the free base's (R14), both bases on the card
                 inputs_rows.append(InputRow(block="protocol", owner=owner, name="InputDose", label="Dose",
                                             value=dose_info.dose_as_base_mg, unit="mg", status="calculated",
                                             sources=dose_v.sources + dose_info.sources, note=dose_info.rule))
             elif dose_v and dose_v.value is not None and dose_info and (dose_held or salt_ratio):
                 # (T69) another amount of a salt (a study's own dose beside the card's), or one no free-base amount can
-                # be worked out for: converted by the card's ratio when it is one mass in mg, else never sent as written
-                written = f"{dose_v.value} {dose_v.unit or 'mg'}"
-                if (salt_ratio and isinstance(dose_v.value, float) and (dose_v.unit or "mg") == "mg"
-                        and dose_v.status != "conflict"):
+                # be worked out for: converted by the card's ratio when it is one mass (in mg), else never sent as written
+                written = f"{dose_v.value} {dose_u}"
+                if salt_ratio and dose_v_mg is not None and dose_v.status != "conflict":
                     inputs_rows.append(InputRow(
-                        block="protocol", owner=owner, name="InputDose", label="Dose", value=round(dose_v.value * salt_ratio, 6),
+                        block="protocol", owner=owner, name="InputDose", label="Dose", value=round(dose_v_mg * salt_ratio, 6),
                         unit="mg", status="calculated", sources=dose_v.sources + dose_info.sources,
                         note=f"{written} as the salt, given as the free base ({dose_info.rule})"))
                 else:
                     inputs_rows.append(InputRow(
-                        block="protocol", owner=owner, name="InputDose", label="Dose", unit=dose_v.unit or "mg",
+                        block="protocol", owner=owner, name="InputDose", label="Dose", unit=dose_u,
                         status="missing", sources=dose_v.sources, note=dose_held or (
                             f"the files disagree on the salt's dose ({written} among them): settle it; not sent"
                             if dose_v.status == "conflict" else
-                            f"a salt's dose of {written}, not converted to the free base (only one mass in mg is); not "
+                            f"a salt's dose of {written}, not converted to the free base (only one mass is); not "
                             "sent as written")))
             else:
+                # no dose read: the row asks for one, in mg (the unit PK-Sim's dose is entered in; there is no value)
                 inputs_rows.append(InputRow(block="protocol", owner=owner, name="InputDose", label="Dose",
                                             value=dose_v.value if dose_v else None,
-                                            unit=(dose_v.unit or "mg") if dose_v else "mg",
+                                            unit=dose_u if dose_v else "mg",
                                             status=dose_v.status if dose_v else "missing",
                                             sources=dose_v.sources if dose_v else ()))
             if adm.route in ("iv", "iv_infusion", "iv_bolus"):
@@ -2547,20 +2650,30 @@ def _permeability(substance: Sequence[Value], rules: Rules, products: Sequence[s
     return out, own, refs
 
 
-def _doses(facts: Sequence[CheckedFact], question: QuestionCard | None, fallback: CheckedFact | None
-           ) -> list[tuple[str, float, str, tuple[Chip, ...]]]:
+def _doses(facts: Sequence[CheckedFact], question: QuestionCard | None, fallback: CheckedFact | None, *,
+           ratio: float | None = None) -> list[tuple[str, float, str, tuple[Chip, ...]]]:
     """Each card product's dose for the absorption checks: its own strength fact, else the room's one dose (the first
-    strength or the study's dose); (product, mg, as written, sources). With no card: the room's dose for the drug."""
+    strength or the study's dose); (product, mg, as written, sources). With no card: the room's dose for the drug.
+
+    T84: in mg of the free base, as PK-Sim is given it: a mass in its stated unit (its unit, else its own words), times
+    the dose card's salt ratio (`ratio`, MW base / MW salt) when the dose is the salt's; a strength that states no mass
+    is left out, never taken as mg."""
     names = [p.name for p in (question.products if question else ())]
     strengths = [f for f in facts if f.ok and f.fact.field == "product.strength" and f.number]
+
+    def base_mg(f: CheckedFact) -> float | None:
+        got = dose_in_mg(f.number, dose_unit(f.fact.unit, f.fact.value)) if f.number else None
+        if got is None or got[1]:
+            return None
+        return round(got[0] * ratio, 6) if ratio else got[0]
+
     out = []
     for name in names:
         f = next((f for f in strengths if named_in(f.fact.product or f.fact.subject, [name]) == name), None) or fallback
-        if f is not None and f.number:
-            out.append((name, f.number, f"{f.fact.value} {f.fact.unit}".strip(), (f.chip,) if f.chip else ()))
-    if not names and fallback is not None and fallback.number:
-        out.append(("", fallback.number, f"{fallback.fact.value} {fallback.fact.unit}".strip(),
-                    (fallback.chip,) if fallback.chip else ()))
+        if f is not None and (mg := base_mg(f)):
+            out.append((name, mg, f"{f.fact.value} {f.fact.unit}".strip(), (f.chip,) if f.chip else ()))
+    if not names and fallback is not None and (mg := base_mg(fallback)):
+        out.append(("", mg, f"{fallback.fact.value} {fallback.fact.unit}".strip(), (fallback.chip,) if fallback.chip else ()))
     return out
 
 

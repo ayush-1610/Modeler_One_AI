@@ -417,6 +417,8 @@ class Option(_B):
 # no subject out of its analysis, when neither its statistical set nor its excluded subjects were read
 EXCLUDED_BY_HAND = "exclusion"
 NO_ONE_EXCLUDED = "report-exclusions"
+# T84: the one that says a study's sets stand when the client states its statistical set as a count none of them has
+SETS_STAND = "statistical-set"
 
 
 class RoomDecision(_B):

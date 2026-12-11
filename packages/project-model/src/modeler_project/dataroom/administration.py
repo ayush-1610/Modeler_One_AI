@@ -226,10 +226,25 @@ DOSE_TO_MG = {"mg": (1.0, False), "g": (1000.0, False), "µg": (0.001, False), "
               "mcg/kg": (0.001, True)}
 
 
+# what a dose with no stated unit says (T84): never taken as mg
+DOSE_UNIT_NOT_STATED = "it is not taken as mg, and not sent until its unit is given: read it in the file, or ask the client"
+
+
 def dose_in_mg(value: float, unit: str) -> tuple[float, bool] | None:
-    """A dose in mg (or mg/kg, True), from its unit as written; None for a unit outside the table (never guessed)."""
-    got = DOSE_TO_MG.get((unit or "mg").strip().replace("μ", "µ"))
+    """A dose in mg (or mg/kg, True), from its unit as written; None for a unit outside the table or none stated (never
+    guessed, never "mg" by default: T84)."""
+    got = DOSE_TO_MG.get(unit.strip().replace("μ", "µ"))
     return None if got is None else (round(value * got[0], 9), got[1])
+
+
+def dose_unit(unit: str, written: str = "") -> str:
+    """A dose's unit as the files state it (T84): its own unit, else the one dose unit its own words write ("0.1 g" read
+    with no unit of its own is in g); "" when neither states one, or the words write two. Never "mg" by default: a dose
+    of 0.1 g sent as 0.1 mg is a thousandfold error."""
+    if unit.strip():
+        return unit.strip().replace("μ", "µ")
+    found = {m.group(2).lower().replace("μ", "µ") for m in _DOSE.finditer(written)}
+    return found.pop() if len(found) == 1 else ""
 
 
 # --- what else an arm was given -----------------------------------------------------------------------------------------

@@ -220,7 +220,8 @@ def test_an_equivalent_amount_is_read_per_unit_and_only_as_an_amount():
     micro = _fact("study.dose", "200 µg", number=200, quote="200 µg drug (equivalent to 200 µg base)")
     micro = micro.model_copy(update={"fact": micro.fact.model_copy(update={"value": "200", "unit": "µg"})})
     card, problems = dose_card([micro, SALT_MW, BASE_MW])
-    assert problems == [] and card.basis == "base" and card.dose_as_base_mg == 200
+    # T84: the card holds a mass in mg, so 200 µg is 0.2 mg (it was carried as 200, labelled mg)
+    assert problems == [] and card.basis == "base" and card.dose_as_base_mg == pytest.approx(0.2)
 
 
 def test_the_decision_suggests_what_the_files_say_after_a_person_chose():

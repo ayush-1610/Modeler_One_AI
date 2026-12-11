@@ -82,10 +82,12 @@ def kinds_in(label: str) -> tuple[str | None, str | None, int | None]:
     return central, spread, n
 
 
-def _hours(unit: str) -> float:
+def _hours(unit: str) -> float | None:
+    """The factor to hours of a time unit as a table writes it; None when it states none or one code does not know (T84:
+    never hours by default)."""
     from modeler_project.dataroom.clinical import _time_factor
 
-    return _time_factor(unit) or 1.0
+    return _time_factor(unit) if unit.strip() else None
 
 
 def _written(row: ReadRow) -> str:
@@ -117,7 +119,22 @@ def client_means(table: ReadTable) -> tuple[list[ClientMean], list[Problem]]:
     """The client's mean profiles in a concentrations table: its summary lines (times across), or its lines per time
     whose columns are statistics (times down). Each says the statistic and spread its own words state."""
     desc = table.description
-    factor = _hours(desc.time_unit) if desc.time_unit else 1.0
+    factor = _hours(desc.time_unit)
+    if factor is None:
+        # T84: a mean profile on a time axis no one stated is not read (its times would be taken as hours): said, and it
+        # stays TIME_UNIT_NOT_STATED, as the table's own samples do (`clinical.samples_from`); a table with no mean line
+        # (an actual-times sheet, subjects only) has nothing to say
+        if not _means(table, 1.0)[0]:
+            return [], []
+        return [], [Problem(code="TIME_UNIT_NOT_STATED", severity="error", message=(
+            f"the client's mean profiles on {desc.part} of {desc.file} are not read as hours: the table states no time "
+            f"unit{'' if not desc.time_unit.strip() else f' code knows ({desc.time_unit!r})'}; ask the client for it"))]
+    return _means(table, factor)
+
+
+def _means(table: ReadTable, factor: float) -> tuple[list[ClientMean], list[Problem]]:
+    """`client_means` with the table's times multiplied by `factor` (to hours)."""
+    desc = table.description
     groups: dict[str, _Lines] = defaultdict(_Lines)
 
     def take(group: str, label: str, t: float, text: str, chip: Chip, fallback: str = "") -> None:
