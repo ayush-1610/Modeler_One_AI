@@ -59,6 +59,76 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   a disagreement settled, another project keeps its reading, facts added and taken away) and
   `test_dataroom_readings_api.py` (T81: the step-up, D-15, the contract); scripted fakes only.
 
+### FS-02 follow-up: C101 / C102 rivaroxaban roles, |PE| < 10 % criteria, frozen (2026-12-11; science, UNVERIFIED)
+- **What changed:** C101 and C102 carry the owner's evidence roles: fasted tablets 10 / 20 mg (Fig 3a-b) development
+  (C101); fed 10 mg (Fig 3c) moved from evaluation to development in C102 (it may hold Study E data, which the paper used
+  to fit fed gastric emptying); fed 20 mg (Fig 3d) is C102's only evaluation arm; no `IR/XR` tag on C102. Both
+  `criteria.yaml` now use `pe_limit_pct: 10` (ratio bounds [0.9, 1.1], strict) for AUC and Cmax of every arm with data
+  (C101: B-iv-1mg, tab-10mg-fasted, tab-20mg-fasted; C102: tab-10mg-fed, tab-20mg-fed), replacing the 0.67-1.5-fold /
+  GMFE <= 2 proposals; M15 risk medium, labelled "proposed by FS". Both frozen (`criteria.lock`) on the owner decision of
+  2026-12-11. `tests/validation/test_rivaroxaban_cases.py` now asserts frozen, the roles and the criteria.
+- **Why:** owner decisions 2026-12-11 (FS_TRACKER Decisions): a fitted arm is never scored as a prediction, and every
+  simulation is accepted at |PE| < 10 %.
+- **Impact:** FS-04 may now run both cases; suspension arms and Studies C / D / E have no data and are not scored.
+  All content stays UNVERIFIED until the SME signs.
+
+### One fact store, part 1: the Compound and Administration slots read the frozen facts; one salt rule; N-01 (T85) (2026-12-12)
+- **What changed (agents, project model; science):**
+  - **The slot agents read facts, not files** (`slots.stage.slot_facts`, `assemble.read_facts`): the Compound and
+    Administration agents are given the room's frozen facts, as the room checks them, less those of files D-15 withholds,
+    and only their submit tool: no `outline`, `read_lines` or `search`. A quote no fact of the named file holds is
+    refused (`compound.FactPool`). Each slot's fact fields are `stage.SLOT_FIELDS`. Every field is a reading checklist
+    item's field except `compound.other_parameters`, which no item reads (`stage.NO_CHECKLIST_ITEM`); that slot is not
+    asked. The model is not asked when no fact is of its slots. A block's `inputs_key` hashes its facts in place of the
+    pool's files, so a new file with no fact of its slots keeps it. ADME, Events and Population still read files (T86).
+  - **The MW and the dose are code's, by the dose card's reading** (`compound.mw_candidates`, `dose_candidates`): each
+    dose the study states (with none, the first strength, as the card takes it) is the dose card's on the same facts, so
+    the slot's dose and the card's cannot differ (T66: 389.93 mg in the slots, no salt in the room). The MW's form is the
+    card's (`dosecard.mw_forms`): a salt's MW becomes the free base's stated beside it, else the salt's minus the
+    counterions its own words name, else no value. A no-form MW while the files name a salt (a `substance.salt` fact,
+    the MW's own quote, or the dose's words) goes to a person (T66 R-08). The block's key carries the card's rule
+    (`compound.RULE_VERSION`).
+  - **One salt rule** (`identity.to_base`, its inverse `to_salt`): the dose card, `base_ratio` and the slots convert only
+    through it; a test checks that no base/salt division is written in `slots/`, the agents' `dataroom/` or the room's.
+  - **The dose card** now applies the slot agents' approved rule (owner, 2026-12-08, T14). Two different MWs of one form
+    leave the pair to a person (new problem `DOSE_MW_PAIRS`; never the first found). A salt's MW alone, its words naming
+    its counterions, gives the free base's MW (the salt's minus them). A pair beyond 5× is refused like a salt not
+    heavier (`SALT_MW_NOT_HEAVIER`).
+  - **N-01 (owner, 2026-12-11; T66 re-run):** with the free base's MW accepted in the slot review, a stated MW that is
+    it plus a known counterion is the salt's, whatever words the reading put beside it. Project 1's 165.62 read with
+    "free base" words now makes 500 mg → 389.93 mg on both arms, and the send is not blocked by "the dose is missing".
+    The held-back advice never says "set the dose basis to the free base" for a salt dose; the basis question's
+    free-base option says it sends the salt's mass as the base's.
+- **Why:** spec 2026-12-10 §5.6 (G4): the slot map, the dose card and the send read one set of facts with one salt rule.
+- **Impact:** a re-run of the slot stage re-asks Compound and Administration once (prompts `slots-compound-2`,
+  `slots-administration-2`). A salt dose with only one MW and no counterion code can read is held back until a person
+  gives the other (the slot no longer computes a dose the card does not). Projects still on imported A8 readings get MW
+  candidates only as their facts state them; a re-read (T80) gives the code-read forms. Tests:
+  `services/agents/tests/test_slot_from_frozen_facts.py` (4 plan tests + D-15 and key), the N-01 and way-out tests in
+  `test_dataroom.py` (T85), the slot tests and `test_room_slot_stage_api.py` ported to facts (their facts put in place
+  of the reader's stage). `/code-review` high: 6 findings, 5 fixed (a no-form MW whose quote names a salt; every
+  strength a dose candidate; a duplicate "MW not given"; the key's rule version; a copied MW grouping), this entry the 6th. Not run on real PK-Sim or the server. The commit security
+  review of the WIP commit did not run (HTTP 429).
+
+### Run: the old card hides once the new start is ready (T92; owner, 2026-12-12) (2026-12-12)
+- **What changed (web):** on the Run screen, the old Run page's card "A campaign can run once these are in place" shows
+  only while the new "Start the campaign" waits on the MAP (no MAP, unsigned, deviations waiting, out of date, no staged
+  inputs). Once the signed MAP is ready to run it is hidden, and it stays hidden while a campaign is already under way
+  (the start says so itself). Decided as the start decides (`plan:view`, `startState`; `components/campaign/WhenStartWaits.tsx`).
+- **Why:** the owner: "Hide the old Run card once the new one is ready" — on project 1 the card asked for a question of
+  interest beside a signed MAP's start.
+- **Impact:** display only. Tests: `run-screen.spec.ts` (hidden when ready and while a campaign runs; shown with an
+  out-of-date MAP).
+
+### A D-15 test no longer reads a timestamp's minutes as the withheld value (2026-12-12)
+- **What changed (tests):** `test_evidence_masks_api.py`'s `_says` takes ISO timestamps out before it looks for a
+  value as a number of its own, with a test of the helper. `test_a_withheld_values_flags_do_not_quote_it` failed in CI on
+  runs 48759205323, 48817514367, 48822940318 and 48881173880 because `GET /evidence`'s answer held a timestamp with :45
+  ("T21:45:01"), which the old pattern read as the withheld fraction 45; on the same runs the withheld item itself was
+  masked (its `withheld` and its flags' digits passed just before).
+- **Why:** a time-of-day false positive, not a D-15 leak (found by T92 while CI on main was red).
+- **Impact:** tests only; a real "45" anywhere else in the answers still fails the test.
+
 ### FS-28: acceptance everywhere, |PE| < 10 % for AUC and Cmax of every comparison (2026-12-11; science, UNVERIFIED)
 - **What changed:** acceptance criteria `2026.3-draft` add a `prediction_error` rule to every tier (`max_abs_pct: 10`,
   `strict: true`, `parameters: [AUC, Cmax]`, `roles: all`, `min_fraction_within: 1.0`, source
@@ -135,6 +205,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   hash, whatever copy the parser was given. `read_uploads` parses again a stored document that names another hash.
   Parsed text, `SOURCE_VERSION` and the readings' key are unchanged.
 - **Impact:** such files are read and frozen like any other. Tests: `services/agents/tests/test_dataroom_reading_copy.py`.
+
 ### Re-reading is deliberate: a newer reader never replaces a reading by itself; added checklist items; the diff (T80) (2026-12-11)
 - **What changed (project model, agents, API):**
   - **Re-read on purpose** (`frozen.reread`): the file is read again from its start into a reading beside the one the

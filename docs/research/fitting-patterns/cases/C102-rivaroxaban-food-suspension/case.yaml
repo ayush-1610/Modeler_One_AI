@@ -168,12 +168,15 @@ data:
     page: 9
     figure: 3d
 evidence_roles:
-  # Proposed by FS; the owner decides (open point 2 in ../C101-rivaroxaban-oral-base/extraction/README.md: Fig 3c may
-  # hold Study E's fed data).
+  # Owner decision 2026-12-11 (docs/plans/FS_TRACKER.md, Decisions). tab-10mg-fed (Fig 3c) is development, not
+  # evaluation: p. 5 says fed gastric emptying was fitted to the 10 mg food-effect study (Study E), and Fig 3c (10 mg
+  # fed, "independent data sets", p. 8) may hold Study E's data, so it can be fitted and a fitted arm is never scored as
+  # a prediction (open point 2 in ../C101-rivaroxaban-oral-base/extraction/README.md, resolved). Fed 20 mg (Fig 3d) is
+  # the evaluation arm.
   development:
   - E-food-tablet-2x5mg
-  evaluation:
   - tab-10mg-fed
+  evaluation:
   - tab-20mg-fed
   - susp-10mg-fasted
   - susp-20mg-fasted

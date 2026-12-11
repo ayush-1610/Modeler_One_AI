@@ -224,7 +224,25 @@ test("an out-of-date MAP holds the start back with the reason, and names the ver
   await expect(ready.getByRole("link")).toHaveAttribute("href", `/projects/${projectId}/map`);
   await expect(page.getByTestId("run-start-why")).toContainText("Held until the MAP is signed and current");
   await expect(page.getByTestId("run-start-map")).toContainText("MAP v2");
+  // the new start waits on the MAP: the old card still says what the other door lacks (the owner, 2026-12-12)
+  await expect(page.getByTestId("run-blocked")).toBeVisible();
 });
+
+test("the old Run card hides once the new start is ready, and stays hidden while a campaign it started runs (the owner, 2026-12-12)",
+  async ({ page, request }) => {
+    const projectId = await project(request, "Runcard");
+    await answerPlan(page, SIGNED);
+    await page.goto(`/projects/${projectId}/run`);
+    await expect(page.getByTestId("run-readiness")).toContainText("MAP v2 signed by Dr Ada Lead");
+    await expect(page.getByTestId("run-start")).toBeEnabled();
+    await expect(page.getByTestId("run-blocked")).toHaveCount(0);           // the new start is ready: no old card
+    // a campaign under way holds the start, which says so; the old card's list does not apply then either
+    seedCampaign({ id: `camp-run-card-${Date.now()}`, project: projectId, status: "RUNNING", engine: FIXTURE });
+    await page.reload();
+    await expect(page.getByTestId("run-start")).toBeDisabled();
+    await expect(page.getByTestId("run-start-why")).toContainText("one campaign runs at a time");
+    await expect(page.getByTestId("run-blocked")).toHaveCount(0);
+  });
 
 test("this project's campaigns, latest first; the latest shown by default; another by ?campaign=; the report and delivery labelled",
      async ({ page, request }) => {

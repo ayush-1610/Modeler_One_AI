@@ -1906,7 +1906,7 @@ def _salt_room(room, mws):
     files, docs, question, extractions = room
     old = next(f for f in files if f.name == "synopsis.md")
     notes = NOTES.replace("Each subject received 100 mg with 240 mL of water after an overnight fast.", SALT_DOSE)
-    notes += "".join(f"{line}\n" for line, *_ in mws)
+    notes += "".join(f"{line}\n" for line in dict.fromkeys(m[0] for m in mws))
     synopsis, doc = _file("synopsis.md", notes.encode())
     files = [synopsis if f.name == "synopsis.md" else f for f in files]
     docs = {**{k: v for k, v in docs.items() if k != old.sha256}, synopsis.sha256: doc}
@@ -1914,7 +1914,8 @@ def _salt_room(room, mws):
         Fact(field="study.dose", subject="EX-01", value="500", unit="mg",
              quote="Each subject received 500 mg metformin hydrochloride"),
         Fact(field="study.water", subject="EX-01", value="240", unit="mL", quote="metformin hydrochloride with 240 mL of water"),
-    ] + [Fact(field="substance.mw", subject=subject, value=value, unit="g/mol", quote=quote) for _l, quote, value, subject in mws]
+    ] + [Fact(field="substance.mw", subject=m[3], value=m[2], unit="g/mol", quote=m[1], note=m[4] if len(m) > 4 else "")
+         for m in mws]          # (the line written, the quote, the value, the subject[, the note])
     return files, docs, question, [*extractions[:3], Extraction(file="D/synopsis.md", facts=facts)]
 
 
@@ -1989,6 +1990,81 @@ def test_the_slot_reviews_base_mw_with_a_salt_basis_sends_the_free_base_dose(roo
 
 
 DOSE_CANDIDATE = {"slot_id": "administration.dose", "unit": "mg", "file": "synopsis.md", "reason": "test", "form": "base"}
+
+
+# --- T85 + N-01 (owner, 2026-12-11; T66 re-run): the dose card takes the salt's MW the room has read ------------------------
+# Project 1's line states both forms. With the base's MW accepted in the slot review (129.16) and the basis "the salt's",
+# the re-run's card read "salt not known", and the send was blocked on both arms by "the dose is missing", while the room
+# held 165.62 g/mol as the compound's. Each reading of the line below is one the room may hold.
+P1_MW = "Molecular weight: 165.62 g/mol (hydrochloride); 129.16 g/mol (free base)."
+P1_READINGS = {
+    # the frozen reading: code reads both, each with its form's words (T76)
+    "code-read": [(P1_MW, "165.62 g/mol (hydrochloride)", "165.62", "", "hydrochloride"),
+                  (P1_MW, "129.16 g/mol (free base)", "129.16", "", "free base")],
+    # an older reading: both numbers, no form word on either
+    "no-form-words": [(P1_MW, "Molecular weight: 165.62 g/mol", "165.62", "metformin"),
+                      (P1_MW, "129.16 g/mol (free base)", "129.16", "metformin")],
+    # an older reading: the salt's number alone, its note naming the free base too (read as the base's by its words)
+    "salt-filed-as-base": [(P1_MW, "Molecular weight: 165.62 g/mol", "165.62", "metformin",
+                            "hydrochloride; 129.16 g/mol is the free base")],
+    "t66-no-form-word": [T66_MW],
+}
+
+
+@pytest.mark.req("T85")
+@pytest.mark.parametrize("reading", list(P1_READINGS))
+def test_the_dose_card_takes_the_salts_mw_the_room_has_read_and_the_send_is_not_blocked(room, tmp_path, reading):
+    from modeler_project.dataroom import room_view
+
+    store, synopsis = _salt_store(tmp_path, room, P1_READINGS[reading])
+    _slot_choice(store.ws, target="phys.mw", sha=synopsis, value=129.16, unit="g/mol", quote="129.16 g/mol (free base)")
+    view = room_view(store)
+    card = view.dose_card
+    assert card.basis == "salt" and card.mw_base == 129.16 and card.mw_salt == 165.62          # not "salt not known"
+    assert card.dose_as_base_mg == pytest.approx(389.93, abs=0.01) and card.dose_as_salt_mg == 500
+    doses = [r for r in view.inputs if r.name == "InputDose"]
+    assert doses and all(r.value == pytest.approx(389.93, abs=0.01) and r.status == "calculated" for r in doses)
+    plan = plan_publication(view, by="user:m", ws=store.ws)
+    assert not [b for b in plan.blocked if "dose is missing" in b or "dose" in b.lower() and "molecular weight" in b]
+    assert len({d.id for d in plan.datasets}) == len(doses) >= 2                 # every arm sent, none held back
+    assert all(d.study["dose_mg"] == pytest.approx(389.93, abs=0.01) for d in plan.datasets)
+
+
+@pytest.mark.req("T85")
+def test_the_frozen_reading_alone_converts_project_1s_dose(room):
+    view = _published_room(_salt_room(room, P1_READINGS["code-read"]))
+    card = view.dose_card
+    assert (card.mw_base, card.mw_salt) == (129.16, 165.62) and card.dose_as_base_mg == pytest.approx(389.93, abs=0.01)
+    assert not [b for b in plan_publication(view, by="user:m").blocked if "dose" in b.lower()]
+
+
+_WAY_OUT = re.compile(r"(?i)dose basis to|set the (?:dose )?basis|free base's, set|choose the free base")
+
+
+@pytest.mark.req("T85")
+@pytest.mark.parametrize("accepted", [False, True], ids=["files-only", "base-mw-accepted"])
+def test_free_base_is_never_offered_as_the_way_out_for_a_salt_dose(room, tmp_path, accepted):
+    from modeler_project.dataroom import room_view
+
+    # project 1's dose with the base's MW only: the salt's is truly not known, so the dose is held back
+    store, synopsis = _salt_store(tmp_path, room, [("MW of the free base: 129.16 g/mol.", "MW of the free base: 129.16 g/mol",
+                                                    "129.16", "metformin free base")])
+    if accepted:
+        _slot_choice(store.ws, target="phys.mw", sha=synopsis, value=129.16, unit="g/mol", quote="129.16 g/mol")
+    view = room_view(store)
+    card = view.dose_card
+    assert card.basis == "salt" and card.dose_as_base_mg is None and card.mw_salt is None
+    doses = [r for r in view.inputs if r.name == "InputDose"]
+    plan = plan_publication(view, by="user:m", ws=store.ws)
+    said = [r.note for r in doses] + list(plan.blocked) + [p.message for p in view.problems if p.code.startswith("DOSE")]
+    assert doses and all(r.status == "missing" for r in doses) and plan.datasets == ()
+    assert said and not [s for s in said if _WAY_OUT.search(s)]               # never "set the dose basis to the free base"
+    assert all("salt's molecular weight" in r.note for r in doses)            # what is missing, said as it is
+    # the basis question itself stays, its free-base option saying what it would send
+    ask = next(d for d in view.decisions if d.id == "dose-basis")
+    assert ask.suggested == "salt"
+    base = next(o for o in ask.options if o.id == "base")
+    assert "500 mg" in base.detail and "salt" in base.detail
 
 
 @pytest.mark.req("T-69")
