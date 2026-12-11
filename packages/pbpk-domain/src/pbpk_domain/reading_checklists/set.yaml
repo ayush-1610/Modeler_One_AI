@@ -1,7 +1,9 @@
-# READING CHECKLISTS, the set (plan 2026-12-11 T75, spec 2026-12-10 §5.3). Science content: owner-approved,
+# READING CHECKLISTS, the set (plan 2026-12-11 T75 and T88, spec 2026-12-10 §5.3). Science content: owner-approved,
 # UNVERIFIED until the SME reviews it. Bump the version on every change to any file of this folder (README.md).
-about: "What a complete reading of each document type gives. Clinical and compound types first (T75); the rest in 0.2 (T88)."
-version: "0.1"
+about: "What a complete reading of each document type gives: clinical and compound types (0.1, T75); every other type (0.2, T88)."
+version: "0.2"
 status: UNVERIFIED
 # the checklists, in order (a file that extends another comes after it)
-files: [csr_synopsis, csr, drug_substance_summary, certificate_of_analysis, bioanalytical_report, label]
+files: [csr_synopsis, csr, drug_substance_summary, certificate_of_analysis, bioanalytical_report, label,
+        protocol_synopsis, protocol, drug_product_composition, dissolution_report, nca_output, concentration_listing,
+        demographics_listing, literature, proposal, cover_email]
