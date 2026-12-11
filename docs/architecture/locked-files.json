@@ -215,7 +215,7 @@
   "files": [
     {
       "path": ".github/workflows/ci.yml",
-      "sha256": "88cb1294ab55919a355e4819aeffd257ed81950537dba4d017c572aa3ea61b5b"
+      "sha256": "dfeb5c2f61bab1444ac491d0456f3c7ef8e70d2daa7dcf2cac3982588b5d6543"
     },
     {
       "path": ".github/workflows/engine-image.yml",

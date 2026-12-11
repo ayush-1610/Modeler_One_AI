@@ -58,6 +58,18 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   record link), `dataroom-model-risk.spec.ts` (R-20 guard: not reproduced on the fixture paths), `dataroom.spec.ts` (rail
   ids and titles retargeted); `dataroom-pre-send.spec.ts` unchanged (its status-strip chips are kept).
 
+### CI runs on `main` are no longer cancelled by a newer push (owner, 2026-12-11)
+- **What changed (CI, locked `.github/workflows/ci.yml`, owner-approved):** the concurrency rule keeps cancelling an
+  older run on a branch or pull request, but on `main` `cancel-in-progress` is false. A run on `main` finishes. A newer
+  push waits, and while it waits a still newer push replaces it (GitHub keeps one pending run per group), so the
+  latest commit on `main` always gets a full run.
+- **Why:** with many chats merging into `main`, every push cancelled the run in progress. The last eight runs on `main`
+  (b2e7bea7 … 9fdac4c7) were all cancelled, so T84, T88, T91 and the T92 merges had no finished test or Playwright run
+  in CI.
+- **Impact:** more CI minutes on `main`. Every run that starts on `main` completes, and an intermediate commit may be
+  covered only by the next run that includes it. Branch and pull-request behaviour is unchanged. Locked-file hashes
+  refreshed.
+
 ### The project lists show the model risk a person rated, not an assumed "medium" (T92, UX-04's I-1) (2026-12-11)
 - **What changed (API + web):** `GET /projects?with=steps` gives each project `model_risk`: the ICH M15 tier a person
   rated, the plan's once it exists, else the brief's `acceptance.tier` (`deps.model_risk`, the same tier the D-15
