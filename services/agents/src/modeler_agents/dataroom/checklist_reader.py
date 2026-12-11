@@ -37,8 +37,13 @@ not pass unseen.
    instructions and tools are the same for every file and every group. What is sent is pinned to `READ_PROMPT_VERSION`
    (`prompt_sha256`), part of the frozen reading's key.
 
+`read_additional` (plan T80, spec §5.3) reads only the items a checklist gained since a reading was frozen, by steps
+2-6, and returns that reading with them added.
+
 A model that cannot answer pauses the run (`RunPaused`, as A8's steps do): nothing of the file is returned, so nothing
-partial is frozen.
+partial is frozen. An open pass the model ends without any answer in its form raises `NotAnswered` (plan T79): a
+reading with no open pass would freeze "nothing else in the file" that nobody found, so the file is left unread and read
+again by the next run.
 """
 
 from __future__ import annotations
@@ -53,12 +58,13 @@ from typing import Any, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model
 
-from modeler_agents.dataroom.run import unavailable
+from modeler_agents.dataroom.run import SECOND, unavailable
 from modeler_agents.llm import ChatModel, LoopOutcome, Tool, run_tool_loop
 from modeler_agents.usage_report import spent_usd
 from modeler_intake.room import LINES_VERSION, Part, document_parts, part_quality, readable_parts, searchable_lines, unmarked
 from modeler_intake.room_specs import FIELDS, ROLES, Fact, TableDescription
 from modeler_intake.source_model import SourceDocument
+from modeler_project.dataroom import reading_checklists
 from modeler_project.dataroom.clinical import colliding_samples
 from modeler_project.dataroom.code_readers import read_by_code
 from modeler_project.dataroom.doc_types import DocType, doc_types
@@ -414,6 +420,30 @@ def _open_block(known: Sequence[ReadFact], known_tables: Sequence[TableDescripti
             + _OPEN_TASK.format(file=FILE))
 
 
+class NotAnswered(Exception):
+    """The model ended a conversation the reading needs without an answer (the open pass, plan T79): nothing of the file
+    is returned, so nothing is frozen; `status` and `error` are the conversation's, for the stage's note."""
+
+    def __init__(self, what: str, status: str, error: str = ""):
+        super().__init__(f"{what}: no answer ({status}{': ' + error[:200] if error else ''})")
+        self.what, self.status, self.error = what, status, error
+
+
+def reading_version(doc: SourceDocument, *, checklists: ChecklistSet, ocr: bool) -> str:
+    """The `reader_version` a reading of `doc` by this reader has (the frozen reading's key, with the content): the
+    checklist set, this reader's prompt version, the line reader, the document's parser and the OCR setting."""
+    return reader_version(checklist_version=checklists.version, prompt_version=READ_PROMPT_VERSION,
+                          lines_version=LINES_VERSION, parser=f"{doc.parser} {doc.parser_version}", ocr=ocr)
+
+
+def only_the_checklists_differ(reading: FileReading, doc: SourceDocument, *, checklists: ChecklistSet, ocr: bool) -> bool:
+    """Whether this reader reads `doc` as it was read for `reading` but for the checklists: the same prompt, lines,
+    parser and OCR setting. Only such a reading can be added to; any other is read again whole, on a person's word."""
+    then = reading.reader.checklist_version
+    return bool(then) and reading.reader.reader_version == reading_version(
+        doc, checklists=checklists.model_copy(update={"version": then}), ocr=ocr)
+
+
 # --- counting what it took -------------------------------------------------------------------------------------------
 
 
@@ -422,6 +452,7 @@ class _Count:
 
     def __init__(self, log_step: Callable[[dict[str, Any]], None]):
         self.log_step = log_step
+        self.agent = AGENT                 # the agent a pause names: the second reading's own when it has a model (T79)
         self.calls = 0
         self.cost = 0.0
         self.models: list[str] = []
@@ -435,7 +466,7 @@ class _Count:
     def answered(self, outcome: LoopOutcome) -> None:
         if outcome.status == "LLM_UNAVAILABLE":
             # nothing of the file is kept: the run pauses, and the file is read again from its start (Review focus 2)
-            raise unavailable(outcome.answered_by, outcome.error, outcome.failure, agent=AGENT, on=outcome.answered_on,
+            raise unavailable(outcome.answered_by, outcome.error, outcome.failure, agent=self.agent, on=outcome.answered_on,
                               tried=outcome.tried_on)
         if outcome.answered_on and outcome.answered_on not in self.models:
             self.models.append(outcome.answered_on)
@@ -801,17 +832,20 @@ class _OpenAsking:
     facts: dict[tuple[str, ...], ReadFact] = field(default_factory=dict)
     tables: dict[tuple[object, ...], TableDescription] = field(default_factory=dict)
     refused: set[tuple[object, ...]] = field(default_factory=set)
+    answered: bool = False                 # a submission in the form came (an empty one: the file holds nothing else)
 
     def clear(self) -> None:
         self.facts.clear()
         self.tables.clear()
         self.refused.clear()
+        self.answered = False
 
     def submit(self, **arguments: Any) -> str:
         try:
             answer = _OpenAnswer.model_validate(arguments)
         except ValidationError as exc:
             return f"not saved: the answer does not fit the form: {exc.errors()[:8]}"
+        self.answered = True               # an answer: what code refused in it is told, and kept only once fixed
         fix: list[str] = []
         given_up: list[str] = []
 
@@ -876,6 +910,8 @@ def _open(model: ChatModel, doc: SourceDocument, sha256: str, *, known: Sequence
                             tools=[*_file_tools(doc), _submit("submit_open", asking.submit)], max_turns=MAX_TURNS,
                             log_step=count, on_restart=asking.clear)
     count.answered(outcome)
+    if not asking.answered:
+        raise NotAnswered("the open pass", outcome.status, outcome.error)
     # what was read already is not added twice (the same field, subject and value as written; the items' own forms
     # are applied by read_file)
     facts = tuple(f for f in asking.facts.values() if not any(same_value(f, k, "text") for k in known))
@@ -884,6 +920,78 @@ def _open(model: ChatModel, doc: SourceDocument, sha256: str, *, known: Sequence
 
 
 # --- one file --------------------------------------------------------------------------------------------------------
+
+
+def _listed(model: ChatModel, doc: SourceDocument, sha256: str, items: Sequence[ChecklistItem], *, count: _Count,
+            second: ChatModel | None) -> dict[str, _Outcome]:
+    """Each checklist item's outcome: code's where it reads one, else the reader's, a required one read twice."""
+    code = read_by_code(doc, items)
+    outcomes = {i.id: _one_value(i, _Outcome("read", facts=tuple(f for f in code if f.item == i.id)), "code")
+                for i in items if any(f.item == i.id for f in code)}
+    asked = [i for i in items if i.id not in outcomes]
+    outcomes |= _ask(model, doc, sha256, asked, count=count)
+    # code reads the same every time, and an unreadable item is a person's already: neither is read again
+    again = [i for i in asked if i.required and outcomes[i.id].state in ("read", "not_in_file")]
+    if again:
+        # a second model that cannot answer pauses the run naming its own agent, whose model an administrator fixes
+        count.agent = SECOND if second is not None else AGENT
+        try:
+            seconds = _second(second or model, doc, sha256, again, count=count)
+        finally:
+            count.agent = AGENT
+        outcomes |= {i.id: _read_twice(i, outcomes[i.id], seconds[i.id]) for i in again}
+    outcomes |= {i.id: _one_value(i, outcomes[i.id], "the reader") for i in asked if i.field in ONE_VALUE_FIELDS}
+    return outcomes
+
+
+def _said_again(fact: ReadFact, known: ReadFact) -> bool:
+    """Whether the reading already holds this fact: the same value, about the same thing, with the same form words."""
+    return (same_value(fact, known, "text") and _norm(fact.fact.subject) == _norm(known.fact.subject)
+            and _norm(fact.fact.note) == _norm(known.fact.note))
+
+
+def read_additional(model: ChatModel, doc: SourceDocument, reading: FileReading, items: Sequence[ChecklistItem], *,
+                    by: str, log_step: Callable[[dict[str, Any]], None], second: ChatModel | None = None,
+                    checklists: ChecklistSet | None = None) -> FileReading:
+    """The items the checklists gained since `reading`, read on their own (plan T80, spec §5.3): asked as a first
+    reading asks them (code first, then the reader, a required one twice; no open pass), and added to everything
+    `reading` holds, which is copied unchanged. A value the earlier open pass read for a new item's field (or a table of
+    its kind) that the item's own reading does not give makes the item `readings_disagree`; one it gives again is not
+    added twice. `reading` must differ from a reading of `doc` made now by the checklists only. The new reading is
+    "additive", based on `reading`, and not frozen here."""
+    sets = checklists or reading_checklists.checklists()
+    ocr = reading.reader.reader_version.endswith("; ocr on")
+    if reading.sha256 != doc.file_sha256 or not only_the_checklists_differ(reading, doc, checklists=sets, ocr=ocr):
+        raise ValueError(f"reading {reading.reading_id} was not made as this reader reads the file now: it is read "
+                         "again whole, not added to")
+    if asked := sorted({s.item for s in reading.items} & {i.id for i in items}):
+        raise ValueError(f"reading {reading.reading_id} already asked {', '.join(asked)}")
+    count = _Count(log_step)
+    outcomes = _listed(model, doc, reading.sha256, items, count=count, second=second)
+    # what the earlier reading's open pass read where no item asked yet: its facts with no item, and its tables of a
+    # kind none of its items is answered by
+    by_field = {i.field: i for i in reversed(items) if i.form != "table"}
+    by_kind = {i.table_kind: i for i in reversed(items) if i.table_kind}
+    listed = {s.field.removeprefix("table:") for s in reading.items if s.field.startswith("table:")}
+    listed |= {reading_checklists.TABLE_OF_FIELD[s.field] for s in reading.items
+               if s.field in reading_checklists.TABLE_OF_FIELD}
+    for item in items:
+        facts = [f for f in reading.facts if not f.item and by_field.get(f.fact.field) is item]
+        tables = [t for t in reading.tables if t.kind not in listed and by_kind.get(t.kind) is item]
+        if facts or tables:
+            outcomes[item.id] = _with_open(item, outcomes[item.id], facts, tables)
+    read = [outcomes[i.id] for i in items if outcomes[i.id].state == "read"]
+    identity = reading.reader.model_copy(update={
+        "reader_version": reading_version(doc, checklists=sets, ocr=ocr), "checklist_version": sets.version,
+        "models": tuple(dict.fromkeys((*reading.reader.models, *count.models)))})
+    return FileReading(
+        sha256=reading.sha256, kind="additive", based_on=reading.reading_id, doc_types=reading.doc_types,
+        facts=reading.facts + tuple(f for o in read for f in o.facts
+                                    if not any(_said_again(f, k) for k in reading.facts)),
+        tables=reading.tables + tuple(t for o in read for t in o.tables
+                                      if not any(same_value(t, k, "table") for k in reading.tables)),
+        items=reading.items + tuple(_status(i, outcomes[i.id]) for i in items),
+        reader=identity, read_at=datetime.now(UTC), by=by, calls=count.calls, cost_usd=count.cost)
 
 
 def read_file(model: ChatModel, doc: SourceDocument, sha256: str, *, checklists: ChecklistSet, by: str,
@@ -899,17 +1007,7 @@ def read_file(model: ChatModel, doc: SourceDocument, sha256: str, *, checklists:
     typed = doc_types(doc, name=doc.name)
     types = _classify(model, doc, count=count) if typed.types == ("other",) else typed.types
     items = checklists.for_types(types)
-    code = read_by_code(doc, items)
-    outcomes = {i.id: _one_value(i, _Outcome("read", facts=tuple(f for f in code if f.item == i.id)), "code")
-                for i in items if any(f.item == i.id for f in code)}
-    asked = [i for i in items if i.id not in outcomes]
-    outcomes |= _ask(model, doc, sha256, asked, count=count)
-    # code reads the same every time, and an unreadable item is a person's already: neither is read again
-    again = [i for i in asked if i.required and outcomes[i.id].state in ("read", "not_in_file")]
-    if again:
-        seconds = _second(second or model, doc, sha256, again, count=count)
-        outcomes |= {i.id: _read_twice(i, outcomes[i.id], seconds[i.id]) for i in again}
-    outcomes |= {i.id: _one_value(i, outcomes[i.id], "the reader") for i in asked if i.field in ONE_VALUE_FIELDS}
+    outcomes = _listed(model, doc, sha256, items, count=count, second=second)
     open_facts, open_tables = _open(model, doc, sha256, known=[f for i in items for f in outcomes[i.id].facts],
                                     known_tables=[t for i in items for t in outcomes[i.id].tables], count=count)
     # an open fact (or table) of a field (or table kind) a checklist item asks belongs to that item's outcome
@@ -925,8 +1023,7 @@ def read_file(model: ChatModel, doc: SourceDocument, sha256: str, *, checklists:
     read = [outcomes[i.id] for i in items if outcomes[i.id].state == "read"]
     parser = f"{doc.parser} {doc.parser_version}"
     identity = ReaderIdentity(
-        reader_version=reader_version(checklist_version=checklists.version, prompt_version=READ_PROMPT_VERSION,
-                                      lines_version=LINES_VERSION, parser=parser, ocr=ocr),
+        reader_version=reading_version(doc, checklists=checklists, ocr=ocr),
         checklist_version=checklists.version, prompt_version=READ_PROMPT_VERSION, lines_version=LINES_VERSION,
         parser=parser, models=tuple(count.models))
     return FileReading(
@@ -938,4 +1035,5 @@ def read_file(model: ChatModel, doc: SourceDocument, sha256: str, *, checklists:
 
 
 __all__ = ["CLASSIFY_SYSTEM", "FILE", "OPEN_SYSTEM", "READ_PROMPT_VERSION", "READ_SYSTEM", "SECOND_HEAD", "ItemsRead",
-           "OpenRead", "classify", "open_pass", "prompt_sha256", "read_file", "read_items", "second_reading"]
+           "NotAnswered", "OpenRead", "classify", "only_the_checklists_differ", "open_pass", "prompt_sha256",
+           "read_additional", "read_file", "read_items", "reading_version", "second_reading"]

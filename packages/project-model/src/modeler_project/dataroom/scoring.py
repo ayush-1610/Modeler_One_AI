@@ -15,26 +15,31 @@ the page shows, never a second reading. It gives, each as `value_score.Extracted
 - every dissolution profile's mean per time (`percent_dissolved`, statistic `mean`: computed from the units read, as
   the room shows it).
 
+The facts the documents state are scored apart, by `value_score.score_facts`: `quoted_facts(ws)` gives them as the page
+checks them, a solubility table's rows among them, with the item statuses of the frozen readings the project uses.
+
 No anchor is given (the scorer joins on labels, never on the anchor; the intake's anchor form is the ledger's), so the
 report names a value's file but not its sheet or page. Labels come from the table as the agent (or code, for a CDISC
 dataset) described it: the study from its "study" constant or what it is about, the analyte from each line's analyte
 cell (a PC dataset holds the drug and its metabolites) else the table's constant, the matrix from its constants, the
 arm from each row's treatment, as written; the scorer's name matching and
-the key's Studies sheet do the rest. Not yet given (phase 3 and later): demographics, solubility, composition and the
-quoted facts; their key rows are then `missing`, which the report says.
+the key's Studies sheet do the rest. Not yet given in the long form (phase 3 and later): demographics, solubility and
+composition; their key rows are then `missing`, which the report says.
 """
 
 from __future__ import annotations
 
 import re
 
+from modeler_intake.room_specs import Fact
 from modeler_intake.source_model import number_text
 from modeler_project.dataroom import DataRoomStore, room_inputs
 from modeler_project.dataroom.assemble import read_extractions
 from modeler_project.dataroom.clinical import pk_role, samples_from
 from modeler_project.dataroom.extract import parse_number
+from modeler_project.dataroom.file_readings import ItemStatus, ReadingStore
 from modeler_project.dataroom.invitro import dissolution_views
-from modeler_project.dataroom.model import ReadTable
+from modeler_project.dataroom.model import CheckedFact, ReadTable
 from modeler_project.dataroom.observed import is_statistic
 from modeler_project.value_key import format_conditions
 from modeler_project.value_score import Extracted
@@ -161,4 +166,36 @@ def from_dataroom(ws: Workspace) -> list[Extracted]:
     return out
 
 
-__all__ = ["METHOD", "from_dataroom"]
+def solubility_facts(table: ReadTable) -> list[CheckedFact]:
+    """A solubility table's rows as solubility facts: the medium (and its pH) as the subject, the cell as the value."""
+    units = {c.role: c.unit for c in table.description.columns if c.unit}
+    unit = units.get("solubility") or table.description.value_unit
+    out = []
+    for row in _cells(table):
+        value = row.get("solubility", "").strip()
+        if not value:
+            continue
+        ph = row.get("ph", "").strip()
+        medium = " ".join(x for x in (row.get("medium", "").strip(), f"pH {ph}" if ph else "") if x)
+        out.append(CheckedFact(ok=True, fact=Fact(field="substance.solubility", value=value, unit=unit or "",
+                                                  subject=medium, file=table.description.file,
+                                                  quote=f"{medium} {value}".strip())))
+    return out
+
+
+def quoted_facts(ws: Workspace) -> tuple[list[CheckedFact], list[ItemStatus]]:
+    """The facts the project's Data room reads from its documents, each checked against its file as the page checks it
+    (`assemble.read_extractions`), the rows of its solubility tables among them; and the item statuses of the frozen
+    readings the project uses, which say what a person has to decide. For `value_score.score_facts`."""
+    store = DataRoomStore(ws)
+    tables, facts, _problems = read_extractions(room_inputs(store))
+    for table in tables:
+        if table.description.kind == "solubility":
+            facts += solubility_facts(table)
+    readings = ReadingStore(ws)
+    items = [item for f in store.files() if (used := readings.used(f.sha256, ws.project_id)) is not None
+             for item in used.items]
+    return facts, items
+
+
+__all__ = ["METHOD", "from_dataroom", "quoted_facts", "solubility_facts"]

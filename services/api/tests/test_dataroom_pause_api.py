@@ -156,9 +156,16 @@ class _PaidFake:
         submit = next(t["function"]["name"] for t in tools if t["function"]["name"].startswith("submit_"))
         found = _FILE.search(messages[1]["content"])
         file = found.group(1) if found else ""
+        # the checklist reader (T79): the file "other", every item not in it (searched: the first part it shows), and
+        # nothing else in the open pass
+        shown = re.search(r"(?m)^(.+?) L\d+: |^(.+?): \d+ lines · ", messages[1]["content"])
+        part = next(g for g in shown.groups() if g) if shown else "body"
+        items = [{"item": i, "not_in_file": True, "searched": [part]}
+                 for i in re.findall(r"(?m)^- ([a-z0-9-]+) \(", messages[1]["content"])]
         answer = {"submit_question": {"question": "Is the reformulated tablet bioequivalent?"},
                   "submit_triage": {"path": file, "purpose": "used", "reason": "data"},
-                  "submit_extraction": {"file": file}, "submit_review": {"tables": []},
+                  "submit_types": {"types": ["other"]}, "submit_items": {"answers": items},
+                  "submit_open": {"facts": [], "tables": []}, "submit_review": {"tables": []},
                   "submit_writing": {"findings": {}, "requests": {}}}.get(submit, {"slots": []})   # a slot agent: none
         return ChatResult(content="", tool_calls=(ToolCall(id=f"c{self.calls}", name=submit, arguments=answer,
                                                            raw_arguments=json.dumps(answer)),),
@@ -194,13 +201,15 @@ def test_a_paid_run_pauses_at_the_cap_and_raising_the_cap_resumes_it(client, tmp
     limits = client.get("/api/v1/admin/limits", headers=_as("owner")).json()["data"]["paid"]
     assert (limits["paused_runs"], limits["month_spent_usd"]) == (1, 3.0)
 
-    raised = client.put("/api/v1/admin/limits/paid", json={"run_usd": 60, "month_usd": 90, "reason": "the demo needs more"},
+    # since T79 a first reading is a conversation per checklist group, a second reading and an open pass a file: about
+    # 150 calls on this delivery at $1 each, so the raised cap is above that
+    raised = client.put("/api/v1/admin/limits/paid", json={"run_usd": 300, "month_usd": 400, "reason": "the demo needs more"},
                         headers=_as("owner"))
     assert raised.status_code == 200
     doc = _done(room, timeout=60)
     assert doc["resumes"][0]["by"] == "owner" and fake.calls > 3
     events = [r.event for r in FileProjectStore(tmp_path).audit("platform").records() if r.event.action == "admin.paid_cap.set"]
-    assert [(e.before["run_usd"], e.after["run_usd"], e.reason) for e in events][-1] == (2.5, 60.0, "the demo needs more")
+    assert [(e.before["run_usd"], e.after["run_usd"], e.reason) for e in events][-1] == (2.5, 300.0, "the demo needs more")
 
 
 def test_the_months_paid_spend_counts_every_agents_paid_calls(client, tmp_path, monkeypatch):

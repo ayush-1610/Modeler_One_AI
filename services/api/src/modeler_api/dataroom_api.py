@@ -17,6 +17,11 @@
 - "Send to the model": what would be sent now and what blocks it (`publication`, nothing written), and the sending
   itself (`publish`), signed with the token's recent step-up (never a password), 409 with every reason while anything
   blocks it (`modeler_project.dataroom.publish`).
+- `readings` (plan 2026-12-11 §T80): the frozen reading the project uses for each file, and what it could take instead.
+  A newer reading never replaces one by itself: `readings/{sha256}:reread` reads a file again (a run; nothing used
+  changes), `readings/{sha256}/diff` says what another reading would change, and `readings/{sha256}:accept` takes it,
+  with a reason. A reading with only the items the checklists gained (a run makes it) is taken at the next send, whose
+  plan says what it adds.
 - the source viewer: a delivered file's pages drawn as they were read (the reading copy made again from its bytes,
   `modeler_intake.room.reading_pdf`), each page's size in points so a chip's box is highlighted where it falls, and a
   sheet's or a body's numbered lines.
@@ -31,8 +36,9 @@ import contextlib
 import hashlib
 import json
 import logging
+from collections import Counter
 from collections.abc import Callable
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, get_args
 
 from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
@@ -49,6 +55,8 @@ from modeler_api.views.dataroom import (
     PublicationSent,
     RoomPublication,
     RoomPublished,
+    RoomReadingDiff,
+    RoomReadings,
     RoomRun,
     RoomRunEstimate,
     RoomUploaded,
@@ -63,6 +71,14 @@ from modeler_project.brief import ProjectBrief
 from modeler_project.brief_ops import BRIEF_ID
 from modeler_project.dataroom import DataRoomStore, DataRoomView, room_view
 from modeler_project.dataroom.clinical import subject_id
+from modeler_project.dataroom.file_readings import (
+    FileReading,
+    ItemState,
+    ReadingStore,
+    reading_diff,
+    same_lines,
+    to_extraction,
+)
 from modeler_project.dataroom.model import EXCLUDED_BY_HAND, FileView, Value
 from modeler_project.dataroom.publish import (
     Publication,
@@ -72,8 +88,10 @@ from modeler_project.dataroom.publish import (
     publication_id,
     publication_record,
     publish,
+    sent_readings,
 )
 from modeler_project.dataroom.reading import import_existing
+from modeler_project.dataroom.reading_changes import Addition, addition_notes, take_reading, waiting_additions
 from modeler_project.dataroom.withheld import LINE as WITHHELD_LINE
 from modeler_project.dataroom.withheld import RoomWithheld, withheld_file, withheld_of, withhold_room
 from modeler_project.inputs import refresh_inputs
@@ -532,12 +550,32 @@ def _sent(room: DataRoomStore, principal: Any, store: ProjectStore) -> dict[str,
 @router.get(f"{BASE}/publication", **answers(RoomPublication))
 def get_dataroom_publication(project_id: str, principal: Reader, store: StoreDep) -> dict[str, Any]:
     """What "Send to the model" would send now (evidence items and observed datasets), what blocks it (a study already
-    in the project through Delivery or Inputs too), and what is sent otherwise than the files might suggest; nothing is
-    written. `last`: the room's latest send, who made it and when."""
+    in the project through Delivery or Inputs too), and what is sent otherwise than the files might suggest (what the
+    checklists' new items add among it); nothing is written. `last`: the room's latest send, who made it and when."""
     room = _room(project_id, principal, store)
-    view, hidden = room_of(room), blinded_sources(room.ws)
-    return envelope({**_publication(plan_publication(view, by=principal.user_id, ws=room.ws, hidden=hidden),
-                                    withheld_of(view, hidden)), "last": _sent(room, principal, store)})
+    hidden = blinded_sources(room.ws)
+    view, plan, _additions = _send_plan(room, hidden, by=principal.user_id)
+    return envelope({**_publication(plan, withheld_of(view, hidden)), "last": _sent(room, principal, store)})
+
+
+def _send_plan(room: DataRoomStore, hidden: Any, *, by: str) -> tuple[DataRoomView, Publication, list[Addition]]:
+    """The room as a send now would take it, and the send's plan. An additive reading waiting (the checklists gained
+    items; spec §5.3: taken at the next send, never before) stands in place of the project's, and the notes say what it
+    adds; nothing is written here. A block that only what it adds raises says so: such a reading can be accepted first,
+    to settle it in the room."""
+    additions = waiting_additions(room)
+    if not additions:
+        view = room_of(room)
+        return view, plan_publication(view, by=by, ws=room.ws, hidden=hidden), additions
+    view = room_view(room, {a.sha256: a.extraction for a in additions})
+    plan = plan_publication(view, by=by, ws=room.ws, hidden=hidden)
+    withheld = withheld_of(view, hidden)
+    blocked = plan.blocked
+    if blocked and set(blocked) - set(plan_publication(room_of(room), by=by, ws=room.ws, hidden=hidden).blocked):
+        blocked = (*blocked, "this comes from what the send would add to "
+                   + ", ".join(a.path for a in additions) + ": accept those readings first, to settle it in the room")
+    notes = (*addition_notes(additions, lambda sha: bool(withheld.file(sha))), *plan.notes)
+    return view, plan.model_copy(update={"blocked": blocked, "notes": notes}), additions
 
 
 class RoomPublish(BaseModel):
@@ -588,22 +626,25 @@ def publish_dataroom(project_id: str, principal: Writer, store: StoreDep, settin
 def _publish(room: DataRoomStore, principal: Principal, store: ProjectStore, settings: Settings,
              body: RoomPublish) -> dict[str, Any]:
     project_id = room.ws.project_id
-    view, by, reason = room_of(room), principal.user_id, body.reason.strip()
+    by, reason = principal.user_id, body.reason.strip()
     # D-15: a blinded study's arms are not written (T52); the lines are written from the whole room, and while anything
     # is withheld, their digits are masked (T47)
     hidden = blinded_sources(room.ws)
+    view, plan, additions = _send_plan(room, hidden, by=by)
     said = _said(withheld_of(view, hidden))
     if body.intent and (earlier := room.sent(body.intent)) is not None:
         if earlier.get("by") != by:
             raise HTTPException(status_code=409, detail="this press is another person's send: press Send again")
         return _repeated(earlier, said)
-    plan = plan_publication(view, by=by, ws=room.ws, hidden=hidden)
     if plan.blocked:
         blocked = [said(b) for b in plan.blocked]
         raise HTTPException(status_code=409, detail={"code": "NOT_READY", "message": "not sent to the model: "
                                                      + " · ".join(blocked), "blocked": blocked})
     ensure_step_up(principal)       # the signature comes from the token's recent step-up, never a password
-    basis = publication_basis(view, plan, hidden=hidden, question=room.question_record())   # no blinded study's details (T61)
+    # no blinded study's details (T61); the frozen readings its extractions came from (T79), those this send takes among
+    # them (T80)
+    readings = sent_readings(room) | {a.sha256: a.reading.reading_id for a in additions}
+    basis = publication_basis(view, plan, hidden=hidden, readings=readings, question=room.question_record())
     digest = basis_sha256(basis)
     pub_id = publication_id()
     record = json.dumps({"evidence": [e.id for e in plan.evidence], "datasets": [d.id for d in plan.datasets],
@@ -613,6 +654,8 @@ def _publish(room: DataRoomStore, principal: Principal, store: ProjectStore, set
                                    record_id=f"{project_id}/dataroom/publication/{pub_id}",
                                    record_sha256=hashlib.sha256(record.encode()).hexdigest(), acr=principal.acr or "")
     record_signature(settings, principal.tenant_id, signature)
+    for a in additions:        # signed: the project takes the readings the send was planned with (spec §5.3), audited
+        take_reading(room, a.reading, by=by, reason=f"taken at the send {pub_id}: what the checklists now also ask")
     try:
         written = publish(room.ws, view, by=by, reason=reason, hidden=hidden, publication=pub_id)
     except ValueError as exc:
@@ -641,6 +684,128 @@ def _publish(room: DataRoomStore, principal: Principal, store: ProjectStore, set
                      "signature_id": signature.signature_id, "manifestation": signature.manifestation(), "repeated": False})
 
 
+# --- frozen readings: re-reading on purpose (plan 2026-12-11 §T80) -------------------------------------------------
+
+
+def _readings(room: DataRoomStore, principal: Any, store: ProjectStore) -> dict[str, Any]:
+    """Each file the project uses a frozen reading of, with what it could take instead. No value of a file is in it
+    (D-15 needs nothing left out)."""
+    readings, project = ReadingStore(room.ws), room.ws.project_id
+    names = _people(principal, store)
+    files = []
+    for f in room.files():
+        if f.duplicate_of or f.same_content_as or (used := readings.used(f.sha256, project)) is None:
+            continue
+        counts = Counter(s.state for s in used.items)
+        waiting = readings.waiting_additive(f.sha256, project)
+        doc = room.doc(f.sha256)
+        files.append({
+            "path": f.path, "sha256": f.sha256, "reading_id": used.reading_id, "kind": used.kind,
+            "reader_version": used.reader.reader_version, "items": {s: counts[s] for s in get_args(ItemState)},
+            "newer_readings": [{"reading_id": r.reading_id, "kind": r.kind, "reader_version": r.reader.reader_version,
+                                "read_at": r.read_at.isoformat(), "by": names.get(r.by, r.by)}
+                               for r in readings.newer(f.sha256, project)],
+            "additive_waiting": waiting.reading_id if waiting is not None else "",
+            "newer_reader": doc is not None
+            and agent_jobs.reader_version_now(doc, ocr=bool(f.ocr_pages)) != used.reader.reader_version})
+    return {"files": files}
+
+
+def _reading(room: DataRoomStore, sha256: str, reading_id: str) -> FileReading:
+    """A reading of this content the project may see: never another project's imported one (it is that project's)."""
+    got = ReadingStore(room.ws).get(sha256, reading_id)
+    if got is None or (got.kind == "imported" and got.project != room.ws.project_id):
+        raise HTTPException(status_code=404, detail=f"no reading {reading_id} of this file")
+    return got
+
+
+def _readable(room: DataRoomStore, sha256: str, *readings: FileReading) -> FileView:
+    """A delivered file whose `readings` the reader may see: `_file`'s D-15 rule, applied also to the room as it would
+    be with each reading taken, since another reading may hold a blinded study's value the project's does not."""
+    file = _file(room, sha256)
+    hidden = blinded_sources(room.ws)
+    for reading in readings if hidden else ():
+        view = room_view(room, {sha256: to_extraction(reading, file.path)})
+        if (by := withheld_file(view, hidden, sha256)) is not None:
+            raise _blinded(by)
+    return file
+
+
+@router.get(f"{BASE}/readings", **answers(RoomReadings))
+def get_dataroom_readings(project_id: str, principal: Reader, store: StoreDep) -> dict[str, Any]:
+    """The frozen reading the project uses for each file, how its checklist items ended, the readings frozen since, whether
+    one with newly asked items waits for the next send, and whether the file would be read otherwise now."""
+    return envelope(_readings(_room(project_id, principal, store), principal, store))
+
+
+@router.post(f"{BASE}/readings/{{sha256}}:reread", status_code=202, **answers(RoomRun))
+def reread_dataroom_file(project_id: str, sha256: str, principal: Writer, store: StoreDep) -> dict[str, Any]:
+    """Read a file again with the reader as it is now, as a run (`GET run`). The new reading is kept beside the one the
+    project uses; nothing changes until a person accepts it. 409 while a run runs or is paused, and for a file no model
+    has read."""
+    room = _room(project_id, principal, store)
+    file = _readable(room, sha256)
+    if file.same_content_as:        # the run reads one of two copies of a text, never this one
+        raise HTTPException(status_code=409, detail=f"this file says what {file.same_content_as} says: read that one again")
+    known = room.extraction(sha256)
+    if ReadingStore(room.ws).used(sha256, project_id) is None and (known is None or known[1].get("agent") == "code"):
+        raise HTTPException(status_code=409, detail="no model has read this file yet: there is nothing to read again")
+    if jobs.running(store, principal.tenant_id, project_id, "dataroom"):
+        raise HTTPException(status_code=409, detail=BUSY)
+    if room.run().get("state") == "paused":       # a new run would take the paused one's place
+        raise HTTPException(status_code=409, detail="a run is paused: resume it first")
+    dataroom_runs.begin(store, room, by=principal.user_id, stages=["extract"], files=[file.path], reread=True)
+    return envelope(_run_view(room, True))
+
+
+@router.get(f"{BASE}/readings/{{sha256}}/diff", **answers(RoomReadingDiff))
+def get_dataroom_reading_diff(project_id: str, sha256: str, principal: Reader, store: StoreDep,
+                              base: Annotated[str, Query(description="the reading compared from")],
+                              new: Annotated[str, Query(description="the reading compared with it")]) -> dict[str, Any]:
+    """What reading `new` of a file gives otherwise than reading `base`: facts added, removed and changed, checklist
+    items whose outcome differs, and tables."""
+    room = _room(project_id, principal, store)
+    _file(room, sha256)
+    old, then = _reading(room, sha256, base), _reading(room, sha256, new)
+    file = _readable(room, sha256, old, then)
+    return envelope({"sha256": sha256, "path": file.path, "base": base, "new": new,
+                     "diff": reading_diff(old, then).model_dump(mode="json")})
+
+
+class RoomReadingAccept(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reading_id: str = Field(description="the reading of this file the project uses from now on")
+    reason: str = Field(description="why it is taken")
+
+
+@router.post(f"{BASE}/readings/{{sha256}}:accept", **answers(RoomReadings))
+def accept_dataroom_reading(project_id: str, sha256: str, principal: Writer, store: StoreDep,
+                            body: RoomReadingAccept) -> dict[str, Any]:
+    """Use another reading of a file from now on (audited, with the reason): the project's facts of the file become that
+    reading's. 409 while a run runs, for the reading already used, and for one made from other lines of the file."""
+    room = _room(project_id, principal, store)
+    _file(room, sha256)
+    if not body.reason.strip():
+        raise HTTPException(status_code=422, detail="say why this reading is taken")
+    reading = _reading(room, sha256, body.reading_id)
+    file = _readable(room, sha256, reading)
+    if jobs.running(store, principal.tenant_id, project_id, "dataroom"):
+        raise HTTPException(status_code=409, detail=BUSY)
+    with room.sending():           # never in the middle of a send, which takes readings too
+        used = ReadingStore(room.ws).used(sha256, project_id)
+        if used is None:
+            raise HTTPException(status_code=409, detail="the project uses no reading of this file yet: run the room")
+        if used.reading_id == reading.reading_id:
+            raise HTTPException(status_code=409, detail=f"the project already uses reading {reading.reading_id}")
+        doc = room.doc(sha256)
+        if reading.kind != "imported" and doc is not None and not same_lines(reading, doc, ocr=bool(file.ocr_pages)):
+            raise HTTPException(status_code=409, detail=f"reading {reading.reading_id} was made from other lines of this "
+                                                        "file (another parser or OCR setting): read it again instead")
+        take_reading(room, reading, by=principal.user_id, reason=body.reason.strip())
+    return envelope(_readings(room, principal, store))
+
+
 # --- the source viewer ---------------------------------------------------------------------------------------------
 
 _copies: _Memo[str, bytes | None] = _Memo(4)                      # sha256 -> the reading copy (a PDF), None: no pages
@@ -657,10 +822,14 @@ def _file(room: DataRoomStore, sha256: str) -> FileView:
     hidden = blinded_sources(room.ws)
     by = withheld_file(room_of(room), hidden, sha256) if hidden else None
     if by is not None:
-        raise HTTPException(status_code=409, detail={"code": "BLINDED", "blinded_by": list(by), "message": (
-            f"this file holds the values of {', '.join(by) or 'a study'}, blinded until the MAP is signed (D-15): it is "
-            "not served until then, its pages and parts neither")})
+        raise _blinded(by)
     return found
+
+
+def _blinded(by: tuple[str, ...]) -> HTTPException:
+    return HTTPException(status_code=409, detail={"code": "BLINDED", "blinded_by": list(by), "message": (
+        f"this file holds the values of {', '.join(by) or 'a study'}, blinded until the MAP is signed (D-15): it is "
+        "not served until then, its pages and parts neither")})
 
 
 def _parts(room: DataRoomStore, file: FileView) -> list[Part]:

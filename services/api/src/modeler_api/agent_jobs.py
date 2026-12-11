@@ -559,8 +559,17 @@ def _paid_budget(store, run_id: str) -> Any:
                        month_spent=ledger.month_usd, record=lambda row: ledger.record(row | where))
 
 
+def reader_version_now(doc, *, ocr: bool) -> str:
+    """The `reader_version` a reading of `doc` made now would have; a reading with another one is offered a re-read
+    (plan T80)."""
+    from modeler_agents.dataroom.checklist_reader import reading_version
+    from modeler_project.dataroom.reading_checklists import checklists
+
+    return reading_version(doc, checklists=checklists(), ocr=ocr)
+
+
 def dataroom_run(store, *, actor: str, stages=None, redo=(), files=None, use_ocr: bool = True,
-                 resume: Literal["auto", "now"] | None = None) -> dict[str, Any]:
+                 resume: Literal["auto", "now"] | None = None, reread: bool = False) -> dict[str, Any]:
     """The Data room's run on `store` (a `DataRoomStore`): the files read by code (OCR included), then A6 the question, A7
     the files sorted, A8 the extraction, A9 the check and A10 the writing, each on the model the admin console set for it
     (`chat_model`, read for each stage, so a change in the console applies from the next stage); a stage whose agent has
@@ -569,7 +578,8 @@ def dataroom_run(store, *, actor: str, stages=None, redo=(), files=None, use_ocr
 
     Each paid model (`platform_settings.PAID_PROVIDERS`) runs behind the run's and the month's caps: reaching one pauses
     the run (`modeler_agents.spend`). `resume`: go on with the paused run where it stopped ("auto": the clock; "now": a
-    person, or an administrator's change), `actor` being who resumed it."""
+    person, or an administrator's change), `actor` being who resumed it. `reread`: the files named are read anew,
+    beside the readings the project uses (plan T80)."""
     import uuid
 
     from modeler_agents.dataroom import run_room
@@ -585,7 +595,7 @@ def dataroom_run(store, *, actor: str, stages=None, redo=(), files=None, use_ocr
         return guard_paid(model, budget, platform_settings.PAID_PROVIDERS, agent)
 
     return run_room(store, chat_for=chat_for, actor=actor, stages=stages, redo=redo, files=files or None,
-                    use_ocr=use_ocr, resume=resume, run_id=run_id, withheld=lambda: withheld_files(store),
+                    use_ocr=use_ocr, resume=resume, run_id=run_id, reread=reread, withheld=lambda: withheld_files(store),
                     verify=lambda room: room_slot_check(room, budget=budget))
 
 
@@ -623,10 +633,11 @@ def room_slot_check(room: Any, budget: Any = None) -> str:
 def dataroom_estimate(store) -> dict[str, Any]:
     """What the next Data room run would cost on the paid models its agents start on (`modeler_agents.dataroom.cost`):
     every agent's model, the files still to read, and the estimate in dollars (none when no agent is on a paid model)."""
-    from modeler_agents.dataroom.cost import estimate, files_to_do
+    from modeler_agents.dataroom.cost import estimate, files_to_do, reader_conversations
 
     models: dict[str, tuple[str, str]] = {}
-    for agent in (*DATAROOM_AGENTS, "A2"):         # A2: the slot stage's public lookups
+    # A2: the slot stage's public lookups; reader_second: the second reading's own model, when one is set (T79)
+    for agent in (*DATAROOM_AGENTS, "A2", "reader_second"):
         model, _problem = project_model(agent, store.ws)
         if model is not None:
             first = model.models[0] if hasattr(model, "models") else model
@@ -637,6 +648,8 @@ def dataroom_estimate(store) -> dict[str, Any]:
 
     to_do = files_to_do(store)
     # the slot agents read every file the room uses once the run has read these (an upper bound: some are sorted out)
-    return estimate(to_do, models, platform_settings.PAID_PROVIDERS, pool_files=len(_used_files(store)) + len(to_do)) | {
+    # a first reading is several conversations a file (T79); a file with a frozen reading is not in `to_do`
+    return estimate(to_do, models, platform_settings.PAID_PROVIDERS, pool_files=len(_used_files(store)) + len(to_do),
+                    reading=reader_conversations(store, to_do)) | {
         "run_cap_usd": caps["run_usd"], "month_cap_usd": caps["month_usd"],
         "month_spent_usd": platform_settings.PaidSpend(root).month_usd()}

@@ -1,0 +1,15 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.2 panel (ac), ESM page 15: 'Metformin − 850 mg, po', legend 'Venous Blood Plasma, Robert et al. 2003 (fed)',
+# y-axis 'Metformin Blood [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 251.442 = 0 h, point 359.710 = 24; y log point 89.864 = 10 µg/ml, point 192.792 = 0.001 (least squares over 5 x and 5 y labelled ticks; max residual x 0.004 pt, y 0.004 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+robert2003-po-tab-850mg-fed-plasma,ESM Fig S2.4.2 (ac),15,venous blood plasma,1.2502,1.2502,h,0.8399,µg/ml,,,257.082,117.545,0.222,0.0752,digitised UNVERIFIED
+robert2003-po-tab-850mg-fed-plasma,ESM Fig S2.4.2 (ac),15,venous blood plasma,2.2504,2.2504,h,1.335,µg/ml,,,261.594,112.369,0.222,0.119,digitised UNVERIFIED
+robert2003-po-tab-850mg-fed-plasma,ESM Fig S2.4.2 (ac),15,venous blood plasma,3.25,3.25,h,1.567,µg/ml,,,266.103,110.580,0.222,0.14,digitised UNVERIFIED
+robert2003-po-tab-850mg-fed-plasma,ESM Fig S2.4.2 (ac),15,venous blood plasma,4.2502,4.2502,h,1.424,µg/ml,,,270.615,111.648,0.222,0.127,digitised UNVERIFIED
+robert2003-po-tab-850mg-fed-plasma,ESM Fig S2.4.2 (ac),15,venous blood plasma,6.2499,6.2499,h,0.7832,µg/ml,,,279.636,118.326,0.222,0.0701,digitised UNVERIFIED
+robert2003-po-tab-850mg-fed-plasma,ESM Fig S2.4.2 (ac),15,venous blood plasma,9.2505,9.2505,h,0.3796,µg/ml,,,293.173,126.420,0.222,0.034,digitised UNVERIFIED

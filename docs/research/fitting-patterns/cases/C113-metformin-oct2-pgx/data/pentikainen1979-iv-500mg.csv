@@ -1,0 +1,29 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.1 panel (c), ESM page 11: 'Metformin − 500 mg, iv', legend 'Venous Blood Plasma, Pentikäinen et al. 1979',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 177.322 = 0 h, point 284.310 = 12; y log point 299.520 = 100 µg/ml, point 402.440 = 0.01 (least squares over 5 x and 5 y labelled ticks; max residual x 0.004 pt, y 0.000 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,0.049953,0.049953,h,33.61,µg/ml,,,177.767,311.702,0.112,3.01,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,0.099958,0.099958,h,30.45,µg/ml,,,178.213,312.806,0.112,2.73,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,0.12983,0.12983,h,24.15,µg/ml,,,178.479,315.398,0.112,2.16,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,0.19997,0.19997,h,22.3,µg/ml,9.16,13.14,179.105,316.289,0.112,2,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,0.24997,0.24997,h,18.95,µg/ml,,,179.551,318.108,0.112,1.7,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,0.32984,0.32984,h,13.88,µg/ml,,,180.263,321.585,0.112,1.24,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,0.49999,0.49999,h,8.584,µg/ml,,,181.780,326.956,0.112,0.768,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,0.6198,0.6198,h,7.407,µg/ml,,,182.848,328.605,0.112,0.663,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,0.84969,0.84969,h,5.222,µg/ml,,,184.898,332.509,0.112,0.467,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,0.9997,0.9997,h,3.664,µg/ml,0.345,3.319,186.235,336.468,0.112,0.328,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,1.4997,1.4997,h,2.324,µg/ml,0.3,2.024,190.693,341.555,0.112,0.208,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,1.9998,1.9998,h,1.535,µg/ml,0.406,1.129,195.151,346.189,0.112,0.137,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,2.9999,2.9999,h,0.9172,µg/ml,0.211,0.7066,204.068,351.946,0.112,0.0821,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,4,4,h,0.5616,µg/ml,0.0987,0.4628,212.984,357.428,0.112,0.0503,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,5.0001,5.0001,h,0.3881,µg/ml,0.111,0.2772,221.901,361.557,0.112,0.0347,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,6.0001,6.0001,h,0.2761,µg/ml,0.098,0.1781,230.817,365.363,0.112,0.0247,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,7.0002,7.0002,h,0.1893,µg/ml,0.0714,0.118,239.734,369.579,0.112,0.0169,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,8,8,h,0.113,µg/ml,0.0394,0.0736,248.647,375.344,0.112,0.0101,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,9.0001,9.0001,h,0.08347,µg/ml,,,257.564,378.728,0.112,0.00747,digitised UNVERIFIED
+pentikainen1979-iv-500mg,ESM Fig S2.4.1 (c),11,venous blood plasma,10,10,h,0.05475,µg/ml,0.0203,0.03443,266.480,383.441,0.112,0.0049,digitised UNVERIFIED

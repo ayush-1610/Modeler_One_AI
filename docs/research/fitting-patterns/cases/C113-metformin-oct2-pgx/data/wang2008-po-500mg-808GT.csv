@@ -1,0 +1,21 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S5.3.1 panel (c), ESM page 72: 'Metformin − 500 mg, po', legend 'GT, Wang et al. 2008',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 182.490 = 147 h, point 284.310 = 165; y log point 301.508 = 10 µg/ml, point 404.436 = 0.001 (least squares over 7 x and 5 y labelled ticks; max residual x 0.000 pt, y 0.004 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+wang2008-po-500mg-808GT,ESM Fig S5.3.1 (c),72,plasma,146.5,146.5,h,0.5372,µg/ml,0.294,0.2434,179.654,334.183,0.177,0.0481,digitised UNVERIFIED
+wang2008-po-500mg-808GT,ESM Fig S5.3.1 (c),72,plasma,147.01,147.01,h,0.9951,µg/ml,0.302,0.6938,182.552,327.295,0.177,0.0891,digitised UNVERIFIED
+wang2008-po-500mg-808GT,ESM Fig S5.3.1 (c),72,plasma,147.5,147.5,h,1.047,µg/ml,0.271,0.7754,185.340,326.730,0.177,0.0937,digitised UNVERIFIED
+wang2008-po-500mg-808GT,ESM Fig S5.3.1 (c),72,plasma,148,148,h,1.042,µg/ml,0.274,0.7688,188.126,326.777,0.177,0.0933,digitised UNVERIFIED
+wang2008-po-500mg-808GT,ESM Fig S5.3.1 (c),72,plasma,149,149,h,1.007,µg/ml,,,193.805,327.166,0.177,0.0901,digitised UNVERIFIED
+wang2008-po-500mg-808GT,ESM Fig S5.3.1 (c),72,plasma,149.99,149.99,h,0.8683,µg/ml,0.128,0.7407,199.429,328.818,0.177,0.0777,digitised UNVERIFIED
+wang2008-po-500mg-808GT,ESM Fig S5.3.1 (c),72,plasma,151.01,151.01,h,0.6742,µg/ml,0.124,0.5499,205.157,331.645,0.177,0.0604,digitised UNVERIFIED
+wang2008-po-500mg-808GT,ESM Fig S5.3.1 (c),72,plasma,152,152,h,0.4849,µg/ml,,,210.746,335.328,0.177,0.0434,digitised UNVERIFIED
+wang2008-po-500mg-808GT,ESM Fig S5.3.1 (c),72,plasma,154,154,h,0.2799,µg/ml,0.045,0.2348,222.071,341.471,0.177,0.0251,digitised UNVERIFIED
+wang2008-po-500mg-808GT,ESM Fig S5.3.1 (c),72,plasma,156.01,156.01,h,0.1564,µg/ml,0.0155,0.1409,233.431,347.976,0.177,0.014,digitised UNVERIFIED
+wang2008-po-500mg-808GT,ESM Fig S5.3.1 (c),72,plasma,158,158,h,0.09903,µg/ml,,,244.725,353.080,0.177,0.00886,digitised UNVERIFIED
+wang2008-po-500mg-808GT,ESM Fig S5.3.1 (c),72,plasma,160,160,h,0.05999,µg/ml,,,256.053,358.682,0.177,0.00537,digitised UNVERIFIED

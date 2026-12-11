@@ -1,0 +1,20 @@
+# digitised, UNVERIFIED (FS-02b, 2026-12-11). Source: sources/40262_2020_896_MOESM1_ESM.pdf (Hanke 2020 ESM, PMID 32449077),
+# ESM Fig S2.4.2 panel (h), ESM page 12: 'Metformin − 500 mg, po', legend 'Venous Blood Plasma, Sambol et al. 1996b',
+# y-axis 'Metformin Plasma [µg/ml]', x-axis 'Time [h]'. Observed arithmetic means (the figure's markers); sd is the
+# error bar's upper end minus the mean (sd empty: no bar drawn); sd_lower_end is the bar's lower end as drawn (log axis).
+# Method: the ESM figures are vector graphics; marker and tick positions are read from the PDF objects (pdfplumber),
+# in PDF points, origin top-left (x_pt, y_pt); mapping point -> data with pbpk_domain.digitize (two reference points per
+# axis). dx_per_pt / dy_per_pt: data units per PDF point at that marker.
+# calibration: x linear point 252.439 = 0 h, point 359.711 = 30; y log point 417.368 = 10 µg/ml, point 520.296 = 0.001 (least squares over 6 x and 5 y labelled ticks; max residual x 0.003 pt, y 0.004 pt)
+study_id,figure,esm_page,matrix,time_h,time_as_plotted,time_unit_as_plotted,conc,conc_unit,sd,sd_lower_end,x_pt,y_pt,dx_per_pt,dy_per_pt,status
+sambol1996b-po-tab-500mg,ESM Fig S2.4.2 (h),12,venous blood plasma,0.99987,0.99987,h,0.7588,µg/ml,,,256.014,446.184,0.28,0.0679,digitised UNVERIFIED
+sambol1996b-po-tab-500mg,ESM Fig S2.4.2 (h),12,venous blood plasma,1.5003,1.5003,h,0.8953,µg/ml,,,257.803,444.335,0.28,0.0801,digitised UNVERIFIED
+sambol1996b-po-tab-500mg,ESM Fig S2.4.2 (h),12,venous blood plasma,1.9998,1.9998,h,0.9283,µg/ml,,,259.589,443.931,0.28,0.0831,digitised UNVERIFIED
+sambol1996b-po-tab-500mg,ESM Fig S2.4.2 (h),12,venous blood plasma,2.5002,2.5002,h,0.9509,µg/ml,,,261.379,443.662,0.28,0.0851,digitised UNVERIFIED
+sambol1996b-po-tab-500mg,ESM Fig S2.4.2 (h),12,venous blood plasma,2.9998,2.9998,h,0.9627,µg/ml,,,263.165,443.525,0.28,0.0862,digitised UNVERIFIED
+sambol1996b-po-tab-500mg,ESM Fig S2.4.2 (h),12,venous blood plasma,3.9997,3.9997,h,0.8982,µg/ml,,,266.741,444.299,0.28,0.0804,digitised UNVERIFIED
+sambol1996b-po-tab-500mg,ESM Fig S2.4.2 (h),12,venous blood plasma,6.0004,6.0004,h,0.5302,µg/ml,,,273.895,450.191,0.28,0.0475,digitised UNVERIFIED
+sambol1996b-po-tab-500mg,ESM Fig S2.4.2 (h),12,venous blood plasma,8.0003,8.0003,h,0.3092,µg/ml,,,281.046,456.217,0.28,0.0277,digitised UNVERIFIED
+sambol1996b-po-tab-500mg,ESM Fig S2.4.2 (h),12,venous blood plasma,12,12,h,0.1089,µg/ml,,,295.348,467.874,0.28,0.00975,digitised UNVERIFIED
+sambol1996b-po-tab-500mg,ESM Fig S2.4.2 (h),12,venous blood plasma,16,16,h,0.0469,µg/ml,,,309.650,477.293,0.28,0.0042,digitised UNVERIFIED
+sambol1996b-po-tab-500mg,ESM Fig S2.4.2 (h),12,venous blood plasma,24,24,h,0.01742,µg/ml,,,338.258,488.364,0.28,0.00156,digitised UNVERIFIED

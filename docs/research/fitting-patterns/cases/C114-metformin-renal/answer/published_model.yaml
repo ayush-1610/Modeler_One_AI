@@ -1,0 +1,40 @@
+# BLINDED: the published metformin renal impairment model and results (Hanke 2020, PMID 32449077). Never given to the
+# strategist. FS-02b, UNVERIFIED. Values as printed in ESM Table S8.3.1 (ESM p. 92) and main text Fig 6 unless stated.
+# The healthy-adult model is C113's answer (../../C113-metformin-oct2-pgx/answer/published_model.yaml).
+case_id: C114-metformin-renal
+status: UNVERIFIED
+platform: 'PK-Sim 8.0 (Methods, Software)'
+fitted_parameters:
+- name: inhibition of muscle PMAT and hepatic OCT1 uptake as a linear function of GFR
+  value: 'Factor = 1 / (1.027 * GFR - 0.758)'
+  unit: GFR in ml/min
+  source: 'fitted to the Sirtori 1978 IV CKD3A-5 patients (ESM p. 90, Table S8.3.1 footnote b)'
+  tabulated: 'CKD3A 0.019; CKD3B 0.026; CKD4 0.045; CKD5 0.144; healthy 1.000'
+model_choices:
+- 'individual GFR used as reported; stage GFR for population simulations: healthy 116.6, 3A 52.5, 3B 37.5, 4 22.5,
+  5 7.5 ml/min'
+- 'renal secretion via OCT2 and MATE1 reduced in proportion to GFR, "intact nephron hypothesis" (refs [84-86]): factor
+  = actual GFR / age-based healthy GFR; tabulated 3A 0.45, 3B 0.32, 4 0.19, 5 0.06'
+- 'haematocrit reduced with CKD stage (ref [87]): 3A 0.90, 3B 0.90, 4 0.82, 5 0.63'
+- 'albumin and alpha-1-acid glycoprotein not changed (metformin unbound)'
+- 'dose form: not stated in the paper; for the healthy arms the OSP snapshot uses doses below the printed ones (see
+  C113 answer); the snapshot has no renal-impairment arm (FS-08)'
+- 'basolateral small intestinal permeability factor 0.50 in CKD3A-5 ("Hypothesis"; surrogate for inhibition of
+  unknown basolateral transporters by uremic solutes, ESM p. 90)'
+- 'induction of OCT2 1.33-fold and MATE1 2.99-fold in CKD4-5, assumed from hyperuricemic rats (ref [89]); "greatly
+  improving the predictions in severe renal disease" (ESM p. 90)'
+results:
+  dose_recommendation: 'Fig 6d legend: doses to match the steady-state AUC of 1000 mg po tid in healthy: CKD3A 292 mg,
+    CKD3B 157 mg, CKD4 214 mg, CKD5 43 mg. Discussion: "model-based recommendation of 200 mg three times daily for CKD4
+    patients with T2DM"'
+  dose_table_fig6: 'Fig 6 table, [Dose %] of a 3-times daily 1000 mg regimen (model-based / German label / US label):
+    healthy 100.0 / 100.0 / 100.0; 3A 29.2 / 66.7 / ?; 3B 15.7 / 33.3 / ?; 4 21.4 / contraind. / contraind.; 5 contraind.
+    / contraind. / contraind.'
+  mrd_table_S8_5_1: 'ESM p. 100: Sirtori 3A 1.35, 3A 1.89, 3B 2.00, 4 1.16, 5 1.31; Dissanayake 250 1.08, 500 1.07,
+    1000 1.43; Lalau 3A 1.31, 3B 1.63, 4 1.87; Sambol 1995 CKD2 1.75, 3B 3.36, 4 3.03; overall MRD 2.01 (1.07-3.36)'
+  gmfe_table_S8_5_2: 'ESM p. 102: test-set GMFE AUClast 1.32 (1.01-1.85), 9/9 <= 2; Cmax 1.22 (1.03-1.43), 9/9 <= 2;
+    overall AUClast 1.27 (1.00-1.85), 14/14 <= 2. Example rows (pred / obs / ratio, AUC then Cmax): Sambol 1995 CKD2
+    8.27/12.08/0.68, 1.44/1.84/0.79; CKD3B 30.77/56.99/0.54, 2.86/4.09/0.70; CKD4 31.47/51.98/0.61, 2.91/3.86/0.75'
+  conclusion: 'counter-regulatory mechanisms (OCT2 / MATE1 induction) indicated in severe renal disease (Abstract,
+    Results)'
+figures: 'main text Fig 6a-d; ESM Figs S8.4.1-S8.4.3, S8.5.1-S8.5.2'

@@ -42,6 +42,162 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Tests:** `packages/pbpk-domain/tests/test_acceptance_pe10.py` (`FS-28`); `test_plan_api` (review payload);
   `e2e/review-sign.spec.ts` (the rule on screen).
 
+### T94: the kept Data room is kept by its store's folder and its files' content, never their time or size (2026-12-11)
+- **What changed (API, project model):** `modeler_api/room_cache.room_of` keys the assembled room by (tenant, project,
+  the store's resolved folder, stamp); the stamp is each file's path and the sha256 of its bytes (the skip list as it
+  was: run.json, uploads.json, publications/, dot files, locks), plus the names of the versions of the project's
+  slot-review evidence (`ev-sr*`, which `slot_mw` reads from outside the room's folder, T69). A store with no folder is
+  assembled each time. The other read caches keyed by time or size follow the same rule: `DocCache` (the read
+  documents) by path and the sha256 of the compressed bytes instead of inode, mtime and size; `formulation_way`'s
+  ledger signature by the logs' sha256 instead of size and mtime, and the client records' signature by each record's
+  version names instead of its folder's mtime. `_Memo` caches keyed by sha256 (`_copies`, `_pages`) and the
+  `lru_cache`s of packaged rules were already exact; `reference_models._published` is keyed by the installed
+  snapshot's full path (unchanged).
+- **Why:** two stores with the same tenant/project ids, relative paths, sizes and mtimes shared one room, so a D-15
+  masking test was served another test's room (order-dependent failures in `test_audit_masks_api.py` and
+  `test_evidence_masks_api.py`, CI on 84b3b7ca); in production a file rewritten in the same clock tick with the same
+  size (a withheld flag, a decision of equal length) left a stale room that could show or send what D-15 withholds.
+- **Impact:** no API or file format change. Cost measured on project 1's room (`01-metformin-vbe`, 14 files, 52 KB):
+  stamp 0.7-0.9 ms before, 0.5-1.0 ms after; a kept room is served in about 0.6 ms either way (about 1 ms more per MB
+  of room files). `services/api/tests/test_room_cache.py` (7 tests, T-94; also: a room made while a file changed is not kept, and the slot evidence counts before the room has a folder); the API suite passes in collection order
+  and reversed.
+- **Also (tests only):** reversing the API suite surfaced a second, unrelated order dependence: the intake loops set
+  `jobs.started_by` on the thread that runs them, and a test that runs one on its own thread left its person set for
+  `test_a_job_knows_who_started_it_and_each_agent_run_records_it`. An autouse fixture in `services/api/tests/conftest.py`
+  resets it around each test; production is unchanged (each job runs on its own thread, with its own context).
+### Proof in CI: the harness and the quoted-fact scorer; the readings are not recorded yet (T89) (2026-12-11)
+- **What changed (project model):** `value_score.score_facts(expected, facts, *, items=()) -> FactScore(found, wrong,
+  missing, flagged)` scores the facts a document states against a validation project's `expected.json` `dataroom`
+  section; every entry is in `SCORED` or `NOT_SCORED`. `dataroom.scoring.quoted_facts(ws)` gives the room's facts
+  (solubility table rows among them) and the item statuses of its frozen readings. `from_dataroom` is unchanged.
+- **New:** `validation/record_readings.py` records each project's readings with a real model (estimate only without
+  `--yes --cap`). `tests/validation/test_frozen_readings.py` replays them by zip and by loose files with a model that
+  refuses every call.
+- **Not proved yet:** no reading is recorded (it needs a paid model and the owner's yes), so the four proof tests of
+  plan §T89 **skip**. Only the harness is checked, with a scripted reader. The scorer's matching rules have not met a
+  real model's wording. The table floors of projects 2 and 5 have no measurement from before T79 (every readable key row).
+- **Estimate, not measured:** $10 to $24 on claude-sonnet-5-5, $20 to $47 on claude-opus-5-5 (the room's estimator);
+  a scripted run takes 357 conversations over the five projects. Every change of reader version needs a new recording.
+
+### A delivery with an image no longer fails the extract stage (T89) (2026-12-11)
+- **What was wrong:** since the switch to frozen readings (T79), a file the room reads from a copy it makes (an image
+  as a one-page scan, a rotated PDF turned upright, a `;`-delimited `.txt` export rewritten as CSV) gave a parsed
+  document naming the copy's content hash. The reader refused it ("the document is …, not the content … it is read
+  as"), and the whole run ended `failed`. Validation project 5 (its PNG figure) could not be read at all. Found by
+  T89 on a scripted run; no real run has hit it.
+- **What changed (intake, project model):** `modeler_intake.room.read_file` gives the document the delivered file's
+  hash, whatever copy the parser was given. `read_uploads` parses again a stored document that names another hash.
+  Parsed text, `SOURCE_VERSION` and the readings' key are unchanged.
+- **Impact:** such files are read and frozen like any other. Tests: `services/agents/tests/test_dataroom_reading_copy.py`.
+### Re-reading is deliberate: a newer reader never replaces a reading by itself; added checklist items; the diff (T80) (2026-12-11)
+- **What changed (project model, agents, API):**
+  - **Re-read on purpose** (`frozen.reread`): the file is read again from its start into a reading beside the one the
+    project uses (`kind="reread"`), **not accepted**. The project's facts change only when a person accepts it.
+  - **What changed** (`file_readings.reading_diff` → `ReadingDiff`): facts added, removed and changed, checklist items
+    whose outcome differs. Beyond the plan's four fields it also lists tables added and removed, and items only one of
+    the two readings asked, so a changed table unit or a new unsettled item cannot be accepted unseen.
+  - **A checklist that gained items** (`checklist_reader.read_additional`, `frozen.add_items`): the next run asks only
+    the new items (code first, a required one twice, no open pass) and freezes an `additive` reading with everything
+    read before copied unchanged. A value the earlier open pass read for a new item that differs from the item's own
+    reading makes the item `readings_disagree`. Only for a reading that differs from one made now by the checklists
+    alone: after a prompt, parser, line-reader or OCR change a re-read is offered instead. Imported readings are never
+    added to. The run estimate counts these files.
+  - **Taken at the next send** (spec §5.3): the send's preview and its notes list what the reading adds; the project
+    takes it only when the send is signed (audited, naming the publication), and the publication's basis records it.
+    The plan said `plan_publication` accepts it; `plan_publication` stays read-only (the preview calls it) and the
+    send does the accepting. If what is added raises a new block, the send says so and the reading can be accepted
+    first, to settle it in the room.
+  - `extraction_of` and `made_from` moved from `frozen.py` to `file_readings.py` (still importable from `frozen`); new
+    module `dataroom/reading_changes.py`; `room_view(store, replaced=…)` assembles the room with other extractions,
+    writing nothing.
+- **API contract** (`docs/api/openapi.json`, `apps/web/lib/api-types.ts`): four new routes under
+  `/projects/{project_id}/dataroom`:
+  - `GET readings`: per file the reading in use, its items by outcome, newer readings, a waiting additive one, and
+    `newer_reader` (the file would be read otherwise now);
+  - `POST readings/{sha256}:reread` (202, the run);
+  - `GET readings/{sha256}/diff?base=&new=`;
+  - `POST readings/{sha256}:accept` `{reading_id, reason}`: audited; 409 for the reading already used, or one made
+    from other lines of the file.
+  A file D-15 withholds is not re-read, compared or accepted (409 `BLINDED`), judged also on what the other reading
+  holds. `GET publication` now includes what a waiting additive reading adds.
+- **Why:** G5. The same bytes must give the same facts until a person decides otherwise.
+- **Impact:** no change for a project until a person re-reads, or the checklists change. After a checklist change, the
+  next run makes model calls for the new items only, and the next send takes them. The room shows none of this yet
+  (T82). Tested with scripted fakes only; no real model has re-read a file.
+- **Still open:** the checker (A9) is still not run before a reading is frozen (T79's deviation). It was added to
+  T80's scope after the rest was built, and is not built.
+
+### The switch: the room reads through frozen readings; A8's per-question extraction is retired (T79) (2026-12-11)
+- **What changed (agents, project model, API):** the Data room's extract stage (`stages.extract`) now reads each file
+  through its frozen reading (`modeler_agents/dataroom/frozen.py`, new; spec §5.1, §5.4, plan §T79):
+  - `reading_for(store, readings, path, doc, sha256, *, model, second, by, log_step, ocr, sets=None) -> (FileReading,
+    read_now)` looks in this order: the reading the project accepted (`used`), then the tenant's reading of the same
+    bytes by this reader (`current`; accepted for the project, no model call), then a first reading made now by the
+    checklist reader on A8's model, which is frozen (`put`) and accepted (by the run's starter, audited). `ocr` (a
+    keyword the plan's signature lacks, as in T77) is the parsed document's own: whether its pages were read by OCR.
+  - `import_extraction(store, readings, sha256, extraction, *, project_id, by)`: a project's A8 extraction from before
+    the switch becomes an `imported` reading for that project only. Its facts, tables and not-found ids are kept as
+    they were, and its model and prompt become the reader. `extractions/<sha>.json` is **not** written again.
+  - The project's extraction is `to_extraction(reading, path)` with the agent record `{"agent": "reader", "reading",
+    "reader_version", "model", "identity", "prompt"}`. It is written only when it is not that reading's already.
+  - Every file is read, whatever its triage says. The triage still chooses which files get an extraction. CDISC
+    datasets keep their code reading.
+  - `redo` never reads a frozen file again: re-reading on purpose is T80's.
+  - A stop in the middle of a file (pause, spent cap) freezes nothing of it.
+  - An open pass the model ends with no answer in its form (`checklist_reader.NotAnswered`, new) leaves the file
+    unread. The stage's notes say so ("<path>: no answer (…)"), and the next run reads the file from its start.
+  - The stage is labelled "Reading each file against its checklist". Its note counts files read now, from a frozen
+    reading, kept from before, and with no answer.
+  - **The second model** is the new agent `reader_second` (Admin → Models; `platform_settings.AGENTS`). The presets
+    leave it alone (`PRESET_AGENTS`). The run asks `chat_for("reader_second")` only when a file is read now. None
+    means A8's model in a conversation of its own. A model that cannot be used pauses the run naming
+    `reader_second`, and so does a second reading whose model fails (`_Count.agent`).
+  - **The checker's round is retired** (`run._check_again`, its `recheck` look): a frozen reading is never read again
+    by a run, so what A9 finds stays on the room for a person. A9 still checks each project's extraction, keyed by its
+    path as before. The cache key keeps `"look": "first"`, so earlier answers stay found.
+  - **The estimate** (`cost.files_to_do`, `estimate`, new `reader_conversations`; API view `RoomRunReaderEstimate`,
+    field `reader`; `docs/api/openapi.json`):
+    - a file with a frozen reading the run will use costs nothing;
+    - a first reading counts its conversations (one per checklist group, one second reading, one open pass; typing
+      first for a file code cannot type), each priced as one A8 extraction of the 2026-11-29 calibration;
+    - the second reading is priced on `reader_second`'s model when one is set;
+    - files the triage sets aside are counted (they are read too). It is marked not calibrated.
+  - **The send records the readings it rests on:** `publication_basis(..., readings=sent_readings(store))` gives
+    `readings: {sha256: reading id}` for every file with an extraction. An extraction that rests on no reading is
+    listed as `"extraction:<agent>"`, never left out. The basis format is now `dataroom-publication-basis/4`. The
+    locked `pbpk_domain/reproducibility.py` is unchanged: nothing in it reads the basis.
+- **Retired with A8's per-question reading:** `EXTRACT_SYSTEM`, `extract_vocabulary`, `_required_items` (the card's
+  application items are no longer asked: the checklists are), `_extraction_problems`, `_feedback_text`, `_search_one`,
+  and A8's entries in the answer cache (readings are not in it). `PROMPT_VERSIONS["A8"]` stays as a record.
+- **Plan deviations (mine, open to the owner):**
+  - Plan §T79 says A9 runs on a reading being made, before `put`, with its feedback as the one re-ask. That needs a
+    new re-ask prompt in the reader (`READ_PROMPT_VERSION`) and a place for A9's issues in the frozen reading. Instead,
+    A9 keeps checking each project's extraction after the freeze, and its issues go to a person, not back to a model.
+    The second reading already compares the required tables' column roles. Proposed for T80/T82.
+  - `ocr` comes from the document (pages read by OCR), not from the run's setting, so a text file is the same reading
+    in runs with OCR on and off.
+- **Why:** G1. The same bytes give the same facts in every project of the tenant, with no model call after the first
+  reading, and existing projects keep exactly their facts (Review focus 1-2).
+- **Impact:** science. What reaches PK-Sim can change for a new project: its facts come from the checklist reading,
+  not from a reading per question. Existing projects keep theirs byte for byte.
+  - **Cost:** the first reading is more model calls than A8's extraction. On the made-up Exampleamide delivery with
+    scripted fakes: about 110 reader calls for 10 files, against about 20 before. A real model's turns per
+    conversation are not measured, so the plan's "about 3× today" is unconfirmed (T89/T90 record real readings).
+  - Not run on a real model.
+  - Tests: `test_dataroom_frozen_reading.py`, 8 tests (`req("T79")`).
+  - Existing suites adapted to the reader's protocol:
+    - the fakes recognise a file by its lines, because the reader names no path;
+    - the cache suite expects a reading per tenant, not an A8 cache entry;
+    - the spend suite: a file the triage sets aside is now counted;
+    - the paid-cap tests' raised caps are higher;
+    - the admin agent list and preset tests: `reader_second`.
+  - The 12 tests of the checker's round (P22 reviews) are retired with it. Two are replaced:
+    - "what the checker finds stays for a person";
+    - "a file whose reading gets no answer freezes nothing".
+  - A new test: a failing second model pauses the run naming `reader_second`.
+- **Parked:** `deploy/dev/calibrate_dataroom.py` does not set `reader_second`. No test now pauses inside the check
+  stage and resumes.
+
 ### FS-12: evidence signals, all computed (2026-12-11; science, thresholds UNVERIFIED)
 - **What changed:** new `pbpk_domain.campaign.evidence` computes the 13 evidence signals of the fitting-strategist design
   §6.3 (`SignalId`: auc, cmax, tmax and t1/2 ratios, early and late bias, lag, secondary peak, dose proportionality,
@@ -86,6 +242,33 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   Dapagliflozin and Midazolam now have dataset-level evaluation sets (12, 6, 77; Dapagliflozin's Chang 2015 stays
   not determinable: the report does not say what its IC-tablet Weibull was identified on). Open for the owner: the server tier-0
   run, three report vs snapshot conflicts, Clarithromycin's renal `Plasma clearance`, Digoxin's roles.
+
+### FS benchmark: tier-2 cases C113 / C114 metformin (FS-02b, batch 04)
+- **What:** two published-paper cases from Hanke 2020 (Clin Pharmacokinet, PMID 32449077; Europe PMC XML and ESM,
+  CC BY-NC, copied unedited into each `sources/` with the main-text figure images Fig 2 / 4 / 6 from Europe PMC) under
+  `docs/research/fitting-patterns/cases/`: `C113-metformin-oct2-pgx` (development: healthy IV and oral, 0.001–2550 mg,
+  and the SLC22A2 808G>T genotype arms; 53 arms) and `C114-metformin-renal` (held out: Sirtori 1978 IV CKD patients as
+  development, all oral CKD studies as evaluation; 20 arms). Evidence roles are the paper's own training / test labels
+  (ESM Tables S2.2.1, S5.2.1, S8.2.1). `case.yaml` holds the ESM Table S2.3.1 literature values (MW, pKa, solubility,
+  logP, fu, transporter Km and Hill coefficient, in vitro fasted tablet Weibull) and literature statements; everything
+  the ESM marks "Optimized", "Assumed" or "Calculated", the renal-impairment changes and all results are only in
+  `answer/published_model.yaml`. Observed data: 851 mean points (319 with SD) read from the ESM's vector figures
+  (marker glyphs and paths, tick labels; mapping with `pbpk_domain.digitize`; tick residual ≤ 0.007 pt) by
+  `C113-metformin-oct2-pgx/extraction/digitise.py`, `arms.py` and `write_cases.py`; one CSV per arm with calibration
+  and "digitised, UNVERIFIED". Cross-check against the OSP snapshot on one arm (Stopfer 2016): times identical,
+  concentrations within 0.03 %; nothing copied from the snapshot. Urine, PET tissue and cimetidine arms are not
+  digitised in this batch (listed with ESM pages). Proposed, unfrozen `criteria.yaml` per case on the owner's
+  acceptance rule (|PE| < 10 % for AUC and Cmax of every arm, `pe_limit_pct: 10`; the paper's own GMFE ≤ 2 quoted for
+  reference); M15 risk proposed by FS (C113 medium, C114 high), not stated in the paper. Coverage: C113 gains `food`
+  (FS proposal). Record and open points (dose form salt or base not stated, Wang 2008 regimen before 146 h, two
+  duplicated arms, unmapped Sambol 1996b panels, 2250 vs 2550 mg, Sirtori CKD3A panels, Lalau evening dose):
+  `C113-metformin-oct2-pgx/extraction/README.md`. Tests: `tests/validation/test_metformin_cases.py`.
+  Everything UNVERIFIED.
+- **Why:** the owner approved C113–C123 (2026-12-10) with C114 held out; metformin fills the PGx and renal-impairment
+  columns of the coverage matrix.
+- **Impact:** benchmark content only; no product code, no locked or SME-governed file. FS-03 can build test projects
+  from both cases once the owner approves the open points and the criteria.
+
 ### A new project never takes an existing project's ID (2026-12-11)
 - **What changed:** a second project of one name gets a random 4-character suffix (`exampleamide-pbpk-3f2a`). The
   suffix is now drawn again while it is some project's ID, in both creation routes (`projects:initiate` and
@@ -17167,6 +17350,8 @@ record it here so a reader knows which context produced which work.
 | 2026-12-11 (cloud task session, branch `claude/t72-evidence-masks`) | Claude Opus 5.5 | T72: values cited from a file blinded later are masked on read in GET /evidence, GET /inputs and the Inputs value row (`withheld`); read-side only (no locked file changed) |
 | 2026-12-11 (T92 record stream, branch `t92-record`) | Claude Opus 5.5 | T92: the Data room's "Sent to PK-Sim" record holds Inputs' workspace as it is (`within="room"`, summary of the last send, readers' controls held); `/inputs` unchanged; no locked file changed |
 | 2026-12-11 (cloud task session, branch `claude/t91-solubility-ph`) | Claude Opus 5.5 | T91: the room suggests a reference solubility only with its pH (no pH-less suggestion; none when no line states one); advice wording left to T92; no locked file changed |
+| 2026-12-11 (cloud task session, branch `claude/t94-room-cache`) | Claude Opus 5.5 | T94: the room cache (and `DocCache`, `formulation_way`'s kept readings) keyed by the store's folder and the files' content, never time or size; fixes the order-dependent D-15 mask tests; no locked file |
 | 2026-12-11 (cloud task session, branch `fs/05-followup-reports`) | per commit trailer | FS-05 follow-up: OSP evaluation reports applied to the tier-1 cases, T103 hold-out, owner's exposure criteria form (no locked file changed) |
 | 2026-12-11 (cloud task session, branch `fs/17-identifiability`) | Claude Opus 5.5 | FS-17: sensitivity and identifiability in the fit loop (identifiable set, profile flatness, absorption sensitivity; sensitivity and profile engine jobs); no locked file changed; profile fix unverified on the engine |
 | 2026-12-11 (cloud task session, branch `fs/10-catalog`) | Claude Opus 5.5 | FS-10: the mechanism catalog's schema, loader and checks (`pbpk_domain/mechanisms/`); catalog 0.1 header only, UNVERIFIED, content is FS-11; no locked file |
+| 2026-12-11 (cloud task session, branch `fs/02b-metformin`) | Claude Opus 5.5 | FS-02b: C113 / C114 metformin tier-2 cases (ESM vector figures digitised, paper training / test roles, proposed criteria, UNVERIFIED; no locked file changed) |

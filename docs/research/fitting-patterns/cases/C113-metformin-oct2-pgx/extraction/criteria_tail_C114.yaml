@@ -1,0 +1,31 @@
+mechanism:
+- statement: 'Renal impairment first represented by the individual GFR as reported and OCT2 / MATE1 secretion reduced in
+    proportion to GFR (intact nephron hypothesis), with the CKD changes in haematocrit; protein binding unchanged
+    (metformin is unbound).'
+  defensible_alternatives:
+  - 'secretion scaled with creatinine clearance instead of GFR, where only CLCR is reported, if stated'
+- statement: 'GFR-scaled renal changes alone under-predict the CKD exposure; the remaining increase is attributed to
+    reduced non-renal distribution / uptake (inhibition of hepatic OCT1 and muscle PMAT uptake by uremic solutes),
+    sized on the IV CKD development patients as a function of GFR.'
+  defensible_alternatives:
+  - 'another GFR-dependent reduction of tissue uptake or distribution, sized on the IV CKD patients only and justified'
+  - 'a stop (not_identifiable or needs_decision) stating that the IV CKD data show the shortfall but cannot attribute it
+    to a named transporter'
+- statement: 'The broader oral profiles in CKD are attributed to slower release of metformin from the enterocytes
+    (reduced basolateral intestinal permeability), stated as a hypothesis.'
+  defensible_alternatives:
+  - 'a stop (not_identifiable) stating that no development data inform oral absorption in CKD'
+- statement: 'Severe CKD (stages 4-5) needs a counter-regulatory increase in renal secretion capacity (OCT2 / MATE1
+    induction), taken from preclinical findings, stated as an assumption.'
+  defensible_alternatives:
+  - 'a stop (needs_decision) stating that CKD4-5 cannot be described without an extra assumption, with the evidence'
+plausibility:
+  ranges:
+  - 'individual GFR / CLCR as reported per arm; not fitted'
+  - 'haematocrit factors at the literature values per CKD stage (0.90, 0.90, 0.82, 0.63 for 3A, 3B, 4, 5)'
+  - 'renal secretion capacity in CKD not above the healthy value except where an induction is stated as an assumption'
+  - 'any uptake inhibition factor between 0 and 1 and monotonic in GFR (more inhibition at lower GFR)'
+  - 'healthy-adult parameters (case C113) unchanged by the CKD fit'
+  unexplained_bound_hits_allowed: 0
+evaluation_predicted_not_fitted: true
+decision_record_required: true
