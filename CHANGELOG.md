@@ -13,6 +13,19 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### FS-02 follow-up: C101 / C102 rivaroxaban roles, |PE| < 10 % criteria, frozen (2026-12-11; science, UNVERIFIED)
+- **What changed:** C101 and C102 carry the owner's evidence roles: fasted tablets 10 / 20 mg (Fig 3a-b) development
+  (C101); fed 10 mg (Fig 3c) moved from evaluation to development in C102 (it may hold Study E data, which the paper used
+  to fit fed gastric emptying); fed 20 mg (Fig 3d) is C102's only evaluation arm; no `IR/XR` tag on C102. Both
+  `criteria.yaml` now use `pe_limit_pct: 10` (ratio bounds [0.9, 1.1], strict) for AUC and Cmax of every arm with data
+  (C101: B-iv-1mg, tab-10mg-fasted, tab-20mg-fasted; C102: tab-10mg-fed, tab-20mg-fed), replacing the 0.67-1.5-fold /
+  GMFE <= 2 proposals; M15 risk medium, labelled "proposed by FS". Both frozen (`criteria.lock`) on the owner decision of
+  2026-12-11. `tests/validation/test_rivaroxaban_cases.py` now asserts frozen, the roles and the criteria.
+- **Why:** owner decisions 2026-12-11 (FS_TRACKER Decisions): a fitted arm is never scored as a prediction, and every
+  simulation is accepted at |PE| < 10 %.
+- **Impact:** FS-04 may now run both cases; suspension arms and Studies C / D / E have no data and are not scored.
+  All content stays UNVERIFIED until the SME signs.
+
 ### FS-28: acceptance everywhere, |PE| < 10 % for AUC and Cmax of every comparison (2026-12-11; science, UNVERIFIED)
 - **What changed:** acceptance criteria `2026.3-draft` add a `prediction_error` rule to every tier (`max_abs_pct: 10`,
   `strict: true`, `parameters: [AUC, Cmax]`, `roles: all`, `min_fraction_within: 1.0`, source

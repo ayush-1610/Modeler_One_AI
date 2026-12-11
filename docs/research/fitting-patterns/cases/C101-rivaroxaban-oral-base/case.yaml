@@ -159,7 +159,8 @@ data:
     page: 9
     figure: 3b
 evidence_roles:
-  # Proposed by FS; the owner decides (open point 1 in extraction/README.md: the fasted tablets).
+  # Owner decision 2026-12-11 (docs/plans/FS_TRACKER.md, Decisions): fasted tablets (Fig 3a-b) are development, because
+  # the paper fitted the dissolution on fasted 10 / 20 mg tablet AUCs and does not show Fig 3a-b to be different data.
   development:
   - B-iv-1mg
   - C-oral-solution-5-10mg

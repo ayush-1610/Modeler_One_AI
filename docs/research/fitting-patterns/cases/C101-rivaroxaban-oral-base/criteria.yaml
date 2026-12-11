@@ -1,48 +1,37 @@
-# PROPOSED criteria (FS-02), NOT FROZEN: freezing waits for the owner's approval of this case's criteria. UNVERIFIED.
+# Criteria for C101 (FS-02 follow-up, 2026-12-11), UNVERIFIED until the SME signs; frozen on the owner's decision of
+# 2026-12-11 (docs/plans/FS_TRACKER.md, Decisions), which replaces FS-02's 0.67-1.5-fold / GMFE <= 2 proposal.
 #
 # Context of use (as the paper states it, p. 1, p. 2, p. 12): the adult model is the reference for scaling to children
 # to inform / guide dosing of a paediatric phase I trial; the paediatric analysis is called "exploratory".
-# M15 risk, PROPOSED BY FS, NOT STATED IN THE PAPER: model influence medium (the model informs, with clinical data to
+# M15 risk, proposed by FS, NOT STATED IN THE PAPER: model influence medium (the model informs, with clinical data to
 # follow, the dose of a phase I trial), decision consequence medium (first doses in children, under trial monitoring)
-# -> model risk medium. The owner decides.
+# -> model risk medium.
 #
-# Exposure: the paper states no numeric acceptance. Its own judgement (quote, p. 5): "The quality of the adult model was
-# judged by means of a visual predictive check (VPC)"; for tablets (p. 8): "The majority of individual data points
-# observed experimentally were within the 90 % prediction interval". The numbers below are an FS PROPOSAL for the
-# owner for a medium-risk case: AUC and Cmax within 0.67-1.5 fold, profile GMFE <= 2.0. The observed data are pooled
-# individual points (no subject IDs): FS-04 must compute observed AUC / Cmax from the per-time geometric mean of the
-# digitised points (rows with at_zero_line = true treated as censored, never in a geometric mean), and should also
-# report the paper's own check (share of observed points inside the simulated 90 % prediction interval; proposal:
-# >= 80 %), which this schema has no field for.
+# Exposure: the owner's acceptance rule of 2026-12-11 (FS-28): |prediction error| < 10 % for AUC and Cmax of every
+# arm with observed data, development and evaluation alike (9.9 % passes, 10.0 % fails; pe_limit_pct is strict, the
+# ratio bounds are its edges). The paper states no numeric acceptance; its own judgement was a visual predictive check
+# (p. 5, p. 8). The observed data are pooled individual points (no subject IDs): FS-04 must compute observed AUC /
+# Cmax from the per-time geometric mean of the digitised points (rows with at_zero_line = true treated as censored,
+# never in a geometric mean). All three arms are development data (fit-quality checks, may be fitted); the paper's
+# own check (share of observed points inside the simulated 90 % prediction interval) is reported alongside, not scored.
+# A miss is closed on development data and mechanism; a miss that cannot be closed is a needs_decision stop.
 # Mechanism statements follow the model the paper builds; plausibility ranges are FS proposals from the paper's inputs
 # and general physiology (not from the paper), for the owner / SME to confirm.
 # Oral solution (Study C) and site of absorption (Study D) have no data, so no exposure criterion.
 case_id: C101-rivaroxaban-oral-base
 exposure:
 - study_id: B-iv-1mg
-  auc_ratio:
-  - 0.67
-  - 1.5
-  cmax_ratio:
-  - 0.67
-  - 1.5
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: tab-10mg-fasted
-  auc_ratio:
-  - 0.67
-  - 1.5
-  cmax_ratio:
-  - 0.67
-  - 1.5
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: tab-20mg-fasted
-  auc_ratio:
-  - 0.67
-  - 1.5
-  cmax_ratio:
-  - 0.67
-  - 1.5
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 mechanism:
 - statement: 'Elimination as several parallel pathways sized from the stated clearance fractions: hepatic metabolism
     (CYP3A4/5, CYP2J2, CYP-independent hydrolysis) plus renal glomerular filtration and active tubular secretion, with

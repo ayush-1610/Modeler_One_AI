@@ -39,15 +39,36 @@ def _case(name):
 
 
 @pytest.mark.parametrize("name", sorted(SPLITS))
-def test_case_validates_unfrozen_and_unverified(name):
+def test_case_validates_frozen_and_unverified(name):
     problems, frozen = vc.validate(CASES / name)
     assert problems == []
-    assert not frozen  # criteria are proposals until the owner approves them
+    assert frozen  # frozen on the owner's decision of 2026-12-11 (FS_TRACKER Decisions)
     case = _case(name)
     assert case["split"] == SPLITS[name] and case["tier"] == 2 and case["origin"] == "published"
     assert case["extraction"]["status"] == "UNVERIFIED"
     answer = yaml.safe_load((CASES / name / "answer" / "published_model.yaml").read_text(encoding="utf-8"))
     assert answer["status"] == "UNVERIFIED" and answer["case_id"] == name
+
+
+ROLES = {  # owner decision 2026-12-11: fasted tablets and fed 10 mg = development; fed 20 mg = C102's evaluation arm
+    "C101-rivaroxaban-oral-base": (
+        {"B-iv-1mg", "C-oral-solution-5-10mg", "D-site-of-absorption", "tab-10mg-fasted", "tab-20mg-fasted"}, set()),
+    "C102-rivaroxaban-food-suspension": (
+        {"E-food-tablet-2x5mg", "tab-10mg-fed"}, {"tab-20mg-fed", "susp-10mg-fasted", "susp-20mg-fasted", "susp-20mg-fed"}),
+}
+
+
+@pytest.mark.parametrize("name", sorted(SPLITS))
+def test_owner_roles_and_pe_criteria(name):
+    case = _case(name)
+    dev, ev = ROLES[name]
+    assert set(case["evidence_roles"]["development"]) == dev and set(case["evidence_roles"]["evaluation"]) == ev
+    assert "IR/XR" not in case["scenarios"]
+    crit = yaml.safe_load((CASES / name / "criteria.yaml").read_text(encoding="utf-8"))
+    assert {e["study_id"] for e in crit["exposure"]} == {d["study_id"] for d in case["data"]}  # every arm with data
+    for e in crit["exposure"]:
+        assert e["pe_limit_pct"] == 10 and e["auc_ratio"] == [0.9, 1.1] and e["cmax_ratio"] == [0.9, 1.1]
+        assert "gmfe_max" not in e
 
 
 @pytest.mark.parametrize("name", sorted(SPLITS))
