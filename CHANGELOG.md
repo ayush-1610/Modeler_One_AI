@@ -173,6 +173,37 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   record link), `dataroom-model-risk.spec.ts` (R-20 guard: not reproduced on the fixture paths), `dataroom.spec.ts` (rail
   ids and titles retargeted); `dataroom-pre-send.spec.ts` unchanged (its status-strip chips are kept).
 
+### The Data room's "Sent to PK-Sim" record: Inputs' workspace inside the room (T92, record stream) (2026-12-11)
+- **What changed (web):** `components/dataroom/sent/SentRecord.tsx` (the room renders it at `?section=sent`) shows a
+  read-only summary of the room's latest send from `GET /dataroom/publication` `last` ("Sent by … at …, signed: n inputs
+  and m observed datasets written", the signature as printed), or "Not sent yet: nothing has gone to PK-Sim…", then
+  Inputs' workspace as it is (`InputsWorkspace within="room"`): every area (To do, Compound, Products and dissolution,
+  Clinical studies with their observed data, Populations and individuals, Simulation settings, Client files and the
+  Delivery path) with the same components and API calls, nothing left out (owner's hold, 2026-12-11). In the room the
+  workspace draws no page head of its own and no "Waiting on you" or read-only notice (the room page already draws them),
+  keeps `StepBlocked` while Start is not done, and writes its `tab`/`only`/`status` into the room's address keeping
+  `section=sent` (`areaQuery`, lib/inputsWork.ts; the two relative links `?tab=todo`, `?tab=compound` too). Inside the
+  record only: "Next: Review & sign" reads "Next: the MAP" (`/projects/{id}/map`) and a blinded reason's roles link goes
+  to `/map#review-studies`. A person who may not change the project (`useAbilities().change === false`) sees the record's
+  write controls drawn and disabled (UX-09 pattern, `Held` in `components/inputs/within.ts`), with one line in the
+  summary saying why; on a delivery card the values tables stay enabled (the API refuses a change).
+  `components/kit/Menu.tsx` (main's go-ahead): a menu opens above its button when the screen has no room below it (the
+  record's "Add data" sits low on the room's long page; the menu opened off the screen and a scroll closed it). In the
+  room's narrower column the record's seven areas wrap on a wide screen (one scrolling row below 900 px, as on Inputs).
+  Parity (a local, uncommitted `/inputs` → `/dataroom?section=sent` redirect over every Inputs and Delivery spec): all
+  pass in the record but three, listed for the switch: inputs-a11y's skip-link order (the room's controls come first),
+  its 1024 px Client files check (the room's column is narrower) and inputs-frame's Inputs page head (not drawn twice).
+- **Why:** owner decision 2026-12-11, Inputs option (a): the Data room is also the after-send editor; Inputs'
+  after-send parts (Confirm and sign, the spot check, "Reveal for this check", the Delivery path, the release-model
+  confirmation, corrections after the send) move into the room as they are.
+- **Impact:** `/inputs` renders as before (no `within`; the context defaults keep every control, link and word
+  unchanged). No API, science, ruleset, locked file or D-15 rule changed: the masks (`InputRows` T72, `withheld` words),
+  `ReachContext`/`BLINDING_ROLES`, `blindingChanged`/`followBlinding`, `ValuePanel` `httpUrl()` and the Part 11 step-up
+  from the token are the same code. New `e2e/sent-record.spec.ts` (pure `areaQuery` tests; the record before and after a
+  send with every area, the release-model hold after the send and a reader's held controls; "Reveal for this check"
+  audited with the masks; the spot check and Confirm and sign through the step-up, all opened at `/dataroom?section=sent`).
+  The `/inputs` → room redirect is the main T92 conversation's switch.
+
 ### T92 fixes: the step bar above each screen comes out again; the four steps keep their names where four are listed (2026-12-11)
 - **What changed (web):** the three-step bar T92 put above each screen (`ScreenSteps`, in `AppShell`) is taken out of
   the shell (the component stays, unused, for the owner's call): the side navigation shows the three steps, as the
@@ -16952,4 +16983,5 @@ record it here so a reader knows which context produced which work.
 | 2026-12-11 (desktop side session, branch `claude/t70-one-send-one-signature-ecedeb`) | Claude Opus 5.5 | T70: one press of "Send to the model" is one signed send (`intent` per press, idempotent publish under a per-room lock, "Sent by … at …" and "Send again"); no locked file changed |
 | 2026-12-11 (desktop side session, branch `claude/t75-reading-checklists-4b3e0f`) | Claude Opus 5.5 | T75: reading checklists 0.1 for the CSR synopsis, CSR, drug substance summary, certificate of analysis, bioanalytical report and label (owner approved, UNVERIFIED); four new vocabulary fields (no locked file changed) |
 | 2026-12-11 (cloud task session, branch `claude/t72-evidence-masks`) | Claude Opus 5.5 | T72: values cited from a file blinded later are masked on read in GET /evidence, GET /inputs and the Inputs value row (`withheld`); read-side only (no locked file changed) |
+| 2026-12-11 (T92 record stream, branch `t92-record`) | Claude Opus 5.5 | T92: the Data room's "Sent to PK-Sim" record holds Inputs' workspace as it is (`within="room"`, summary of the last send, readers' controls held); `/inputs` unchanged; no locked file changed |
 | 2026-12-11 (cloud task session, branch `claude/t91-solubility-ph`) | Claude Opus 5.5 | T91: the room suggests a reference solubility only with its pH (no pH-less suggestion; none when no line states one); advice wording left to T92; no locked file changed |

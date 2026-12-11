@@ -27,6 +27,7 @@ import type { Run } from "./InputsTodo";
 import type { SheetAsk } from "./openSheet";
 import { AiReading, ReadingTray } from "./ReadingTray";
 import { ACCEPT, AREA_FILES, AREA_LABEL, FILE_AREAS, addClientFiles, fileArea } from "./TabFiles";
+import { Held, useMayWrite } from "./within";
 import { Icon } from "@/components/kit/icons";
 
 type ReadingItem = Schema<"ReadingItem">;
@@ -102,6 +103,7 @@ function FilesTable({ projectId, client, rows, work, ai, aiOn, act, onRetag, onS
 }) {
   const { decide, busy, problem } = useDecide();
   const [mapping, setMapping] = useState<MappingOpen | null>(null);
+  const may = useMayWrite();
   const firsts = new Map<string, FileRow>();
   for (const r of rows) for (const d of r.delivery) if (!d.repeat && !firsts.has(d.sha256)) firsts.set(d.sha256, d);
   return (
@@ -132,7 +134,7 @@ function FilesTable({ projectId, client, rows, work, ai, aiOn, act, onRetag, onS
                       </button>
                       {gives && <div className="muted fs-12">{gives}</div>}
                     </td>
-                    <td data-label="What it is">{f ? <FileTagLine file={f} onRetag={onRetag} /> : <span className="muted">in the delivery only</span>}</td>
+                    <td data-label="What it is">{f ? <Held held={!may}><FileTagLine file={f} onRetag={onRetag} /></Held> : <span className="muted">in the delivery only</span>}</td>
                     <td data-label="Its data land on">{area ? (
                       <button type="button" className="link-btn" data-testid={`open-file-${r.name}`} onClick={() => onOpen(area)}
                               aria-label={`${AREA_LABEL[area]}: where the data of ${r.name} land`}>{AREA_LABEL[area]}</button>
@@ -158,6 +160,7 @@ function FilesTable({ projectId, client, rows, work, ai, aiOn, act, onRetag, onS
                   {isOpen && (
                     <tr className="files-detail" id={`file-detail-${r.id}`}>
                       <td colSpan={5}>
+                        <Held held={!may}>
                         {r.delivery.length > 0 && (
                           <ul className="delivery-plain file-delivery" aria-label={`How the delivery read ${r.name}`}>
                             {r.delivery.map((d) => <FileItem key={d.file_id} projectId={projectId} file={d} first={firsts.get(d.sha256)}
@@ -166,6 +169,7 @@ function FilesTable({ projectId, client, rows, work, ai, aiOn, act, onRetag, onS
                         )}
                         {f && <AiReading projectId={projectId} sid={f.id} />}
                         {f && client && <ClientFiles projectId={projectId} view={client} files={[f]} act={act} onSaved={onSaved} memory={memory} inRow ask={ask} onAsked={asked} />}
+                        </Held>
                       </td>
                     </tr>
                   )}
@@ -198,6 +202,7 @@ export function ClientFilesTab({ projectId, client, work, only, onOnly, run, act
 }) {
   const [area, setArea] = useState<DataTab>("studies");
   const input = useRef<HTMLInputElement>(null);
+  const may = useMayWrite();
   const delivery = useResource("/api/v1/projects/{project_id}/delivery", { project_id: projectId }).data;
   const queue = useResource("/api/v1/projects/{project_id}/reading-queue", { project_id: projectId }).data;
   const files = client?.files ?? [];
@@ -219,7 +224,7 @@ export function ClientFilesTab({ projectId, client, work, only, onOnly, run, act
     <>
       <div className="files-head">
         <h2 className="m-0">Client files <span className="muted">({rows.length})</span></h2>
-        <span className="row gap-6">
+        <Held held={!may}><span className="row gap-6">
           <span className="muted">Files for</span>
           <select value={area} onChange={(e) => setArea(e.target.value as DataTab)} aria-label="the area the files are for"
                   data-testid="client-upload-area">
@@ -229,7 +234,7 @@ export function ClientFilesTab({ projectId, client, work, only, onOnly, run, act
           <input ref={input} type="file" multiple hidden accept={ACCEPT} data-testid="client-upload-files"
                  aria-label={`Add the client's ${AREA_FILES[area]}`}
                  onChange={(e) => { void addClientFiles(projectId, run, e.target.files, area); e.target.value = ""; }} />
-        </span>
+        </span></Held>
         <Link href={`/projects/${encodeURIComponent(projectId)}/library`} prefetch={false}>The files in the Document Library</Link>
       </div>
       <div className="area-head-row">
@@ -241,7 +246,7 @@ export function ClientFilesTab({ projectId, client, work, only, onOnly, run, act
           </label>
         )}
       </div>
-      <ReadingTray projectId={projectId} readWithoutAi={readByCode} />
+      <Held held={!may}><ReadingTray projectId={projectId} readWithoutAi={readByCode} /></Held>
       {rows.length === 0 ? <p className="muted" data-testid="files-none">No client file yet: add them with Add data at
         the top of the page, or with Add files here.</p> : (
         <>

@@ -12,10 +12,14 @@ import Link from "next/link";
 import { createContext, Fragment, useContext } from "react";
 
 import { blindedParts } from "@/lib/inputsWork";
+import { useWithin, type Within } from "@/components/inputs/within";
+import { screenHref } from "@/lib/screens";
 import { inputsHref } from "@/lib/words";
 
-/** The plan's studies and roles, where a study's role is decided (Review & sign). */
-export const rolesHref = (projectId: string) => `/projects/${encodeURIComponent(projectId)}/plan#review-studies`;
+/** The plan's studies and roles, where a study's role is decided (Review & sign); from the Data room's record, the MAP
+ *  screen (T92), Inputs' own page keeping its link. */
+export const rolesHref = (projectId: string, within: Within = "page") => (within === "room"
+  ? `${screenHref(encodeURIComponent(projectId), "map")}#review-studies` : `/projects/${encodeURIComponent(projectId)}/plan#review-studies`);
 
 /** Where a blinded reason may lead, as the page knows it (round 6), given by the page that shows the reasons (Inputs):
  *  `roles`, Review & sign can show its studies and roles now (the plan is made from ready inputs, the API's
@@ -36,6 +40,7 @@ export function BlindedReason({ why, projectId, onPurpose, whose, testId }: {
   testId?: string;
 }) {
   const reach = useContext(ReachContext);
+  const within = useWithin();
   return (
     <span data-testid={testId}>
       {blindedParts(why).map((part, i) => (part.to === "purpose" && onPurpose
@@ -43,7 +48,7 @@ export function BlindedReason({ why, projectId, onPurpose, whose, testId }: {
                   aria-label={`${part.text}: open the purpose${whose ? ` of ${whose}` : ""} on its card${reach.purpose ? ", to change it" : ""}`}>
             {part.text}</button>
         : part.to === "plan" && reach.roles
-          ? <Link key={i} href={rolesHref(projectId)} prefetch={false} data-testid={testId ? `${testId}-plan` : undefined}
+          ? <Link key={i} href={rolesHref(projectId, within)} prefetch={false} data-testid={testId ? `${testId}-plan` : undefined}
                   aria-label={`${part.text}: the studies and their roles, on Review & sign`}>{part.text}</Link>
           : part.to === "plan"
             // Review & sign shows only that it opens once the inputs are ready: the part is said, with what it waits on (the

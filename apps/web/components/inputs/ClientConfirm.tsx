@@ -21,6 +21,7 @@ import { confirmAfter, reviewAfter } from "./after";
 import { DatasetView, ReleaseView } from "./DatasetView";
 import { DraftItem } from "./DraftItem";
 import { LABEL, type Run } from "./InputsTodo";
+import { Held, useMayWrite } from "./within";
 
 type Group = Schema<"ReviewGroup">;
 type Issue = Schema<"ReviewIssue">;
@@ -185,6 +186,8 @@ export function GroupCard({ projectId, group, run, mode = "confirm", alsoOnDeliv
 }) {
   const confirmed = group.state === "confirmed";
   const read = mode === "read";
+  // a person who may not change the project (the room's record, T92): the card's controls drawn, held (UX-09)
+  const may = useMayWrite();
   const first = group.items[0]?.source ?? group.facts[0]?.source;
   const noun = NOUN[group.kind];
   const name = group.kind === "study" ? `study ${group.title.replace(/^Study /, "")}` : group.kind === "product" ? `product ${group.title.replace(/^Product /, "")}` : noun;
@@ -214,6 +217,7 @@ export function GroupCard({ projectId, group, run, mode = "confirm", alsoOnDeliv
     );
   }
   return (
+    <Held held={!may}>
     <article className={`confirm-group ${confirmed ? "confirmed" : "to-confirm"}${read ? " reading" : ""}`}
              data-testid={`group-${group.id}`} id={`group-${group.id}`} aria-label={group.title}>
       <header className="confirm-head">
@@ -309,6 +313,7 @@ export function GroupCard({ projectId, group, run, mode = "confirm", alsoOnDeliv
         </footer>
       )}
     </article>
+    </Held>
   );
 }
 

@@ -13,6 +13,7 @@ import {
 } from "@/lib/words";
 
 import { chooseAfter, correctAfter, evidenceAfter, identityAfter } from "./after";
+import { useAreaHref } from "./within";
 
 export type Ev = {
   id: string; target: string; value: number | string | null; unit: string | null; value_pksim: number | null;
@@ -233,6 +234,7 @@ export function Decide({ e, projectId, run, pathways, todo }: {
 }) {
   const [reason, setReason] = useState("");
   const [typed, setTyped] = useState("");
+  const areaHref = useAreaHref();
   const name = paramLabel(e.target);
   const unconverted = typeof e.value === "number" && e.value_pksim === null;
   // a number whose parameter PK-Sim names no unit for (the data plan's "elim", a kind of parameter, a name the model does
@@ -267,7 +269,7 @@ export function Decide({ e, projectId, run, pathways, todo }: {
           {unplaced && (
             <p className="fs-13 m-6-0-0" data-testid={`decide-refused-${e.id}`}>It cannot be accepted: no unit is known in which
               PK-Sim takes {name.toLowerCase()}, so its value cannot be checked. Reject it, and add the value again under the parameter
-              it is, on its row on <a href="?tab=compound" data-testid={`decide-refused-go-${e.id}`}>Compound</a>.</p>
+              it is, on its row on <a href={areaHref("tab=compound")} data-testid={`decide-refused-go-${e.id}`}>Compound</a>.</p>
           )}
           <div className="row gap-6 mt-6">
             {byHand && (

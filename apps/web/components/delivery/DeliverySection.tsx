@@ -30,6 +30,7 @@ import {
   useDecide, when, type FileRow, type Page, type Region,
 } from "./shared";
 import { pageKey, readPage, writePage } from "./writes";
+import { useAreaHref, useMayWrite } from "@/components/inputs/within";
 
 const RUN = "/api/v1/projects/{project_id}/delivery:run" as const;
 const EXCLUDE = "/api/v1/projects/{project_id}/delivery/regions:exclude" as const;
@@ -297,6 +298,8 @@ export function DeliverySection({ projectId, work, focus, onOpenGroup, onItem }:
   /** open where a work item is settled (the workspace's own, which drops the filters that would hide it) */
   onItem?: (item: WorkItem) => void;
 }) {
+  const areaHref = useAreaHref();
+  const may = useMayWrite();            // no "Read again" for a reader (the room's record, T92)
   // the page as the workspace reads it (`useDeliveryRefresh` polls it while a file is read): no second poll here
   const read = useResource("/api/v1/projects/{project_id}/delivery", { project_id: projectId });
   const client = useQueryClient();
@@ -345,7 +348,7 @@ export function DeliverySection({ projectId, work, focus, onOpenGroup, onItem }:
               title={`The intake rules the files were read with (sha256 ${page.rules.sha256}); UNVERIFIED until an expert signs them`}>{rulesText(page.rules)}</span>
         {files.length > 0 && (
           <span className="delivery-head-actions">
-            <button type="button" className="btn tiny" disabled={busy || running} data-testid="delivery-run" onClick={() => void readAll()}>Read again</button>
+            <button type="button" className="btn tiny" disabled={busy || running || !may} data-testid="delivery-run" onClick={() => void readAll()}>Read again</button>
             <button type="button" className="link-btn" aria-expanded={!folded} onClick={() => setFolded(!folded)} data-testid="delivery-toggle">
               {folded ? "Show the review" : "Hide the review"}</button>
           </span>
@@ -363,7 +366,7 @@ export function DeliverySection({ projectId, work, focus, onOpenGroup, onItem }:
               {cleanUp.join(" · ")}: settled in {first && onItem ? (
                 <button type="button" className="link-btn" onClick={() => onItem(first)} data-testid="delivery-in-todo-open"
                         aria-label={`Open To do on the first of them: ${first.label}`}>To do</button>
-              ) : <Link href="?tab=todo" prefetch={false}>To do</Link>}, together, a file or a layout at a time.</p>
+              ) : <Link href={areaHref("tab=todo")} prefetch={false}>To do</Link>}, together, a file or a layout at a time.</p>
           )}
 
           {/* each study, product and the compound is confirmed on its card in its area (plan 2026-11-14 slice 3): no
