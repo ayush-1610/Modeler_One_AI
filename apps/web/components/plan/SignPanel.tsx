@@ -4,7 +4,7 @@
 // signed by whom and when, changed since signing: read from the API, so it stays after a reload), what blocks signing,
 // what the MIDD lead signs and what the signature means, beside the button (21 CFR 11.50; the Run page's prepare path
 // said it, this one did not, inventory (c) 4). The controls are drawn as Review & sign drew them for every writing role
-// (the owner's hold, 2026-12-11: nothing removed until the owner rules): "Approve and sign" is disabled, with why, for a
+// (the owner's decision, 2026-12-11: nothing removed, disabled rather than hidden): "Approve and sign" is disabled, with why, for a
 // person who is not the MIDD lead (`plan:sign`'s `MiddLead`, `modeler-reviewer`), and every member who does not sign
 // reads that it waits for the MIDD lead. The step-up comes from the token (`lib/api.ts` opens the step-up dialog on the
 // API's 403 STEP_UP_*), never a password. After signing, "Run the campaign" starts it here as before, and "Go to Run"
@@ -213,8 +213,8 @@ export function SignPanel({ projectId, view, review, readOnly, abilities, apply,
               <p className="banner info mt-8 mb-0" data-testid="map-waiting-signer">Waiting for the MIDD lead&apos;s signature: a MIDD
                 lead (the reviewer role) signs the MAP, the owner or a reviewer the project is shared with.</p>
             )}
-            {/* the controls as Review & sign drew them for every writing role (the owner's hold, 2026-12-11: nothing removed
-                until the owner rules); a person who is not the MIDD lead sees the signature disabled, with why */}
+            {/* the controls as Review & sign drew them for every writing role (the owner's decision, 2026-12-11: nothing removed,
+                disabled rather than hidden); a person who is not the MIDD lead sees the signature disabled, with why */}
             {!readOnly && <div className="row mt-8">
               <Button className="btn" disabled={!view.agents.enabled || view.running || signed}
                       why={signed ? "The plan is signed" : !view.agents.enabled ? "Agents are off on this server" : view.running && "A draft is already running"}

@@ -23,7 +23,7 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   the button (objective and context of use, studies and roles, parameters to estimate, model risk and acceptance
   criteria with the ruleset's "provisional (SME)" / UNVERIFIED marker, budget, limitations, pending deviations, all from
   `GET /plan` and `GET /plan/review`) with the signature's meaning (Approved; step-up from the token; name, time, meaning
-  and hash recorded). Owner's hold (2026-12-11, "remove nothing until I have answered"): every control stays drawn for
+  and hash recorded). Owner's decisions (2026-12-11, after a hold: "remove nothing"): every control stays drawn for
   the writing roles as on Review & sign; "Approve and sign" is disabled with the reason "Signing is the MIDD lead's (the
   reviewer role)" for anyone but the MIDD lead (`useAbilities().sign`), and members who do not sign read "Waiting for the
   MIDD lead's signature"; a member who does not own the project is told that only the owner changes it (controls kept;

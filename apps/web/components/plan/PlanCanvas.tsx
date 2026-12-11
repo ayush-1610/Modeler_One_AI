@@ -169,7 +169,7 @@ const WRITE_ROLES = ["modeler-curator", "modeler-reviewer"];
  *  sources, the estimation and validation plans (R4b), the applications, credibility and model risk (ICH M15: the risk
  *  beside the room's rating, the tier's acceptance criteria, the budget split, the limitations), and the changes since
  *  signing with the live validator and the changes from the MS-01 default. A viewer or QA reads it through `plan:view`
- *  with no control (`PlanReadOnly`); the writing roles see the controls as before (the owner's hold, 2026-12-11), a member
+ *  with no control (`PlanReadOnly`); the writing roles see the controls as before (the owner's decision, 2026-12-11), a member
  *  who does not own the project told that only the owner changes it, and "Approve and sign" disabled with why for anyone
  *  but the MIDD lead (`useAbilities()`). The fitting strategist's signed fitting plan (FS-18) is to come as a tab of its
  *  own. */
@@ -207,7 +207,7 @@ export function PlanCanvas({ projectId, steps }: { projectId: string; steps?: Re
   };
   const view = page.data;
   // the plan's controls: a writing role (curator, reviewer), as Review & sign drew them (ownership is said, not gated,
-  // until the owner rules: the hold of 2026-12-11)
+  // the owner's decision of 2026-12-11)
   const readOnly = writer === false;
   const head = { tone: "review" as const, steps, slim: true, eyebrow: screenEyebrow("map"), title: "MAP" };
 

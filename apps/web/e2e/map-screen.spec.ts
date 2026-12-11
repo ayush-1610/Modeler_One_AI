@@ -1,7 +1,7 @@
 // T92 · the MAP, step 2 of 3 (`/projects/{id}/map`; today's Review & sign, `/plan` showing the same until the switch).
 // The signer reads what they sign beside the button and the signature's meaning; the MAP's state (draft, signed by whom
 // and when, changed since signing) is read from the API and stays after a reload; after signing "Run the campaign" stays
-// (the owner's hold, 2026-12-11) and "Go to Run" leads to Run; "Changes since signing" lists why the MAP is out of date,
+// (the owner, 2026-12-11: Run gets its own start too) and "Go to Run" leads to Run; "Changes since signing" lists why the MAP is out of date,
 // the deviations pending and signed (who, when, against which MAP, into which), the plan versions since the signature,
 // the live validator and the changes from the MS-01 default; the room's model-risk rating stands beside the plan's. Who
 // may sign is said to everyone. Software test data only (the DEV sign-in, the stub engine): nothing here is a simulation.
@@ -89,7 +89,7 @@ test("the MAP: what is signed and its meaning, signed by after a reload, the cha
   await page.getByTestId("approve-and-sign").click();
   await expect(page.getByTestId("map-signed")).toContainText("MAP v1 signed by");
   await expect(page.getByTestId("map-status")).toContainText("Signed");
-  await expect(page.getByTestId("run-campaign")).toBeVisible();                  // kept until the owner rules (hold, 2026-12-11)
+  await expect(page.getByTestId("run-campaign")).toBeVisible();                  // stays on the MAP (owner, 2026-12-11)
   await expect(page.getByTestId("go-to-run")).toHaveAttribute("href", `/projects/${projectId}/run`);
   await expect(page.getByTestId("approve-and-sign")).toBeDisabled();             // nothing waits for a signature
   await page.reload();
@@ -149,7 +149,7 @@ test("each role reads who signs: the MIDD lead signs, others see why not; a memb
   const projectId = await projectWithInputs(request, "Rolamide", STUDIES);
   await readyToSign(request, projectId);
 
-  // a curator who owns the project changes the plan; the signature is drawn, disabled, with why (the owner's hold)
+  // a curator who owns the project changes the plan; the signature is drawn, disabled, with why (the owner, 2026-12-11)
   await seenAs(page, { roles: ["modeler-curator"] });
   await page.goto(`/projects/${projectId}/map?tab=credibility`);
   await expect(page.getByTestId("map-waiting-signer")).toContainText("Waiting for the MIDD lead's signature");
