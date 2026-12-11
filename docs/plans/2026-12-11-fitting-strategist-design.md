@@ -1,6 +1,6 @@
 # Fitting strategist: a modeller's fitting, planned and signed (design, 2026-12-11)
 
-Status: **for the owner's approval**, brainstormed with the owner in the T66 chat on 2026-12-11. The builder check is
+Status: **approved by the owner, 2026-12-11**, brainstormed with the owner in the T66 chat on 2026-12-11. The builder check is
 done, and the owner's three answers are in. Nothing here is
 built. Priority: the owner's second, after reproducible reading (T73–T90).
 
