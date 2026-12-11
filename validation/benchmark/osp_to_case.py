@@ -464,8 +464,8 @@ def convert(snapshot_path: Path, case_id: str, out: Path = CASES, roles: dict[st
                      "units": f"time {ds['BaseGrid'].get('Unit', '')}; {col.get('Dimension')} {col.get('Unit') or '(no unit)'}",
                      "ref": _ref(name, f"ObservedData '{ds['Name']}'")})
         if col.get("Dimension") in CONCENTRATION:
-            criteria_exposure.append({"study_id": sid, "auc_ratio": [0.5, 2.0], "cmax_ratio": [0.5, 2.0],
-                                      "gmfe_vs_library": 1.25})
+            criteria_exposure.append({"study_id": sid, "auc_ratio": [0.9, 1.1], "cmax_ratio": [0.9, 1.1],
+                                      "pe_limit_pct": 10})
 
     fitted, undetermined, inputs = classify(snap)
     report_section = apply_report(cur, snap, fitted, undetermined) if cur else None
@@ -545,14 +545,17 @@ def convert(snapshot_path: Path, case_id: str, out: Path = CASES, roles: dict[st
         "evaluation_predicted_not_fitted": True,
         "decision_record_required": True,
     }
-    head = ("# PROPOSED criteria (FS-05), not frozen. Exposure per the owner's decision of 2026-12-11 (docs/plans/FS_TRACKER.md,\n"
-            "# Decisions): AUC and Cmax within 2-fold of observed, and the strategist's GMFE no worse than 1.25x the library\n"
-            "# model's own GMFE on the same dataset. library_gmfe is PENDING the server tier-0 run; the validator refuses\n"
-            "# to freeze until it is recorded. Fraction and mass datasets (e.g. urinary excretion) have no AUC / Cmax\n"
-            "# criterion here. Mechanism: the library's processes. UNVERIFIED.\n")
+    head = ("# PROPOSED criteria (FS-05), not frozen. Exposure per the owner's acceptance rule of 2026-12-11 (FS-28;\n"
+            "# docs/plans/FS_TRACKER.md, Decisions): |prediction error| < 10 % for AUC and Cmax of every simulation compared\n"
+            "# with observed data, development and evaluation alike (9.9 % passes, 10.0 % fails; pe_limit_pct is strict, the\n"
+            "# ratio bounds are its edges and fail). It replaces the earlier 2-fold / 1.25x GMFE proposal. Evaluation misses\n"
+            "# are closed by revisiting the model on development data, never by fitting evaluation data. Fraction and mass\n"
+            "# datasets (e.g. urinary excretion) have no AUC / Cmax criterion here. Mechanism: the library's processes.\n"
+            "# UNVERIFIED.\n")
     if model in S1_ESCALATES:
-        head += ("# Exposure depends on an SME answer: the published model as-is escalates at S1 on a short IV infusion's\n"
-                 "# Cmax with AUC in band (docs/CONTINUATION_PACKAGE.md §4.1 S1; docs/SME_SIGNOFF.md §1).\n")
+        head += ("# Note: the published model as-is misses on a short IV infusion's Cmax with AUC in band (escalates at S1;\n"
+                 "# docs/CONTINUATION_PACKAGE.md §4.1 S1; docs/SME_SIGNOFF.md §1). The owner's rule applies to IV too, so the\n"
+                 "# library's own fit does not meet it on that study; the strategist must close it or stop with its evidence.\n")
     (case_dir / "criteria.yaml").write_text(head + yaml.safe_dump(criteria, sort_keys=False, allow_unicode=True, width=120),
                                             encoding="utf-8")
 

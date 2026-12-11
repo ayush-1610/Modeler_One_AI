@@ -26,16 +26,17 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   verification tables per arm; a dataset the snapshot's own PI fits is never called evaluation, and a dataset neither
   source names stays not determinable (`answer/…`, `evidence_roles_basis`). `osp_tier1_cases.yaml` plus
   `osp_to_case.py --manifest` regenerate all five; T103 Raltegravir is `split: evaluation` (owner, 2026-12-11).
-  Criteria: AUC and Cmax within 2-fold, GMFE no worse than 1.25× the library's own (`gmfe_vs_library`; schema adds it
-  with `library_gmfe`, at least one GMFE criterion still required); `validate_case.py --freeze` refuses until
-  `library_gmfe` is recorded. Record: `docs/research/fitting-patterns/2026-12-osp-tier1-cases.md`.
+  Criteria follow the owner's acceptance rule of 2026-12-11 (FS-28, which replaced the same day's 2-fold / 1.25× GMFE
+  form): |PE| < 10 % for AUC and Cmax of every concentration profile, strict (schema: `pe_limit_pct`, with the ratio
+  bounds required to be its edges; a criterion needs `gmfe_max` or `pe_limit_pct`). Record:
+  `docs/research/fitting-patterns/2026-12-osp-tier1-cases.md`.
 - **Why:** the snapshots alone left fitted items and fitting vs evaluation datasets undetermined; the owner approved the
-  report fetch, the hold-out and the criteria form on 2026-12-11.
+  report fetch, the hold-out and the acceptance rule on 2026-12-11.
 - **Impact:** case data and tooling only; no product package, locked file or engine run; all UNVERIFIED, criteria still
   proposed. Clarithromycin goes from 7 not-determinable items to 1, Dapagliflozin and Midazolam to 0; Clarithromycin,
   Dapagliflozin and Midazolam now have dataset-level evaluation sets (12, 6, 77; Dapagliflozin's Chang 2015 stays
-  not determinable: the report does not say what its IC-tablet Weibull was identified on). Open for the owner: `library_gmfe`
-  (server tier-0 run), three report vs snapshot conflicts, Clarithromycin's renal `Plasma clearance`, Digoxin's roles.
+  not determinable: the report does not say what its IC-tablet Weibull was identified on). Open for the owner: the server tier-0
+  run, three report vs snapshot conflicts, Clarithromycin's renal `Plasma clearance`, Digoxin's roles.
 
 ### T92 fixes: the step bar above each screen comes out again; the four steps keep their names where four are listed (2026-12-11)
 - **What changed (web):** the three-step bar T92 put above each screen (`ScreenSteps`, in `AppShell`) is taken out of

@@ -5,7 +5,7 @@ Task FS-05, 2026-12-09. Cases built by `validation/benchmark/osp_to_case.py` fro
 Everything here is **UNVERIFIED** until the owner or SME confirms. Criteria are **proposed, not frozen**.
 Follow-up of 2026-12-11 (owner decisions in `docs/plans/FS_TRACKER.md`): each model's OSP evaluation report settles what
 the snapshot leaves open (section "What the evaluation reports settle" below), T103 is the hold-out, and the exposure
-criteria take the owner's form.
+criteria follow the owner's acceptance rule (|PE| < 10 %).
 
 | Case | Model | Split | Scenarios (FS-08 x / p, as re-tagged in 3b2a32c) | Datasets | Fitted (snapshot + report) | Not determinable | Evidence roles (dev / eval / n.d.) |
 |---|---|---|---|---|---|---|---|
@@ -120,26 +120,26 @@ Every commit's snapshot is byte-identical to the golden copy (git blob hash comp
   condition).
 
 ## Criteria (owner, 2026-12-11)
-Per concentration profile: AUC and Cmax within 2-fold of observed (`auc_ratio`, `cmax_ratio` [0.5, 2.0]) and the
-strategist's GMFE no worse than 1.25× the library model's own GMFE on the same dataset (`gmfe_vs_library: 1.25`).
-`library_gmfe` comes from the server tier-0 run and is pending; `validate_case.py --freeze` refuses a case until it is
-recorded. Dapagliflozin's exposure stays tied to the S1 SME question. Still proposed, not frozen.
+The owner's acceptance rule (FS-28; it replaced the same day's 2-fold / 1.25× GMFE form): per concentration profile,
+|prediction error| < 10 % for AUC and Cmax, development and evaluation alike (`pe_limit_pct: 10`, strict: 9.9 % passes,
+10.0 % fails; `auc_ratio` / `cmax_ratio` [0.9, 1.1] are its edges, which fail). An evaluation miss is closed by revisiting
+the model on development data, never by fitting evaluation data. Dapagliflozin: the published model as-is misses on the
+Boulton 2013 IV microdose Cmax (0.52×), so the library's own fit does not meet the rule there. Still proposed, not frozen.
 
 ## Schema additions (FS-01)
 `case_schema.py`: ids `T1nn-drug-theme` for tier 1 (a T-id must be tier 1); `citation.url` (the model repository) when
 there is no DOI / PMID; `evidence_roles.not_determinable` for studies whose role the source does not state. FS-01's
-tests are unchanged and pass. Follow-up: an exposure criterion takes `gmfe_max` or the tier-1 pair `gmfe_vs_library`
-+ `library_gmfe` (at least one GMFE criterion is still required); freezing needs `library_gmfe` where the relative form
-is used.
+tests are unchanged and pass. Follow-up: an exposure criterion takes `gmfe_max` or `pe_limit_pct` (the owner's |PE| rule; its ratio
+bounds must be its edges); at least one is required.
 
 ## Needs the owner
-1. The server tier-0 run on current `main`: it confirms these five and gives each dataset's `library_gmfe`, which the
-   criteria need before freezing.
+1. The server tier-0 run on current `main`: it confirms these five (and shows how far the library's own fits are from
+   the |PE| < 10 % rule on each dataset).
 2. The conflicts the report and snapshot leave (Digoxin Kd, Dapagliflozin B/P, Midazolam fu: whether each counts as
    fitted), the Clarithromycin renal `Plasma clearance`, Digoxin's evidence roles (the report does not separate them),
    Dapagliflozin's Chang 2015 / IC-tablet Weibull, and the Clarithromycin IV dataset's identity (named "Chu 1991" in the
    snapshot, simulated as "Chu 1992 … 0.75 h", mapped to the report's Chu 1992b training row).
-3. Freezing each case's criteria once `library_gmfe` is recorded.
+3. Freezing each case's criteria.
 
 ## Blinding note for FS-03
 `sources/` holds the unedited snapshot, which contains the fitted values (as a paper holds its results). The case loader

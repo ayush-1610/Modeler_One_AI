@@ -276,12 +276,22 @@ def test_every_curation_ref_names_a_report_file_that_exists(model):
         assert all((content / n).is_file() for n in named), ref
 
 
-def test_relative_gmfe_criterion_cannot_be_frozen_while_library_gmfe_is_pending(clarithromycin_with_report):
+def test_criteria_use_the_owners_pe_rule(clarithromycin_with_report):
     crit = yaml.safe_load((clarithromycin_with_report / "criteria.yaml").read_text(encoding="utf-8"))
-    assert all(e["gmfe_vs_library"] == 1.25 and "library_gmfe" not in e for e in crit["exposure"])
-    problems = vc.freeze(clarithromycin_with_report, "test")
-    assert problems and "library_gmfe" in problems[0]
-    assert not (clarithromycin_with_report / "criteria.lock").exists()
+    assert crit["exposure"] and all(
+        e["pe_limit_pct"] == 10 and e["auc_ratio"] == [0.9, 1.1] and e["cmax_ratio"] == [0.9, 1.1] and "gmfe_max" not in e
+        for e in crit["exposure"])
+    assert vc.validate(clarithromycin_with_report)[0] == []
+
+
+def test_pe_limit_must_match_the_ratio_bounds():
+    import case_schema
+    ok = {"study_id": "S1", "auc_ratio": (0.9, 1.1), "cmax_ratio": (0.9, 1.1), "pe_limit_pct": 10}
+    case_schema.ExposureCriterion.model_validate(ok)
+    with pytest.raises(ValueError, match="must be"):
+        case_schema.ExposureCriterion.model_validate({**ok, "auc_ratio": (0.5, 2.0)})
+    with pytest.raises(ValueError, match="profile criterion"):
+        case_schema.ExposureCriterion.model_validate({"study_id": "S1", "auc_ratio": (0.9, 1.1), "cmax_ratio": (0.9, 1.1)})
 
 
 def test_t103_is_the_hold_out():

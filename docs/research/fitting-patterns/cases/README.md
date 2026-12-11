@@ -56,8 +56,8 @@ five cases and their open points: `../2026-12-osp-tier1-cases.md`.
 `data[].file` names a CSV in `data/`; every CSV there must be named, and vice versa.
 
 `criteria.yaml`: `case_id`, `exposure[]` (per study: `auc_ratio`, `cmax_ratio` as `[low, high]`, and a GMFE criterion:
-`gmfe_max`, or for tier 1 `gmfe_vs_library` with `library_gmfe` from the server tier-0 run; `--freeze` refuses while
-`library_gmfe` is missing),
+`gmfe_max`, or `pe_limit_pct` for the owner's acceptance rule of 2026-12-11: |PE| < 10 % for AUC and Cmax, strict,
+with the ratio bounds set to its edges),
 `mechanism[]` (`statement`, `defensible_alternatives`), `plausibility` (`ranges`, `unexplained_bound_hits_allowed`),
 `evaluation_predicted_not_fitted`, `decision_record_required`. `answer/` holds free text and numbers with units as
 published; `case.yaml` and `data/` never reference it (the validator fails on any `answer/` path).

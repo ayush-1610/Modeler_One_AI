@@ -1,882 +1,884 @@
-# PROPOSED criteria (FS-05), not frozen. Exposure per the owner's decision of 2026-12-11 (docs/plans/FS_TRACKER.md,
-# Decisions): AUC and Cmax within 2-fold of observed, and the strategist's GMFE no worse than 1.25x the library
-# model's own GMFE on the same dataset. library_gmfe is PENDING the server tier-0 run; the validator refuses
-# to freeze until it is recorded. Fraction and mass datasets (e.g. urinary excretion) have no AUC / Cmax
-# criterion here. Mechanism: the library's processes. UNVERIFIED.
+# PROPOSED criteria (FS-05), not frozen. Exposure per the owner's acceptance rule of 2026-12-11 (FS-28;
+# docs/plans/FS_TRACKER.md, Decisions): |prediction error| < 10 % for AUC and Cmax of every simulation compared
+# with observed data, development and evaluation alike (9.9 % passes, 10.0 % fails; pe_limit_pct is strict, the
+# ratio bounds are its edges and fail). It replaces the earlier 2-fold / 1.25x GMFE proposal. Evaluation misses
+# are closed by revisiting the model on development data, never by fitting evaluation data. Fraction and mass
+# datasets (e.g. urinary excretion) have no AUC / Cmax criterion here. Mechanism: the library's processes.
+# UNVERIFIED.
 case_id: T105-midazolam-cyp3a
 exposure:
 - study_id: S001
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S002
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S003
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S004
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S005
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S006
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S007
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S008
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S009
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S010
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S011
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S012
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S013
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S014
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S015
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S016
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S017
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S018
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S019
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S020
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S021
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S022
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S023
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S024
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S025
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S026
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S027
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S028
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S029
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S030
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S031
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S032
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S033
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S034
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S035
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S036
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S037
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S038
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S039
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S040
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S041
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S042
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S043
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S044
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S045
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S046
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S047
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S048
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S049
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S050
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S051
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S054
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S055
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S056
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S057
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S058
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S059
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S060
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S061
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S062
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S063
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S064
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S065
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S066
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S067
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S068
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S069
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S070
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S071
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S072
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S073
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S074
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S075
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S080
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S081
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S082
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S083
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S084
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S085
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S086
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S087
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S088
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S089
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S090
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S091
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S092
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S093
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S094
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S095
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S096
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S097
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S098
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S099
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S100
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S101
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S102
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S103
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S104
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S105
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S106
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S107
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S108
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S109
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S110
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S111
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S112
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S113
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S114
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S115
   auc_ratio:
-  - 0.5
-  - 2.0
+  - 0.9
+  - 1.1
   cmax_ratio:
-  - 0.5
-  - 2.0
-  gmfe_vs_library: 1.25
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 mechanism:
 - statement: 'The OSP library model''s processes, as named in its snapshot: Midazolam: SpecificBinding | GABRG2 | DataSource
     Buhr 1997; Midazolam: GlomerularFiltration | DataSource Optimized; Midazolam: MetabolizationLiverMicrosomes_MM | CYP3A4
