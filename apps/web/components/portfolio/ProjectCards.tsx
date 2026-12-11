@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import { RiskBadge } from "@/components/kit/Badge";
 import { nextHref, standing, STANDING_WORD, type Standing } from "@/lib/portfolio";
+import { SCREEN_LABEL, SCREEN_OF_STEP, screenRows } from "@/lib/screens";
 import type { Campaign, Project } from "@/lib/types";
 
 const FILTERS = ["All", "Needs you", "Running", "Done", "High risk"] as const;
@@ -48,8 +49,11 @@ export function ProjectCards({ projects, campaigns }: { projects: Project[]; cam
 
 function ProjectCard({ p, running }: { p: Project; running: number }) {
   const st = standing(p.steps);
-  const steps = p.steps ?? [];
+  // the three screens (T92: Data room, MAP, Run), from the API's four steps
+  const rows = screenRows(p.steps ?? []);
+  const steps = p.steps?.length ? rows : [];
   const done = steps.filter((s) => s.state === "done").length;
+  const focus = st.focus ? SCREEN_OF_STEP[st.focus] : null;
   return (
     <li>
       <Link href={nextHref(p)} className={`pcard ${st.state}`} data-testid={`project-card-${p.id}`}>
@@ -59,14 +63,14 @@ function ProjectCard({ p, running }: { p: Project; running: number }) {
             <strong>{p.name}</strong>
             <span>{p.compounds.join(", ") || "no compound yet"} · {p.openQuestions} open question{p.openQuestions === 1 ? "" : "s"}</span>
           </span>
-          <span className="pcard-count" aria-label={`${done} of 4 steps done`}>{done}/4</span>
+          <span className="pcard-count" aria-label={`${done} of ${steps.length} steps done`}>{done}/{steps.length}</span>
         </div>
         {steps.length > 0 && (
           <ol className="pcard-steps" aria-label="Steps">
             {steps.map((s) => (
-              <li key={s.step} className={`${s.state}${s.step === st.focus ? " focus" : ""}`} title={`${s.label}: ${s.state.replace("_", " ")}`}>
+              <li key={s.screen} className={`${s.state}${s.screen === focus ? " focus" : ""}`} title={`${SCREEN_LABEL[s.screen]}: ${s.state.replace("_", " ")}`}>
                 <span className="bar" aria-hidden />
-                <span className="lbl">{s.label}</span>
+                <span className="lbl">{SCREEN_LABEL[s.screen]}</span>
               </li>
             ))}
           </ol>

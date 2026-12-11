@@ -25,7 +25,7 @@ export function ReadOnlyNotice({ ownerName }: { ownerName: string | null }) {
       <strong>Read only.</strong>{" "}
       {ownerName ? <>Shared with you to read: only the owner, <strong>{ownerName}</strong>, changes it.</>
         : <>Your role reads this project and does not change it.</>}
-      {" "}A reviewer it is shared with still signs its plan on Review &amp; sign.
+      {" "}A reviewer it is shared with still signs its plan on the MAP.
     </div>
   );
 }

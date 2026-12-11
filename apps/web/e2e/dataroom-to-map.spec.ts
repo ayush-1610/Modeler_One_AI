@@ -228,7 +228,7 @@ test("a made-up delivery goes from the Data room through Start and Inputs to a s
   const steps = (await (await request.get(`${api}/steps`, { headers: AUTH })).json()).data.steps as
     { step: string; state: string; reasons: string[] }[];
   expect(steps.find((s) => s.step === "review")?.state).toBe("done");
-  expect(steps.find((s) => s.step === "run")?.reasons).toEqual(["The MAP is signed: start the campaign from Review & sign"]);
+  expect(steps.find((s) => s.step === "run")?.reasons).toEqual(["The MAP is signed: start the campaign on Run"]);
 
   // --- the campaign, started where a person starts it (Review & sign), runs to an end and shows on its page: the user's
   // whole path from the delivery to results (the owner's end-to-end goal, 2026-12-04). On the stub engine the curves are

@@ -30,6 +30,22 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   `test_a_room_whose_solubilities_state_no_ph_suggests_none_and_asks_for_the_choice_and_its_ph` (`T-91`). No locked
   file changed.
 
+### Three screens, the shared frame: the three steps above each screen, the sidebar, Home and the words (T92) (2026-12-11)
+- **What changed (web):** every screen (the Data room, the MAP, Run, and the pages they replace: Inputs, Review & sign,
+  the project's campaigns) opens with one bar of the three steps, `Data room · MAP · Run`, each with where it stands
+  (the API's four steps read as three: the room is Start and the data) and the current one marked; a step after the room
+  that has not begun is held until the question is confirmed and says why (`components/project/ScreenSteps.tsx`). The
+  sidebar's workflow is the same three (`step-dataroom|map|run`, `nav-dataroom|map|run`; Inputs stays under the room
+  until the room's record holds it); breadcrumbs say Data room, MAP, Run; Home's project cards and step bars count three
+  (`x/3`; the accessible name "Data room: …, MAP: …, Run: …"); Your work names the screen. An archived project now says
+  so on every screen (it said so only on the Overview, Members and Settings). Words: the read-only notice says a shared
+  reviewer still signs "on the MAP"; the Run step's reason reads "The MAP is signed: start the campaign on Run"
+  (`steps.py`, from "… from Review & sign", since the start moves to Run); a locked step says "Finish the question first".
+- **Why:** the owner's three screens (OJ6(a), T92); one bar drawn by the shell, so no screen draws its own step chips.
+- **Impact:** wording and navigation only; no API field, step id or stored key changes (`relates to` keeps its four
+  keys). Specs retargeted: `console-shell`, `dashboard`, `may-change`, `review-sign` (step ids), `dataroom-to-map` (the
+  Run reason); `test_steps.py`.
+
 ### Reading checklists 0.2: every other document type of projects 1-5 (T88) (2026-12-11)
 - **What changed (science content, owner approved as is 2026-12-11, UNVERIFIED for the SME):** ten new YAML checklists in
   `pbpk_domain/reading_checklists/`, and `set.yaml` 0.1 → 0.2: protocol synopsis (28 items, 7 required: study number,
