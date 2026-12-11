@@ -44,10 +44,10 @@ class NothingThere:
         elif submit == "submit_open":
             answer = {"facts": [], "tables": []}
         else:
-            parts = list(dict.fromkeys(re.findall(r"^(\S+) L\d+:", task, re.M)
-                                       or re.findall(r"^(\S+): \d+ lines", task, re.M)))
+            parts = list(dict.fromkeys(re.findall(r"^(\S+) L\d+:", task, re.MULTILINE)
+                                       or re.findall(r"^(\S+): \d+ lines", task, re.MULTILINE)))
             answer = {"answers": [{"item": i, "not_in_file": True, "searched": parts}
-                                  for i in re.findall(r"^- ([a-z0-9-]+) \(", task, re.M)]}
+                                  for i in re.findall(r"^- ([a-z0-9-]+) \(", task, re.MULTILINE)]}
         return ChatResult(content="", finish_reason="tool_calls", usage={}, model=self.model,
                           tool_calls=(ToolCall(id="c", name=submit, arguments=answer, raw_arguments=json.dumps(answer)),))
 

@@ -5,7 +5,8 @@ Three adapters give the values code read, as `Extracted`: the Data room's (`mode
 derived spread facts left out) and `from_stores` (the baseline: today's datasets, the points of sheets read and
 waiting for a person, dissolution rows and records, and study facts). `score` compares them with a key
 (`value_key.ValueKey`); `timings` and `coverage_totals` add the time per delivery and stage (G7) and the coverage
-numbers (G2); `render` writes the report.
+numbers (G2); `render` writes the report. The facts a document states (not its tables) are scored apart, by
+`score_facts`, against a validation project's `expected.json` (plan 2026-12-11 §T89).
 
 The join, never on the anchor: (study, arm, analyte, matrix, subject, product, batch, vessel, period, conditions,
 field, time in minutes). Names compare by `document_reading.name_key`, codes (subject, vessel, period) by
@@ -64,7 +65,9 @@ import json
 import math
 import re
 import sys
-from collections.abc import Callable, Iterable, Sequence
+import unicodedata
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path, PurePosixPath
@@ -86,6 +89,9 @@ from modeler_intake.document_reading import name_key
 from modeler_intake.fields import read_choice
 from modeler_intake.source_model import number_text
 from modeler_project.client_data import submissions
+from modeler_project.dataroom.extract import COUNT_FIELDS, is_bound, numbers_in
+from modeler_project.dataroom.file_readings import ItemStatus
+from modeler_project.dataroom.model import CheckedFact
 from modeler_project.dataset_register import datasets
 from modeler_project.evidence import EvidenceState
 from modeler_project.intake_records import CoverageSummary, RunRecord
@@ -867,6 +873,310 @@ def _places_unread(key: ValueKey, extracted: Sequence[Extracted]) -> list[dict[s
         if seen and not seen & set(where_places(rows[0].where)):
             out.append({"first_row": rows[0].row, "rows": len(rows), "file": rows[0].file, "where": rows[0].where})
     return out
+
+
+# --- the quoted facts (plan 2026-12-11 §T89, spec 2026-12-10 §5.8) ---------------------------------------------------
+#
+# `score` compares the values of tables with the analysts' key. `score_facts` compares the facts a document states
+# (a molecular weight, an LLOQ, the subjects left out) with a validation project's `expected.json`, `dataroom` section.
+# Numbers are compared as numbers, through their units; words by the word that carries the meaning ("crossover",
+# "intravenous"), since each file writes the rest its own way.
+
+
+class FactScore(BaseModel):
+    """A project's quoted facts against what the room read: how many are found with the right value, and the others by
+    name. `wrong`: facts give the entry and none gives its value (what was read is said). `flagged`: no fact, and an
+    item that asks it is a person's (`readings_disagree` or `unreadable`). `missing`: neither."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    found: int
+    wrong: tuple[str, ...]
+    missing: tuple[str, ...]
+    flagged: tuple[str, ...]
+
+
+# Every entry of `expected.json`'s `dataroom` section and its parts is scored here or named as not scored (a test holds
+# the two lists to the five projects, so a new entry cannot be passed over). Not scored: what the room computes or
+# decides, what a table holds (`score` does that, from the value key), names each file writes its own way (products,
+# arms), and notes for a person.
+SCORED: dict[str, frozenset[str]] = {
+    "dataroom": frozenset({"question", "studies", "dissolution", "solubility", "substance", "substance_more"}),
+    "question": frozenset({"regulator"}),
+    "study": frozenset({"id", "design", "route", "food", "lloq_ng_ml", "analyte", "matrix", "sets", "statistical_set",
+                        "excluded", "deviations", "dose_card", "meals"}),
+    "dissolution": frozenset({"apparatus", "volumes_ml", "medium_by_convention"}),
+    "substance": frozenset({"mw", "mw_salt", "mw_base", "pka", "logp", "fu", "bp_ratio"}),
+    "substance_more": frozenset({"bp_ratio", "iv_literature"}),
+}
+NOT_SCORED: dict[str, frozenset[str]] = {
+    "dataroom": frozenset({
+        "analytes", "datasets_by_code", "dose_arms_decision", "figure", "files", "matrix", "permeability",
+        "population_decision", "problems_expected", "problems_not_expected", "requests_expected", "requests_note",
+        "requests_person", "send_blocked", "send_blocked_after_decisions", "send_blocked_before_decisions",
+        "send_blocked_why", "send_datasets", "send_why", "send_would_go", "special_population", "substance_notes",
+        "treatment_decisions", "urine", "value_score", "watch"}),
+    "question": frozenset({"application_choice", "application_note", "application_to_choose", "application_why",
+                           "approach", "note", "products", "products_note"}),
+    "study": frozenset({
+        "analysis_set_choice", "arm_food", "arm_spellings", "arms", "arms_note", "auc_extrapolated_flags",
+        "be_by_code", "be_by_code_room", "be_csr", "be_csr_reproduced_within_pp", "be_note", "be_with_1006_kept",
+        "bioavailability_by_code", "blq_after_dose", "blq_token", "blq_written", "carry_over", "carry_over_note",
+        "cl_f_vs_crcl", "ddi_note", "ddi_ratios_by_nca_true", "ddi_ratios_csr", "demographics", "demographics_em",
+        "excluded_note", "exclusion_flags", "exposures_by_code", "fed_fasted_by_construction", "flags", "flags_note",
+        "genotype_groups", "genotype_in_room", "itraconazole_trough_mean_ng_ml", "lloq_as_written",
+        "missing_samples", "nca_reproduction", "occasions", "out_of_statistics", "periods", "phenotype_typo",
+        "pk_by_code", "population_decision", "predose_actual_times", "ratios_by_code", "room_plan", "route_rows",
+        "route_rows_note", "send_blocked", "send_blocked_note", "sets_note", "time_unit", "tmax_shift_median_h",
+        "treatment_codes", "treatment_from_dosing", "visit_column"}),
+    "dissolution": frozenset({"f2", "layout", "means", "note", "profiles", "release", "release_input",
+                              "usp_q65_at_60_min", "very_rapid_at_15_min", "weibull_fit_of_means"}),
+    "substance": frozenset({"fe_stated"}),
+    "substance_more": frozenset({"caco2", "fu_note", "particle_size_um", "pka_type", "solid_form"}),
+}
+
+_SUBSTANCE_FACTS = {"mw": "substance.mw", "mw_salt": "substance.mw", "mw_base": "substance.mw", "pka": "substance.pka",
+                    "logp": "substance.logp", "fu": "adme.fu", "bp_ratio": "adme.bp_ratio"}
+_IV_FACTS = {"cl_ml_min": "adme.cl", "vss_l": "adme.vd", "f": "adme.bioavailability"}
+# how far a number may stand from the value expected: (relative, absolute)
+_CLOSE = {"mw": (0.002, 0.0), "mw_salt": (0.002, 0.0), "mw_base": (0.002, 0.0), "pka": (0.0, 0.05), "logp": (0.0, 0.005),
+          "fu": (0.02, 0.001), "bp_ratio": (0.0, 0.02), "cl_ml_min": (0.02, 0.0), "vss_l": (0.02, 0.0),
+          "f": (0.0, 0.005)}
+_SET_FACTS = {"dosed": "study.n_dosed", "completed": "study.n_completed", "client_statistical": "study.statistical_set"}
+_REGULATORS = {"fda": ("fda", "food and drug administration"), "ema": ("ema", "european medicines agency"),
+               "pmda": ("pmda", "pharmaceuticals and medical devices agency"), "health canada": ("health canada",)}
+_NEUTRAL = r"neutral|no pka|no ioni[sz]|not ioni[sz]|non-?ioni[sz]|does not ioni[sz]"
+_MEDIUM_WORDS = ("fassif", "fessif", "hcl", "acetate", "phosphate", "water")
+
+
+@dataclass(frozen=True)
+class _Want:
+    """One entry expected: its name (with the value, as the report says it), the fact fields that give it, whether a
+    fact gives the value, and whether a fact is about this entry at all (its study, its medium)."""
+
+    name: str
+    fields: tuple[str, ...]
+    right: Callable[[CheckedFact], bool]
+    about: Callable[[CheckedFact], bool] = lambda f: True
+
+
+def _plain(text: str) -> str:
+    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+
+
+def _words(f: CheckedFact) -> str:
+    return _plain(f"{f.fact.value} {f.fact.unit} {f.fact.subject} {f.fact.note}")
+
+
+def _context(f: CheckedFact) -> str:
+    return _plain(f"{f.fact.value} {f.fact.unit} {f.fact.subject} {f.fact.note} {f.fact.quote}")
+
+
+def _numbers_of(f: CheckedFact) -> list[float]:
+    """Every number the fact's value writes, and the one code read from it."""
+    return [*numbers_in(unicodedata.normalize("NFKC", f.fact.value)), *([] if f.number is None else [f.number])]
+
+
+def _near(found: float, want: float, name: str) -> bool:
+    rel, abs_ = _CLOSE.get(name, (0.01, 0.0))
+    return math.isclose(found, want, rel_tol=rel, abs_tol=abs_ + 1e-12)
+
+
+def _has(pattern: str) -> Callable[[CheckedFact], bool]:
+    return lambda f: re.search(pattern, _context(f)) is not None
+
+
+def _number(want: float, name: str = "") -> Callable[[CheckedFact], bool]:
+    return lambda f: any(_near(n, want, name) for n in _numbers_of(f))
+
+
+def _ids(text: str) -> set[int]:
+    return {int(n) for n in re.findall(r"\d+", text)}
+
+
+def _substance(name: str, want: Any, field: str, label: str) -> _Want:
+    if isinstance(want, str) and name == "pka":
+        right = _has(_NEUTRAL)
+    else:
+        number = float(want) if not isinstance(want, str) else numbers_in(want)[0]
+
+        def right(f: CheckedFact, number: float = number) -> bool:
+            got = _numbers_of(f)
+            text = _context(f)
+            if name in ("fu", "f"):                  # a fraction, which a file may write in percent, or as the bound share
+                percent = "%" in text or "percent" in text
+                candidates = [n for n in got if not (percent and n > 1)]
+                if percent:
+                    candidates += [n / 100 for n in got]
+                    if name == "fu" and "bound" in text and "unbound" not in _plain(f.fact.value):
+                        candidates += [1 - n / 100 for n in got]
+                return any(_near(n, number, name) for n in candidates)
+            if name == "cl_ml_min" and re.search(r"\bl\s*/\s*h", _words(f)):
+                got = [n * 1000 / 60 for n in got]
+            return any(_near(n, number, name) for n in got)
+
+    return _Want(f"{label} = {want}", (field,), right)
+
+
+def _medium(medium: str) -> tuple[str, ...]:
+    """The words that name a medium however a file writes the rest: "0.1 N HCl (pH 1.2)" is "hcl" or "1.2"."""
+    m = _plain(medium)
+    return (*(w for w in _MEDIUM_WORDS if w in m), *re.findall(r"ph\s*(\d+(?:\.\d+)?)", m)) or (m,)
+
+
+def _solubility(row: Mapping[str, Any]) -> _Want:
+    medium, want = str(row["medium"]), row["mg_ml"]
+    words = _medium(medium)
+
+    def right(f: CheckedFact) -> bool:
+        unit = _words(f)
+        per = 0.001 if re.search(r"(?<![a-z])(?:mg\s*/\s*l|[µμu]g\s*/\s*ml|mcg\s*/\s*ml)\b", unit) else 1.0
+        got = [n * per for n in numbers_in(unicodedata.normalize("NFKC", f.fact.value))]
+        if isinstance(want, str):                      # a bound ("> 300"): written as one, with its number
+            return is_bound(f.fact.value) and any(math.isclose(n, numbers_in(want)[0], rel_tol=0.01) for n in got)
+        return not is_bound(f.fact.value) and any(math.isclose(n, float(want), rel_tol=0.01) for n in got)
+
+    return _Want(f"solubility[{medium}] = {want} mg/mL", ("substance.solubility",), right,
+                 lambda f: any(w in _context(f) for w in words))
+
+
+def _study_wants(study: Mapping[str, Any], others: Sequence[str]) -> Iterable[_Want]:
+    sid = str(study["id"])
+
+    def about(f: CheckedFact) -> bool:
+        """This study's: its id in the fact's subject or file, or no other study's."""
+        text = name_key(f"{f.fact.subject} {f.fact.file}")
+        return name_key(sid) in text or not any(name_key(o) in text for o in others)
+
+    def want(entry: str, value: Any, fields: tuple[str, ...], right: Callable[[CheckedFact], bool]) -> _Want:
+        return _Want(f"studies[{sid}].{entry} = {value}", fields, right, about)
+
+    yield want("id", sid, ("study.id",), lambda f: name_key(sid) in name_key(f.fact.value))
+    design = _plain(str(study.get("design") or ""))
+    for word, pattern in (("crossover", r"cross[- ]?over"), ("parallel", r"parallel"), ("fixed sequence", r"sequence")):
+        if word in design:
+            yield want("design", word, ("study.design", "study.periods"), _has(pattern))
+            break
+    route = _plain(str(study.get("route") or ""))
+    patterns = [p for word, p in ((r"\boral|\bpo\b", r"\boral|\bpo\b|by mouth|tablet|capsule|syrup"),
+                                  (r"\biv|intravenous|infusion", r"intravenous|\biv\b|\biv_|infusion|injection"))
+                if re.search(word, route)]
+    if patterns:
+        yield want("route", study["route"], ("study.route",), _has("|".join(patterns)))
+    food = _plain(str(study.get("food") or ""))
+    states = [p for word, p in (("fast", r"fast"), ("fed", r"\bfed\b|breakfast|meal"), ("breakfast", r"breakfast|\bfed\b"))
+              if word in food]
+    if states:
+        yield want("food", study["food"], ("study.fasting", "study.fed"), _has("|".join(states)))
+    if study.get("lloq_ng_ml") is not None:
+        lloq = float(study["lloq_ng_ml"])
+
+        def right_lloq(f: CheckedFact) -> bool:
+            unit = _words(f)
+            per = 1000.0 if re.search(r"[µμu]g\s*/\s*ml|mcg\s*/\s*ml", unit) else \
+                0.001 if re.search(r"pg\s*/\s*ml", unit) else 1.0
+            return any(math.isclose(n * per, lloq, rel_tol=0.01) for n in _numbers_of(f))
+
+        yield want("lloq_ng_ml", study["lloq_ng_ml"], ("study.lloq",), right_lloq)
+    if study.get("analyte"):
+        yield want("analyte", study["analyte"], ("study.analyte",),
+                   lambda f: name_key(study["analyte"]) in name_key(f"{f.fact.value} {f.fact.subject}"))
+    if study.get("matrix"):
+        yield want("matrix", study["matrix"], ("study.matrix",), _has(re.escape(_plain(study["matrix"]))))
+    for kind, field in _SET_FACTS.items():
+        n = (study.get("sets") or {}).get(kind)
+        if n is None:
+            continue
+
+        def right_count(f: CheckedFact, n: int = n) -> bool:
+            if f.fact.field in COUNT_FIELDS and f.number is not None:
+                return f.number == n
+            numbers = re.findall(r"\d+", f.fact.value)             # a list of subjects, or the count a sentence states
+            return len(numbers) == n if len(numbers) > 1 else numbers == [str(n)]
+
+        yield want(f"sets.{kind}", n, (field,), right_count)
+    if study.get("statistical_set"):
+        listed = {int(s) for s in study["statistical_set"]}
+        yield want("statistical_set", f"{len(listed)} subjects", ("study.statistical_set",),
+                   lambda f: _ids(f.fact.value) == listed)
+    # a note that says "a finding" marks what the room itself computes, which no file states
+    if not str(study.get("excluded_note", "")).startswith("a finding"):
+        for subject in study.get("excluded") or {}:
+            number = int(re.findall(r"\d+", subject)[-1])
+            yield want("excluded", subject, ("study.excluded_subjects", "study.withdrawals"),
+                       lambda f, number=number: number in _ids(f"{f.fact.value} {f.fact.subject}"))
+    for subject in study.get("deviations") or {}:
+        number = int(re.findall(r"\d+", subject)[-1])
+        yield want("deviations", subject, ("study.deviations",),
+                   lambda f, number=number: number in _ids(f"{f.fact.value} {f.fact.subject} {f.fact.quote}"))
+    written = str((study.get("dose_card") or {}).get("as_written") or "")
+    doses = {float(n) for n in re.findall(r"(\d+(?:\.\d+)?)\s*mg", written)}
+    if doses:
+        yield want("dose", " or ".join(f"{d:g} mg" for d in sorted(doses)), ("study.dose",),
+                   lambda f: any(math.isclose(n, d) for n in _numbers_of(f) for d in doses))
+    meals = study.get("meals") or {}
+    for part, amount in (meals.get("composition") or {}).items():
+        yield want(f"meals.{part}", amount, ("study.meal_composition",), _number(float(amount)))
+    if meals.get("water_ml") is not None:
+        yield want("meals.water_ml", meals["water_ml"], ("study.water",), _number(float(meals["water_ml"])))
+
+
+def _wants(expected: Mapping[str, Any]) -> Iterable[_Want]:
+    """Every entry of a project's expected facts that a file states."""
+    regulator = (expected.get("question") or {}).get("regulator")
+    if regulator:
+        names = _REGULATORS.get(_plain(regulator), (_plain(regulator),))
+        yield _Want(f"question.regulator = {regulator}", ("question.regulator",),
+                    _has("|".join(rf"\b{re.escape(n)}\b" for n in names)))
+    studies = expected.get("studies") or []
+    for study in studies:
+        yield from _study_wants(study, [str(s["id"]) for s in studies if s is not study])
+    dissolution = expected.get("dissolution") or {}
+    apparatus = _plain(str(dissolution.get("apparatus") or ""))
+    if kind := re.search(r"basket|paddle", apparatus):
+        yield _Want(f"dissolution.apparatus = {kind[0]}", ("dissolution.apparatus",), _has(kind[0]))
+    if speed := re.search(r"(\d+)\s*rpm", apparatus):
+        yield _Want(f"dissolution.speed = {speed[1]} rpm", ("dissolution.speed",), _number(float(speed[1])))
+    volumes = {float(v) for v in (dissolution.get("volumes_ml") or {}).values()}
+    volumes |= {float(v) for v in re.findall(r"(\d+)\s*ml", apparatus)}
+    for volume in sorted(volumes):
+        yield _Want(f"dissolution.volume = {volume:g} mL", ("dissolution.volume",), _number(volume))
+    for medium in dissolution.get("medium_by_convention") or {}:
+        words = _medium(medium)
+        yield _Want(f"dissolution.medium = {medium}", ("dissolution.medium",),
+                    lambda f, words=words: any(w in _context(f) for w in words))
+    for row in expected.get("solubility") or []:
+        yield _solubility(row)
+    substance = expected.get("substance") or {}
+    for name, value in substance.items():
+        if name in _SUBSTANCE_FACTS:
+            yield _substance(name, value, _SUBSTANCE_FACTS[name], f"substance.{name}")
+    more = expected.get("substance_more") or {}
+    if "bp_ratio" in more and "bp_ratio" not in substance:
+        yield _substance("bp_ratio", more["bp_ratio"], "adme.bp_ratio", "substance_more.bp_ratio")
+    for name, value in (more.get("iv_literature") or {}).items():
+        yield _substance(name, value, _IV_FACTS[name], f"substance_more.iv_literature.{name}")
+
+
+def score_facts(expected: Mapping[str, Any], facts: Sequence[CheckedFact], *,
+                items: Sequence[ItemStatus] = ()) -> FactScore:
+    """A project's expected facts (`expected.json`'s `dataroom` section) against the room's quoted facts (each checked
+    against its file, `dataroom.scoring.quoted_facts`; one code refused is not counted). `items`: the item statuses of
+    the readings those facts come from, which say what a person has to decide."""
+    persons = {i.field for i in items if i.state in ("readings_disagree", "unreadable")}
+    found, wrong, missing, flagged = 0, [], [], []
+    for want in _wants(expected):
+        given = [f for f in facts if f.ok and f.fact.field in want.fields and want.about(f)]
+        if any(want.right(f) for f in given):
+            found += 1
+        elif given:
+            said = ", ".join(dict.fromkeys(f"{f.fact.value} {f.fact.unit}".strip() for f in given))
+            wrong.append(f"{want.name} (read: {said[:200]})")
+        elif persons.intersection(want.fields):
+            flagged.append(want.name)
+        else:
+            missing.append(want.name)
+    return FactScore(found=found, wrong=tuple(wrong), missing=tuple(missing), flagged=tuple(flagged))
 
 
 # --- time and coverage ---------------------------------------------------------------------------------------------

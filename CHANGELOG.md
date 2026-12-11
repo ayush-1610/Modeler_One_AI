@@ -13,6 +13,20 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Proof in CI: the harness and the quoted-fact scorer; the readings are not recorded yet (T89) (2026-12-11)
+- **What changed (project model):** `value_score.score_facts(expected, facts, *, items=()) -> FactScore(found, wrong,
+  missing, flagged)` scores the facts a document states against a validation project's `expected.json` `dataroom`
+  section; every entry is in `SCORED` or `NOT_SCORED`. `dataroom.scoring.quoted_facts(ws)` gives the room's facts
+  (solubility table rows among them) and the item statuses of its frozen readings. `from_dataroom` is unchanged.
+- **New:** `validation/record_readings.py` records each project's readings with a real model (estimate only without
+  `--yes --cap`). `tests/validation/test_frozen_readings.py` replays them by zip and by loose files with a model that
+  refuses every call.
+- **Not proved yet:** no reading is recorded (it needs a paid model and the owner's yes), so the four proof tests of
+  plan §T89 **skip**. Only the harness is checked, with a scripted reader. The scorer's matching rules have not met a
+  real model's wording. The table floors of projects 2 and 5 have no measurement from before T79 (every readable key row).
+- **Estimate, not measured:** $10 to $24 on claude-sonnet-5-5, $20 to $47 on claude-opus-5-5 (the room's estimator);
+  a scripted run takes 357 conversations over the five projects. Every change of reader version needs a new recording.
+
 ### A delivery with an image no longer fails the extract stage (T89) (2026-12-11)
 - **What was wrong:** since the switch to frozen readings (T79), a file the room reads from a copy it makes (an image
   as a one-page scan, a rotated PDF turned upright, a `;`-delimited `.txt` export rewritten as CSV) gave a parsed
