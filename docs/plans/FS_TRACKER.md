@@ -51,6 +51,13 @@ Inputs: `docs/research/fitting-patterns/`. Held until FS decides: T56, T57, and 
 | FS-27 | The core proof | approved (owner 2026-12-11), waiting | FS-06, FS-21 to FS-26 | Opus / normal (live evidence) | see plan | plan's "Done when" tests pass; `make test`, `make lint` green | `docs/plans/2026-12-11-fitting-strategist-plan.md` FS-27 |
 
 
+## Queue (coordinator, 2026-12-11)
+Starts in this order as FS chat slots free (at most 3 at once): FS-13 (critical path for FS-14 to FS-18; locked PR and
+an engine harvest by the owner) → FS-02b metformin (shares the model family with FS-26) → FS-23 (locked PR) → FS-05
+follow-up (OSP evaluation reports) → C101/C102 roles and criteria freeze → FS-02c cabozantinib → FS-02d
+dextromethorphan + buprenorphine → FS-02e → FS-02 batch 2 (C105–C110). Then FS-11, FS-14, FS-15 … as their
+dependencies finish.
+
 ## Decisions (owner)
 - 2026-12-11: the fitting strategist design is approved (`docs/plans/2026-12-11-fitting-strategist-design.md`, `3adab4e0`;
   FS-00's answer, brainstormed in the T66 chat) and the build plan's rows FS-10 to FS-27 are approved and handed to
