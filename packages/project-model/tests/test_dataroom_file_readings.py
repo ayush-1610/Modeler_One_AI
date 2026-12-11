@@ -215,3 +215,26 @@ def test_accept_is_audited(tmp_path):
     with pytest.raises(ValueError):
         store.accept(SHA, "r001", project_id="p1", by="ayush", reason=" ")
     assert len((tmp_path / "t1" / "readings" / SHA / "accepted.jsonl").read_text().splitlines()) == 1
+
+
+@pytest.mark.req("T78")
+def test_a_disagreement_keeps_its_values_and_gives_no_fact(tmp_path):
+    """Two readings that disagree (plan T78) keep what each gave on the item's status, and the reading has no fact of
+    that item: no value is chosen. A table on a status holds no path, as the reading's own tables."""
+    one = ReadFact(fact=Fact(field="study.lloq", value="1.0", unit="ng/mL", quote="LLOQ: 1.0 ng/mL", part="p1"),
+                   how="reader", item="lloq", position=Position(part="p1", line=4))
+    two = one.model_copy(update={"how": "second", "fact": one.fact.model_copy(update={"value": "0.5"})})
+    status = ItemStatus(item="lloq", field="study.lloq", state="readings_disagree", values=(one, two), reason="1.0 vs 0.5")
+    reading = _reading().model_copy(update={"items": (status,), "facts": ()})
+    stored = _store(tmp_path).put(FileReading.model_validate(reading.model_dump()))
+    assert [v.fact.value for v in stored.items[0].values] == ["1.0", "0.5"] and stored.facts == ()
+    with pytest.raises(ValidationError):          # a disagreement that keeps nothing
+        ItemStatus(item="lloq", field="study.lloq", state="readings_disagree")
+    with pytest.raises(ValidationError):          # a read item's values are the reading's facts
+        ItemStatus(item="lloq", field="study.lloq", state="read", values=(one,))
+    with pytest.raises(ValidationError):          # a fact of an item that is not read
+        FileReading.model_validate({**reading.model_dump(), "facts": [one.model_dump()]})
+    with pytest.raises(ValidationError):
+        ItemStatus(item="be", field="study.be_result", state="readings_disagree",
+                   tables=(TableDescription(file=PATH, kind="be_statistics", part="p2", first_line=3, last_line=6,
+                                            columns=[ColumnSpec(index=1, role="parameter")]),))

@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Modeler One works</title>
+<meta name="claude:search" content="An interactive map of how the Modeler One PBPK platform is built: web app, API, AI agents, simulation runner and engine, data stores and outside services. Press Play to watch a user request, a background campaign run or a failure travel through the system step by step, or click any part for a plain-English explanation of its job, inputs, outputs and limits. Drawn like an anatomy plate of the circulation, with requests in red and answers in blue. Also called a system architecture diagram, flow simulator or explainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient anatomy teacher: calm, exact, plain words, never salesy.
+   IDEA: an anatomy plate of the circulation. Requests leave on the red artery, answers come back on the blue vein, records rest in the organs, and a failure is a clot.
+   PICTURE: one large plate of six lanes of parts joined by paired vessels; a pulse travels them step by step and stops at a clot where things break.
+   COLOUR and TYPE: white plate, ink, venous blue for structure, arterial crimson for the moving pulse, amber for clots; Instrument Sans throughout, condensed on the plate.
+   LAYOUT: title and controls, then the plate with the step panel beside it and the step rail under it; notes and glossary below. Stacks under 1000px. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0d151f);--ink:light-dark(#16212c,#e6edf5);--mute:light-dark(#5a6878,#9aabbd);
+ --line:light-dark(#d9e1ea,#253445);--band:light-dark(#f4f7fb,#111c28);--band2:light-dark(#ffffff,#0d151f);
+ --card:light-dark(#ffffff,#152230);--vein:light-dark(#2b5ea7,#6ea2f0);--veinSoft:light-dark(#c9d8ee,#24406a);
+ --art:light-dark(#c4303c,#ff6b74);--artBtn:light-dark(#c4303c,#c63a46);--artSoft:light-dark(#f0c9cd,#5a2530);--clot:light-dark(#b87800,#f2b33d);
+ --clotSoft:light-dark(#fbefd6,#3a2c10);--ok:light-dark(#1f7a4d,#5fd39a);--code:light-dark(#f3f6fa,#0f1b27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:650;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4vw,44px);font-stretch:85%}
+h2{font-size:22px}h3{font-size:16px;font-weight:650}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--vein);outline-offset:2px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1400px;margin:0 auto}
+header.band{padding-bottom:12px}
+.lede{color:var(--mute);max-width:68ch;margin:10px 0 0}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:14px;color:var(--mute)}
+.key span{display:inline-flex;align-items:center;gap:7px}
+.key i{display:inline-block;width:22px;height:4px;border-radius:2px}
+.key .sw{width:14px;height:14px;border-radius:4px;border:2px solid var(--vein)}
+/* controls */
+.controls{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:flex-end;padding-top:6px;padding-bottom:10px;position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.grp{display:flex;flex-direction:column;gap:5px}
+.grp>label{font-size:13px;color:var(--mute)}
+select,.seg button,.tp button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;cursor:pointer}
+select{max-width:min(420px,88vw)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:3px;background:var(--band)}
+.seg button{border:0;background:transparent;min-height:38px;border-radius:9px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line);font-weight:650}
+.seg button.blk[aria-pressed=true]{color:var(--clot)}
+.tp{display:flex;gap:6px;align-items:center}
+.tp button{min-width:46px;padding:0 10px}
+.tp .play{background:var(--artBtn);border-color:var(--artBtn);color:#fff;font-weight:650;min-width:96px}
+.tp input{width:90px;accent-color:var(--art)}
+/* main grid */
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,410px);gap:20px;padding-top:16px}
+.plate{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--band2)}
+.platescroll{overflow-x:auto}
+.platescroll svg{display:block;width:100%;min-width:760px;height:auto}
+.lane-label{font-size:13px;fill:var(--mute);font-weight:600;font-stretch:85%}
+.lane-sub{font-size:12px;fill:var(--mute);opacity:.8}
+.vessel{fill:none;stroke-width:1.6;opacity:.5;transition:opacity .3s}
+svg.playing .vessel{opacity:.22}
+.vessel.a{stroke:var(--artSoft)}.vessel.v{stroke:var(--veinSoft)}
+.node{cursor:pointer}
+.node rect{fill:var(--card);stroke:var(--vein);stroke-width:1.6}
+.node.built rect{stroke-dasharray:6 4}
+.node.planned rect{stroke-dasharray:2 4;stroke:var(--mute)}
+.node.fixture rect{stroke:var(--mute)}
+.node text{font-size:14px;font-weight:620;font-stretch:82%;fill:var(--ink);pointer-events:none}
+.node .dot{stroke:none}
+.node:hover rect,.node:focus-visible rect{stroke-width:2.6}
+.node:focus{outline:none}.node:focus-visible rect{stroke:var(--art)}
+.node.on rect{stroke-width:3;fill:light-dark(#fff6f6,#2a1820);stroke:var(--art)}
+.node.on.res rect{fill:light-dark(#f2f7ff,#14263d);stroke:var(--vein)}
+.node.hurt rect{stroke:var(--clot);fill:var(--clotSoft);stroke-width:3}
+.node.sel rect{stroke-width:3.2;stroke:var(--ink)}
+.node.dim{opacity:.38}
+.active{fill:none;stroke-width:4;stroke-linecap:round}
+.active.req{stroke:var(--art)}.active.res{stroke:var(--vein)}.active.fail{stroke:var(--clot);stroke-dasharray:7 6}
+.active.int{stroke:var(--art);stroke-dasharray:2 7}
+.pulse{filter:drop-shadow(0 0 6px currentColor)}
+.clot path{fill:var(--clot)}.clot text{fill:#fff;font-weight:700;font-size:15px}
+/* rail */
+.rail{display:flex;gap:8px;overflow-x:auto;padding:12px;border-top:1px solid var(--line);scroll-snap-type:x proximity}
+.rail button{flex:none;scroll-snap-align:start;min-height:44px;max-width:220px;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 10px;font-size:14px;line-height:1.25;cursor:pointer;display:flex;gap:8px;align-items:center}
+.rail b{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--band);font-size:13px}
+.rail button.cur{border-color:var(--art);box-shadow:0 0 0 1px var(--art)}
+.rail button.cur b{background:var(--artBtn);color:#fff}
+.rail button.done b{background:var(--veinSoft)}
+.rail button.f b{background:var(--clot);color:#fff}
+.rail .split{flex:none;align-self:center;font-size:13px;color:var(--clot);font-weight:650;padding:0 2px;white-space:nowrap}
+/* panel */
+.panel{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:20px;align-self:start;position:sticky;top:96px;max-height:calc(100vh - 110px);overflow:auto}
+.crumb{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;border:1px solid var(--line);white-space:nowrap}
+.badge.live{color:var(--ok);border-color:currentColor}.badge.built{color:var(--vein);border-style:dashed;border-color:currentColor}
+.badge.planned,.badge.fixture{color:var(--mute);border-style:dotted;border-color:currentColor}
+.badge.happy{color:var(--vein);border-color:currentColor}.badge.blocker{color:var(--clot);border-color:currentColor}
+.panel h2{margin:10px 0 6px}
+.dirline{font-size:14px;color:var(--mute);margin:0 0 14px}
+.dirline i{font-style:normal;font-weight:650}
+.dirline .req{color:var(--art)}.dirline .res{color:var(--vein)}.dirline .fail{color:var(--clot)}
+.sec{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
+.sec h3{margin-bottom:6px}
+.sec p{margin:0 0 8px}
+.sec ul{margin:0;padding-left:20px}.sec li{margin:3px 0}
+pre{margin:0;background:var(--code);border-radius:10px;padding:10px 12px;font:13px/1.5 ui-monospace,"SF Mono",Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.tag{font-size:13px;border-radius:6px;padding:1px 8px;background:var(--clotSoft);color:var(--ink)}
+.screen{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.screen .bar{display:flex;gap:5px;padding:6px 9px;background:var(--band);border-bottom:1px solid var(--line);font-size:12px;color:var(--mute);align-items:center}
+.screen .bar i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.screen .body{padding:10px 12px;font-size:15px}
+.screen.wait .body{border-left:4px solid var(--vein)}
+.screen.ok .body{border-left:4px solid var(--ok)}
+.screen.error .body{border-left:4px solid var(--clot);background:var(--clotSoft)}
+.screen.none .body{color:var(--mute);font-style:italic}
+.code{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.linkbtn{background:none;border:0;padding:0;color:var(--vein);text-decoration:underline;cursor:pointer;font-size:15px;text-align:left}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;border:1px solid var(--line);background:var(--band);border-radius:8px;padding:2px 10px;font-size:14px;cursor:pointer}
+textarea{width:100%;min-height:72px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:16px/1.4 inherit;background:var(--bg);color:var(--ink);resize:vertical}
+.saved{font-size:13px;color:var(--ok);min-height:1.2em}
+.compare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:8px}
+.compare div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}
+.compare .h{border-color:var(--vein)}.compare .b{border-color:var(--clot)}
+.compare strong{display:block;font-size:13px}
+/* lower sections */
+.lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.box{border:1px solid var(--line);border-radius:16px;padding:20px}
+.box p{margin:6px 0 12px;color:var(--mute)}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--artBtn);background:var(--artBtn);color:#fff;padding:0 16px;font-weight:650;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.notelist{margin:12px 0 0;padding:0;list-style:none;font-size:15px}
+.notelist li{border-top:1px solid var(--line);padding:8px 0}
+.notelist b{font-weight:650}
+dl{margin:8px 0 0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;font-size:15px}
+dt{font-weight:650}dd{margin:0;color:var(--mute)}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:1180px){.main{grid-template-columns:minmax(0,1fr)}.panel{position:static;max-height:none}.lower{grid-template-columns:minmax(0,1fr)}.controls{position:static}}
+@media(max-width:600px){.compare{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:minmax(0,1fr)}dd{margin-bottom:6px}.tp .play{min-width:80px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="band wrap">
+ <h1>How Modeler One works, part by part</h1>
+ <p class="lede">Pick a journey and press Play to watch it travel through the system one step at a time, or click any part of the plate to see what it does. Switch to the blocker path to see where the same journey can break and what the system does about it.</p>
+ <div class="key" aria-label="Legend">
+  <span><i style="background:var(--art)"></i>A request going out</span>
+  <span><i style="background:var(--vein)"></i>An answer coming back</span>
+  <span><i style="background:var(--clot)"></i>Where it breaks</span>
+  <span><span class="sw"></span>Running on the server</span>
+  <span><span class="sw" style="border-style:dashed"></span>Built, not switched on</span>
+  <span><span class="sw" style="border-style:dotted;border-color:var(--mute)"></span>Test stand-in or planned</span>
+ </div>
+</header>
+<div class="band wrap controls" role="toolbar" aria-label="Journey controls">
+ <div class="grp"><label for="scn">Journey</label><select id="scn"></select></div>
+ <div class="grp"><label id="pathlbl">Path</label><div class="seg" role="group" aria-labelledby="pathlbl"><button id="pHappy" aria-pressed="true">Happy path</button><button id="pBlock" class="blk" aria-pressed="false">Blocker path</button></div></div>
+ <div class="grp"><label id="tplbl">Playback</label><div class="tp" role="group" aria-labelledby="tplbl">
+  <button id="first" aria-label="Back to the start">&#x23EE;</button>
+  <button id="prev" aria-label="Previous step">&#x25C0;</button>
+  <button id="play" class="play">Play</button>
+  <button id="next" aria-label="Next step">&#x25B6;</button>
+  <label class="grp" style="gap:0"><span class="sr" style="font-size:13px;color:var(--mute)">Speed</span><input id="speed" type="range" min="0.5" max="2" step="0.25" value="1" aria-label="Playback speed"></label>
+ </div></div>
+</div>
+<main class="band wrap main" style="padding-top:16px">
+ <div>
+  <div class="plate">
+   <div class="platescroll"><svg id="svg" viewBox="0 0 1000 660" role="img" aria-label="Plate of the system's parts in six lanes"></svg></div>
+   <div class="rail" id="rail" aria-label="Steps of this journey"></div>
+  </div>
+ </div>
+ <aside class="panel" id="panel" aria-live="polite"></aside>
+</main>
+<section class="band wrap lower">
+ <div class="box" id="notesbox">
+  <h2>What I got wrong</h2>
+  <p>Every part and step has a note box. Write what you expected, what surprised you, or what you think is wrong. Then copy all your notes and paste them to Claude, and the plate gets corrected.</p>
+  <label for="gnote" style="font-weight:650">Overall, what did you think the system did differently?</label>
+  <textarea id="gnote" data-key="general"></textarea>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="copy">Copy all my notes</button><button class="btn ghost" id="clear">Clear notes</button></div>
+  <div class="saved" id="copymsg" role="status"></div>
+  <textarea id="fallback" aria-label="Your notes as text" hidden readonly></textarea>
+  <ul class="notelist" id="notelist"></ul>
+ </div>
+ <div class="box">
+  <h2>Words on this plate</h2>
+  <dl id="gloss"></dl>
+ </div>
+</section>
+<footer class="band wrap" id="foot"></footer>
+
+<script>
+{
+/* ---------- content: drawn from the code on 2026-12-11 ---------- */
+const META={built:'2026-12-11',commit:'fb760613'};
+const LANES=[
+ {id:'ui',name:'Frontend: what people see',sub:'The web app, in your browser'},
+ {id:'api',name:'Backend API: the front desk',sub:'179 routes; each checks who is asking, then hands work on'},
+ {id:'agents',name:'AI agents: read, call tools, propose',sub:'Models propose; code and people decide'},
+ {id:'runner',name:'Runner and engine: the lab',sub:'Background work and real PK-Sim, on the server'},
+ {id:'data',name:'Data: the record',sub:'Files on the server disk, plus Postgres for Part 11'},
+ {id:'ext',name:'Outside services',sub:'Software Modeler One relies on but does not own'}];
+const NODES=[
+ {id:'signin',lane:'ui',x:75,label:'Sign-in\npages',status:'live',
+  what:"Where people sign in. Your password is typed on Keycloak's own page, never on Modeler One's; afterwards your session is kept in two secure cookies that the page's scripts cannot read.",
+  inputs:["Your click on Sign in","Keycloak's answer once you have typed your password"],
+  outputs:["A session: your sign-in token and its refresh token, in secure cookies","Your projects, or the No access page if your account has no Modeler One role"],
+  limits:["The authenticator code is switched off for everyone except the administrator, for now (your decision, 2026-11-27). Turning it back on is still on your list.","Sign-in works only at the server's Tailscale HTTPS address, whose certificate is renewed by hand every 90 days."],
+  code:"apps/web/app/signin, apps/web/app/auth/, apps/web/proxy.ts"},
+ {id:'start',lane:'ui',x:210,label:'Start from\nproposal',status:'live',
+  what:"Starts a project in one go: the drug name, an optional note, the proposal, and the client's delivery in one drop zone. It sends everything as one upload and takes you to the Data room.",
+  inputs:["Drug name and an optional context note","The proposal (optional) and the client's files"],
+  outputs:["One upload request to the API","A new project, with the Data room reading already started"],
+  limits:["Shows no time or cost estimate, before or after the reading (your decision, 2026-11-28; finding R-05).","One upload can be at most 500 MB through the web server."],
+  code:"apps/web/app/projects/start/page.tsx"},
+ {id:'dataroom',lane:'ui',x:345,label:'Data room',status:'live',
+  what:"The centre of a project today. It shows the client's files, the AI reading's progress, every value found with its source, the decisions and data requests waiting for you, the proposed PK-Sim inputs, and the Send to the model button.",
+  inputs:["Run progress, asked for every 1.5 s while reading and every 30 s while paused","The whole room, asked for every 10 s while reading"],
+  outputs:["Your decisions on values and files","Send to the model, which signs and turns accepted values into the model's inputs"],
+  limits:["Reading is not yet reproducible: reading the same delivery twice can give different facts. The fix (T73 to T90) is in progress and not switched on.","Being reorganised into three screens (T92, in progress).","A blinded study's quotes can show in the brief (T93, proposed, waiting on you)."],
+  code:"apps/web/app/projects/[id]/dataroom, apps/web/components/dataroom/"},
+ {id:'plan',lane:'ui',x:480,label:'Plan (MAP)\nreview & sign',status:'live',
+  what:"Where you review and sign the model analysis plan (MAP): what will be fitted, on which studies, against which acceptance criteria, with how much time per stage. Signing it is what allows a campaign to start.",
+  inputs:["The plan the API drafted from the model's inputs (CPF)"],
+  outputs:["Your e-signature on the plan","Signed copies of the inputs, plan and observed data, set aside for the campaign"],
+  limits:["The plan's default time budget is 8 hours, not the 1-hour goal (seen as 0 min used of 480 min in the 2026-12-10 server run).","Signing needs your identity confirmed within the last 5 minutes."],
+  code:"apps/web/app/projects/[id]/plan"},
+ {id:'stepup',lane:'ui',x:615,label:'Signature\ndialog',status:'live',
+  what:"Opens when a signing action needs a fresh identity check. It opens a small Keycloak window for your password (and code, where your account uses one); when you are done, it sends the same request once more.",
+  inputs:["A 403 answer saying STEP_UP_REQUIRED or STEP_UP_STALE"],
+  outputs:["A fresh sign-in token marked as fit for signing (acr loa2)","The original request, sent again exactly once"],
+  limits:["If the browser blocks pop-ups, it signs you in in the same tab instead.","With the authenticator off, a signature rests on the password alone."],
+  code:"apps/web/components/StepUpDialog.tsx, apps/web/lib/step-up.ts"},
+ {id:'campaignpage',lane:'ui',x:750,label:'Run and\nresults',status:'live',
+  what:"Starts a campaign and follows it live in tabs: Stages, Fit, Rounds, Feedback, Prediction and Package. There is no separate results page: the tabs are the results. Decisions the runner asks for appear in a bar and a pop-up.",
+  inputs:["The campaign record, asked for every 2.5 s while it runs","Waiting decisions, asked for every 5 s"],
+  outputs:["Start campaign","Your signed decisions: Retry, Accept best or Abort"],
+  limits:["No campaign has yet completed end to end from here on real data.","Any result from a test stand-in carries a red banner: Not a PBPK result."],
+  code:"apps/web/app/projects/[id]/campaigns, apps/web/app/campaigns/[campaignId]/page.tsx"},
+ {id:'admin',lane:'ui',x:885,label:'Admin\nconsole',status:'live',
+  what:"For the platform owner: companies, people, which AI model each agent uses, provider keys, spending caps, usage and system health.",
+  inputs:["Your choices of models, keys and limits"],
+  outputs:["Settings files on the server, with keys sealed by a master key","A change of model, key or cap resumes paused Data room runs at once"],
+  limits:["Losing the server's master key makes every stored provider key unreadable.","Project pages do not say which model read a delivery (R-02, parked)."],
+  code:"apps/web/app/admin, services/api/src/modeler_api/admin_api.py, platform_settings.py"},
+ {id:'projectapi',lane:'api',x:95,label:'Project and\nupload routes',status:'live',
+  what:"Creates a project from a proposal and the client's files: stores the files, saves the project record, an empty brief and the data plan, and starts the proposal reader and the Data room reading.",
+  inputs:["The upload from Start from proposal"],
+  outputs:["Files in the write-once store","Two background jobs started","An answer straight away, while the work goes on"],
+  limits:["It answers before any reading is done, so the page has to keep asking for progress."],
+  code:"services/api/src/modeler_api/brief_api.py (projects:initiate), project_api.py"},
+ {id:'roomapi',lane:'api',x:240,label:'Data room\nroutes',status:'live',
+  what:"Everything the Data room asks for: uploads, starting, pausing and resuming the reading, decisions, file pages, and the Send to the model. The Send first checks nothing required is missing, then takes your signature, then writes the model's inputs.",
+  inputs:["Requests from the Data room page","What the reading team produced"],
+  outputs:["The room's view: files, values, decisions, inputs","On Send: a signed publication and new versions of the model's inputs"],
+  limits:["A Send that is not ready answers 409 NOT_READY with every reason; nothing is signed or written."],
+  code:"services/api/src/modeler_api/dataroom_api.py, dataroom_runs.py, slots_api.py, inputs_api.py"},
+ {id:'proxy',lane:'api',x:395,w:140,label:'Web server\n(gateway)',status:'live',
+  what:"Part of the web app that runs on the server. Every request from your browser passes through it: it adds your sign-in token, refreshes the token when it has expired, and forwards calls for /api to the API.",
+  inputs:["Requests from your browser, with your secure cookies"],
+  outputs:["The same requests, carrying your token, to the API on port 8000","The API's answers, back to your browser"],
+  limits:["Waits at most 10 minutes for an answer.","Only the Tailscale HTTPS address reaches it; the office network address shows no page (2026-12-10 server run, R-30)."],
+  code:"apps/web/proxy.ts, apps/web/next.config.mjs, apps/web/server.mjs"},
+ {id:'auth',lane:'api',x:550,label:'Identity\ncheck',status:'live',
+  what:"Runs on every API request. Is the token genuine (checked against Keycloak's public keys)? Which company and projects is this person on? Are they the owner? For signing: was their identity confirmed in the last 5 minutes?",
+  inputs:["The token the gateway attached"],
+  outputs:["Who is asking, passed on to the route","Or a refusal: 401 (not signed in) or 403 (not allowed, or a fresh identity check is needed)"],
+  limits:["If the server starts without its Keycloak setting, it quietly runs in a development mode that accepts any token. The /health page shows which mode is on.","Locked file: it changes only with your approval."],
+  code:"services/api/src/modeler_api/auth.py, ownership.py"},
+ {id:'planapi',lane:'api',x:705,label:'Plan and\nsigning routes',status:'live',
+  what:"Drafts and serves the plan, and signs it. A signature records your printed name, its meaning, the time, and the fingerprint of the exact record signed, and is written to the audit trail before the record changes.",
+  inputs:["Your Sign request, with a fresh identity check"],
+  outputs:["A signature and audit line, copied to Postgres","The signed plan, and copies of its inputs set aside for the campaign"],
+  limits:["If the Postgres copy refuses, the signature fails rather than going unrecorded."],
+  code:"services/api/src/modeler_api/plan_api.py, signatures_api.py, compliance/signatures.py"},
+ {id:'campaignapi',lane:'api',x:860,label:'Campaign\nroutes',status:'live',
+  what:"Starts campaigns, serves their progress, results and package, and takes signed decisions on escalations. Before a start it checks the plan is signed and the model's inputs are exactly the ones you signed.",
+  inputs:["Start requests and decisions from the Run page"],
+  outputs:["A campaign handed to the runner (answer 202: accepted, running in the background)","Decisions passed on to the runner"],
+  limits:["409 if the plan is unsigned or the inputs differ from the signed ones; 422 if the stage time budgets changed."],
+  code:"services/api/src/modeler_api/campaign_api.py, run_guard.py, read_api.py, escalations.py, results_api.py"},
+ {id:'a1',lane:'agents',x:75,label:'Proposal\nreader (A1)',status:'live',
+  what:"Reads the proposal's pages and fills the project brief field by field. Code fills what it leaves, such as the compound's identity from PubChem.",
+  inputs:["The proposal's text","Its instructions and the brief's fields"],
+  outputs:["A brief version recording which fields were accepted, refused or failed"],
+  limits:["Up to 80 turns with the model.","Metered on paid models but not capped: only the Data room reading has a spending cap."],
+  code:"services/agents/src/modeler_agents/proposal_intake.py"},
+ {id:'jobs',lane:'agents',x:210,label:'Job starter\n(agent door)',status:'live',
+  what:"The only door from the API to the AI agents. For each job it picks the agent's model from the admin console, starts the work on a background thread, lets only one job of a kind run per project, and meters what paid models cost.",
+  inputs:["A request to start an agent job"],
+  outputs:["A running job and its record: steps, tokens, cost, and how it ended"],
+  limits:["There is no queue: jobs are threads inside the API process, so a restart stops them.","A second start of the same job answers 409, already running."],
+  code:"services/api/src/modeler_api/agent_jobs.py, jobs.py"},
+ {id:'room',lane:'agents',x:345,label:'Data room\nreading team',status:'live',
+  what:"A relay of agents that read the delivery after code has pulled out its text: A6 understands the question, A7 sorts the files, A8 extracts values, A9 checks every number, the input agents propose PK-Sim inputs, and A10 writes it up. Each agent gets text and instructions, may answer only by calling a submit or propose tool, and code checks every call; a refused call goes back to the model with the reason.",
+  inputs:["Each file's text and page images","The project's question and the agent's instructions"],
+  outputs:["Proposed values, each with the quoted line and page it came from"],
+  limits:["At most 30 turns per conversation; it stops after 5 identical calls.","When a model is unavailable or a cap is hit, the reading pauses rather than fails."],
+  code:"services/agents/src/modeler_agents/dataroom/run.py, dataroom/, slots/"},
+ {id:'checks',lane:'agents',x:480,label:'Code\ncheckers',status:'live',
+  what:"Plain code, no AI, that judges every agent answer: the quote must appear word for word in the file, the value must appear in the quote, numbers are recomputed, and input values are checked against the parameter registry's bounds and public databases.",
+  inputs:["An agent's proposed value with its quote"],
+  outputs:["Accepted, or refused with a reason that goes back to the agent"],
+  limits:["It proves a quote is real, not that it is the right quote for this study: that judgement stays with the people reviewing the room."],
+  code:"packages/data-intake/src/modeler_intake/citations.py, recipe_review.py; the slot verifier"},
+ {id:'lit',lane:'agents',x:615,label:'Literature\nagents (A2, A3)',status:'live',
+  what:"A2 searches Europe PMC (and web search, if switched on) for papers on the compound, keeps open-access full text, and turns other papers into access requests. A3 extracts observed-data tables with their quoted lines; figures go to a person to digitise.",
+  inputs:["The compound and the project question"],
+  outputs:["Evidence records and access requests","Observed-data rows with their quotes"],
+  limits:["The MCP research servers are built but not running; the live path is plain web requests to public databases."],
+  code:"services/agents/src/modeler_agents/evidence_agent.py, observed_data_agent.py, sources.py"},
+ {id:'checklist',lane:'agents',x:750,label:'Checklist\nreader',status:'built',
+  what:"A reader that asks every delivery the same fixed checklist of questions, so that the same files always give the same facts. Built and tested (T77); the Data room does not use it yet.",
+  inputs:["A file and the versioned checklist for its kind"],
+  outputs:["A frozen reading, stored once per file fingerprint"],
+  limits:["Switching the room over is T79, still to do; the second reading (T78) is in progress."],
+  code:"services/agents/src/modeler_agents/dataroom/checklist_reader.py"},
+ {id:'strategist',lane:'agents',x:885,label:'Fitting\nstrategist',status:'built',
+  what:"An AI adviser meant to choose the next fitting move when the rules do not know what to do. Built, not wired in: today the runner takes the first permitted action not yet tried. The plan to finish it (FS-10 to FS-27) was approved on 2026-12-11.",
+  inputs:["A round's diagnosis and the permitted actions"],
+  outputs:["A proposed next action, which code checks before the runner uses it"],
+  limits:["Not in the live path yet, so a stage stops when no rule matches."],
+  code:"services/agents/src/modeler_agents/strategist.py"},
+ {id:'ocr',lane:'runner',x:110,label:'File reader\nand OCR',status:'live',
+  what:"The first stage of every Data room reading, and plain code: it unzips the delivery, extracts the text, and reads scanned pages with OCR, using up to 4 processes.",
+  inputs:["The client's files"],
+  outputs:["Each file's text and page images, stored for the agents"],
+  limits:["Slow on scans: a 147-page delivery took 17 minutes on 4 processors."],
+  code:"services/agents/src/modeler_agents/dataroom/ (the read stage)"},
+ {id:'temporal',lane:'runner',x:265,label:'Temporal\nworkflows',status:'built',
+  what:"A sturdier way to run campaigns, across several machines and with automatic retries of infrastructure errors. Built and tested, not switched on: the server runs campaigns on a thread instead.",
+  inputs:["A campaign start"],
+  outputs:["The same stages, run as durable workflows"],
+  limits:["Its SJ, S6 and S7 stages are not wired, and signed escalation decisions work only on the local runner."],
+  code:"services/orchestrator/src/modeler_orchestrator/workflows.py, campaign.py, worker.py"},
+ {id:'fixtures',lane:'runner',x:430,label:'Test engines\n(stand-ins)',status:'fixture',
+  what:"Fake engines that produce made-up curves so the software can be tested without PK-Sim. Every page labels their output Not a PBPK result, and the production server refuses to start without a real engine.",
+  inputs:["The same job files as PK-Sim"],
+  outputs:["Synthetic curves, marked as a software fixture"],
+  limits:["Never evidence: their numbers must not be presented as simulation results."],
+  code:"deploy/dev/stub_engine.py, deploy/dev/analytical_engine.py"},
+ {id:'engine',lane:'runner',x:600,label:'PK-Sim\nengine',status:'live',
+  what:"The real simulator, on the server's own PK-Sim installation. Each job runs as its own process (Rscript run_job.R): it builds the model from a PK-Sim snapshot and simulates it, or runs one fitting start (run_pi.R).",
+  inputs:["A job file, the model snapshot and the observed data, each checked by fingerprint"],
+  outputs:["Concentration-time profiles","A receipt: engine id ospsuite-12.4.4, the installation's fingerprint, file fingerprints, the last error lines"],
+  limits:["Runs only on Linux; on a Mac it needs Docker.","Not sandboxed on the server: an ordinary process under the same user (only 9 settings are passed in, so API keys are not).","Stopped at its time limit: asked to end, then killed after 5 s."],
+  code:"services/engine-worker/r/run_job.R, run_pi.R, src/modeler_engine/runner.py"},
+ {id:'runner',lane:'runner',x:765,label:'Campaign\nrunner',status:'live',
+  what:"The background thread that drives a campaign through stages S0 to S7: it builds each round, calls the engine, has the rules judge the result, saves progress after every step, and stops to ask a person when it needs a decision.",
+  inputs:["The signed plan and the signed copy of the model's inputs"],
+  outputs:["The campaign record, escalations, and in the end the S7 package"],
+  limits:["Lives inside the API process: if the API restarts, a running campaign is marked failed and cannot resume.","No automatic retry when the engine fails."],
+  code:"services/orchestrator/src/modeler_orchestrator/local_runner.py, campaign_runner.py, campaign_activities.py"},
+ {id:'rules',lane:'runner',x:915,w:120,label:'Fit and\njudge rules',status:'live',
+  what:"Code that compares simulated curves with the observed data, diagnoses what is off, and picks the next permitted action, such as fitting a parameter, accepting, or escalating.",
+  inputs:["Simulated and observed curves","The rulesets and acceptance criteria"],
+  outputs:["Fit quality per study, a diagnosis, and the next action"],
+  limits:["Only parameter fits run; structural changes are chosen but not carried out, and half the curve signals are not computed yet.","The rulesets are SME-governed and UNVERIFIED until signed off."],
+  code:"packages/pbpk-domain (diagnostics, acceptance, rulesets), services/orchestrator/src/modeler_orchestrator/campaign.py"},
+ {id:'blobs',lane:'data',x:75,label:'Client files\n(write-once)',status:'live',
+  what:"The client's original files, each stored under its fingerprint (SHA-256) and never changed, so you can always prove what was delivered.",
+  inputs:["Uploads"],
+  outputs:["The exact bytes, for reading and for audit"],
+  limits:["On the server's own disk, and no script in the repository backs this folder up."],
+  code:"~/modeler-data/read-root/<company>/projects/<project>/blobs/"},
+ {id:'roomstore',lane:'data',x:210,label:'Data room\nworking files',status:'live',
+  what:"The reading's working papers: the progress record, each file's sorting, extracted values and reviews, and an answer cache that reuses an answer when the file, question and model are unchanged.",
+  inputs:["Each stage of the reading"],
+  outputs:["The room's view","Cheap re-reads: unchanged files make no new model calls"],
+  limits:["The frozen readings store (T73) that will make readings repeatable is built but not used yet."],
+  code:"<project>/dataroom/ (run.json, extractions/, reviews/), <company>/dataroom_cache/"},
+ {id:'projstore',lane:'data',x:345,label:'Project\nrecords',status:'live',
+  what:"Every project record, versioned and never overwritten: the brief, data plan, evidence, datasets, the model's inputs (the CPF, the system of record every simulation is rebuilt from), the plan (MAP) and more. Each kind of record has exactly one module allowed to write it.",
+  inputs:["Writes from each kind's single owner module"],
+  outputs:["Every version, v0001 onwards, with its approvals"],
+  limits:["Plain files on one disk; no backup script in the repository."],
+  code:"packages/project-model/src/modeler_project/store.py; <project>/artifacts/<kind>/<id>/v0001.json"},
+ {id:'audit',lane:'data',x:480,label:'Audit trail\n(file chain)',status:'live',
+  what:"One line per action: who, what, before, after, why, when. Each line carries a fingerprint of the line before it, so changing or deleting any line breaks every later link and is detected.",
+  inputs:["Every change and signature"],
+  outputs:["A tamper-evident history, copied line by line to Postgres"],
+  limits:["On the server a line is copied to Postgres first; if Postgres refuses, the action fails."],
+  code:"packages/project-model/src/modeler_project/audit.py; <company>/audit.jsonl"},
+ {id:'postgres',lane:'data',x:615,label:'Postgres\n(Part 11 copy)',status:'live',
+  what:"The database holding the Part 11 copy of the audit trail and every signature, plus Keycloak's users. Rows can only be added, never changed or deleted, and each company sees only its own rows.",
+  inputs:["Audit lines and signatures, copied as they happen"],
+  outputs:["The check that both chains agree","A nightly backup at 02:17, kept 14 days"],
+  limits:["The check comparing the two chains (postgres.sh verify) is not yet confirmed on the server (T2).","Backups go to the same disk by default.","Its campaign and agent tables exist but stay empty: those live in files today."],
+  code:"services/api/migrations/*.sql, packages/storage/src/modeler_storage/part11.py"},
+ {id:'objstore',lane:'data',x:750,label:'Engine job\nfiles',status:'live',
+  what:"The inputs and outputs of every engine job, each with its fingerprint. On the server it is a folder; a cloud store (S3 or MinIO) is built but not used.",
+  inputs:["Job files from the runner, results from the engine"],
+  outputs:["Results for the runner and the S7 package"],
+  limits:["A folder on the same disk as everything else."],
+  code:"~/modeler-data/objstore; packages/storage/src/modeler_storage/objects.py"},
+ {id:'readmodel',lane:'data',x:885,label:'Campaign\nrecords',status:'live',
+  what:"The live records the pages read: projects, campaigns with their stages and rounds, waiting escalations, and the signed copies of the plan and inputs set aside for each campaign. Written under file locks, replaced in one go.",
+  inputs:["The runner, after every step","The plan, when it is signed"],
+  outputs:["What the Run page shows every 2.5 s"],
+  limits:["Files, not a database: fine for one server, not built for several."],
+  code:"packages/storage/src/modeler_storage/filestore.py; <company>/campaigns.json, escalations.json, prep/"},
+ {id:'keycloak',lane:'ext',x:120,label:'Keycloak\nsign-in',status:'live',
+  what:"Open-source sign-in software running on the same server. It keeps people, password hashes and authenticator secrets (in Postgres), issues the tokens, and asks for the password again before every signature.",
+  inputs:["Your password, typed on its own page"],
+  outputs:["Signed tokens the API can check"],
+  limits:["If it is down, nobody can sign in or sign.","The authenticator is off for everyone except the administrator, for now."],
+  code:"deploy/server/keycloak.sh, deploy/keycloak/"},
+ {id:'llm',lane:'ext',x:330,label:'AI model\nproviders',status:'live',
+  what:"The language models the agents talk to, chosen per agent in the admin console: an in-house Qwen model on the server (the default), Claude through Anthropic or AWS Bedrock, Groq, or NVIDIA Nemotron. A fallback chain moves to the next model when one fails.",
+  inputs:["Text, instructions and tool definitions from an agent"],
+  outputs:["Proposed tool calls"],
+  limits:["The in-house model's server is started by hand, not by the start scripts.","A cloud model sends client text off the server; Nemotron is for made-up data only.","Paid models stop at $10 a reading and $90 a month by default."],
+  code:"services/agents/src/modeler_agents/llm.py, claude.py; Admin, Models"},
+ {id:'public',lane:'ext',x:560,label:'Public science\ndatabases',status:'live',
+  what:"Free public sources the agents and code consult: Europe PMC for papers; PubChem, ChEMBL, openFDA and DailyMed for compound facts; and optional web search.",
+  inputs:["Searches and look-ups"],
+  outputs:["Papers and reference values"],
+  limits:["If one is down, that source is skipped and the work goes on."],
+  code:"services/agents/src/modeler_agents/sources.py, web_search.py"},
+ {id:'tailscale',lane:'ext',x:760,label:'Tailscale\naddress',status:'live',
+  what:"The private network that gives the server its secure HTTPS address. It is the only address at which the app works today.",
+  inputs:["Your browser's connection"],
+  outputs:["A route to the web server"],
+  limits:["Its certificate is renewed by hand every 90 days; when it lapses, HTTPS and sign-in fail."],
+  code:"deploy/server/ (README, step 8)"},
+ {id:'mcp',lane:'ext',x:905,label:'MCP research\nservers',status:'built',
+  what:"BioMCP, ChEMBL and PubChem tool servers for a richer literature agent. Built in code, not running.",
+  inputs:["Tool calls from the literature agent"],
+  outputs:["Search results"],
+  limits:["Not deployed: the live literature path uses plain web requests instead."],
+  code:"services/agents/src/modeler_agents/mcp_servers.py, literature.py"}];
+const LINKS=[['signin','keycloak'],['start','proxy'],['dataroom','proxy'],['plan','proxy'],['campaignpage','proxy'],['admin','proxy'],
+ ['proxy','auth'],['auth','projectapi'],['auth','roomapi'],['auth','planapi'],['auth','campaignapi'],['auth','keycloak'],['tailscale','proxy'],
+ ['projectapi','jobs'],['roomapi','jobs'],['projectapi','blobs'],['roomapi','projstore'],['planapi','projstore'],['planapi','audit'],
+ ['campaignapi','runner'],['campaignapi','readmodel'],['jobs','a1'],['jobs','room'],['jobs','lit'],['jobs','ocr'],['room','checks'],
+ ['room','llm'],['lit','public'],['room','roomstore'],['checklist','roomstore'],['strategist','rules'],['runner','engine'],['runner','rules'],
+ ['runner','readmodel'],['engine','objstore'],['fixtures','engine'],['temporal','runner'],['audit','postgres'],['projstore','audit'],['keycloak','postgres']];
+const S=(from,to,dir,short,title,data,tags,risk,kind,sees)=>({from,to,dir,short,title,data,riskTags:tags,risk,
+ sees:sees?{kind,text:sees}:{kind:'none',text:'Nothing changes on your screen at this moment.'}});
+const SCENARIOS=[
+ {id:'upload',group:'1. A user request',title:'Start a project and let the AI read the delivery',splitAt:8,
+  intro:"The most common journey today. You start a project with the client's files; the API stores them and answers at once, and the Data room's reading team works through them in the background while your page checks in every few seconds.",
+  happyEnd:"The room fills with values that were read, checked by code and tied to their source, ready for your review and the Send.",
+  blockerEnd:"The model provider fails, so the reading pauses at extraction with its reason, tries again by itself after 10, 20 and 40 minutes, then waits for a person. Nothing already read is lost.",
+  happy:[
+   S('start','proxy','req','Press Start',"You press Start with the drug name and the client's files",
+`POST /api/v1/projects:initiate   (one multipart upload)
+drug_name       "Dapagliflozin"
+context         "BE of the new tablet"   (optional)
+dataroom        "true"
+files[]         proposal.pdf             (optional)
+client_files[]  study-101.xlsx, csr-102.pdf, ... (11 files)`,
+    ['Slowness'],"A large delivery takes a while to send. The web server accepts at most 500 MB per upload and waits at most 10 minutes for the API to answer.",'wait',"The start page shows the upload going."),
+   S('proxy','auth','req','Token added',"The web server adds your sign-in token and passes the request on",
+`Authorization: Bearer <your Keycloak token>
+  (read from a secure cookie; refreshed first if it had expired)
+the form data, unchanged
+to the API on port 8000`,
+    ['Security'],"Your token lives in a cookie the page's own scripts cannot read, which keeps it from malicious scripts. If it cannot be refreshed, you are sent to sign in again.",'wait',"Still uploading."),
+   S('auth','projectapi','req','Identity checked',"The API checks who you are and that you may create projects",
+`token signature checked against Keycloak's public keys (RS256)
+company, projects and roles read from the token
+role needed: Writer
+passes { user, company, roles } on to the route`,
+    ['Security'],"This is the lock on the door. If the server ever starts without its Keycloak setting, it falls back to a development mode that lets any token through, with nothing on screen to say so.",'wait',"Still uploading."),
+   S('projectapi','blobs','req','Files stored',"The project is created and the files are stored, never to be changed",
+`project id    "dapagliflozin"  (made from the drug name)
+proposal      to the document library
+client files  to blobs/<sha256>  (one per fingerprint, write-once)
+also saved    project record, empty brief, data plan
+audit line    "dataroom.upload" for each file`,
+    ['Data loss'],"Everything lands on the server's own disk. Only Postgres is backed up each night; no script in the repository backs up these files.",'wait',"Still uploading."),
+   S('projectapi','jobs','req','Jobs start',"Two background jobs start: the proposal reader and the Data room reading",
+`job "brief"      A1 reads the proposal
+job "dataroom"   the reading, recorded in dataroom/run.json
+  7 stages, all "waiting":
+  read, question, triage, extract, check, slots, write
+one job of a kind per project: a second start answers 409`,
+    ['Dependency'],"Jobs are threads inside the API process, not a separate queue. A deploy or restart stops them; the reading is then recorded as paused and resumed when the API is back.",'wait',"Still uploading."),
+   S('projectapi','start','res','Answer: 201',"The API answers at once; the reading goes on in the background",
+`201 Created
+{ "data": {
+    "project_id": "dapagliflozin",
+    "client_files": [ ...11 files ],
+    "extraction": { "started": true },
+    "dataroom":   { "uploads": 11, "run": "started" } },
+  "errors": [] }`,
+    ['Slowness'],"The answer comes before any reading is done, so the page has to keep asking for progress. Nothing is pushed live from the server.",'ok',"The page moves you to the project's Data room."),
+   S('jobs','ocr','req','Code reads files',"Code reads every file first: no AI yet",
+`unzip archives, extract text, OCR on scanned pages
+(up to 4 processes at once)
+writes docs/<sha256>.json.gz per file, and files.json`,
+    ['Slowness'],"Scanned pages are slow: a 147-page delivery took 17 minutes on 4 processors.",'wait',"Stage: Reading the files. A note says you can leave the page while the reading goes on."),
+   S('jobs','room','req','Agent gets work',"An agent is handed a file, its instructions and its tools",
+`agent    A8, Extracting (one file at a time)
+model    chosen per agent in Admin, Models
+         (default: the in-house Qwen model)
+input    the file's text, the project question,
+         the agent's instructions
+tools    submit or propose only: it cannot write anything itself`,
+    ['Privacy','Dependency'],"Which model reads client files matters: a cloud model sends their text off the server. A company may use a cloud model only with a recorded permission.",'wait',"Stage: Extracting."),
+   S('room','llm','req','Ask the model',"The agent asks the model, turn by turn",
+`a chat request to the chosen provider
+wait per answer   up to 600 s
+turns             up to 30; stops after 5 identical calls
+paid models       metered; this reading stops at $10 (month: $90)`,
+    ['Slowness','Dependency','Cost'],"The least predictable hop: a provider can be slow, limit your rate, or be down. The in-house model needs its own server process, which the start scripts do not start.",'wait',"Extracting, 12 of 48."),
+   S('llm','room','res','Model proposes',"The model answers by calling the submit tool",
+`tool call: submit   (fields simplified)
+{ "value": 10, "unit": "mg",
+  "quote": "a single 10 mg oral dose was given",
+  "file": "csr-102.pdf", "page": 4 }`,
+    ['Accuracy'],"Models misread and sometimes invent. That is why nothing a model says is used as it stands.",'wait',"Extracting, 13 of 48."),
+   S('room','checks','req','Code checks it',"Code checks the quote and the number",
+`quote word for word in the file?   yes
+value inside the quote?            yes
+numbers recomputed by code; inputs checked against
+registry bounds and public databases
+refused: sent back to the model with the reason`,
+    ['Accuracy'],"The checks prove a quote is real, not that it belongs to the right study or arm. That judgement stays with the people reviewing the room.",'wait',"Stage: Checking every number."),
+   S('checks','roomstore','req','Answer filed',"Accepted answers are filed in the room's working papers",
+`dataroom/extractions/<sha256>.json
+dataroom/reviews/<sha256>.json
+run.json   stage "check": 48 of 48, done
+cache      same file + question + model: no new model call`,
+    ['Reproducibility'],"The live room does not yet use the frozen readings store, so reading the same delivery twice can still give different facts (T73 to T90 in progress).",'wait',"Stages: Proposing the model's inputs, then Putting it together."),
+   S('roomstore','dataroom','res','Room fills in',"Your Data room fills in while you watch",
+`GET .../dataroom/run   every 1.5 s while running
+{ "state": "running",
+  "stages": [ { "id": "extract", "label": "Extracting",
+                "done": 48, "total": 48 }, ... ],
+  "agents": { "A8": "litellm/qwen-coder" } }
+GET .../dataroom       every 10 s: files, needs_you,
+                       decisions, requests, inputs`,
+    ['Slowness'],"The page learns of a change only when it next asks. Project pages do not say which model did the reading.",'ok',"Stages tick to done; values with their source chips, and the things that need you, appear in the room.")],
+  blocker:[
+   S('room','llm','fail','Model fails',"The model does not answer",
+`no answer within 600 s, or HTTP 429 / 5xx,
+or the key, model or quota is refused
+retries: up to 4 for 408, 409, 429 and 5xx
+         (waiting up to 90 s); gives up after a second timeout`,
+    ['Dependency'],"Every agent depends on a model provider being up and paid for. A spending cap can stop the reading the same way.",'wait',"Extracting, 7 of 11 files. Nothing changes on screen yet."),
+   S('room','llm','req','Next model',"The fallback chain tries the next model on the agent's list",
+`the failing model is rested:
+  timeout or no connection   10 min
+  key, model or quota        1 h
+  daily limit                6 h
+the conversation restarts on the next model, if there is one`,
+    ['Dependency'],"If the agent's list holds one model, or every model on it fails, the reading cannot go on by itself.",'wait',"Still Extracting."),
+   S('room','roomstore','int','Run pauses',"The reading pauses; it does not fail",
+`run.json
+{ "state": "paused",
+  "pause": { "reason": "provider_unavailable",
+             "where": "extraction", "done": 7, "total": 11,
+             "resume_at": "in 10 min" } }`,
+    ['Dependency'],"A missing key, model or quota (no_model) waits for an administrator instead of retrying; a spending cap (budget_cap) waits for a higher limit or a free model.",'none',''),
+   S('roomstore','dataroom','res','You see why',"The room tells you where it stopped and why",
+`GET .../dataroom/run   every 30 s while paused
+{ "state": "paused", "pause": { ... } }`,
+    [],"If nobody notices, the reading simply waits after its third rest.",'error',"Paused at extraction: 7 of 11 files attempted. The provider could not answer. Continues by itself at 14:20, or when you switch the model. Nothing finished is read again."),
+   S('jobs','room','req','Resumes itself',"It resumes by itself after 10, then 20, then 40 minutes",
+`a timer fires at resume_at, under the project's job lease
+also resumes at once: an admin's change of model, key or cap,
+or your Resume (POST .../dataroom/run:resume)
+after the third rest: a person has to act`,
+    ['Slowness'],"Finished files come from the answer cache, so only the unfinished ones cost model time.",'wait',"The reading carries on from file 8.")]},
+ {id:'campaign',group:'2. A background run',title:'Run a campaign on PK-Sim after the plan is signed',splitAt:6,
+  intro:"After you sign the plan (MAP), a campaign fits and judges the model stage by stage, from S0 readiness to the S7 package, on real PK-Sim. It runs on a background thread on the server while your Run page checks in every 2.5 seconds. No campaign has yet completed end to end from the web app: the furthest real run, on 2026-12-10, stopped at S2.",
+  happyEnd:"COMPLETED: every stage judged, S6 approved with your signature, and a package that re-ran to the same results on a fresh engine. Not yet achieved from the web app on real data.",
+  blockerEnd:"ESCALATED at S2: the best model so far is kept, and the campaign waits for your signed Retry, Accept best or Abort. This is where the 2026-12-10 server run stands.",
+  happy:[
+   S('campaignpage','proxy','req','Press Start',"You press Start on the Run page",
+`POST /api/v1/projects/dapagliflozin/campaigns
+{ "map_uri":    ".../prep/.../map.json",
+  "cpf_uri":    ".../prep/.../cpf.json",
+  "cpf_sha256": "9f2c...",
+  "model_risk": "<from the plan>" }`,
+    ['Integrity'],"The request names the signed files by their fingerprint, so the run cannot quietly use different inputs.",'wait',"Starting the campaign."),
+   S('proxy','campaignapi','req','Guards check',"Your identity, then the plan and the inputs, are checked",
+`identity: are you on this project?
+plan signed?                   no: 409
+inputs = the ones you signed?  no: 409
+stage time budgets unchanged?  no: 422`,
+    ['Integrity'],"These guards make a run match what you signed. They apply on the server; a developer's machine skips some of them.",'wait',"Starting the campaign."),
+   S('campaignapi','runner','req','Runner starts',"A campaign record is written and a background thread starts",
+`id       camp_<uuid>
+record   campaigns.json, status "QUEUED"
+thread   LocalExecutor.run, inside the API process
+answer   202 Accepted { "status_url": ".../campaigns/camp_..." }`,
+    ['Dependency'],"The thread lives inside the API process. If the API restarts mid-run, the campaign is marked failed, and a stopped fit cannot resume.",'ok',"The campaign page opens on the Stages tab."),
+   S('runner','readmodel','req','S0 readiness',"S0: code checks the inputs are complete; no engine yet",
+`reads prep/<project>/plan-vN/{cpf,map,observed}.json
+S0  every required input present? plan signed?
+S1  (IV data) skipped when there is no IV study`,
+    ['Missing data'],"If anything required is missing, S0 stops the campaign with its findings (S0_not_ready).",'wait',"S0 passed; S1 skipped: no IV study."),
+   S('runner','engine','req','Simulate',"A round builds the PK-Sim model and simulates it",
+`job.json    task "simulate", snapshot built from the CPF
+inputs      fetched from the job files, each checked by SHA-256
+command     Rscript run_job.R job.json   (its own process)
+time limit  what is left of the stage's budget`,
+    ['Dependency','Security'],"PK-Sim runs only on Linux. On the server it runs as an ordinary process under the same user, not in a sandbox.",'wait',"S2 oral, round 1."),
+   S('engine','objstore','req','Results saved',"The engine writes its results and a receipt",
+`profiles: concentration over time, per study
+receipt (EngineManifest):
+  engine  "ospsuite-12.4.4"
+  digest  "catalog:sha256:..."
+  fingerprints of every input and output, last error lines`,
+    ['Integrity'],"The receipt names the engine. A test stand-in would name itself a software fixture, and every page would say Not a PBPK result.",'wait',"S2 oral, round 1."),
+   S('runner','rules','req','Judge the fit',"Code compares the curves with the observed data and diagnoses",
+`fit quality per study: AUC and Cmax ratios, curve shape
+diagnosis: which rule matches
+next action: the first permitted action not yet tried
+(the AI strategist is not wired in yet)`,
+    ['Science gap'],"The rules know only some fixes. If none matches, the stage stops and asks you.",'wait',"Fit tab: predicted and observed curves."),
+   S('runner','engine','req','Fit runs',"A fit runs many starting points in parallel",
+`run_pi.R: one parameter-identification start per process
+up to 64 at once (the server has about 47 cores)
+methods: BOBYQA, HJKB or DEoptim
+then the fitted model is simulated and judged again`,
+    ['Slowness'],"Fitting is the slow part. Each stage gets a share of the signed time budget; when it runs out, the stage escalates (budget_exhausted) and keeps its best result. S1 and S2 get at most 4 rounds, S3 gets 2.",'wait',"S2, round 2."),
+   S('runner','readmodel','req','Progress saved',"After every step the campaign record is saved",
+`CampaignRecord: stages, rounds, fit quality, change ledger,
+influence map, engine kind, real-data summary, resume state
+written after every step, under a file lock`,
+    ['Data loss'],"Saved to a file on the server disk; only Postgres is backed up nightly.",'wait',"The Rounds tab adds a row."),
+   S('readmodel','campaignpage','res','Page refreshes',"Your Run page refreshes every 2.5 seconds",
+`GET /api/v1/campaigns/camp_...   every 2.5 s while QUEUED or RUNNING
+GET /api/v1/escalations          every 5 s on this page`,
+    ['Slowness'],"Nothing is pushed live: the page asks again and again. Leaving the page does not stop the campaign.",'wait',"Stages: S0 passed, S1 skipped, S2 in round 2, S3 waiting."),
+   S('runner','readmodel','req','S6 needs you',"S4 and S5 judge without fitting; S6 waits for your signature",
+`S4  re-simulate the training studies once and judge; never fit
+S5  judge the external studies once, fasted and fed apart
+S6  status SIGNATURE_REQUIRED
+    (approval refused if any stage ran on non-real data)`,
+    ['Science gap'],"S6 today covers virtual bioequivalence only; the other applications are missing.",'wait',"A decision is waiting: approve S4 and S5 to go on."),
+   S('campaignpage','campaignapi','req','You sign',"You approve, with an e-signature",
+`POST .../escalation:resolve
+{ "decision": "approve", "reason": "..." }
+needs your identity confirmed within 5 minutes,
+otherwise 403 and the signature dialog opens`,
+    ['Security'],"Your approval is what lets prediction run. If two people decide at once, the second gets 409: a decision is taken once.",'wait',"Confirm your identity to sign."),
+   S('campaignapi','postgres','req','Signature kept',"The signature is recorded before anything moves",
+`signature  your name, meaning "Approved", UTC time,
+           record id and its SHA-256, method "oidc:loa2"
+audit line copied to Postgres first,
+then the escalation is claimed, once`,
+    ['Integrity'],"If Postgres refuses the copy, the decision fails: nothing moves without its signature on record.",'wait',"Signed."),
+   S('campaignapi','runner','req','Run resumes',"A new thread carries on from the saved state",
+`resume state read from the campaign record
+S6  sensitivity, uncertainty intervals, virtual BE
+S7  assemble the bundle`,
+    ['Dependency'],"Resuming relies on the saved record; a fit stopped by a restart cannot continue.",'wait',"S6 running."),
+   S('runner','engine','req','S7 re-run',"S7 re-runs the whole bundle on a fresh engine process",
+`same inputs, a fresh PK-Sim process
+results match: the package is released
+no match: ESCALATED "package_not_reproducible"`,
+    ['Integrity'],"This is the reproducibility gate a reviewer relies on: the zip is released only if a clean re-run gives the same results.",'wait',"S7 running."),
+   S('readmodel','campaignpage','res','Completed',"The campaign completes and the package is offered",
+`status  "COMPLETED"
+GET /api/v1/campaigns/camp_.../package   the zip`,
+    ['Science gap'],"Not yet reached from the web app on real data; S3's fed sub-loop and the MAR signature are not built.",'ok',"COMPLETED. The Package tab offers the zip.")],
+  blocker:[
+   S('runner','rules','fail','No rule fits',"The fit is off and no rule says what to do next",
+`stage S2, oral fasted, after its fits
+AUC about +10 % against observed; half-life 3.4 x observed
+intestinal permeability fitted to about 5e-7 cm/min
+diagnosis: no rule matched, so "no_permitted_action"`,
+    ['Science gap'],"Structural fixes (such as adding a process) are chosen but not carried out yet, and the AI strategist is not wired in. The fitting-strategist plan (FS-10 to FS-27) is meant to close this gap.",'wait',"S2, round 4."),
+   S('runner','readmodel','int','Escalates',"The campaign stops and records an escalation",
+`campaigns.json    status "ESCALATED"
+escalations.json  { "stage": "S2", "reason": "no_permitted_action",
+                    "options": ["retry", "accept_best", "abort"] }
+the best model so far is kept`,
+    ['Dependency'],"The runner does not wait in memory: its thread ends. Nothing moves until a person decides.",'none',''),
+   S('readmodel','campaignpage','res','You are asked',"A decision is waiting for you",
+`GET /api/v1/escalations   every 5 s on this page,
+                          every 30 s elsewhere`,
+    [],"If no one decides, the campaign simply waits; the Your work page counts it as waiting on you.",'error',"A decision is waiting. S2: no diagnostic rule matched. Retry, Accept best or Abort."),
+   S('campaignpage','campaignapi','req','You decide',"You decide, with an e-signature",
+`POST .../escalation:resolve
+{ "decision": "retry" | "accept_best" | "abort", "reason": "..." }
+signature recorded first, then the decision is applied`,
+    ['Security'],"If two people decide at once, the second gets 409: a decision is taken once.",'wait',"Confirm your identity to sign."),
+   S('campaignapi','runner','req','Resume or stop',"Retry or Accept best resumes the run; Abort ends it",
+`retry        S2 runs again from its saved state
+accept_best  carry on to S3 with the best model so far
+abort        the campaign ends`,
+    ['Science gap'],"As of 2026-12-11, the S2 escalation from the 2026-12-10 server run is still waiting for this decision.",'ok',"The Stages tab shows the run carrying on, or ended.")]},
+ {id:'stepup',group:'3. When it breaks',title:'Your signature is refused until you confirm it is you',splitAt:2,
+  intro:"Signing the plan needs your identity confirmed in the last 5 minutes (21 CFR Part 11). Compare a fresh confirmation with a missing or stale one.",
+  happyEnd:"Signed at once: the identity check was fresh.",
+  blockerEnd:"One extra step: a Keycloak window asks for your password, then the same request is sent once more and signed. Nothing was signed in between.",
+  happy:[
+   S('plan','proxy','req','Press Sign',"You press Sign on the plan",
+`POST /api/v1/projects/dapagliflozin/plan:sign
+the reason you picked from the list (kept on the audit trail)
+token: acr "loa2", identity confirmed 2 minutes ago`,
+    ['Integrity'],"A signature binds your name to the exact bytes of the plan (its SHA-256). Any later change to the plan makes the signature invalid.",'wait',"Signing."),
+   S('proxy','auth','req','Step-up check',"The identity check also asks: confirmed in the last 5 minutes?",
+`acr must be "loa2"    (identity confirmed for signing)
+auth_time within 300 s`,
+    ['Security'],"With the authenticator off for everyone but the administrator, this confirmation is a password only.",'wait',"Signing."),
+   S('auth','planapi','req','Allowed',"Allowed: the plan route signs",
+`signature  printed name, meaning "Approved", UTC time,
+           record type and id, record SHA-256, method "oidc:loa2"`,
+    ['Integrity'],"The signature comes from the token's fresh confirmation; no password ever travels in a request.",'wait',"Signing."),
+   S('planapi','audit','req','Recorded',"The signature goes on the audit trail first, copied to Postgres",
+`audit.jsonl  "signature.create", sealed with the previous line's fingerprint
+Postgres     audit_events and signatures rows (add-only)`,
+    ['Integrity'],"If Postgres refuses the copy, signing fails rather than leaving an unrecorded signature.",'wait',"Signing."),
+   S('planapi','projstore','req','Plan saved',"Then the signed plan is saved and its inputs set aside",
+`map record, signed version
+prep/<project>/plan-vN/{cpf,map,observed}.json   (for the campaign)`,
+    ['Integrity'],"These set-aside copies are what the campaign guard compares against later.",'wait',"Signing."),
+   S('planapi','plan','res','Signed',"The plan shows as signed",
+`200 { "data": { "signature_id": "...", ... } }`,
+    [],"",'ok',"Signed, with your name and the time.")],
+  blocker:[
+   S('auth','plan','fail','403 step-up',"Refused: your identity was not confirmed recently",
+`403 { "code": "STEP_UP_STALE" }
+  (STEP_UP_REQUIRED if the token was never confirmed for signing)
+nothing signed, nothing changed`,
+    ['Security'],"This is the system working as intended: a signature needs a fresh confirmation.",'wait',"The signature dialog opens."),
+   S('plan','stepup','req','Dialog opens',"The signature dialog opens",
+`the web app recognises STEP_UP_STALE
+and keeps your original request to send again`,
+    [],"",'wait',"Confirm your identity to sign. An electronic signature needs your password again, every time (21 CFR 11.200)."),
+   S('stepup','keycloak','req','Keycloak asks',"A Keycloak window asks for your password",
+`/auth/login?step_up=1&popup=1
+password (and authenticator code, where your account uses one)`,
+    ['Dependency'],"If the browser blocks pop-ups, it signs you in in the same tab. If Keycloak is down, nobody can sign.",'wait',"A small Keycloak window."),
+   S('keycloak','stepup','res','Fresh pass',"A fresh token, fit for signing, comes back",
+`token with acr "loa2" and a new auth_time
+the window tells the page "modeler:stepped-up"`,
+    [],"",'wait',"The window closes."),
+   S('stepup','proxy','req','Sent again',"The same Sign request is sent once more, and succeeds",
+`the original request, sent again exactly once
+if it fails again, you see the API's own message`,
+    [],"It is sent again only once, so a second failure cannot loop.",'ok',"Signed, with your name and the time.")]},
+ {id:'send',group:'3. When it breaks',title:'Send to the model is blocked by missing data',splitAt:2,
+  intro:"The Send turns the room's accepted values into the model's inputs (the CPF), under your signature. Before it asks for the signature it checks that nothing required is missing, and refuses with every reason when something is.",
+  happyEnd:"Signed and sent: the model's inputs now hold the accepted values, each traceable to its source.",
+  blockerEnd:"Refused with every reason listed, and nothing signed or written. You fix the gaps in the room and send again. The real run on 2026-12-11 stopped exactly here.",
+  happy:[
+   S('dataroom','proxy','req','Press Send',"You press Send to the model",
+`POST /api/v1/projects/dapagliflozin/dataroom/publish
+{ "reason": "...", "intent": "<one id per press>" }`,
+    ['Integrity'],"The intent id makes one press one send: a repeated request is answered with the send already made, never a second signature.",'wait',"Sending."),
+   S('proxy','roomapi','req','Readiness check',"The room checks everything required is there",
+`identity checked on the way
+every required input present? every dose with a unit?
+salt doses with their free-base amount? analysis set read?`,
+    ['Missing data'],"Until 2026-12-11, six gaps like these were filled quietly with defaults; they now block or wait (T84), not yet re-run on the server.",'wait',"Sending."),
+   S('roomapi','postgres','req','Signature',"Ready: your signature is recorded",
+`identity confirmed in the last 5 minutes? (else 403: signature dialog)
+signature and audit line, copied to Postgres`,
+    ['Integrity'],"",'wait',"Sending."),
+   S('roomapi','projstore','req','Inputs written',"The accepted values become the model's inputs",
+`evidence, datasets, CPF, study catalogue, readiness,
+each written by its one owner module
+dataroom/publications/pub-....json
+then the brief is redrafted and Inputs refreshed`,
+    ['Integrity'],"Blinded studies are kept out of what is sent (D-15).",'wait',"Sending."),
+   S('roomapi','dataroom','res','Sent',"Sent, and signed",
+`200 { "data": { "publication": "pub-...", "signature_id": "...",
+       "basis_sha256": "...", "notes": [], "repeated": false } }`,
+    [],"",'ok',"Sent as pub-..., signed.")],
+  blocker:[
+   S('roomapi','dataroom','fail','409 not ready',"Refused: here is every reason",
+`409 { "code": "NOT_READY",
+      "message": "not sent to the model: ...",
+      "blocked": [ "...", "..." ] }
+nothing signed, nothing written`,
+    ['Missing data'],"This is the guard doing its job. Its reasons are only as good as the room's reading of the delivery.",'error',"Not sent to the model: the dose has no unit; a salt dose has no free-base amount. (Example reasons.)"),
+   S('dataroom','dataroom','int','You fix it',"You fill the gaps in the room",
+`real case, 2026-12-11 (blocker N-01):
+the dose card could not take the salt's molecular weight
+(165.62) that the room had read, so the Send stayed blocked`,
+    ['Science gap'],"Some gaps, like N-01, cannot be fixed from the screen until the code changes.",'error',"The dose card will not take the value the room read."),
+   S('dataroom','proxy','req','Send again',"Once fixed, you send again",
+`the same request, with a new intent id`,
+    [],"",'ok',"Sent as pub-..., signed.")]},
+ {id:'engine',group:'3. When it breaks',title:'The engine crashes or runs out of time',splitAt:1,
+  intro:"Each PK-Sim job runs as its own process, with a time limit equal to what is left of the stage's budget. Compare a normal job with one that fails.",
+  happyEnd:"Results come back with a receipt naming the engine, and the round goes on.",
+  blockerEnd:"The stage fails with the error's name, the campaign escalates, and nothing retries until you sign a decision.",
+  happy:[
+   S('runner','engine','req','Job sent',"The runner sends a job to PK-Sim",
+`Rscript run_job.R job.json
+time limit = what is left of the stage's budget`,
+    ['Slowness'],"",'wait',"S2, round 1."),
+   S('engine','objstore','req','Results',"Results and a receipt are written",
+`profiles and EngineManifest (engine id, digest, fingerprints)`,
+    [],"",'wait',"S2, round 1."),
+   S('objstore','runner','res','Read back',"The runner reads the results and judges them",
+`profiles checked against their fingerprints, then judged by the rules`,
+    [],"",'ok',"The Fit tab updates.")],
+  blocker:[
+   S('engine','runner','fail','Engine fails',"The engine exits with an error, or hits its time limit",
+`EngineFailedError    the process ended with an error (last lines kept)
+EngineTimeoutError   over its limit: asked to stop, killed after 5 s
+InputIntegrityError  an input's fingerprint did not match`,
+    ['Dependency'],"Engine failures come from PK-Sim itself, a broken snapshot, a full disk, or simply too little time.",'wait',"S2, round 1."),
+   S('runner','readmodel','int','Escalated',"The stage fails and the campaign escalates",
+`stage     FAILED, reason "stage_failed",
+          findings "EngineTimeoutError: ..."
+campaign  ESCALATED: Retry, Accept best or Abort`,
+    ['Dependency'],"No automatic retry on the server. Temporal, built but not switched on, would retry infrastructure errors twice, but not engine errors.",'none',''),
+   S('readmodel','campaignpage','res','You decide',"You see the failure and decide",
+`GET /api/v1/escalations   every 5 s`,
+    [],"The finding carries the error's name and message, so the cause is visible, not just a code.",'error',"A decision is waiting. S2 failed: EngineTimeoutError. Retry, Accept best or Abort.")]},
+ {id:'restart',group:'3. When it breaks',title:'The server restarts in the middle of work',splitAt:2,
+  intro:"Agent jobs and campaigns are threads inside the API process, and a deploy restarts every process on the server. What happens to work in progress?",
+  happyEnd:"The reading and the campaign both finish undisturbed.",
+  blockerEnd:"The Data room reading survives: it is paused and resumed at once. The campaign does not: it is marked failed and you start a new one. So avoid deploying while a campaign runs.",
+  happy:[
+   S('jobs','room','req','Reading',"A Data room reading is under way",
+`stage "extract", 20 of 48`,
+    [],"",'wait',"Extracting, 20 of 48."),
+   S('runner','engine','req','Fitting',"A campaign is fitting at S2",
+`run_pi.R starts, in parallel`,
+    [],"",'wait',"S2, round 2."),
+   S('readmodel','campaignpage','res','Both finish',"Both report progress and finish",
+`campaign "COMPLETED"; reading "done"`,
+    [],"",'ok',"Both finish.")],
+  blocker:[
+   S('campaignapi','runner','fail','Restart',"A deploy or a crash restarts the API, and its threads stop",
+`deploy_to_server.sh: copy, install, stop and start everything
+(Keycloak and Postgres included)
+a watchdog also restarts stopped services every 5 minutes`,
+    ['Dependency'],"Every deploy is a restart. Work on threads inside the API stops mid-step.",'error',"The web server could not be reached. Check your connection to it."),
+   S('campaignapi','readmodel','req','Campaign failed',"On start-up, a campaign that was running is marked failed",
+`status  "FAILED"
+note    "Interrupted: the API stopped while this campaign ran,
+         and a stopped fit cannot continue. Next: start a new
+         campaign from Review & sign (the signed MAP is unchanged)."`,
+    ['Data loss'],"Hours of fitting can be lost; the signed plan is kept, so a new campaign can start from it.",'none',''),
+   S('jobs','roomstore','req','Reading resumed',"A reading that was running is paused and resumed at once",
+`recorded as paused, reason "interrupted"
+resumed straight away; finished files come from the cache`,
+    [],"The reading was built to survive restarts; the campaign runner was not.",'none',''),
+   S('readmodel','campaignpage','res','What you see',"What you see afterwards",
+`campaign  FAILED, with the note
+reading   running again`,
+    [],"",'error',"Interrupted: the API stopped while this campaign ran, and a stopped fit cannot continue. Next: start a new campaign from Review & sign.")]},
+ {id:'unreachable',group:'3. When it breaks',title:'The server cannot be reached',splitAt:1,
+  intro:"Your browser reaches the server only through its Tailscale HTTPS address. Compare a normal page load with a lost connection.",
+  happyEnd:"The page loads over HTTPS.",
+  blockerEnd:"The page says the web server could not be reached. A watchdog restarts stopped services within 5 minutes, but a lapsed certificate or a lost network needs a person.",
+  happy:[
+   S('dataroom','tailscale','req','Open the page',"Your browser opens the server's secure address",
+`https://adt-server.<your tailnet>.ts.net:3000/projects/...
+(the office network address shows no page)`,
+    ['Dependency'],"",'wait',"Loading."),
+   S('tailscale','proxy','req','Routed',"Tailscale carries the request to the web server",
+`HTTPS, with a certificate from Tailscale (90 days)`,
+    [],"",'wait',"Loading."),
+   S('proxy','dataroom','res','Page loads',"The page loads",
+`200: the page, then its data`,
+    [],"",'ok',"The Data room.")],
+  blocker:[
+   S('tailscale','proxy','fail','No route',"No route, a lapsed certificate, or the web server is down",
+`Tailscale not connected on your machine or the server
+certificate lapsed (renewed by hand every 90 days)
+web server stopped (the watchdog restarts it within 5 min)`,
+    ['Dependency'],"One server on one network: there is no second machine to fall back to.",'wait',"Loading."),
+   S('proxy','dataroom','fail','Error shown',"What you see",
+`no answer from the web server
+or, if the web server is up but the API is not:
+"The API did not answer (HTTP 5xx): it failed,
+ took too long, or is not running."`,
+    [],"The page shows the real problem; it never falls back to sample data.",'error',"The web server could not be reached. Check your connection to it.")]},
+ {id:'devauth',group:'3. When it breaks',title:'Sign-in quietly switches to development mode',splitAt:1,
+  intro:"A configuration failure that nothing on screen reveals. If the server starts without its Keycloak setting, it runs in a development mode that accepts any token as one all-powerful user.",
+  happyEnd:"Every request proves who sent it, checked against Keycloak.",
+  blockerEnd:"Every request passes as the same development user, signatures included, with no warning on screen. Check /health after each deploy.",
+  happy:[
+   S('proxy','auth','req','Request in',"A request arrives with your token",
+`Authorization: Bearer <your Keycloak token>`,
+    [],"",'none',''),
+   S('auth','keycloak','req','Checked',"The token is checked against Keycloak's public keys",
+`signature (RS256), issuer, expiry
+keys fetched from Keycloak (JWKS)`,
+    ['Security'],"",'none',''),
+   S('auth','projectapi','req','Let through',"Only then does the request go on, as you",
+`{ "user": "<you>", "company": "...", "roles": [...], "projects": [...] }`,
+    [],"",'ok',"Your projects, and only yours.")],
+  blocker:[
+   S('auth','keycloak','fail','Never asked',"Keycloak is never asked",
+`_env.sh: MODELER_OIDC_ISSUER missing from the secrets file
+so MODELER_DEPLOYMENT=pilot and MODELER_DEV_AUTH=1
+DevVerifier: any token is "dev-user", on every project,
+             with an identity "confirmed" just now`,
+    ['Security'],"Anyone who can reach the server could act and sign as that user. Signatures made this way are not Part 11.",'none',''),
+   S('auth','projectapi','req','Let through',"Every request goes on as the same development user",
+`{ "user": "dev-user", "projects": ["*", ...], "acr": "loa2" }`,
+    ['Security'],"How to check: GET /health should show deployment production and verifier oidc; installation check IQ-09 covers it.",'none','')]}];
+const GLOSSARY=[
+ ['API',"The back office's front desk: the fixed list of requests the web app may make, each with a set shape. Modeler One has 179."],
+ ['Web server (gateway)',"The part of the web app on the server that passes your browser's requests to the API and adds your sign-in token."],
+ ['Token',"A signed, expiring pass from Keycloak that says who you are. The API checks its signature on every request."],
+ ['Step-up',"Confirming your identity again just before signing, within 5 minutes, as 21 CFR Part 11 requires."],
+ ['Agent',"An AI model given instructions and tools. In Modeler One an agent can only propose; code checks and people decide."],
+ ['Tool call',"How an agent answers: by calling a named function with structured values, which code checks before anything is kept."],
+ ['Thread',"Work running in the background inside a program. It stops if the program stops."],
+ ['Polling',"The page asks the server again every few seconds. Nothing is pushed to it live."],
+ ['Fingerprint (SHA-256)',"A code computed from a file's exact bytes. Change one byte and the code changes, so it proves a file is untouched."],
+ ['Hash chain',"Each audit line carries the fingerprint of the line before, so rewriting history is detectable."],
+ ['CPF',"Compound Parameter Framework: the record of every model input, from which every simulation is rebuilt."],
+ ['MAP',"The model analysis plan you sign before a campaign: what is fitted, on what, and how it is judged."],
+ ['Campaign',"One run of the model-building procedure, stages S0 to S7, on PK-Sim."],
+ ['Escalation',"The runner stops and asks a person for a signed decision."],
+ ['Test stand-in',"A fake engine for software tests (a software fixture). Its numbers are never evidence."],
+ ['Status codes',"401: not signed in. 403: not allowed, or a fresh identity check is needed. 409: clashes with the current state (busy, unsigned, not ready). 422: the request is malformed. 5xx: the server failed."]];
+/* ---------- engine ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NS='http://www.w3.org/2000/svg';
+const VW=1000,TOP=8,LH=106,NH=46;
+const N={};
+LANES.forEach((l,i)=>l.y=TOP+i*LH);
+NODES.forEach(n=>{N[n.id]=n;const l=LANES.find(x=>x.id===n.lane);n.cx=n.x;n.cy=l.y+66;n.w=n.w||128;n.h=NH});
+const STATUS={live:'Running on the server',built:'Built, not switched on',planned:'Planned',fixture:'Test stand-in'};
+const KIND={req:'request',res:'answer',fail:'breaks',int:'internal'};
+const store={get(){try{return JSON.parse(localStorage.getItem('m1-sim-notes-v1')||'{}')}catch(e){return {}}},
+ set(o){try{localStorage.setItem('m1-sim-notes-v1',JSON.stringify(o))}catch(e){}}};
+let notes=store.get();
+const st={scn:0,path:'happy',i:-1,playing:false,sel:null,timer:null,raf:null};
+try{const s=JSON.parse(localStorage.getItem('m1-sim-view-v1')||'{}');if(s.scn<SCENARIOS.length)st.scn=s.scn|0;if(s.path==='blocker')st.path='blocker'}catch(e){}
+
+function steps(){const s=SCENARIOS[st.scn];if(!s)return [];return st.path==='happy'?s.happy:s.happy.slice(0,s.splitAt).concat(s.blocker)}
+function pathD(a,b,off){
+ const A=N[a],B=N[b];if(!A||!B)return '';
+ if(A.lane===B.lane){const d=B.cx>A.cx?1:-1,x1=A.cx+d*A.w/2,x2=B.cx-d*B.w/2,lift=30+Math.abs(B.cx-A.cx)*.06+off;
+  return `M${x1},${A.cy+off/3} C${x1+d*24},${A.cy-lift} ${x2-d*24},${B.cy-lift} ${x2},${B.cy+off/3}`}
+ const dn=B.cy>A.cy?1:-1,y1=A.cy+dn*A.h/2,y2=B.cy-dn*B.h/2,m=(y2-y1)/2;
+ return `M${A.cx+off},${y1} C${A.cx+off},${y1+m} ${B.cx+off},${y2-m} ${B.cx+off},${y2}`}
+function draw(){
+ const s=$('#svg');let h='';
+ LANES.forEach((l,i)=>{h+=`<rect x="0" y="${l.y}" width="${VW}" height="${LH}" fill="var(${i%2?'--band2':'--band'})"/>`});
+ h+='<g id="vessels">';
+ LINKS.forEach(([a,b])=>{h+=`<path class="vessel a" d="${pathD(a,b,-4)}"/><path class="vessel v" d="${pathD(a,b,4)}"/>`});
+ h+='</g>';
+ LANES.forEach((l,i)=>{const halo=`style="paint-order:stroke;stroke:var(${i%2?'--band2':'--band'});stroke-width:5px;stroke-linejoin:round"`;
+  h+=`<text class="lane-label" x="14" y="${l.y+20}" ${halo}>${esc(l.name)}</text><text class="lane-sub" x="14" y="${l.y+36}" ${halo}>${esc(l.sub)}</text>`});
+ h+='<g id="act"></g><g id="nodes">';
+ NODES.forEach(n=>{const x=n.cx-n.w/2,y=n.cy-n.h/2,lines=n.label.split('\n');
+  const col=n.status==='live'?'var(--ok)':n.status==='built'?'var(--vein)':'var(--mute)';
+  h+=`<g class="node ${n.status}" data-id="${n.id}" tabindex="0" role="button" aria-label="${esc(n.label.replace('\n',' '))}: ${STATUS[n.status]}. Open details">
+   <rect x="${x}" y="${y}" width="${n.w}" height="${n.h}" rx="11"/><circle class="dot" cx="${x+11}" cy="${y+11}" r="3.5" fill="${col}"/>
+   ${lines.map((t,k)=>`<text x="${n.cx}" y="${n.cy+(k-(lines.length-1)/2)*16+5}" text-anchor="middle">${esc(t)}</text>`).join('')}</g>`});
+ h+='</g><g id="fx"></g>';
+ s.innerHTML=h;
+ s.querySelectorAll('.node').forEach(g=>{
+  g.addEventListener('click',()=>selectNode(g.dataset.id));
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectNode(g.dataset.id)}})});
+}
+function setNodeClasses(step){
+ document.querySelectorAll('.node').forEach(g=>{const id=g.dataset.id;g.classList.remove('on','res','hurt','dim','sel');
+  if(step){const inv=[step.from,step.to];if(step.dir==='fail'&&id===step.to)g.classList.add('hurt');
+   else if(inv.includes(id)){g.classList.add('on');if(step.dir==='res')g.classList.add('res')}
+   else g.classList.add('dim')}
+  if(st.sel===id)g.classList.add('sel')})}
+function animate(step,done){
+ cancelAnimationFrame(st.raf);const act=$('#act'),fx=$('#fx');fx.innerHTML='';
+ if(!step){act.innerHTML='';done&&done();return}
+ const off=step.dir==='res'?4:-4,d=step.from===step.to?'':pathD(step.from,step.to,off);
+ act.innerHTML=d?`<path class="active ${step.dir}" d="${d}"/>`:'';
+ const p=act.querySelector('path');
+ const col=step.dir==='res'?'var(--vein)':step.dir==='fail'?'var(--clot)':'var(--art)';
+ if(!p){done&&done();return}
+ const L=p.getTotalLength(),stop=step.dir==='fail'?.6:1;
+ const dot=document.createElementNS(NS,'circle');dot.setAttribute('r','8');dot.setAttribute('class','pulse');dot.style.color=col;dot.setAttribute('fill',col);fx.appendChild(dot);
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,dur=reduce?0:1100/(+$('#speed').value);
+ const t0=performance.now();
+ const tick=now=>{const t=dur?Math.min(1,(now-t0)/dur):1,e=t<.5?2*t*t:1-((-2*t+2)**2)/2,pt=p.getPointAtLength(L*stop*e);
+  dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);
+  if(t<1)st.raf=requestAnimationFrame(tick);
+  else{if(step.dir==='fail'){fx.insertAdjacentHTML('beforeend',`<g class="clot" transform="translate(${pt.x},${pt.y})"><path d="M-13,-7 L0,-15 L13,-7 L13,7 L0,15 L-13,7Z"/><text text-anchor="middle" y="5">!</text></g>`);dot.remove()}
+   done&&done()}};
+ st.raf=requestAnimationFrame(tick)}
+function go(i,auto){
+ const S=steps();st.i=Math.max(-1,Math.min(i,S.length-1));st.sel=null;
+ const step=S[st.i];setNodeClasses(step);renderRail();renderPanel();$('#svg').classList.toggle('playing',!!step);
+ animate(step,()=>{if(st.playing){if(st.i>=S.length-1){stop();return}
+  clearTimeout(st.timer);st.timer=setTimeout(()=>go(st.i+1,true),4200/(+$('#speed').value))}});
+ if(auto!==true){const c=document.querySelector('#rail .cur');c&&c.scrollIntoView({block:'nearest',inline:'nearest'})}
+}
+function play(){if(st.playing){stop();return}st.playing=true;$('#play').textContent='Pause';if(st.i>=steps().length-1)st.i=-1;go(st.i+1,true)}
+function stop(){st.playing=false;clearTimeout(st.timer);$('#play').textContent='Play'}
+function renderRail(){
+ const s=SCENARIOS[st.scn],S=steps();let h='';
+ S.forEach((x,k)=>{if(st.path==='blocker'&&k===s.splitAt)h+='<span class="split">Paths split here</span>';
+  h+=`<button data-k="${k}" class="${k===st.i?'cur':k<st.i?'done':''} ${x.dir==='fail'?'f':''}" aria-current="${k===st.i?'step':'false'}"><b>${k+1}</b><span>${esc(x.short||x.title)}</span></button>`});
+ const r=$('#rail');r.innerHTML=h;r.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{stop();go(+b.dataset.k)}))}
+function noteBox(key,label){
+ return `<div class="sec"><label for="n-${esc(key)}"><h3>${esc(label)}</h3></label><textarea id="n-${esc(key)}" data-key="${esc(key)}">${esc(notes[key]||'')}</textarea><div class="saved" aria-live="polite"></div></div>`}
+function bindNotes(root){root.querySelectorAll('textarea[data-key]').forEach(t=>{let tm;t.addEventListener('input',()=>{notes[t.dataset.key]=t.value;if(!t.value.trim())delete notes[t.dataset.key];store.set(notes);
+ const m=t.nextElementSibling;clearTimeout(tm);if(m&&m.classList.contains('saved')){m.textContent='Saved on this device';tm=setTimeout(()=>m.textContent='',1600)}renderNoteList()})})}
+function screen(sc,where){if(!sc)return '';return `<div class="screen ${sc.kind}"><div class="bar"><i></i><i></i><i></i><span>${esc(where||'Your screen')}</span></div><div class="body">${esc(sc.text)}</div></div>`}
+function nameOf(id){return N[id]?N[id].label.replace('\n',' '):id}
+function renderPanel(){
+ const P=$('#panel'),s=SCENARIOS[st.scn],S=steps(),step=S[st.i];let h='';
+ if(st.sel){const n=N[st.sel];
+  const used=SCENARIOS.map((x,k)=>({x,k})).filter(({x})=>x.happy.concat(x.blocker).some(y=>y.from===n.id||y.to===n.id));
+  h=`<div class="crumb"><span>${esc(LANES.find(l=>l.id===n.lane).name)}</span><span class="badge ${n.status}">${STATUS[n.status]}</span></div>
+   <h2>${esc(n.label.replace('\n',' '))}</h2>
+   <div class="sec" style="border:0;margin-top:4px;padding-top:0"><h3>Its job</h3><p>${esc(n.what)}</p></div>
+   <div class="sec"><h3>Takes in</h3><ul>${n.inputs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+   <div class="sec"><h3>Hands out</h3><ul>${n.outputs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+   <div class="sec"><h3>Known limits</h3><ul>${n.limits.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+   ${used.length?`<div class="sec"><h3>Shows up in</h3><div class="chips">${used.map(({x,k})=>`<button data-scn="${k}">${esc(x.title)}</button>`).join('')}</div></div>`:''}
+   <div class="sec"><h3>Where it lives in the code</h3><p class="code">${esc(n.code)}</p></div>
+   ${noteBox('node:'+n.id,'Your note on this part')}
+   ${step?`<p style="margin-top:12px"><button class="linkbtn" id="back">Back to step ${st.i+1}: ${esc(step.short||step.title)}</button></p>`:''}`;
+ } else if(step){
+  const dl=step.dir==='req'?['req','Request going out']:step.dir==='res'?['res','Answer coming back']:step.dir==='fail'?['fail','This is where it breaks']:['req','Hand-off inside the server'];
+  const uiN=[step.to,step.from].map(x=>N[x]).find(n=>n&&n.lane==='ui'),where=uiN?uiN.label.replace('\n',' '):'Your screen';
+  const showCmp=(st.path==='blocker'&&st.i>=s.splitAt)||(st.path==='happy'&&st.i===s.splitAt);
+  h=`<div class="crumb"><span>Step ${st.i+1} of ${S.length}</span><span class="badge ${st.path}">${st.path==='happy'?'Happy path':'Blocker path'}</span></div>
+   <h2>${esc(step.title)}</h2>
+   <p class="dirline"><i class="${dl[0]}">${dl[1]}</i>: <button class="linkbtn" data-node="${step.from}">${esc(nameOf(step.from))}</button>${step.from!==step.to?` to <button class="linkbtn" data-node="${step.to}">${esc(nameOf(step.to))}</button>`:''}</p>
+   ${step.say?`<p>${esc(step.say)}</p>`:''}
+   <div class="sec"><h3>What is being passed</h3><pre>${esc(step.data)}</pre></div>
+   <div class="sec"><h3>What could go wrong here</h3><div class="tags">${(step.riskTags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div><p>${esc(step.risk||'Nothing new at this step: the risks sit in the steps around it.')}</p></div>
+   <div class="sec"><h3>What you would see on screen</h3>${screen(step.sees,where)}</div>
+   ${showCmp?`<div class="sec"><h3>${st.path==='happy'?'Here the blocker path goes differently':'Happy path and blocker path side by side'}</h3><div class="compare"><div class="h"><strong>Happy path</strong>${esc(s.happyEnd)}</div><div class="b"><strong>Blocker path</strong>${esc(s.blockerEnd)}</div></div></div>`:''}
+   ${noteBox(`step:${s.id}:${st.path}:${st.i}`,'Your note on this step')}`;
+ } else {
+  h=`<div class="crumb"><span>${esc(s?s.group:'')}</span></div><h2>${esc(s?s.title:'')}</h2><p>${esc(s?s.intro:'')}</p>
+   <div class="compare"><div class="h"><strong>Happy path ends</strong>${esc(s?s.happyEnd:'')}</div><div class="b"><strong>Blocker path ends</strong>${esc(s?s.blockerEnd:'')}</div></div>
+   <p style="margin-top:14px;color:var(--mute)">Press Play, use the arrow keys, or click a step under the plate. Click any part for its job and its limits.</p>`;
+ }
+ P.innerHTML=h;bindNotes(P);
+ P.querySelectorAll('[data-node]').forEach(b=>b.addEventListener('click',()=>selectNode(b.dataset.node)));
+ P.querySelectorAll('[data-scn]').forEach(b=>b.addEventListener('click',()=>{setScn(+b.dataset.scn)}));
+ const bk=$('#back');bk&&bk.addEventListener('click',()=>{st.sel=null;setNodeClasses(steps()[st.i]);renderPanel()});
+}
+function selectNode(id){stop();st.sel=id;setNodeClasses(steps()[st.i]);renderPanel();if(innerWidth<1180)$('#panel').scrollIntoView({behavior:'smooth',block:'start'})}
+function save(){try{localStorage.setItem('m1-sim-view-v1',JSON.stringify({scn:st.scn,path:st.path}))}catch(e){}}
+function setScn(k){stop();st.scn=k;$('#scn').value=k;save();go(-1)}
+function setPath(p){stop();const was=st.i;st.path=p;$('#pHappy').setAttribute('aria-pressed',p==='happy');$('#pBlock').setAttribute('aria-pressed',p==='blocker');save();
+ const s=SCENARIOS[st.scn];go(was<s.splitAt?was:s.splitAt)}
+function label(key){
+ if(key==='general')return 'Overall';
+ if(key.startsWith('node:'))return 'Part: '+nameOf(key.slice(5));
+ const [,sid,path,i]=key.split(':'),s=SCENARIOS.find(x=>x.id===sid);if(!s)return key;
+ const S=path==='happy'?s.happy:s.happy.slice(0,s.splitAt).concat(s.blocker),x=S[+i];
+ return `Step: ${s.title}, ${path==='happy'?'happy':'blocker'} path, step ${+i+1}${x?' ('+x.title+')':''}`}
+function renderNoteList(){const ks=Object.keys(notes).filter(k=>k!=='general');
+ $('#notelist').innerHTML=ks.length?ks.map(k=>`<li><b>${esc(label(k))}</b><br>${esc(notes[k])}</li>`).join(''):'<li>No notes yet. They appear here as you write them.</li>'}
+function exportText(){const ks=Object.keys(notes);let t=`My notes on the Modeler One system map (plate built ${META.built}, code at ${META.commit})\n\n`;
+ if(notes.general)t+=`Overall:\n${notes.general}\n\n`;
+ ks.filter(k=>k!=='general').forEach(k=>{t+=`${label(k)}:\n${notes[k]}\n\n`});return t.trim()}
+/* wiring */
+$('#scn').innerHTML=[...new Set(SCENARIOS.map(s=>s.group))].map(g=>`<optgroup label="${esc(g)}">${SCENARIOS.map((s,k)=>s.group===g?`<option value="${k}">${esc(s.title)}</option>`:'').join('')}</optgroup>`).join('');
+$('#scn').value=st.scn;$('#scn').addEventListener('change',e=>setScn(+e.target.value));
+$('#pHappy').addEventListener('click',()=>setPath('happy'));$('#pBlock').addEventListener('click',()=>setPath('blocker'));
+$('#pHappy').setAttribute('aria-pressed',st.path==='happy');$('#pBlock').setAttribute('aria-pressed',st.path==='blocker');
+$('#play').addEventListener('click',play);
+$('#next').addEventListener('click',()=>{stop();go(st.i+1)});$('#prev').addEventListener('click',()=>{stop();go(st.i-1)});
+$('#first').addEventListener('click',()=>{stop();go(-1)});
+document.addEventListener('keydown',e=>{const tg=e.target.tagName;if(tg==='TEXTAREA'||tg==='SELECT'||tg==='INPUT')return;
+ if(e.key==='ArrowRight'){stop();go(st.i+1)}else if(e.key==='ArrowLeft'){stop();go(st.i-1)}
+ else if(e.key===' '&&tg!=='BUTTON'&&!e.target.closest('.node')){e.preventDefault();play()}});
+$('#gnote').value=notes.general||'';bindNotes($('#notesbox'));
+$('#copy').addEventListener('click',async()=>{const t=exportText(),m=$('#copymsg'),fb=$('#fallback');
+ try{await navigator.clipboard.writeText(t);m.textContent='Copied. Paste it into your chat with Claude.';fb.hidden=true}
+ catch(e){fb.hidden=false;fb.value=t;fb.focus();fb.select();m.textContent='Copying was blocked here. Your notes are selected below: press Cmd+C or Ctrl+C.'}});
+$('#clear').addEventListener('click',()=>{const m=$('#copymsg');
+ if(m.dataset.arm!=='1'){m.dataset.arm='1';m.textContent='Press Clear notes again to delete every note on this device.';setTimeout(()=>{m.dataset.arm='';},4000);return}
+ notes={};store.set(notes);$('#gnote').value='';m.dataset.arm='';m.textContent='Notes cleared.';renderNoteList();renderPanel()});
+$('#gloss').innerHTML=GLOSSARY.map(([t,d])=>`<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('');
+$('#foot').innerHTML=`<p>Drawn from the code on ${esc(META.built)} (main at ${esc(META.commit)}); what runs on the server comes from the server walkthroughs of 2026-12-10 and 2026-12-11. A part marked "Built, not switched on" exists in the code and its tests but is not what runs on the server today. Example values in the payloads (the drug, file names, numbers) are illustrations; route names, field names, limits and on-screen messages come from the code.</p>`;
+draw();renderNoteList();go(-1);
+}
+</script>
+</body>
+</html>
