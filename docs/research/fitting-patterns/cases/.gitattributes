@@ -1,0 +1,2 @@
+# Copies of vendored OSP evaluation sources stay byte-exact (FS-05)
+*/sources/evaluation_report/** -text

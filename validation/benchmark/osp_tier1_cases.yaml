@@ -1,0 +1,10 @@
+# Tier-1 OSP re-fit cases (FS-05): regenerate all with
+#   uv run python validation/benchmark/osp_to_case.py --manifest --overwrite --date <extraction date>
+# split: the owner's hold-out decision of 2026-12-11 (docs/plans/FS_TRACKER.md, Decisions): T103 Raltegravir.
+extracted_on: 2026-12-11
+cases:
+  - {snapshot: Digoxin-Model.json, case_id: T101-digoxin-pgp, split: development}
+  - {snapshot: Clarithromycin-Model.json, case_id: T102-clarithromycin-mbi, split: development}
+  - {snapshot: Raltegravir-Model.json, case_id: T103-raltegravir-formulation, split: evaluation}
+  - {snapshot: Dapagliflozin-Model.json, case_id: T104-dapagliflozin-ugt, split: development}
+  - {snapshot: Midazolam-Model.json, case_id: T105-midazolam-cyp3a, split: development}

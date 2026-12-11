@@ -1,0 +1,2 @@
+# Vendored OSP evaluation sources: keep byte-exact (never normalise line endings)
+* -text

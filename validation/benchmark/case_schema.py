@@ -211,13 +211,24 @@ class ExposureCriterion(_Frozen):
     study_id: str
     auc_ratio: tuple[float, float] = Field(description="allowed predicted/observed AUC range, e.g. (0.8, 1.25)")
     cmax_ratio: tuple[float, float]
-    gmfe_max: float = Field(gt=1.0, description="profile-level GMFE limit")
+    gmfe_max: float | None = Field(default=None, gt=1.0, description="profile-level GMFE limit")
+    pe_limit_pct: float | None = Field(
+        default=None, gt=0, lt=100,
+        description="owner's acceptance (2026-12-11, FS-28): |prediction error| of AUC and Cmax strictly below this "
+                    "percentage; at the limit it fails (10 % -> 9.9 % passes, 10.0 % fails)")
 
     @model_validator(mode="after")
     def _ordered(self) -> ExposureCriterion:
         for lo, hi in (self.auc_ratio, self.cmax_ratio):
             if not 0 < lo <= 1 <= hi:
                 raise ValueError("ratio limits must satisfy 0 < low <= 1 <= high")
+        if self.gmfe_max is None and self.pe_limit_pct is None:
+            raise ValueError("a profile criterion is required: gmfe_max, or pe_limit_pct (the owner's |PE| rule)")
+        if self.pe_limit_pct is not None:
+            lim = self.pe_limit_pct / 100
+            for name, (lo, hi) in (("auc_ratio", self.auc_ratio), ("cmax_ratio", self.cmax_ratio)):
+                if abs(lo - (1 - lim)) > 1e-12 or abs(hi - (1 + lim)) > 1e-12:
+                    raise ValueError(f"{name} must be [{1 - lim:g}, {1 + lim:g}] to match pe_limit_pct {self.pe_limit_pct:g}")
         return self
 
 
