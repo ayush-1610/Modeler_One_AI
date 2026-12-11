@@ -227,6 +227,7 @@ Each line links to where the decision is recorded; do not copy the decision here
     read as 5.8 cm/min for 5.80 × 10⁻⁸ (R-23, F-29).
 
 ## Done (newest first, one line each)
+- 2026-12-12, coordinator check: T94 (merge 83d1f845) on `main`, no locked file; `main` fully green on 86b992d8 (all checks, full Playwright included), which holds T91, T92's frame fix and T94.
 - 2026-12-11, coordinator check: T91 (4ab6f6c5, merge 9fdac4c7) on `main`, no locked file, D-15 and its own tests pass on its merge; main's CI red since T92's ad5d208b (`inputs-frame.spec.ts:51`, area bar below 340 px; T92 chat to fix) and an order-dependent D-15 test failure from the room cache (T94).
 - 2026-12-11: T66 re-run (UX chat; main 3d246b37; stopped at step 6, the send blocked; `validation/walkthroughs/2026-12-11-project-1-reality-check-rerun.md`, ebbddb33): T68 works on the server (007 by hand → n 22, BE 99.56 / 98.67 / 99.16 %); T69 and T71 guards work; T70 not reached. Blockers: N-01 into T85's done-when, N-04 → T91 (owner, 2026-12-11). Server freeze lifted.
 - 2026-12-11, owner: T73–T90 (reproducible, complete reading) are coordinated by the chat that wrote their plan; the Data room coordinator verifies their merges (on `main`, CI green, no locked file) and keeps T72, T30 and this tracker's hygiene.

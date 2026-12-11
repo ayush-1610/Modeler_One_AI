@@ -51,6 +51,16 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   strength a dose candidate; a duplicate "MW not given"; the key's rule version; a copied MW grouping), this entry the 6th. Not run on real PK-Sim or the server. The commit security
   review of the WIP commit did not run (HTTP 429).
 
+### Run: the old card hides once the new start is ready (T92; owner, 2026-12-12) (2026-12-12)
+- **What changed (web):** on the Run screen, the old Run page's card "A campaign can run once these are in place" shows
+  only while the new "Start the campaign" waits on the MAP (no MAP, unsigned, deviations waiting, out of date, no staged
+  inputs). Once the signed MAP is ready to run it is hidden, and it stays hidden while a campaign is already under way
+  (the start says so itself). Decided as the start decides (`plan:view`, `startState`; `components/campaign/WhenStartWaits.tsx`).
+- **Why:** the owner: "Hide the old Run card once the new one is ready" — on project 1 the card asked for a question of
+  interest beside a signed MAP's start.
+- **Impact:** display only. Tests: `run-screen.spec.ts` (hidden when ready and while a campaign runs; shown with an
+  out-of-date MAP).
+
 ### A D-15 test no longer reads a timestamp's minutes as the withheld value (2026-12-12)
 - **What changed (tests):** `test_evidence_masks_api.py`'s `_says` takes ISO timestamps out before it looks for a
   value as a number of its own, with a test of the helper. `test_a_withheld_values_flags_do_not_quote_it` failed in CI on
