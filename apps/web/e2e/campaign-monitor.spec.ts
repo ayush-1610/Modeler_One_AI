@@ -87,6 +87,9 @@ test("the illustrative example runs, but its verdicts are shown as test only (pl
   await expect(page.getByTestId("run-plan-facts")).toBeVisible();
   await page.getByRole("button", { name: "Sign the plan and run" }).click();
   await page.waitForURL(/(\/campaigns\/[^/]+|\/run\?campaign=[^&]+)$/);   // the monitor, or the Run screen that shows it (T92)
+  // started from the Run screen (T92): the checks below read the campaign's own page, as they did
+  const started = new URL(page.url()).searchParams.get("campaign");
+  if (started) await page.goto(`/campaigns/${started}`);
   await expect(page.getByTestId("campaign-status")).toHaveText(TERMINAL, { timeout: 8 * 60_000 });
   await expect(page.getByTestId("real-data-warning")).toContainText("TEST ONLY: no real observed data");
   // the studies behind it, by stage: the template's illustrative study is named (UX-05, R16)
