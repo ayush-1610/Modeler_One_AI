@@ -57,6 +57,17 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   root, the signed plan answered by the test); `dataroom-to-map.spec.ts` checks the Run screen's start on its signed MAP
   before starting from Review & sign as before.
 
+### T92 fixes: the step bar above each screen comes out again; the four steps keep their names where four are listed (2026-12-11)
+- **What changed (web):** the three-step bar T92 put above each screen (`ScreenSteps`, in `AppShell`) is taken out of
+  the shell (the component stays, unused, for the owner's call): the side navigation shows the three steps, as the
+  console redesign's slice 1 decided ("the steps live in the side navigation"), and the bar pushed Inputs' area bar
+  83 px down, past `inputs-frame.spec.ts`'s limit (CI red on `84b3b7ca`). `STEP_NAME` is "Start · Data · Review & sign ·
+  Run" again: the room's status chips (DR-16, parked by the owner) and Your work list the four steps one by one, and
+  T92's screen names had made two chips read "Data room". `may-change.spec.ts` waits up to 20 s for the room's held
+  controls (the room hydrates after the page's notice; under heavy load, 36, it took longer than 5 s).
+- **Why:** CI on main green again; nothing the owner parked changes before the owner rules.
+- **Impact:** the sidebar, breadcrumbs, Home's step bars (three) and the archived notice on each screen stay as merged.
+
 ### The checklist reader: explicit asks, code's checks, one re-ask, no context (T77) (2026-12-11)
 - **What changed (agents):** new `modeler_agents/dataroom/checklist_reader.py` (spec §5.4 steps 1, 2 and 5, plan
   §T77). `read_file(model, doc, sha256, checklists=, by=, log_step=, ocr=)` gives a file's first `FileReading`: its
