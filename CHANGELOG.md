@@ -217,6 +217,26 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   audited with the masks; the spot check and Confirm and sign through the step-up, all opened at `/dataroom?section=sent`).
   The `/inputs` → room redirect is the main T92 conversation's switch.
 
+### FS-17: sensitivity and identifiability inside the fit loop (G18) (2026-12-11)
+- **What changed (science, fitting):** new `pbpk_domain.campaign.identifiability` (design §6.6, step 3):
+  `identifiable_set` splits a stage's candidates into identifiable (most sensitive first) and insensitive (largest
+  |relative sensitivity| over the plasma PK parameters below the plan's `min_sensitivity`), and of each pair correlated
+  beyond |r| > 0.95 (MS-01 §5, from `pi_result.json` `correlations`) keeps only the more sensitive member and reports
+  the pair. Engine paths (sensitivity rows) are mapped to the fit's CPF ids (correlations) by `names`; a candidate with
+  no usable row, or a correlation naming a parameter without one, is an error, never silently skipped. `profile_flat`
+  calls a profile flat when its objective does not rise by more than `delta` on both sides of its minimum (a minimum at
+  the grid's edge counts as flat). `absorption_sensitivity` gives the terminal half-life's (`Thalf`, the engine's PK
+  name from the golden `pk_analyses.csv`) |sensitivity| per absorption parameter, for FS-12's `flip_flop`. New
+  `modeler_orchestrator.identifiability_activities`: `sensitivity_job` (the existing `run_job.R` `sensitivity` task,
+  unchanged; it needs an exported `.pkml`), `sensitivity_rows` (keeps `Thalf`), `profile_jobs` (one PI per grid
+  value, the parameter fixed by min = max = start, its own `pi_spec_base.json`; no R change).
+  `prediction.parse_sensitivity` takes an optional `pk_parameters` (default unchanged: S6 reads what it read).
+- **Why:** fits were chosen by rule, not by sensitivity, and the identifiability checks were never fed (PI review, G18).
+- **Impact:** nothing runs it yet (the plan runner, FS-21, wires it). Thresholds `min_sensitivity` and `delta` have no
+  default (the signed plan carries them, FS-18); 0.95 is MS-01's. All thresholds SME content, **UNVERIFIED**. Not yet
+  run on real PK-Sim: that the optimiser accepts a zero-width bound (the profile's fix) must be confirmed on the engine
+  before FS-21 relies on `profile_jobs`. Unit tests use hand-made inputs, not simulation results.
+
 ### T92 fixes: the step bar above each screen comes out again; the four steps keep their names where four are listed (2026-12-11)
 - **What changed (web):** the three-step bar T92 put above each screen (`ScreenSteps`, in `AppShell`) is taken out of
   the shell (the component stays, unused, for the owner's call): the side navigation shows the three steps, as the
@@ -17042,3 +17062,4 @@ record it here so a reader knows which context produced which work.
 | 2026-12-11 (cloud task session, branch `claude/t72-evidence-masks`) | Claude Opus 5.5 | T72: values cited from a file blinded later are masked on read in GET /evidence, GET /inputs and the Inputs value row (`withheld`); read-side only (no locked file changed) |
 | 2026-12-11 (T92 record stream, branch `t92-record`) | Claude Opus 5.5 | T92: the Data room's "Sent to PK-Sim" record holds Inputs' workspace as it is (`within="room"`, summary of the last send, readers' controls held); `/inputs` unchanged; no locked file changed |
 | 2026-12-11 (cloud task session, branch `claude/t91-solubility-ph`) | Claude Opus 5.5 | T91: the room suggests a reference solubility only with its pH (no pH-less suggestion; none when no line states one); advice wording left to T92; no locked file changed |
+| 2026-12-11 (cloud task session, branch `fs/17-identifiability`) | Claude Opus 5.5 | FS-17: sensitivity and identifiability in the fit loop (identifiable set, profile flatness, absorption sensitivity; sensitivity and profile engine jobs); no locked file changed; profile fix unverified on the engine |
