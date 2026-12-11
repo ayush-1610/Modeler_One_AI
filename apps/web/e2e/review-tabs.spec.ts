@@ -18,7 +18,7 @@ test("one tab at a time in the address, and a placed study back to the MS-01 def
   expect(moved.ok(), await moved.text()).toBeTruthy();
 
   // the tab from the address; the others are not drawn
-  await page.goto(`/projects/${projectId}/plan?tab=credibility`);
+  await page.goto(`/projects/${projectId}/map?tab=credibility`);
   await expect(page.getByTestId("review-tab-credibility")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("credibility")).toBeVisible();
   await expect(page.getByTestId("overall-data")).toHaveCount(0);
@@ -28,10 +28,10 @@ test("one tab at a time in the address, and a placed study back to the MS-01 def
   await page.keyboard.press("ArrowRight");
   await expect(page.getByTestId("review-tab-validator")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("review-tab-validator")).toBeFocused();
-  await expect(page).toHaveURL(/\/plan\?tab=validator$/);
+  await expect(page).toHaveURL(/\/map\?tab=validator$/);
   await expect(page.getByTestId("diff-po-50")).toContainText("kept as context while its assay is checked");
   // an old link to a section opens its tab
-  await page.goto(`/projects/${projectId}/plan#review-validator`);
+  await page.goto(`/projects/${projectId}/map#review-validator`);
   await expect(page.getByTestId("review-tab-validator")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("diff-po-50")).toBeVisible();
 

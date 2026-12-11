@@ -23,11 +23,12 @@ export const ROLE_LABEL: Record<Role, string> = {
 
 const project = (projectId: string) => ({ project_id: projectId });
 
-/** What a change on Review & sign makes stale (`useMutation`'s `After`): the plan, its review table and the blinding the
- *  page reads; the inputs and the evidence, which leaving a value or a study out changes (read when next shown); and the
- *  step bar, drawn on the server, which the plan's state and the signature move. */
+/** What a change on the MAP makes stale (`useMutation`'s `After`): the plan, its review table, the blinding and the plan's
+ *  versions the page reads; the inputs and the evidence, which leaving a value or a study out changes (read when next
+ *  shown); and the step bar, drawn on the server, which the plan's state and the signature move. */
 export const PLAN_CHANGED: After = {
-  reads: ["/api/v1/projects/{project_id}/plan", "/api/v1/projects/{project_id}/plan/review", "/api/v1/projects/{project_id}/blinding",
+  reads: ["/api/v1/projects/{project_id}/plan", "/api/v1/projects/{project_id}/plan:view", "/api/v1/projects/{project_id}/plan/review",
+          "/api/v1/projects/{project_id}/blinding", "/api/v1/projects/{project_id}/artifacts/{kind}/{artifact_id}/history",
           "/api/v1/projects/{project_id}/steps", "/api/v1/projects/{project_id}/inputs", "/api/v1/projects/{project_id}/evidence"],
   server: true,
 };
@@ -77,4 +78,46 @@ export const planApi = {
 /** The validator's verdict for one target (study or parameter), the most severe first. */
 export function violationsFor(view: PlanView, target: string): Violation[] {
   return view.violations.filter((v) => v.target === target).sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "error" ? -1 : 1));
+}
+
+// --- the MAP's state, as the screen says it (T92) -------------------------------------------------------------------
+// Everything here is read from the API's plan page (`GET /plan`, `plan:view`): the latest MAP (`map`, a version of
+// `MAP/main` with its approvals), whether it carries a signature (`signed`), the deviations (D-14) with who, when,
+// against which MAP and into which they were signed. Nothing the API says is counted or numbered again in the browser.
+
+export type MapState = "draft" | "signed" | "changed";
+
+/** The deviations not yet signed into a MAP version (the API's `deviations_pending` counts the same ones). */
+export const pendingDeviations = (view: PlanView): Deviation[] => (view.deviations ?? []).filter((d) => !d.signature_id);
+
+/** Draft: no MAP signed yet. Signed: the latest MAP is signed and current. Changed: signed, then the plan changed (a
+ *  deviation waits for its signature, or the signed MAP is out of date). */
+export function mapState(view: PlanView): MapState {
+  if (!view.signed) return "draft";
+  return view.deviations_pending > 0 || view.map?.status === "STALE" ? "changed" : "signed";
+}
+
+/** Who signed the latest MAP and when: its approval, kept with the MAP version (so it shows after a reload too). */
+export function mapSigner(view: PlanView): Schema<"ApprovalView"> | null {
+  const approvals = view.map?.approvals ?? [];
+  return approvals.length ? approvals[approvals.length - 1] : null;
+}
+
+/** The plan version the latest MAP was generated from (its `derived_from`): later versions changed the plan. */
+export function signedPlanVersion(view: PlanView): number | null {
+  return view.map?.derived_from.find((r) => r.kind === "model_plan")?.version ?? null;
+}
+
+/** The signed MAP is out of date and nothing waits for a signature: the plan changed by an edit that is no deviation
+ *  (the canvas layout, inventory MAP-32). The API refuses a signature then ("signed and the plan has not changed since")
+ *  while the step asks to sign again: there is nothing to sign, and the signed MAP stands for Run. */
+export const nothingToSign = (view: PlanView) =>
+  Boolean(view.signed) && view.deviations_pending === 0 && view.map?.status === "STALE" && view.artifact.status !== "STALE";
+
+/** Why the MAP cannot be signed now, in words (the first that applies); null when it can be. */
+export function signBlock(view: PlanView): string | null {
+  if (view.artifact.status === "STALE") return "The inputs or the brief changed since this plan: bring it up to date first";
+  if (view.blocking > 0) return `Resolve or acknowledge the validator's ${view.blocking} open violation${view.blocking === 1 ? "" : "s"} first`;
+  if (view.signed && view.deviations_pending === 0) return "The MAP is signed and no change waits for a signature";
+  return null;
 }

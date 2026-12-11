@@ -13,6 +13,42 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### The MAP screen, step 2 of 3: what is signed, who signed, the changes since signing (T92) (2026-12-11)
+- **What changed (web, no API, science or locked-file change):** `/projects/{id}/map` is the MAP screen (`/plan` shows
+  the same until the shell redirects it). Title "MAP"; its lede says it is the model analysis plan the MIDD lead signs
+  before anything runs. The signature panel (`components/plan/SignPanel.tsx`, moved out of `PlanCanvas`) now says where
+  the MAP stands, read from the API so it stays after a reload: draft, "MAP v{n} signed by {name} on {time} (Approved)"
+  (the MAP version's approval), or changed since signing; one readiness line says what signing waits on (the plan out of
+  date, open validator violations, deviations waiting) or that nothing does; **What you are signing** sits beside the
+  button (objective and context of use, studies and roles, parameters to estimate, model risk and acceptance criteria
+  with the ruleset's "provisional (SME)" / UNVERIFIED marker, budget, limitations, pending deviations, all from
+  `GET /plan` and `GET /plan/review`) with the signature's meaning (Approved; step-up from the token; name, time,
+  meaning and hash recorded). "Approve and sign" is drawn only for the MIDD lead (`useAbilities().sign`,
+  `modeler-reviewer`); every other member reads "Waiting for the MIDD lead's signature". After signing, "Run the
+  campaign" is replaced by a link "Go to Run" (the start moves to Run, D4; same `plan:sign` path, D3). Tabs (ids, `?tab=`
+  and `#review-<tab>` kept): Plan · Inputs used · Estimation plan · Validation plan · Applications · Credibility and
+  model risk (the room's rating from `GET /brief` beside the plan's, "differs" when they differ, D5) · **Changes since
+  signing** (new, keeps the `validator` id, also opens as `?tab=changes`): why the MAP is out of date (the plan's and the
+  signed MAP's `stale_reasons`), every deviation with who, when, against which MAP and the MAP it was signed into
+  (`deviations`, never recounted in the browser), the plan versions saved since the signed MAP was generated with their
+  changes (`GET /artifacts/model_plan/main/history`), then the live validator and the changes from the MS-01 default
+  (moved from "Validator and changes"). Role-true: a member who does not own the project (`useAbilities().change`) reads
+  the plan with no edit control, as viewers and QA already did; the blinding switch is offered to the MIDD lead who owns
+  the project only (`abilities.blinding`). UX-16: the drop and unlock confirms, the estimate and group saves, the model
+  risk, internal target, leave-out, acknowledge and proposal buttons say why they are disabled. Once a MAP is signed the
+  D3 canvas keeps its node layout (a layout move saves a plan version that is no deviation, see below).
+- **Dead end verified (inventory MAP-32), not fixed in the API:** after a signature, a layout move (`PUT /plan/layout`,
+  no deviation) makes the signed MAP out of date: the review step says "review and sign again" while `plan:sign` answers
+  409 "signed and the plan has not changed since". `e2e/map-screen.spec.ts` proves it through the API. The page now says
+  so ("nothing to sign; the signed MAP stands for Run") and no longer saves layout moves once a MAP is signed; the API
+  rule itself (re-sign, or no staleness from the layout) is the owner's decision.
+- **Why:** T92 screen 2 (`docs/plans/T92/README.md` §Screen 2; inventory `map.md` (c), (e)): the signer reads what is
+  signed and its meaning beside the button (21 CFR 11.50), the state is persistent rather than session-only, and each
+  role sees only what it may do.
+- **Impact:** `e2e/map-screen.spec.ts` (new); `model-plan.spec.ts` follows "Go to Run" and starts its campaign through
+  the API until Run's start lands; `dataroom-to-map.spec.ts` (not this stream's) still clicks the removed `run-campaign`
+  and is retargeted at integration.
+
 ### Three screens, the shared base: `/map`, `/run`, the screens map and the abilities hook (T92) (2026-12-11)
 - **What changed (web):** the product becomes three screens, Data room → MAP → Run (owner, 2026-12-11; spec
   `docs/plans/T92/README.md`, one-place mapping `docs/plans/T92/mapping.md`, inventories `docs/plans/T92/inventory/`).
