@@ -19,6 +19,15 @@ T25 (T3-M6, real PK-Sim): "500 mg metformin hydrochloride (equivalent to 390 mg 
 basis the written dose is by N: N the dose itself, the dose is the base's; N another amount, the dose is the other
 form's and N is stated for the form it names. A person can set the basis in the room (decision `dose-basis`, theirs on
 the card); while a salt is in play the room asks for that decision.
+
+T85 (one fact store, spec 2026-12-10 §5.6): the card is the one reading of the dose. The slot agents' dose is this card's
+on the same frozen facts (`modeler_agents.slots.compound.dose_candidates`) and their molecular weights are read by
+`mw_forms`, so the room and the slots cannot hold two different free-base doses (T66: 389.93 mg in the slots, none in the
+room). Every conversion goes through `identity.to_base` (and its inverse `to_salt`): no second formula. The slot agents'
+rule (owner, 2026-12-08, T14) holds here too: two different molecular weights of one form leave the pair to a person,
+never the first one found. N-01 (owner, 2026-12-11): with the free base's MW a person accepted, a stated MW that is it
+plus a known counterion is the salt's whatever words the reading put beside it, and a salt dose held back is never
+advised out by "set the basis to the free base" (that sends the salt's mass as the base's, the T69 overdose).
 """
 
 from __future__ import annotations
@@ -30,7 +39,7 @@ from pydantic import BaseModel, ConfigDict
 
 from modeler_project.dataroom.administration import dose_unit
 from modeler_project.dataroom.model import CheckedFact, Chip, DoseCard, Option, Problem, RoomDecision
-from modeler_project.identity import SALT_PER_BASE, salt_of
+from modeler_project.identity import SALT_PER_BASE, mw_agrees, salt_of, to_base, to_salt
 
 DECISION = "dose-basis"
 # "equivalent to 390 mg metformin", "equiv. 90 mg base": the amount, its unit (an amount, not "mg/kg") and the words after
@@ -62,6 +71,35 @@ def _form(f: CheckedFact) -> str:
     if re.search(r"(?i)free\s+(?:base|acid)|\bbase\b", words):
         return "base"
     return "salt" if _SALT.search(words) else ""
+
+
+def mw_forms(facts: Sequence[CheckedFact], *, base: float | None = None) -> list[tuple[CheckedFact, str]]:
+    """Each molecular weight the facts state (`substance.mw`, read as a number) with its form, 'salt', 'base' or '' (no
+    word says), as the card and the slot agents read it (T85): by its own words (`_form`); one whose words say no form and
+    that is another stated molecular weight plus a known counterion is the salt's (`identity.salt_of`, T25/T69: "165.62"
+    beside "129.16" is the hydrochloride's). `base`: the free base's MW a person accepted (the slot review's, T69); a stated
+    one that is it plus a known counterion is the salt's, whatever words the reading put beside it (N-01: the line's other
+    form's words, "(free base)", read with the salt's number)."""
+    mws = [f for f in facts if f.ok and f.fact.field == "substance.mw" and f.number]
+    worded = [(f, _form(f)) for f in mws]
+    others = [f.number for f, form in worded if form != "salt"]
+    out = []
+    for f, form in worded:
+        by_base = bool(base and form != "salt" and salt_of(f.number, base))  # type: ignore[arg-type]
+        by_other = not form and any(r != f.number and salt_of(f.number, r) for r in others)  # type: ignore[arg-type]
+        if by_base or by_other:
+            form = "salt"
+        out.append((f, form))
+    return out
+
+
+def distinct_mws(group: Sequence[CheckedFact]) -> list[CheckedFact]:
+    """One fact per molecular weight: values within rounding (`identity.mw_agrees`, 0.2 %) are one value written twice."""
+    out: list[CheckedFact] = []
+    for f in group:
+        if not any(mw_agrees(f.number, g.number) for g in out):  # type: ignore[arg-type]
+            out.append(f)
+    return out
 
 
 def _basis(f: CheckedFact) -> str:
@@ -148,21 +186,45 @@ def dose_card(facts: Sequence[CheckedFact], *, chosen: Mapping[str, str] | None 
     read = basis
     if chosen and chosen.get("chosen") in ("salt", "base"):
         basis, by, reason = chosen["chosen"], chosen.get("by", "") or "a person", chosen.get("reason", "")
-    mws = [f for f in ok if f.fact.field == "substance.mw" and f.number]
-    mw_salt = next((f for f in mws if _form(f) == "salt"), None)
-    # the base's: one said to be, else one said to be neither (a compound's molecular weight is the molecule's)
-    mw_base = next((f for f in mws if _form(f) == "base"), None) or next((f for f in mws if not _form(f)), None)
-    base_mw = mw_base.number if mw_base else None
-    base_words, base_from, counterion = (mw_base.fact.value if mw_base else ""), "", ""
-    if slot_mw is not None:
-        # T69: the CPF's free-base MW is the base's; a molecular weight the files state with no form word that is this
-        # base plus a known counterion is the salt's (165.62 = 129.16 + 36.461, the hydrochloride)
-        mw_base, base_mw, base_words = None, slot_mw.value, f"{slot_mw.value:g}"
-        base_from = " (MW(base): the slot review's" + (f", chosen by {slot_mw.by})" if slot_mw.by else ")")
-        if mw_salt is None:
-            mw_salt = next((f for f in mws if not _form(f) and salt_of(f.number, base_mw)), None)  # type: ignore[arg-type]
-            counterion = salt_of(mw_salt.number, base_mw) or "" if mw_salt else ""  # type: ignore[arg-type]
     problems: list[Problem] = []
+    # T69: with the slot review's free-base MW (the CPF's), that is the base's; a stated MW that is it plus a known
+    # counterion is the salt's (165.62 = 129.16 + 36.461, the hydrochloride), whatever words beside it (N-01)
+    forms = mw_forms(ok, base=slot_mw.value if slot_mw is not None else None)
+    salts = distinct_mws([f for f, form in forms if form == "salt"])
+    # the base's: those said to be, else those said to be neither (a compound's molecular weight is the molecule's)
+    bases = [] if slot_mw is not None else distinct_mws([f for f, form in forms if form == "base"]
+                                                       or [f for f, form in forms if not form])
+    if slot_mw is not None and len(salts) > 1:
+        fit = [f for f in salts if salt_of(f.number, slot_mw.value)]  # type: ignore[arg-type]
+        salts = fit if len(fit) == 1 else salts
+    # two different molecular weights of one form: the pair is a person's, never the first one found (T14's rule)
+    for which, group in (("salt", salts), ("free base", bases)):
+        if len(group) > 1 and (salts or bases and "salt" in (basis, read)):
+            problems.append(Problem(code="DOSE_MW_PAIRS", where=group[0].chip, message=(
+                f"the files state more than one molecular weight of the {which} ("
+                + ", ".join(f"{f.fact.value} {f.fact.unit}".strip() for f in group) + "): which one converts the dose "
+                "is a person's to say, so the dose is not converted; check the files, accept the free base's molecular "
+                "weight in the slot review, or ask the client")))
+    mw_salt = salts[0] if len(salts) == 1 else None
+    mw_base = bases[0] if len(bases) == 1 else None
+    base_mw = mw_base.number if mw_base else None
+    base_words, base_from = (mw_base.fact.value if mw_base else ""), ""
+    if slot_mw is not None:
+        base_mw, base_words = slot_mw.value, f"{slot_mw.value:g}"
+        base_from = " (MW(base): the slot review's" + (f", chosen by {slot_mw.by})" if slot_mw.by else ")")
+    elif base_mw is None and mw_salt is not None and not bases:
+        # the salt's MW alone, its own words naming its counterions ("hydrochloride", as code reads the form, T76): the
+        # free base's is the salt's minus them (the slot agents' rule, owner 2026-12-08, T14); a counterion not read here
+        # leaves it not known, never guessed
+        # (a late import: code_readers imports this module)
+        from modeler_project.dataroom.code_readers import base_mw as base_of_salt
+
+        if (got := base_of_salt(mw_salt.number, mw_salt.fact.note)) is not None:  # type: ignore[arg-type]
+            base_mw, base_words = got[0], f"{got[0]:g}"
+            base_from = f" (MW(base): the salt's minus its counterions, {got[1]} = {got[0]:g})"
+    # a salt's MW its own words do not call the salt's: the counterion that makes it the base's salt, said in the rule
+    counterion = (salt_of(mw_salt.number, base_mw) or "" if mw_salt is not None and base_mw  # type: ignore[arg-type]
+                  and _form(mw_salt) != "salt" else "")
     written = f"{dose.fact.value} {dose.fact.unit}".strip()
     slot = (slot_mw.source,) if slot_mw is not None and slot_mw.source else ()
     if not unit:
@@ -176,20 +238,22 @@ def dose_card(facts: Sequence[CheckedFact], *, chosen: Mapping[str, str] | None 
             sources=_chips(dose, stated, salt, mw_base, mw_salt) + slot, basis_by=by, basis_reason=reason,
             basis_read=read or "unknown"), problems  # type: ignore[arg-type]
     as_base = as_salt = None
-    factor = None
+    paired = False
     rule = ""
     whose = f"; the basis chosen by {by}" if by else ""
     if base_mw and mw_salt:
-        if mw_salt.number <= base_mw:  # type: ignore[operator]
+        # the pair is a salt and its base only within `identity.SALT_PER_BASE` (`to_base` says so by giving none)
+        if to_base(1.0, mw_base=base_mw, mw_salt=mw_salt.number) is None:  # type: ignore[arg-type]
             problems.append(Problem(code="SALT_MW_NOT_HEAVIER", severity="error", where=mw_salt.chip, message=(
-                f"the salt's molecular weight ({mw_salt.fact.value}) is not above the base's ({base_words}): "
-                "the two are swapped, or one is of another form; the dose is not converted")))
+                f"the salt's molecular weight ({mw_salt.fact.value}) is not that of a salt of the base's ({base_words}): "
+                "not above it, or more than five times it; the two are swapped, or one is of another form; the dose is "
+                "not converted")))
         else:
-            factor = base_mw / mw_salt.number  # type: ignore[operator]
+            paired = True
     if basis == "salt":
         as_salt = mg
-        if factor:
-            as_base = round(mg * factor, 4)  # type: ignore[operator]
+        if paired:
+            as_base = round(to_base(mg, mw_base=base_mw, mw_salt=mw_salt.number), 4)  # type: ignore[arg-type,operator]
             rule = (f"{written} of the salt × MW(base) {base_mw:g} / MW(salt) {mw_salt.number:g} "  # type: ignore[union-attr]
                     f"= {as_base:g} mg of the free base{base_from}")
             if counterion:
@@ -204,15 +268,15 @@ def dose_card(facts: Sequence[CheckedFact], *, chosen: Mapping[str, str] | None 
         elif stated_base is not None:
             as_base = stated_base
             rule = f"{written} of the salt, equivalent to {stated_base:g} mg of the free base as the line states it"
-        else:
+        elif not any(p.code == "DOSE_MW_PAIRS" for p in problems):        # two of one form: said once, above
             problems.append(Problem(code="DOSE_BASIS_NEEDS_MW", where=dose.chip, message=(
                 f"the dose {written} is the salt's, but the {'base' if not base_mw else 'salt'}'s molecular weight is "
                 "not given: PK-Sim's dose must be the free base's (dose × MW base / MW salt); ask for both molecular "
                 "weights")))
     elif basis == "base":
         as_base = mg
-        if factor:
-            as_salt = round(mg / factor, 4)  # type: ignore[operator]
+        if paired:
+            as_salt = round(to_salt(mg, mw_base=base_mw, mw_salt=mw_salt.number), 4)  # type: ignore[arg-type,operator]
             rule = f"{written} of the free base; as the salt × MW(salt) / MW(base) = {as_salt:g} mg{base_from}"
         elif stated_salt is not None:
             as_salt = stated_salt
@@ -246,7 +310,9 @@ def base_ratio(card: DoseCard | None) -> float | None:
     line's own equivalent): an arm's or a study's other amount of the salt is given to PK-Sim times it. None otherwise."""
     if card is None or card.basis != "salt" or not card.dose_as_base_mg or not card.dose_as_salt_mg:
         return None
-    return card.dose_as_base_mg / card.dose_as_salt_mg
+    # the card's own pair, its free-base amount for its salt amount (the molecular weights' factor, or the line's stated
+    # equivalent), through the one salt rule (T85)
+    return to_base(1.0, mw_base=card.dose_as_base_mg, mw_salt=card.dose_as_salt_mg)
 
 
 def held_back(card: DoseCard | None) -> str:
@@ -257,12 +323,21 @@ def held_back(card: DoseCard | None) -> str:
     if card is None or card.basis == "base" or not _salt_in_play(card) or base_ratio(card) is not None:
         return ""
     if card.basis == "salt":
-        missing = "the salt's and the free base's" if card.mw_base is None and card.mw_salt is None else (
-            "the free base's" if card.mw_base is None else "the salt's")
-        return (f"the dose {card.dose_written} is the salt's and {missing} molecular weight is not known, so its free base "
-                "amount (what PK-Sim is given) cannot be worked out; not sent as written. Accept the free base's molecular "
-                "weight in the slot review, or ask the client for both molecular weights; if the dose is the free "
-                "base's, set the dose basis to it")
+        # N-01 (owner, 2026-12-11): what is missing, and the ways to get it; never "set the basis to the free base", which
+        # sends the salt's mass as the base's (the overdose this guard stops)
+        if card.mw_base is None and card.mw_salt is None:
+            missing = "the salt's and the free base's molecular weights are"
+            ask = "Accept the free base's molecular weight in the slot review, and ask the client for the salt's"
+        elif card.mw_base is None:
+            missing = "the free base's molecular weight is"
+            ask = "Accept the free base's molecular weight in the slot review, or ask the client for it"
+        elif card.mw_salt is None:
+            missing, ask = "the salt's molecular weight is", "Ask the client for the salt's molecular weight"
+        else:
+            missing = "one pair of the salt's and the free base's molecular weights is"
+            ask = "Check the molecular weights the card names, or ask the client"
+        return (f"the dose {card.dose_written} is the salt's and {missing} not known, so its free base amount (what PK-Sim "
+                f"is given) cannot be worked out; not sent as written. {ask}")
     return (f"nothing says whether the dose {card.dose_written} is the salt's or the free base's, and PK-Sim is given the "
             "free base's; not sent as written. Decide the dose basis")
 
@@ -283,8 +358,10 @@ def basis_decision(card: DoseCard | None) -> RoomDecision | None:
         question=(f"Is the dose as written, {card.dose_written}, the amount of {form} or of the free base? PK-Sim models the "
                   "free base, so a salt's dose is converted to the base's before the send."),
         options=(Option(id="salt", label=f"The salt's ({form})", detail="converted to the free base by the molecular weights"),
-                 Option(id="base", label="The free base's", detail="given to PK-Sim as written")),
+                 Option(id="base", label="The free base's", detail="given to PK-Sim as written" + (
+                     f": {card.dose_written} as the free base's, though the files write it as the salt's"
+                     if card.basis_read == "salt" else ""))),
         suggested=card.basis_read if card.basis_read in read else "base", why=why, evidence=card.sources[:3])
 
 
-__all__ = ["DECISION", "SlotMw", "base_ratio", "basis_decision", "dose_card", "held_back"]
+__all__ = ["DECISION", "SlotMw", "base_ratio", "basis_decision", "distinct_mws", "dose_card", "held_back", "mw_forms"]

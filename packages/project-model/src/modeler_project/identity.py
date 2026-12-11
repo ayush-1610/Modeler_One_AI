@@ -124,10 +124,21 @@ def salt_mw_of(base_mw: float, salt: str) -> float | None:
 
 def to_base(amount: float, *, mw_base: float, mw_salt: float) -> float | None:
     """An amount of the salt as the free base's: amount × MW(base) / MW(salt) (T25's dose rule); None when the two
-    molecular weights cannot be a salt and its base (the salt not heavier, or beyond `SALT_PER_BASE`)."""
+    molecular weights cannot be a salt and its base (the salt not heavier, or beyond `SALT_PER_BASE`).
+
+    T85: the one place the salt rule is written. The dose card (`dataroom.dosecard`), the slot agents' molecular weight
+    and dose (`modeler_agents.slots.compound`) and every amount converted by the card's pair go through it, so the room
+    and the slots cannot work out two different free-base doses from the same facts."""
     if mw_base <= 0 or not SALT_PER_BASE[0] < mw_salt / mw_base <= SALT_PER_BASE[1]:
         return None
     return amount * mw_base / mw_salt
+
+
+def to_salt(amount: float, *, mw_base: float, mw_salt: float) -> float | None:
+    """An amount of the free base as the salt's: `to_base`'s inverse (its factor, not a second formula); None when
+    `to_base` gives none."""
+    per = to_base(1.0, mw_base=mw_base, mw_salt=mw_salt)
+    return None if per is None else amount / per
 
 
 class IdentityError(ValueError):

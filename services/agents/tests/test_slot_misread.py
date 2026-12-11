@@ -11,7 +11,8 @@ import pytest
 
 from modeler_agents.dataroom.stages import _used_files
 from modeler_agents.llm import ChatResult, ToolCall
-from modeler_agents.slots import compound, misread
+from modeler_agents.slots import compound, misread, stage
+from modeler_intake.room_specs import Extraction, Fact
 from modeler_project.dataroom import DataRoomStore
 from modeler_project.dataroom.reading import read_uploads
 from modeler_project.store import FileProjectStore
@@ -86,7 +87,11 @@ def test_the_agent_is_told_and_its_fixed_answer_kept(store):
     quote = "Caco-2 permeability (A to B): 0.6 x 10^-6 cm/s."
     model = Scripted("submit_compound", [{"slots": [_answer(PERM, 6, "cm/s", quote)]},
                                          {"slots": [_answer(PERM, 6e-7, "cm/s", quote)]}])
-    got = compound.run_compound(store, model, actor="user:m")
+    # T85: the agent reads the frozen reading's facts; the permeability fact holds the line
+    store.put_extraction(Extraction(file="cmc.md", facts=[Fact(field="substance.permeability", value="0.6 x 10^-6",
+                                                               unit="cm/s", quote=quote)]),
+                         store.files()[0].sha256, agent={"agent": "reader", "model": "recorded"})
+    got = compound.run_compound(store, model, actor="user:m", facts=stage.slot_facts(store, withheld=set()))
     assert "lost its exponent" in model.seen[0] and model.seen[-1] == "saved"
     assert [c.value for c in _slot(got, PERM)] == [pytest.approx(6e-7)]
 

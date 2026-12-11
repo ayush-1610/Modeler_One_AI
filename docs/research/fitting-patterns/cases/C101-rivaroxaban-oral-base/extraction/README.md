@@ -21,7 +21,7 @@ in vitro fraction or a powder specification went to `case.yaml`. Derived model s
 tubular secretion set at 30 mL/min, diffusion layer 20 µm "PK-Sim default", 50 % solid / liquid meal) are modelling
 choices, so they are in `answer/`.
 
-## Open point 1 (owner decides): the fasted tablets, development or evaluation?
+## Open point 1 (RESOLVED by the owner, 2026-12-11: fasted tablets = development): the fasted tablets, development or evaluation?
 What the paper says, page by page:
 - p. 5 (2.5): the diffusion coefficient is "(fitted to experimental data [16])" (value in `answer/`). Ref [16] is Kubitza 2005,
   single doses 1.25–80 mg as oral solution or tablet (= Study C, Table 1).
@@ -39,7 +39,7 @@ What the paper says, page by page:
 fasted 10 / 20 mg tablet AUCs, and the paper does not show those data are different from Fig 3a–b, so scoring Fig 3a–b
 as "predicted, not fitted" cannot be checked. The strategist may fit the dissolution to them, as the paper did.
 
-## Open point 2 (owner decides): Fig 3c (10 mg fed) may contain the gastric-emptying fit data
+## Open point 2 (RESOLVED by the owner, 2026-12-11: Fig 3c = development, Fig 3d = evaluation): Fig 3c (10 mg fed) may contain the gastric-emptying fit data
 - p. 5 (2.5): "the gastric emptying time under fed conditions was fitted to experimental data taken from the food
   effect study of rivaroxaban 10 mg (administered as two 5 mg tablets)" (= Study E, Table 1).
 - Fig 3c is "10 mg ... fed" from "independent data sets" (p. 8); which studies is not stated (E, F or G could hold

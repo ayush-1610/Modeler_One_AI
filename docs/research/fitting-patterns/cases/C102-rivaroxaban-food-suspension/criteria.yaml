@@ -1,46 +1,41 @@
-# PROPOSED criteria (FS-02), NOT FROZEN: freezing waits for the owner's approval of this case's criteria. UNVERIFIED.
-# split: evaluation (held out). The fed tablets are predicted with the C101 model, never fitted to.
+# Criteria for C102 (FS-02 follow-up, 2026-12-11), UNVERIFIED until the SME signs; frozen on the owner's decision of
+# 2026-12-11 (docs/plans/FS_TRACKER.md, Decisions), which replaces FS-02's 0.67-1.5-fold / GMFE <= 2 proposal.
+# split: evaluation. Fed 20 mg (Fig 3d) is the evaluation arm, predicted with the C101 model, never fitted to. Fed 10 mg
+# (Fig 3c) is development: it may hold Study E's data, which the paper used to fit fed gastric emptying, so it can be
+# fitted and a fitted arm is never scored as a prediction.
 #
 # Context of use (as the paper states it, p. 1, p. 2, p. 12): the adult model, qualified fed and fasted and for the
 # suspension, is the reference for scaling to children dosed with the suspension, 50 % fed / 50 % fasted, to guide
 # dosing of a paediatric phase I trial; the paediatric analysis is called "exploratory".
-# M15 risk, PROPOSED BY FS, NOT STATED IN THE PAPER: model influence medium, decision consequence medium -> model risk
-# medium. The owner decides.
+# M15 risk, proposed by FS, NOT STATED IN THE PAPER: model influence medium, decision consequence medium -> model
+# risk medium.
 #
-# Exposure: the paper states no numeric acceptance. Its own judgement (quotes, p. 8): fed tablets "most of the observed
-# data points were located between the simulated geometric mean and the predicted 90 % percentile"; suspension "Most
-# experimental data points were within the 90 % prediction interval". The numbers below are an FS PROPOSAL for the
-# owner: AUC and Cmax within 0.67-1.5 fold, profile GMFE <= 2.0 (as C101). The observed data are pooled individual
-# points: FS-04 computes observed AUC / Cmax from the per-time geometric mean of the digitised points (rows with
-# at_zero_line = true treated as censored, never in a geometric mean) and should also
-# report the share of observed points inside the simulated 90 % prediction interval (proposal: >= 80 %).
-# Suspension arms have no data (ESM not obtainable), so no exposure criterion; they cannot be scored.
+# Exposure: the owner's acceptance rule of 2026-12-11 (FS-28): |prediction error| < 10 % for AUC and Cmax of every
+# arm with observed data (9.9 % passes, 10.0 % fails; pe_limit_pct is strict, the ratio bounds are its edges). The
+# paper states no numeric acceptance; its own judgement (p. 8) was "most of the observed data points" inside the
+# simulated interval. The observed data are pooled individual points: FS-04 computes observed AUC / Cmax from the
+# per-time geometric mean of the digitised points (rows with at_zero_line = true treated as censored, never in a
+# geometric mean). A miss on Fig 3d is answered by revisiting the model on development data and mechanism, never by
+# fitting to Fig 3d, with every attempt recorded; a miss that cannot be closed is a needs_decision stop with its
+# evidence. Suspension arms have no data (ESM not obtainable), so no exposure criterion; they cannot be scored.
 # Mechanism statements follow the model the paper builds; plausibility ranges are FS proposals for the owner / SME.
 case_id: C102-rivaroxaban-food-suspension
 exposure:
 - study_id: tab-10mg-fed
-  auc_ratio:
-  - 0.67
-  - 1.5
-  cmax_ratio:
-  - 0.67
-  - 1.5
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 - study_id: tab-20mg-fed
-  auc_ratio:
-  - 0.67
-  - 1.5
-  cmax_ratio:
-  - 0.67
-  - 1.5
-  gmfe_max: 2.0
+  auc_ratio: [0.9, 1.1]
+  cmax_ratio: [0.9, 1.1]
+  pe_limit_pct: 10
 mechanism:
 - statement: 'The food effect on the tablet arises from the fed state itself (higher solubility in fed intestinal fluid,
     FeSSIF 80 vs FaSSIF 20 mg/L, and slower fed gastric emptying), with every C101 compound parameter unchanged.'
   defensible_alternatives:
   - 'a fed-state change in another physiological parameter (e.g. bile-salt driven solubility or intestinal transit),
     stated with evidence, if the compound parameters stay as in C101'
-- statement: 'No compound parameter is re-fitted to the fed tablet data (they are evaluation data).'
+- statement: 'No compound parameter is re-fitted to the fed 20 mg tablet data (Fig 3d, the evaluation arm); fed gastric emptying may be fitted on the development data (Study E / Fig 3c).'
   defensible_alternatives: []
 plausibility:
   ranges:
