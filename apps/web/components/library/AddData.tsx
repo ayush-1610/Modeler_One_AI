@@ -72,7 +72,8 @@ export function batches<T extends { file: { size: number } }>(list: T[]): T[][] 
  *  Data room's question section (T18c: `/start` is a 308 there and renders nothing), so the room preselects Start. */
 export function stepOf(path: string): string {
   const page = /^\/projects\/[^/]+(\/[^/]+)?/.exec(path)?.[1] ?? "";
-  return { "/dataroom": "start", "/inputs": "inputs", "/plan": "review", "": "run" }[page] ?? "";
+  // the MAP and Run screens' addresses (T92) relate to the same steps as the pages they replace
+  return { "/dataroom": "start", "/inputs": "inputs", "/plan": "review", "/map": "review", "/campaigns": "run", "/run": "run", "": "run" }[page] ?? "";
 }
 
 export function AddData({ projectId, step: initial, onClose }: { projectId: string; step: string; onClose: () => void }) {

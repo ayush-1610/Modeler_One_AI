@@ -1,0 +1,41 @@
+# Cover e-mail or letter (set 0.2, UNVERIFIED): nothing is required (an e-mail says what it says). Asked: the agency,
+# the question and approach when it restates them, the studies named, and every statement of data that is missing or
+# will follow (it becomes a data request, never an assumed value).
+doc_type: cover_email
+about: "A cover e-mail or letter sent with the delivery."
+items:
+  - id: regulator
+    field: question.regulator
+    description: "The agency the work is for (FDA, EMA, PMDA, Health Canada, ...) and the submission it supports, as written."
+    required: false
+    form: text
+    group: question
+    labels: [The submission goes to, Regulator]
+  - id: question-text
+    field: question.text
+    description: "What the work must answer: the question as written."
+    required: false
+    form: text
+    group: question
+    labels: [Subject, Request]
+  - id: approach
+    field: question.approach
+    description: "The modelling approach asked for (PBPK, PBBM, virtual bioequivalence, IVIVC, ...), as written."
+    required: false
+    form: text
+    group: question
+    labels: [Subject, Request]
+  - id: data-not-provided
+    field: question.data_not_provided
+    description: "Every statement of data the client says is not in the delivery, does not exist or will follow (e.g. no blood-to-plasma ratio measured in house; a strength's dissolution to follow), as written."
+    required: false
+    form: text
+    group: question
+    labels: [We do not have, Will follow, Not available, Missing]
+  - id: study-id
+    field: study.id
+    description: "The study's number as written (the sponsor's protocol or study number; a CRO's or laboratory's own project number is not it)."
+    required: false
+    form: text
+    group: study
+    labels: [Subject, Study]

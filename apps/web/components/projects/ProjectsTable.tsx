@@ -14,7 +14,7 @@ import { StepsMini, Table, type Column } from "@/components/kit/Table";
 import { RiskBadge } from "@/components/kit/Badge";
 import { send } from "@/lib/api";
 import { useMutation, type After } from "@/lib/hooks";
-import { nextHref, standing } from "@/lib/portfolio";
+import { listedRisk, nextHref, standing } from "@/lib/portfolio";
 import type { Project } from "@/lib/types";
 
 type Pending = { project: Project; action: "archive" | "restore" } | null;
@@ -72,7 +72,8 @@ export function ProjectsTable({ projects, me, title = "Projects", limit, actions
     { key: "steps", label: "Steps", render: (p) => <StepsMini steps={p.steps} /> },
     { key: "next", label: "Next action", render: (p) => (p.archived ? <span className="muted">Archived</span>
       : <Link href={nextHref(p)}>{standing(p.steps).next}</Link>) },
-    { key: "risk", label: "Risk", sort: (p) => RISK[p.risk ?? ""] ?? 0, render: (p) => <RiskBadge rating={p.risk} /> },
+    // the risk a person rated (T92, I-1), never the record's assumed "medium"
+    { key: "risk", label: "Risk", sort: (p) => RISK[listedRisk(p) ?? ""] ?? 0, render: (p) => <RiskBadge rating={listedRisk(p)} /> },
     { key: "questions", label: "Open questions", num: true, sort: (p) => p.openQuestions, render: (p) => p.openQuestions },
     ...(limit ? [] : [
       { key: "owner", label: "Owner", sort: (p: Project) => p.owner_name ?? "", render: (p: Project) => p.owner_name ?? <span className="muted">—</span> },
