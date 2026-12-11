@@ -154,6 +154,13 @@ Fitting chronology (short):
    A case passes when the strategist reaches the right structure within the acceptance criteria, or stops with the
    right reason. A rule changes only if every case still passes. Some cases stay held out until the final check. The
    design builds on the FS benchmark code.
+8. **When two alternatives fit equally well: option B, a tie-break signed in the plan.** In order:
+   1. prefer the alternative that independent evidence supports (the OSP model, in vitro or literature data);
+   2. then the one with fewer fitted parameters;
+   3. if they are still tied, carry both into validation (S5), where the held-out studies decide;
+   4. if they are still tied there, stop and report both, with how far apart their predictions are for the question.
+
+   One is never picked silently.
 
 
 ## F. Builder and campaign gaps: running list (design scope)
