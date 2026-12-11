@@ -77,7 +77,7 @@ export default async function RunPage({ params, searchParams }: {
   const runnable = Boolean(question && compound && uploaded.length > 0);
   // the list refreshes with the campaign shown while that one runs (its monitor's own refresh); while another of this
   // project's campaigns runs, the screen refreshes for it
-  const live2 = Boolean(underWay && underWay.status !== "ESCALATED" && !(ours && inProgress(c!.status) && c!.status !== "ESCALATED"));
+  const refreshForOther = Boolean(underWay && underWay.status !== "ESCALATED" && !(ours && inProgress(c!.status) && c!.status !== "ESCALATED"));
 
   return (
     <main className="run-screen" data-testid="run-screen">
@@ -239,7 +239,7 @@ export default async function RunPage({ params, searchParams }: {
         </section>
       )}
 
-      <AutoRefresh active={live2} />
+      <AutoRefresh active={refreshForOther} />
 
       <section className="panel" aria-labelledby="run-questions-title" data-testid="run-questions">
         <div className="panel-head"><h2 id="run-questions-title">Questions of interest</h2><span className="grow" />
