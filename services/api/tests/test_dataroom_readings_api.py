@@ -16,12 +16,12 @@ from fastapi.testclient import TestClient
 
 from modeler_agents.dataroom import checklist_reader, cost, frozen
 from modeler_agents.llm import ChatResult, ToolCall
-from modeler_api import agent_jobs, project_api
+from modeler_api import agent_jobs, dataroom_api, project_api
 from modeler_api.auth import get_verifier
 from modeler_api.main import app
 from modeler_project import FileProjectStore, Workspace
 from modeler_project.dataroom import DataRoomStore, reading_checklists
-from modeler_project.dataroom.file_readings import ReadingStore
+from modeler_project.dataroom.file_readings import ReadingStore, correction_sha256
 
 pytestmark = pytest.mark.req("T80")
 H = {"Authorization": "Bearer t"}
@@ -74,9 +74,11 @@ class Reader:
 
 
 class FakeVerifier:
+    step_up = True          # the token proves a recent step-up (acr loa2), as signing needs
+
     def verify(self, token):
         return {"sub": "u1", "name": "Dev User", "tenant_id": "t1", "realm_access": {"roles": ["modeler-curator"]},
-                "projects": ["*"], "acr": "loa2", "auth_time": int(time.time())}
+                "projects": ["*"], "acr": "loa2" if self.step_up else "loa1", "auth_time": int(time.time())}
 
 
 @pytest.fixture
@@ -256,3 +258,109 @@ def test_api_contract():
                          ("post", base + "/{sha256}:accept")):
         assert method in served.get(path, {}), f"{method.upper()} {path} is not served"
         assert committed.get(path, {}).get(method) == served[path][method], f"{method.upper()} {path} differs"
+
+
+# --- T81: corrections, appended and signed with the step-up -----------------------------------------------------------
+
+MISREAD = {**DOSE, "subject": "EX-01"}       # the reader put the dose on the wrong study: the file names EX-02
+
+
+def _correction(room: DataRoomStore, sha: str, subject: str = "EX-02") -> dict[str, Any]:
+    """The body that says the file gives the dose for `subject`: the project's reading r001 corrected."""
+    (dose,) = ReadingStore(room.ws).get(sha, "r001").facts
+    after = dose.model_copy(update={"how": "person", "fact": dose.fact.model_copy(update={"subject": subject})})
+    return {"reading_id": "r001", "reason": "the file names the study EX-02",
+            "changes": [{"item": "", "before": dose.model_dump(mode="json"), "after": after.model_dump(mode="json")}]}
+
+
+@pytest.mark.req("T81")
+def test_correction_needs_step_up(setup, monkeypatch):
+    """A correction is signed with the token's recent step-up, as the send is (`_publish`): 403 STEP_UP_REQUIRED without
+    it, and nothing frozen, recorded or signed. With it: one signature covering the correction's record, a new reading the
+    project uses, its extraction written from it."""
+    c, room, reader = setup
+    signed: list[Any] = []
+    monkeypatch.setattr(dataroom_api, "record_signature", lambda settings, tenant, signature: signed.append(signature))
+    reader.facts = [MISREAD]
+    _upload(c, "notes.md", NOTES)
+    sha = _file(c)["sha256"]
+    readings = ReadingStore(room.ws)
+    body = _correction(room, sha)
+
+    monkeypatch.setattr(FakeVerifier, "step_up", False)
+    unsigned = c.post(f"{API}/readings/{sha}/corrections", headers=H, json=body)
+    assert unsigned.status_code == 403 and unsigned.json()["detail"]["code"] == "STEP_UP_REQUIRED"
+    assert (len(readings.readings(sha)), readings.corrections(sha), signed) == (1, [], [])
+    assert _file(c)["reading_id"] == "r001"
+
+    monkeypatch.setattr(FakeVerifier, "step_up", True)
+    assert c.post(f"{API}/readings/{sha}/corrections", headers=H, json={**body, "reason": " "}).status_code == 422
+    done = c.post(f"{API}/readings/{sha}/corrections", headers=H, json=body)
+    assert done.status_code == 200, done.text
+    data = done.json()["data"]
+    (signature,) = signed
+    assert (data["reading_id"], data["based_on"], data["signature_id"]) == ("r002", "r001", signature.signature_id)
+    assert "Authored" in data["manifestation"] and "Dev User" in data["manifestation"]
+    (now,) = data["files"]
+    assert (now["reading_id"], now["kind"]) == ("r002", "correction")
+    (line,) = readings.corrections(sha)
+    assert (line["by"], line["why"], line["signature_id"]) == ("u1", "the file names the study EX-02", signature.signature_id)
+    assert signature.record_sha256 == line["record_sha256"] == correction_sha256({k: line[k] for k in (
+        "sha256", "based_on", "project", "by", "why", "changes")})
+    assert (signature.signer_id, signature.record_type) == ("u1", "dataroom-reading-correction")
+    assert signature.record_id == f"p1/dataroom/readings/{sha}/corrections/{line['record_sha256'][:16]}"
+    got = room.extraction(sha)
+    assert got is not None and [(f.field, f.subject, f.value) for f in got[0].facts] == [("study.dose", "EX-02", "50")]
+    assert got[1]["reading"] == "r002"
+    corrected = [r.event for r in room.ws.store.audit("t1").records() if r.event.action == "dataroom.reading.correct"]
+    assert [(e.actor, e.reason) for e in corrected] == [("u1", "the file names the study EX-02")]
+
+    # the same press again corrects a reading the project no longer uses: refused, nothing signed
+    again = c.post(f"{API}/readings/{sha}/corrections", headers=H, json=body)
+    assert again.status_code == 409 and len(signed) == 1 and len(readings.corrections(sha)) == 1
+    stale = {**body, "reading_id": "r009"}
+    assert c.post(f"{API}/readings/{sha}/corrections", headers=H, json=stale).status_code == 404
+
+
+@pytest.mark.req("T81")
+def test_correction_follows_d15(setup, monkeypatch):
+    """D-15: a file that holds a blinded study's values is not corrected (409 BLINDED, as the T80 routes), judged also on
+    the room as the corrected reading would make it, so a correction cannot move a blinded study's value into view.
+    Nothing is signed or written."""
+    c, room, reader = setup
+    signed: list[Any] = []
+    monkeypatch.setattr(dataroom_api, "record_signature", lambda settings, tenant, signature: signed.append(signature))
+    reader.facts = [MISREAD]
+    _upload(c, "notes.md", NOTES)
+    sha = _file(c)["sha256"]
+    # the rule (faked): a room whose extraction of the file names EX-09 holds a blinded study's values
+    real, naming = dataroom_api.room_view, set()
+
+    def room_view(store, replaced=None):
+        view = real(store, replaced)
+        if any(f.subject == "EX-09" for e in (replaced or {}).values() for f in e.facts):
+            naming.add(id(view))
+        return view
+
+    monkeypatch.setattr(dataroom_api, "room_view", room_view)
+    monkeypatch.setattr(dataroom_api, "blinded_sources", lambda ws: {"EX-09"})
+    monkeypatch.setattr(dataroom_api, "withheld_file", lambda view, hidden, s: ("EX-09",) if id(view) in naming else None)
+    readings = ReadingStore(room.ws)
+    refused = c.post(f"{API}/readings/{sha}/corrections", headers=H, json=_correction(room, sha, subject="EX-09"))
+    assert refused.status_code == 409 and refused.json()["detail"]["code"] == "BLINDED"
+    assert refused.json()["detail"]["blinded_by"] == ["EX-09"]
+    # a file withheld as it is now: refused before anything else
+    monkeypatch.setattr(dataroom_api, "withheld_file", lambda view, hidden, s: ("EX-09",))
+    blinded = c.post(f"{API}/readings/{sha}/corrections", headers=H, json=_correction(room, sha))
+    assert blinded.status_code == 409 and blinded.json()["detail"]["code"] == "BLINDED"
+    assert (signed, readings.corrections(sha), len(readings.readings(sha))) == ([], [], 1)
+    assert readings.used(sha, "p1").reading_id == "r001"
+
+
+@pytest.mark.req("T81")
+def test_corrections_contract():
+    path = "/api/v1/projects/{project_id}/dataroom/readings/{sha256}/corrections"
+    committed = json.loads((ROOT / "docs" / "api" / "openapi.json").read_text(encoding="utf-8"))["paths"]
+    served = json.loads(json.dumps(app.openapi()))["paths"]
+    assert "post" in served.get(path, {}), f"POST {path} is not served"
+    assert committed.get(path, {}).get("post") == served[path]["post"], f"POST {path} differs"

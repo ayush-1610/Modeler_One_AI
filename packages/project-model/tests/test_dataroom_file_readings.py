@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from modeler_intake.room_specs import ColumnSpec, Fact, TableDescription
 from modeler_project.dataroom.file_readings import (
+    FactCorrection,
     FileReading,
     ItemStatus,
     Position,
@@ -19,6 +20,9 @@ from modeler_project.dataroom.file_readings import (
     ReadFact,
     ReadingDiff,
     ReadingStore,
+    corrected,
+    correction_record,
+    correction_sha256,
     reader_version,
     reading_diff,
     to_extraction,
@@ -293,3 +297,174 @@ def test_diff_added_removed_changed_states():
     assert same == ReadingDiff()
     back = reading_diff(new, old)
     assert back.added == (design,) and back.removed == (fasted,) and back.dropped_items == (lloq,)
+
+
+# --- corrections, appended and signed (plan T81) ---------------------------------------------------------------------
+
+WHY = "the synopsis says 22 subjects dosed"
+
+
+def _person(read: ReadFact, value: str, *, item: str | None = None) -> ReadFact:
+    """What a person says the file says in place of `read`: the same place, their value, quoted."""
+    fact = read.fact.model_copy(update={"value": value, "quote": read.fact.quote.replace(read.fact.value, value)})
+    return read.model_copy(update={"fact": fact, "how": "person", "item": read.item if item is None else item})
+
+
+def _projects(root, *projects: str) -> tuple[FileProjectStore, list[ReadingStore], FileReading]:
+    """The tenant's first reading of the file ("24"), taken by each project."""
+    store = FileProjectStore(root)
+    stores = [ReadingStore(Workspace(store, "t1", p)) for p in projects]
+    base = stores[0].put(_reading("24"))
+    for s, p in zip(stores, projects, strict=True):
+        s.accept(SHA, base.reading_id, project_id=p, by="run", reason="this project's first reading")
+    return store, stores, base
+
+
+@pytest.mark.req("T81")
+def test_correction_is_a_new_reading(tmp_path):
+    """"The file says 22, not 24" (spec §5.1, Part 11): a new reading beside the one corrected, never an edit in place.
+    The corrected reading's bytes do not change; corrections.jsonl keeps who, when, why, the fact before and after and
+    the signature; the project that made the correction uses it from now on, and both are on the audit chain."""
+    root, (store,), base = _projects(tmp_path, "p1")
+    path = tmp_path / "t1" / "readings" / SHA / "r001.json"
+    stored_before = path.read_bytes()
+    (read24,) = base.facts
+    fix = FactCorrection(item="population_n", before=read24, after=_person(read24, "22"))
+
+    new = store.correct(SHA, "r001", [fix], by="ayush", why=WHY, signature_id="sig-1")
+
+    assert path.read_bytes() == stored_before and store.get(SHA, "r001") == base
+    assert (new.reading_id, new.kind, new.based_on, new.by) == ("r002", "correction", "r001", "ayush")
+    assert [(f.fact.value, f.fact.quote, f.how, f.item) for f in new.facts] == [
+        ("22", "Subjects dosed: 22", "person", "population_n")]
+    assert {s.item: (s.state, s.reason) for s in new.items} == {
+        "population_n": ("read", "corrected by a person"), "fasting": ("not_in_file", ""), "dose": ("not_in_file", "")}
+    assert (new.tables, new.reader, new.check, new.calls, new.cost_usd) == (base.tables, base.reader, base.check, 0, 0.0)
+    assert store.get(SHA, "r002") == new and store.used(SHA, "p1") == new
+    assert reading_diff(base, new).changed == ((read24, new.facts[0]),)
+
+    (line,) = store.corrections(SHA)
+    assert (line["reading_id"], line["based_on"], line["project"], line["by"], line["why"], line["signature_id"]) == (
+        "r002", "r001", "p1", "ayush", WHY, "sig-1")
+    assert datetime.fromisoformat(line["at"]).tzinfo is not None
+    (change,) = line["changes"]
+    assert (change["item"], change["before"]["fact"]["value"], change["after"]["fact"]["value"]) == ("population_n", "24", "22")
+    assert [(i["item"], i["before"]["state"], i["after"]["state"]) for i in line["items"]] == [("population_n", "read", "read")]
+    # what was signed: the person's statement, which the line keeps whole
+    record = correction_record(base, [fix], project="p1", by="ayush", why=WHY)
+    assert line["record_sha256"] == correction_sha256(record) and {k: line[k] for k in record} == record
+
+    events = [r.event for r in root.audit("t1").records()]
+    assert [e.action for e in events[-2:]] == ["dataroom.reading.correct", "dataroom.reading.accept"]
+    made = events[-2]
+    assert (made.actor, made.reason, made.before, made.after["reading_id"], made.after["signature_id"]) == (
+        "ayush", WHY, {"reading_id": "r001"}, "r002", "sig-1")
+    assert made.after["record_sha256"] == line["record_sha256"]
+    assert set(made.after) == {"reading_id", "items", "changes", "signature_id", "record_sha256"}      # no value audited
+    assert root.audit("t1").verify() is None
+
+    # refused, nothing written: unsigned, no reason, a reading the project no longer uses, a fact the reading does not
+    # hold, an item it never asked, a fact that is not the person's
+    fix2 = FactCorrection(item="population_n", before=new.facts[0], after=_person(new.facts[0], "23"))
+    for base_id, changes, kwargs in (
+            ("r002", [fix2], {"why": WHY, "signature_id": " "}),
+            ("r002", [fix2], {"why": " ", "signature_id": "sig-2"}),
+            ("r001", [fix], {"why": WHY, "signature_id": "sig-2"}),
+            ("r002", [fix], {"why": WHY, "signature_id": "sig-2"}),
+            ("r002", [FactCorrection(item="lloq", before=None, after=_person(read24, "22", item="lloq"))],
+             {"why": WHY, "signature_id": "sig-2"})):
+        with pytest.raises(ValueError):
+            store.correct(SHA, base_id, changes, by="ayush", **kwargs)
+    with pytest.raises(ValidationError):
+        FactCorrection(item="population_n", before=read24, after=read24.model_copy(update={"how": "reader"}))
+    with pytest.raises(ValidationError):
+        FactCorrection(item="population_n", before=None, after=None)
+    assert [r.reading_id for r in store.readings(SHA)] == ["r001", "r002"] and len(store.corrections(SHA)) == 1
+
+
+@pytest.mark.req("T81")
+def test_disagreement_settled_by_correction(tmp_path):
+    """Two readings that disagree (plan T78) keep both values and give no fact; the person's pick is a correction like
+    any other: the item becomes read with the person's fact, and the line keeps the disagreement it settled."""
+    one = ReadFact(fact=Fact(field="study.lloq", value="1.0", unit="ng/mL", quote="LLOQ: 1.0 ng/mL", part="p1"),
+                   how="reader", item="lloq", position=Position(part="p1", line=4))
+    two = one.model_copy(update={"how": "second", "position": Position(part="p2", line=7), "fact": one.fact.model_copy(
+        update={"value": "0.5", "quote": "LLOQ: 0.5 ng/mL", "part": "p2"})})
+    first = _reading("24")
+    disagree = ItemStatus(item="lloq", field="study.lloq", state="readings_disagree", values=(one, two), reason="1.0 vs 0.5")
+    store = _store(tmp_path)
+    base = store.put(FileReading.model_validate({**first.model_dump(), "items": [*first.model_dump()["items"],
+                                                                                  disagree.model_dump()]}))
+    store.accept(SHA, base.reading_id, project_id="p1", by="run", reason="first reading")
+    pick = FactCorrection(item="lloq", before=None, after=two.model_copy(update={"how": "person"}))
+
+    new = store.correct(SHA, base.reading_id, [pick], by="ayush", why="page 2 is the validated method: 0.5 ng/mL",
+                        signature_id="sig-1")
+
+    lloq = next(s for s in new.items if s.item == "lloq")
+    assert (lloq.state, lloq.values, lloq.tables) == ("read", (), ())
+    assert [(f.fact.field, f.fact.value, f.how) for f in new.facts] == [("study.population.n", "24", "reader"),
+                                                                         ("study.lloq", "0.5", "person")]
+    assert ("study.lloq", "0.5") in [(f.field, f.value) for f in to_extraction(new, PATH).facts]
+    diff = reading_diff(base, new)
+    assert [(a.state, b.state) for a, b in diff.states] == [("readings_disagree", "read")]
+    assert [f.fact.value for f in diff.added] == ["0.5"]
+    (line,) = store.corrections(SHA)
+    (item,) = line["items"]
+    assert item["before"]["state"] == "readings_disagree" and item["after"]["state"] == "read"
+    assert [v["fact"]["value"] for v in item["before"]["values"]] == ["1.0", "0.5"]       # both sides kept, with quotes
+    assert line["changes"][0]["before"] is None
+    # a table that disagrees is not settled by a fact: the file is read again for it
+    tables = ItemStatus(item="pk", field="table:concentrations", state="readings_disagree", tables=first.tables[:1] * 2)
+    with pytest.raises(ValueError):
+        corrected(base.model_copy(update={"items": (*base.items, tables)}),
+                  [FactCorrection(item="pk", before=None, after=two.model_copy(update={"how": "person", "item": "pk"}))],
+                  by="ayush", why="x")
+
+
+@pytest.mark.req("T81")
+def test_other_project_keeps_its_reading(tmp_path):
+    """A correction is the tenant's (spec §5.1) but reaches another project only when a person there accepts it, as a
+    re-read does: the other project keeps the reading it uses and is offered the correction. A correction frozen but
+    never signed and recorded (its line missing) is never offered or taken."""
+    _, (p1, p2), base = _projects(tmp_path, "p1", "p2")
+    (read24,) = base.facts
+    new = p1.correct(SHA, "r001", [FactCorrection(item="population_n", before=read24, after=_person(read24, "22"))],
+                     by="ayush", why=WHY, signature_id="sig-1")
+
+    assert p1.used(SHA, "p1") == new
+    assert p2.used(SHA, "p2") == base and p2.newer(SHA, "p2") == (new,)
+    assert [f.value for f in to_extraction(p2.used(SHA, "p2"), PATH).facts] == ["24"]
+    p2.accept(SHA, new.reading_id, project_id="p2", by="maria", reason="checked the synopsis too")
+    assert p2.used(SHA, "p2") == new
+
+    unsigned = p1.put(new.model_copy(update={"reading_id": "", "based_on": new.reading_id}))
+    assert unsigned.reading_id == "r003" and p2.newer(SHA, "p2") == ()
+    with pytest.raises(ValueError):
+        p2.accept(SHA, unsigned.reading_id, project_id="p2", by="maria", reason="take it")
+    # an imported reading is one project's: it is read again before it is corrected, never corrected for the tenant
+    imported = _reading("24", kind="imported", project="p1").model_copy(update={"reading_id": "r009"})
+    with pytest.raises(ValueError):
+        corrected(imported, [FactCorrection(item="population_n", before=read24, after=_person(read24, "22"))],
+                  by="ayush", why=WHY)
+
+
+@pytest.mark.req("T81")
+def test_correction_adds_and_removes_facts(tmp_path):
+    """A fact the reader missed is added (an item not in the file, or not readable, becomes read) and a fact the file does
+    not state is taken away (an item left with none is not in the file, by the person's word); facts keep their order."""
+    _, (store,), base = _projects(tmp_path, "p1")
+    (read24,) = base.facts
+    fasted = ReadFact(fact=Fact(field="study.fasting", subject="230-25", value="fasted", quote="dosed after a 10 h fast",
+                                part="p2"), how="person", item="fasting", position=Position(part="p2", line=3))
+    new = store.correct(SHA, "r001", [FactCorrection(item="population_n", before=read24, after=None),
+                                      FactCorrection(item="fasting", before=None, after=fasted)],
+                        by="ayush", why="the reader took the screening count; p2 states the fast", signature_id="sig-1")
+    assert new.facts == (fasted,)
+    assert {s.item: s.state for s in new.items} == {"population_n": "not_in_file", "fasting": "read", "dose": "not_in_file"}
+    assert next(s for s in new.items if s.item == "population_n").reason == "a person: the file does not state it"
+    assert to_extraction(new, PATH).not_found == ["study.population.n", "study.dose"]
+    # a fact on an item's field is corrected under that item, not as one of no item
+    with pytest.raises(ValueError):
+        corrected(base, [FactCorrection(item="", before=None, after=fasted.model_copy(update={"item": ""}))],
+                  by="ayush", why="x")

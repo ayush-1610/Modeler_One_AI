@@ -1,7 +1,9 @@
-"""A project changing the reading it uses of a file (spec 2026-12-10 §5.1 and §5.3, plan 2026-12-11 §T80). Two ways, both
-audited, and no other:
+"""A project changing the reading it uses of a file (spec 2026-12-10 §5.1 and §5.3, plan 2026-12-11 §T80, §T81). Three ways,
+all audited, and no other:
 
 - a person accepts a reading (`take_reading`): a re-read, an added one, another project's correction;
+- a person corrects the reading the project uses (`correct_reading`), signed: the correction is a new reading, which
+  the project uses from now on;
 - the send takes the additive readings waiting (`waiting_additions`): the checklists gained items, a run read them
   alone, and the project takes them at its next send, never before and never retroactively. What the send would add is
   said in its notes (`addition_notes`) before it is signed.
@@ -19,6 +21,7 @@ from dataclasses import dataclass
 from modeler_intake.room_specs import Extraction, TableDescription
 from modeler_project.dataroom.file_readings import (
     IMPORTED,
+    FactCorrection,
     FileReading,
     ItemStatus,
     ReadFact,
@@ -28,6 +31,7 @@ from modeler_project.dataroom.file_readings import (
     reading_diff,
     same_lines,
 )
+from modeler_project.dataroom.model import FileView
 from modeler_project.dataroom.store import DataRoomStore
 
 
@@ -57,19 +61,40 @@ def write_extraction(store: DataRoomStore, reading: FileReading, path: str, *, n
                             "; not a second opinion: the same model wrote the extraction" if check.same_model else ""))
 
 
-def take_reading(store: DataRoomStore, reading: FileReading, *, by: str, reason: str) -> None:
-    """The project uses `reading` for its file from now on: accepted (a line and an audit record, with who and why), and
-    the project's extraction written from it when the project uses the file."""
-    sha = reading.sha256
-    file = next((f for f in store.files() if f.sha256 == sha and not f.duplicate_of), None)
+def _room_file(store: DataRoomStore, sha256: str) -> FileView:
+    file = next((f for f in store.files() if f.sha256 == sha256 and not f.duplicate_of), None)
     if file is None:
-        raise KeyError(f"no file {sha} in the room")
-    ReadingStore(store.ws).accept(sha, reading.reading_id, project_id=store.ws.project_id, by=by, reason=reason)
-    known = store.extraction(sha)
+        raise KeyError(f"no file {sha256} in the room")
+    return file
+
+
+def _follow(store: DataRoomStore, reading: FileReading, file: FileView, *, note: str) -> None:
+    """The project's extraction of `file` written from `reading`, the one it now uses, when the project uses the file
+    and its extraction is not that reading's already."""
+    known = store.extraction(reading.sha256)
     used = known is not None or file.triage is None or file.triage.purpose == "used"
     if not used or made_from(known[1] if known is not None else None, reading):
         return
-    write_extraction(store, reading, file.path, note=f"frozen reading {reading.reading_id}, taken by a person")
+    write_extraction(store, reading, file.path, note=note)
+
+
+def take_reading(store: DataRoomStore, reading: FileReading, *, by: str, reason: str) -> None:
+    """The project uses `reading` for its file from now on: accepted (a line and an audit record, with who and why), and
+    the project's extraction written from it when the project uses the file."""
+    file = _room_file(store, reading.sha256)
+    ReadingStore(store.ws).accept(reading.sha256, reading.reading_id, project_id=store.ws.project_id, by=by, reason=reason)
+    _follow(store, reading, file, note=f"frozen reading {reading.reading_id}, taken by a person")
+
+
+def correct_reading(store: DataRoomStore, sha256: str, base_id: str, changes: Sequence[FactCorrection], *, by: str,
+                    why: str, signature_id: str) -> FileReading:
+    """A person's correction of the reading the project uses for one of its files (`ReadingStore.correct`: a new reading,
+    frozen, its signed record in corrections.jsonl, audited, accepted for this project), and the project's extraction
+    written from it. `signature_id`: the person's signature of the correction's record, taken with the step-up."""
+    file = _room_file(store, sha256)
+    reading = ReadingStore(store.ws).correct(sha256, base_id, changes, by=by, why=why, signature_id=signature_id)
+    _follow(store, reading, file, note=f"frozen reading {reading.reading_id}, corrected by a person")
+    return reading
 
 
 @dataclass(frozen=True)
@@ -140,4 +165,4 @@ def addition_notes(additions: Sequence[Addition], withheld: Callable[[str], bool
     return notes
 
 
-__all__ = ["Addition", "addition_notes", "take_reading", "waiting_additions", "write_extraction"]
+__all__ = ["Addition", "addition_notes", "correct_reading", "take_reading", "waiting_additions", "write_extraction"]

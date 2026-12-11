@@ -21,7 +21,9 @@
   A newer reading never replaces one by itself: `readings/{sha256}:reread` reads a file again (a run; nothing used
   changes), `readings/{sha256}/diff` says what another reading would change, and `readings/{sha256}:accept` takes it,
   with a reason. A reading with only the items the checklists gained (a run makes it) is taken at the next send, whose
-  plan says what it adds.
+  plan says what it adds. `readings/{sha256}/corrections` (§T81): a person's correction of the reading the project uses
+  ("the file says 22, not 24"), a new reading, never an edit in place, signed with the token's recent step-up as the
+  send is.
 - the source viewer: a delivered file's pages drawn as they were read (the reading copy made again from its bytes,
   `modeler_intake.room.reading_pdf`), each page's size in points so a chip's box is highlighted where it falls, and a
   sheet's or a body's numbered lines.
@@ -55,6 +57,7 @@ from modeler_api.views.dataroom import (
     PublicationSent,
     RoomPublication,
     RoomPublished,
+    RoomReadingCorrected,
     RoomReadingDiff,
     RoomReadings,
     RoomRun,
@@ -72,9 +75,13 @@ from modeler_project.brief_ops import BRIEF_ID
 from modeler_project.dataroom import DataRoomStore, DataRoomView, room_view
 from modeler_project.dataroom.clinical import subject_id
 from modeler_project.dataroom.file_readings import (
+    FactCorrection,
     FileReading,
     ItemState,
     ReadingStore,
+    corrected,
+    correction_record,
+    correction_sha256,
     reading_diff,
     same_lines,
     to_extraction,
@@ -91,7 +98,13 @@ from modeler_project.dataroom.publish import (
     sent_readings,
 )
 from modeler_project.dataroom.reading import import_existing
-from modeler_project.dataroom.reading_changes import Addition, addition_notes, take_reading, waiting_additions
+from modeler_project.dataroom.reading_changes import (
+    Addition,
+    addition_notes,
+    correct_reading,
+    take_reading,
+    waiting_additions,
+)
 from modeler_project.dataroom.withheld import LINE as WITHHELD_LINE
 from modeler_project.dataroom.withheld import RoomWithheld, withheld_file, withheld_of, withhold_room
 from modeler_project.inputs import refresh_inputs
@@ -804,6 +817,66 @@ def accept_dataroom_reading(project_id: str, sha256: str, principal: Writer, sto
                                                         "file (another parser or OCR setting): read it again instead")
         take_reading(room, reading, by=principal.user_id, reason=body.reason.strip())
     return envelope(_readings(room, principal, store))
+
+
+class RoomReadingCorrect(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reading_id: str = Field(pattern=r"^r\d{3,}$", description="the reading corrected: the one the project uses")
+    changes: list[FactCorrection] = Field(min_length=1, max_length=50, description=(
+        "each fact corrected under its checklist item (\"\" for a fact of no item): `before`, a fact of that reading as "
+        "it gives it (null: the reader missed it), and `after`, what the file says, the person's (`how` \"person\"; "
+        "null: the file does not state it)"))
+    reason: str = Field(max_length=2000, description="why: what the file says, and where (kept with the signature)")
+
+
+@router.post(f"{BASE}/readings/{{sha256}}/corrections", **answers(RoomReadingCorrected))
+def correct_dataroom_reading(project_id: str, sha256: str, principal: Writer, store: StoreDep, settings: SettingsDep,
+                             body: RoomReadingCorrect) -> dict[str, Any]:
+    """Correct the reading the project uses of a file ("the file says 22, not 24"; spec 2026-12-10 §5.1, plan 2026-12-11
+    §T81): a new reading, never an edit in place, which the project uses from now on; another project is offered it, as
+    a re-read. A disagreement a person settles is a correction. Every correction is signed with the token's recent
+    step-up (403 `STEP_UP_REQUIRED`), never a password: the signature covers the correction's record (the reading
+    corrected, each fact before and after, who and why), which the file's corrections.jsonl keeps whole, and the
+    correction is on the audit chain. 409 while a run runs, for a reading the project does not use, while a reading with
+    what the checklists now also ask waits for the file, and for a file D-15 withholds (`BLINDED`), judged also on what
+    the corrected reading would hold; 422 for a change the reading does not allow (a fact it does not hold, an item it
+    did not ask, a table, an imported reading). Nothing is signed or written when it is refused."""
+    room = _room(project_id, principal, store)
+    _file(room, sha256)
+    reason = body.reason.strip()
+    if not reason:
+        raise HTTPException(status_code=422, detail="say why: what the file says, and where")
+    base = _reading(room, sha256, body.reading_id)
+    if jobs.running(store, principal.tenant_id, project_id, "dataroom"):
+        raise HTTPException(status_code=409, detail=BUSY)
+    readings, by = ReadingStore(room.ws), principal.user_id
+    with room.sending():           # never in the middle of a send or another change of the project's readings
+        used = readings.used(sha256, project_id)
+        if used is None:
+            raise HTTPException(status_code=409, detail="the project uses no reading of this file yet: run the room")
+        if used.reading_id != base.reading_id:
+            raise HTTPException(status_code=409, detail=f"the project uses reading {used.reading_id} of this file: "
+                                                        "correct that one")
+        if (waiting := readings.waiting_additive(sha256, project_id)) is not None:
+            raise HTTPException(status_code=409, detail=f"reading {waiting.reading_id}, with what the checklists now also "
+                                                        "ask, waits for this file: accept it first, then correct it")
+        try:
+            made = corrected(base, body.changes, by=by, why=reason)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        _readable(room, sha256, base, made)
+        ensure_step_up(principal)  # the signature comes from the token's recent step-up, never a password
+        digest = correction_sha256(correction_record(base, body.changes, project=project_id, by=by, why=reason))
+        signature = sign_after_step_up(signer=Signer(user_id=by, printed_name=principal.printed_name),
+                                       meaning=SignatureMeaning.AUTHORED, record_type="dataroom-reading-correction",
+                                       record_id=f"{project_id}/dataroom/readings/{sha256}/corrections/{digest[:16]}",
+                                       record_sha256=digest, acr=principal.acr or "")
+        record_signature(settings, principal.tenant_id, signature)    # before the correction is applied: a refusal stops it
+        new = correct_reading(room, sha256, base.reading_id, body.changes, by=by, why=reason,
+                              signature_id=signature.signature_id)
+    return envelope({**_readings(room, principal, store), "reading_id": new.reading_id, "based_on": base.reading_id,
+                     "signature_id": signature.signature_id, "manifestation": signature.manifestation()})
 
 
 # --- the source viewer ---------------------------------------------------------------------------------------------

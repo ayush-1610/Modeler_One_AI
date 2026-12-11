@@ -15297,6 +15297,31 @@
         "title": "Envelope[RoomPublished]",
         "type": "object"
       },
+      "Envelope_RoomReadingCorrected_": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RoomReadingCorrected"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ErrorItem"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "errors"
+        ],
+        "title": "Envelope[RoomReadingCorrected]",
+        "type": "object"
+      },
       "Envelope_RoomReadingDiff_": {
         "additionalProperties": false,
         "properties": {
@@ -17486,6 +17511,41 @@
           "quote"
         ],
         "title": "Fact",
+        "type": "object"
+      },
+      "FactCorrection": {
+        "additionalProperties": false,
+        "description": "A person's correction of one fact of a reading (spec §5.1, plan T81): `before`, a fact of the reading corrected\n(None: the reader missed it), and `after`, what the file says, the person's (`how=\"person\"`; None: the file does not\nstate it). `item` is the checklist item both answer (\"\" for a fact of no item, as the open pass reads them).",
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadFact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadFact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "item": {
+            "title": "Item",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item"
+        ],
+        "title": "FactCorrection",
         "type": "object"
       },
       "FeedbackEvidence": {
@@ -29558,6 +29618,78 @@
           "reason"
         ],
         "title": "RoomReadingAccept",
+        "type": "object"
+      },
+      "RoomReadingCorrect": {
+        "additionalProperties": false,
+        "properties": {
+          "changes": {
+            "description": "each fact corrected under its checklist item (\"\" for a fact of no item): `before`, a fact of that reading as it gives it (null: the reader missed it), and `after`, what the file says, the person's (`how` \"person\"; null: the file does not state it)",
+            "items": {
+              "$ref": "#/components/schemas/FactCorrection"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Changes",
+            "type": "array"
+          },
+          "reading_id": {
+            "description": "the reading corrected: the one the project uses",
+            "pattern": "^r\\d{3,}$",
+            "title": "Reading Id",
+            "type": "string"
+          },
+          "reason": {
+            "description": "why: what the file says, and where (kept with the signature)",
+            "maxLength": 2000,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reading_id",
+          "changes",
+          "reason"
+        ],
+        "title": "RoomReadingCorrect",
+        "type": "object"
+      },
+      "RoomReadingCorrected": {
+        "additionalProperties": false,
+        "description": "A correction made (plan 2026-12-11 §T81): the new reading the project uses from now on, the reading it corrects,\nthe signature it was made under, and every file's reading as `GET readings` gives them.",
+        "properties": {
+          "based_on": {
+            "title": "Based On",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/RoomFileReading"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "manifestation": {
+            "title": "Manifestation",
+            "type": "string"
+          },
+          "reading_id": {
+            "title": "Reading Id",
+            "type": "string"
+          },
+          "signature_id": {
+            "title": "Signature Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reading_id",
+          "based_on",
+          "signature_id",
+          "manifestation",
+          "files"
+        ],
+        "title": "RoomReadingCorrected",
         "type": "object"
       },
       "RoomReadingDiff": {
@@ -42320,6 +42452,84 @@
           }
         },
         "summary": "Get Dataroom Readings",
+        "tags": [
+          "dataroom"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/dataroom/readings/{sha256}/corrections": {
+      "post": {
+        "description": "Correct the reading the project uses of a file (\"the file says 22, not 24\"; spec 2026-12-10 §5.1, plan 2026-12-11\n§T81): a new reading, never an edit in place, which the project uses from now on; another project is offered it, as\na re-read. A disagreement a person settles is a correction. Every correction is signed with the token's recent\nstep-up (403 `STEP_UP_REQUIRED`), never a password: the signature covers the correction's record (the reading\ncorrected, each fact before and after, who and why), which the file's corrections.jsonl keeps whole, and the\ncorrection is on the audit chain. 409 while a run runs, for a reading the project does not use, while a reading with\nwhat the checklists now also ask waits for the file, and for a file D-15 withholds (`BLINDED`), judged also on what\nthe corrected reading would hold; 422 for a change the reading does not allow (a fact it does not hold, an item it\ndid not ask, a table, an imported reading). Nothing is signed or written when it is refused.",
+        "operationId": "correct_dataroom_reading_api_v1_projects__project_id__dataroom_readings__sha256__corrections_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sha256",
+            "required": true,
+            "schema": {
+              "title": "Sha256",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomReadingCorrect"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RoomReadingCorrected_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Correct Dataroom Reading",
         "tags": [
           "dataroom"
         ]

@@ -3,6 +3,7 @@ content, kept per tenant and shared by every project of the tenant, so the same 
 
     <root>/<tenant>/readings/<sha256>/r001.json, r002.json, …   the readings of one content, oldest first, write-once
     <root>/<tenant>/readings/<sha256>/accepted.jsonl            which reading each project accepted, append-only
+    <root>/<tenant>/readings/<sha256>/corrections.jsonl         each person's correction, signed, append-only
 
 Rules:
 - **Keyed by content.** A reading is found by the file's content sha256 and its `reader_version` (checklist set,
@@ -28,14 +29,22 @@ Rules:
   project's next send (spec §5.3).
 - **The project's extraction** of a file is made from the reading it takes (`extraction_of`); `made_from` says whether
   a stored extraction is that reading's.
+- **A person's correction** ("the file says 22, not 24"; spec §5.1, plan T81) is a new reading too (`kind="correction"`,
+  the person's facts `how="person"`), never an edit in place, and every one is signed (`ReadingStore.correct`): one line
+  in `corrections.jsonl` keeps who, when, why, each fact before and after and the signature, and an audit record says
+  it was made. The project that made it uses it from now on; another project is offered it, as a re-read. A
+  disagreement a person settles is a correction. A correction with no line (its record failed) is never offered or
+  accepted.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
 import unicodedata
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -55,6 +64,7 @@ from pbpk_domain.units import UnitError, is_molar, minutes_per, umol_per_l_per
 
 READINGS_DIR = "readings"
 ACCEPTED = "accepted.jsonl"
+CORRECTIONS = "corrections.jsonl"
 READER = "reader"            # the agent record of an extraction made from a frozen reading
 IMPORTED = "imported"        # … and the kind (and `how`) of a reading wrapped around an extraction from before the switch
 
@@ -65,6 +75,9 @@ ReadingKind = Literal["first", "reread", "additive", "correction", "imported"]
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _READING_ID = re.compile(r"r(\d{3,})")
 _PUT_ATTEMPTS = 1000           # each failed attempt means another run froze a reading first, so this is never reached
+_PERSON_TEXT = 2000            # the longest text a person's fact may give (a value, a quote, a note …), in characters
+CORRECTED = "corrected by a person"
+NOT_STATED = "a person: the file does not state it"
 
 
 class _Frozen(BaseModel):
@@ -207,6 +220,42 @@ class FileReading(_Frozen):
         return self
 
 
+class FactCorrection(_Frozen):
+    """A person's correction of one fact of a reading (spec §5.1, plan T81): `before`, a fact of the reading corrected
+    (None: the reader missed it), and `after`, what the file says, the person's (`how="person"`; None: the file does not
+    state it). `item` is the checklist item both answer ("" for a fact of no item, as the open pass reads them)."""
+
+    item: str
+    before: ReadFact | None = None
+    after: ReadFact | None = None
+
+    @model_validator(mode="after")
+    def _a_change(self) -> FactCorrection:
+        name = self.item or "a fact of no item"
+        if self.before is None and self.after is None:
+            raise ValueError(f"{name}: a correction gives the fact before, the fact after, or both")
+        if self.before == self.after:
+            raise ValueError(f"{name}: the fact after is the fact before, so nothing is corrected")
+        for side, read in (("before", self.before), ("after", self.after)):
+            if read is not None and read.item != self.item:
+                raise ValueError(f"{name}: the fact {side} answers {read.item or 'no item'}")
+        after = self.after
+        if after is None:
+            return self
+        if after.how != "person":
+            raise ValueError(f"{name}: the fact after is the person's (how \"person\"), not \"{after.how}\"")
+        fact = after.fact
+        if not (fact.field.strip() and fact.value.strip() and fact.quote.strip() and after.position.part.strip()):
+            raise ValueError(f"{name}: the fact after gives its field, its value, the words of the file that state it, "
+                             "and the part of the file they stand in")
+        if fact.part != after.position.part:
+            raise ValueError(f"{name}: the fact after stands in {after.position.part}, its part says {fact.part!r}")
+        texts = {**fact.model_dump(), "cell": after.position.cell}
+        if long := sorted(k for k, v in texts.items() if isinstance(v, str) and len(v) > _PERSON_TEXT):
+            raise ValueError(f"{name}: at most {_PERSON_TEXT} characters each ({', '.join(long)})")
+        return self
+
+
 def reader_version(*, checklist_version: str, prompt_version: str, lines_version: str, parser: str, ocr: bool) -> str:
     """The reading's version, which keys it with the content: a change to any part gives another reading (new lines,
     new questions). Every part must be known; an empty one is refused rather than keyed as ""."""
@@ -271,8 +320,19 @@ class ReadingStore:
         return self._load(path, sha256) if path.is_file() else None
 
     def _accepted(self, sha256: str) -> list[dict[str, str]]:
+        return self._rows(sha256, ACCEPTED)
+
+    def corrections(self, sha256: str) -> list[dict[str, Any]]:
+        """Every correction of this content's readings, oldest first: its line in corrections.jsonl (`correct`)."""
+        return self._rows(sha256, CORRECTIONS)
+
+    def _signed(self, sha256: str) -> set[str]:
+        """The corrections whose signed record is in corrections.jsonl: the only ones a project may take."""
+        return {str(row["reading_id"]) for row in self.corrections(sha256)}
+
+    def _rows(self, sha256: str, name: str) -> list[dict[str, Any]]:
         folder = self._folder(sha256)
-        path = folder / ACCEPTED if folder is not None else None
+        path = folder / name if folder is not None else None
         if path is None or not path.is_file():
             return []
         rows = []
@@ -302,12 +362,15 @@ class ReadingStore:
 
     def newer(self, sha256: str, project_id: str) -> tuple[FileReading, ...]:
         """The readings of this content frozen after the one the project uses, oldest first: what it could take
-        instead. Another project's imported reading is never among them. None when the project uses no reading."""
+        instead. Another project's imported reading is never among them, nor a correction with no signed record. None
+        when the project uses no reading."""
         used = self.used(sha256, project_id)
         if used is None:
             return ()
+        signed = self._signed(sha256)
         return tuple(r for r in self.readings(sha256)
-                     if _number(r.reading_id) > _number(used.reading_id) and r.kind != IMPORTED)
+                     if _number(r.reading_id) > _number(used.reading_id) and r.kind != IMPORTED
+                     and (r.kind != "correction" or r.reading_id in signed))
 
     def waiting_additive(self, sha256: str, project_id: str) -> FileReading | None:
         """The additive reading waiting for this project: the newest one that adds checklist items to the reading it
@@ -352,8 +415,8 @@ class ReadingStore:
 
     def accept(self, sha256: str, reading_id: str, *, project_id: str, by: str, reason: str) -> None:
         """Record that this project uses this reading from now on: a line in `accepted.jsonl` and an audit record. An
-        imported reading can be accepted only by the project it was imported for. When the store is off nothing is
-        written."""
+        imported reading can be accepted only by the project it was imported for, and a correction only once its signed
+        record is in corrections.jsonl. When the store is off nothing is written."""
         folder = self._folder(sha256)
         if folder is None:
             return
@@ -364,6 +427,8 @@ class ReadingStore:
             raise KeyError(f"no reading {reading_id} of {sha256}")
         if reading.kind == "imported" and reading.project != project_id:
             raise ValueError(f"reading {reading_id} was imported for project {reading.project}, not {project_id}")
+        if reading.kind == "correction" and reading_id not in self._signed(sha256):
+            raise ValueError(f"reading {reading_id} is a correction with no signed record in {CORRECTIONS}: it is never used")
         path = folder / ACCEPTED
         with file_lock(path):
             before = self.used(sha256, project_id)
@@ -380,6 +445,130 @@ class ReadingStore:
             with path.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
                 handle.flush()
+
+    def correct(self, sha256: str, base_id: str, changes: Sequence[FactCorrection], *, by: str, why: str,
+                signature_id: str) -> FileReading:
+        """A person's correction of the reading this project uses (spec §5.1, plan T81): a new reading, `corrected`
+        (kind "correction", based on it, the person's facts `how="person"`), never an edit in place. Every correction is
+        signed: `signature_id` is the person's signature of `correction_record`, taken by the caller with the token's
+        step-up before this is called. Then, in this order: the reading frozen; an audit record (no value in it); one
+        line in corrections.jsonl (the signed record whole, when, the new reading, the signature and the digest it
+        covers, each item's status before and after); the reading accepted for this project. Another project is offered
+        it like a re-read and keeps its own until a person there accepts it. If the audit or the line fails, the reading
+        stays frozen with no line and is never offered or accepted. Refused (ValueError, nothing written) unsigned, with
+        no reason, when the store is off, for a reading the project does not use, and for changes `corrected` refuses;
+        KeyError for no such reading."""
+        folder = self._folder(sha256)
+        if folder is None:
+            raise ValueError("readings are kept only where the project store has a file root: a correction cannot be recorded")
+        if not signature_id.strip():
+            raise ValueError("every correction is signed: no signature is given")
+        base = self.get(sha256, base_id)
+        if base is None:
+            raise KeyError(f"no reading {base_id} of {sha256}")
+        project = self.ws.project_id
+        used = self.used(sha256, project)
+        if used is None or used.reading_id != base_id:
+            uses = f"reading {used.reading_id}" if used is not None else "no reading"
+            raise ValueError(f"project {project} uses {uses} of this file, not {base_id}: a project corrects the reading it uses")
+        made = corrected(base, changes, by=by, why=why)
+        record = correction_record(base, changes, project=project, by=by, why=why)
+        digest = correction_sha256(record)
+        stored = self.put(made)
+        before, after = {s.item: s for s in base.items}, {s.item: s for s in stored.items}
+        touched = list(dict.fromkeys(c.item for c in changes if c.item))
+        path = folder / CORRECTIONS
+        with file_lock(path):
+            # the audit record first, as `accept` does: a line that then fails to be written leaves an audited correction
+            # never used, the safer of the two failures
+            self.ws.store.audit(self.ws.tenant_id).append(
+                actor=by, action="dataroom.reading.correct", resource_type="dataroom",
+                resource_id=f"{project}/{READINGS_DIR}/{sha256}/{stored.reading_id}",
+                before={"reading_id": base_id},
+                after={"reading_id": stored.reading_id, "items": touched, "changes": len(changes),
+                       "signature_id": signature_id, "record_sha256": digest},
+                reason=why,
+            )
+            line = {**record, "at": _now(), "reading_id": stored.reading_id, "signature_id": signature_id,
+                    "record_sha256": digest,
+                    "items": [{"item": i, "before": before[i].model_dump(mode="json"), "after": after[i].model_dump(mode="json")}
+                              for i in touched]}
+            with path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(line, ensure_ascii=False, sort_keys=True) + "\n")
+                handle.flush()
+        self.accept(sha256, stored.reading_id, project_id=project, by=by, reason=f"{CORRECTED}: {why}")
+        return stored
+
+
+# --- a person's correction (plan T81) ---------------------------------------------------------------------------------
+
+
+def corrected(base: FileReading, changes: Sequence[FactCorrection], *, by: str, why: str) -> FileReading:
+    """`base` with a person's corrections, as `ReadingStore.correct` freezes it (nothing is written here, so a caller can
+    check a correction before it is signed). Each `before` is one of the reading's facts, replaced by its `after` where
+    it stood, or taken away; each `after` with no `before` is added after the reading's facts. An item a correction
+    touches is read when facts of it remain (a disagreement a person settles, a value the reader missed), else not in
+    the file by the person's word; every other item, the tables and the reader are the base's. Refused (ValueError): an
+    imported reading (one project's, from before frozen readings: read the file again first), no change, no reason, a
+    fact the reading does not hold, an item it never asked, a table, a fact whose field is not its item's, and a fact of
+    no item on a checklist item's field (correct it under that item)."""
+    if base.kind == IMPORTED:
+        raise ValueError(f"reading {base.reading_id} is one project's, imported from before frozen readings: read the file "
+                         "again, then correct that reading")
+    if not base.reading_id:
+        raise ValueError("only a frozen reading is corrected")
+    if not changes:
+        raise ValueError("a correction changes at least one fact")
+    if not by.strip() or not why.strip():
+        raise ValueError("a correction needs who makes it and why")
+    status = {s.item: s for s in base.items}
+    fields = {s.field for s in base.items}
+    replaced: dict[int, ReadFact | None] = {}
+    added: list[ReadFact] = []
+    for change in changes:
+        name, item = change.item or "a fact of no item", status.get(change.item)
+        if change.item and item is None:
+            raise ValueError(f"{name}: reading {base.reading_id} asked no such item")
+        if item is not None and (item.field.startswith("table:") or item.tables):
+            raise ValueError(f"{name}: a table is not corrected by a fact: read the file again")
+        if (after := change.after) is not None:
+            if item is not None and after.fact.field != item.field:
+                raise ValueError(f"{name}: the item asks {item.field}, the fact after gives {after.fact.field}")
+            if item is None and after.fact.field in fields:
+                raise ValueError(f"{name}: {after.fact.field} is a checklist item's field: correct it under that item")
+        if change.before is None:
+            added.append(after)       # type: ignore[arg-type]       # a correction with no fact before gives one after
+            continue
+        at = next((n for n, f in enumerate(base.facts) if f == change.before and n not in replaced), None)
+        if at is None:
+            raise ValueError(f"{name}: the fact before is not one of reading {base.reading_id}'s")
+        replaced[at] = after
+    facts = [replaced.get(n, f) for n, f in enumerate(base.facts)]     # a fact taken away is None here
+    kept = tuple(f for f in [*facts, *added] if f is not None)
+    touched = {c.item for c in changes if c.item}
+    items = tuple(s if s.item not in touched
+                  else ItemStatus(item=s.item, field=s.field, state="read", reason=CORRECTED)
+                  if any(f.item == s.item for f in kept)
+                  else ItemStatus(item=s.item, field=s.field, state="not_in_file", reason=NOT_STATED)
+                  for s in base.items)
+    return FileReading.model_validate({**dict(base), "reading_id": "", "kind": "correction", "based_on": base.reading_id,
+                                       "facts": kept, "items": items, "read_at": datetime.now(UTC), "by": by,
+                                       "calls": 0, "cost_usd": 0.0})
+
+
+def correction_record(base: FileReading, changes: Sequence[FactCorrection], *, project: str, by: str,
+                      why: str) -> dict[str, Any]:
+    """What a person states, and signs, when correcting a reading: the file's content, the reading corrected, the
+    project, who, why and each change (the fact before and after). The signature covers its digest
+    (`correction_sha256`); the correction's line in corrections.jsonl keeps it whole, so the two can be compared."""
+    return {"sha256": base.sha256, "based_on": base.reading_id, "project": project, "by": by, "why": why,
+            "changes": [c.model_dump(mode="json") for c in changes]}
+
+
+def correction_sha256(record: dict[str, Any]) -> str:
+    """The digest of a correction's record (`correction_record`), as its signature covers it: canonical JSON."""
+    text = json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 # --- when two readings give the same value (plan T78) -----------------------------------------------------------------
@@ -606,9 +795,11 @@ def made_from(agent: dict[str, Any] | None, reading: FileReading) -> bool:
 
 __all__ = [
     "ACCEPTED",
+    "CORRECTIONS",
     "IMPORTED",
     "READER",
     "READINGS_DIR",
+    "FactCorrection",
     "FileReading",
     "ItemState",
     "ItemStatus",
@@ -621,6 +812,9 @@ __all__ = [
     "ReadingKind",
     "ReadingStore",
     "TableFinding",
+    "corrected",
+    "correction_record",
+    "correction_sha256",
     "extraction_of",
     "made_from",
     "missing_items",

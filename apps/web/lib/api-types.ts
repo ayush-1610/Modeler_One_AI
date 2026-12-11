@@ -1576,6 +1576,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/dataroom/readings/{sha256}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct Dataroom Reading
+         * @description Correct the reading the project uses of a file ("the file says 22, not 24"; spec 2026-12-10 §5.1, plan 2026-12-11
+         *     §T81): a new reading, never an edit in place, which the project uses from now on; another project is offered it, as
+         *     a re-read. A disagreement a person settles is a correction. Every correction is signed with the token's recent
+         *     step-up (403 `STEP_UP_REQUIRED`), never a password: the signature covers the correction's record (the reading
+         *     corrected, each fact before and after, who and why), which the file's corrections.jsonl keeps whole, and the
+         *     correction is on the audit chain. 409 while a run runs, for a reading the project does not use, while a reading with
+         *     what the checklists now also ask waits for the file, and for a file D-15 withholds (`BLINDED`), judged also on what
+         *     the corrected reading would hold; 422 for a change the reading does not allow (a fact it does not hold, an item it
+         *     did not ask, a table, an imported reading). Nothing is signed or written when it is refused.
+         */
+        post: operations["correct_dataroom_reading_api_v1_projects__project_id__dataroom_readings__sha256__corrections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/dataroom/readings/{sha256}/diff": {
         parameters: {
             query?: never;
@@ -9009,6 +9037,13 @@ export interface components {
             errors: components["schemas"]["ErrorItem"][];
             meta: components["schemas"]["Meta"];
         };
+        /** Envelope[RoomReadingCorrected] */
+        Envelope_RoomReadingCorrected_: {
+            data: components["schemas"]["RoomReadingCorrected"];
+            /** Errors */
+            errors: components["schemas"]["ErrorItem"][];
+            meta: components["schemas"]["Meta"];
+        };
         /** Envelope[RoomReadingDiff] */
         Envelope_RoomReadingDiff_: {
             data: components["schemas"]["RoomReadingDiff"];
@@ -9744,6 +9779,18 @@ export interface components {
              * @description the value exactly as written in the file
              */
             value: string;
+        };
+        /**
+         * FactCorrection
+         * @description A person's correction of one fact of a reading (spec §5.1, plan T81): `before`, a fact of the reading corrected
+         *     (None: the reader missed it), and `after`, what the file says, the person's (`how="person"`; None: the file does not
+         *     state it). `item` is the checklist item both answer ("" for a fact of no item, as the open pass reads them).
+         */
+        FactCorrection: {
+            after?: components["schemas"]["ReadFact"] | null;
+            before?: components["schemas"]["ReadFact"] | null;
+            /** Item */
+            item: string;
         };
         /**
          * FeedbackEvidence
@@ -14540,6 +14587,41 @@ export interface components {
              * @description why it is taken
              */
             reason: string;
+        };
+        /** RoomReadingCorrect */
+        RoomReadingCorrect: {
+            /**
+             * Changes
+             * @description each fact corrected under its checklist item ("" for a fact of no item): `before`, a fact of that reading as it gives it (null: the reader missed it), and `after`, what the file says, the person's (`how` "person"; null: the file does not state it)
+             */
+            changes: components["schemas"]["FactCorrection"][];
+            /**
+             * Reading Id
+             * @description the reading corrected: the one the project uses
+             */
+            reading_id: string;
+            /**
+             * Reason
+             * @description why: what the file says, and where (kept with the signature)
+             */
+            reason: string;
+        };
+        /**
+         * RoomReadingCorrected
+         * @description A correction made (plan 2026-12-11 §T81): the new reading the project uses from now on, the reading it corrects,
+         *     the signature it was made under, and every file's reading as `GET readings` gives them.
+         */
+        RoomReadingCorrected: {
+            /** Based On */
+            based_on: string;
+            /** Files */
+            files: components["schemas"]["RoomFileReading"][];
+            /** Manifestation */
+            manifestation: string;
+            /** Reading Id */
+            reading_id: string;
+            /** Signature Id */
+            signature_id: string;
         };
         /**
          * RoomReadingDiff
@@ -20298,6 +20380,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_RoomReadings_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correct_dataroom_reading_api_v1_projects__project_id__dataroom_readings__sha256__corrections_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                sha256: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomReadingCorrect"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RoomReadingCorrected_"];
                 };
             };
             /** @description Validation Error */

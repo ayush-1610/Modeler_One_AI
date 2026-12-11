@@ -13,6 +13,46 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Reading corrections: appended, never an edit in place, and every one signed with the step-up (T81) (2026-12-12; security)
+- **What changed (project model, API):**
+  - **A correction is a new reading** (`file_readings.FactCorrection`, `corrected`, `ReadingStore.correct`): "the file
+    says 22, not 24" freezes a reading beside the one corrected (`kind="correction"`, `based_on` it, the person's facts
+    `how="person"`, the reader, tables and A9's check copied unchanged). The corrected reading's bytes never change. A
+    change names its checklist item (`""` for a fact of no item), the fact before (one of the reading's, exactly) and the
+    fact after (the person's: field, value, quote and part required, at most 2,000 characters each); a fact the reader
+    missed has no `before`, a fact the file does not state has no `after`. An item a correction touches is `read` when
+    facts of it remain, else `not_in_file` by the person's word.
+  - **A disagreement settled by a person is a correction** (plan T81): the item becomes `read` with the person's fact,
+    and the correction's line keeps both values of the disagreement it settled, with their quotes.
+  - **Recorded, in this order:** the reading frozen; an audit record `dataroom.reading.correct` (who, why, the readings,
+    the signature id and the digest it covers; no value); one line in `<tenant>/readings/<sha256>/corrections.jsonl`
+    (the signed record whole: content, reading corrected, project, who, why, each fact before and after; plus when, the
+    new reading, the signature and digest, each item's status before and after); then the reading accepted for the
+    project that made it (`dataroom.reading.accept`). Another project keeps its reading and is offered the correction,
+    as a re-read (spec §5.1). A correction frozen with no line (the audit or the line failed) is never offered or
+    accepted. `ReadingStore.corrections(sha256)` reads the lines.
+  - **Refused, nothing written:** no signature, no reason, a reading the project does not use, a fact the reading does
+    not hold, an item it never asked, a table (read the file again), a fact whose field is not its item's, a fact of no
+    item on a checklist item's field, and an **imported reading** (one project's, from before frozen readings: read the
+    file again, then correct that reading).
+  - `reading_changes.correct_reading`: the correction, then the project's extraction of the file written from it.
+- **API contract** (`docs/api/openapi.json`, `apps/web/lib/api-types.ts`): `POST /projects/{project_id}/dataroom/
+  readings/{sha256}/corrections` `{reading_id, changes: [FactCorrection], reason}` → `RoomReadingCorrected` (the new
+  reading, the one it corrects, `signature_id`, `manifestation`, and the files as `GET readings` gives them). **Every
+  correction is signed** (the plan's call), with the token's recent step-up as the send is (`_publish`): `ensure_step_up`
+  (403 `STEP_UP_REQUIRED` / `STEP_UP_STALE`), then `sign_after_step_up` (meaning `Authored`, record type
+  `dataroom-reading-correction`, covering the digest of the correction's record, `correction_sha256`) and
+  `record_signature` before the correction is applied; never a password. 409 while a run runs, for a reading the project
+  does not use (a press sent again included), while an additive reading waits for the file (accept it first), and for a
+  file D-15 withholds (`BLINDED`), judged also on the room as the corrected reading would make it; 422 for a change the
+  reading does not allow. Writers of the project only, under the room's send lock.
+- **Why:** spec §5.1 and §3 (21 CFR Part 11): a frozen reading is an immutable record, and a person's correction is an
+  appended, audited, signed change, never an edit in place.
+- **Impact:** no change for a project until a person corrects a reading. No UI yet (T82). No locked file changed: the
+  signature, step-up and audit code are used as they are. Tests: `test_dataroom_file_readings.py` (T81: a new reading,
+  a disagreement settled, another project keeps its reading, facts added and taken away) and
+  `test_dataroom_readings_api.py` (T81: the step-up, D-15, the contract); scripted fakes only.
+
 ### FS-28: acceptance everywhere, |PE| < 10 % for AUC and Cmax of every comparison (2026-12-11; science, UNVERIFIED)
 - **What changed:** acceptance criteria `2026.3-draft` add a `prediction_error` rule to every tier (`max_abs_pct: 10`,
   `strict: true`, `parameters: [AUC, Cmax]`, `roles: all`, `min_fraction_within: 1.0`, source

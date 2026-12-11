@@ -264,6 +264,17 @@ class RoomReadings(View):
     files: list[RoomFileReading]
 
 
+class RoomReadingCorrected(View):
+    """A correction made (plan 2026-12-11 §T81): the new reading the project uses from now on, the reading it corrects,
+    the signature it was made under, and every file's reading as `GET readings` gives them."""
+
+    reading_id: str
+    based_on: str
+    signature_id: str
+    manifestation: str
+    files: list[RoomFileReading]
+
+
 class RoomReadingDiff(View):
     """What reading `new` of a file gives otherwise than reading `base`."""
 
