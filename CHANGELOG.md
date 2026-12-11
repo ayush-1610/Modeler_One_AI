@@ -26,6 +26,25 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 - **Impact:** FS-04 may now run both cases; suspension arms and Studies C / D / E have no data and are not scored.
   All content stays UNVERIFIED until the SME signs.
 
+### Run: the old card hides once the new start is ready (T92; owner, 2026-12-12) (2026-12-12)
+- **What changed (web):** on the Run screen, the old Run page's card "A campaign can run once these are in place" shows
+  only while the new "Start the campaign" waits on the MAP (no MAP, unsigned, deviations waiting, out of date, no staged
+  inputs). Once the signed MAP is ready to run it is hidden, and it stays hidden while a campaign is already under way
+  (the start says so itself). Decided as the start decides (`plan:view`, `startState`; `components/campaign/WhenStartWaits.tsx`).
+- **Why:** the owner: "Hide the old Run card once the new one is ready" — on project 1 the card asked for a question of
+  interest beside a signed MAP's start.
+- **Impact:** display only. Tests: `run-screen.spec.ts` (hidden when ready and while a campaign runs; shown with an
+  out-of-date MAP).
+
+### A D-15 test no longer reads a timestamp's minutes as the withheld value (2026-12-12)
+- **What changed (tests):** `test_evidence_masks_api.py`'s `_says` takes ISO timestamps out before it looks for a
+  value as a number of its own, with a test of the helper. `test_a_withheld_values_flags_do_not_quote_it` failed in CI on
+  runs 48759205323, 48817514367, 48822940318 and 48881173880 because `GET /evidence`'s answer held a timestamp with :45
+  ("T21:45:01"), which the old pattern read as the withheld fraction 45; on the same runs the withheld item itself was
+  masked (its `withheld` and its flags' digits passed just before).
+- **Why:** a time-of-day false positive, not a D-15 leak (found by T92 while CI on main was red).
+- **Impact:** tests only; a real "45" anywhere else in the answers still fails the test.
+
 ### FS-28: acceptance everywhere, |PE| < 10 % for AUC and Cmax of every comparison (2026-12-11; science, UNVERIFIED)
 - **What changed:** acceptance criteria `2026.3-draft` add a `prediction_error` rule to every tier (`max_abs_pct: 10`,
   `strict: true`, `parameters: [AUC, Cmax]`, `roles: all`, `min_fraction_within: 1.0`, source
