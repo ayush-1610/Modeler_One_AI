@@ -91,6 +91,18 @@ test("a delivery dropped in the Data room is read with agents off, each stage sa
   await page.getByTestId("file-row-EX-01 synopsis.pdf").getByRole("button").first().click();
   await expect(files).toContainText("Exampleamide delivery/Clinical/EX-01 synopsis.pdf");
   await shot(page, "dataroom-files");
+
+  // T95: a run goes on past a file it could not read and ends done, so its one line names that file without a click
+  await page.route(new RegExp(`/api/v1/projects/${projectId}/dataroom/run(\\?.*)?$`), async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    const extract = body.data.stages.find((s: { id: string }) => s.id === "extract");
+    Object.assign(extract, { state: "done", note: "9 of 10 files read; 1 could not be read: EX-01 synopsis.pdf (RuntimeError)" });
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto(`/projects/${projectId}/dataroom`);
+  await expect(page.getByTestId("run-steps-toggle")).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByTestId("run-summary")).toContainText("AI reading: 9 of 10 files read; 1 could not be read: EX-01 synopsis.pdf (RuntimeError)");
 });
 
 test("a paused run says where and why it stopped and when it goes on, and resumes now on a click", async ({ page, request }) => {

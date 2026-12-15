@@ -13,6 +13,34 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Fixed: a Data room run never stops on one file (T95) (2026-12-15)
+- **Found on the server, read only (2026-12-15; hashes, types and the run's record, no document's text):**
+  - The file that ended the owner's run on 2026-12-11 was the delivery's **PNG image**, not the Word proposal the brief
+    named: the run's record names the last file done, and the image came next. An earlier reader had stored its document
+    under the hash of the PDF copy made to read it: T89's case (5aedf4c3). That fix was on the server by the next run
+    (21:53 UTC), which read the image again and froze its reading at 21:54. All 45 stored documents of the project now
+    name their own content; another project of the tenant still holds one that does not, read again when it next runs.
+  - That run is **paused at 8 of 44 files** since 23:44 UTC, after three resumes by the clock: the in-house model's proxy
+    answered HTTP 500, "Extra data: line 1 column 38", each time.
+- **A tool call that is not JSON is not sent back as written** (`llm.run_tool_loop`, every agent). The broken arguments
+  went into the next request, as part of the conversation; a proxy that parses them fails on it however often it is
+  retried, and the run pauses as if the service were down. The call now goes back with empty arguments, and what the model
+  wrote is in the answer that asks it to call again. This fits the server's error and is reproduced in a test; that it was
+  the cause there is **not confirmed** (the step log was not read).
+- **One file's error no longer ends the run:** in the extract pass any error other than a pause or a spent cap leaves
+  that file unread, with the error in the stage's notes and the file named, with the kind of error only, in the stage's
+  summary. The run goes on, and the next run reads the file from its start. A file the code reader cannot open is
+  `unreadable` with its reason and no longer ends the read stage. New checklist items that cannot be read for a file
+  already read are said as such; the file stays read.
+- **A stored document is used only when it names its own content,** whichever stage a run starts at
+  (`reading.own_document`): otherwise it is read again from the file's bytes. Only the read stage checked this before.
+- **"Done" no longer means every file was read, so what relied on it now checks:** `validation/record_readings.py`
+  writes no recording, and fails a replay, when any file was left unread (the state alone was checked; the validation
+  suite caught this); the Data room's one-line run summary names the files left unread without opening the steps.
+- **Impact:** a run can now end "done" with files unread; its summary says how many and which. No reading, checklist,
+  locked file or API changes. Scripted fakes only; not run on a real model.
+- **Tests:** `test_dataroom_one_file_fails.py`, `test_llm.py`, `test_frozen_readings.py`, `dataroom.spec.ts`.
+
 ### Fixed: one campaign at a time, sources from the Data room open, one time format (PD-01 to PD-03) (2026-12-15)
 Three defects found by the product assessment of 2026-12-15 (walked on made-up data, stub engine), fixed on the owner's
 word. No science rule, locked file or stored record changed.

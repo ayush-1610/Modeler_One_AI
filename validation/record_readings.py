@@ -108,6 +108,12 @@ def _stages(store: DataRoomStore, stages: list[str], chat_for: Callable[[str], C
     return run_room(store, chat_for=chat_for, actor=BY, stages=stages, workers=1)
 
 
+def unread(store: DataRoomStore) -> list[str]:
+    """What the extract pass could not read, file by file (no answer, or an error). A run goes on past such a file and ends
+    "done" (T95), so a recording or a replay, which stand for the whole delivery, check this and not the state alone."""
+    return store.stage_notes("extract")
+
+
 # --- replaying --------------------------------------------------------------------------------------------------------
 
 
@@ -138,6 +144,8 @@ def replay(project: str, route: str, root: Path, fixtures: Path = FIXTURES) -> t
         if store.doc(sha) is not None:
             store.put_doc(sha, SourceDocument.model_validate_json(path.read_text(encoding="utf-8")))
     run = _stages(store, ["extract"], lambda agent: model if agent == "A8" else None)
+    if run["state"] == "done" and (left := unread(store)):
+        run = run | {"state": "failed", "error": f"{len(left)} files were not read: {'; '.join(left)}"}
     return store, run, model
 
 
@@ -187,8 +195,8 @@ def record(project: str, model: ChatModel, out: Path, work: Path) -> dict[str, A
         why = (run.get("pause") or {}).get("said") or run.get("error")
         raise RuntimeError(f"{project}: the run ended {run['state']}: {why}. What was read is kept in {work}; run again "
                            "to go on from there")
-    if unanswered := [n for n in store.stage_notes("extract") if ": no answer (" in n]:
-        raise RuntimeError(f"{project}: {len(unanswered)} files gave no answer; run again to read them: {unanswered}")
+    if left := unread(store):
+        raise RuntimeError(f"{project}: {len(left)} files were not read; run again to read them: {left}")
     readings = ReadingStore(store.ws)
     used = {f.sha256: (f, r) for f in store.files() if (r := readings.used(f.sha256, run_id)) is not None}
     folder = out / project

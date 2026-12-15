@@ -5,15 +5,20 @@ version, in parallel, scans by our OCR engine; a file already read (same bytes, 
 from __future__ import annotations
 
 import hashlib
+import logging
 import multiprocessing
 import os
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import PurePosixPath
 
 from modeler_intake.room import RoomFile, expand_uploads, mark_duplicates, read_file
 from modeler_intake.source import SOURCE_VERSION
+from modeler_intake.source_model import SourceDocument
 from modeler_project.dataroom.model import FileView
 from modeler_project.dataroom.store import DataRoomStore
+
+log = logging.getLogger(__name__)
 
 
 def _read_one(args: tuple[str, bytes, bool]) -> RoomFile:
@@ -23,7 +28,27 @@ def _read_one(args: tuple[str, bytes, bool]) -> RoomFile:
         from modeler_intake.ocr import RapidOcr
 
         ocr = RapidOcr()
-    return read_file(path, data, ocr=ocr)
+    try:
+        return read_file(path, data, ocr=ocr)
+    except Exception as exc:
+        log.exception("a delivered file could not be read")
+        name = PurePosixPath(path.replace("\\", "/")).name
+        return RoomFile(path=path, name=name, sha256=hashlib.sha256(data).hexdigest(), size_bytes=len(data), kind="other",
+                        read_as=name, state="unreadable", reason=f"the file could not be read: {type(exc).__name__}: {exc}")
+
+
+def own_document(store: DataRoomStore, file: FileView, doc: SourceDocument) -> SourceDocument:
+    """The file's stored document, used only when it names the content it is filed under. One that names other content
+    (stored by a reader before 2026-12-11 from the copy it made of an image, a turned PDF or a re-delimited export) is
+    read again from the file's bytes and stored in its place (T95), so a stage that starts after the read stage gets it
+    too. KeyError when the project no longer holds the bytes."""
+    if doc.file_sha256 == file.sha256:
+        return doc
+    room = _read_one((file.path, store.file_bytes(file.sha256), bool(file.ocr_pages)))
+    if room.document is None:
+        raise ValueError(room.reason or "the file could not be read again")
+    store.put_doc(file.sha256, room.document)
+    return room.document
 
 
 def file_view(room: RoomFile) -> FileView:

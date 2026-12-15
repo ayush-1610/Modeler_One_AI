@@ -256,7 +256,7 @@ def main() -> None:
     stage(["triage"])
     stage(["extract"])
     if store.stage_notes("extract"):
-        stage(["extract"], label="extract (again, the files with no answer)")
+        stage(["extract"], label="extract (again, the files not read)")
     stage(["check"])
     stage(["write"])
 
