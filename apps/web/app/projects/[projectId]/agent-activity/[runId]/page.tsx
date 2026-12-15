@@ -2,6 +2,7 @@ import { ApiProblem, Hero } from "@/components/kit";
 import { RunSteps } from "@/components/records/AgentRuns";
 import { getAgentRun } from "@/lib/reads";
 import { duration } from "@/lib/runs";
+import { whenText } from "@/lib/words";
 
 // One agent run (P-19b, the console redesign's slice 7): what it was asked to do on which model, what it used, and
 // each of its steps (every answer of the model, each tool call and result, each refusal and model switch), read from
@@ -28,7 +29,7 @@ export default async function AgentRunPage({ params }: { params: Promise<{ proje
       <dl className="kv-list kv-inline" data-testid="agent-run-facts">
         <dt>Model</dt><dd>{str("provider") ? `${str("provider")} / ` : ""}{str("model")}</dd>
         <dt>Started by</dt><dd>{str("started_by") ?? "no one (automatic)"}</dd>
-        <dt>Started</dt><dd>{(str("started_at") ?? "").slice(0, 16).replace("T", " ")}</dd>
+        <dt>Started</dt><dd>{whenText(str("started_at"))}</dd>
         <dt>Took</dt><dd>{duration(str("started_at") ?? "", str("finished_at"))}</dd>
         <dt>Tokens in / out</dt><dd>{Number(run.input_tokens ?? 0).toLocaleString("en-US")} / {Number(run.output_tokens ?? 0).toLocaleString("en-US")}</dd>
       </dl>

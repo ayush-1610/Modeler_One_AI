@@ -10,7 +10,7 @@ import { getAudit, getSteps, STEP_ROUTES, type StepRow } from "@/lib/pipeline";
 import { STEP_NAME, standing, workItems } from "@/lib/portfolio";
 import { headerRisk } from "@/lib/rated-risk";
 import { getArchived, getCampaigns, getEscalations, getMe, getMembers, getProject } from "@/lib/reads";
-import { auditSentence, stepReason } from "@/lib/words";
+import { auditSentence, stepReason, whenText } from "@/lib/words";
 
 // A project's Overview (P-10, the console redesign's slice 3): where it stands and what to do next. Its address was the
 // Run page's; Run is now /projects/{id}/campaigns, one click away in the side navigation and from the steps below.
@@ -135,7 +135,7 @@ export default async function ProjectOverview({ params }: { params: Promise<{ pr
                         // a sentence (UX-14, C17): the actor, action and record only, never a value (D-15); the raw
                         // record is behind the link, on History's audit trail (R14)
                         <tr key={e.seq} data-testid={`activity-${e.seq}`}>
-                          <td className="nowrap">{e.occurred_at.slice(0, 16).replace("T", " ")}</td>
+                          <td className="nowrap">{whenText(e.occurred_at)}</td>
                           <td data-testid={`activity-said-${e.seq}`}>
                             {auditSentence({ ...e, resource_id: e.resource_id.startsWith(`${projectId}/`)
                               ? e.resource_id.slice(projectId.length + 1) : e.resource_id })}</td>

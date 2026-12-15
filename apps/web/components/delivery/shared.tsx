@@ -10,8 +10,7 @@ import { useCallback, useState } from "react";
 import { ReasonForm } from "@/components/kit/Reason";
 import type { Envelope, Schema } from "@/lib/api";
 import {
-  alreadyDecidedText, checkGist, checkText, conditionsInWords, engineWords, labelWord, layoutFieldText, whereIs,
-} from "@/lib/words";
+  alreadyDecidedText, checkGist, checkText, conditionsInWords, engineWords, labelWord, layoutFieldText, whereIs, whenText } from "@/lib/words";
 import { useMutation, type After, type Outcome } from "@/lib/hooks";
 
 import { cardAfter, pageKey, writePage } from "./writes";
@@ -30,7 +29,7 @@ export type SubjectKind = SubjectRow["subject_type"];
 export const WITHHELD = "withheld (blinded)";
 
 export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
-export const when = (iso: string | null | undefined) => (iso ? iso.slice(0, 16).replace("T", " ") : "");
+export const when = (iso: string | null | undefined) => whenText(iso);
 const words = (text: string) => text.replace(/_/g, " ");
 
 export const KIND_LABEL: Record<SubjectKind, string> = { study: "Study", product: "Product", compound: "Compound" };

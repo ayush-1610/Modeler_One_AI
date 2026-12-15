@@ -178,3 +178,55 @@ def test_the_plans_fit_reserve_is_the_runners():
     from modeler_project.plan import FIT_RESERVE_S
 
     assert FitRoundRequest.__dataclass_fields__["reserved_seconds"].default == FIT_RESERVE_S
+
+
+# --- one campaign at a time (PD-01): the rule the Run screen stated, held by the API ---------------------------------
+
+@pytest.mark.req("F-402")
+@pytest.mark.parametrize(("status", "said"), [("QUEUED", "is queued"), ("RUNNING", "is running"),
+                                              ("ESCALATED", "waits on a decision"),
+                                              ("AWAITING_SIGNATURE", "waits on a signature")])
+def test_a_second_campaign_waits_for_the_one_under_way(client, tmp_path, status, said):
+    from modeler_storage.filestore import FileWriteStore
+
+    http, runner = client
+    store = FileWriteStore(str(tmp_path))
+    store.upsert_campaign("dev", {"id": "camp-1", "project": "p1", "status": status})
+    refused = _start(http, _map(tmp_path, signed=True)[0])
+    assert refused.status_code == 409 and not runner.started
+    assert "camp-1" in refused.json()["detail"] and said in refused.json()["detail"]
+
+
+@pytest.mark.req("F-402")
+def test_an_ended_campaign_or_another_projects_holds_nothing_back(client, tmp_path):
+    from modeler_storage.filestore import FileWriteStore
+
+    http, runner = client
+    store = FileWriteStore(str(tmp_path))
+    for n, status in enumerate(("COMPLETED", "ABORTED", "FAILED")):
+        store.upsert_campaign("dev", {"id": f"ended-{n}", "project": "p1", "status": status})
+    store.upsert_campaign("dev", {"id": "other", "project": "p2", "status": "RUNNING"})
+    assert _start(http, _map(tmp_path, signed=True)[0]).status_code == 202 and len(runner.started) == 1
+
+
+@pytest.mark.req("F-402")
+def test_two_starts_at_once_make_one_campaign(client, tmp_path):
+    """The check and the campaign's first record are one step: of two presses together, one starts."""
+    from concurrent.futures import ThreadPoolExecutor
+    from time import sleep
+
+    from modeler_storage.filestore import FileWriteStore
+
+    http, runner = client
+    store = FileWriteStore(str(tmp_path))
+
+    def start(request, *, read_root, project, question, model_risk):
+        sleep(0.2)                           # the time a second press has to read the list before this one is on it
+        store.upsert_campaign("dev", {"id": request.campaign_id, "project": project, "status": "QUEUED"})
+        runner.started.append(request.campaign_id)
+
+    runner.start = start
+    uri = _map(tmp_path, signed=True)[0]
+    with ThreadPoolExecutor(2) as pool:
+        codes = sorted(r.status_code for r in pool.map(lambda _: _start(http, uri), range(2)))
+    assert codes == [202, 409] and len(runner.started) == 1

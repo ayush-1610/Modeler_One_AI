@@ -6,6 +6,7 @@
 import { notFound } from "next/navigation";
 
 import { serverGet, type Schema } from "@/lib/api";
+import { whenText } from "@/lib/words";
 
 export type Usage = Schema<"Usage">;
 export type UsageGroup = Schema<"UsageGroup">;
@@ -50,5 +51,5 @@ export function hideUnlessAdmin(problem: string | null): void {
 
 export const tokens = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(2)} M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)} k` : String(n));
 export const usd = (n: number) => (n > 0 && n < 0.01 ? "< $0.01" : `$${n.toFixed(2)}`);
-export const when = (iso: string | null) => (iso ? iso.slice(0, 16).replace("T", " ") : "—");
+export const when = (iso: string | null) => whenText(iso) || "—";
 export const percent = (share: number | null) => (share === null ? "—" : `${Math.round(share * 100)} %`);

@@ -8,11 +8,12 @@ import { ApiProblem, Hero } from "@/components/kit";
 import { serverGet } from "@/lib/api";
 import { roleWords } from "@/lib/help-sections";
 import { claims, COOKIE, oidcConfig } from "@/lib/oidc";
+import { whenText } from "@/lib/words";
 
 export const metadata = { title: "Your account · Modeler One" };
 
 const when = (seconds: unknown) =>
-  typeof seconds === "number" ? new Date(seconds * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC" : "—";
+  typeof seconds === "number" ? whenText(new Date(seconds * 1000).toISOString()) : "—";
 
 export default async function AccountPage() {
   const oidc = oidcConfig();

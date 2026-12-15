@@ -9,6 +9,7 @@ import Link from "next/link";
 import { ApiProblem, Hero } from "@/components/kit";
 import { getAgents, getKeys, getOverview, getSystem, hideUnlessAdmin } from "@/lib/admin";
 import { oidcConfig } from "@/lib/oidc";
+import { whenText } from "@/lib/words";
 
 export const metadata = { title: "System status · Modeler One" };
 
@@ -60,7 +61,7 @@ export default async function SystemPage() {
               <dt>Engine id</dt><dd>{engine.engine_id ?? "—"}</dd>
               <dt>Image digest</dt><dd>{engine.image_digest ? <code>{engine.image_digest.slice(0, 19)}…</code> : "the development placeholder"}</dd>
               <dt>Runs</dt><dd>{system.data?.execution_backend === "temporal" ? "on the multi-server backend (Temporal)" : "on this server"}</dd>
-              <dt>Checked</dt><dd>{engine.checked_at.slice(0, 19).replace("T", " ")} (kept a minute; at most {engine.timeout_s} s)</dd>
+              <dt>Checked</dt><dd>{whenText(engine.checked_at)} (kept a minute; at most {engine.timeout_s} s)</dd>
             </dl>
           ) : <p className="muted">Not read.</p>}
         </section>

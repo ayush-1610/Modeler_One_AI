@@ -14,12 +14,12 @@ import { WITHHELD } from "@/components/delivery/shared";
 import { Table } from "@/components/kit/Table";
 import { Clip } from "@/components/kit/Clip";
 import type { Schema } from "@/lib/api";
-import { auditSentence } from "@/lib/words";
+import { auditSentence, whenText } from "@/lib/words";
 
 type AuditEvent = Schema<"AuditTrail">["events"][number];
 type Signature = Schema<"SignatureRegister">["signatures"][number];
 
-const when = (iso: string) => iso.slice(0, 19).replace("T", " ");
+const when = (iso: string) => whenText(iso, { seconds: true });
 
 /** What D-15 leaves of a person's words about a blinded study: every digit masked (the API's `intake_decisions.mask`). */
 const masked = (text: string) => text.replace(/\d/g, "•");

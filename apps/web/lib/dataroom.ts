@@ -3,6 +3,7 @@
 // generated model (`DataRoomView`); nothing here computes a science number.
 
 import type { Schema } from "@/lib/api";
+import { whenText } from "@/lib/words";
 
 export type Room = Schema<"DataRoomView">;
 export type Value = Schema<"Value">;
@@ -190,6 +191,44 @@ export function placeOf(chip: Chip): string {
   return `line ${chip.line}`;
 }
 
+type RoomFile = { pages: readonly { page: number }[]; parts: readonly string[] };
+type RoomLine = { number: number; cells: readonly { text: string; ref: string }[] };
+
+/** The part of a delivered file a recorded place names ("p1 line 10", "body line 3", "Summary!C4", "N3"), else the
+ *  page cited, else the file's first part: a place written with no sheet is in a file that has one. */
+export function partOfPlace(locator: string | null | undefined, page: number | null | undefined, file: RoomFile): string | null {
+  const at = (locator ?? "").trim();
+  const cited = /^p(\d+)\b/.exec(at)?.[1] ?? (page ? String(page) : null);
+  if (cited && file.pages.some((p) => p.page === Number(cited))) return `p${cited}`;
+  const sheet = /^(.+)![^!]+$/.exec(at)?.[1];
+  if (sheet && file.parts.includes(`sheet:${sheet}`)) return `sheet:${sheet}`;
+  return file.parts[0] ?? (file.pages[0] ? `p${file.pages[0].page}` : null);
+}
+
+const plainText = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
+
+/** The line, and the cell when one is named, a recorded place or its quote is on; null when neither is found there. */
+export function lineOfPlace(locator: string | null | undefined, quote: string | null | undefined,
+                            lines: readonly RoomLine[]): { line: number; cell: number | null } | null {
+  const at = (locator ?? "").trim();
+  const said = /\bline (\d+)$/.exec(at)?.[1];
+  if (said && lines.some((l) => l.number === Number(said))) return { line: Number(said), cell: null };
+  const ref = /(?:^|!)([A-Z]{1,3}\d+)$/.exec(at)?.[1];
+  for (const l of ref ? lines : []) {
+    const i = l.cells.findIndex((c) => c.ref === ref);
+    if (i >= 0) return { line: l.number, cell: i + 1 };
+  }
+  const row = /!(\d+)$/.exec(at)?.[1];
+  const onRow = row ? lines.find((l) => l.cells.some((c) => c.ref.replace(/^[A-Z]+/, "") === row)) : undefined;
+  if (onRow) return { line: onRow.number, cell: null };
+  const words = plainText(quote ?? "");
+  if (!words) return null;
+  const text = (l: RoomLine) => plainText(l.cells.map((c) => c.text).join(" "));
+  // the whole quote on one line, else the line a longer quote starts on
+  const found = lines.find((l) => text(l).includes(words)) ?? lines.find((l) => text(l).length > 12 && words.startsWith(text(l)));
+  return found ? { line: found.number, cell: null } : null;
+}
+
 /** A chip as a person reads it: the file's name and the place. */
 export const chipLabel = (chip: Chip) => `${baseName(chip.file)} · ${placeOf(chip)}`;
 
@@ -245,13 +284,8 @@ export function roleOf(room: Room, product: string): string {
   return room.question?.products?.find((p) => p.name === product)?.role ?? "";
 }
 
-/** A date as "22 Nov 2026, 09:14" (the audit keeps the instant; the page shows it plainly). */
-export function when(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-}
+/** A moment as every screen shows it ("22 Nov 2026, 09:14 UTC"; PD-03: the room showed the browser's own zone, unsaid). */
+export const when = (iso: string | null | undefined) => whenText(iso);
 
 /** The numbers written in a text ("4 h and 10 h" → 4, 10): where a meal is marked on a chart. */
 export const numbersIn = (text: string) => (text.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);

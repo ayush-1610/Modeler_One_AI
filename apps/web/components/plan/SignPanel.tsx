@@ -7,8 +7,8 @@
 // (the owner's decision, 2026-12-11: nothing removed, disabled rather than hidden): "Approve and sign" is disabled, with why, for a
 // person who is not the MIDD lead (`plan:sign`'s `MiddLead`, `modeler-reviewer`), and every member who does not sign
 // reads that it waits for the MIDD lead. The step-up comes from the token (`lib/api.ts` opens the step-up dialog on the
-// API's 403 STEP_UP_*), never a password. After signing, "Run the campaign" starts it here as before, and "Go to Run"
-// leads to the Run screen.
+// API's 403 STEP_UP_*), never a password. After signing, "Run the campaign" starts it here as before, unless a campaign of
+// the project has not ended: then it is held with the reason the Run screen gives (PD-01). "Go to Run" leads there.
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -17,11 +17,12 @@ import { Button } from "@/components/kit/Button";
 import { toast } from "@/components/kit/Toast";
 import { offered, type Abilities } from "@/lib/abilities";
 import type { Envelope, Schema } from "@/lib/api";
-import type { useMutation } from "@/lib/hooks";
+import { useResource, type useMutation } from "@/lib/hooks";
 import {
   PLAN_CHANGED, ROLE_LABEL, mapSigner, mapState, nothingToSign, pendingDeviations, planApi, signBlock, type PlanView, type Role,
 } from "@/lib/plan";
 import type { ReviewPage } from "@/lib/review";
+import { inProgress, latestFirst, underWayWhy } from "@/lib/run-plan";
 import { screenHref } from "@/lib/screens";
 import { agentName, readinessText, upperFirst, whenText } from "@/lib/words";
 import { startCampaign } from "@/lib/writes";
@@ -98,8 +99,8 @@ function WhatYouSign({ view, review }: { view: PlanView; review: ReviewPage | nu
   );
 }
 
-/** The one line that says what signing waits on, or that nothing does. */
-function Readiness({ view, onValidator }: { view: PlanView; onValidator: () => void }) {
+/** The one line that says what signing waits on, or that nothing does; `held`: why no campaign starts now. */
+function Readiness({ view, held, onValidator }: { view: PlanView; held: string | null; onValidator: () => void }) {
   const pending = view.deviations_pending;
   let line: ReactNode;
   if (view.artifact.status === "STALE") line = <>Signing waits: the inputs or the brief changed since this plan; bring it up to date.</>;
@@ -108,7 +109,7 @@ function Readiness({ view, onValidator }: { view: PlanView; onValidator: () => v
       <button type="button" className="link-btn" onClick={onValidator} data-testid="go-validator">the live validator</button>.</>;
   } else if (view.signed && pending > 0) line = <>{pending} deviation{pending === 1 ? "" : "s"} wait{pending === 1 ? "s" : ""} for the MIDD lead&apos;s signature.</>;
   else if (nothingToSign(view)) line = <>Signed. The plan changed since without a deviation: nothing waits for a signature.</>;
-  else if (view.signed) line = <>Signed: nothing waits for a signature. The campaign can start.</>;
+  else if (view.signed) line = <>Signed: nothing waits for a signature. {held ?? "The campaign can start."}</>;
   else line = <>Ready to sign: the validator has nothing open.</>;
   return <p className="map-readiness" data-testid="map-readiness">{line}</p>;
 }
@@ -140,6 +141,13 @@ export function SignPanel({ projectId, view, review, readOnly, abilities, apply,
   // why the button cannot be pressed: what blocks the signature, else that signing is the MIDD lead's (`plan:sign`'s
   // MiddLead; the API refuses anyone else before the step-up)
   const signWhy = block ?? (maySign ? null : "Signing is the MIDD lead's (the reviewer role)");
+  // the project's campaigns, as the Run screen reads them: one that has not ended holds the next start (the API refuses it)
+  const campaigns = useResource("/api/v1/campaigns", {}, { query: { project: projectId }, enabled: signed, select: (d) => d.campaigns });
+  const underWay = latestFirst(campaigns.data ?? []).find((c) => inProgress(c.status));
+  const held = underWay ? underWayWhy(underWay)
+    : campaigns.data ? null
+    : campaigns.problem ? "This project's campaigns could not be read, so whether one is under way is not known."
+    : "Checking whether a campaign is under way…";
   const goToRun = <Link className="btn" href={screenHref(encodeURIComponent(projectId), "run")} data-testid="go-to-run">Go to Run</Link>;
 
   return (
@@ -152,7 +160,7 @@ export function SignPanel({ projectId, view, review, readOnly, abilities, apply,
         </span>
       </div>
       <div className="panel-body">
-        <Readiness view={view} onValidator={showValidator} />
+        <Readiness view={view} held={held} onValidator={showValidator} />
         {stale && (
           <div className="banner warn" data-testid="plan-stale">
             The inputs changed since this plan ({view.artifact.stale_reasons.join("; ")}).
@@ -238,12 +246,12 @@ export function SignPanel({ projectId, view, review, readOnly, abilities, apply,
                 {signed && pending.length ? `Sign the deviation${pending.length === 1 ? "" : "s"} (${pending.length})` : "Approve and sign"}
               </Button>
               {signed && view.map && !pending.length && (
-                <button className="btn" data-testid="run-campaign" onClick={async () => {
+                <Button className="btn" data-testid="run-campaign" disabled={held !== null} why={held} onClick={async () => {
                   // the MAP artifact's staged campaign inputs (stored content), the body a campaign starts from
                   const started = await startCampaign(projectId, view.map!.campaign as Parameters<typeof startCampaign>[1]);
                   if (started.campaign_id) window.location.assign(`/campaigns/${started.campaign_id}`);
                   else say({ text: `The campaign did not start: ${started.error ?? "no campaign id returned"}`, failed: true });
-                }}>Run the campaign</button>
+                }}>Run the campaign</Button>
               )}
               {signed && view.map && !pending.length && goToRun}
             </div>}

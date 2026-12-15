@@ -17,14 +17,8 @@ import { useAbilities } from "@/lib/abilities";
 import { useResource } from "@/lib/hooks";
 import { runHref, startState } from "@/lib/run-plan";
 import { screenHref } from "@/lib/screens";
+import { whenText } from "@/lib/words";
 import { startCampaign } from "@/lib/writes";
-
-/** A signature's time as stored (ISO, UTC), shown the same on every screen and in every time zone. */
-function when(at: string | null): string {
-  if (!at) return "";
-  const d = new Date(at);
-  return Number.isNaN(d.getTime()) ? at : `${d.toISOString().slice(0, 10)} ${d.toISOString().slice(11, 16)} UTC`;
-}
 
 export function RunStart({ projectId, running }: { projectId: string; running: { id: string; status: string } | "unknown" | null }) {
   const plan = useResource("/api/v1/projects/{project_id}/plan:view", { project_id: projectId });
@@ -36,7 +30,7 @@ export function RunStart({ projectId, running }: { projectId: string; running: {
   const readOnly = able.change === false;
   const mapHref = screenHref(encodeURIComponent(projectId), "map");
   const signed = state.map
-    ? <>MAP v{state.map.version} signed{state.map.signer ? <> by {state.map.signer}</> : null}{state.map.at ? <> on {when(state.map.at)}</> : null}</>
+    ? <>MAP v{state.map.version} signed{state.map.signer ? <> by {state.map.signer}</> : null}{state.map.at ? <> on {whenText(state.map.at)}</> : null}</>
     : null;
 
   async function start() {

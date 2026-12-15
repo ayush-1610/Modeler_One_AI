@@ -2,18 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { useCitationPeek } from "@/components/brief/useCitationPeek";
 import { BRIEF_CHANGED } from "@/components/inputs/after";
 import { InlineIssue } from "@/components/kit";
 import { Button } from "@/components/kit/Button";
-import { SourcePeek } from "@/components/kit/SourcePeek";
 import { Fields } from "@/components/start/Blocks";
 import { useMayWrite } from "@/components/start/may-write";
 import { narrow, send } from "@/lib/api";
-import type { BriefView, Citation } from "@/lib/brief";
+import type { BriefView } from "@/lib/brief";
 import { useMutation, useResource } from "@/lib/hooks";
 import { marks as startMarks, type BriefChange } from "@/lib/start";
-
-type Focus = { sha256: string; page: number; quote: string | null } | null;
 
 /** One list of the brief (the products, the populations), shown where it is used (page review 1, the owner's decision 3
  *  of 2026-10-29: Start no longer shows them). Each item's fields show their source and are changed in place; an item
@@ -31,7 +29,7 @@ export function BriefList({ projectId, group, fields, title, lede, testId, addAt
   const write = useMayWrite();     // read only (T92): Add and Remove drawn disabled
   const [reason, setReason] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
-  const [focus, setFocus] = useState<Focus>(null);
+  const { open, peek } = useCitationPeek(projectId);
   const adder = useRef<HTMLDivElement>(null);
   const view = page.data;
   useEffect(() => { if (addAt) setAdding(true); }, [addAt]);
@@ -51,7 +49,6 @@ export function BriefList({ projectId, group, fields, title, lede, testId, addAt
   const noun = def.label.toLowerCase().replace(/s$/, "");
   const shown = def.fields.filter((f) => fields.includes(f.id)).map((f) => f.id);
   const paths = (i: number) => shown.map((f) => `${group}[${i}].${f}`);
-  const open = (c: Citation) => setFocus({ sha256: c.doc_sha256, page: c.page, quote: c.quote });
 
   async function save(changes: BriefChange[]): Promise<string | null> {
     const { problem: refused } = await run(() => send("put", "/api/v1/projects/{project_id}/brief", { project_id: projectId }, { changes }), BRIEF_CHANGED);
@@ -102,10 +99,7 @@ export function BriefList({ projectId, group, fields, title, lede, testId, addAt
         <button type="button" className="btn" data-testid={`${testId}-add`} disabled={!write} onClick={() => setAdding(true)}>Add a {noun}</button>
       )}
       {problem && <InlineIssue severity="error">{problem}</InlineIssue>}
-      {focus && (
-        <SourcePeek projectId={projectId} source={{ doc_sha256: focus.sha256, page: focus.page, quote: focus.quote }}
-                    onClose={() => setFocus(null)} />
-      )}
+      {peek}
     </section>
   );
 }

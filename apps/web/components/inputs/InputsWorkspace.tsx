@@ -22,7 +22,7 @@ import { areaHead, cardAnchor, type InputsLike, nextText, normLabel, productFor,
 import { type ArtifactView, STEP_ROUTES } from "@/lib/pipeline";
 import { screenHref } from "@/lib/screens";
 import { AREA_NAME, askAt, elsewhereText, type FormulationWay, formulationWays, inputsHref, STATUS_MEANS, plural as count, studyWay,
-         profileText, valueWord } from "@/lib/words";
+         profileText, valueWord, whenText } from "@/lib/words";
 
 import { AddDataMenu, type AddDataOpen } from "./AddDataMenu";
 import { DOCUMENTS, FILES, SEARCH, blindingChanged, inputsAfter, valuesAfter, valuesArrived } from "./after";
@@ -104,7 +104,7 @@ function SourcesRead({ run }: { run: NonNullable<LiteratureRun["sources"]> }) {
   if (!sources.length) return null;
   return (
     <section className="sources-read" data-testid="sources-read">
-      <h3>Read by code from the structured sources <span className="muted">{new Date(run.started_at).toLocaleString()}</span></h3>
+      <h3>Read by code from the structured sources <span className="muted">{whenText(run.started_at)}</span></h3>
       <ul>
         {sources.map((s) => (
           <li key={s.name} data-testid={`source-${s.name}`}>

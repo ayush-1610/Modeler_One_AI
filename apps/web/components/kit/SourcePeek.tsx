@@ -3,11 +3,13 @@
 // The source peek (docs/plans/2026-11-03-inputs-and-client-data.md §3.3; the owner, 2026-11-03): a small icon at the top
 // right of a parameter's card opens its source in the centre of the screen, over the page, which stays visible behind a
 // dimmed backdrop (like Notion's centre peek). A sheet shows as its grid with the cited cells highlighted; a PDF, Word or
-// text document shows its page with the quote marked; a source with no stored file shows its quote and its link. Every
-// project page that shows a source opens it here.
+// text document shows its page with the quote marked; a file of the Data room opens at its place through the room's own
+// routes (PD-02); a source with no stored file shows its quote and its link. Every project page that shows a source opens
+// it here.
 
 import { useState } from "react";
 
+import { RoomSource } from "@/components/dataroom/RoomSource";
 import { Dialog } from "@/components/kit/Dialog";
 import { useResource } from "@/lib/hooks";
 import { withheldWhy } from "@/lib/words";
@@ -94,7 +96,21 @@ function Grid({ text, quote, locator }: { text: string; quote?: string | null; l
   );
 }
 
-function StoredPage({ projectId, source }: { projectId: string; source: PeekSource & { doc_sha256: string } }) {
+/** A cited file: a document of the project's library, else a file of its Data room (a value the room sent cites its own
+ *  file, which the library does not hold). */
+function StoredFile({ projectId, source }: { projectId: string; source: PeekSource & { doc_sha256: string } }) {
+  const docs = useResource("/api/v1/projects/{project_id}/documents", { project_id: projectId });
+  if (!docs.data && !docs.problem) return <p className="muted">Loading the source…</p>;
+  if (docs.problem || docs.data?.documents.some((d) => d.sha256 === source.doc_sha256)) return <StoredPage projectId={projectId} source={source} />;
+  return <RoomSource projectId={projectId} source={source}
+                     otherwise={(why) => <StoredPage projectId={projectId} source={source} unserved={why} />} />;
+}
+
+function StoredPage({ projectId, source, unserved }: {
+  projectId: string; source: PeekSource & { doc_sha256: string };
+  /** why the Data room does not serve the file either, said when the library has no such page */
+  unserved?: string;
+}) {
   const [pageNo, setPageNo] = useState(source.page ?? 1);
   const docs = useResource("/api/v1/projects/{project_id}/documents", { project_id: projectId });
   const { data: page, problem } = useResource("/api/v1/projects/{project_id}/documents/{sha256}/pages/{page}",
@@ -115,7 +131,7 @@ function StoredPage({ projectId, source }: { projectId: string; source: PeekSour
         )}
         {/* a file that holds a blinded study's values (D-15): its pages come with their digits masked, and the original is
             not offered (it would show them) */}
-        {!page?.blinded && (
+        {!page?.blinded && (doc || !problem) && (
           <a className="btn small" href={`/api/v1/projects/${projectId}/documents/${source.doc_sha256}/raw`} target="_blank" rel="noreferrer">
             Open the original</a>
         )}
@@ -123,8 +139,9 @@ function StoredPage({ projectId, source }: { projectId: string; source: PeekSour
       {page?.blinded && <p className="delivery-withheld m-0" data-testid="peek-withheld">Withheld (blinded): every number of this file is
         masked here, on every page: {withheldWhy(page.blinded_by ?? [])}.</p>}
       {doc?.warnings.map((w) => <div key={w} className="banner warn">{w}</div>)}
-      {problem && <div className="banner err">{problem}</div>}
-      {!page ? <p className="muted">Loading the source…</p>
+      {problem && <div className="banner err" role="alert">{unserved ?? problem}</div>}
+      {problem && source.quote && <blockquote className="peek-quote"><mark>{source.quote}</mark></blockquote>}
+      {!page ? !problem && <p className="muted">Loading the source…</p>
         : table ? <Grid text={page.text} quote={quote} locator={source.locator} />
           : <pre className="doc-page">{highlight(page.text, quote)}</pre>}
     </>
@@ -141,7 +158,7 @@ export function SourcePeek({ projectId, source, label, onClose }: {
     <Dialog title={label ? `Source of ${label}` : "The source"} size="peek" onClose={onClose} testId="source-peek" dismiss>
       {where && <p className="muted peek-where">{where}</p>}
       <div className="peek-body">
-        {source.doc_sha256 ? <StoredPage projectId={projectId} source={{ ...source, doc_sha256: source.doc_sha256 }} />
+        {source.doc_sha256 ? <StoredFile projectId={projectId} source={{ ...source, doc_sha256: source.doc_sha256 }} />
           : (
             <>
               {source.quote ? <blockquote className="peek-quote"><mark>{source.quote}</mark></blockquote>

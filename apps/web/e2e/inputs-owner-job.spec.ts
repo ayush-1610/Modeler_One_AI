@@ -352,7 +352,7 @@ test("the owner's job: files uploaded, layouts checked, values linked with arms,
   await expect(card.getByTestId(`spot-state-${study}`)).toHaveText("complete");
   await expect(card.getByTestId(`delivery-ready-${study}`)).toBeVisible();
   // recorded: folded to its one-line result (OWN-9); showing its values again reads them, it never draws again
-  await expect(card.getByTestId(`spot-done-${study}`)).toContainText(/Every value drawn matches its source · recorded by dev-user, \d{1,2} \w{3} \d{4}, \d\d:\d\d/);
+  await expect(card.getByTestId(`spot-done-${study}`)).toContainText(/Every value drawn matches its source · recorded by dev-user, \d{1,2} \w{3} \d{4}, \d\d:\d\d UTC/);
   await expect(card.getByTestId(`spot-values-${study}`)).toHaveCount(0);
   const drawId = async () => (await read<{ spot_check: { draw_id: string; state: string } }>(request, `delivery/subjects/study/${study}`)).spot_check;
   const recorded = await drawId();
@@ -367,7 +367,7 @@ test("the owner's job: files uploaded, layouts checked, values linked with arms,
   // its tables, the 2 links of its arms' values and the note marked as not data in its own file (final review gaps 6, 9)
   const listed = card.getByTestId(`delivery-decisions-own-${study}`).locator('[data-testid^="decision-"]');
   await expect(listed).toHaveCount(15);
-  for (const text of await listed.allInnerTexts()) expect(text).toMatch(/(dev-user|e2e-fixture), \d{1,2} \w{3} \d{4}, \d\d:\d\d · “.+”/);
+  for (const text of await listed.allInnerTexts()) expect(text).toMatch(/(dev-user|e2e-fixture), \d{1,2} \w{3} \d{4}, \d\d:\d\d UTC · “.+”/);
   const decision = (what: string | RegExp) => listed.filter({ hasText: what });
   // a layout names every file it reads
   await expect(decision("Table layout approved: the individual PK table of OJ-101 Reference.xlsx, OJ-101 Test.xlsx and lab-export-0412.xlsx"))
@@ -424,9 +424,9 @@ test("the owner's job: files uploaded, layouts checked, values linked with arms,
   await confirm.getByTestId("delivery-confirm-done").click();
 
   // --- in the model: the card says who signed, when and what loaded (as many datasets as the dialog said); Done ---
-  await expect(page.getByTestId(`card-loaded-study:${seed.study}`)).toContainText(/Signed by Dev User on \d{1,2} \w{3} \d{4}, \d\d:\d\d\. In the model: 3 datasets/);
+  await expect(page.getByTestId(`card-loaded-study:${seed.study}`)).toContainText(/Signed by Dev User on \d{1,2} \w{3} \d{4}, \d\d:\d\d UTC\. In the model: 3 datasets/);
   await expect(card.getByTestId(`delivery-manifestation-${study}`)).toContainText("Dev User | Reviewed |");
-  await expect(card).toContainText(/In the model since \d{4}-\d\d-\d\d \d\d:\d\d: 3 datasets/);
+  await expect(card).toContainText(/In the model since \d{1,2} \w{3} \d{4}, \d\d:\d\d UTC: 3 datasets/);
   await expect(card.getByTestId(`delivery-confirm-${study}`)).toHaveCount(0);
   await expect(page.getByTestId(`study-status-study:${seed.study}`)).toHaveText("Done");
   // the Model inputs list on Clinical studies holds the study and each arm, as studies of the model
@@ -493,7 +493,7 @@ test("the owner's job: files uploaded, layouts checked, values linked with arms,
   await expect(page.getByTestId(`card-changed-study:${seed.study}`)).toContainText(/Changed since signed by Dev User on .*: confirm again/);
   const changed = page.getByTestId(`card-changed-since-${study}`);
   await expect(changed).toContainText("Given back (counted again): sheet Means, cell A19 of OJ-101 plasma means.xlsx");
-  await expect(changed).toContainText(/dev-user, \d{1,2} \w{3} \d{4}, \d\d:\d\d · “the re-assay count is asked of the lab”/);
+  await expect(changed).toContainText(/dev-user, \d{1,2} \w{3} \d{4}, \d\d:\d\d UTC · “the re-assay count is asked of the lab”/);
   await shot(page, "7-changed-since-signed");
 
   // --- what is left points to where it is done (this job's gap 11): the tablet study's missing formulation opens
