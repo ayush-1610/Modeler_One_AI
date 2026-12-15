@@ -192,6 +192,20 @@ def test_a_replay_with_a_file_not_recorded_asks_the_model_and_fails(tmp_path):
     assert "Record again" in run["error"]
 
 
+def test_a_recording_with_a_file_that_broke_writes_nothing(tmp_path):
+    """T95: the run goes on past a file whose reading raised, and ends done; a recording stands for the whole delivery."""
+    class Breaks(ScriptedReader):
+        def complete(self, messages, tools):
+            if not getattr(self, "broke", False):
+                self.broke = True
+                raise RuntimeError("the reader broke")
+            return super().complete(messages, tools)
+
+    with pytest.raises(RuntimeError, match="1 files were not read.*the reader broke"):
+        rr.record("03-midazolam-ddi", Breaks(), tmp_path / "fixtures", tmp_path / "work")
+    assert not (tmp_path / "fixtures").exists()
+
+
 def test_the_recording_script_calls_nothing_without_a_yes(monkeypatch, capsys):
     monkeypatch.setattr(rr, "_paid_model", lambda *a: pytest.fail("a paid model was set up without --yes"))
     assert rr.main(["--project", "03-midazolam-ddi"]) == 0

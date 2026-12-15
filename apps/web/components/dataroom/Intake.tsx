@@ -34,11 +34,14 @@ const dollars = (n: number) => `$${n.toFixed(2)}`;
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
-/** A finished run in one line: what was read and what waits (the steps open on a click). */
+/** A finished run in one line: what was read, the files it left unread (a run goes on past them, T95) and what waits (the
+ *  steps open on a click). */
 function summary(run: Run): string {
   const read = run.stages.find((s) => s.id === "read");
+  const extract = run.stages.find((s) => s.id === "extract");
+  const unread = extract && /gave no answer|could not be read/.test(extract.note) ? `AI reading: ${extract.note}` : "";
   const skipped = run.stages.filter((s) => s.state === "skipped" && s.note).length;
-  return [read?.state === "done" ? read.note : "", skipped ? `${skipped} ${skipped === 1 ? "step waits" : "steps wait"} for an AI model` : "",
+  return [read?.state === "done" ? read.note : "", unread, skipped ? `${skipped} ${skipped === 1 ? "step waits" : "steps wait"} for an AI model` : "",
           run.finished_at ? `finished ${when(run.finished_at)}` : ""].filter(Boolean).join(" · ");
 }
 

@@ -326,6 +326,8 @@ def run_room(store: DataRoomStore, *, chat_for: Callable[[str], ChatModel | str 
             note = note or run.stage(sid)["note"]
             if unanswered := sum(1 for n in before if ": no answer (" in n):
                 note += f"; {unanswered} {'file' if unanswered == 1 else 'files'} tried before the pause gave no answer"
+            if broken := sum(1 for n in before if ": could not be read (" in n):
+                note += f"; {broken} {'file' if broken == 1 else 'files'} tried before the pause could not be read"
             switches = getattr(model, "switches", [])
             if switches:
                 # said where the run is shown (the governance review: the switch is told, with what went where)

@@ -427,6 +427,38 @@ def test_tool_calls_written_into_the_text_are_read_and_bad_arguments_go_back_to_
     assert "__unparsed__" in call.arguments           # run_tool_loop answers the model: "not valid JSON, call again"
 
 
+def test_a_broken_tool_call_is_never_sent_back_as_it_was_written():
+    """T95: a proxy may parse the arguments of the calls in the conversation it is sent, and fail on one that is not JSON
+    however often it is asked again. This one does, with the words the in-house model's proxy gave on 2026-12-11."""
+    sent: list = []
+
+    def handler(request):
+        messages = json.loads(request.content)["messages"]
+        sent.append(messages)
+        for m in messages:
+            for call in m.get("tool_calls") or []:
+                try:
+                    json.loads(call["function"]["arguments"])
+                except ValueError as exc:
+                    return httpx.Response(500, json={"error": {"message": f"litellm.APIConnectionError: {exc}"}})
+        if len(sent) == 1:
+            call = {"id": "c0", "type": "function", "function": {"name": "record", "arguments": '{"value": 10}{"value": 10}'}}
+        elif len(sent) == 2:
+            call = {"id": "c1", "type": "function", "function": {"name": "record", "arguments": '{"value": 10}'}}
+        else:
+            return httpx.Response(200, json=_completion(content="DONE"))
+        return httpx.Response(200, json={"model": "m", "choices": [{"message": {"role": "assistant", "content": "", "tool_calls": [call]}}]})
+
+    got: list[int] = []
+    tool = Tool("record", "record a value", {"type": "object", "properties": {"value": {"type": "integer"}}},
+                     lambda value: got.append(value) or "saved")
+    out = run_tool_loop(_chat(handler, max_retries=0), system="s", user="u", tools=[tool], max_turns=5, log_step=lambda s: None)
+    assert out.status == "COMPLETED" and got == [10]
+    # the model is told what it wrote and why it was refused, as text, under the call it answers
+    refused = next(m for m in sent[1] if m["role"] == "tool")
+    assert refused["tool_call_id"] == "c0" and "not valid JSON" in refused["content"] and '{"value": 10}{"value": 10}' in refused["content"]
+
+
 class ScriptedModel:
     provider = "test"
     model = "scripted"

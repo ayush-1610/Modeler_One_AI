@@ -19,13 +19,14 @@ the file's own block last.
 from __future__ import annotations
 
 import json
+import logging
 import re
 from collections.abc import Callable, Sequence
 from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
-from modeler_agents.dataroom.run import RUN_STAGES, note_about, unavailable
+from modeler_agents.dataroom.run import RUN_STAGES, RunPaused, note_about, unavailable
 from modeler_agents.llm import ChatModel, LoopOutcome, Tool, run_tool_loop
 from modeler_intake.room import (
     LINES_VERSION,
@@ -45,6 +46,8 @@ from modeler_project.dataroom.cdisc import describe_room
 from modeler_project.dataroom.extract import check_fact, read_table
 from modeler_project.dataroom.model import FileView
 from modeler_project.dataroom.store import DataRoomStore
+
+logger = logging.getLogger(__name__)
 
 # One version per agent (plan 2026-11-26 §4, decision 4). dataroom-5: one instruction text for every file (the
 # extractor's fields and table roles moved to the file's block), the delivery's block before the file's, and the answer
@@ -336,6 +339,16 @@ def _used_files(store: DataRoomStore) -> dict[str, tuple[FileView, SourceDocumen
         if doc is not None:
             out[f.path] = (f, doc)
     return out
+
+
+def unread_text(broke: Sequence[tuple[str, Exception]], named: int = 3) -> str:
+    """The files a stage could not read, for its one-line summary ("" when none): each with the kind of error only, since
+    an error's words may quote the file; they are in the stage's notes only."""
+    if not broke:
+        return ""
+    names = ", ".join(f"{path} ({type(exc).__name__})" for path, exc in broke[:named])
+    more = f" and {len(broke) - named} more" if len(broke) > named else ""
+    return f"{len(broke)} could not be read: {names}{more}"
 
 
 class _Notes:
@@ -652,12 +665,15 @@ def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, s
     (`frozen.add_items`), kept apart until the next send. `again` (a person's "re-read", plan T80): each file is read
     anew into a reading beside the project's (`frozen.reread`), and nothing the project uses changes until a person
     accepts it. A stop in the middle of a file (a pause, a spent cap) freezes nothing
-    of it, and a file whose reading got no answer (`NotAnswered`) is left unread, said in the stage's notes, and read
-    from its start by the next run. `focus_chars` is not used: the reader shows a file as its own rules say. `keep`:
+    of it, and a file whose reading got no answer (`NotAnswered`) or raised anything else (T95) is left unread, said in
+    the stage's notes and named in its summary, and read from its start by the next run: one file never ends the run.
+    `focus_chars` is not used: the reader shows a file as its own rules say. `keep`:
     the notes this pass keeps beside its own (`_Notes`)."""
     from modeler_agents.dataroom.checklist_reader import NotAnswered
     from modeler_agents.dataroom.frozen import add_items, import_extraction, made_from, reading_for, reread
+    from modeler_agents.spend import BudgetCapReached
     from modeler_project.dataroom.file_readings import ReadingStore
+    from modeler_project.dataroom.reading import own_document, raised_at
     from modeler_project.dataroom.reading_changes import write_extraction
     from modeler_project.dataroom.reading_checklists import checklists
 
@@ -668,57 +684,68 @@ def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, s
     readings, sets, project = ReadingStore(store.ws), checklists(), store.ws.project_id
     todo = [(path, f, doc) for path, (f, doc) in docs.items() if path not in coded]
     notes = _Notes(store, "extract", keep, failed=code_notes, done=coded)   # written as each file fails (P22)
-    read_now = frozen = imported = gained = anew = 0
+    read_now = frozen = imported = gained = anew = unanswered = short = 0
+    broke: list[tuple[str, Exception]] = []
     label = getattr(model, "label", f"{model.provider}/{model.model}")
     step(0, len(todo))
     for done, (path, f, doc) in enumerate(todo, start=1):
-        known = store.extraction(f.sha256)
-        if (readings.used(f.sha256, project) is None and known is not None
-                and known[1].get("agent") not in ("code", "reader")):
-            # made per question before the switch (Review focus 1): kept as it is, read "imported" for this project
-            import_extraction(store, readings, f.sha256, known[0], project_id=project, by=actor)
-            imported += 1
-            if not again:                       # a re-read goes on: the imported reading is what it is compared with
-                notes.done(path)
-                step(done, len(todo), path)
-                continue
-
         def log(s: dict[str, Any], path: str = path) -> None:
             store.log_agent_step(stage="extract", file=path, model=label, step=s)
 
+        said_of = ""                            # what this pass could not do with the file, for the stage's notes
         try:
-            if again:
+            known = store.extraction(f.sha256)
+            before = (readings.used(f.sha256, project) is None and known is not None
+                      and known[1].get("agent") not in ("code", "reader"))
+            if before:
+                # made per question before the switch (Review focus 1): kept as it is, read "imported" for this project
+                import_extraction(store, readings, f.sha256, known[0], project_id=project, by=actor)
+                imported += 1
+            if again:                           # an imported reading is what a re-read is compared with
+                own_document(store, f, doc)
                 reread(store, readings, f.sha256, model=model, second=second, by=actor, log_step=log, sets=sets,
                        checker=checker)
                 anew += 1
-                notes.done(path)
-                step(done, len(todo), path)
-                continue
-            reading, now = reading_for(store, readings, path, doc, f.sha256, model=model, second=second, by=actor,
-                                       log_step=log, ocr=bool(f.ocr_pages), sets=sets, checker=checker)
+            elif not before:
+                doc = own_document(store, f, doc)
+                reading, now = reading_for(store, readings, path, doc, f.sha256, model=model, second=second, by=actor,
+                                           log_step=log, ocr=bool(f.ocr_pages), sets=sets, checker=checker)
+                used = f.triage is None or f.triage.purpose == "used"
+                if used and not made_from(known[1] if known is not None else None, reading):
+                    write_extraction(store, reading, path, note=f"frozen reading {reading.reading_id}"
+                                     + ("" if now else ", made before: no model call"))
+                read_now, frozen = read_now + now, frozen + (not now)
+                if used and not now:
+                    try:
+                        gained += add_items(store, readings, f.sha256, doc, model=model, second=second, by=actor, log_step=log,
+                                            ocr=bool(f.ocr_pages), sets=sets, checker=checker) is not None
+                    except (RunPaused, BudgetCapReached):
+                        raise
+                    except Exception as exc:  # noqa: BLE001 - the file is read: only the checklists' new items are not
+                        logger.error("a file's new checklist items could not be read: %s…: %s", f.sha256[:12], raised_at(exc))
+                        said_of = f"{path}: its checklists' new items were not read ({type(exc).__name__}: {str(exc)[:200]})"
+                        short += 1
+        except (RunPaused, BudgetCapReached):   # what stops every file alike stops the run, as before
+            raise
         except NotAnswered as exc:
-            notes.done(path, f"{path}: no answer ({exc.status}{': ' + exc.error[:200] if exc.error else ''})")
-            step(done, len(todo), path)
-            continue
-        read_now, frozen = read_now + now, frozen + (not now)
-        used = f.triage is None or f.triage.purpose == "used"
-        if used and not made_from(known[1] if known is not None else None, reading):
-            write_extraction(store, reading, path, note=f"frozen reading {reading.reading_id}"
-                             + ("" if now else ", made before: no model call"))
-        if used and not now and add_items(store, readings, f.sha256, doc, model=model, second=second, by=actor,
-                                          log_step=log, ocr=bool(f.ocr_pages), sets=sets, checker=checker) is not None:
-            gained += 1
-        notes.done(path)
+            said_of = f"{path}: no answer ({exc.status}{': ' + exc.error[:200] if exc.error else ''})"
+            unanswered += 1
+        except Exception as exc:  # noqa: BLE001 - one file never ends the run (T95): it stays unread, named with why
+            logger.error("a file of the Data room could not be read: %s…: %s", f.sha256[:12], raised_at(exc))
+            said_of = f"{path}: could not be read ({type(exc).__name__}: {str(exc)[:200]})"
+            broke.append((path, exc))
+        notes.done(path, said_of)
         step(done, len(todo), path)
-    unanswered = len(notes.failed) - len(code_notes)
     said = [f"{anew} read again, not used until accepted" if anew else "",
             f"{read_now} read now" if read_now else "",
             f"{frozen} from a frozen reading (no model call)" if frozen else "",
             f"{imported} kept from before frozen readings (no model call)" if imported else "",
             f"{gained} gained the checklists' new items, taken at the next send" if gained else "",
+            f"{short} did not gain the checklists' new items: run again to read them" if short else "",
             f"{len(coded)} described by code" if coded else ""]
-    head = (f"{len(todo) - unanswered} of {len(todo)} files read; {unanswered} gave no answer" if unanswered
-            else f"{len(todo)} files read")
+    unread = [f"{unanswered} gave no answer" if unanswered else "", unread_text(broke)]
+    head = (f"{len(todo) - unanswered - len(broke)} of {len(todo)} files read; " + "; ".join(x for x in unread if x)
+            if any(unread) else f"{len(todo)} files read")
     return head + "".join(f"; {x}" for x in said if x)
 
 

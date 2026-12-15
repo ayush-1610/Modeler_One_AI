@@ -5,15 +5,34 @@ version, in parallel, scans by our OCR engine; a file already read (same bytes, 
 from __future__ import annotations
 
 import hashlib
+import logging
 import multiprocessing
 import os
+import traceback
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import PurePosixPath
 
 from modeler_intake.room import RoomFile, expand_uploads, mark_duplicates, read_file
 from modeler_intake.source import SOURCE_VERSION
+from modeler_intake.source_model import SourceDocument
 from modeler_project.dataroom.model import FileView
 from modeler_project.dataroom.store import DataRoomStore
+
+log = logging.getLogger(__name__)
+
+
+def raised_at(exc: BaseException) -> str:
+    """An error for the server's log, which every tenant shares: its type and where it was raised, never its words (they
+    may quote the file) nor the source lines."""
+    errors, seen = [], set()
+    while exc is not None and id(exc) not in seen:
+        seen.add(id(exc))
+        at = " < ".join(f"{os.path.basename(f.filename)}:{f.lineno} {f.name}"
+                        for f in reversed(traceback.extract_tb(exc.__traceback__)[-8:]))
+        errors.append(f"{type(exc).__name__} at {at}")
+        exc = exc.__cause__ or exc.__context__                                  # type: ignore[assignment]
+    return "; from ".join(errors)
 
 
 def _read_one(args: tuple[str, bytes, bool]) -> RoomFile:
@@ -23,7 +42,28 @@ def _read_one(args: tuple[str, bytes, bool]) -> RoomFile:
         from modeler_intake.ocr import RapidOcr
 
         ocr = RapidOcr()
-    return read_file(path, data, ocr=ocr)
+    try:
+        return read_file(path, data, ocr=ocr)
+    except Exception as exc:  # noqa: BLE001 - one file never ends the delivery's reading (T95): it is unreadable, with why
+        sha = hashlib.sha256(data).hexdigest()
+        log.error("a delivered file could not be read: %s…: %s", sha[:12], raised_at(exc))
+        name = PurePosixPath(path.replace("\\", "/")).name
+        return RoomFile(path=path, name=name, sha256=sha, size_bytes=len(data), kind="other",
+                        read_as=name, state="unreadable", reason=f"the file could not be read ({type(exc).__name__})")
+
+
+def own_document(store: DataRoomStore, file: FileView, doc: SourceDocument) -> SourceDocument:
+    """The file's stored document, used only when it names the content it is filed under. One that names other content
+    (stored by a reader before 2026-12-11 from the copy it made of an image, a turned PDF or a re-delimited export) is
+    read again from the file's bytes and stored in its place (T95), so a stage that starts after the read stage gets it
+    too. KeyError when the project no longer holds the bytes."""
+    if doc.file_sha256 == file.sha256:
+        return doc
+    room = _read_one((file.path, store.file_bytes(file.sha256), bool(file.ocr_pages)))
+    if room.document is None:
+        raise ValueError(room.reason or "the file could not be read again")
+    store.put_doc(file.sha256, room.document)
+    return room.document
 
 
 def file_view(room: RoomFile) -> FileView:

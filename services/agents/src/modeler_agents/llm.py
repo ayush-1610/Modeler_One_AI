@@ -974,9 +974,8 @@ def run_tool_loop(model: ChatModel, *, system: str, user: str, tools: list[Tool]
                   "usage": result.usage, "ms": int((time.monotonic() - asked) * 1000)})   # the call, retries included
         if not result.tool_calls:
             return LoopOutcome("COMPLETED", result.content, turn, usage, answered_by=who(), answered_on=ident())
-        turn_message: dict[str, Any] = {"role": "assistant", "content": result.content or None, "tool_calls": [
-            c.raw or {"id": c.id, "type": "function", "function": {"name": c.name, "arguments": c.raw_arguments or json.dumps(c.arguments)}}
-            for c in result.tool_calls]}
+        turn_message: dict[str, Any] = {"role": "assistant", "content": result.content or None,
+                                        "tool_calls": [_sent_back(c) for c in result.tool_calls]}
         if result.native is not None:     # the provider's own turn, sent back unchanged (Claude's thinking blocks)
             turn_message["native"] = result.native
         messages.append(turn_message)
@@ -987,7 +986,8 @@ def run_tool_loop(model: ChatModel, *, system: str, user: str, tools: list[Tool]
             if tool is None:
                 answer = f"ERROR: unknown tool {call.name!r}; available: {', '.join(by_name)}"
             elif "__unparsed__" in call.arguments:
-                answer = "ERROR: the arguments were not valid JSON; call the tool again with a JSON object"
+                answer = ("ERROR: the arguments were not valid JSON; call the tool again with one JSON object. You wrote: "
+                          + str(call.arguments["__unparsed__"])[:UNPARSED_SHOWN])
             else:
                 try:
                     answer = tool.handler(**call.arguments)
@@ -1016,6 +1016,17 @@ def run_tool_loop(model: ChatModel, *, system: str, user: str, tools: list[Tool]
     return LoopOutcome("INCOMPLETE", "", max_turns, usage, error=f"stopped after {max_turns} turns", answered_by=who(), answered_on=ident())
 
 
+def _sent_back(call: ToolCall) -> dict[str, Any]:
+    """A call as the conversation's next request carries it: as the provider gave it, but never with arguments that are
+    not JSON. A proxy that parses them fails on that request however often it is sent (T95), so the call goes back with
+    none, and what the model wrote is in the answer to it."""
+    if "__unparsed__" in call.arguments:
+        return {"id": call.id, "type": "function", "function": {"name": call.name, "arguments": "{}"}}
+    return call.raw or {"id": call.id, "type": "function",
+                        "function": {"name": call.name, "arguments": call.raw_arguments or json.dumps(call.arguments)}}
+
+
+UNPARSED_SHOWN = 400  # characters of a call that was not JSON shown back to the model that wrote it
 REPEAT_LIMIT = 5      # turns in a row of nothing but calls already made, with the same answers, before the loop stops
 
 
