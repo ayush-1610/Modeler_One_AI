@@ -25,7 +25,7 @@ function union(boxes: (Box | null | undefined)[]): Box | null {
           Math.max(...got.map((b) => b[3]))];
 }
 
-function PageView({ projectId, chip, page }: { projectId: string; chip: Chip; page: number }) {
+export function PageView({ projectId, chip, page }: { projectId: string; chip: Chip; page: number }) {
   const info = useResource(FILE, { project_id: projectId, sha256: chip.sha256 });
   // a quote's chip has no box: its line's cells give it (the page's numbered lines, as the agents read them)
   const lines = useResource(PART, { project_id: projectId, sha256: chip.sha256, part: chip.part }, { enabled: !chip.box });
@@ -59,7 +59,7 @@ function PageView({ projectId, chip, page }: { projectId: string; chip: Chip; pa
   );
 }
 
-function LinesView({ projectId, chip }: { projectId: string; chip: Chip }) {
+export function LinesView({ projectId, chip }: { projectId: string; chip: Chip }) {
   const part = useResource(PART, { project_id: projectId, sha256: chip.sha256, part: chip.part });
   const mark = useRef<HTMLTableRowElement>(null);
   useEffect(() => { mark.current?.scrollIntoView({ block: "center" }); }, [part.data]);

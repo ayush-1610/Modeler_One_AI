@@ -18,7 +18,7 @@ from modeler_api.auth import Principal, require_project, require_role
 from modeler_api.config import SettingsDep
 from modeler_api.execution import RunnerDep
 from modeler_api.responses import answers_without_envelope
-from modeler_api.run_guard import require_cpf_matches_map, require_signed_limits, require_signed_map
+from modeler_api.run_guard import one_campaign_at_a_time, require_cpf_matches_map, require_signed_limits, require_signed_map
 from modeler_api.views.campaigns import CampaignStarted
 
 router = APIRouter(prefix="/api/v1", tags=["campaigns"])
@@ -45,7 +45,8 @@ class CampaignStartRequest(BaseModel):
 async def start_campaign(project_id: str, request: CampaignStartRequest, principal: Author,
                          settings: SettingsDep, runner: RunnerDep) -> dict[str, Any]:
     """Start a modeling campaign through the configured execution backend (local single-node, or Temporal). Outside
-    development, only on a MAP a person signed and on the CPF it signed (`modeler_api.run_guard`)."""
+    development, only on a MAP a person signed and on the CPF it signed; on one server, only when no other campaign of
+    the project is under way, whichever page asks (409; `modeler_api.run_guard`)."""
     require_project(project_id, principal)
     require_signed_map(settings, principal.tenant_id, project_id, request.map_uri)
     require_signed_limits(request.stage_budgets_seconds)
@@ -76,6 +77,7 @@ async def start_campaign(project_id: str, request: CampaignStartRequest, princip
     # campaign's first monitor record is written before `start` returns, so the id handed out is already readable.
     if not settings.read_root:
         raise HTTPException(status_code=503, detail="Local execution needs a read root. Set MODELER_READ_ROOT.")
-    runner.start(campaign_request, read_root=settings.read_root, project=project_id,
-                 question=request.question, model_risk=request.model_risk)
+    with one_campaign_at_a_time(settings, principal.tenant_id, project_id):
+        runner.start(campaign_request, read_root=settings.read_root, project=project_id,
+                     question=request.question, model_risk=request.model_risk)
     return {"campaign_id": campaign_id, "status": "QUEUED", "status_url": f"/api/v1/campaigns/{campaign_id}"}

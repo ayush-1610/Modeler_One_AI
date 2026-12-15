@@ -1035,7 +1035,8 @@ export interface paths {
         /**
          * Start Campaign
          * @description Start a modeling campaign through the configured execution backend (local single-node, or Temporal). Outside
-         *     development, only on a MAP a person signed and on the CPF it signed (`modeler_api.run_guard`).
+         *     development, only on a MAP a person signed and on the CPF it signed; on one server, only when no other campaign of
+         *     the project is under way, whichever page asks (409; `modeler_api.run_guard`).
          */
         post: operations["start_campaign_api_v1_projects__project_id__campaigns_post"];
         delete?: never;

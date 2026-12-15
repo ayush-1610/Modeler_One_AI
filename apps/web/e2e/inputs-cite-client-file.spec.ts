@@ -80,7 +80,7 @@ test("a client report with no DOI or URL is cited by its file in the project, an
   await expect(panel).toBeVisible();
   await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
   await expect(panel.getByTestId("value-panel-decided")).toHaveText(
-    new RegExp(`^Accepted by ${accepted.decided_by} on \\d{1,2} [A-Z][a-z]{2} \\d{4}, \\d\\d:\\d\\d\\.$`));
+    new RegExp(`^Accepted by ${accepted.decided_by} on \\d{1,2} [A-Z][a-z]{2} \\d{4}, \\d\\d:\\d\\d UTC\\.$`));
   await expect(panel.getByTestId("value-panel-file")).toHaveText("study-report-12.md");
   await expect(panel.getByTestId("value-panel-page")).toHaveText("1");
   await expect(panel.getByTestId("value-panel-value")).toHaveText("0.000015 cm/s");

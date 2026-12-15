@@ -256,4 +256,41 @@ test("a made-up delivery goes from the Data room through Start and Inputs to a s
   await page.getByTestId("campaign-tab-rounds").click();
   await expect(page.getByTestId("round-history")).toContainText("fit perm.intestinal");
   if (!process.env.E2E_ENGINE_COMMAND) await expect(page.getByTestId("engine-warning")).toContainText("Not a PBPK result");
+
+  // --- one campaign at a time (PD-01): while this one waits on a person, the MAP holds the next start and says why, and
+  // the API refuses it whichever page asks
+  if (/escalated|awaiting signature/.test(await page.getByTestId("campaign-status").innerText())) {
+    await page.goto(`/projects/${projectId}/map`);
+    await expect(page.getByTestId("map-readiness")).toContainText("one campaign runs at a time");
+    await expect(page.getByTestId("map-readiness")).not.toContainText("The campaign can start");
+    await expect(page.getByTestId("run-campaign")).toBeDisabled();
+    const staged = (await (await request.get(`${api}/plan`, { headers: AUTH })).json()).data.map.campaign;
+    const second = await request.post(`${api}/campaigns`, { headers: AUTH, data: staged });
+    expect(second.status()).toBe(409);
+    expect((await second.json()).detail).toContain("one campaign of a project runs at a time");
+  }
+
+  // --- a source cited from the Data room opens at its place, wherever it is shown (PD-02): a study's population, filled
+  // from the room, on its page of the PDF; a compound value on its cell of the sheet
+  await page.goto(`/projects/${projectId}/dataroom?section=question`);
+  await page.locator(".brief-list").getByRole("button", { name: /synopsis\.pdf/ }).first().click();
+  const peek = page.getByTestId("source-peek");
+  await expect(peek.getByTestId("room-source").getByTestId("source-page").locator("img")).toBeVisible();
+  await expect(peek.getByTestId("source-highlight")).toBeVisible();
+  await expect(peek.getByText("no such document page")).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("room-source-page.png") });
+  await peek.getByTestId("source-peek-close").click();
+  await page.goto(`/projects/${projectId}/inputs?tab=compound`);
+  await page.getByTestId("peek-phys.solubility.ref").click();
+  await expect(peek.getByTestId("source-cell")).toHaveText("0.21");
+  await page.screenshot({ path: test.info().outputPath("room-source-cell.png") });
+
+  // --- one moment reads the same on every screen, its zone said (PD-03)
+  await page.goto(`/projects/${projectId}/map`);
+  const signedAt = /\d{1,2} \w{3} \d{4}, \d\d:\d\d UTC/.exec(await page.getByTestId("map-signed").innerText())?.[0];
+  expect(signedAt).toBeTruthy();
+  await page.goto(`/projects/${projectId}/run`);
+  await expect(page.getByTestId("run-readiness")).toContainText(signedAt!);
+  await page.goto(`/projects/${projectId}/dataroom`);
+  await expect(page.getByText(/Sent to PK-Sim by .+ at \d{1,2} \w{3} \d{4}, \d\d:\d\d UTC/).first()).toBeVisible();
 });

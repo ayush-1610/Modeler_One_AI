@@ -19,6 +19,7 @@ export function RunCampaignButton({
   questionId,
   compound,
   stages,
+  held = null,
   openAt = "/campaigns/",
 }: {
   projectId: string;
@@ -26,6 +27,8 @@ export function RunCampaignButton({
   compound: string;
   /** Omit to run every MS-01 stage (the default): a stage without data is skipped with its reason. */
   stages?: string[];
+  /** Why nothing starts now (a campaign of the project is under way), said beside the held button; null when it may. */
+  held?: string | null;
   /** Where the started campaign opens, its id appended: its own page (the default), or the Run screen's
    *  `/projects/{id}/run?campaign=` (T92), so a start from there stays on the Run screen. */
   openAt?: string;
@@ -90,8 +93,9 @@ export function RunCampaignButton({
         <div className="row items-center gap-10">
           {/* preparing is the project owner's (UX-09); signing the plan it shows is a reviewer's, never held here */}
           <ReadOnlyControls projectId={projectId}>
-            <button className="btn primary" disabled={busy} onClick={prepare}>{busy ? "Preparing…" : "Prepare the plan"}</button>
+            <button className="btn primary" disabled={busy || held !== null} onClick={prepare}>{busy ? "Preparing…" : "Prepare the plan"}</button>
           </ReadOnlyControls>
+          {held && <span className="muted" data-testid="run-plan-held">{held}</span>}
           {step && <span className="muted">{step}</span>}
         </div>
       )}
@@ -130,7 +134,7 @@ export function RunCampaignButton({
                 recorded with your name and the time.
               </p>
               <div className="row items-center gap-10">
-                <button className="btn primary" disabled={busy || facts.blockers.length > 0} onClick={() => signAndRun(prepared)}>
+                <button className="btn primary" disabled={busy || held !== null || facts.blockers.length > 0} onClick={() => signAndRun(prepared)}>
                   {busy ? "Working…" : signedSha === prepared.map_sha256 ? "Start the campaign again" : "Sign the plan and run"}
                 </button>
                 <button className="btn" disabled={busy} onClick={again}>Prepare again</button>

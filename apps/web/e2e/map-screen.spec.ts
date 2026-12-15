@@ -93,7 +93,7 @@ test("the MAP: what is signed and its meaning, signed by after a reload, the cha
   await expect(page.getByTestId("go-to-run")).toHaveAttribute("href", `/projects/${projectId}/run`);
   await expect(page.getByTestId("approve-and-sign")).toBeDisabled();             // nothing waits for a signature
   await page.reload();
-  await expect(page.getByTestId("map-signed")).toContainText(/MAP v1 signed by .+ on \d{1,2} \w{3} \d{4}, \d\d:\d\d/);
+  await expect(page.getByTestId("map-signed")).toContainText(/MAP v1 signed by .+ on \d{1,2} \w{3} \d{4}, \d\d:\d\d UTC/);
   await expect(page.getByTestId("map-status")).toContainText("Signed");
   await expect(page.getByTestId("sign-acceptance")).toContainText("medium model risk");          // the review read in
   await page.screenshot({ path: test.info().outputPath("map-signed.png"), fullPage: true });

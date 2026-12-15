@@ -261,7 +261,7 @@ test("numbers not read: a file's loose numbers marked as not data in one go, res
   await bar.getByTestId("bulk-notread-last").click();
   await bar.getByTestId("bulk-notread-submit").click();
   await expect(table.getByTestId(`notread-${raw}`)).not.toContainText("loose number");
-  const refused = "reviewer-b marked sheet Product, cell F1 as not data on 15 Nov 2026, 10:21: “a header of the template”. Restore it to decide again.";
+  const refused = "reviewer-b marked sheet Product, cell F1 as not data on 15 Nov 2026, 10:21 UTC: “a header of the template”. Restore it to decide again.";
   await expect(table.getByTestId(`notread-row-problem-${tpl}`)).toHaveText(refused);
   await expect(bar.getByTestId("bulk-notread-problems")).toHaveText(`client-template-filled.xlsx: ${refused}`);
   await expect(page.getByTestId("todo-live")).toContainText("client-raw.xlsx: ");

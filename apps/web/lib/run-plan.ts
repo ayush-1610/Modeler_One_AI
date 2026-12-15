@@ -66,10 +66,22 @@ export type StartState = {
   body: Schema<"CampaignStartRequest"> | null;
 };
 
-const IN_PROGRESS = ["QUEUED", "RUNNING", "ESCALATED"];
+const IN_PROGRESS = ["QUEUED", "RUNNING", "ESCALATED", "AWAITING_SIGNATURE"];
 
-/** A campaign that has not ended: queued, running, or stopped for a decision. */
+/** A campaign that has not ended: queued, running, or stopped for a person's decision or signature (the API's
+ *  `run_guard.UNDER_WAY`). */
 export const inProgress = (status: string | null | undefined) => IN_PROGRESS.includes(status ?? "");
+
+/** A campaign that has stopped for a person: nothing moves until they decide or sign. */
+export const waitsOnPerson = (status: string | null | undefined) => status === "ESCALATED" || status === "AWAITING_SIGNATURE";
+
+/** Why no other campaign of the project starts while this one has not ended: the one wording every start shows. The API
+ *  refuses such a start too (409, `run_guard.one_campaign_at_a_time`). */
+export function underWayWhy(c: { id: string; status: string }): string {
+  const what = c.status === "ESCALATED" ? "waits on a decision: decide it first (a signed abort ends it)"
+    : c.status === "AWAITING_SIGNATURE" ? "waits on a signature: sign or abort it first" : `is ${c.status.toLowerCase()}`;
+  return `Campaign ${c.id} ${what}${waitsOnPerson(c.status) ? ";" : ":"} one campaign runs at a time.`;
+}
 
 /** The start of a campaign from the signed MAP (the call Review & sign made: `POST /campaigns` with the MAP's staged
  *  inputs), held back while the MAP is missing, unsigned, waits on deviations or is out of date, or a campaign is under
@@ -99,15 +111,11 @@ export function startState(plan: PlanRead | null, problem: string | null,
   }
   if (!plan.map.campaign) return wait("map", `MAP v${version} holds no staged campaign inputs: sign it again on the MAP.`, map);
   if (running === "unknown") {
-    // the API starts a second campaign beside a running one: the screen is the only check, so it waits for the list
+    // the API refuses a second campaign beside one under way; the screen says so before the press, so it waits for the list
     return wait("campaign", "This project's campaigns could not be read, so whether one is under way is not known: the start "
       + "waits until they can be read.", map);
   }
-  if (running) {
-    return wait("campaign", running.status === "ESCALATED"
-      ? `Campaign ${running.id} waits on a decision: decide it first (a signed abort ends it); one campaign runs at a time.`
-      : `Campaign ${running.id} is ${running.status.toLowerCase()}: one campaign runs at a time.`, map);
-  }
+  if (running) return wait("campaign", underWayWhy(running), map);
   return { ready: true, waits: null, why: null, map, body: plan.map.campaign as Schema<"CampaignStartRequest"> };
 }
 

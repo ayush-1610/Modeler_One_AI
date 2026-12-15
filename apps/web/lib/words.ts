@@ -891,14 +891,17 @@ export const DISPOSITION_WORD: Record<string, string> = {
 /** The intake rules, as the chip says them: "Intake rules v0.1 · UNVERIFIED" (UNVERIFIED stays upper case: CLAUDE.md). */
 export const rulesText = (rules: { version: string; status: string }) => `Intake rules v${rules.version} · ${rules.status}`;
 
-/** A date and time as a person reads it: "14 Nov 2026, 18:15" (UTC, as recorded). */
-export function whenText(iso: string | null | undefined): string {
+/** A date and time as every screen shows it: "14 Nov 2026, 18:15 UTC" (PD-03). The zone is always UTC, as recorded, and
+ *  always said, so a signature reads the same to every person on every page; `seconds` for the audit records, whose
+ *  order within a minute matters. */
+export function whenText(iso: string | null | undefined, { seconds = false }: { seconds?: boolean } = {}): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()];
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getUTCDate()} ${month} ${d.getUTCFullYear()}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+  return `${d.getUTCDate()} ${month} ${d.getUTCFullYear()}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}${
+    seconds ? `:${pad(d.getUTCSeconds())}` : ""} UTC`;
 }
 
 /** A decision someone made already, as a 409 `CONFLICT` names it (`detail.decided`): who, when, why, and where (a

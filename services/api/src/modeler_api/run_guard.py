@@ -14,11 +14,17 @@ time gets a larger budget in the plan, signed again.
 And the campaign runs on the parameters its MAP signed (D-36, 2026-10-19): the CPF handed to the run has the values,
 units, fit stages, bounds and plausibility ranges the MAP's parameter table records. Outside development a CPF that
 departs from it is refused; a development run records the differences at S0.
+
+One campaign of a project runs at a time (PD-01, 2026-12-15), in every deployment: a campaign that is queued, running, or
+stopped for a person's decision or signature holds the next start back until it ends. The check and the new campaign's
+first record are one step (`one_campaign_at_a_time`), so two presses together start one.
 """
 
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import unquote, urlparse
@@ -146,3 +152,27 @@ def require_cpf_matches_map(cpf_uri: str, map_uri: str) -> None:
         raise HTTPException(status_code=409, detail="The campaign's CPF is not the one its MAP signed: " + shown + ". Bring "
                                                     "the plan up to date and sign it again, or start the campaign from the "
                                                     "signed MAP's own CPF.")
+
+
+# a campaign that has not ended, and what it does; `lib/run-plan.ts` says the same before the press
+UNDER_WAY = {"QUEUED": "is queued", "RUNNING": "is running",
+             "ESCALATED": "waits on a decision: decide it first (a signed abort ends it)",
+             "AWAITING_SIGNATURE": "waits on a signature: sign or abort it first"}
+
+
+@contextmanager
+def one_campaign_at_a_time(settings: Settings, tenant_id: str, project_id: str) -> Iterator[None]:
+    """Hold the tenant's campaign starts for the block and refuse (409) while a campaign of the project has not ended.
+    The block writes the new campaign's first record, so a start waiting for the lock finds it."""
+    from modeler_storage.filestore import FileReadStore
+    from pbpk_domain.atomic_io import file_lock
+
+    store = FileReadStore(settings.read_root)
+    with file_lock(store.root / tenant_id / "campaign-start"):
+        for campaign in store.list_campaigns(tenant_id):
+            if not isinstance(campaign, dict) or campaign.get("project") != project_id:
+                continue
+            if why := UNDER_WAY.get(str(campaign.get("status"))):
+                raise HTTPException(status_code=409, detail=f"campaign {campaign.get('id')} {why}; one campaign of a "
+                                                            "project runs at a time")
+        yield

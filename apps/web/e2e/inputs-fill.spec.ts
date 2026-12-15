@@ -111,7 +111,7 @@ test("loose values are linked with new arms and an analyte, a table set aside is
   await oddItem.getByTestId("delivery-region-aside-submit").click();
   await expect(oddItem.getByTestId(`delivery-region-read-${table.region_id}`)).toHaveCount(0);
   await expect(oddItem.getByTestId(`delivery-region-decision-${table.region_id}`))
-    .toContainText(/Marked as not data by .+, \d{4}-\d\d-\d\d \d\d:\d\d: a scratch table, not data/);
+    .toContainText(/Marked as not data by .+, \d{1,2} \w{3} \d{4}, \d\d:\d\d UTC: a scratch table, not data/);
   const restore = oddItem.getByTestId(`delivery-region-restore-${table.region_id}`);
   await expect(restore).toHaveAccessibleName("Restore the table odd-profile of odd-profile.csv");
   await restore.click();
@@ -122,7 +122,7 @@ test("loose values are linked with new arms and an analyte, a table set aside is
   await oddItem.getByTestId("delivery-region-restore-submit").click();
   // the restore stays the table's record, said as a note's is, beside why it is not read
   await expect(oddItem.getByTestId(`delivery-region-decision-${table.region_id}`))
-    .toHaveText(/^Restored by .+, \d{4}-\d\d-\d\d \d\d:\d\d: it is the client's profile after all$/);
+    .toHaveText(/^Restored by .+, \d{1,2} \w{3} \d{4}, \d\d:\d\d UTC: it is the client's profile after all$/);
   await expect(oddItem.getByTestId(`delivery-region-reason-${table.region_id}`)).toHaveText("no layout reads it yet");
   await expect(oddItem.getByTestId(`delivery-region-restore-${table.region_id}`)).toHaveCount(0);
   await expect(oddItem.getByTestId(`delivery-region-aside-${table.region_id}`)).toBeVisible();     // not read, as before
@@ -143,14 +143,14 @@ test("loose values are linked with new arms and an analyte, a table set aside is
   await notedItem.getByTestId("delivery-file-outside-accept-why").fill("a lab note, not data");
   await notedItem.getByTestId("delivery-file-outside-accept-submit").click();
   await expect(noteState).toHaveText("not data");
-  await expect(noteSaid).toContainText(/^Marked as not data by .+, \d{4}-\d\d-\d\d \d\d:\d\d: a lab note, not data$/);
+  await expect(noteSaid).toContainText(/^Marked as not data by .+, \d{1,2} \w{3} \d{4}, \d\d:\d\d UTC: a lab note, not data$/);
   const restoreNote = notedItem.getByTestId(`delivery-outside-restore-${noted.file_id}-0`);
   await expect(restoreNote).toHaveAccessibleName("Restore the note “Note: 2 samples were re-assayed on day 9” of noted-profile.csv");
   await restoreNote.click();
   await notedItem.getByTestId("delivery-outside-restore-form-why").fill("the re-assay matters for the profile");
   await notedItem.getByTestId("delivery-outside-restore-form-submit").click();
   await expect(noteState).toHaveText("not read");
-  await expect(noteSaid).toContainText(/^Restored by .+, \d{4}-\d\d-\d\d \d\d:\d\d: the re-assay matters for the profile$/);
+  await expect(noteSaid).toContainText(/^Restored by .+, \d{1,2} \w{3} \d{4}, \d\d:\d\d UTC: the re-assay matters for the profile$/);
   await expect(restoreNote).toHaveCount(0);
   await shot(page, "2b-note-restored");
   await page.getByTestId("file-toggle-noted-profile.csv").click();

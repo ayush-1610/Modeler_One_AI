@@ -13,6 +13,32 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Fixed: one campaign at a time, sources from the Data room open, one time format (PD-01 to PD-03) (2026-12-15)
+Three defects found by the product assessment of 2026-12-15 (walked on made-up data, stub engine), fixed on the owner's
+word. No science rule, locked file or stored record changed.
+- **PD-01 · A second campaign could start while the first waited for a signed decision.** The Run screen said "one
+  campaign runs at a time", but only that screen checked: the MAP said "The campaign can start", and the API answered 202.
+  - **API:** `POST /projects/{id}/campaigns` answers 409, naming the campaign and what it waits on, while one of the
+    project is queued, running, escalated or awaiting a signature (`run_guard.one_campaign_at_a_time`), in every
+    deployment. The check and the new campaign's first record are one step under a lock, so two presses together start one.
+    The route's description changes in `docs/api/openapi.json`. The Temporal path (not deployed) is not covered.
+  - **Web:** the MAP's "Run the campaign" and the Run screen's "Prepare the plan" are held with the same sentence the
+    start gives (`lib/run-plan.ts` `underWayWhy`). A campaign awaiting a signature now counts as under way there too.
+  - **Impact:** a script that starts several campaigns in one project must wait for each to end, or use a project each.
+- **PD-02 · Sources cited from a Data room file did not open** ("no such document page") for the brief's products and
+  populations and for Inputs' values: the source window asked only the project's library, which does not hold the room's
+  files. `kit/SourcePeek` now opens such a file through the room's own routes, on the cited line or cell
+  (`dataroom/RoomSource.tsx`). Those routes refuse a file D-15 withholds, and the window says why. The brief's cards, which
+  showed only the quote for such a file, open the page as well.
+- **PD-03 · One moment read three ways** (the same signature: "15 Dec 2026, 01:15" in the browser's zone, "14 Dec 2026,
+  19:45" with no zone, "2026-12-14 19:45 UTC"). Every date with a time on screen is now "14 Dec 2026, 19:45 UTC"
+  (`lib/words.ts` `whenText`; with seconds in History's lists). The Data room's times were local and are now UTC. Signature
+  statements keep their signed wording (locked); dates without a time, and the clock of a run in progress, which says its
+  zone, are unchanged.
+- **Tests:** `test_run_integrity.py` (each state that holds a start, those that do not, two starts at once);
+  `e2e/source-place.spec.ts` (places, times and the rule as logic); `e2e/dataroom-to-map.spec.ts` (the three on screen);
+  specs that read a time updated.
+
 ### Reading corrections: appended, never an edit in place, and every one signed with the step-up (T81) (2026-12-12; security)
 - **What changed (project model, API):**
   - **A correction is a new reading** (`file_readings.FactCorrection`, `corrected`, `ReadingStore.correct`): "the file

@@ -63,7 +63,7 @@ test("client files are read cell by cell, sorted, and what the checklist did not
   const productId = (await product.getAttribute("data-testid"))!.replace(/^group-/, "");
   await product.getByTestId(`confirm-${productId}`).click();
   // said once, on the card's head line: who confirmed it and how; the group inside does not repeat it (final review OWN-14)
-  await expect(page.getByTestId(`card-loaded-${productId}`)).toContainText(/Confirmed with the sheet form by dev-user on \d{1,2} \w{3} \d{4}, \d\d:\d\d\./);
+  await expect(page.getByTestId(`card-loaded-${productId}`)).toContainText(/Confirmed with the sheet form by dev-user on \d{1,2} \w{3} \d{4}, \d\d:\d\d UTC\./);
   await expect(product.getByTestId(`group-confirmed-${productId}`)).toHaveCount(0);
   // on its product's card a profile is named without the product (final review OWN-10): the card's title says it
   await openCard(page, "Test 10 mg");                                         // one product card at a time (D-I2)

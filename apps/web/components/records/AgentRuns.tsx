@@ -9,12 +9,13 @@ import { Table } from "@/components/kit/Table";
 import { Clip } from "@/components/kit/Clip";
 import type { Schema } from "@/lib/api";
 import { duration } from "@/lib/runs";
+import { whenText } from "@/lib/words";
 
 type Run = Schema<"AgentRunList">["runs"][number];
 type Step = Record<string, unknown> & { seq?: number; kind?: string; at?: string; content?: Record<string, unknown> };
 
 const STATUS_TONE: Record<string, string> = { COMPLETED: "low", RUNNING: "brand", FAILED: "high", ABORTED: "high" };
-const when = (iso: string | null | undefined) => (iso ? iso.slice(0, 16).replace("T", " ") : "—");
+const when = (iso: string | null | undefined) => whenText(iso) || "—";
 const k = (n: number) => (n >= 10_000 ? `${Math.round(n / 1000)}k` : n.toLocaleString("en-US"));
 
 

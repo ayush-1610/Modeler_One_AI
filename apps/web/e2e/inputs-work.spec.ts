@@ -144,9 +144,9 @@ test("a study the client review's group says the delivery blinds is blinded on i
 test("a decision someone made already is said with who, when and why, never the line's id or a raw place", () => {
   expect(alreadyDecidedText([{ id: "rd-9", by: "dev-user", at: "2026-11-15T10:21:06.462Z", why: "a note about re-assays",
                                where: "s:'Summary'!A10" }]))
-    .toBe("dev-user marked sheet Summary, cell A10 as not data on 15 Nov 2026, 10:21: “a note about re-assays”. Restore it to decide again.");
+    .toBe("dev-user marked sheet Summary, cell A10 as not data on 15 Nov 2026, 10:21 UTC: “a note about re-assays”. Restore it to decide again.");
   expect(alreadyDecidedText([{ id: "ov-12", by: "reviewer-b", at: "2026-11-15T10:30:00Z", why: "as written", check_id: "ck-1" }]))
-    .toBe("reviewer-b accepted it as is on 15 Nov 2026, 10:30: “as written”. The card is read again to show it.");
+    .toBe("reviewer-b accepted it as is on 15 Nov 2026, 10:30 UTC: “as written”. The card is read again to show it.");
   expect(alreadyDecidedText(undefined)).toBeNull();
   expect(alreadyDecidedText([])).toBeNull();
 });
@@ -169,14 +169,14 @@ test("the API's legacy_groups join wins over the label, and a confirmed card is 
   const confirm = model.items.find((i) => i.id === `confirm:${card.key}`)!;
   expect(confirm.label).toBe("Study 230-25");
   expect(confirm.status).toBe("done");
-  expect(confirm.inModel).toBe("Confirmed by dev-user on 14 Nov 2026, 18:15; in the model.");
+  expect(confirm.inModel).toBe("Confirmed by dev-user on 14 Nov 2026, 18:15 UTC; in the model.");
   expect(model.items.filter((i) => i.open && i.subjects.includes(card.key))).toHaveLength(0);
   const confirmed = copy(load("clientamide"));
   const cl1 = confirmed.review!.groups.find((g) => g.id === "study:CL-1")!;
   Object.assign(cl1, { state: "confirmed", confirmed_by: "dev-user", confirmed_at: "2026-11-14T18:15:00Z" });
   const done = buildWork(confirmed).items.find((i) => i.id === "confirm:study:CL-1")!;
   expect(done.status).toBe("done");
-  expect(done.inModel).toBe("Confirmed by dev-user on 14 Nov 2026, 18:15; in the model.");
+  expect(done.inModel).toBe("Confirmed by dev-user on 14 Nov 2026, 18:15 UTC; in the model.");
 });
 
 test("the words: a prefix is a prefix, the checks and the step bar in plain words, places as a person reads them", () => {
@@ -683,7 +683,7 @@ test("a confirmed product says whether its release is set; a tablet study's miss
   expect(releaseOf(model.subjects.find((s) => s.label === "Brand 10 mg")!, sources.inputs)).toEqual({ name: null, needed: false });
   // confirmed is not "in the model" as a formulation: the card says its dissolution is kept and its release is not set
   expect(model.items.find((i) => i.id === `confirm:${card.key}`)!.inModel)
-    .toBe("Confirmed by dev-user on 15 Nov 2026, 09:19; in the model. Its dissolution profile is kept; the formulation's release is not set yet.");
+    .toBe("Confirmed by dev-user on 15 Nov 2026, 09:19 UTC; in the model. Its dissolution profile is kept; the formulation's release is not set yet.");
   // the tablet study's missing formulation is the card's open work, and opens where its release is set
   const item = model.items.find((i) => i.id === "todo:formulation:form.*")!;
   expect(item.open).toBe(true);
@@ -1278,7 +1278,7 @@ test("the spot check says why so many values are drawn, from the draw's own reas
 test("saving a person's entry says before Save that the spot check is drawn again, and which ticks carry over (round 3)", () => {
   const spot = { state: "complete", drawn: 117, always: 17, recorded_by: "dev-user", recorded_at: "2026-11-15T09:42:17.337Z" };
   // the review's 230-23: recorded; the values always checked are drawn again with their ticks, the sample is drawn anew
-  expect(redrawText(spot)).toMatch(/^Saving this changes what the spot check was drawn from, so it is drawn again\. Of the 117 values ticked \(recorded by dev-user on 15 Nov 2026, \d\d:42\), the 17 always checked keep their ticks; the 100 drawn at random are drawn anew, and only those drawn again keep theirs\.$/);
+  expect(redrawText(spot)).toMatch(/^Saving this changes what the spot check was drawn from, so it is drawn again\. Of the 117 values ticked \(recorded by dev-user on 15 Nov 2026, 09:42 UTC\), the 17 always checked keep their ticks; the 100 drawn at random are drawn anew, and only those drawn again keep theirs\.$/);
   expect(redrawText({ ...spot, drawn: 3, always: 0 })).toMatch(/Of the 3 values ticked \(.*\), all were drawn at random: they are drawn anew, and only those drawn again keep their ticks\.$/);
   expect(redrawText({ ...spot, drawn: 2, always: 2 })).toMatch(/Of the 2 values ticked \(.*\), all are always checked and keep their ticks\.$/);
   expect(redrawText({ ...spot, drawn: 18, always: 17 })).toMatch(/the 17 always checked keep their ticks; the 1 drawn at random is drawn anew, and keeps its tick only if drawn again\.$/);
@@ -1298,7 +1298,7 @@ test("saving a person's entry says before Save that the spot check is drawn agai
   expect(lead({ kind: "kept" })).toMatch(/^Keeping one value sets the others aside, which changes what the spot check was drawn from, so it is drawn again:/);
   expect(lead({ kind: "refused" })).toMatch(/^Saying no takes the file's values out of the study, so the spot check is drawn again:/);
   expect(lead({ kind: "joined" })).toMatch(/^Saying yes joins the file's study and its values to this one, so the spot check is drawn again:/);
-  expect(redrawText(spot, { kind: "kept" })).toMatch(/so it is drawn again\. Of the 117 values ticked \(recorded by dev-user on 15 Nov 2026, \d\d:42\), the 17 always checked/);
+  expect(redrawText(spot, { kind: "kept" })).toMatch(/so it is drawn again\. Of the 117 values ticked \(recorded by dev-user on 15 Nov 2026, 09:42 UTC\), the 17 always checked/);
   expect(redrawText({ ...spot, state: "stale" }, { kind: "kept" })).toBeNull();
 });
 

@@ -7,6 +7,7 @@ import { getArtifacts, getAudit, getHistory, getStale, type Change } from "@/lib
 import { getBlinding, getSignatures } from "@/lib/reads";
 import { ApiProblem, Hero } from "@/components/kit";
 import { Clip } from "@/components/kit/Clip";
+import { whenText } from "@/lib/words";
 
 // A project's History (P-21, the console redesign's slice 7): one record at a time, in tabs whose choice is in the
 // address (?tab=): the audit trail (`GET /audit`), the signatures given on its records (`GET /signatures`, R-N09: the
@@ -206,12 +207,12 @@ export default async function HistoryPage({
                   <div className="row">
                     <strong>v{row.version}</strong>
                     <StatusIndicator status={row.status} />
-                    <span className="muted">{new Date(row.created_at).toLocaleString()} · {row.created_by}</span>
+                    <span className="muted">{whenText(row.created_at)} · {row.created_by}</span>
                     <span className="flex-1 minw-0"><Clip text={row.reason} /></span>
                   </div>
                   {row.approvals.map((a) => (
                     <p key={a.at} className="muted m-4-0">
-                      {a.meaning} by {a.printed_name || a.by} · {new Date(a.at).toLocaleString()}
+                      {a.meaning} by {a.printed_name || a.by} · {whenText(a.at)}
                       {a.signature_id ? " · signed (Part 11)" : ""}
                     </p>
                   ))}

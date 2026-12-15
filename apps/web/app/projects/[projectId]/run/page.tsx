@@ -17,7 +17,7 @@ import { preloadSteps, StepWaiting } from "@/components/kit/StepWaiting";
 import { serverGet } from "@/lib/api";
 import { headerRisk } from "@/lib/rated-risk";
 import { getCampaign, getCampaignList, getEscalations, getProject, getStudies } from "@/lib/reads";
-import { campaignHref, inProgress, latestFirst, runHref } from "@/lib/run-plan";
+import { campaignHref, inProgress, latestFirst, runHref, underWayWhy, waitsOnPerson } from "@/lib/run-plan";
 import { screenHref } from "@/lib/screens";
 import { valueWord } from "@/lib/words";
 
@@ -82,7 +82,7 @@ export default async function RunPage({ params, searchParams }: {
   const runnable = Boolean(question && compound && uploaded.length > 0);
   // the list refreshes with the campaign shown while that one runs (its monitor's own refresh); while another of this
   // project's campaigns runs, the screen refreshes for it
-  const refreshForOther = Boolean(underWay && underWay.status !== "ESCALATED" && !(ours && inProgress(c!.status) && c!.status !== "ESCALATED"));
+  const refreshForOther = Boolean(underWay && !waitsOnPerson(underWay.status) && !(ours && inProgress(c!.status) && !waitsOnPerson(c!.status)));
 
   return (
     <main className="run-screen" data-testid="run-screen">
@@ -94,7 +94,7 @@ export default async function RunPage({ params, searchParams }: {
       <ProjectReadOnlyNotice projectId={project.id} />
       {liveStudies.problem && <ApiProblem problem={liveStudies.problem} />}
 
-      {/* the list unread: whether a campaign is under way is not known, so the start waits (the API does not check it) */}
+      {/* the list unread: whether a campaign is under way is not known, so the start waits (the API refuses a second one) */}
       <RunStart projectId={project.id}
                 running={liveList.problem ? "unknown" : underWay ? { id: underWay.id, status: underWay.status } : null} />
 
@@ -126,7 +126,7 @@ export default async function RunPage({ params, searchParams }: {
             ask you for a signed decision, on whatever page you are on.
           </p>
           <RunCampaignButton projectId={project.id} questionId={question!.id} compound={compound}
-                             openAt={`${runHref(project.id)}?campaign=`} />
+                             held={underWay ? underWayWhy(underWay) : null} openAt={`${runHref(project.id)}?campaign=`} />
         </Panel>
       )}
 
