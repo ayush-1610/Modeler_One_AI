@@ -343,7 +343,7 @@ def _used_files(store: DataRoomStore) -> dict[str, tuple[FileView, SourceDocumen
 
 def unread_text(broke: Sequence[tuple[str, Exception]], named: int = 3) -> str:
     """The files a stage could not read, for its one-line summary ("" when none): each with the kind of error only, since
-    an error's words may quote the file; they are in the stage's notes and the server's log."""
+    an error's words may quote the file; they are in the stage's notes only."""
     if not broke:
         return ""
     names = ", ".join(f"{path} ({type(exc).__name__})" for path, exc in broke[:named])
@@ -673,7 +673,7 @@ def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, s
     from modeler_agents.dataroom.frozen import add_items, import_extraction, made_from, reading_for, reread
     from modeler_agents.spend import BudgetCapReached
     from modeler_project.dataroom.file_readings import ReadingStore
-    from modeler_project.dataroom.reading import own_document
+    from modeler_project.dataroom.reading import own_document, raised_at
     from modeler_project.dataroom.reading_changes import write_extraction
     from modeler_project.dataroom.reading_checklists import checklists
 
@@ -721,8 +721,8 @@ def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, s
                                             ocr=bool(f.ocr_pages), sets=sets, checker=checker) is not None
                     except (RunPaused, BudgetCapReached):
                         raise
-                    except Exception as exc:
-                        logger.exception("a file's new checklist items could not be read")
+                    except Exception as exc:  # noqa: BLE001 - the file is read: only the checklists' new items are not
+                        logger.error("a file's new checklist items could not be read: %s…: %s", f.sha256[:12], raised_at(exc))
                         said_of = f"{path}: its checklists' new items were not read ({type(exc).__name__}: {str(exc)[:200]})"
                         short += 1
         except (RunPaused, BudgetCapReached):   # what stops every file alike stops the run, as before
@@ -730,8 +730,8 @@ def extract(store: DataRoomStore, model: ChatModel, *, actor: str, redo: bool, s
         except NotAnswered as exc:
             said_of = f"{path}: no answer ({exc.status}{': ' + exc.error[:200] if exc.error else ''})"
             unanswered += 1
-        except Exception as exc:
-            logger.exception("a file of the Data room could not be read")
+        except Exception as exc:  # noqa: BLE001 - one file never ends the run (T95): it stays unread, named with why
+            logger.error("a file of the Data room could not be read: %s…: %s", f.sha256[:12], raised_at(exc))
             said_of = f"{path}: could not be read ({type(exc).__name__}: {str(exc)[:200]})"
             broke.append((path, exc))
         notes.done(path, said_of)

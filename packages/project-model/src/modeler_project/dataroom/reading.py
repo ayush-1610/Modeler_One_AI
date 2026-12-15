@@ -8,6 +8,7 @@ import hashlib
 import logging
 import multiprocessing
 import os
+import traceback
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import PurePosixPath
@@ -21,6 +22,19 @@ from modeler_project.dataroom.store import DataRoomStore
 log = logging.getLogger(__name__)
 
 
+def raised_at(exc: BaseException) -> str:
+    """An error for the server's log, which every tenant shares: its type and where it was raised, never its words (they
+    may quote the file) nor the source lines."""
+    errors, seen = [], set()
+    while exc is not None and id(exc) not in seen:
+        seen.add(id(exc))
+        at = " < ".join(f"{os.path.basename(f.filename)}:{f.lineno} {f.name}"
+                        for f in reversed(traceback.extract_tb(exc.__traceback__)[-8:]))
+        errors.append(f"{type(exc).__name__} at {at}")
+        exc = exc.__cause__ or exc.__context__                                  # type: ignore[assignment]
+    return "; from ".join(errors)
+
+
 def _read_one(args: tuple[str, bytes, bool]) -> RoomFile:
     path, data, use_ocr = args
     ocr = None
@@ -30,11 +44,12 @@ def _read_one(args: tuple[str, bytes, bool]) -> RoomFile:
         ocr = RapidOcr()
     try:
         return read_file(path, data, ocr=ocr)
-    except Exception as exc:
-        log.exception("a delivered file could not be read")
+    except Exception as exc:  # noqa: BLE001 - one file never ends the delivery's reading (T95): it is unreadable, with why
+        sha = hashlib.sha256(data).hexdigest()
+        log.error("a delivered file could not be read: %s…: %s", sha[:12], raised_at(exc))
         name = PurePosixPath(path.replace("\\", "/")).name
-        return RoomFile(path=path, name=name, sha256=hashlib.sha256(data).hexdigest(), size_bytes=len(data), kind="other",
-                        read_as=name, state="unreadable", reason=f"the file could not be read: {type(exc).__name__}: {exc}")
+        return RoomFile(path=path, name=name, sha256=sha, size_bytes=len(data), kind="other",
+                        read_as=name, state="unreadable", reason=f"the file could not be read ({type(exc).__name__})")
 
 
 def own_document(store: DataRoomStore, file: FileView, doc: SourceDocument) -> SourceDocument:

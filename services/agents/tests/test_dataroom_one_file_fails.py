@@ -67,7 +67,7 @@ def _stage(run: dict[str, Any], sid: str) -> dict[str, Any]:
     return next(s for s in run["stages"] if s["id"] == sid)
 
 
-def test_a_file_whose_reading_raises_is_left_unread_and_the_run_goes_on(tmp_path):
+def test_a_file_whose_reading_raises_is_left_unread_and_the_run_goes_on(tmp_path, caplog):
     store = _store(tmp_path)
     run = _run(store, Reader(RuntimeError("the reader broke")), ["read", "extract", "check"])
     assert run["state"] == "done", run["error"]
@@ -75,6 +75,8 @@ def test_a_file_whose_reading_raises_is_left_unread_and_the_run_goes_on(tmp_path
     assert extract["done"] == 3 and extract["note"].startswith("2 of 3 files read; 1 could not be read: b broken.md (RuntimeError)")
     assert "the reader broke" not in extract["note"]           # the error's words may hold a file's: kept in the notes only
     assert store.stage_notes("extract") == ["b broken.md: could not be read (RuntimeError: the reader broke)"]
+    assert BROKEN[:12] in caplog.text and "RuntimeError at" in caplog.text               # the shared log: where, not what
+    assert "the reader broke" not in caplog.text and "b broken.md" not in caplog.text
     assert _stage(run, "check")["state"] in ("done", "skipped")                          # the next stage ran its turn
     readings = ReadingStore(store.ws)
     assert not readings.readings(BROKEN) and store.extraction(BROKEN) is None            # nothing of it is frozen
@@ -128,7 +130,7 @@ def test_a_mismatched_document_whose_bytes_are_gone_leaves_only_that_file_unread
     assert "1 could not be read: b broken.md (KeyError)" in _stage(run, "extract")["note"]
 
 
-def test_a_file_the_code_reader_cannot_open_does_not_end_the_read_stage(tmp_path, monkeypatch):
+def test_a_file_the_code_reader_cannot_open_does_not_end_the_read_stage(tmp_path, monkeypatch, caplog):
     real = room_reading.read_file
 
     def read_file(path: str, data: bytes, **more: Any):
@@ -141,7 +143,8 @@ def test_a_file_the_code_reader_cannot_open_does_not_end_the_read_stage(tmp_path
     run = _run(store, Reader(), ["read", "extract"])
     assert run["state"] == "done", run["error"]
     (broken,) = [f for f in store.files() if f.path == "b broken.md"]
-    assert broken.state == "unreadable" and "the parser broke" in broken.reason
+    assert broken.state == "unreadable" and broken.reason == "the file could not be read (RuntimeError)"
+    assert "the parser broke" not in caplog.text
     assert _stage(run, "extract")["note"].startswith("2 files read")
 
 

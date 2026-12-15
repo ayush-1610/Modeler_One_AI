@@ -34,6 +34,8 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
   already read are said as such; the file stays read.
 - **A stored document is used only when it names its own content,** whichever stage a run starts at
   (`reading.own_document`): otherwise it is read again from the file's bytes. Only the read stage checked this before.
+- **The server's log gets no words of a file:** for such an error it holds the file's hash prefix, the error's type and
+  where it was raised; the error's own words, which may quote the file, are kept in the project's stage notes only.
 - **"Done" no longer means every file was read, so what relied on it now checks:** `validation/record_readings.py`
   writes no recording, and fails a replay, when any file was left unread (the state alone was checked; the validation
   suite caught this); the Data room's one-line run summary names the files left unread without opening the steps.
