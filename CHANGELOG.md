@@ -13,6 +13,41 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Docs: the stale status numbers in the continuation package, recounted at HEAD (T96) (2026-12-16)
+Four figures in `docs/CONTINUATION_PACKAGE.md` had drifted far enough to mislead a reader resuming work, and one
+cell contradicted itself. Each was recounted at `6df04ff5`; nothing but the numbers changed.
+- **Tests:** "758 Python tests (730 pass, 13 skip…)" → **3,510 test functions in 348 files**, and what `make test`
+  actually prints: **5,217 passed, 12 failed, 69 skipped** in 5 min 46 s. Both numbers are kept because they measure
+  different things — parametrised tests expand function count into case count. The 12 failures are recorded as a
+  local-environment baseline, with the evidence that they are not regressions: they fail identically on a clean HEAD
+  (verified by stashing this change and re-running the five files), and each is a `FileNotFoundError` on a file the
+  test's temporary repo does not copy.
+- **Playwright:** the Web row of §4.2 gave **two different numbers for one suite** ("19" and, later in the same cell,
+  "32"). Both were wrong and one had to go: now **91 spec files**, counted from `apps/web/e2e/*.spec.ts`.
+- **Boundary exceptions:** §4.3 said "35 boundary exceptions remain" and "4 exceptions remain" in the present tense
+  inside a status table, when both describe the end of a phase. The figures stay as the record, now read "remained at
+  that point", and the current count is anchored once — **0 `[[allow]]` entries in `tests/architecture/boundaries.toml`**.
+- **MS-01 version:** "v1.3" → **v1.4.1**, from the version banner in `docs/PBPK_MODELING_WORKFLOW.md` and
+  `MS01_VERSION` in `pbpk_domain/campaign/map.py`, which agree. The adjacent UNVERIFIED list was extended to match
+  `MS01_VERSION`'s own wording (it now also names the GFR-fraction ceiling and the |PE| < 10 % rule), because bumping
+  the version alone would have left that list understating what awaits SME sign-off.
+- **Header:** "Last brought up to date: 2026-11-27" is **unchanged** — §4 was not brought to HEAD — and one line now
+  names what §4 does not cover: **T73–T95**, **T92**, **FS-00 … FS-28** and **T66**, and that §4.1–§4.3 were not
+  refreshed with them.
+
+**Deliberately not changed, raised instead** (each needs the owner, and two are governed files):
+- **T97** — MS-01 §10 "Mapping to code" marks built, locked components "(to build)". MS-01 is embedded verbatim in
+  every MAP, so a regulator reading a MAP sees it. Locked + SME: needs approval and a version bump.
+- **T98** — `docs/SME_SIGNOFF.md` records "525 markers in 102 files" (2026-12-08); its own sweep at `6df04ff5` gives
+  **590 in 132**, and three version entries are stale. SME-governed.
+- **T99** — three documents, this file among them, still say the authenticator is admin-only; it is **on for everyone**
+  (verified read-only on the server, 2026-12-16). Out of scope here, which was numbers only.
+- The **S1/S2/S4/S5 status words** in §4.1 are untouched: "Done — PK-Sim" is true of a known-truth synthetic campaign
+  and not of a real client delivery, and which word belongs there is the owner's decision, not a number to correct.
+
+Evidence for every figure: `docs/SCIENTIFIC_PLATFORM_ARCHITECTURE_DISCOVERY.md` §25.4 rows D-03 … D-06 and D-16, and
+the paragraph after that table. `make lint` clean; no locked or SME-governed file touched.
+
 ### Fixed: a Data room run never stops on one file (T95) (2026-12-15)
 - **Found on the server, read only (2026-12-15; hashes, types and the run's record, no document's text):**
   - The file that ended the owner's run on 2026-12-11 was the delivery's **PNG image**, not the Word proposal the brief
