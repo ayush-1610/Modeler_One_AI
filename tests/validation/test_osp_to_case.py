@@ -40,7 +40,7 @@ otc = _load("osp_to_case")
 def clarithromycin(tmp_path_factory):
     """The snapshot-only conversion (no evaluation report): the rules that read the snapshot alone."""
     out = tmp_path_factory.mktemp("cases")
-    case_dir = otc.convert(GOLDEN / "Clarithromycin-Model.json", "T199-clarithromycin-test", out, reports=None)
+    case_dir = otc.convert(GOLDEN / "Clarithromycin-Model.json", "O199-clarithromycin-test", out, reports=None)
     return case_dir
 
 
@@ -124,7 +124,7 @@ def test_case_record_marks_tier_origin_and_scenarios(clarithromycin):
 
 
 def test_pi_blocks_give_development_roles(tmp_path):
-    case_dir = otc.convert(GOLDEN / "Raltegravir-Model.json", "T198-raltegravir-test", tmp_path, reports=None)
+    case_dir = otc.convert(GOLDEN / "Raltegravir-Model.json", "O198-raltegravir-test", tmp_path, reports=None)
     assert vc.validate(case_dir)[0] == []
     case = yaml.safe_load((case_dir / "case.yaml").read_text(encoding="utf-8"))
     snap = json.loads((GOLDEN / "Raltegravir-Model.json").read_text(encoding="utf-8"))
@@ -139,10 +139,10 @@ def test_pi_blocks_give_development_roles(tmp_path):
 
 def test_multi_compound_snapshot_needs_roles(tmp_path):
     with pytest.raises(ValueError, match="roles"):
-        otc.convert(GOLDEN / "Voriconazole-Model.json", "T197-voriconazole-test", tmp_path)
+        otc.convert(GOLDEN / "Voriconazole-Model.json", "O197-voriconazole-test", tmp_path)
 
 
-@pytest.mark.parametrize("case_dir", sorted(CASES.glob("T1*")), ids=lambda p: p.name)
+@pytest.mark.parametrize("case_dir", sorted(CASES.glob("O1*")), ids=lambda p: p.name)
 def test_committed_tier1_cases_validate(case_dir):
     problems, _ = vc.validate(case_dir)
     assert problems == []
@@ -162,11 +162,11 @@ def test_committed_tier1_cases_validate(case_dir):
 
 
 def test_at_least_three_tier1_cases_committed():
-    assert len(sorted(CASES.glob("T1*"))) >= 3
+    assert len(sorted(CASES.glob("O1*"))) >= 3
 
 
 def test_tier1_id_requires_tier_1(tmp_path):
-    case_dir = otc.convert(GOLDEN / "Clarithromycin-Model.json", "T196-clarithromycin-test", tmp_path)
+    case_dir = otc.convert(GOLDEN / "Clarithromycin-Model.json", "O196-clarithromycin-test", tmp_path)
     case = yaml.safe_load((case_dir / "case.yaml").read_text(encoding="utf-8"))
     case["tier"] = 2
     (case_dir / "case.yaml").write_text(yaml.safe_dump(case, sort_keys=False, allow_unicode=True), encoding="utf-8")
@@ -174,13 +174,13 @@ def test_tier1_id_requires_tier_1(tmp_path):
 
 
 def test_existing_or_frozen_case_is_never_overwritten_silently(tmp_path):
-    case_dir = otc.convert(GOLDEN / "Clarithromycin-Model.json", "T195-clarithromycin-test", tmp_path)
+    case_dir = otc.convert(GOLDEN / "Clarithromycin-Model.json", "O195-clarithromycin-test", tmp_path)
     with pytest.raises(FileExistsError, match="exists"):
-        otc.convert(GOLDEN / "Clarithromycin-Model.json", "T195-clarithromycin-test", tmp_path)
-    otc.convert(GOLDEN / "Clarithromycin-Model.json", "T195-clarithromycin-test", tmp_path, overwrite=True)
+        otc.convert(GOLDEN / "Clarithromycin-Model.json", "O195-clarithromycin-test", tmp_path)
+    otc.convert(GOLDEN / "Clarithromycin-Model.json", "O195-clarithromycin-test", tmp_path, overwrite=True)
     (case_dir / "criteria.lock").write_text("sha256: x\n", encoding="utf-8")
     with pytest.raises(FileExistsError, match="frozen"):
-        otc.convert(GOLDEN / "Clarithromycin-Model.json", "T195-clarithromycin-test", tmp_path, overwrite=True)
+        otc.convert(GOLDEN / "Clarithromycin-Model.json", "O195-clarithromycin-test", tmp_path, overwrite=True)
     assert (case_dir / "criteria.lock").is_file()
 
 
@@ -212,7 +212,7 @@ REPORTS = BENCH / "osp_reports"
 
 @pytest.fixture(scope="module")
 def clarithromycin_with_report(tmp_path_factory):
-    return otc.convert(GOLDEN / "Clarithromycin-Model.json", "T194-clarithromycin-test", tmp_path_factory.mktemp("rep"))
+    return otc.convert(GOLDEN / "Clarithromycin-Model.json", "O194-clarithromycin-test", tmp_path_factory.mktemp("rep"))
 
 
 def test_report_sources_are_copied_unedited_with_url_and_commit(clarithromycin_with_report):
@@ -295,13 +295,13 @@ def test_pe_limit_must_match_the_ratio_bounds():
 
 
 def test_t103_is_the_hold_out():
-    case = yaml.safe_load((CASES / "T103-raltegravir-formulation" / "case.yaml").read_text(encoding="utf-8"))
+    case = yaml.safe_load((CASES / "O103-raltegravir-formulation" / "case.yaml").read_text(encoding="utf-8"))
     assert case["split"] == "evaluation"
-    others = [p for p in CASES.glob("T1*") if p.name != "T103-raltegravir-formulation"]
+    others = [p for p in CASES.glob("O1*") if p.name != "O103-raltegravir-formulation"]
     assert all(yaml.safe_load((p / "case.yaml").read_text(encoding="utf-8"))["split"] == "development" for p in others)
 
 
-@pytest.mark.parametrize("case_dir", sorted(CASES.glob("T1*")), ids=lambda p: p.name)
+@pytest.mark.parametrize("case_dir", sorted(CASES.glob("O1*")), ids=lambda p: p.name)
 def test_committed_report_copies_equal_the_vendored_sources(case_dir):
     answer = yaml.safe_load((case_dir / "answer" / "fitted_parameters.yaml").read_text(encoding="utf-8"))
     src = REPORTS / answer["snapshot"].removesuffix("-Model.json") / "repo"

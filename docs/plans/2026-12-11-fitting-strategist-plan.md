@@ -629,7 +629,7 @@ Risk: science. Model: Opus. Depends on: FS-20, FS-21, FS-22, and FS-06 for the r
 def test_answer_source_barred_from_lookup(): ...
 def test_benchmark_signature_refused_in_production(): ...
 def test_milestone_held_out_unseen_until_final(): ...
-def test_tagged_subset_selection(): ...              # a catalog PR touching "transporter" runs T101 + metformin
+def test_tagged_subset_selection(): ...              # a catalog PR touching "transporter" runs O101 + metformin
 ```
 - [ ] Tests fail. - [ ] Implement. - [ ] Green. - [ ] `/code-review` + `/security-review` (signature type). - [ ] CHANGELOG, FS row, merge.
 
@@ -641,7 +641,7 @@ Risk: security. Model: Opus. Depends on: FS-04 (approved, waiting), FS-19, FS-20
 `not_determinable`. Their roles must come from the published evaluation.
 
 **Files:**
-- Create: `docs/research/fitting-patterns/cases/T106-metformin-transporters/` (via `osp_to_case.convert`, l.306), with
+- Create: `docs/research/fitting-patterns/cases/O106-metformin-transporters/` (via `osp_to_case.convert`, l.306), with
   evidence roles from Hanke 2020 and the OSP evaluation report at commit 5586d01d.
 - Create: `extraction/README.md`, with page and figure refs.
 
@@ -660,7 +660,7 @@ Risk: science. Model: Opus. Depends on: FS-25.
 **Why:** done for the core (spec §7).
 
 **Steps (owner: server, budget, signatures):**
-1. The FS-06 baseline (today's pipeline) over T101–T105 and T106.
+1. The FS-06 baseline (today's pipeline) over O101–O105 and O106.
 2. The strategist (FS-10 to FS-25 merged) over the same cases. The held-out cases are opened last.
 3. Project 1 as a product test through the web app on the server:
    - its plan is generated (the OSP structure first);
@@ -669,7 +669,7 @@ Risk: science. Model: Opus. Depends on: FS-25.
 4. The report goes in `validation/benchmark/<date>-core/`.
 
 **Done when:**
-- T106 passes tier 0 and tier 1;
+- O106 passes tier 0 and tier 1;
 - the strategist beats the baseline on the core's cases;
 - no case fails silently;
 - every stop has a class and a named structure.

@@ -12,8 +12,9 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
-# C001-drug-theme: a published-paper case; T101-drug-theme: a tier-1 OSP library re-fit case (FS-05)
-CASE_ID = re.compile(r"^(C\d{3}|T1\d{2})-[a-z0-9]+(-[a-z0-9]+)*$")
+# C001-drug-theme: a published-paper case; O101-drug-theme: a tier-1 OSP library re-fit case (FS-05).
+# The tier-1 series was T1nn until 2026-12-17; it is O1nn so that T-ids mean tracker tasks only.
+CASE_ID = re.compile(r"^(C\d{3}|O1\d{2})-[a-z0-9]+(-[a-z0-9]+)*$")
 
 
 class _Frozen(BaseModel):
@@ -178,9 +179,9 @@ class Case(_Frozen):
     @model_validator(mode="after")
     def _consistent(self) -> Case:
         if not CASE_ID.match(self.id):
-            raise ValueError(f"id {self.id!r} must look like C001-drug-theme (or T101-drug-theme for tier 1)")
-        if self.id.startswith("T") and self.tier != 1:
-            raise ValueError(f"id {self.id!r} is a tier-1 id (T1nn) but tier is {self.tier}; a T1nn case must be tier 1")
+            raise ValueError(f"id {self.id!r} must look like C001-drug-theme (or O101-drug-theme for tier 1)")
+        if self.id.startswith("O") and self.tier != 1:
+            raise ValueError(f"id {self.id!r} is a tier-1 id (O1nn) but tier is {self.tier}; an O1nn case must be tier 1")
         ids = [s.id for s in self.studies]
         if len(set(ids)) != len(ids):
             raise ValueError("duplicate study id")

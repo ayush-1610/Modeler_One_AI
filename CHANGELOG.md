@@ -13,6 +13,161 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Docs: the discovery document says how to follow a citation, and what moved under it (2026-12-17)
+Two corrections to `docs/SCIENTIFIC_PLATFORM_ARCHITECTURE_DISCOVERY.md`, both about the document's own accuracy
+rather than the platform's.
+
+- **How to follow a citation.** The commit was recorded three times and the instruction to use it nowhere. The header
+  now says: check out `6df04ff5`; the line numbers are true of it and of nothing else, they are expected to drift, and
+  FS-14 will move `campaign_activities.py` around the very lines §8 and §12 cite most. A citation that stops matching
+  at a later commit means the code moved, not that the reading was wrong. Chasing HEAD instead would be wrong within
+  days; a dated audit that pins its commit stays correct.
+- **What moved under it.** The coverage register claimed `git status` showed this file and its CHANGELOG entry as the
+  only change — true of the first pass, false once the second pass was published beside the recount, the §4.1 legend,
+  the task-id allocation, the `T1nn` → `O1nn` case rename and a Playwright fix. The register now names that work and,
+  more usefully, says which of it the inspection *quotes as evidence*: `CONTINUATION_PACKAGE.md`, `TRACKER.md`,
+  `CHANGELOG.md` and three FS documents. **The quoted substance is unchanged; the line numbers are not** — inserting
+  the legend above §4.1 shifts every citation into that table, and the recount rewrote the figures §25.4 rows D-03 to
+  D-06 were written against.
+
+A first draft of that paragraph asserted that none of the co-published work touched a file the document cites as
+evidence. That was **false** — it cites all four of those documents repeatedly — and a check caught it before it
+shipped. A second draft gave per-file citation counts, which is false precision: writing the count into the document
+changes it. The wording is now qualitative and stable. **No locked or SME-governed file was touched, and no code file
+cited as evidence was changed** — `case_schema.py` and `slot-review.spec.ts` appear only as records of the second pass.
+
+### Docs: task ids T100–T103, and the OSP tier-1 cases renamed to O1nn (2026-12-17)
+Two owner decisions, applied together. **The ids:** *"T96 is T100, renumber the rest from there"* — T96 → **T100**
+(the recount, done), T97 → **T101** (MS-01 §10 "(to build)"), T98 → **T102** (the SME register's stale count),
+T99 → **T103** (three documents still describing the authenticator as admin-only).
+
+**The cases:** T101–T105 were the FS benchmark's OSP tier-1 case ids, so the numbering above would have collided with
+them — the owner's answer was to rename the cases. The tier-1 series is now **O1nn** (O for the OSP library, beside
+C1nn for published-paper cases): `O101-digoxin-pgp`, `O102-clarithromycin-mbi`, `O103-raltegravir-formulation`,
+`O104-dapagliflozin-ugt`, `O105-midazolam-cyp3a`. **A T-id now means a tracker task and nothing else.**
+
+What changed with them: the five case directories; each case's own `id` and its `criteria.yaml` `case_id`;
+`validation/benchmark/case_schema.py` — `CASE_ID` admits `C\d{3}` and **`O1\d{2}`**, the tier rule reads "an `O1nn`
+case must be `tier: 1`", and both error messages say so; the regeneration manifest
+`validation/benchmark/osp_tier1_cases.yaml`; `tests/validation/test_osp_to_case.py`; the cases' `README.md` convention
+(`O1nn-drug-theme`); `coverage.md`, `2026-12-osp-tier1-cases.md`, `FS_TRACKER.md`, the two fitting-strategist plans and
+`docs/tasks/FS-02-c101-followup.md`; and the historical entries in this file, each marked where the old id stood so a
+reference written as `T1nn` still resolves.
+
+The planned metformin case for FS-26 moved with the series: `T106-metformin-transporters` → **`O106-metformin-transporters`**
+(four references, in `FS_TRACKER.md` and the fitting-strategist plan). It had to move — its folder does not exist yet,
+and an id left as `T106` would now fail `CASE_ID` when FS-26 creates it. **O106 is the next free tier-1 id.** A note on
+the **FS-04** row warns that the benchmark runner, when it is built, must not match cases by a `T1*` glob:
+`tests/validation/test_osp_to_case.py` held four such globs and they had to be changed here.
+
+**No case content changed** — not a criterion, a study, a split or a datum; only the identifier. **No frozen hash was
+disturbed:** the five tier-1 cases carry no `criteria.lock` (only C101 and C102 are frozen, and neither moved), so
+nothing needed a `criteria_changes` entry or a re-freeze. `validate_case.py` passes on all nine cases and
+`tests/validation` is green. `docs/research/fitting-patterns/` and `validation/benchmark/` belong to the FS
+coordinator chat; this change was made from the continuation-package chat on the owner's instruction, and that chat
+has been told.
+
+### Docs: §4.1's status words say what they are evidence of (2026-12-17)
+The owner's decision on the question T100 raised. `docs/CONTINUATION_PACKAGE.md` §4.1 marks S1, S2, S4 and S5
+**Done — PK-Sim**, which is true of a known-truth synthetic campaign and not of a real client delivery; the same
+table's "What is missing" column says "clinical-data proof" for three of them, so the table already carried both
+facts without saying how to read them together. A legend above the table now states it: the status words describe
+**the machinery of a stage, proved on the data it has been run with**, `Done — PK-Sim` means a campaign passed that
+stage on real PK-Sim (to date the 2026-09-24 Aciclovir known-truth recovery and the published OSP models), the
+furthest a real client-style project has reached is **S2, escalated** (2026-12-09), and the missing column says what
+each stage has not yet been shown on. **No status word changed** — which word belongs there was the owner's call, and
+the answer was to explain the word rather than replace it. The existing evidence rule below the table (a stage is
+"Done" only on real PK-Sim, never a stub) is unchanged and now sits beside a legend that says what it is evidence of.
+
+### Docs: the architecture discovery's second pass finished (2026-12-17)
+The inspection coverage register now matches what was read: `project-model`, `data-intake`, `storage`, `services/api`
+and `apps/web` move from "characterised from docstrings and sizes" to what the second pass read of each, the `docs/`
+row records the fitting-strategist corpus, and the limitation that `make test` had not been run is replaced by its
+result (5 217 passed, 12 failed, 69 skipped — a local baseline that fails identically on a clean checkout). The two
+overlapping revision notes are consolidated into one that lists every section added and every count corrected,
+B14 included. Verified: 29 sections in order, 9 diagrams, fences balanced, no duplicate subsection numbers, no broken
+table-of-contents link, no credential or personal data.
+
+### Fixed: the slot review's role-true browser flow no longer fails on a request in flight (2026-12-17)
+`apps/web/e2e/slot-review.spec.ts:85` ("T92 role-true: where the person may not change the project, the slot review's
+controls are drawn disabled") stubs `GET /projects/*/members` with `page.route` and fetches the real answer inside the
+handler. The page closes at teardown while a request is still in flight, and the handler then fails the test —
+*"route.fetch: Target page, context or browser has been closed… while running route callback"* — **after every
+assertion in the test has already passed**. The test now drops its handler with
+`page.unrouteAll({ behavior: "ignoreErrors" })` before it ends, which is what Playwright's own error message
+recommends and what `inputs-task-first.spec.ts`, `map-screen.spec.ts` and `dataroom-brief-questions.spec.ts` already
+do. **No assertion changed**; the five checks on the disabled controls are unaltered.
+
+Why it is a flake and not a regression: the same suite **passed** at `66846ca5` and **failed** at `5888e78f` on the
+same branch, and the only changes between those two commits are Markdown (`CHANGELOG.md` and the discovery document).
+314 of 316 specs passed in the failing run.
+
+### Docs: the architecture discovery, committed as the evidence base for the recounted numbers (2026-12-17)
+`docs/SCIENTIFIC_PLATFORM_ARCHITECTURE_DISCOVERY.md` (3,882 lines) is added to the repository. It was written as a
+standalone read of the platform at `6df04ff5` and left untracked; the T100 entry below and the T100 row in
+`docs/plans/TRACKER.md` cite it, so while it stayed untracked those citations pointed at a file no reviewer could open.
+- **What it is:** a status-classified survey — IMPLEMENTED / PARTIALLY IMPLEMENTED / DOCUMENTED ONLY / PLANNED /
+  NOT FOUND / UNKNOWN — of what the code does today, with a path and line number behind each consequential claim, an
+  inspection coverage register naming what was and was not read, and a 21-row register of contradictions between the
+  documentation and the implementation.
+- **What it is not:** it changes no behaviour and no governed content, and it approves nothing. It is a reading of one
+  commit. Where it records a capability as absent (MoBi is **NOT FOUND** in code) or as unproven (no `.pksim5` has been
+  produced by a real campaign, and no round-trip result file is committed), that is the state at `6df04ff5`, not a
+  judgement about the plan.
+- **Read with one later finding:** §15.5(a), R1 and D-01 describe a "live" deviation in which non-admin signatures are
+  single-factor but recorded as two-factor, and say the server's state could not be checked. It was checked read-only
+  on 2026-12-16: the signing flow requires the code of **everyone**, and no mis-recorded signature was found. The
+  mechanism is still there (`keycloak.sh authenticator off`); see T103. The document is committed as written.
+- **Second pass, 2026-12-17.** The areas the first pass had only characterised from docstrings and module sizes were
+  read: `packages/project-model` (the brief's 52 fields and their nine-value status model, the Data room's decisions
+  and Send blockers, the ModelPlan validator's 20 rules), `packages/data-intake`, `packages/storage`, `services/api`
+  and `apps/web`. New: §4.6 the three subsystems, §9.8–§9.10 the field dictionary with sanitized JSON, §10.6–§10.7 the
+  room's hand-off record and the plan validator, §19.4–§19.5 the G1–G21 gap register and the approved fitting-strategist
+  design, §22.4 the web inventory, §23.8–§23.9 HTTP examples and the full operation inventory.
+- **One new finding, B14:** of the five action verbs the diagnostics ruleset can return, only `fit` and
+  `fix_and_refit` are executed. `branch`, `switch` and `switch_algorithm` set `pending_action` and nothing applies
+  them, so the round re-simulates the unchanged model while the action counts as tried — **MS-01's only structural
+  comparison cannot happen**, and the ruleset's answer to disagreeing optimiser starts re-runs the same optimiser.
+  Read at `campaign_activities.py:222, 439`; the project records it as gap G14.
+- **Counts corrected against the code**: test functions 3,506 → **3,510**, locked files 79 → **80**, `MapScenario`
+  fields 28 → **34**, `ArtifactKind` members 16 → **15**, and MAP expanded as **Modeling** Analysis Plan, which is what
+  `campaign/map.py:1` calls it. T100's 3,510 is the figure to use.
+
+### Docs: the stale status numbers in the continuation package, recounted at HEAD (T100) (2026-12-16)
+Four figures in `docs/CONTINUATION_PACKAGE.md` had drifted far enough to mislead a reader resuming work, and one
+cell contradicted itself. Each was recounted at `6df04ff5`; nothing but the numbers changed.
+- **Tests:** "758 Python tests (730 pass, 13 skip…)" → **3,510 test functions in 348 files**, and what `make test`
+  actually prints: **5,217 passed, 12 failed, 69 skipped** in 5 min 46 s. Both numbers are kept because they measure
+  different things — parametrised tests expand function count into case count. The 12 failures are recorded as a
+  local-environment baseline, with the evidence that they are not regressions: they fail identically on a clean HEAD
+  (verified by stashing this change and re-running the five files), and each is a `FileNotFoundError` on a file the
+  test's temporary repo does not copy.
+- **Playwright:** the Web row of §4.2 gave **two different numbers for one suite** ("19" and, later in the same cell,
+  "32"). Both were wrong and one had to go: now **91 spec files**, counted from `apps/web/e2e/*.spec.ts`.
+- **Boundary exceptions:** §4.3 said "35 boundary exceptions remain" and "4 exceptions remain" in the present tense
+  inside a status table, when both describe the end of a phase. The figures stay as the record, now read "remained at
+  that point", and the current count is anchored once — **0 `[[allow]]` entries in `tests/architecture/boundaries.toml`**.
+- **MS-01 version:** "v1.3" → **v1.4.1**, from the version banner in `docs/PBPK_MODELING_WORKFLOW.md` and
+  `MS01_VERSION` in `pbpk_domain/campaign/map.py`, which agree. The adjacent UNVERIFIED list was extended to match
+  `MS01_VERSION`'s own wording (it now also names the GFR-fraction ceiling and the |PE| < 10 % rule), because bumping
+  the version alone would have left that list understating what awaits SME sign-off.
+- **Header:** "Last brought up to date: 2026-11-27" is **unchanged** — §4 was not brought to HEAD — and one line now
+  names what §4 does not cover: **T73–T95**, **T92**, **FS-00 … FS-28** and **T66**, and that §4.1–§4.3 were not
+  refreshed with them.
+
+**Deliberately not changed, raised instead** (each needs the owner, and two are governed files):
+- **T101** — MS-01 §10 "Mapping to code" marks built, locked components "(to build)". MS-01 is embedded verbatim in
+  every MAP, so a regulator reading a MAP sees it. Locked + SME: needs approval and a version bump.
+- **T102** — `docs/SME_SIGNOFF.md` records "525 markers in 102 files" (2026-12-08); its own sweep at `6df04ff5` gives
+  **590 in 132**, and three version entries are stale. SME-governed.
+- **T103** — three documents, this file among them, still say the authenticator is admin-only; it is **on for everyone**
+  (verified read-only on the server, 2026-12-16). Out of scope here, which was numbers only.
+- The **S1/S2/S4/S5 status words** in §4.1 are untouched: "Done — PK-Sim" is true of a known-truth synthetic campaign
+  and not of a real client delivery, and which word belongs there is the owner's decision, not a number to correct.
+
+Evidence for every figure: `docs/SCIENTIFIC_PLATFORM_ARCHITECTURE_DISCOVERY.md` §25.4 rows D-03 … D-06 and D-16, and
+the paragraph after that table. `make lint` clean; no locked or SME-governed file touched.
+
 ### Fixed: a Data room run never stops on one file (T95) (2026-12-15)
 - **Found on the server, read only (2026-12-15; hashes, types and the run's record, no document's text):**
   - The file that ended the owner's run on 2026-12-11 was the delivery's **PNG image**, not the Word proposal the brief
@@ -413,7 +568,7 @@ word. No science rule, locked file or stored record changed.
   `campaign/evidence.py`; `mechanisms/catalog.py` (FS-10) imports it instead of defining its own copy.
 
 
-### FS benchmark: tier-1 cases read their OSP evaluation reports; T103 held out; owner's exposure criteria (FS-05 follow-up)
+### FS benchmark: tier-1 cases read their OSP evaluation reports; O103 held out; owner's exposure criteria (FS-05 follow-up)
 - **What:** each tier-1 model's OSP evaluation report sources (`Evaluation/Input/Content/*.md`, `evaluation_plan.json`)
   fetched from GitHub at the commit whose snapshot is byte-identical to the golden copy (pinned for Clarithromycin,
   Digoxin, Raltegravir; the latest such `master` commit for Dapagliflozin and Midazolam), vendored unedited under
@@ -425,7 +580,8 @@ word. No science rule, locked file or stored record changed.
   fitted, and conflicts are named, never resolved by guess. Evidence roles come from the report's building /
   verification tables per arm; a dataset the snapshot's own PI fits is never called evaluation, and a dataset neither
   source names stays not determinable (`answer/…`, `evidence_roles_basis`). `osp_tier1_cases.yaml` plus
-  `osp_to_case.py --manifest` regenerate all five; T103 Raltegravir is `split: evaluation` (owner, 2026-12-11).
+  `osp_to_case.py --manifest` regenerate all five; O103 Raltegravir is `split: evaluation` (owner, 2026-12-11).
+  *(Ids in this entry read O1nn; they were T1nn when it was written — renamed 2026-12-17, see the entry at the top.)*
   Criteria follow the owner's acceptance rule of 2026-12-11 (FS-28, which replaced the same day's 2-fold / 1.25× GMFE
   form): |PE| < 10 % for AUC and Cmax of every concentration profile, strict (schema: `pe_limit_pct`, with the ratio
   bounds required to be its edges; a criterion needs `gmfe_max` or `pe_limit_pct`). Record:
@@ -2099,8 +2255,8 @@ word. No science rule, locked file or stored record changed.
   FS-08, evidence roles from the snapshot's parameter identifications), `answer/fitted_parameters.yaml` (only values whose
   value origin marks them fitted; parameters without a value origin in a process the library names "fitted" are listed
   as not determinable, never as fitted) and a **proposed, unfrozen** `criteria.yaml`. Five cases committed under
-  `docs/research/fitting-patterns/cases/`: `T101-digoxin-pgp`, `T102-clarithromycin-mbi`, `T103-raltegravir-formulation`,
-  `T104-dapagliflozin-ugt`, `T105-midazolam-cyp3a`, all validating, all UNVERIFIED. Schema additions (additive):
+  `docs/research/fitting-patterns/cases/`: `O101-digoxin-pgp`, `O102-clarithromycin-mbi`, `O103-raltegravir-formulation`,
+  `O104-dapagliflozin-ugt`, `O105-midazolam-cyp3a` (written as `T1nn` here until 2026-12-17), all validating, all UNVERIFIED. Schema additions (additive):
   `T1nn-` ids (tier 1 only), `citation.url`, `evidence_roles.not_determinable`. The converter never overwrites a frozen
   case (`criteria.lock`) and regenerates an unfrozen one only with `--overwrite`. Record and owner questions:
   `docs/research/fitting-patterns/2026-12-osp-tier1-cases.md`. Tests: `tests/validation/test_osp_to_case.py`.
@@ -17546,7 +17702,7 @@ record it here so a reader knows which context produced which work.
 | 2026-12-11 (T92 record stream, branch `t92-record`) | Claude Opus 5.5 | T92: the Data room's "Sent to PK-Sim" record holds Inputs' workspace as it is (`within="room"`, summary of the last send, readers' controls held); `/inputs` unchanged; no locked file changed |
 | 2026-12-11 (cloud task session, branch `claude/t91-solubility-ph`) | Claude Opus 5.5 | T91: the room suggests a reference solubility only with its pH (no pH-less suggestion; none when no line states one); advice wording left to T92; no locked file changed |
 | 2026-12-11 (cloud task session, branch `claude/t94-room-cache`) | Claude Opus 5.5 | T94: the room cache (and `DocCache`, `formulation_way`'s kept readings) keyed by the store's folder and the files' content, never time or size; fixes the order-dependent D-15 mask tests; no locked file |
-| 2026-12-11 (cloud task session, branch `fs/05-followup-reports`) | per commit trailer | FS-05 follow-up: OSP evaluation reports applied to the tier-1 cases, T103 hold-out, owner's exposure criteria form (no locked file changed) |
+| 2026-12-11 (cloud task session, branch `fs/05-followup-reports`) | per commit trailer | FS-05 follow-up: OSP evaluation reports applied to the tier-1 cases, O103 hold-out (T103 when written), owner's exposure criteria form (no locked file changed) |
 | 2026-12-11 (cloud task session, branch `fs/17-identifiability`) | Claude Opus 5.5 | FS-17: sensitivity and identifiability in the fit loop (identifiable set, profile flatness, absorption sensitivity; sensitivity and profile engine jobs); no locked file changed; profile fix unverified on the engine |
 | 2026-12-11 (cloud task session, branch `fs/10-catalog`) | Claude Opus 5.5 | FS-10: the mechanism catalog's schema, loader and checks (`pbpk_domain/mechanisms/`); catalog 0.1 header only, UNVERIFIED, content is FS-11; no locked file |
 | 2026-12-11 (cloud task session, branch `fs/02b-metformin`) | Claude Opus 5.5 | FS-02b: C113 / C114 metformin tier-2 cases (ESM vector figures digitised, paper training / test roles, proposed criteria, UNVERIFIED; no locked file changed) |

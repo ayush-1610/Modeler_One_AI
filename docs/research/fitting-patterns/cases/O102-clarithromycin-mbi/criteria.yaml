@@ -5,7 +5,7 @@
 # are closed by revisiting the model on development data, never by fitting evaluation data. Fraction and mass
 # datasets (e.g. urinary excretion) have no AUC / Cmax criterion here. Mechanism: the library's processes.
 # UNVERIFIED.
-case_id: T102-clarithromycin-mbi
+case_id: O102-clarithromycin-mbi
 exposure:
 - study_id: S001
   auc_ratio:

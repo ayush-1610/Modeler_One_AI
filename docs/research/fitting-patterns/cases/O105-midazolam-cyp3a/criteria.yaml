@@ -5,7 +5,7 @@
 # are closed by revisiting the model on development data, never by fitting evaluation data. Fraction and mass
 # datasets (e.g. urinary excretion) have no AUC / Cmax criterion here. Mechanism: the library's processes.
 # UNVERIFIED.
-case_id: T101-digoxin-pgp
+case_id: O105-midazolam-cyp3a
 exposure:
 - study_id: S001
   auc_ratio:
@@ -24,6 +24,14 @@ exposure:
   - 1.1
   pe_limit_pct: 10
 - study_id: S003
+  auc_ratio:
+  - 0.9
+  - 1.1
+  cmax_ratio:
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
+- study_id: S004
   auc_ratio:
   - 0.9
   - 1.1
@@ -80,6 +88,46 @@ exposure:
   - 1.1
   pe_limit_pct: 10
 - study_id: S011
+  auc_ratio:
+  - 0.9
+  - 1.1
+  cmax_ratio:
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
+- study_id: S012
+  auc_ratio:
+  - 0.9
+  - 1.1
+  cmax_ratio:
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
+- study_id: S013
+  auc_ratio:
+  - 0.9
+  - 1.1
+  cmax_ratio:
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
+- study_id: S014
+  auc_ratio:
+  - 0.9
+  - 1.1
+  cmax_ratio:
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
+- study_id: S015
+  auc_ratio:
+  - 0.9
+  - 1.1
+  cmax_ratio:
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
+- study_id: S016
   auc_ratio:
   - 0.9
   - 1.1
@@ -176,6 +224,30 @@ exposure:
   - 1.1
   pe_limit_pct: 10
 - study_id: S028
+  auc_ratio:
+  - 0.9
+  - 1.1
+  cmax_ratio:
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
+- study_id: S029
+  auc_ratio:
+  - 0.9
+  - 1.1
+  cmax_ratio:
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
+- study_id: S030
+  auc_ratio:
+  - 0.9
+  - 1.1
+  cmax_ratio:
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
+- study_id: S031
   auc_ratio:
   - 0.9
   - 1.1
@@ -319,6 +391,22 @@ exposure:
   - 0.9
   - 1.1
   pe_limit_pct: 10
+- study_id: S049
+  auc_ratio:
+  - 0.9
+  - 1.1
+  cmax_ratio:
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
+- study_id: S050
+  auc_ratio:
+  - 0.9
+  - 1.1
+  cmax_ratio:
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S051
   auc_ratio:
   - 0.9
@@ -327,7 +415,15 @@ exposure:
   - 0.9
   - 1.1
   pe_limit_pct: 10
-- study_id: S053
+- study_id: S054
+  auc_ratio:
+  - 0.9
+  - 1.1
+  cmax_ratio:
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
+- study_id: S055
   auc_ratio:
   - 0.9
   - 1.1
@@ -399,7 +495,23 @@ exposure:
   - 0.9
   - 1.1
   pe_limit_pct: 10
+- study_id: S064
+  auc_ratio:
+  - 0.9
+  - 1.1
+  cmax_ratio:
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S065
+  auc_ratio:
+  - 0.9
+  - 1.1
+  cmax_ratio:
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
+- study_id: S066
   auc_ratio:
   - 0.9
   - 1.1
@@ -471,23 +583,7 @@ exposure:
   - 0.9
   - 1.1
   pe_limit_pct: 10
-- study_id: S076
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S078
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S079
+- study_id: S075
   auc_ratio:
   - 0.9
   - 1.1
@@ -503,7 +599,23 @@ exposure:
   - 0.9
   - 1.1
   pe_limit_pct: 10
+- study_id: S081
+  auc_ratio:
+  - 0.9
+  - 1.1
+  cmax_ratio:
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
 - study_id: S082
+  auc_ratio:
+  - 0.9
+  - 1.1
+  cmax_ratio:
+  - 0.9
+  - 1.1
+  pe_limit_pct: 10
+- study_id: S083
   auc_ratio:
   - 0.9
   - 1.1
@@ -767,282 +879,10 @@ exposure:
   - 0.9
   - 1.1
   pe_limit_pct: 10
-- study_id: S116
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S117
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S118
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S119
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S120
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S121
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S122
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S123
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S124
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S125
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S126
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S127
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S128
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S129
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S130
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S131
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S132
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S133
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S134
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S135
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S136
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S137
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S142
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S143
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S146
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S147
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S148
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S149
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S150
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S151
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S152
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S153
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S154
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
-- study_id: S155
-  auc_ratio:
-  - 0.9
-  - 1.1
-  cmax_ratio:
-  - 0.9
-  - 1.1
-  pe_limit_pct: 10
 mechanism:
-- statement: 'The OSP library model''s processes, as named in its snapshot: Digoxin: SpecificBinding | ATP1A2 | DataSource
-    Katz (2010); Digoxin: LiverClearance | DataSource Fitted; Digoxin: ActiveTransportSpecific_MM | P-gp | DataSource Stephens
-    (2001); Digoxin: GlomerularFiltration | DataSource Steiness (1982)'
+- statement: 'The OSP library model''s processes, as named in its snapshot: Midazolam: SpecificBinding | GABRG2 | DataSource
+    Buhr 1997; Midazolam: GlomerularFiltration | DataSource Optimized; Midazolam: MetabolizationLiverMicrosomes_MM | CYP3A4
+    | DataSource Optimized; Midazolam: MetabolizationLiverMicrosomes_MM | UGT1A4 | DataSource Optimized'
   defensible_alternatives: []
 plausibility:
   ranges:

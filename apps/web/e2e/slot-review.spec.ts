@@ -95,4 +95,7 @@ test("T92 role-true: where the person may not change the project, the slot revie
   await expect(page.getByTestId(`slot-option-${MW}-file-accept`)).toBeDisabled();
   await expect(page.getByTestId(`slot-option-${MW}-public-1-pick`)).toBeDisabled();
   await expect(page.getByTestId("slots-verify")).toBeDisabled();
+  // the members route is still answered while the page settles: drop the handler before teardown closes the page,
+  // or a request in flight fails the test after every assertion above has passed (CI 2026-12-17)
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });

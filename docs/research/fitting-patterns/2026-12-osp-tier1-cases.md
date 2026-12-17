@@ -4,16 +4,16 @@ Task FS-05, 2026-12-09. Cases built by `validation/benchmark/osp_to_case.py` fro
 (`services/engine-worker/golden/fixtures/`, copied unedited into each case's `sources/`). Nothing was run on an engine.
 Everything here is **UNVERIFIED** until the owner or SME confirms. Criteria are **proposed, not frozen**.
 Follow-up of 2026-12-11 (owner decisions in `docs/plans/FS_TRACKER.md`): each model's OSP evaluation report settles what
-the snapshot leaves open (section "What the evaluation reports settle" below), T103 is the hold-out, and the exposure
+the snapshot leaves open (section "What the evaluation reports settle" below), O103 is the hold-out, and the exposure
 criteria follow the owner's acceptance rule (|PE| < 10 %).
 
 | Case | Model | Split | Scenarios (FS-08 x / p, as re-tagged in 3b2a32c) | Datasets | Fitted (snapshot + report) | Not determinable | Evidence roles (dev / eval / n.d.) |
 |---|---|---|---|---|---|---|---|
-| `T101-digoxin-pgp` | Digoxin | development | transporter | 155 | 6 + 1 report-only | 5 | 0 / 0 / 155 (report does not separate) |
-| `T102-clarithromycin-mbi` | Clarithromycin | development | DDI-inhibition, nonlinear | 17 | 6 + 1 report-only | 1 | 5 / 12 / 0 |
-| `T103-raltegravir-formulation` | Raltegravir | **evaluation (hold-out)** | no-IV, IR/XR, particle-size/dissolution, food | 19 | 11 | 0 | 19 / 0 / 0 |
-| `T104-dapagliflozin-ugt` | Dapagliflozin | development | IR/XR, particle-size/dissolution, food, metabolite | 55 | 18 | 0 | 42 / 6 / 7 |
-| `T105-midazolam-cyp3a` | Midazolam | development | food, other-special-population, metabolite | 115 | 33 | 0 | 16 / 77 / 22 |
+| `O101-digoxin-pgp` | Digoxin | development | transporter | 155 | 6 + 1 report-only | 5 | 0 / 0 / 155 (report does not separate) |
+| `O102-clarithromycin-mbi` | Clarithromycin | development | DDI-inhibition, nonlinear | 17 | 6 + 1 report-only | 1 | 5 / 12 / 0 |
+| `O103-raltegravir-formulation` | Raltegravir | **evaluation (hold-out)** | no-IV, IR/XR, particle-size/dissolution, food | 19 | 11 | 0 | 19 / 0 / 0 |
+| `O104-dapagliflozin-ugt` | Dapagliflozin | development | IR/XR, particle-size/dissolution, food, metabolite | 55 | 18 | 0 | 42 / 6 / 7 |
+| `O105-midazolam-cyp3a` | Midazolam | development | food, other-special-population, metabolite | 115 | 33 | 0 | 16 / 77 / 22 |
 
 Spread: one transporter (Digoxin, P-gp), one DDI perpetrator with mechanism-based inhibition and saturable kinetics
 (Clarithromycin), one formulation and food case without IV data (Raltegravir), plus two multi-PI models (Dapagliflozin,
@@ -127,7 +127,7 @@ the model on development data, never by fitting evaluation data. Dapagliflozin: 
 Boulton 2013 IV microdose Cmax (0.52×), so the library's own fit does not meet the rule there. Still proposed, not frozen.
 
 ## Schema additions (FS-01)
-`case_schema.py`: ids `T1nn-drug-theme` for tier 1 (a T-id must be tier 1); `citation.url` (the model repository) when
+`case_schema.py`: ids `O1nn-drug-theme` for tier 1 (an O-id must be tier 1); `citation.url` (the model repository) when
 there is no DOI / PMID; `evidence_roles.not_determinable` for studies whose role the source does not state. FS-01's
 tests are unchanged and pass. Follow-up: an exposure criterion takes `gmfe_max` or `pe_limit_pct` (the owner's |PE| rule; its ratio
 bounds must be its edges); at least one is required.
