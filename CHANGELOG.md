@@ -13,6 +13,31 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Docs: every citation in the discovery document resolved, four defects found and fixed (2026-12-17)
+The document's credibility rests on its references resolving, and they had never been checked mechanically. They were:
+**536 distinct paths and 658 line citations**, each resolved against the inspected commit `6df04ff5`.
+
+**Zero line citations point beyond the end of their file.** Nineteen paths do not exist at that commit; **fifteen are
+correct** — runtime outputs the document names as things the engine, the campaign or CI produces (`job.json`,
+`pi_result.json`, `profiles.json`, `rerun_all.R`, `roundtrip.json`, `benchmark.json` and the rest), and §6.5 already
+says the result files are not committed.
+
+**Four were defects, all in §18's "Tests" column — the column that tells a reader where the verification evidence is:**
+- **`reports/case-studies/summary.json` is not in the repository.** `reports/` is gitignored (`.gitignore:23`), so the
+  file cited as evidence that a fixture run is recorded as a fixture exists only on the machine that produced it.
+  §28.7 now says so and cites `modeler_contracts/runtime.py:60-85` instead, which is committed and proves the same
+  thing; the §4.2 directory map is annotated `[GITIGNORED: not in the repository]`.
+- **`test_vpc.py` does not exist** — the VPC path is exercised by `services/orchestrator/tests/test_local_runner.py`
+  and `test_vbe_s6.py`.
+- **`test_prediction.py` does not exist** — the only committed test importing `campaign.prediction` is
+  `packages/pbpk-domain/tests/test_identifiability_loop.py`.
+- **`test_bioequivalence.py` does not exist** — the real files are `test_vbe.py`, `test_vbe_report.py` and
+  `test_study_bioequivalence.py`.
+
+A "Citation audit" section in the inspection coverage register records the method, the counts and all four defects, so
+a reader can see what was checked rather than take it on trust. This closes the one accuracy risk the document
+carried: it was structurally complete and its counts recounted, but nobody had confirmed its references resolved.
+
 ### Raised: a blinded value reaches the masked audit trail intermittently (T104) (2026-12-17)
 `test_audit_masks_api.py::test_an_intake_event_about_a_blinded_study_has_its_before_and_after_masked_and_the_chain_verifies`
 failed in CI on 2026-12-17 (run 50028895139 at `dfda45ca`: 1 failed, 5 267 passed) and **passed on a re-run of the
