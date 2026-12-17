@@ -13,6 +13,24 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Docs: the architecture discovery, committed as the evidence base for the recounted numbers (2026-12-17)
+`docs/SCIENTIFIC_PLATFORM_ARCHITECTURE_DISCOVERY.md` (3,882 lines) is added to the repository. It was written as a
+standalone read of the platform at `6df04ff5` and left untracked; the T96 entry below and the T96 row in
+`docs/plans/TRACKER.md` cite it, so while it stayed untracked those citations pointed at a file no reviewer could open.
+- **What it is:** a status-classified survey — IMPLEMENTED / PARTIALLY IMPLEMENTED / DOCUMENTED ONLY / PLANNED /
+  NOT FOUND / UNKNOWN — of what the code does today, with a path and line number behind each consequential claim, an
+  inspection coverage register naming what was and was not read, and a 21-row register of contradictions between the
+  documentation and the implementation.
+- **What it is not:** it changes no behaviour and no governed content, and it approves nothing. It is a reading of one
+  commit. Where it records a capability as absent (MoBi is **NOT FOUND** in code) or as unproven (no `.pksim5` has been
+  produced by a real campaign, and no round-trip result file is committed), that is the state at `6df04ff5`, not a
+  judgement about the plan.
+- **Read with one later finding:** §15.5(a), R1 and D-01 describe a "live" deviation in which non-admin signatures are
+  single-factor but recorded as two-factor, and say the server's state could not be checked. It was checked read-only
+  on 2026-12-16: the signing flow requires the code of **everyone**, and no mis-recorded signature was found. The
+  mechanism is still there (`keycloak.sh authenticator off`); see T99. The document is committed as written.
+- Its count of test functions is 3,506; T96's recount, below, is 3,510 and is the one to use.
+
 ### Docs: the stale status numbers in the continuation package, recounted at HEAD (T96) (2026-12-16)
 Four figures in `docs/CONTINUATION_PACKAGE.md` had drifted far enough to mislead a reader resuming work, and one
 cell contradicted itself. Each was recounted at `6df04ff5`; nothing but the numbers changed.
