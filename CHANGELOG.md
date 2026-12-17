@@ -13,6 +13,20 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Fixed: the slot review's role-true browser flow no longer fails on a request in flight (2026-12-17)
+`apps/web/e2e/slot-review.spec.ts:85` ("T92 role-true: where the person may not change the project, the slot review's
+controls are drawn disabled") stubs `GET /projects/*/members` with `page.route` and fetches the real answer inside the
+handler. The page closes at teardown while a request is still in flight, and the handler then fails the test —
+*"route.fetch: Target page, context or browser has been closed… while running route callback"* — **after every
+assertion in the test has already passed**. The test now drops its handler with
+`page.unrouteAll({ behavior: "ignoreErrors" })` before it ends, which is what Playwright's own error message
+recommends and what `inputs-task-first.spec.ts`, `map-screen.spec.ts` and `dataroom-brief-questions.spec.ts` already
+do. **No assertion changed**; the five checks on the disabled controls are unaltered.
+
+Why it is a flake and not a regression: the same suite **passed** at `66846ca5` and **failed** at `5888e78f` on the
+same branch, and the only changes between those two commits are Markdown (`CHANGELOG.md` and the discovery document).
+314 of 316 specs passed in the failing run.
+
 ### Docs: the architecture discovery, committed as the evidence base for the recounted numbers (2026-12-17)
 `docs/SCIENTIFIC_PLATFORM_ARCHITECTURE_DISCOVERY.md` (3,882 lines) is added to the repository. It was written as a
 standalone read of the platform at `6df04ff5` and left untracked; the T96 entry below and the T96 row in
