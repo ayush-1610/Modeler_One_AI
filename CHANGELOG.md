@@ -31,6 +31,12 @@ case must be `tier: 1`", and both error messages say so; the regeneration manife
 `docs/tasks/FS-02-c101-followup.md`; and the historical entries in this file, each marked where the old id stood so a
 reference written as `T1nn` still resolves.
 
+The planned metformin case for FS-26 moved with the series: `T106-metformin-transporters` → **`O106-metformin-transporters`**
+(four references, in `FS_TRACKER.md` and the fitting-strategist plan). It had to move — its folder does not exist yet,
+and an id left as `T106` would now fail `CASE_ID` when FS-26 creates it. **O106 is the next free tier-1 id.** A note on
+the **FS-04** row warns that the benchmark runner, when it is built, must not match cases by a `T1*` glob:
+`tests/validation/test_osp_to_case.py` held four such globs and they had to be changed here.
+
 **No case content changed** — not a criterion, a study, a split or a datum; only the identifier. **No frozen hash was
 disturbed:** the five tier-1 cases carry no `criteria.lock` (only C101 and C102 are frozen, and neither moved), so
 nothing needed a `criteria_changes` entry or a re-freeze. `validate_case.py` passes on all nine cases and

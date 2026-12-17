@@ -2592,6 +2592,14 @@ re-runs BOBYQA instead. A round spent on one of these looks, in the record, like
 help — the change ledger records `round N: branch dist.partition_method`, the CPF hash before and after are identical,
 and nothing says the action was not executed. This is **B14** in §25.2.
 
+**Two further signs that the ruleset was written expecting these to run.** `diagnostics._action_valid`
+(`diagnostics.py:221-230`) validates **all five** verbs — it resolves a `branch` against the stage's branches and a
+`switch` against the stage's Km/Vmax candidates, work that only makes sense if the action is then carried out. And the
+`multiple_optima` rule's own comment beside its action reads *"`{op: switch_algorithm, target: "DEoptim"}`  # one
+round; if unchanged the next round escalates"* — the author expected the algorithm change to alter the result and
+wrote the escalation as what happens when it does not. Today it is always unchanged, so that rule's path to
+escalation is the only path it has.
+
 **The project knows.** The fitting-strategist inputs list it as gap **G14**: *"Campaign actions | only `fit` and
 `fix_and_refit` executed; branch, switch and switch_algorithm are chosen but not run"*
 (`docs/research/fitting-strategist/2026-12-11-brainstorm-inputs.md:197`), and the design's first stated reason the
