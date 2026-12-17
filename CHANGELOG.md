@@ -13,18 +13,30 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
-### Docs: the four recount rows get their allocated ids — T100, T106, T107, T108 (2026-12-17)
-The owner allocated the ids raised by the continuation-package recount: *"T96 is T100, renumber the rest from there."*
-T96 → **T100** (the recount, done). The rest could not continue at 101: **T101–T105 are already in use** as the FS
-benchmark's OSP tier-1 case ids (`docs/research/fitting-patterns/cases/T101-digoxin-pgp` …
-`T105-midazolam-cyp3a`), and **T103 and T105 are cited bare**, not always with their slug, in this file and in
-`docs/research/fitting-patterns/coverage.md` — so reusing them for tasks would repeat exactly the clash the tracker's
-one-allocator rule exists to prevent (T63, 2026-12-10). The series therefore continues at the first free id:
-T97 → **T106** (MS-01 §10 "(to build)"), T98 → **T107** (the SME register's stale count), T99 → **T108** (three
-documents still describing the authenticator as admin-only). All 15 references across `docs/plans/TRACKER.md`, this
-file and `docs/SCIENTIFIC_PLATFORM_ARCHITECTURE_DISCOVERY.md` were renumbered together, the four "Id proposed"
-markers are gone now that the ids are allocated, and the tracker records that **T101–T105 are not free for tasks**.
-No row's content, status or evidence changed — only its id.
+### Docs: task ids T100–T103, and the OSP tier-1 cases renamed to O1nn (2026-12-17)
+Two owner decisions, applied together. **The ids:** *"T96 is T100, renumber the rest from there"* — T96 → **T100**
+(the recount, done), T97 → **T101** (MS-01 §10 "(to build)"), T98 → **T102** (the SME register's stale count),
+T99 → **T103** (three documents still describing the authenticator as admin-only).
+
+**The cases:** T101–T105 were the FS benchmark's OSP tier-1 case ids, so the numbering above would have collided with
+them — the owner's answer was to rename the cases. The tier-1 series is now **O1nn** (O for the OSP library, beside
+C1nn for published-paper cases): `O101-digoxin-pgp`, `O102-clarithromycin-mbi`, `O103-raltegravir-formulation`,
+`O104-dapagliflozin-ugt`, `O105-midazolam-cyp3a`. **A T-id now means a tracker task and nothing else.**
+
+What changed with them: the five case directories; each case's own `id` and its `criteria.yaml` `case_id`;
+`validation/benchmark/case_schema.py` — `CASE_ID` admits `C\d{3}` and **`O1\d{2}`**, the tier rule reads "an `O1nn`
+case must be `tier: 1`", and both error messages say so; the regeneration manifest
+`validation/benchmark/osp_tier1_cases.yaml`; `tests/validation/test_osp_to_case.py`; the cases' `README.md` convention
+(`O1nn-drug-theme`); `coverage.md`, `2026-12-osp-tier1-cases.md`, `FS_TRACKER.md`, the two fitting-strategist plans and
+`docs/tasks/FS-02-c101-followup.md`; and the historical entries in this file, each marked where the old id stood so a
+reference written as `T1nn` still resolves.
+
+**No case content changed** — not a criterion, a study, a split or a datum; only the identifier. **No frozen hash was
+disturbed:** the five tier-1 cases carry no `criteria.lock` (only C101 and C102 are frozen, and neither moved), so
+nothing needed a `criteria_changes` entry or a re-freeze. `validate_case.py` passes on all nine cases and
+`tests/validation` is green. `docs/research/fitting-patterns/` and `validation/benchmark/` belong to the FS
+coordinator chat; this change was made from the continuation-package chat on the owner's instruction, and that chat
+has been told.
 
 ### Docs: §4.1's status words say what they are evidence of (2026-12-17)
 The owner's decision on the question T100 raised. `docs/CONTINUATION_PACKAGE.md` §4.1 marks S1, S2, S4 and S5
@@ -76,7 +88,7 @@ standalone read of the platform at `6df04ff5` and left untracked; the T100 entry
 - **Read with one later finding:** §15.5(a), R1 and D-01 describe a "live" deviation in which non-admin signatures are
   single-factor but recorded as two-factor, and say the server's state could not be checked. It was checked read-only
   on 2026-12-16: the signing flow requires the code of **everyone**, and no mis-recorded signature was found. The
-  mechanism is still there (`keycloak.sh authenticator off`); see T108. The document is committed as written.
+  mechanism is still there (`keycloak.sh authenticator off`); see T103. The document is committed as written.
 - **Second pass, 2026-12-17.** The areas the first pass had only characterised from docstrings and module sizes were
   read: `packages/project-model` (the brief's 52 fields and their nine-value status model, the Data room's decisions
   and Send blockers, the ModelPlan validator's 20 rules), `packages/data-intake`, `packages/storage`, `services/api`
@@ -115,11 +127,11 @@ cell contradicted itself. Each was recounted at `6df04ff5`; nothing but the numb
   refreshed with them.
 
 **Deliberately not changed, raised instead** (each needs the owner, and two are governed files):
-- **T106** — MS-01 §10 "Mapping to code" marks built, locked components "(to build)". MS-01 is embedded verbatim in
+- **T101** — MS-01 §10 "Mapping to code" marks built, locked components "(to build)". MS-01 is embedded verbatim in
   every MAP, so a regulator reading a MAP sees it. Locked + SME: needs approval and a version bump.
-- **T107** — `docs/SME_SIGNOFF.md` records "525 markers in 102 files" (2026-12-08); its own sweep at `6df04ff5` gives
+- **T102** — `docs/SME_SIGNOFF.md` records "525 markers in 102 files" (2026-12-08); its own sweep at `6df04ff5` gives
   **590 in 132**, and three version entries are stale. SME-governed.
-- **T108** — three documents, this file among them, still say the authenticator is admin-only; it is **on for everyone**
+- **T103** — three documents, this file among them, still say the authenticator is admin-only; it is **on for everyone**
   (verified read-only on the server, 2026-12-16). Out of scope here, which was numbers only.
 - The **S1/S2/S4/S5 status words** in §4.1 are untouched: "Done — PK-Sim" is true of a known-truth synthetic campaign
   and not of a real client delivery, and which word belongs there is the owner's decision, not a number to correct.
@@ -527,7 +539,7 @@ word. No science rule, locked file or stored record changed.
   `campaign/evidence.py`; `mechanisms/catalog.py` (FS-10) imports it instead of defining its own copy.
 
 
-### FS benchmark: tier-1 cases read their OSP evaluation reports; T103 held out; owner's exposure criteria (FS-05 follow-up)
+### FS benchmark: tier-1 cases read their OSP evaluation reports; O103 held out; owner's exposure criteria (FS-05 follow-up)
 - **What:** each tier-1 model's OSP evaluation report sources (`Evaluation/Input/Content/*.md`, `evaluation_plan.json`)
   fetched from GitHub at the commit whose snapshot is byte-identical to the golden copy (pinned for Clarithromycin,
   Digoxin, Raltegravir; the latest such `master` commit for Dapagliflozin and Midazolam), vendored unedited under
@@ -539,7 +551,8 @@ word. No science rule, locked file or stored record changed.
   fitted, and conflicts are named, never resolved by guess. Evidence roles come from the report's building /
   verification tables per arm; a dataset the snapshot's own PI fits is never called evaluation, and a dataset neither
   source names stays not determinable (`answer/…`, `evidence_roles_basis`). `osp_tier1_cases.yaml` plus
-  `osp_to_case.py --manifest` regenerate all five; T103 Raltegravir is `split: evaluation` (owner, 2026-12-11).
+  `osp_to_case.py --manifest` regenerate all five; O103 Raltegravir is `split: evaluation` (owner, 2026-12-11).
+  *(Ids in this entry read O1nn; they were T1nn when it was written — renamed 2026-12-17, see the entry at the top.)*
   Criteria follow the owner's acceptance rule of 2026-12-11 (FS-28, which replaced the same day's 2-fold / 1.25× GMFE
   form): |PE| < 10 % for AUC and Cmax of every concentration profile, strict (schema: `pe_limit_pct`, with the ratio
   bounds required to be its edges; a criterion needs `gmfe_max` or `pe_limit_pct`). Record:
@@ -2213,8 +2226,8 @@ word. No science rule, locked file or stored record changed.
   FS-08, evidence roles from the snapshot's parameter identifications), `answer/fitted_parameters.yaml` (only values whose
   value origin marks them fitted; parameters without a value origin in a process the library names "fitted" are listed
   as not determinable, never as fitted) and a **proposed, unfrozen** `criteria.yaml`. Five cases committed under
-  `docs/research/fitting-patterns/cases/`: `T101-digoxin-pgp`, `T102-clarithromycin-mbi`, `T103-raltegravir-formulation`,
-  `T104-dapagliflozin-ugt`, `T105-midazolam-cyp3a`, all validating, all UNVERIFIED. Schema additions (additive):
+  `docs/research/fitting-patterns/cases/`: `O101-digoxin-pgp`, `O102-clarithromycin-mbi`, `O103-raltegravir-formulation`,
+  `O104-dapagliflozin-ugt`, `O105-midazolam-cyp3a` (written as `T1nn` here until 2026-12-17), all validating, all UNVERIFIED. Schema additions (additive):
   `T1nn-` ids (tier 1 only), `citation.url`, `evidence_roles.not_determinable`. The converter never overwrites a frozen
   case (`criteria.lock`) and regenerates an unfrozen one only with `--overwrite`. Record and owner questions:
   `docs/research/fitting-patterns/2026-12-osp-tier1-cases.md`. Tests: `tests/validation/test_osp_to_case.py`.
@@ -17660,7 +17673,7 @@ record it here so a reader knows which context produced which work.
 | 2026-12-11 (T92 record stream, branch `t92-record`) | Claude Opus 5.5 | T92: the Data room's "Sent to PK-Sim" record holds Inputs' workspace as it is (`within="room"`, summary of the last send, readers' controls held); `/inputs` unchanged; no locked file changed |
 | 2026-12-11 (cloud task session, branch `claude/t91-solubility-ph`) | Claude Opus 5.5 | T91: the room suggests a reference solubility only with its pH (no pH-less suggestion; none when no line states one); advice wording left to T92; no locked file changed |
 | 2026-12-11 (cloud task session, branch `claude/t94-room-cache`) | Claude Opus 5.5 | T94: the room cache (and `DocCache`, `formulation_way`'s kept readings) keyed by the store's folder and the files' content, never time or size; fixes the order-dependent D-15 mask tests; no locked file |
-| 2026-12-11 (cloud task session, branch `fs/05-followup-reports`) | per commit trailer | FS-05 follow-up: OSP evaluation reports applied to the tier-1 cases, T103 hold-out, owner's exposure criteria form (no locked file changed) |
+| 2026-12-11 (cloud task session, branch `fs/05-followup-reports`) | per commit trailer | FS-05 follow-up: OSP evaluation reports applied to the tier-1 cases, O103 hold-out (T103 when written), owner's exposure criteria form (no locked file changed) |
 | 2026-12-11 (cloud task session, branch `fs/17-identifiability`) | Claude Opus 5.5 | FS-17: sensitivity and identifiability in the fit loop (identifiable set, profile flatness, absorption sensitivity; sensitivity and profile engine jobs); no locked file changed; profile fix unverified on the engine |
 | 2026-12-11 (cloud task session, branch `fs/10-catalog`) | Claude Opus 5.5 | FS-10: the mechanism catalog's schema, loader and checks (`pbpk_domain/mechanisms/`); catalog 0.1 header only, UNVERIFIED, content is FS-11; no locked file |
 | 2026-12-11 (cloud task session, branch `fs/02b-metformin`) | Claude Opus 5.5 | FS-02b: C113 / C114 metformin tier-2 cases (ESM vector figures digitised, paper training / test roles, proposed criteria, UNVERIFIED; no locked file changed) |

@@ -8,7 +8,7 @@ proposals (0.67–1.5-fold, GMFE ≤ 2) are replaced.
 Read: `docs/tasks/FS-LAUNCH.md`; `CLAUDE.md`; your context in `docs/plans/FS_TRACKER.md` (Decisions); 
 `docs/research/fitting-patterns/cases/README.md`; `validation/benchmark/` (`validate_case.py`, freezing);
 `cases/C101-rivaroxaban-oral-base/`, `cases/C102-rivaroxaban-food-suspension/` (incl. `extraction/README.md`); how
-FS-05 and FS-02b wrote `pe_limit_pct: 10` criteria (e.g. `cases/T105-*/criteria.yaml`, `cases/C113-*/criteria.yaml`).
+FS-05 and FS-02b wrote `pe_limit_pct: 10` criteria (e.g. `cases/O105-*/criteria.yaml`, `cases/C113-*/criteria.yaml`).
 
 Do: set the evidence roles as decided (record the reason for Fig 3c in `case.yaml`); remove `IR/XR` from C102; write both
 `criteria.yaml` with `pe_limit_pct: 10` (strict) for AUC and Cmax on every arm that has observed data, M15 rating medium

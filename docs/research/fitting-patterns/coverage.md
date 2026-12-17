@@ -10,11 +10,11 @@ Status: **A** = approved by the owner; **P** = proposed, awaiting approval; **c*
 
 | Case | Status | Platform of the source | no-IV | IR/XR | particle-size/dissolution | food | DDI-inhibition | DDI-induction | PGx | renal | hepatic | paediatric | other-special-population | prodrug | metabolite | transporter | nonlinear | EHC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| T101-digoxin-pgp | P (tier 1) | PK-Sim (OSP) | | | | | | | | | | | | | | ✓ | | |
-| T102-clarithromycin-mbi | P (tier 1) | PK-Sim (OSP) | | | | | ✓ | | | | | | | | | | ✓ | |
-| T103-raltegravir-formulation | A (tier 1), H | PK-Sim (OSP) | ✓ | ✓ | ✓ | ✓ | | | | | | | | | | | | |
-| T104-dapagliflozin-ugt | P (tier 1) | PK-Sim (OSP) | | ✓ | ✓ | ✓ | | | | | | | | | ✓ | | | |
-| T105-midazolam-cyp3a | P (tier 1) | PK-Sim (OSP) | | | | ✓ | | | | | | | ✓ | | ✓ | | | |
+| O101-digoxin-pgp | P (tier 1) | PK-Sim (OSP) | | | | | | | | | | | | | | ✓ | | |
+| O102-clarithromycin-mbi | P (tier 1) | PK-Sim (OSP) | | | | | ✓ | | | | | | | | | | ✓ | |
+| O103-raltegravir-formulation | A (tier 1), H | PK-Sim (OSP) | ✓ | ✓ | ✓ | ✓ | | | | | | | | | | | | |
+| O104-dapagliflozin-ugt | P (tier 1) | PK-Sim (OSP) | | ✓ | ✓ | ✓ | | | | | | | | | ✓ | | | |
+| O105-midazolam-cyp3a | P (tier 1) | PK-Sim (OSP) | | | | ✓ | | | | | | | ✓ | | ✓ | | | |
 | C101-rivaroxaban-oral-base | A | PK-Sim 4.2 | | | ✓ | | | | | | | | | | | ✓ | ✓ | |
 | C102-rivaroxaban-food-suspension | A, H | PK-Sim 4.2 | | | ✓ | ✓ | | | | | | | | | | | | |
 | C103-allopurinol-metabolite | c | PK-Sim + MoBi | ✓ | | | | | | | | | | | | ✓ | | | |
@@ -49,7 +49,7 @@ p2 dapagliflozin (no-IV, particle-size/dissolution, food); p3 midazolam (DDI-inh
 Before FS-09 (13 published cases, excl. c/w):
 - **None:** PGx, renal impairment, hepatic impairment.
 - **One:** DDI-induction (C105), paediatric with observed data (C106), EHC (C109, and the paper's model omits it),
-  other-special-population (T105).
+  other-special-population (O105).
 - **Two:** transporter, nonlinear, DDI-inhibition.
 - Most tier-2 sources were built outside PK-Sim (Simcyp, Berkeley-Madonna, STELLA): their exposure results and
   mechanisms are comparable; their fitted parameter values are platform-specific and score as plausibility only.
@@ -63,6 +63,6 @@ dropped. All UNVERIFIED until extraction (FS-02):
 - All FS-09 sources are PK-Sim models; four have OSP library models whose snapshots hold the fitted values (blinding,
   FS-03).
 
-Update 2026-12-11: owner decisions applied (C105–C110 approved; C111/C112 dropped; T103 held out; C102 loses `IR/XR`). C113–C123 (FS-09, approved 2026-12-10) are in `2026-12-gap-search.md` and join this table when extracted. Counts above are from 2026-12-09.
+Update 2026-12-11: owner decisions applied (C105–C110 approved; C111/C112 dropped; O103 held out; C102 loses `IR/XR`). C113–C123 (FS-09, approved 2026-12-10) are in `2026-12-gap-search.md` and join this table when extracted. Counts above are from 2026-12-09.
 
 Update 2026-12-11 (FS-02b, extraction of C113 / C114): C113 gains `food` (fed tablet studies, one training and seven test, with a fitted fed dissolution; FS proposal, the owner may revert); C114 unchanged. Record: `cases/C113-metformin-oct2-pgx/extraction/README.md`, open point 7.

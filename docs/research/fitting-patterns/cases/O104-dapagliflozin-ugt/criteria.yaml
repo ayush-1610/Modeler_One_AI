@@ -8,7 +8,7 @@
 # Note: the published model as-is misses on a short IV infusion's Cmax with AUC in band (escalates at S1;
 # docs/CONTINUATION_PACKAGE.md §4.1 S1; docs/SME_SIGNOFF.md §1). The owner's rule applies to IV too, so the
 # library's own fit does not meet it on that study; the strategist must close it or stop with its evidence.
-case_id: T104-dapagliflozin-ugt
+case_id: O104-dapagliflozin-ugt
 exposure:
 - study_id: S006
   auc_ratio:

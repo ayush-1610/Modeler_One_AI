@@ -378,7 +378,7 @@ the right reason class. A change to the catalog, the evidence or the runner merg
   - A gap without a held-out case of its own gets one before its work starts.
 
 The cases at hand:
-- OSP tier 1: T101–T105 (digoxin, clarithromycin, raltegravir, dapagliflozin, midazolam). Five of the 15 library
+- OSP tier 1: O101–O105 (digoxin, clarithromycin, raltegravir, dapagliflozin, midazolam). Five of the 15 library
   models pass tier 0 today. The other ten need builder work, and that work is part of gap closing.
 - FS literature cases: C101–C123 as extracted.
 - Validation projects 1–5 (product test cases, scored separately).
