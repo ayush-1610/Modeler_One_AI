@@ -13,6 +13,33 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Raised: a blinded value reaches the masked audit trail intermittently (T104) (2026-12-17)
+`test_audit_masks_api.py::test_an_intake_event_about_a_blinded_study_has_its_before_and_after_masked_and_the_chain_verifies`
+failed in CI on 2026-12-17 (run 50028895139 at `dfda45ca`: 1 failed, 5 267 passed) and **passed on a re-run of the
+identical commit**. Raised as **T104**, `todo`, rather than fixed here: the chat that met it was merging documentation.
+
+**What failed, precisely.** The per-entry assertions passed — all three blinded intake entries had no digit left in
+their reason, before and after, and each row hash matched the store — and only the catch-all
+`all("41.2" not in json.dumps(e) for e in trail["events"])` failed. So the value leaked through **an event the
+per-entry loop does not cover**, not through the intake entries. `41.2` is the blinded study's AUC in
+`modeler_intake.synthetic._UNRULED`.
+
+**Why it is not merely a flaky test.** The assertion guards D-15. An intermittent false pass means a blinded study's
+value can reach a reader — the defect T67 and T94 were raised for. T94 keyed the room cache by content to stop exactly
+this symptom (`84b3b7ca`, named in its own entry beside `test_evidence_masks_api.py`) and its "done when" was "the API
+tests pass in two orders", so either that fix is incomplete or this is a second cause wearing the same symptom.
+
+**Ruled out before raising it:** random ordering (`pytest-randomly` is not installed; order is deterministic),
+hash-seed order (passes under five `PYTHONHASHSEED` values), and the merge that surfaced it (PR #271 is documentation
+plus the `T1nn` → `O1nn` case rename, touching no masking, room-cache or API code). It passes locally in isolation and
+across the whole `services/api/tests` directory in collection order, so it reproduces only under CI's timing —
+consistent with T94's own stated residual trigger, "a file rewritten in the same clock tick with the same size".
+
+**Also observed, separately:** "Browser flows (Playwright, stub engine)" is flaky independently of any change — it is
+the failing job in both of `main`'s recent CI failures (`5187f3d9`, `e4d50e59`), and two consecutive runs of PR #271
+failed in *different* specs (`slot-review.spec.ts`, then `inputs-todo.spec.ts`'s request count). Not raised as a row
+here; worth one if it keeps costing re-runs.
+
 ### Docs: the discovery document says how to follow a citation, and what moved under it (2026-12-17)
 Two corrections to `docs/SCIENTIFIC_PLATFORM_ARCHITECTURE_DISCOVERY.md`, both about the document's own accuracy
 rather than the platform's.
