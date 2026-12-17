@@ -73,7 +73,7 @@ The platform's own description of its operating procedure is a committed, SME-go
 
 ### 1.2 The ten findings that matter most to an architect
 
-1. **MAP means Model Analysis Plan, and it is real.** `packages/pbpk-domain/src/pbpk_domain/campaign/map.py`
+1. **MAP means Modeling Analysis Plan, and it is real.** `packages/pbpk-domain/src/pbpk_domain/campaign/map.py`
    (712 lines, locked) generates a frozen, content-hashed, signable plan **deterministically from the CPF, the study
    catalogue, the data split, the question of interest and the model-risk tier** — with no LLM in the path. Signing
    binds a SHA-256 of the plan's substance; revising it supersedes the old version and invalidates campaigns bound
@@ -91,12 +91,15 @@ The platform's own description of its operating procedure is a committed, SME-go
    is iterated with a plain `for` (`services/orchestrator/src/modeler_orchestrator/local_runner.py:479`). There is no
    transition table, no dependency graph, no parallelism across stages, no conditional edges. §12.
 
-4. **The one adaptive decision in the loop is a choice from a deterministic, ruleset-fixed list — and in the
-   running product the LLM does not even make that choice.** `diagnose_round` maps a round's PK residuals and
+4. **The one adaptive decision in the loop is a choice from a deterministic, ruleset-fixed list — the LLM does not
+   make that choice, and three of the five things it can choose do nothing.** `diagnose_round` maps a round's PK residuals and
    optimiser signals to permitted actions through `rulesets/diag_rules.yaml` (v0.7, UNVERIFIED, 20 rules); the
    strategist "may not add actions outside this set". The production call passes **no `decider`**
    (`campaign_activities.py:1149-1152`), so `strategist.decide` short-circuits to *the first not-yet-tried permitted
-   action*. `llm_decider` has no production caller. **The calibration loop is deterministic today.** §12.5, §13.4.
+   action*. `llm_decider` has no production caller. **The calibration loop is deterministic today.** And of the five action
+   verbs the ruleset can return, only `fit` and `fix_and_refit` are executed: `branch`, `switch` and
+   `switch_algorithm` re-simulate the unchanged model while counting as an action tried, so **MS-01's only structural
+   comparison cannot happen**. §12.5, §13.4, §25.2 B14.
 
 5. **Models the product produces can be reopened in native PK-Sim, with real evidence — and MoBi is not
    integrated at all.** The S7 package converts each bundled snapshot to a `.pksim5` project *using PK-Sim itself*
@@ -136,9 +139,9 @@ The platform's own description of its operating procedure is a committed, SME-go
    send** by a salt-molecular-weight defect and never reached the engine. §24.
 
 10. **Scale and shape.** ~283 000 lines of tracked first-party source across 8 Python packages, 21 R scripts and a
-    Next.js web app; 3 506 Python tests plus 91 Playwright end-to-end specs; a 203-operation OpenAPI contract pinned
-    by a snapshot test; eight enforced architectural layers with **zero** recorded boundary exceptions; 79 hash-locked
-    files. §4.
+    Next.js web app; **3 510** Python test functions plus 91 Playwright end-to-end specs; a 203-operation OpenAPI contract
+    pinned by a snapshot test; eight enforced architectural layers with **zero** recorded boundary exceptions; **80**
+    hash-locked files. §4.
 
 ### 1.3 What a next-generation MAP/RUN layer can build on, and what it must add
 
@@ -233,7 +236,7 @@ limitations at signing** (owner decision, 2026-10-19) rather than a silent omiss
 
 ### 2.5 Development stage
 
-**Pre-first-project.** The platform builds, tests (3 506 Python tests, 91 browser specs) and deploys to one server,
+**Pre-first-project.** The platform builds, tests (3 510 Python test functions, 91 browser specs) and deploys to one server,
 and S0–S5 have each been passed by a campaign on real PK-Sim using known-truth synthetic data. What has not happened
 is a complete project driven by a user: see §24 and the tracker's own statement quoted in §1.2 item 9. Two active
 workstreams dominate the tracker: *reproducible, complete reading of a client delivery* (tasks T73–T90) and the
@@ -482,7 +485,7 @@ uploading outputs, so diagnostic output from a failed run is discarded; only a c
 | Tracked first-party source | 836 `.py`, 609 `.ts`/`.tsx`, 21 `.R` |
 | Tracked files by top directory | `docs/` 1 166 · `packages/` 521 · `apps/` 429 · `validation/` 425 · `services/` 344 · `design-review/` 332 · `deploy/` 41 · `tests/` 26 · `.github/` 3 |
 | Lines (tracked `.py`/`.ts`/`.tsx`/`.R`) | `apps/web` 79 463 · `project-model` 78 128 · `api` 41 437 · `agents` 24 028 · `pbpk-domain` 22 526 · `data-intake` 22 201 · `orchestrator` 9 349 · `engine-worker` 2 947 · `storage` 2 509 · `tests/` 2 477 · `run-contracts` 714 — **≈ 283 800** |
-| Python tests (`def test_*`) | 3 506 across 351 files; `packages/pbpk-domain` alone was run during this inspection: **874 passed, 1 skipped in 6.55 s** |
+| Python tests (`def test_*`) | **3 510 across 348 files** (packages 2 156 · services 1 233 · `tests/` 121); `packages/pbpk-domain` alone was run during this inspection: **874 passed, 1 skipped in 6.55 s** |
 | Browser tests | 91 Playwright specs under `apps/web/e2e/` (run in CI against the **stub** engine) |
 | Locked files | 80 files across 35 patterns, hash-verified; re-hashed during this inspection: 0 changed, 0 added, 0 removed |
 | API contract | 184 paths / 203 operations / 682 schemas; the committed snapshot was rebuilt during this inspection and is byte-identical to the running app's |
@@ -515,7 +518,7 @@ Modeler_One_AI/
 │      brief · brief_ops · requirements · data_plan · feasibility · identity · steps
 │      evidence · evidence_register · dataset_register · client_data · dissolution_register
 │      inputs (CPF assembly) · plan (1178 l) · map_artifact · review · blinding · estimation
-│      dataroom/ (34 modules, 14 018 lines) · intake_store · mapping_cache · delivery_map
+│      dataroom/ (34 modules, 16 403 lines) · intake_store · mapping_cache · delivery_map
 │      8 YAML rulesets (source_selection, evidence_grading, fit_bounds, intake_rules,
 │      m15_draft, client_reconciliation, dataroom_rules, dataroom_layers) — NOT locked
 ├─ services/
@@ -578,7 +581,107 @@ reconciliation, intake landing rules and the ICH M15 draft ratings. (b) `package
 is **not** locked and is stale (§25.4, C-03 below). (c) The 17 reading checklists are unlocked **by design**, but do
 have a content-hash control pinned in a test — the pattern the seven above lack.
 
-### 4.5 Where to start reading, for an architect
+### 4.5 The Data room, module by module
+
+The Data room is screen 1, the entry point for every client delivery, **and the repository's current priority
+workstream** (tasks T73–T90, "reproducible, complete reading of a delivery"). It is also the largest single
+subsystem outside the web app: **36 files, 16 799 lines** (34 Python modules at 16 403 lines, plus two YAML rulesets), under
+`packages/project-model/src/modeler_project/dataroom/`. It gets its own map here because its size and its rate of
+change make it the part of the system most likely to have moved since this commit.
+
+| Module | Lines | Responsibility |
+|---|---|---|
+| `assemble.py` | 2 956 | The room put together: from the agents' descriptions and quoted facts to every value with its source. The single largest module in the repository, and where the validation set's F1–F3 defects (an fu read from a percent-and-fraction quote, a duration read as a meal time, decimal-comma demographics) were found and fixed |
+| `publish.py` | 1 503 | **Send to the model** — the signed hand-off. Lists every blocker *before* the signature is asked for, and is idempotent per press |
+| `clinical.py` | 1 162 | A clinical study assembled from the cells code read |
+| `checklist.py` | 863 | What the question needs: the requirement drafts per context of use |
+| `file_readings.py` | 846 | **Frozen file readings** (T73) — one complete, immutable record per file, so a re-run reads the same bytes the same way |
+| `slot_review.py` | 742 | The room as the review queue (T17): accept, or pick one, with the person as author |
+| `model.py` | 711 | What the room holds and shows: every value with its source |
+| `invitro.py` | 614 | In vitro data from the cells code read |
+| `synthetic.py` | 531 | A synthetic delivery for the room — **software test data, explicitly never a real study** |
+| `extract.py` | 515 | **Code reads what an agent described** — the boundary where a description becomes a checked value |
+| `store.py` | 470 | The room's own per-project store, with "no path is built from input that is not a checked sha256" |
+| `observed.py` | 430 | Observed data that know their statistic |
+| `code_readers.py` | 416 | What code can read reliably with no agent asked (T76) |
+| `cdisc.py` | 413 | **CDISC datasets described by code — no agent is asked for a table** (PC, EX, DM, PP) |
+| `dosecard.py` | 367 | The dose in both bases, salt and free base. The 2026-12-11 blocker (N-01) lives here |
+| `withheld.py` | 359 | **D-15 in the room**: what stays out until the MAP is signed |
+| `reproduce.py` | 304 | The client's own NCA reproduced, and its method found |
+| `layout.py` | 303 | Where the page shows each part of a room |
+| `administration.py` | 291 | How each arm was given, from the arm's own words: route, infusion duration, form |
+| `drafts.py` | 246 | The requirement drafts per context of use (D5) |
+| `dataroom_layers.yaml` | 241 | The room's groups and sections. **version 0.3, and the only one of these YAML files with no `status:` line** |
+| `elimination.py` | 215 | The elimination pathways derived from what the files state (T1b) |
+| `bestats.py` | 202 | A study's average bioequivalence, computed by code |
+| `scoring.py` | 201 | The room's values in the value scorer's long form |
+| `doc_types.py` | 197 | A file's document type(s), by code (T74) |
+| `reading_checklists.py` | 193 | What a complete reading of a document type gives (T75) |
+| `detectors.py` | 186 | Checks across a delivery that no single table holds — including the personal-data and named-simulator detectors (§14.5) |
+| `rules.py` | 181 | The typed loader for `dataroom_rules.yaml` |
+| `flags.py` | 175 | **Exclusions flagged, never deleted** |
+| `reading_changes.py` | 168 | A project changing which reading of a file it uses |
+| `reading.py` | 165 | Reading a project's uploads into the room |
+| `layers.py` | 155 | Where each value is shown: groups and sections |
+| `dataroom_rules.yaml` | 155 | **Every rule and tolerance the room judges a client's data with** — version 0.4, `status: UNVERIFIED`, **and not locked** (§4.4 gap (a)) |
+| `answer_cache.py` | 152 | An agent's answer for one file, kept exactly |
+| `__init__.py` | 133 | The public surface: "from any client delivery to an evidence report and traced PK-Sim inputs" |
+| `memo.py` | 38 | An exact memo of a pure computation the rebuild repeats |
+
+**What the structure tells an architect.** Three design rules are visible in the module names alone, and each is
+load-bearing for the governance claims in §15:
+
+1. **Code reads, agents describe.** `code_readers.py`, `cdisc.py` and `extract.py` exist precisely so that the
+   model's output is a *description* and the number comes from a cell. `cdisc.py` goes furthest — a CDISC transfer
+   is described by code with **no agent asked at all**.
+2. **A reading is a frozen, addressable artifact.** `file_readings.py` plus `reading_changes.py` plus
+   `answer_cache.py` plus `memo.py` are four separate mechanisms for the same property: re-running the room must
+   not silently produce a different answer. This is the T73–T90 workstream, and it is the part of the system where
+   the repository's own validation log records the most defects found and fixed.
+3. **Nothing is deleted and nothing is silent.** `flags.py` (exclusions flagged, never deleted), `withheld.py`
+   (D-15), and the publish gate that lists blockers before asking for a signature.
+
+**The honest caveat on this subsection:** of these 36 files, this inspection read `delivery_map.py`'s sibling
+`detectors.py`, `store.py` and the stage definitions directly, and characterised the rest from their docstrings,
+sizes and the tasks that produced them. For a subsystem under active change, treat the table as a map, not a survey.
+
+### 4.6 The three subsystems §4.2 only names: intake, storage and the API
+
+**`packages/data-intake` (22 201 lines, 44 modules) — deterministic reading, and it may not call an LLM.**
+The package's own flow: *"store the untouched file in the raw vault → read it into a grid that keeps every cell
+reference → apply a confirmed mapping recipe → validate → canonical records that point back to their source cells."*
+
+| Layer | Modules | What it guarantees |
+|---|---|---|
+| **Parse once** | `source/parse.py` (276) and nine format readers: `pdf.py` (957, pdfplumber — words with boxes, ruled tables with cell boxes, images, OCR need), `docx.py` (358), `workbook.py` (235, `.xlsx`/`.xlsm` openpyxl + `.xls` xlrd, "cells kept as they are stored… a number's shortest round-trip form, never its display"), `sas.py` (76, `.sas7bdat` and SAS transport — CDISC SDTM/ADaM), `pptx.py` (121), `numbers.py` (67, Apple Numbers), `delimited.py` (126), `text.py` (71), `archive.py` (115, ZIP with one nested level) | `parse_document` is **total for content**: whatever the bytes hold it returns a document whose `state` says what was read (`read`, `partly_read` naming what was not, …) |
+| **Locate** | `source/regions.py` (649), `source/roles.py` (177), `triage.py` (143), `anchors.py` (332) | an **anchor** is immutable for one `(file sha256, parser, parser version)` and stored as text: `sha256 "@" parser "/" version "#" locator` |
+| **Resolve** | `source/resolve.py` (419) | an anchor read back, re-checked after a re-parse; "places are compared by identity, never by box" |
+| **Map** | `mapping/` — `execute.py` (924), `rules.py` (647, "rules before the LLM"), `validate.py` (507), `reading.py` (689), `prose_check.py` (485), `redact.py` (86), `fingerprint.py` (57) | **`redact.py` is the digit-redaction guarantee of §13.1 item 3**, exactly: "each maximal run of digits (after NFKC) becomes `#`, separators kept, the result cut at 40 characters". `validate_spec` re-reads *every* constant and unit from **this** region's own cells, so a cached mapping cannot carry another file's numbers |
+| **Read for the room** | `room.py` (615), `room_specs.py` (205), `document_reading.py` (259), `code_readers.py` | `read_delivery` returns one `RoomFile` per real file, archives unpacked |
+| **Guided and template paths** | `client_template.py` (362, "a file read with no AI and no ambiguity"), `sheet_form.py` (615), `recipe.py`, `recipe_review.py`, `apply.py` | the column list in `client_template.py` "is the single source of truth: the downloadable template is built from it" |
+| **Quality and provenance** | `citations.py` (39), `cleaning.py` (156, what code left out and changed, cell by cell — "nothing silently"), `reading_quality.py` (64, **UNVERIFIED** reading parameters "set 2026-11-29 on made-up scans, to be checked on real ones"), `vault.py` (77, write-once content-addressed), `validate.py` (89, "problems are reported, never silently fixed") | — |
+| **OCR** | `ocr.py` (174) | RapidOCR, ONNX models shipped in the wheel, **CPU only, nothing sent off the server** |
+| **To the engine** | `pksim.py` (212) | canonical records → PK-Sim `ObservedData`, "structure mirrors observed data in the OSP reference models" |
+
+**`packages/storage` (2 509 lines, 8 modules)** — `audit.py` (128, the hash chain), `part11.py` (614, the Postgres
+Part 11 store), `filestore.py` (203, **the read/write store actually in use**, "the same `ReadStore`/`WriteStore`
+protocols are what the Postgres read/write tables implement later without changing any caller"), `records.py` (178,
+the typed read-model records several processes share), `jobs.py` (154, **file-based leases** so "a second API worker
+could start the same job again" cannot happen), `objects.py` (96, presigned per-job URLs — "the orchestrator holds the
+MinIO/S3 credentials; engine pods never do"), `tenancy.py` (18), `db/` (358).
+
+**`services/api` (41 437 lines, 74 modules).** Beyond the routers §3.4 counts, the modules that carry logic a new
+layer must respect: `deps.py` (what every router shares), `run_guard.py` (178, §5.3), `auth.py` + `memberships.py` +
+`ownership.py` (*"only a project's owner changes it"*), `compliance/signatures.py`, `part11.py`, `audit_masks.py`
+(298 — **the audit trail as a reader may see it under D-15**, masking digits of a blinded study's reasons),
+`room_cache.py`, `jobs.py`, `dataroom_runs.py`, `intake_jobs.py`, `intake_pipeline_jobs.py`, `compound_jobs.py`,
+`agent_jobs.py` (655, the one agent seam), `execution.py` (37, the one orchestrator seam), `doctor.py`,
+`engine_check.py`, `keycloak_admin.py` + `keycloak_connect.py`, `platform_settings.py` (743), `settings_rewrite.py`,
+`stored_records.py`, `results/ingest.py` + `results/query.py` (DuckDB over Parquet), and **`views/` — 20 modules,
+≈4 000 lines of response models**, one per router, because "every route of every router must answer with a pydantic
+model" (§3.4). `delivery_routes.py` alone is **2 120 lines** across 23 routes.
+
+### 4.7 Where to start reading, for an architect
 
 | Question | Read |
 |---|---|
@@ -1496,13 +1599,217 @@ because they are already public in the repository's own validation log.*
 than as schema requiredness: a CPF can be incomplete, and `check_completeness` + `unplaceable_parameters` +
 `missing_expression_profiles` decide whether a campaign may start.
 
+### 9.8 The project brief — the 52 collected fields, with their rules
+
+`packages/project-model/src/modeler_project/brief.py` (567 lines) is the **one fixed structure every project has**.
+Its own docstring states the discipline: *"Every field is a record, not a bare value: the value (and unit), its status,
+the citations it was read from, a confidence grade and who changed it. What a document does not state is MISSING with a
+question, never inferred."*
+
+**Counted at this commit:** `FIELDS` holds **52** flat fields in 8 lettered sections, and `GROUPS` holds **4 repeating
+groups** contributing **35** more field definitions per item — so a project with two products and three scenarios
+carries 52 + 2×8 + 3×14 = 110 field records. **Five fields are `required`**: `drug.name`, `drug.modality`, `qoi.text`,
+`qoi.context_of_use`, `qoi.applications`; the `scenarios` group additionally requires at least one item.
+
+**Every field record carries the same envelope** (`FieldRecord`, `:56`):
+
+| Envelope field | Type | Meaning |
+|---|---|---|
+| `value` | `Any` | typed by the field's `kind` (`text` · `number` · `enum` · `list` · `bool` · `multi`) |
+| `unit` | `str \| None` | the field definition's unit where it has one |
+| `status` | `FieldStatus` | **how the value got there** — the mandatory/optional/inferred/extracted axis, below |
+| `citations` | `tuple[Citation]` | `{doc_sha256 (64 hex), page ≥ 1, quote (min 1), locator, source}` |
+| `confidence` | `A \| B \| C \| D \| None` | the evidence grade |
+| `note`, `by`, `at` | str, str, datetime | why it changed, who changed it, when |
+| `decision` | `str \| None` | the Data room decision this record mirrors (`RoomDecision.id`), omitted from the dump when absent so a brief saved before P6 keeps its bytes |
+
+**`FieldStatus` is the answer to "entered, extracted, inferred or generated"** (`:26-38`), and it is a closed set of
+nine, with the code's own comments:
+
+| Status | Meaning in code | Counts as a value? |
+|---|---|---|
+| `ENTERED` | typed by a person at project start (the drug name) | yes |
+| `EXTRACTED` | stated in an uploaded document; **quote verified on the cited page** | yes |
+| `RETRIEVED` | from a database record (e.g. PubChem), the record cited | yes |
+| `COMPUTED` | derived by code from other fields (e.g. MW from the structure, RDKit) | yes |
+| `EDITED` | changed by a person; the reason is in `note` | yes |
+| `CONFIRMED` | reviewed and kept as it was | yes |
+| `MISSING` | not stated anywhere yet; **a question is raised** | no |
+| `NOT_APPLICABLE` | — | no |
+| `DRAFTED` | written by an agent from the brief's other fields, **no document states it**: "not a value until a person confirms or changes it" | **no** |
+
+The set that counts as a value is `VALUED` (`:40`), and `brief.value(path)` returns `None` for anything outside it —
+so **an agent's draft is structurally incapable of being read as a project value.**
+
+**The fields, by section:**
+
+| § | Section | Fields (id · kind · allowed values) |
+|---|---|---|
+| **A** | Project | `proj.title` · `proj.client` (marked "confidential") · `proj.type` enum(new_drug_ind, nda, 505b2, generic_anda, biowaiver, lifecycle_change, research, other) · `proj.agencies` multi(FDA, EMA, PMDA, CDSCO, Health Canada, TGA, NMPA, MHRA, other) · `proj.deliverables` list · `proj.milestones` list |
+| **B** | Drug substance | `drug.name`**\*** · `drug.code` · `drug.synonyms` list · `drug.salt_form` · `drug.dose_basis` enum(free_base, salt, unknown) · `drug.cas` · `drug.pubchem_cid` · `drug.smiles` · `drug.inchikey` · `drug.mw_free_base` g/mol · `drug.mw_salt` g/mol · `drug.modality`**\*** enum(small_molecule, large_molecule, other) · `drug.bcs_class` enum(I–IV, unknown) · `drug.bddcs_class` enum(1–4, unknown) · `drug.therapeutic_area` |
+| **D** | Question and context of use (ICH M15) | `qoi.text`**\*** · `qoi.context_of_use`**\*** · `qoi.decision` · `qoi.applications`**\*** multi(the 19 APP codes) · `m15.influence` / `m15.consequence` (the *why*, in words) · `m15.influence_suggested` / `m15.consequence_suggested` enum(low/medium/high) — "a suggestion only: the rating counts once a person saves it" · `m15.influence_rating` / `m15.consequence_rating` enum — "rated by a person" · `m15.influence_differs` / `m15.consequence_differs` (why a person kept their rating against the agent's) · `acceptance.stated` · `acceptance.tier` enum · `m15.risk_justification` — "required when influence and consequence differ" · `acceptance.internal_target_pe` % |
+| **G** | Model scope | `scope.platform` · `scope.model_type` enum · `scope.pbpk_model` enum(full, minimal — "a minimal PBPK model is not supported yet") · `scope.site_of_action` enum(systemic, local) · `scope.formulation_types` multi(**5 built**: solution, suspension, ir_tablet, ir_capsule, mr; **6 not built**: liposome, amorphous_solid_dispersion, long_acting_injectable, inhaled, dermal, other) · `scope.parent_metabolite` enum · `scope.pathways` multi(hepatic_metabolism, gut_wall_metabolism, renal_filtration, renal_secretion, biliary_excretion, transporter_mediated, other) · `scope.pathways_stated` list · `scope.nonlinearity` · `scope.ddi` · `scope.ehc` bool · `scope.pd` bool |
+| **I** | Assumptions, exclusions, risks | `notes.assumptions` · `notes.exclusions` · `notes.risks` — all lists; the assumptions become the MAP's stated limitations |
+| **C** | Products *(group)* | `name`**\*** · `role`**\*** enum(TEST, RLD, REFERENCE, SOLUTION, OTHER) · `dosage_form` · `strength` mg · `release` enum(IR, DR, ER, unknown) · `manufacturer` · `batches` · `attributes` |
+| **E** | Scenarios *(group, **at least one required**)* | `population` · `route`**\*** enum(iv_bolus, iv_infusion, oral, subcutaneous, intramuscular, dermal, inhalation, other) · `dose` mg · `regimen` · `dosing_interval_h` · `n_doses` · `infusion_time_min` · `product` · `food_state` enum(fasted, fed) · `meal` · `co_medication` · `outputs` · `trial_design` · `studies` list ("kept by code, never typed") |
+| **F** | Populations *(group)* | `kind`**\*** enum(healthy, patient, pediatric, hepatic_impairment, renal_impairment, pregnancy, elderly, ethnic, genotype, preclinical) · `age_range` · `sex` · `ethnicity` · `impairment_class` (Child-Pugh, eGFR) · `genotype` · `species` |
+| **H** | Data plan *(group)* | `item`**\*** · `category`**\*** enum(the 15 `DATA_CATEGORIES`) · `provider`**\*** enum(CLIENT, LITERATURE, SPONSOR_TO_MEASURE, PREDICT, NOT_STATED) · `purpose` enum(model_building, internal_validation, external_validation, application_verification, supportive) · `due_date` · `format` |
+
+Sections **J** ("Open questions") is declared in `SECTIONS` but carries no field: open questions are the separate
+`Question` list (`id`, `field`, `question`, `answer`, `status ∈ open \| answered \| accepted_as_limitation`,
+`raised_by`), and **an open question is itself a brief validation issue**.
+
+**Validation — what blocks approval** (`validate_brief`, `:457`), five codes:
+
+| Code | Rule |
+|---|---|
+| `MISSING_WITH_VALUE` | a MISSING field carries a value |
+| `NO_CITATION` | an EXTRACTED or RETRIEVED value with no citation |
+| `REQUIRED_MISSING` | a required field is MISSING, or a required group is empty |
+| `INVALID_VALUE` | the value does not `coerce()` to the field's kind (a number that is not a number, an enum outside its options, a `multi` entry outside its list) |
+| `OPEN_QUESTION` | any question still `open` |
+
+**Two sub-structures the MAP depends on.** `SHORT_BRIEF` (27 ids) is "what the model, the MAP and the scope gates
+read… everything else is a proposal note, kept for the report and never required". `START_REQUIRED` is only four ids;
+the model risk is checked separately by **`risk_check`** (`:531`), which implements ICH M15 §2.1.5 directly:
+`allowed_model_risk(influence, consequence)` gives the admitted tiers, equal ratings give that tier, different ratings
+admit any tier between them **and demand a justification**, and a tier outside the admitted set is **refused** with the
+reason written out. Its comment: *"The tier is never assumed (R0): until it is set, Start waits on it and the plan
+refuses the signature."* `rating_disagreements` (`:504`) additionally tracks, per dimension, whether a person who kept
+their rating against the agent's suggestion said why — and the reason **expires** when either the rating or the
+suggestion changes later.
+
+`DEFAULT_INTERNAL_TARGET_PE = 10.0` is applied where nobody set one (the owner, 2026-11-06: "apply the 10 % target
+automatically without saving") and is marked UNVERIFIED in place.
+
+### 9.9 Field dictionary of the other collected records
+
+Each table below is generated from the frozen pydantic model named in its heading; "req." marks a required field.
+
+**`EvidenceItem`** — one graded scientific value — `modeler_project/evidence.py:74`, **27 fields**:
+
+| Field | Type | Notes |
+|---|---|---|
+| `id`, `req_id` | str, str\|None | the requirement it answers |
+| `target` | str, req. | **the concrete CPF id** — "e.g. `bind.fu`, `elim.hepatic.UGT1A9.clspec`" |
+| `value`, `unit` | float\|str\|None, str\|None | as stated in the source |
+| `value_pksim`, `unit_pksim`, `conversion` | float\|None, str\|None, str | the converted value and the conversion applied |
+| `source_type` | enum, req. | PUBLICATION · REGULATORY_REVIEW · OSP_LIBRARY · DATABASE · CLIENT_REPORT · CLIENT_FILE · PROPOSAL · PREDICTED · ASSUMPTION |
+| `source` | `SourceRef` | `doc_sha256`, `page`, `locator`, `title`, `authors`, `year`, `doi`, `pmid`, `url` |
+| `quote`, `extraction` | str, enum | the verbatim quote; TEXT · TABLE · FIGURE_DIGITIZED · CELL · MANUAL · COMPUTED |
+| `conditions` | dict[str,str] | pH, species, matrix — the conditions the value holds under |
+| `confidence`, `grade_reason`, `grade_rubric` | A–D (default **D**), str, str | "the rubric rule that gave the grade, and its version" |
+| `flags`, `purpose`, `provider` | tuple[str], str, CLIENT\|LITERATURE | review flags; model_building by default |
+| `state` | PROPOSED \| ACCEPTED \| REJECTED | |
+| `proposed_by/_at`, `decided_by/_at`, `decision_reason`, `note` | | the full decision record |
+| `proposed` | dict\|None | the Data room's proposal for a choice made on Inputs, "left out of the content when there is none" |
+
+**`ObservedDataset`** — observed concentration–time or PK data — `modeler_project/datasets.py:89`, **25 fields**:
+`id`, `kind` (`profile` \| `pk_parameters`), `study` (**validated as a `StudyRecord`**, MS-01 §3.1), `analyte`
+(default `parent`), `matrix` (default `plasma`), `time_unit` (`h`), `unit` (`ng/ml`), `series`, `reported`, `origin`
+(req.), `extraction`, `source`, `quote`, `digitization`, `purpose`, `provider`, `demographics_choice`, `proposed`,
+`flags`, `state`, and the decision record. Two nested models carry the scientific substance:
+
+- **`Series`** (`:45`): `name`, `statistic` ∈ individual \| arithmetic_mean \| geometric_mean \| median, `times`,
+  `values` (**`None` = below LLOQ**), `error` aligned with `times` (**`None` at a point that states none**, "so one
+  missing spread no longer drops the series' others"), `error_kind` ∈ SD \| SE \| CV% \| none, `n`, and `n_at`
+  (per-point n, **omitted from the dump when uniform so a stored dataset keeps its bytes and its sha256**).
+- **`Digitization`** (`:75`): `page`, `calibration` (x/y: p1, v1, p2, v2, scale), `pixels` per series,
+  **`resolution`** (max data units per pixel — the digitisation uncertainty), `overlay_approved_by`, `crop`, `scale`.
+- **`ReportedPK`** (`:64`): `parameter` ∈ AUC_last \| AUC_inf \| Cmax \| tmax \| t_half \| Ctrough \| CL/F \| Vz/F,
+  with `value`, `unit`, `statistic`, `variability`, `quote`.
+
+`demographics_choice` deserves its own line: `entered` \| `healthy_adult_default` \| `None`, documented as **"D-29:
+never a silent default"** — a person must choose the OSP reference individual explicitly, and that choice becomes a
+MAP limitation.
+
+**`RequirementItem`** — one line of the data checklist — `modeler_project/requirements.py:59`, **26 fields**:
+`req_id`, `label`, `kind` (parameter \| dataset \| formulation \| system), `target`, `group`, `template`, **`pksim`**
+(the engine names) with **`pksim_status` ∈ HARVESTED \| TO_HARVEST \| NOT_APPLICABLE**, `unit`,
+`criticality` ∈ REQUIRED \| CONDITIONAL \| OPTIONAL, `applies` ∈ yes \| no \| undetermined, `condition_text`,
+`needed_for`, `data_category`, `provider` (10 values incl. STRUCTURE, LIBRARY, STUDY, PROPOSAL, NOT_NEEDED),
+`provider_source` ("override" \| "data_plan[i]" \| "template default"), `provider_statement` (the proposal's own
+words), `purpose`, `due_date`, `cross_check` ("also search the literature for a client-provided item"), `conditions`,
+`plausibility`, `product`, `note`, `status` ∈ OPEN \| SATISFIED \| NOT_AVAILABLE \| WAIVED, `satisfied_by`.
+
+**`DocumentRecord`** — `modeler_project/documents.py:131`, 10 fields, every one required: `name`, `kind`,
+`media_type`, `size_bytes`, `sha256`, **`pages_sha256`** (the extracted pages hash separately from the bytes, so a
+re-extraction is detectable), `n_pages`, `role`, `warnings`, `note`. Around it: `RelatesTo`, `Withdrawal`,
+`Retrieval`, `FileTag`, `TagProposal`, `LibraryEntry`.
+
+**`FeasibilityLine`** — `feasibility.py:31`: `feature`, `needed_because`, `status` ∈ SUPPORTED \| LIMITED \|
+NEEDS_HARVEST \| NOT_SUPPORTED \| UNDETERMINED, `route` ("how it becomes supported (harvest a reference model, extend
+the builder, MoBi …)"). **`ScopeGate`** (`:54`) is the Start-screen refusal (D-28): `gate` ∈ modality \| pbpk_model \|
+site_of_action \| formulation_types \| routes, with `state` ∈ supported \| limited \| not_supported \| not_set, the
+`message` naming what is not supported, and `supported` stating "what the builder makes today".
+
+**`InputChoices`** — `inputs.py:174`, the four per-project choices P4 needs: `process` (pathway prefix → the PK-Sim
+process internal name, for the ambiguous `CLspec/[Enzyme]` case), `formulation` (study id → CPF formulation name),
+`excluded_studies` (study id → **why** it is left out), and `reasons` (choice key → why).
+
+### 9.10 Sanitized JSON examples of the collected records
+
+```json
+{
+  "brief_field": {
+    "path": "drug.mw_free_base",
+    "record": {"value": 408.5, "unit": "g/mol", "status": "EXTRACTED",
+               "citations": [{"doc_sha256": "<64 hex>", "page": 1, "quote": "molecular weight 408.5 g/mol",
+                              "locator": "Table 1", "source": "drug substance summary"}],
+               "confidence": "A", "note": "", "by": "<user id>", "at": "2026-12-09T17:45:02Z"}
+  },
+  "evidence_item": {
+    "id": "ev-0012", "req_id": "REQ-PHYS-004", "target": "bind.fu",
+    "value": 0.02, "unit": "fraction", "value_pksim": 0.02, "unit_pksim": "", "conversion": "",
+    "source_type": "PUBLICATION",
+    "source": {"doc_sha256": "<64 hex>", "page": 7, "locator": "Table 2", "title": "<article title>",
+               "authors": "<authors>", "year": 2019, "doi": "<doi>", "pmid": null, "url": null},
+    "quote": "the fraction unbound in human plasma was 0.020",
+    "extraction": "TABLE", "conditions": {"species": "human", "matrix": "plasma"},
+    "confidence": "A", "grade_reason": "primary report, complete, quoted (evidence-grading 0.1 rule A1)",
+    "grade_rubric": "evidence-grading@0.1", "flags": [], "purpose": "model_building", "provider": "LITERATURE",
+    "state": "ACCEPTED", "proposed_by": "agent:A2/<run id>", "proposed_at": "2026-12-09T17:58:00Z",
+    "decided_by": "<user id>", "decided_at": "2026-12-09T18:01:14Z", "decision_reason": "primary source, conditions match"
+  },
+  "observed_dataset": {
+    "id": "ds-STUDY-101-R", "kind": "profile",
+    "study": {"study_id": "STUDY-101-R", "route": "oral", "dose_mg": 389.93, "design": "SD", "n": 22,
+              "formulation": "ir_tablet", "formulation_name": "tablet-R", "food_state": "fasted",
+              "statistic": "mean_sd", "n_timepoints": 14, "lloq": 0.01, "matrices": ["plasma"],
+              "demographics": {"population": "European_ICRP_2002", "sex": "FEMALE", "age_years": 37.86,
+                               "weight_kg": 68.26, "proportion_of_females": 54.5, "sex_reason": "the study's own mix"}},
+    "analyte": "parent", "matrix": "plasma", "time_unit": "h", "unit": "ng/ml",
+    "series": [{"name": "mean", "statistic": "arithmetic_mean",
+                "times": [0.5, 1.0, 1.5, 2.0, 3.0], "values": [412.0, 918.0, 1104.0, 967.0, 611.0],
+                "error": [96.0, 180.0, 203.0, 175.0, 120.0], "error_kind": "SD", "n": 22}],
+    "reported": [{"parameter": "Cmax", "value": 1104.0, "unit": "ng/ml", "statistic": "arithmetic_mean",
+                  "variability": "CV 18.4 %", "quote": "Cmax 1104 (CV 18.4 %)"}],
+    "origin": "CLIENT", "extraction": "TABLE", "purpose": "model_building", "provider": "CLIENT",
+    "demographics_choice": "entered", "state": "ACCEPTED"
+  },
+  "dataroom_decision": {
+    "id": "analysis-set:STUDY-101-R", "title": "Analysis set for STUDY-101-R's observed profiles",
+    "question": "Which subjects' concentrations should the model be compared with?",
+    "options": [{"id": "modeling", "label": "The modeling set (22 subjects)"},
+                {"id": "client", "label": "The client's PK population (21 subjects)"}],
+    "suggested": "modeling", "why": "one subject's samples are all below the LLOQ",
+    "evidence": [{"file": "<file name>", "part": "Table 14.2.1", "line": 3}],
+    "chosen": "modeling", "reason": "matches the CSR's stated PK population once the all-BLQ subject is excluded",
+    "by": "<user id>", "at": "2026-12-09T17:51:08Z", "on_inputs": false
+  }
+}
+```
+
+*Every value above is illustrative; the field names are the code's.*
+
+
 ---
 
 ## 10. Existing project lifecycle
 
 ### 10.1 Artifact kinds and their phases
 
-`packages/project-model/src/modeler_project/artifacts.py` defines 16 `ArtifactKind` members with a `PHASE_OF` map.
+`packages/project-model/src/modeler_project/artifacts.py` defines **15** `ArtifactKind` members with a `PHASE_OF` map.
 **`boundaries.toml` `[owners]` assigns exactly one writer module to each kind, with no exceptions** — verified during
 this inspection: 15 enum members ↔ 15 owner keys, `[owner_exceptions]` empty.
 
@@ -1517,7 +1824,7 @@ this inspection: 15 enum members ↔ 15 owner keys, `[owner_exceptions]` empty.
 | P3 | `dissolution` | `modeler_project.dissolution_register` | canonical dissolution profiles |
 | P4 | `cpf`, `study_catalog`, `readiness` | `modeler_project.inputs` | the assembled CPF, the study catalogue with origins, and the readiness verdict |
 | P5 | `model_plan` | `modeler_project.plan` | the ModelPlan canvas: split, roles, estimation plan, validation plan, applications, credibility |
-| P5 | **`map`** | **`modeler_project.map_artifact`** | **the signed Model Analysis Plan** |
+| P5 | **`map`** | **`modeler_project.map_artifact`** | **the signed Modeling Analysis Plan** |
 | P6 | `campaign` | *(nobody)* | `""` — the comment says why: "P6 campaigns live in the runner's own store and are linked by reference" |
 
 ### 10.2 Versioning, staleness, approval — IMPLEMENTED, and unusually careful
@@ -1639,6 +1946,151 @@ flowchart TB
 - **A failure never hangs**: the stage catch-all converts any exception into a `FAILED` stage with the exception text
   as a finding.
 
+### 10.6 The Data room's decisions, blockers and hand-off record
+
+§4.5 maps this subsystem module by module; §10.3's diagram shows its shape. **This section is its substance**,
+because a next-generation layer inherits whatever the room sends: the stage order, the decisions a person must settle,
+what blocks the Send, and the record the Send writes.
+
+**The division of labour, stated in the package's own docstring** (`dataroom/__init__.py`): *"The agents describe
+(tables, quoted facts); code reads, checks and computes (`extract`, `clinical`, `invitro`, `assemble`); the modeler
+decides (`store.decide`)."*
+
+**The run's stage order** is fixed, "a fixed stage order, not a conversation": **read → question card → triage →
+extract (+ a second, independently worded reading) → check → write**. `answer_cache.py` keys an agent's answer by
+"every input that can change it", so a file already read the same way is not read again — a demo shown twice, a
+delivery sent again in a new project, a run repeated after a fix.
+
+**Decisions a person settles.** `RoomDecision` (`model.py:424`) carries `id` ("stable: e.g. `analysis-set:17-06-138`"),
+`title`, `question`, `options`, `suggested`, `why`, `evidence` (source chips), then `chosen`, `reason`, `by`, `at` and
+`on_inputs`. The decision kinds the room raises, each with its code location:
+
+| Decision id | What it settles | Where raised |
+|---|---|---|
+| `applications` | which modelling applications the question implies | `checklist.py:203` |
+| `dose-basis` | **the salt's or the free base's** — the +46 % defect's guard | `dosecard.py:356` |
+| `<elimination>` | send the derived elimination pathways, or not | `elimination.py:207` |
+| `analyte:<study>` | which analyte of a multi-analyte study is modelled | `assemble.py:1342` |
+| `arm-product:<study>[:<arm>]`, `treatment-product:<study>:<code>`, `batch-product:<key>` | which product an arm, a treatment code or a batch is | `assemble.py:760, 783, 906, 952` |
+| `food:<study>`, `fed-meal:<study>`, `fed-arm:<study>` | fed or fasted; which meal; whether a meal sits at dosing | `assemble.py:962, 978, 1006` |
+| `analysis-set:<study>` | which subjects the model is compared with | `assemble.py:1813` |
+| `population:<study>`, `sex:<study>`, `meal:<study>` | the individual's population, sex and meal template — **`on_inputs: true`**, so the room proposes and Inputs decides | `assemble.py:1826, 1840, 1854` |
+| `dose-arms:<study>` | the dose groups of a study | `assemble.py:1734` |
+| `release:<product>`, `release-model:<product>` | which dissolution profile is the release evidence, and its model | `assemble.py:1953, 1991` |
+| `solubility-ref`, `solubility-bound` | the reference solubility, and whether a value **written as a bound** ("> 300 mg/mL") may be used, labelled | `assemble.py:1976, 1123` |
+| `<media convention>` | the pH of media named without one (D4) | `assemble.py:1071` |
+| subject exclusions, `no-one-excluded:<study>`, `sets-stand:<study>` | who is left out by hand, who the report leaves out, and what the client's statistical set stands for | `assemble.py:1427, 1440, 1453` |
+
+**What blocks the Send.** `plan_publication` "builds and checks everything and writes nothing"; `publish` writes it.
+The blockers are **~35 distinct conditions** in `publish.py:834-1233`, each phrased as what to decide. Grouped:
+
+| Group | Examples, verbatim in substance |
+|---|---|
+| Decisions and the question | "decisions waiting: …" · "the question card is not confirmed" · "Start is not finished: …" · "the brief and the room's decisions differ: …" |
+| Values | a value whose sources disagree ("choose one (enter it) before sending") · a value that "is not one number" · a value that **cannot be converted to PK-Sim's unit** · a value with **no unit at all** ("PK-Sim needs it in …") · two values chosen where one is sent |
+| Solubility | the reference solubility has **no pH** (two forms: the picked row has none, or none was picked) · it has no value because it is only a bound |
+| Formulation | particle dissolution without particle size and solubility · a Weibull fit that "did not give t50 and shape (too few time points)" · a chosen profile not in the room · a **modified-release** product (the MS-01 split classes it apart) · a product with **no release input at all** ("its data request asks for its dissolution") |
+| Arms and administration | a treatment code whose meaning is unknown · a route the words do not settle · an IV arm whose **infusion time** is missing or unclear · an arm whose product is not known · fed-or-fasted unstated · a study that "does not say fed or fasted" |
+| Meals | a meal at or before the dose with **no fed arm** · a fed arm whose meals are **all after the dose** · meals with no time · fed arms naming **different** meals |
+| Design | a **multiple-dose** study: "the model is built from single-dose data" |
+| Duplication | a study whose arms are already in the project through Delivery or Inputs ("nothing is loaded twice") |
+
+**What the Send writes**, and its format — `publication_record`, format `dataroom-publication/1`
+(`publish.py:75-150`), stored one file per publication at
+`<root>/<tenant>/projects/<project>/dataroom/publications/<publication id>.json`:
+
+```json
+{"format": "dataroom-publication/1",
+ "id": "pub-20261209T175700Z-3fa2c1",
+ "at": "2026-12-09T17:57:00+00:00", "by": "<user id>", "reason": "A first model to start from",
+ "signature_id": "<Part 11 signature id>", "signed_record_sha256": "<sha256 of the signed record>",
+ "intent": "<the press it answers>", "by_name": "<as signed>", "manifestation": "<the signature as printed>",
+ "basis_sha256": "<sha256 of `basis`, canonical JSON: sort_keys, separators (',',':'), UTF-8>",
+ "basis": {"format": "dataroom-publication-basis/4",
+           "rules": "<the room rules' label and version>",
+           "question": {"card": {...}, "confirmed": true, "confirmed_by": "<user id>", "confirmed_at": "..."},
+           "applications": {"chosen": "pbbm_bridging_vbe", "by_person": true, "ids": ["APP-11","APP-14"], "...": "..."},
+           "decisions": [{"id": "dose-basis", "title": "...", "chosen": "salt", "by_person": true, "reason": "...",
+                          "by": "<user id>", "at": "..."}],
+           "open_requests": [{"id": "...", "area": "...", "title": "...", "why": "...", "wording": "...",
+                              "checklist": "...", "input": "..."}],
+           "nca_differ": [{"study_id": "...", "subject": "...", "metric": "AUC_inf", "difference_percent": 2.5,
+                           "client": 1842.0}],
+           "nca_reproduction": {"study_id": "...", "settings": {"integration": "linear-up/log-down",
+                                "time_basis": "actual", "blq": "zero_before_first", "lambda_z": "best_r2"},
+                                "compared": 120, "passed": 119, "explained": 1, "...": "..."},
+           "blq": [{"study_id": "...", "lloq": 0.01, "unit": "ng/ml", "analysis_set": "modeling", "...": "..."}],
+           "blinded_studies": 1,
+           "notes": ["<each non-blocking remark: the fed meal not given to a fasted arm, water not stated, …>"],
+           "room_basis": {"...": "what the brief, plan, MAP and VBE read"},
+           "readings": {"<file sha256>": "r001"}},
+ "evidence": [{"id": "...", "target": "bind.fu", "value": 0.02, "unit": "", "source_type": "CLIENT_REPORT",
+               "provider": "CLIENT", "extraction": "TABLE", "note": ""}],
+ "datasets": [{"id": "...", "study_id": "...", "n": 22, "route": "oral", "design": "SD", "formulation": "ir_tablet",
+               "food_state": "fasted", "meals": [], "water_ml_per_kg": null, "demographics": {"...": "..."},
+               "demographics_choice": "entered", "analyte": "parent", "matrix": "plasma", "note": ""}],
+ "written": {"evidence": 14, "datasets": 2, "skipped": 0, "superseded": 0},
+ "superseded": {"evidence": [], "datasets": []}}
+```
+
+**Where each sent item claims to come from** is itself a rule set, not a convention (`publish.py:14-24`): a value from
+the client's files is `CLIENT_REPORT` / provider CLIENT with its file, place and quote; one only the delivery's
+literature or label files give is `PUBLICATION` / LITERATURE; **a value a person entered is `ASSUMPTION`, extraction
+MANUAL, with the person's reason in the note**; a pH by convention is `ASSUMPTION` labelled "by convention, not stated
+(confirmed by …)", **never the sponsor's**; and a release fitted by code is `CLIENT_FILE` / COMPUTED with the profile,
+the fit function and its version, the equation **and the engine check**.
+
+**Sending again is idempotent and supersedes, never duplicates** (R3): an item's id follows what is sent, so identical
+content is skipped; a new item for a target the room sent before **rejects the earlier one** with "superseded by
+publication `<id>`" through the registers' own audited decide functions; and "one a person rejected elsewhere stays
+rejected (said in the notes)".
+
+### 10.7 The ModelPlan and its validator — the gate between P4 and a signed MAP
+
+§11 describes the MAP; what *produces* it on the web path is the **ModelPlan** (`plan.py`, 1 178 lines), the P5 canvas
+artifact. It is the object a person actually edits, and `map_from_plan` (`plan.py:1151`) turns it into the MAP.
+
+**`ModelPlan`** (`plan.py:241`), 19 fields: `compound`, `studies` (`StudyView` per study), **`placements`**
+(study id → `Placement{role ∈ S1|S2|S3|S5|S6|SUPPORTIVE, by, userLocked, reason, at}`), **`fits`** (CPF id →
+`FitChoice{stages, lower, upper, scale, by, userLocked (default true), reason (min length 1)}`), **`held_fixed`**
+(MS-01 candidates a person keeps fixed, D-37), **`fit_groups`** (`FitGroupChoice{members ≥ 2, lower 0.1, upper 10.0,
+scale log, reason, split_source, by}` — reason and split source both required), **`structure`** (20 fields: objective,
+context of use, model risk, budget, the food-effect and fed-solubility flags, planned applications, the analysis
+templates, the brief's application codes, assumptions, internal target, `s2_elimination`, the M15 risk assessment,
+what the Data room's send rested on, and `locked`/`reasons`), `default_rationale`, `default_limitations`, `rationale`,
+`proposals`, `acknowledged`, `layout`, `fit_candidates`, `s2_elimination_ids`, `budgets`, `deviations`, and
+**`kidney`** (the `KidneyRead` PK-Sim returned for this plan — the GFR ceiling; *"dropped on a rebase"*).
+
+**`validate(plan, cpf, rows)`** (`plan.py:670-830`) is the live validator — *"Every MS-01 rule the canvas enforces.
+**Errors block the signature; warnings need an acknowledgment.**"* Its rules, by id:
+
+| Rule | Severity | What it refuses or warns about |
+|---|---|---|
+| `reason` | error | a manual move with no reason |
+| `rule-4` | error | a FLAGGED study (DDI, PGX, SPECIAL, PRECLINICAL) placed in S1–S3 — "MS-01 §3.3 rule 4 never lets it train S1–S3"; a **core** study placed in S6; a non-S5 class placed in S5 |
+| `stage` | error | a study whose class trains **no** stage, or trains a different one than its placement |
+| `rule-5` | error | a fed study fitted **when food effect is the question** (MS-01 §3.3 rule 5) |
+| `profile` | error | a training study with **no concentration profile** ("PK parameters or individual data only") |
+| `judged` | warning | an S5 study with no profile: "the current campaign cannot judge it" |
+| `real-data` | warning | a non-SUPPORTIVE study whose origin is not real: "the S4/S5 evaluation judged on it **cannot be signed**" |
+| `rule-1` | warning | **no IV study trains S1** ("distribution and clearance are identified from oral data, confounded with bioavailability"); no fasted oral study trains absorption |
+| `rule-3` | warning | a category (fasted oral, fed, multiple-dose) with ≥ 2 studies and **no external one** |
+| `fit` | error | a fit target that is not a numeric CPF parameter; stages outside S1–S3; lower ≥ upper; **a start value outside its bounds**; a log scale with a non-positive lower bound; plus `fit_findings` (which include the **GFR ceiling** and the `fu` upper bound) |
+| `fit-candidate` | warning | a fit at a stage where the parameter is **not an MS-01 candidate** |
+| `fit-data` | warning | a fit whose stages **no study trains**, "so nothing will fit it" |
+| `fit-group` | error | a member not estimated; a member in two groups; a member without a positive start; members with **no common stage**; factor bounds that do not contain 1 |
+| `budget` | warning | a fit stage whose share of the budget is **at or below the 900 s fit reserve**, with the arithmetic: "its fit cannot run, so the stage escalates. More than *N* h leaves it time" |
+| `application` | error | every problem an analysis template reports, plus a VBE crossover with **one subject** ("a crossover's 90 % confidence interval needs two subjects; the engine refuses fewer") |
+| `application-unsupported` | warning | each `not_supported` or `partial` application code, **with `APPLICATION_SUPPORT`'s own reason** |
+| `slot` | error | every required slot with no how-filled state — "'empty and unnoticed' is not one" |
+| `room-applications`, `room-roles` | warning | the Data room's question or per-study use **disagrees with the plan** |
+| `risk` | error | the model risk is unset: "it decides the acceptance criteria every round is judged by (ICH M15), and it is **never assumed**" |
+| `target` | error | an internal target **looser** than the tier allows — "MS-01 §8 allows a stricter target only" |
+
+`blocking()` returns every error plus every unacknowledged warning; `map_limitations` turns the acknowledged ones into
+the MAP's stated limitations. **Agent proposals** enter as `Proposal` rows (PENDING → ACCEPTED/REJECTED) and never as
+plan content, and `keep_locked` preserves a person's `userLocked` structure keys across a rebase.
+
 ---
 
 ## 11. Existing MAP architecture
@@ -1678,7 +2130,7 @@ MapDocument (frozen)
 ├─ split_rationale: tuple[str]             one sentence per decision
 ├─ split_limitations: tuple[str]           one sentence per limitation  ← the honesty channel
 ├─ stage_plan: tuple[MapStagePlan]         stage, budget_seconds, fit_candidates, branches, max_rounds
-├─ scenarios: tuple[MapScenario]           the simulation plan — 28 fields, §11.5
+├─ scenarios: tuple[MapScenario]           the simulation plan — 34 fields, §11.5
 ├─ diagnostics_ruleset_version: str        pinned at generation
 ├─ acceptance: MapAcceptance               tier, ruleset id@version, the criteria themselves, internal_target_pe
 ├─ engine_image_digest: str                sha256:<hex> or catalog:sha256:<hex>
@@ -1756,7 +2208,7 @@ application-specific MAP templates for the stage plan.**
 | Biological mechanisms | **No** — only parameters and process bindings. A mechanism catalogue exists as a *schema* with **zero entries** (`mechanisms/catalog.py`; verified at runtime: version 0.1, 0 mechanisms) | §19 |
 | Scientific hypotheses | **No** | §19 |
 | Parameters and bounds | **Yes** — `MapParameter.bounds`, `.plausibility`, `.fittable_stages`, `.grade` | `map.py:116-137` |
-| Data → simulation mappings | **Yes** — `MapScenario`, 28 fields | below |
+| Data → simulation mappings | **Yes** — `MapScenario`, 34 fields | below |
 | Simulation dependencies | **No** — scenarios are a flat tuple with a `stage` label; order comes from the fixed stage sequence | `local_runner.py:479` |
 | Calibration / validation separation | **Yes, explicitly** — `MapStudy.assignment` ∈ INTERNAL/EXTERNAL/SUPPORTIVE, frozen before any fitting, with D-15 blinding of external values until signature | `split.py`, `blinding.py` |
 | Activity prerequisites | **No** | — |
@@ -1766,7 +2218,7 @@ application-specific MAP templates for the stage plan.**
 | RUN results amending the MAP | **Partially, and only by a signed human decision** — the S5 feedback cycle's "learn" path writes a derived MAP (`feedback.learn_map`), reachable *only* from `resolve_escalation(action="learn")` after `check_learn` passes, with a signature. An automatic amendment does not exist | §12.7 |
 | Engine-executable instructions | **No** — the MAP carries *scenarios*, not snapshots. The executable model is regenerated from the CPF at run time; this is what makes the CPF the system of record | `build_round_snapshot` |
 
-**`MapScenario`** is the data-to-input mapping, 28 fields: `study_id`, `stage`, `route`, `dose_mg`, `dose_per_kg`,
+**`MapScenario`** is the data-to-input mapping, **34 fields** (counted from `MapScenario.model_fields`): `study_id`, `stage`, `route`, `dose_mg`, `dose_per_kg`,
 `infusion_time_min`, `formulation`, `food_state`, `meal_template`, `meals`, `inactive_processes`,
 `default_simulation_values`, `solver`, `water_ml_per_kg`, `n_subjects`, `population`, `sex`, `age_years`,
 `weight_kg`, `height_cm`, `study_class`, `formulation_name`, `dosing_interval_h`, `n_doses`, `dose_phases`,
@@ -1925,7 +2377,7 @@ ESCALATION_TRIGGERS (map.py:90-99), signed into every MAP:
 |---|---|---|
 | 1 | A **fixed, data-parameterised stage sequence**. `CAMPAIGN_STAGES = ("S0","S1","S2","S3","SM","SJ","S4","S5","S6","S7")` (`modeler_contracts/runs.py:~190`), iterated with a plain `for stage in request.stages`. **No transition table, no state variable, no event dispatch, no dependency graph.** Only `(cpf_uri, cpf_sha)` and a `completed` list carry across | `local_runner.py:479`, `:558`; Temporal twin at `campaign.py:353` |
 | 2 | A **five-way dispatch on the stage's kind**, decided from the signed MAP before the stage's first round: `absent` → skip · `joint` → `_run_joint` · `validate` → `_run_validation` · `predict` → `_run_prediction` · `report` → `_run_package` · else → `_run_stage`. The kind itself is static stage membership | `plan_stage` (`campaign_activities.py:167-195`); dispatch at `local_runner.py:519-529` |
-| 3 | A **bounded round loop inside fit stages only**, with exactly one data-dependent branch. Three exits: gate passed, escalation, or a limit (budget or round cap). The only feedback into the next iteration is `pending_action` + `pending_bounds_override` | `_run_stage` (`local_runner.py:620-683`) |
+| 3 | A **bounded round loop inside fit stages only**, with exactly one data-dependent branch. Three exits: gate passed, escalation, or a limit (budget or round cap). The only feedback into the next iteration is `pending_action` + `pending_bounds_override` (and only a `fit` or `fix_and_refit` action changes anything — §12.5) | `_run_stage` (`local_runner.py:620-683`) |
 | 4 | The round itself is a **fixed activity chain, written longhand** | `_run_round` (`local_runner.py:1002-1055`) |
 
 The round's chain, verbatim in order:
@@ -2109,6 +2561,49 @@ The chain, with its three hard constraints:
    not-yet-tried permitted action (the deterministic path the workflow uses today). Enabling the LLM strategist means
    passing `decider=strategist.llm_decider(make_llm(policy))` and a `log_step` … — both land when per-tenant agents and
    that table are wired."* **`llm_decider` has no caller outside its own test.**
+
+**A fourth constraint, and the sharpest one: three of the five action verbs are chosen but never carried out.**
+
+The ruleset's action vocabulary is `fit` · `branch` · `switch` · `switch_algorithm` · `fix_and_refit` (§12.5 item 2).
+Only the first and the last change anything:
+
+```python
+FIT_OPS = ("fit", "fix_and_refit")                                  # campaign_activities.py:222
+needs_fit = bool(ctx.pending_action and ctx.pending_action.split(" ", 1)[0] in FIT_OPS)   # :439
+```
+
+`needs_fit` is the only consumer of the chosen action in `build_round_snapshot`. Verified at this commit:
+`pending_action` is read in exactly ten places across `local_runner.py`, `campaign.py` and `campaign_activities.py`
+(`grep`), and **none of them applies a `branch`, a `switch` or a `switch_algorithm` to the CPF, the snapshot or the
+fit spec**. Concretely:
+
+| Action | What the ruleset intends | What the round does |
+|---|---|---|
+| `fit <token>` | fit those parameters | **runs** — `_build_fit_request` → `build_fit_spec` → N starts |
+| `fix_and_refit <a>\|<b>` | fix the more reliable member at its signed value, refit the rest | **runs** — `_stage_fits` replays it, `choose_fixed` decides, the fixed value is written into the round's CPF |
+| `branch dist.partition_method` | **compare PK-Sim's partition-coefficient method** | `needs_fit` is false → the snapshot is rebuilt from **the same CPF** → the engine simulates **the same model** → the same verdict. The round is consumed, the action is appended to `actions_tried`, and the next round's diagnosis sees one fewer permitted action |
+| `branch dist.permeability_method` | compare the permeability method | same |
+| `switch <enzyme>.mm` | switch a pathway to Michaelis–Menten kinetics | same |
+| `switch_algorithm DEoptim` | re-run the fit with differential evolution | same — `build_fit_spec`'s `algorithm` argument is only ever its default (`"BOBYQA"`); no caller passes another value |
+
+**Consequences, stated plainly.** S1's two branches are the *only* structural comparison MS-01 plans, and neither can
+happen. `multiple_optima` → `switch_algorithm DEoptim` is the ruleset's answer to disagreeing optimiser starts, and it
+re-runs BOBYQA instead. A round spent on one of these looks, in the record, like a round that was tried and did not
+help — the change ledger records `round N: branch dist.partition_method`, the CPF hash before and after are identical,
+and nothing says the action was not executed. This is **B14** in §25.2.
+
+**The project knows.** The fitting-strategist inputs list it as gap **G14**: *"Campaign actions | only `fit` and
+`fix_and_refit` executed; branch, switch and switch_algorithm are chosen but not run"*
+(`docs/research/fitting-strategist/2026-12-11-brainstorm-inputs.md:197`), and the design's first stated reason the
+loop is stuck is *"Only parameter fits run. S2 can only fit a parameter: the structure-change actions are chosen but
+never carried out, and the round re-simulates the unchanged model."* FS-14 ("Structure variants, and every chosen
+action runs") is approved and waiting on FS-13.
+
+**Two related literals, same place.** `FIT_EVALUATIONS_PER_START = 40` (`campaign_activities.py:69`) sizes the
+multistart budget, while `build_fit_spec`'s `max_evaluations` defaults to **200** — so the planner budgets 40
+evaluations per start and the engine is told it may spend 200. Gap **G17** records exactly this ("the multi-start is
+sized for 40 evaluations against 200 in the spec"), together with "always BOBYQA".
+
 
 **Other data-dependent decisions** (all deterministic): gate pass/fail; escalate-vs-act; whether to judge the pre-fit
 or post-fit simulation; the VPC gate; the non-identifiable-pair decision (which member to fix — and it **escalates
@@ -2567,6 +3062,17 @@ documents, reversible with one command (`keycloak.sh authenticator on`), and is 
 `docs/SME_SIGNOFF.md`. *This document cannot verify the live state of any server from the repository* — what is
 verifiable here is the mechanism, the disclosure and the gap in the record.
 
+> **Added 2026-12-17, after the server was checked (not verified by this document).** Task T96's commit message
+> (`5587fb14`) reports the deviation as **reverted — the authenticator is on for everyone** — and raises **T99**
+> because three documents, including `deploy/keycloak/README.md`, still describe it as admin-only. If that is right,
+> the live exposure is **closed** and this finding's severity drops from Critical to two narrower questions:
+> (i) the signatures taken in the window between 2026-11-27 and whenever it was restored are single-factor but
+> recorded as `oidc:loa2`, and nothing distinguishes them; and (ii) `sign_after_step_up` still infers two factors
+> from `acr` alone, so the same gap recurs the next time anyone toggles the flow. **(ii) is the durable defect**, and
+> the fix is to stamp from what was actually asserted — the OIDC `amr` claim carries `["pwd","otp"]` versus
+> `["pwd"]` where `acr` carries only a level. That touches a locked file and needs the owner's approval.
+> This note is recorded on another session's report, not on a check made here; §27 Q-new below is not reopened by it.
+
 **(b) GAMP 5 traceability is half-complete.** `docs/validation/requirements.yaml` (a locked URS) claims "Version 2
 covers every id the tests trace", and the continuation package says "every traced id covered with no gap". The URS
 holds 44 ids; the tests declare **74** distinct `@pytest.mark.req` ids, so **30 traced ids have no requirement
@@ -2916,6 +3422,101 @@ An external architect should treat FS-10…FS-27 as **the product owner's own an
 different one. At this commit: FS-10, FS-12, FS-17, FS-23 and FS-28 are merged; FS-13 is running; FS-11, FS-14…FS-16,
 FS-18…FS-22 and FS-24…FS-27 are approved and waiting.
 
+### 19.4 The twenty-one builder gaps the project has already named
+
+§19.3 says the project knows what is missing. It knows it **by number**: the fitting-strategist inputs
+(`docs/research/fitting-strategist/2026-12-11-brainstorm-inputs.md:184-204`) carry a gap register G1–G21, each with
+the code location that makes it a gap. It is the most useful single list in the repository for scoping a
+next-generation layer, and this document reproduces it in full because an external architect cannot see it:
+
+| Gap | What is missing | The code reason, as the register states it |
+|---|---|---|
+| **G1** | Biologics (large molecules, FcRn, target-mediated disposition) | `is_small_molecule: True` hard-coded (`snapshot/builder.py:565`) |
+| **G2** | Biliary clearance | not supported (`feasibility.py:216-218`) |
+| **G3** | Tubular secretion | `elim.renal.ts_clspec` **has no binding** (`process_bindings.py:19-20`) **but is a stage candidate** |
+| **G4** | Transporters | Michaelis–Menten kcat fittable; Hill and vesicular placeable but **not fittable**; none can be added by the campaign |
+| **G5** | Regional absorption | segment-specific permeability and colon-off only via OSP import, not fittable (no simulation-level path) |
+| **G6** | Partition and cellular permeability method | **no switch executed**; only Rodgers-Rowland + PK-Sim Standard in the harvested catalogue |
+| **G7** | Kidney clearance process | placeable, not fittable |
+| **G8** | DDI | buildable, **never fitted or judged**; no S6 DDI template |
+| **G9** | Pharmacogenomics | via the upload only; intermediate metabolisers not expressible; no per-phenotype expression scaling |
+| **G10** | Formulations | no table, Lint80 or zero-order release; **only Weibull fittable** |
+| **G11** | Routes | oral and IV only |
+| **G12** | Populations | no renal-impairment population |
+| **G13** | Specific binding (e.g. digoxin ATP1A2) | placeable, **not a fit candidate** |
+| **G14** | Campaign actions | **only `fit` and `fix_and_refit` executed**; branch, switch and switch_algorithm chosen but not run (§12.5, B14) |
+| **G15** | Evidence signals | secondary peak, accumulation, distribution shape and fed signals **never computed** (§25.2 B1) |
+| **G16** | Stepwise fitting | **each fit replaces the fitted set**; no accumulation |
+| **G17** | Optimiser | always BOBYQA; the multi-start is sized for 40 evaluations against 200 in the spec |
+| **G18** | Identifiability | no sensitivity analysis before choosing; correlation checks never fed back |
+| **G19** | Food effect | `food.fed_solubility_factor` **has no PK-Sim path** |
+| **G20** | Harvested names | the golden catalogue comes from **4 models only**; a new structure needs its names harvested from the engine first |
+| **G21** | Structures only MoBi can build | not supported; the intended behaviour is to stop as "not expressible (needs MoBi)", closed after biologics (§6.6) |
+
+Three of these — **G3, G13 and G19** — are the same shape of defect and worth stating plainly: *a parameter the stage
+plan lists as a fit candidate that the builder cannot place or fit*. G19 is the one this document can show end to end:
+`food.fed_solubility_factor` is an S3 candidate (`STAGE_PLAN["S3"]`), has no engine binding (§9.2), and its diagnostic
+rule `fed_solubility` can never fire (B1) — so it is unreachable by three independent routes at once.
+
+### 19.5 The design the owner approved, and what is built of it
+
+`docs/plans/2026-12-11-fitting-strategist-design.md` (526 lines, **approved by the owner 2026-12-11**) is the
+product's own answer to §§19–21, and the design's opening diagnosis matches this document's findings almost line for
+line: *"Only parameter fits run… Half the curve evidence is never computed… Fits replace rather than add… The
+strategist never thinks… The rules miss real cases… Metformin needs what S2 cannot do."*
+
+**The thirteen decisions the owner recorded** (§5 of the design) are the constraints any competing proposal must
+answer:
+
+1. **A pre-approved plan.** "Inside it, the campaign runs alone, with evidence" — this **supersedes** "the owner's
+   approval at each step"; the owner approves once at the plan and again at every amendment.
+2. **No silent dead end.** Outside the plan the strategist *names the structure it thinks is needed*, backs it with
+   evidence, and waits for a signed MAP change.
+3. **The plan is generated**, not typed by hand, and reviewed and signed before the campaign.
+4. **"Never silently wrong" is a hard rule**: every stop says what is missing; every value has a physiological
+   justification and a source.
+5. Gaps G1–G20 are design scope.
+6. **Knowledge sources:** the delivery (frozen readings), the rules, the literature frozen per lookup and checked by
+   code, and a qualified OSP model whose structure becomes the plan's first alternative.
+7. **Trust is earned on a case library run on real PK-Sim**, with held-out cases and a no-regression rule.
+8. **The tie-break is signed in the plan**: independent support first, then fewer fitted parameters, then carry both
+   into validation on **"selection"** studies that are *not* counted as final validation, then stop and report both
+   with how far apart their predictions are.
+9. **Order:** the shared core first, proven on metformin; then type-specific gaps (DDI and pharmacogenomics → renal →
+   biliary → formulations and routes → biologics).
+10. Approach 2 — "a plan-driven strategist **on top of** the existing engine" — over extending the ruleset in place
+    (rejected because "it keeps the pattern that made the patching") or rebuilding the campaign (rejected because "it
+    discards qualified, locked machinery").
+11. The first proof is the OSP metformin model rebuilt and refitted on its own published data.
+12. Tie-break data gets its own **"selection"** role.
+13. A bound with no physiological limit is a **cited empirical range, labelled** (e.g. EMA 2018's 10-fold for CYP,
+    30-fold for transporters); a person's own bound is a signed plan amendment.
+
+**What the design would replace** is stated in its own table: `diag_rules.yaml` "stops deciding" (its rules become
+mechanism-catalogue signatures or are dropped with a reason), `fit_bounds.yaml`'s ranges become catalogue bounds with
+sources, `strategist.py`'s first-rule choice is replaced by the plan runner, **every action the plan can choose is
+executed** ("an unexecutable action is a stop, never a re-simulation of the same model" — G14/B14), and MS-01 becomes
+**v2** with a migration rule already decided: MAPs signed under v1.4 keep the old loop until re-signed, after which
+the old loop is removed "so two deciders never run side by side".
+
+**Build state at this commit** (`docs/plans/FS_TRACKER.md`, 29 rows): **done** — FS-01 (case schema and validator),
+FS-02/02b (cases C101, C102, C113, C114 extracted and frozen), FS-05 (five OSP tier-1 cases), FS-08 (p2–p5 origins:
+all four generated, so all four are *product test cases*, never evidence of fitting quality), **FS-10** (the mechanism
+catalogue's schema, loader and checks — *"catalog 0.1 header only, UNVERIFIED (content is FS-11)"*, which is why §19.2
+finds zero entries), **FS-12** (evidence signals, with a **new locked ruleset `evidence_signals.yaml` 0.1**),
+**FS-17** (sensitivity and identifiability inside the loop — merged, but note §20's finding that the activity has no
+caller), **FS-23** (the selection role, running), **FS-28** (acceptance everywhere: this is what produced
+`2026.3-draft` and **MS-01 v1.4.1**); **running** — FS-13 (harvest the core names, G20); **approved and waiting** —
+FS-11, FS-14 … FS-16, FS-18 … FS-22, FS-24 … FS-27.
+
+**The benchmark** (`docs/plans/FS_FITTING_STRATEGIST.md`) is three tiers: tier 0 build fidelity (exists — 15 OSP
+library models, of which **5 pass tier 0 today**), tier 1 OSP re-fit cases (a model's fitted values reset and hidden,
+the library's values the answer key), tier 2 published-paper cases built **through the product's normal intake, never
+by writing the CPF directly**. Coverage is tracked case × scenario in
+`docs/research/fitting-patterns/coverage.md`: 24 published cases approved, and the gaps the owner's targeted search
+(FS-09) closed — PGx, renal and hepatic impairment had **zero** cases before it. Hold-out is **1 in 4**, the owner
+picks which, and generated data is scored separately and "never counted as evidence of fitting quality".
+
 ---
 
 ## 20. Parameter intelligence readiness
@@ -3048,6 +3649,38 @@ Three facts make this cheaper than it looks:
 **What would have to be added:** nothing in the UX layer. The gap is entirely behind it — the S6 steps that a
 template's `steps:` list names (§17.1).
 
+### 22.4 The web application, inventory
+
+**38 pages** (`app/**/page.tsx`, 2 470 lines of page code) and **274 TS/TSX modules**. The pages, by area: the three
+product screens (`dataroom`, `map`, `run`) plus `dataroom/report`; the kept surfaces `projects/[id]` (199 lines),
+`inputs`, `library`, `history` (259), `members`, `settings`, `compounds[/compound]`, `campaigns[/campaignId]`,
+`agent-activity[/runId]`, `plan` (2 lines — a redirect); the portfolio (`projects`, `projects/start`, `work`,
+`review`, `help`, `account`); auth (`signin`, `signed-out`, `no-access`); and **10 admin pages**
+(`admin`, `/companies[/tenantId]`, `/keys`, `/limits`, `/models`, `/people`, `/pipeline`, `/system`, `/usage`).
+
+**Components, by folder** (files · lines): `kit/` 25 · 2 103 (the design system: `Table`, `SortableTable`, `Dialog`,
+`SidePanel`, `Chart`, `Proposal`, `Reason`, `StepBlocked`, `StepWaiting`, `ValuePanel`, `SourcePeek`,
+`StatusIndicator`, `ReadOnlyNotice`, `LiveRegion`…), `inputs/` 18 · 5 588, `delivery/` 16 · 4 897, `dataroom/`
+17 · 3 846, `admin/` 11 · 2 196, `start/` 6 · 1 071, `plan/` 7 · 1 297 (`PlanCanvas`, `D3Dag`, `Diagrams`,
+`SignPanel`, `RiskAndBudget`, `Changes`), `review/` 5 · 1 132 (`EstimationPlan`, `ValidationPlan`, `Credibility`,
+`Applications`, `ReviewTable`), `campaign/` 10 · 944 (`CampaignMonitor`, `EscalationBanner`, `EscalationPopup`,
+`Feedback`, `Vbe`, `RunStart`, `FixtureChip`, `WhenStartWaits`), `client/` 3 · 978, `shell/` 6 · 586, `library/`
+4 · 648, `portfolio/` 5 · 363, plus `brief/`, `records/`, `project/`, `projects/`, `members/`, `system/`, `evidence/`
+(`Digitizer`), `dataplan/`, `auth/`, and 8 at the root (`StepUpDialog`, `RunCampaignButton`, `EscalationDecision`,
+`PackageDownloads`, `FoldError`, `AutoRefresh`, `Nav`, `Providers`).
+
+**`lib/` is 30 422 lines, of which `api-types.ts` is 24 582** (generated). The hand-written remainder is small and
+load-bearing: `inputsWork.ts` (1 619), `words.ts` (1 377 — the product's wording in one place), `api.ts` (297, the
+only fetcher), `dataroom.ts` (291), `hooks.ts` (290), `run-plan.ts` (165, the start gate mirrored), `start.ts`,
+`types.ts`, `plan.ts`, `oidc.ts`, `reads.ts`, and 20 smaller modules (`freshness.ts`, `abilities.ts`, `reasons.ts`,
+`may-change.ts`, `step-up.ts`, `screens.ts`, `rated-risk.ts`, `review.ts`, `tableView.ts`, `tableSort.ts`, …).
+
+**The dependency list is deliberately short** (`package.json`): `next` ^16.4.6, `react` ^19.1.0, `react-dom`,
+`@tanstack/react-query` ^5.59.0 and `plotly.js-dist-min` ^3.0.0 — **and nothing else**. This confirms the §4.3
+contradiction from the other side: there is no Zustand, no AG Grid, no Ketcher, no form library and no component
+library. **State is React Query plus component state; there is no global store.** The `D3Dag` component draws the plan
+graph without a graph library.
+
 ---
 
 ## 23. Existing integration contracts
@@ -3093,7 +3726,7 @@ erDiagram
 
   MAP ||--o{ MAP_PARAMETER : "the SIGNED parameter table (+ grade)"
   MAP ||--o{ MAP_STUDY : "class, score, INTERNAL/EXTERNAL/SUPPORTIVE"
-  MAP ||--o{ MAP_SCENARIO : "28 fields -> one simulation"
+  MAP ||--o{ MAP_SCENARIO : "34 fields -> one simulation"
   MAP ||--o{ MAP_STAGE_PLAN : "candidates, branches, budget, max_rounds"
   MAP ||--|| MAP_ACCEPTANCE : "the criteria VERBATIM (D-35)"
   MAP ||--o{ MAP_APPLICATION : "template pinned BY VERSION + inputs"
@@ -3120,7 +3753,64 @@ erDiagram
   ARTIFACT_VERSION }o--o{ ARTIFACT_VERSION : "derived_from -> computed, recursive staleness"
 ```
 
-### 23.2 HTTP surface, by domain
+### 23.2 The relational schema — present, migrated, and largely unused
+
+**Status: IMPLEMENTED as a schema, NOT FOUND as a live data path.** Four migrations
+(`services/api/migrations/0001_core.sql` … `0004_part11_records.sql`, 353 lines) define **16 tables**. The API's
+only use of them is the Part 11 mirror; the sole importer of the database layer is the unused Temporal path's
+`campaign_store.py`. So a complete relational model was designed, migrated and then **bypassed by the file store**
+described in §3.5. An architect should read this schema as *the data model the product intended*, which is often a
+better statement of intent than the file layout that replaced it.
+
+| Table | Migration | Holds | Notable constraints |
+|---|---|---|---|
+| `tenants` | 0001 | `slug`, `tenancy_mode` | CHECK `saas-pooled` / `cro-silo` / `onprem-single` — the three profiles of assumption A4 |
+| `users` | 0001 | `oidc_subject`, `printed_name`, `email` | unique per `(tenant_id, oidc_subject)`; 0004 drops `email NOT NULL` because "a sign-in token may carry no email" |
+| `engine_images` | 0001 | `digest`, `engine_id`, `snapshot_versions int[]`, `status`, `qualified_contexts text[]` | CHECK `BUILT` / **`QUALIFIED`** / `RETIRED`. **`QUALIFIED` is a legal value that nothing ever sets** (§6.10); `qualified_contexts` defaults `'{}'` and is never written. No columns for `benchmark`, `software_versions`, `catalog_sha256`, `platform`, `sbom_ref` or `golden` |
+| `model_versions` | 0001 | `compound_name`, `snapshot_sha256`, `parent_sha256`, `snapshot_schema_version`, `engine_image_id`, `status`, `object_key`, `validation jsonb` | CHECK `DRAFT`/`EVALUATED`/`LOCKED`/`SUPERSEDED`/**`QUARANTINED`**; unique per `(tenant, snapshot_sha256)`. A trigger `protect_model_version_content()` **refuses any change to `snapshot_sha256`, `object_key`, `snapshot_schema_version` or `tenant_id`** — "model version content is immutable; create a new version" — and allows a `LOCKED` or `SUPERSEDED` row to move only to `SUPERSEDED`. Deletes are rejected outright |
+| **`parameter_provenance`** | 0001 | `locator jsonb`, `value`, `unit`, `source_type`, `citation jsonb`, `conditions jsonb`, `justification`, `state`, `proposed_by`, `decided_by`, `supersedes_id` | CHECK `source_type IN (InVitro, Publication, Database, ParameterIdentification, Assumption, Internal, Allometry, Calculated)`; `state IN (PROPOSED, ACCEPTED, REJECTED)`; `proposed_by` is "user id or agent_run id"; `supersedes_id` self-references. **And a governance control expressed as a database constraint:** `CHECK (source_type <> 'Assumption' OR length(coalesce(justification,'')) >= 50)` — an assumption cannot be stored without at least 50 characters of justification |
+| `runs` | 0001 | `task`, `options_hash`, `seed`, `engine_image_digest`, `status`, `manifest_key`, `requested_by` | **a unique index `runs_memo` on `(tenant, model_version, task, engine_image_digest, options_hash, coalesce(seed,-1))`** — memoisation as a schema constraint, the relational twin of `MemoEngine` |
+| `signatures` | 0001 | `signer_id`, `printed_name`, `meaning`, `signed_at`, `record_type`, `record_id`, `record_sha256`, `auth_method` | CHECK `meaning IN (Authored, Reviewed, Approved, QA Released)`; append-only trigger; `REVOKE UPDATE, DELETE, TRUNCATE`. 0004 widens `record_id` to `text` because "signed records are named by the platform (a MAP id, `<campaign>-<stage>` …), not by UUIDs" |
+| `audit_events` | 0001 | `seq`, `occurred_at`, `actor`, `action`, `resource_type`, `resource_id`, `before`, `after`, `reason`, `request_id`, `prev_hash`, `row_hash` | PK `(tenant_id, seq)`; append-only trigger **and** a TRUNCATE trigger; `REVOKE`. The same row-hash chain as the file trail (§15.4) |
+| `campaigns` | 0002 | `campaign_ref`, `question_id`, `compound_name`, `map_id`, `engine_image_id`, `budget_seconds`, `seed`, `status`, `current_stage`, `cpf_start_sha256`, `final_cpf_sha256` | CHECK `RUNNING`/`COMPLETED`/`ESCALATED`/`REJECTED` — note it has **no `AWAITING_SIGNATURE`**, which the local runner does return (§12.6) |
+| `campaign_stages` | 0002 | `stage`, `status`, `budget_seconds`, `max_rounds`, `summary jsonb` | CHECK `RUNNING`/`PASSED`/`ACCEPTED`/`ESCALATED`/`ABORTED`/`FAILED` — note **no `SKIPPED`**, although `STAGE_STATUS` in the contracts has it and skipping with a documented reason is core to MS-01 |
+| **`campaign_rounds`** | 0002 | `round`, `cpf_before_sha256`, `cpf_after_sha256`, `action jsonb`, `diagnostics jsonb`, `metrics jsonb`, `verdict`, `model_version_id` | append-only trigger; `REVOKE`; unique per `(tenant, stage, round)`. **This is the round record of §12 as a table** — and the natural home for the strategist's choice that today is logged nowhere (§13.6) |
+| `escalations` | 0002 | `reason_code`, `evidence jsonb`, `options jsonb`, `decision jsonb`, `decided_by`, `decided_at` | — |
+| `deviations` | 0002 | `map_id`, `kind`, `rationale`, `decided_by`, **`signature_id` → `signatures(id)`** | append-only trigger; `REVOKE`. The relational form of D-14 |
+| `agent_runs` | 0003 | `agent`, `campaign_id`, `provider`, `model`, `status`, `input_tokens`, `output_tokens`, `cost_usd numeric(12,6)`, `budget jsonb`, `summary jsonb` | CHECK `RUNNING`/`COMPLETED`/`INCOMPLETE`/`REFUSED`/`LLM_UNAVAILABLE`. The comment names `"strategist"` as an expected `agent` value |
+| `agent_steps` | 0003 | `seq`, `kind`, `content jsonb`, `usage jsonb` | CHECK-free but documented `assistant` / `tool_use` / `tool_result` / `decision`; append-only trigger; `REVOKE`; unique per `(tenant, run, seq)` |
+| `proposals` | 0003 | `parameter_id`, `value`, `unit`, `citation jsonb`, `status`, `decided_by`, `decided_at` | CHECK `PROPOSED`/`ACCEPTED`/`REJECTED`. Deliberately **not** trigger-protected: "proposal decisions are applied with an UPDATE guarded at the application layer" |
+
+**Which tables anything actually writes**, verified by grepping every SQL statement and ORM mapping outside the
+migrations and tests: **four** — `audit_events`, `signatures`, `tenants` and `users`, all by `modeler_storage/part11.py`
+(614 lines) and `audit.py` in raw SQL. The ORM (`modeler_storage/db/models.py`, 122 lines) maps seven —
+`tenants`, `users`, `campaigns`, `campaign_stages`, `campaign_rounds`, `escalations`, `deviations` — and its only
+consumer is `CampaignRepository`, reached from `modeler_orchestrator/campaign_store.py`, which
+`campaign_activities._campaign_store()` returns **`None`** for unless a database is configured. **`model_versions`,
+`parameter_provenance`, `runs` and `engine_images` have no writer at all.**
+
+**Row-level security** is applied to 14 of the 16 tables (all but `tenants` and `engine_images`), each with
+`ENABLE` **and `FORCE ROW LEVEL SECURITY`** plus a `tenant_isolation` policy on
+`current_setting('app.tenant_id')::uuid` for both `USING` and `WITH CHECK`. As §3.6 notes, the API does not
+currently take this path, so RLS is configured and unexercised.
+
+**Four observations for a next-generation layer:**
+
+1. **`parameter_provenance` is §20 as a table.** It already models locator, value, unit, source type, citation,
+   conditions, justification, proposal state, who proposed it (user *or agent run*), who decided, and what it
+   supersedes. A parameter-intelligence layer would not need a new data model — it would need this one connected.
+2. **`campaign_rounds` is §12 as a table**, including `action` and `diagnostics` as JSON. The strategist's choice,
+   which §13.6 records as logged nowhere, has a column waiting for it.
+3. **Two enumerations have already drifted** from the code that replaced them: `campaigns.status` lacks
+   `AWAITING_SIGNATURE` and `campaign_stages.status` lacks `SKIPPED`, both of which the running system produces.
+   Anything that revives these tables must reconcile them first.
+4. **The strongest governance control in the whole repository is here, not in Python**: a database CHECK that an
+   assumption carries ≥ 50 characters of justification. It is unreachable today because nothing writes the table.
+
+**`[DOC≠CODE]`** `packages/project-model/src/modeler_project/store.py:15` promises `artifact_versions` and
+`artifact_edges` tables. **Neither exists in any migration** — the artifact store is file-only. **PLANNED.**
+
+### 23.3 HTTP surface, by domain
 
 OpenAPI 3.1.0 · 184 paths · 203 operations · 682 schemas · pinned byte-for-byte by
 `tests/architecture/test_openapi_contract.py` (re-verified during this inspection: identical).
@@ -3141,7 +3831,7 @@ OpenAPI 3.1.0 · 184 paths · 203 operations · 682 schemas · pinned byte-for-b
 | Model versions, M15 | 2 | `POST /api/v1/model-versions/preview` · `POST /api/v1/m15/validate` |
 | Admin console | 29 | companies, people, keys, limits, models, pipeline, usage, system |
 
-### 23.3 Service interfaces (the stable seams)
+### 23.4 Service interfaces (the stable seams)
 
 ```python
 # L1 — the engine port.  packages/run-contracts/src/modeler_contracts/ports.py
@@ -3182,7 +3872,7 @@ class StepUpVerifier(Protocol):
     def verify(self, user_id: str, password: str, second_factor: str) -> bool: ...
 ```
 
-### 23.4 Scientific computation function signatures
+### 23.5 Scientific computation function signatures
 
 ```python
 # Build an executable model from the CPF
@@ -3228,7 +3918,7 @@ verify_reproduction(manifest, original, rerun, *, pk_tol=1e-6) -> ReproReport
 generate_rerun_script(manifest: BundleManifest) -> str
 ```
 
-### 23.5 Event and job schemas
+### 23.6 Event and job schemas
 
 ```python
 @dataclass
@@ -3288,7 +3978,7 @@ class FitRoundRequest:
     model_inputs: list[EngineInput] = []                # the .pkml files the spec names
 ```
 
-### 23.6 Interface stability
+### 23.7 Interface stability
 
 | Interface | Stability | Note |
 |---|---|---|
@@ -3305,6 +3995,132 @@ class FitRoundRequest:
 | `identifiability_activities` | **BUILT, NOT WIRED** | no caller outside tests |
 | `cpf/binding.bind` | **BUILT, NOT WIRED** | no production caller; `build_from_cpf` never takes a `Catalog` |
 | Postgres `artifact_versions` / `artifact_edges` | **PLANNED** | promised in `store.py:15`, in no migration |
+
+### 23.8 Sanitized HTTP request and response examples
+
+Every router answers through one envelope (`responses.py`): `{"data": …, "errors": [{code, message, location}],
+"meta": {api_version, request_id, timestamp}}`. The escalation routes are the documented exception ("they carry no
+envelope, as before — the owner's choice of 2026-10-08").
+
+```http
+POST /api/v1/projects/{project_id}/campaigns            → 202 CampaignStarted
+{"compound": "Example-A", "cpf_uri": "file:///…/prep/cpf.json", "cpf_sha256": "<64 hex>",
+ "map_id": "MAP/main", "map_uri": "file:///…/prep/map.json", "observed_uri": "file:///…/prep/observed.json",
+ "model_risk": "high", "question": "<the question of interest>",
+ "stages": ["S0","S1","S2","S3","SM","SJ","S4","S5","S6","S7"],
+ "stage_budgets_seconds": {"S0": 288, "S1": 5760, "S2": 5760}}
+← {"campaign_id": "camp_<32 hex>", "status": "RUNNING", "status_url": "/api/v1/campaigns/camp_<32 hex>"}
+   409 when a campaign is already running · 422 when a run-integrity gate refuses (§5.3)
+```
+
+```http
+PUT /api/v1/projects/{project_id}/plan/fits/perm.intestinal          → 200 Envelope<PlanPage>
+{"stages": ["S2"], "lower": 1e-08, "upper": 0.001, "scale": "log",
+ "reason": "0.5x-2x of the in-vitro value; PK-Sim calculates the start"}
+← the whole plan page, including the live validator's violations:
+  {"data": {"plan": {...}, "violations": [{"id": "fit-candidate:perm.intestinal", "severity": "warning",
+     "rule": "fit-candidate", "target": "perm.intestinal", "message": "…", "acknowledged": null}],
+     "blocking": 0, "diff": [{"kind": "fit", "target": "perm.intestinal", "from": "not estimated",
+     "to": "fitted in S2 [1e-08, 0.001] log", "by": "<user id>", "reason": "…", "status": "APPLIED"}]},
+   "errors": [], "meta": {"api_version": "v1", "request_id": "<uuid>", "timestamp": "…"}}
+```
+
+```http
+POST /api/v1/projects/{project_id}/dataroom/publish                  → 200 Envelope<RoomPublished>
+{"reason": "A first model to start from", "intent": null}
+← 409 NOT_READY with every blocker first (§5.2 step 4), else a step-up challenge, then the publication record
+```
+
+```http
+POST /api/v1/projects/{project_id}/signatures                        → 201 SignatureCreated
+{"record_type": "map", "record_id": "<project_id>/MAP/main", "record_sha256": "<64 hex>", "meaning": "Approved"}
+← {"signature_id": "<uuid>", "signed_by": "<printed name>", "record_sha256": "<64 hex>",
+   "auth_method": "oidc:loa2", "manifestation": "<printed name> · Approved · 2026-12-09T18:06:59Z"}
+   403 when the step-up is missing or stale (acr/auth_time) · 409 when the record is already signed
+```
+
+```http
+POST /api/v1/campaigns/{campaign_id}/stages/S2/escalation:resolve    → 200 EscalationResolved  (no envelope)
+{"action": "retry", "note": "<why>", "studies": [], "beyond_cap": "", "evidence": null}
+   action ∈ retry | accept_best | abort | approve | learn | new_evidence
+   "evidence" (the S5 "new evidence" path) is {parameter, value, unit, reference}
+← {"campaign_id": "…", "stage": "S2", "action": "retry", "status": "RUNNING", "note": "…",
+   "remaining_stages": ["S2","S3","SM","SJ","S4","S5","S6","S7"],
+   "signature": {"signature_id": "<uuid>", "manifestation": "…"}}
+```
+
+```http
+POST /api/v1/runs                                                    → 202 Envelope<RunAccepted>
+{"snapshot_uri": "s3://…/snapshot.json", "snapshot_sha256": "<64 hex>", "task": "simulate",
+ "options": {"export_pkml": true}, "resource_class": "standard"}
+GET  /api/v1/runs/{run_id}/results                                   → 200 RunOutputs | RunSeries
+← {"run_id": "…", "individual_id": 0, "path": "Organism|PeripheralVenousBlood|Example-A|Plasma (Peripheral Venous Blood)",
+   "series": [{"time": 0.0, "value": 0.0}, {"time": 1.0, "value": 3.254684}]}
+```
+
+**`GET /api/v1/campaigns/{id}` → `CampaignRecord`** is the monitor's whole state in one object, and the most useful
+single read for a new layer: `id`, `project`, `compound`, `question`, `status`, `currentStage`, `cycle`, `modelRisk`,
+`internalTargetPe`, `budgetSeconds`, `elapsedSeconds`, `deployment`, **`engine: {kind, command}`** (the fixture tell),
+`engineValues` (what PK-Sim itself calculated, per round), **`realData: {<scope>: RealDataSummary}`** where
+`RealDataSummary` is `{label, real, judged, byOrigin, notReal, notEvaluable, passable}`, `observedOrigins`,
+`stages: [StageRecord{stage, label, status, notes, rounds: [RoundRecord]}]`, and per round
+`{round, cycle, action, verdict, findings, aucGmfe, cmaxGmfe, studies, groups, modelSet, vpc, realData}`; then
+`gof` / `gofByStage`, `ledger` (the change ledger), `influence`, `feedback` / `feedbackPending`, `prediction`,
+`package` and `resume`.
+
+### 23.9 The complete HTTP operation inventory
+
+203 operations. §23.2 groups them; this is the list an integrator needs, by tag, with the project prefix written `…`
+for `/api/v1/projects/{project_id}`:
+
+- **System (4)** · `GET /health` (unauthenticated) · `GET …/system` · `PUT …/system` · the project doctor.
+- **Projects, read model (≈20)** · `POST /api/v1/projects:initiate` · `POST /api/v1/projects` · `GET /api/v1/projects`
+  · `GET …` · `POST …:archive` · `POST …:restore` · `GET …/members` · `POST …/members` · `POST …/members:remove` ·
+  `GET /api/v1/proposals` · `GET …/compounds/{compound}/cpf` · `PUT …/compounds/{compound}/cpf` · `GET …/studies` ·
+  `POST …/studies`.
+- **Brief / Start (18)** · `GET|PUT …/brief` · `POST …/brief:extract` · `POST …/brief:from-dataroom` ·
+  `POST …/brief/items:remove` · `POST …/brief/questions/{id}` · `GET|POST …/documents` ·
+  `GET …/documents/{sha256}/pages/{page}` · `…/figures` · `…/raw` · `POST …/documents/{sha256}:tag` · `:withdraw` ·
+  `:restore` · `GET …/library` · `GET …/agent-runs` · `GET …/agent-runs/{run_id}`.
+- **Data room (25)** · `GET …/dataroom` · `GET|POST …/dataroom/uploads` · `GET|POST …/dataroom/run` ·
+  `GET …/dataroom/run/estimate` · `POST …/dataroom/run:resume` · `PUT …/dataroom/question` ·
+  `POST …/dataroom/decisions/{id}` · `POST …/dataroom/settle` · `POST …/dataroom/entered` · `…/entered/withdraw` ·
+  `POST …/dataroom/studies/{id}/exclusions` · `PATCH …/dataroom/requests/{id}` · **`POST …/dataroom/publish`** ·
+  `GET …/dataroom/publication` · `GET …/dataroom/readings` · `…/readings/{sha}:accept` · `:reread` ·
+  `…/readings/{sha}/corrections` · `…/readings/{sha}/diff` · `GET …/dataroom/files/{sha}` · `…/pages/{page}.png` ·
+  `…/parts/{part}` · `POST …/dataroom/import-existing`.
+- **Client data, delivery, intake (41)** · `GET /api/v1/client-data/template.xlsx` · `GET|POST …/client-data` ·
+  `GET …/client-data/request.xlsx` · `POST …/client-data/{sid}:read` · `:triage` · `:map` ·
+  `GET …/client-data/{sid}/sheets/{sheet}` · `:classify` · `GET …/client-review` · `:confirm` · `:finish` ·
+  `:reopen` · `:select` · `POST …/delivery:run` · `GET …/delivery` · `GET …/delivery/source` ·
+  `GET …/delivery/vocabulary` · `POST …/delivery/mappings:propose` · `GET …/delivery/mappings/{id}` · `:approve` ·
+  `:edit` · `:reject` · `POST …/delivery/regions:exclude` · `:restore` · `POST …/delivery/values:assign` ·
+  `GET …/delivery/subjects/{type}/{subject}` · `/impact` · `/spot-check` (GET and POST) · `:draw` · `:choose` ·
+  `:confirm` · `:dispose` · `:enter` · `:link` · `:override` · `GET …/reading-queue` · `…/{item}:again` ·
+  `POST …/documents:read-for-data` · `POST …/dissolution/{profile}:propose`.
+- **Evidence and datasets (16)** · `GET|POST …/evidence` · `POST …/evidence/{id}:decide` · `:choose` · `:correct` ·
+  `POST …/evidence:research` · `POST …/evidence:published-model` · `GET …/literature-run` ·
+  `POST …/access-requests/{id}:fulfil` · `POST …/datasets` · `…/{id}:decide` · `:study` · `:overlay` ·
+  `POST …/datasets:digitize` · `GET|POST …/value-reuse`.
+- **Inputs and slots (12)** · `GET …/inputs` · `POST …/inputs:assemble` · `PUT …/inputs/choices` ·
+  `POST …/inputs:propose-identity` · `POST …/formulations/{name}:release-model` · `:particles` · `GET …/slots` ·
+  `POST …/slots/{id}/choose` · `POST …/slots:verify` · `GET …/requirements` · `PUT …/requirements/{id}` ·
+  `POST …/requirements:derive`.
+- **Plan / MAP (19)** · `GET …/plan` · `GET …/plan:view` · `GET …/plan/review` · `POST …/plan:draft` ·
+  `POST …/plan:rebase` · `POST …/plan:read-kidneys` · **`POST …/plan:sign`** · `PUT …/plan/structure` ·
+  `PUT …/plan/placements/{study}` · `:unlock` · `PUT …/plan/fits/{parameter}` · `:hold` · `:release` · `:remove` ·
+  `PUT …/plan/groups/{name}` · `:remove` · `PUT …/plan/layout` · `POST …/plan/proposals/{id}:decide` ·
+  `POST …/plan/violations/{id}:acknowledge`.
+- **Campaigns, escalations, results (≈14)** · **`POST …/campaigns`** · `POST …/questions/{qid}/campaign:prepare` ·
+  `GET /api/v1/campaigns` · `GET /api/v1/campaigns/{id}` · `GET …/package` · `GET …/package/{artifact}` ·
+  `GET /api/v1/escalations` · `GET /api/v1/escalations/decision-options` · `…/escalation:resolve` ·
+  `…/escalation:decide` *(Temporal; §12.8)* · `…/deviations` *(same)* · `POST /api/v1/runs` ·
+  `GET /api/v1/runs/{id}/results`.
+- **Pipeline, signatures, M15 (≈15)** · `GET …/artifacts` · `…/{kind}/{id}` · `…/history` · `GET …/audit` ·
+  `GET|PUT …/blinding` · `POST …/datasets/{id}:reveal` · `POST …/impact` · `GET …/stale` · `GET …/steps` ·
+  `GET|POST …/signatures` · `POST /api/v1/m15/validate` · `POST /api/v1/model-versions/preview`.
+- **Admin console (29)** · companies, people, provider keys, limits, agent models and chain, pipeline, usage, system,
+  plus `GET /api/v1/me`.
 
 ---
 
@@ -3453,6 +4269,7 @@ Integration complexity: **L** low (configuration or wiring) · **M** medium (new
 | Deterministic MAP generation and signing | IMPLEMENTED | `campaign/map.py`, `map_artifact.py` | foundational | one generic stage plan | MS-01 | **extend** | M | **The schema has no slot for an activity plan** |
 | Stage pipeline + bounded round loop | IMPLEMENTED | `local_runner.py` | foundational | fixed order, no graph, no parallel stages | the MAP | **extend** | H | **The central thing a new layer replaces** |
 | Diagnostics ruleset | IMPLEMENTED | `diagnostics.py`, `diag_rules.yaml` | **high** | 20 rules; **5 can never fire**; UNVERIFIED | the ruleset | **extend** | M (code) / H (SME) | **The binding constraint on calibration** (Trace B) |
+| Execution of a chosen action | **PARTIALLY IMPLEMENTED** | `campaign_activities.py:222, 439` | **high** | `fit` and `fix_and_refit` run; **`branch`, `switch` and `switch_algorithm` do nothing** (B14, G14) | FS-14 | **extend** | M | **A new layer must execute what it decides; today a structural choice is silently a no-op** |
 | Strategist (LLM path) | **BUILT, NOT WIRED** | `strategist.py:171` | medium | no production caller; no `log_step` | per-tenant models | **extend** | L | Wire it, and log it |
 | Identifiability inside the loop | **BUILT, NOT WIRED** | `identifiability_activities.py` | **high** | no caller outside tests | FS-17 | **extend** | L–M | Would let the loop know what it cannot determine *before* fitting |
 | Mechanism catalogue | **SCHEMA ONLY (0 entries)** | `mechanisms/catalog.py` | **high** | no family file exists | FS-11 | **extend** | H (SME content) | **The missing substrate for hypothesis reasoning** |
@@ -3472,6 +4289,7 @@ Integration complexity: **L** low (configuration or wiring) · **M** medium (new
 | # | Blocker | Class | Evidence | Why it is confirmed |
 |---|---|---|---|---|
 | **B1** | **Five of the twenty diagnostic rules can never fire.** `diagnose_round` builds `StudyResidual` without ever setting `permeability_shape_off`, `secondary_peak` or `accumulation_off`, and never passes `fed=` to `diagnose`. Dead: `permeability_limited`, `enterohepatic_recycling`, `time_dependent_clearance` (escalate), `fed_solubility`, `gastric_emptying` (escalate). **Consequence: S3 has two live fit rules and no live escalate rule, and `food.fed_solubility_factor` — a listed S3 candidate — can never be chosen** | SCI + ARCH | `campaign_activities.py:1072-1117` vs `diag_rules.yaml` | the evidence fields are never populated, so the rules' conditions are unreachable |
+| **B14** | **Three of the five action verbs are chosen but never executed.** `branch` (both of S1's method comparisons), `switch` (Michaelis-Menten) and `switch_algorithm` (DEoptim) set `pending_action`, and nothing applies them: the round rebuilds from the same CPF, simulates the same model and reaches the same verdict, while the action counts as tried. **MS-01's only structural comparison therefore cannot happen, and the ruleset's answer to disagreeing optimiser starts re-runs the same optimiser** | SCI + ARCH | `campaign_activities.py:222, 439`; every `pending_action` reader verified; gap **G14** | read directly at this commit, and recorded by the project itself as G14 |
 | **B2** | **The calibration loop cannot add a fit parameter the ruleset does not name, and a person cannot either.** Trace B is the demonstration: a fit that worked still escalated with "no diagnostic rule matched", while the GFR fraction — a legal S2 candidate within [0, 6.185] — was never tried; and the escalation offered only retry / accept-best / abort | SCI | Trace B; `_run_stage`; `escalations.py` decision options | recorded in the product's own validation log as finding T19-M4 |
 | **B3** | **S6 simulates nothing the studies did not observe**, so extrapolation — the purpose of most PBPK applications — is absent. Eight of nineteen applications are refused for this one reason | SCI + ARCH | `APPLICATION_SUPPORT`; `campaign/prediction.py` | the code's own reasons say so verbatim |
 | **B4** | **The slot agents have no caller in a live Data room.** `run_compound`, `run_adme`, `run_administration`, `run_events` and `run_population` exist, are tested, and are invoked by nothing outside tests; the room's run has the stages read / question / triage / extract / check / write, and the API offers only `GET …/slots`, `POST …/slots/{id}/choose` and `POST …/slots:verify`. **The review queue and the verifier therefore have nothing to work on in a real project** | ARCH | recorded as finding T19-M1 in `validation/walkthroughs/2026-12-09-project-1-server.md`, with the cause read in the code | observed on a live server run |
@@ -3532,7 +4350,7 @@ during this inspection.
 | **D-21** | Low | Five further local contradictions, each harmless alone but misleading in place | `diag_rules.yaml` declares `routes:` on every rule and `diagnostics.py` never reads it (route logic is hard-coded); `campaign/evaluate.py:10-11` calls the predicted AUC "trapezoidal … matching the engine's `AUC_tEnd`" while the call uses linear-up/log-down; `cpf/formulations.py:24-25` says particle dissolution is not placed yet (it is, and is tested); `round_build.py:3` calls `build_round_snapshot` "a thin adapter" (it is 110+ lines including the whole fit-request assembly); `pbpk_acceptance_criteria.yaml:68` says eight `evidence_requirements` are "checked by the report generator" and **nothing reads that key** |
 
 **Also recorded, as internal inconsistencies rather than doc-vs-code:** the continuation package states MS-01 v1.3
-where MS-01 and the code say v1.4.1; "758 Python tests" where there are 3 506; "19 Playwright flows" **and** "32
+where MS-01 and the code say v1.4.1; "758 Python tests" where there are 3 510 test functions (5 217 cases); "19 Playwright flows" **and** "32
 browser flows" in the same table cell where there are 91 specs; "35 boundary exceptions remain" and "4 exceptions
 remain" in the same cell as "no boundary exception left" (there are **zero**); `ARCHITECTURE_BOUNDARIES.md` headed
 "phases 1–3 in force" while its own §6 marks phases 1–9 done; the locked-file table saying four rulesets where there
@@ -3786,7 +4604,7 @@ construct; where a whole module is the evidence, the symbol is named instead.
 | **Plausibility** | A per-parameter range that fitting may **never** exceed; fit-policy bounds must lie inside it |
 | **Round** | One pass through a stage's loop: build → simulate → (fit → re-simulate) → evaluate → diagnose → choose |
 | **RUN** | Screen 3, and the campaign it starts. A fixed stage sequence with a bounded round loop and human signature gates |
-| **Scenario** | One study's simulation plan in the MAP — 28 fields that `build_round_snapshot` turns into a simulation |
+| **Scenario** | One study's simulation plan in the MAP — 34 fields that `build_round_snapshot` turns into a simulation |
 | **Slot** | One PK-Sim input, with its sources, tolerance and if-silent rule. A slot's state is matched / assumed / empty / to_be_fitted / PK-Sim default |
 | **Snapshot** | A PK-Sim **project snapshot** in JSON (`Version 80`) — the executable model definition, regenerated from the CPF |
 | **S0 … S7, SJ, SM** | The MS-01 stages: S0 readiness · S1 IV disposition · S2 oral absorption · S3 formulation and fed · **SM** metabolites · **SJ** joint refinement · S4 internal validation · S5 external validation · S6 prediction and applications · S7 report and package |
@@ -3805,7 +4623,30 @@ construct; where a whole module is the evidence, the symbol is named instead.
 **Method:** source reading only. One test suite was executed (`packages/pbpk-domain`: 874 passed, 1 skipped) and three
 read-only verifications were performed (the OpenAPI snapshot rebuilt and compared; all 80 locked-file hashes
 re-computed; the CPF JSON Schema regenerated and diffed). **No engine was run, no simulation executed, no workload
-started, nothing deployed, nothing committed.**
+started, nothing deployed.**
+
+**Revised 2026-12-17** (commit `5587fb14`+, the document's second pass). The first pass characterised
+`packages/project-model`, `services/api`, `packages/data-intake`, `packages/storage` and `apps/web` from their module
+docstrings and sizes; the second pass read them, and added §4.5–§4.6, §9.8–§9.10, §10.6–§10.7, §19.4–§19.5, §22.4,
+§23.2 and §23.8–§23.9, plus the finding that three of the five campaign action verbs are never executed (B14). Counts
+corrected against the code in the same pass: test functions 3 506 → **3 510**, locked files 79 → **80**,
+`MapScenario` fields 28 → **34**, `ArtifactKind` members 16 → **15**, and MAP expanded as **Modeling** Analysis Plan,
+which is what `campaign/map.py:1` calls it.
+
+**Two findings that post-date the inspected commit**, recorded because they change what a reader should believe:
+
+1. **The single-factor-signature deviation (§15.5a, R1, D-01) was checked on the server on 2026-12-16, read-only, and
+   is not live.** The `modeler loa2 signing` flow requires the code of **everyone** (the admin-only sub-flow is
+   DISABLED), and all 12 Part 11 signatures in the database are `oidc:loa2` by one signer whose TOTP credential was
+   created in the same minute as the first signature — which is only possible if the code was already required of
+   non-admins then. **No mis-recorded signature exists.** What remains is the *mechanism* (`keycloak.sh authenticator
+   off` can be run again, and the record still cannot distinguish one factor from two) and a second gap found in the
+   same check: **Keycloak admin event storage is off (`admin_event_entity` has 0 rows), so a change to the
+   authentication flow that governs signing leaves no record at all.** §15.5a's reasoning stands; its "live" is now
+   "reversible, and reverted".
+2. **`make test` at `6df04ff5` on macOS prints 5 217 passed, 12 failed, 69 skipped in 5 min 46 s.** The 12 failures
+   are a local-environment baseline, not regressions: each is a `FileNotFoundError` on a file the test's temporary
+   repo does not copy, and they fail identically on a clean checkout. CI is the authority for a green run.
 
 ### Examined in full
 
@@ -3818,6 +4659,7 @@ started, nothing deployed, nothing committed.**
 | `services/agents/src/modeler_agents/` | `strategist.py` and `llm.py` in full; all 22 agents enumerated with their prompts, schemas and validation; `claude.py`, `spend.py`, `run_store.py`, `web_search.py`, `structured_sources.py`, `public_cache.py`, `sources.py`, `dataroom/`, `slots/` |
 | `deploy/dev/` | `stub_engine.py`, `analytical_engine.py`, `docker_engine.sh`, `case_studies/` |
 | `tests/architecture/` | all 14 test modules and `boundaries.toml` |
+| Database schema | all four migrations in `services/api/migrations/` (353 lines, 16 tables), read in full and transcribed in §23.2 |
 | Governance docs | `docs/ARCHITECTURE_BOUNDARIES.md`, `docs/PBPK_MODELING_WORKFLOW.md` (MS-01), `docs/architecture/locked-files.json`, `docs/validation/requirements.yaml` |
 | Run evidence | `validation/README.md`, `RUNS.md`, `FINDINGS.md`, `GUIDE.md`; the 2026-12-09 and 2026-12-11 walkthroughs; `validation/projects/03-midazolam-ddi/` |
 | Contract | `docs/api/openapi.json` (programmatically analysed and rebuilt from the live app) |
@@ -3826,12 +4668,11 @@ started, nothing deployed, nothing committed.**
 
 | Area | Coverage | What was not read |
 |---|---|---|
-| `packages/project-model/` (47 341 src lines, 116 modules) | every module catalogued with its purpose; `map_artifact.py`, `delivery_map.py`, `mapping_cache.py`, `feasibility.py`, `artifacts.py`, `store.py`, `workspace.py`, `audit.py`, `intake_store.py`, `evidence_register.py`, `plan.py` (the application tables) and all eight YAML rulesets read directly | the full bodies of `plan.py` (1 178 lines), `brief.py`, `inputs.py`, `review.py` and most of `dataroom/` (34 modules, 14 018 lines) |
+| `packages/project-model/` (47 341 src lines, 116 modules) | every module catalogued with its purpose; `map_artifact.py`, `delivery_map.py`, `mapping_cache.py`, `feasibility.py`, `artifacts.py`, `store.py`, `workspace.py`, `audit.py`, `intake_store.py`, `evidence_register.py`, `plan.py` (the application tables) and all eight YAML rulesets read directly | the full bodies of `plan.py` (1 178 lines), `brief.py`, `inputs.py`, `review.py` and the bodies of most `dataroom/` modules (34 modules, 16 403 lines; mapped file by file in §4.5) |
 | `services/api/` (41 437 lines, 74 modules, 19 routers) | the full route surface enumerated by domain from the OpenAPI document and the routers; `auth.py`, `config.py`, `compliance/signatures.py`, `run_guard.py`, `escalations.py` read directly | most router bodies; `db/`, `views/`, `results/`, `templates/` |
 | `packages/data-intake/` (22 201 lines) | `mapping_spec.py` read directly; the reader architecture characterised | the individual file readers, OCR, recipes, `vault.py` |
 | `apps/web/` (79 463 lines) | the 38-route inventory; `app/projects/[projectId]/{map,run}/page.tsx` read in full; `lib/api.ts`, `lib/hooks.ts`, `lib/run-plan.ts`, `proxy.ts`, `next.config.mjs`, `package.json`, `playwright.config.ts` characterised | the component tree (274 modules) and the 91 e2e specs, of which `dataroom-to-map.spec.ts` was characterised in detail |
 | `packages/storage/` (2 509 lines) | role and interfaces | module bodies |
-| `services/api/migrations/` | `0001_core.sql` (the audit/signature immutability and the `engine_images` columns) | `0002`–`0004` |
 | `CHANGELOG.md` (≈340 000 tokens) | **searched with `grep` only, per the project's own rule**; the cited excerpts were read in context | the remainder |
 | `docs/` (1 166 files) | the 10 canonical documents, `plans/TRACKER.md`, `plans/FS_TRACKER.md`, the two fitting-strategist plans, `CONTINUATION_PACKAGE.md` §4.1–§4.3, `SME_SIGNOFF.md`, `ARCHITECTURE_PACK.md` (applications, features, Part 11 mapping, engine sections) | most of the 114 task briefs, the 70+ plan files, `docs/research/` (including the FS case library), `docs/product-experience-audit/`, `docs/admin-transformation/` |
 
@@ -3869,12 +4710,14 @@ started, nothing deployed, nothing committed.**
 
 ### Cross-check performed before finishing
 
-All 29 required sections are present and in the specified order. All nine required Mermaid diagrams are present:
+All 29 required sections are present and in the specified order, and were re-checked after the second pass. All nine required Mermaid diagrams are present:
 system architecture (§3.2), project lifecycle (§5.6), client data → MAP (§10.3), MAP → RUN execution (§12.2), agent
 interactions (§13.3), PK-Sim engine integration (§6.2), parameter identification sequence (§8.1), data and artifact
 relationships (§23.1), and the model evaluation lifecycle (§15.6). Each diagram was written from the code paths cited
 beside it; where a documented capability is absent from the implementation, the diagram omits it and the text says so.
 `git status` shows this file as the only change.
+
+**Added after the first pass, on review:** §4.5 (the Data room module by module) and §23.2 (the relational schema). Neither was required by the specification; both were added because the first pass documented the file-based persistence thoroughly and the 16-table Postgres schema barely at all, and because the Data room is both screen 1 and the repository's active workstream. Three counts were corrected in the same pass: §16.6 claimed 21 FULL dimensions where its own list held 26 and omitted dimension 42; the Data room was recorded as 14 018 lines where it is 16 403; and the migrations were listed as partly unexamined.
 
 ---
 

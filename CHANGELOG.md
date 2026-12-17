@@ -29,7 +29,20 @@ standalone read of the platform at `6df04ff5` and left untracked; the T96 entry 
   single-factor but recorded as two-factor, and say the server's state could not be checked. It was checked read-only
   on 2026-12-16: the signing flow requires the code of **everyone**, and no mis-recorded signature was found. The
   mechanism is still there (`keycloak.sh authenticator off`); see T99. The document is committed as written.
-- Its count of test functions is 3,506; T96's recount, below, is 3,510 and is the one to use.
+- **Second pass, 2026-12-17.** The areas the first pass had only characterised from docstrings and module sizes were
+  read: `packages/project-model` (the brief's 52 fields and their nine-value status model, the Data room's decisions
+  and Send blockers, the ModelPlan validator's 20 rules), `packages/data-intake`, `packages/storage`, `services/api`
+  and `apps/web`. New: §4.6 the three subsystems, §9.8–§9.10 the field dictionary with sanitized JSON, §10.6–§10.7 the
+  room's hand-off record and the plan validator, §19.4–§19.5 the G1–G21 gap register and the approved fitting-strategist
+  design, §22.4 the web inventory, §23.8–§23.9 HTTP examples and the full operation inventory.
+- **One new finding, B14:** of the five action verbs the diagnostics ruleset can return, only `fit` and
+  `fix_and_refit` are executed. `branch`, `switch` and `switch_algorithm` set `pending_action` and nothing applies
+  them, so the round re-simulates the unchanged model while the action counts as tried — **MS-01's only structural
+  comparison cannot happen**, and the ruleset's answer to disagreeing optimiser starts re-runs the same optimiser.
+  Read at `campaign_activities.py:222, 439`; the project records it as gap G14.
+- **Counts corrected against the code**: test functions 3,506 → **3,510**, locked files 79 → **80**, `MapScenario`
+  fields 28 → **34**, `ArtifactKind` members 16 → **15**, and MAP expanded as **Modeling** Analysis Plan, which is what
+  `campaign/map.py:1` calls it. T96's 3,510 is the figure to use.
 
 ### Docs: the stale status numbers in the continuation package, recounted at HEAD (T96) (2026-12-16)
 Four figures in `docs/CONTINUATION_PACKAGE.md` had drifted far enough to mislead a reader resuming work, and one
