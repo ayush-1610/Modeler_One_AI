@@ -13,8 +13,21 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Docs: the four recount rows get their allocated ids — T100, T106, T107, T108 (2026-12-17)
+The owner allocated the ids raised by the continuation-package recount: *"T96 is T100, renumber the rest from there."*
+T96 → **T100** (the recount, done). The rest could not continue at 101: **T101–T105 are already in use** as the FS
+benchmark's OSP tier-1 case ids (`docs/research/fitting-patterns/cases/T101-digoxin-pgp` …
+`T105-midazolam-cyp3a`), and **T103 and T105 are cited bare**, not always with their slug, in this file and in
+`docs/research/fitting-patterns/coverage.md` — so reusing them for tasks would repeat exactly the clash the tracker's
+one-allocator rule exists to prevent (T63, 2026-12-10). The series therefore continues at the first free id:
+T97 → **T106** (MS-01 §10 "(to build)"), T98 → **T107** (the SME register's stale count), T99 → **T108** (three
+documents still describing the authenticator as admin-only). All 15 references across `docs/plans/TRACKER.md`, this
+file and `docs/SCIENTIFIC_PLATFORM_ARCHITECTURE_DISCOVERY.md` were renumbered together, the four "Id proposed"
+markers are gone now that the ids are allocated, and the tracker records that **T101–T105 are not free for tasks**.
+No row's content, status or evidence changed — only its id.
+
 ### Docs: §4.1's status words say what they are evidence of (2026-12-17)
-The owner's decision on the question T96 raised. `docs/CONTINUATION_PACKAGE.md` §4.1 marks S1, S2, S4 and S5
+The owner's decision on the question T100 raised. `docs/CONTINUATION_PACKAGE.md` §4.1 marks S1, S2, S4 and S5
 **Done — PK-Sim**, which is true of a known-truth synthetic campaign and not of a real client delivery; the same
 table's "What is missing" column says "clinical-data proof" for three of them, so the table already carried both
 facts without saying how to read them together. A legend above the table now states it: the status words describe
@@ -50,7 +63,7 @@ same branch, and the only changes between those two commits are Markdown (`CHANG
 
 ### Docs: the architecture discovery, committed as the evidence base for the recounted numbers (2026-12-17)
 `docs/SCIENTIFIC_PLATFORM_ARCHITECTURE_DISCOVERY.md` (3,882 lines) is added to the repository. It was written as a
-standalone read of the platform at `6df04ff5` and left untracked; the T96 entry below and the T96 row in
+standalone read of the platform at `6df04ff5` and left untracked; the T100 entry below and the T100 row in
 `docs/plans/TRACKER.md` cite it, so while it stayed untracked those citations pointed at a file no reviewer could open.
 - **What it is:** a status-classified survey — IMPLEMENTED / PARTIALLY IMPLEMENTED / DOCUMENTED ONLY / PLANNED /
   NOT FOUND / UNKNOWN — of what the code does today, with a path and line number behind each consequential claim, an
@@ -63,7 +76,7 @@ standalone read of the platform at `6df04ff5` and left untracked; the T96 entry 
 - **Read with one later finding:** §15.5(a), R1 and D-01 describe a "live" deviation in which non-admin signatures are
   single-factor but recorded as two-factor, and say the server's state could not be checked. It was checked read-only
   on 2026-12-16: the signing flow requires the code of **everyone**, and no mis-recorded signature was found. The
-  mechanism is still there (`keycloak.sh authenticator off`); see T99. The document is committed as written.
+  mechanism is still there (`keycloak.sh authenticator off`); see T108. The document is committed as written.
 - **Second pass, 2026-12-17.** The areas the first pass had only characterised from docstrings and module sizes were
   read: `packages/project-model` (the brief's 52 fields and their nine-value status model, the Data room's decisions
   and Send blockers, the ModelPlan validator's 20 rules), `packages/data-intake`, `packages/storage`, `services/api`
@@ -77,9 +90,9 @@ standalone read of the platform at `6df04ff5` and left untracked; the T96 entry 
   Read at `campaign_activities.py:222, 439`; the project records it as gap G14.
 - **Counts corrected against the code**: test functions 3,506 → **3,510**, locked files 79 → **80**, `MapScenario`
   fields 28 → **34**, `ArtifactKind` members 16 → **15**, and MAP expanded as **Modeling** Analysis Plan, which is what
-  `campaign/map.py:1` calls it. T96's 3,510 is the figure to use.
+  `campaign/map.py:1` calls it. T100's 3,510 is the figure to use.
 
-### Docs: the stale status numbers in the continuation package, recounted at HEAD (T96) (2026-12-16)
+### Docs: the stale status numbers in the continuation package, recounted at HEAD (T100) (2026-12-16)
 Four figures in `docs/CONTINUATION_PACKAGE.md` had drifted far enough to mislead a reader resuming work, and one
 cell contradicted itself. Each was recounted at `6df04ff5`; nothing but the numbers changed.
 - **Tests:** "758 Python tests (730 pass, 13 skip…)" → **3,510 test functions in 348 files**, and what `make test`
@@ -102,11 +115,11 @@ cell contradicted itself. Each was recounted at `6df04ff5`; nothing but the numb
   refreshed with them.
 
 **Deliberately not changed, raised instead** (each needs the owner, and two are governed files):
-- **T97** — MS-01 §10 "Mapping to code" marks built, locked components "(to build)". MS-01 is embedded verbatim in
+- **T106** — MS-01 §10 "Mapping to code" marks built, locked components "(to build)". MS-01 is embedded verbatim in
   every MAP, so a regulator reading a MAP sees it. Locked + SME: needs approval and a version bump.
-- **T98** — `docs/SME_SIGNOFF.md` records "525 markers in 102 files" (2026-12-08); its own sweep at `6df04ff5` gives
+- **T107** — `docs/SME_SIGNOFF.md` records "525 markers in 102 files" (2026-12-08); its own sweep at `6df04ff5` gives
   **590 in 132**, and three version entries are stale. SME-governed.
-- **T99** — three documents, this file among them, still say the authenticator is admin-only; it is **on for everyone**
+- **T108** — three documents, this file among them, still say the authenticator is admin-only; it is **on for everyone**
   (verified read-only on the server, 2026-12-16). Out of scope here, which was numbers only.
 - The **S1/S2/S4/S5 status words** in §4.1 are untouched: "Done — PK-Sim" is true of a known-truth synthetic campaign
   and not of a real client delivery, and which word belongs there is the owner's decision, not a number to correct.
