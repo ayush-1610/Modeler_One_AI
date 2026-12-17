@@ -13,6 +13,29 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Docs: the discovery document says how to follow a citation, and what moved under it (2026-12-17)
+Two corrections to `docs/SCIENTIFIC_PLATFORM_ARCHITECTURE_DISCOVERY.md`, both about the document's own accuracy
+rather than the platform's.
+
+- **How to follow a citation.** The commit was recorded three times and the instruction to use it nowhere. The header
+  now says: check out `6df04ff5`; the line numbers are true of it and of nothing else, they are expected to drift, and
+  FS-14 will move `campaign_activities.py` around the very lines §8 and §12 cite most. A citation that stops matching
+  at a later commit means the code moved, not that the reading was wrong. Chasing HEAD instead would be wrong within
+  days; a dated audit that pins its commit stays correct.
+- **What moved under it.** The coverage register claimed `git status` showed this file and its CHANGELOG entry as the
+  only change — true of the first pass, false once the second pass was published beside the recount, the §4.1 legend,
+  the task-id allocation, the `T1nn` → `O1nn` case rename and a Playwright fix. The register now names that work and,
+  more usefully, says which of it the inspection *quotes as evidence*: `CONTINUATION_PACKAGE.md`, `TRACKER.md`,
+  `CHANGELOG.md` and three FS documents. **The quoted substance is unchanged; the line numbers are not** — inserting
+  the legend above §4.1 shifts every citation into that table, and the recount rewrote the figures §25.4 rows D-03 to
+  D-06 were written against.
+
+A first draft of that paragraph asserted that none of the co-published work touched a file the document cites as
+evidence. That was **false** — it cites all four of those documents repeatedly — and a check caught it before it
+shipped. A second draft gave per-file citation counts, which is false precision: writing the count into the document
+changes it. The wording is now qualitative and stable. **No locked or SME-governed file was touched, and no code file
+cited as evidence was changed** — `case_schema.py` and `slot-review.spec.ts` appear only as records of the second pass.
+
 ### Docs: task ids T100–T103, and the OSP tier-1 cases renamed to O1nn (2026-12-17)
 Two owner decisions, applied together. **The ids:** *"T96 is T100, renumber the rest from there"* — T96 → **T100**
 (the recount, done), T97 → **T101** (MS-01 §10 "(to build)"), T98 → **T102** (the SME register's stale count),

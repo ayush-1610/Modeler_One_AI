@@ -17,6 +17,10 @@
 > In dense tables **PARTIAL** is shorthand for PARTIALLY IMPLEMENTED; §16 adds two table-local values, **FULL**
 > and **DECLARATIVE**, because there the question is how completely a *dimension* is represented.
 > Citations are repository-relative paths with a symbol and, where it matters, a line number at the inspected commit.
+> **To follow one, check that commit out** (`git checkout 6df04ff5`): the line numbers are true of it and of nothing
+> else. They were accurate at the time of writing and are expected to drift — the fitting-strategist work (FS-14, §19.5)
+> will move `campaign_activities.py` around the very lines §8 and §12 cite most. A citation that no longer matches at a
+> later commit means the code moved, not that the reading was wrong.
 
 > **Two warnings that govern everything in this document.**
 > 1. **A number is only a PBPK result if real PK-Sim produced it.** The repository ships two software fixtures,
@@ -4758,7 +4762,24 @@ partly unexamined and have now been read in full; **test functions 3 506 → 3 5
 Plan, which is what `campaign/map.py:1` calls it. One finding was added that the first pass missed: **B14**, that
 three of the five campaign action verbs are chosen but never executed.
 
-`git status` shows this file, and the CHANGELOG entry that records it, as the change.
+**What this document's own change set is, and what moved under it.** The first pass added this file alone. The second
+pass (2026-12-17) was published together with work that is *not* part of the inspection: the recounted status numbers
+and the new §4.1 legend in `docs/CONTINUATION_PACKAGE.md`, the task-id allocation in `docs/plans/TRACKER.md`, the
+rename of the benchmark's tier-1 case ids from `T1nn` to `O1nn` (which changed `validation/benchmark/case_schema.py`,
+its manifest, one test module and five FS documents), and a Playwright teardown fix in
+`apps/web/e2e/slot-review.spec.ts`.
+
+**Several of those are documents this inspection quotes as evidence** — `CONTINUATION_PACKAGE.md`, `docs/plans/TRACKER.md`,
+`CHANGELOG.md`, and the FS tracker, coverage matrix and fitting-strategist design, each cited repeatedly above. The
+quoted *substance* is unchanged: the tracker's "Current focus" paragraph, §4.1's status words and the S7
+row's own admission all read as this document reports them. But **the line numbers have moved** — inserting the legend
+above the §4.1 table shifts every citation into that table, and the recount rewrote the figures §25.4 rows D-03 to
+D-06 were written against. This is exactly why the header tells you to check out `6df04ff5` to follow a citation: at
+that commit every one of them is true, and the corrections this document prompted are visible only after it.
+
+**No locked or SME-governed file was touched** in any of that work, and **no code file this document cites as evidence
+was changed**: `case_schema.py` and `slot-review.spec.ts` appear here only as records of the second pass, never as
+inspection evidence. The inspection itself still modified nothing.
 
 ---
 
