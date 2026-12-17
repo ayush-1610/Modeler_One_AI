@@ -1001,6 +1001,15 @@ The owner's decisions are recorded in the plans named.
 
 ### 4.1 Pipeline coverage — update this table in the same commit as any stage change
 
+**What the status words mean here.** They describe **the machinery of a stage, proved on the data it has been run
+with** — not that the stage has produced a client deliverable. **Done — PK-Sim** means a campaign passed that stage on
+real PK-Sim, which to date is a **known-truth synthetic** campaign (the 2026-09-24 Aciclovir recovery) plus the
+published OSP models; it does **not** mean the stage has passed on a real client delivery. What each stage still needs
+for that is the "What is missing" column — "clinical-data proof" is exactly this gap, and it stands for S1, S2 and S5.
+The furthest a real client-style project has reached is **S2, escalated** (2026-12-09, validation project 1); the
+end-to-end journey has not been completed once from a user's side (T-30, `todo`). Read a status word as "the code for
+this stage works on the data named in its row", and read the missing column for what it has not yet been shown on.
+
 | Stage | MS-01 job | Status | What exists and works | What is missing | Plan item |
 |---|---|---|---|---|---|
 | S0 readiness | CPF completeness, data split, MAP signed | **Done** | completeness gate, split algorithm (§3), MAP generator, step-up signature; outside development a campaign starts only on a signed MAP (R0, 2026-10-18); every stage then runs within the signed MAP's time and round limits and says which it used (S3: 2 rounds) | the 1-hour goal: MS-01's S3 share of 1 h is under a fit's 15-min reserve (SME / owner) | — |

@@ -4681,13 +4681,13 @@ which is what `campaign/map.py:1` calls it.
 
 | Area | Coverage | What was not read |
 |---|---|---|
-| `packages/project-model/` (47 341 src lines, 116 modules) | every module catalogued with its purpose; `map_artifact.py`, `delivery_map.py`, `mapping_cache.py`, `feasibility.py`, `artifacts.py`, `store.py`, `workspace.py`, `audit.py`, `intake_store.py`, `evidence_register.py`, `plan.py` (the application tables) and all eight YAML rulesets read directly | the full bodies of `plan.py` (1 178 lines), `brief.py`, `inputs.py`, `review.py` and the bodies of most `dataroom/` modules (34 modules, 16 403 lines; mapped file by file in §4.5) |
-| `services/api/` (41 437 lines, 74 modules, 19 routers) | the full route surface enumerated by domain from the OpenAPI document and the routers; `auth.py`, `config.py`, `compliance/signatures.py`, `run_guard.py`, `escalations.py` read directly | most router bodies; `db/`, `views/`, `results/`, `templates/` |
-| `packages/data-intake/` (22 201 lines) | `mapping_spec.py` read directly; the reader architecture characterised | the individual file readers, OCR, recipes, `vault.py` |
-| `apps/web/` (79 463 lines) | the 38-route inventory; `app/projects/[projectId]/{map,run}/page.tsx` read in full; `lib/api.ts`, `lib/hooks.ts`, `lib/run-plan.ts`, `proxy.ts`, `next.config.mjs`, `package.json`, `playwright.config.ts` characterised | the component tree (274 modules) and the 91 e2e specs, of which `dataroom-to-map.spec.ts` was characterised in detail |
-| `packages/storage/` (2 509 lines) | role and interfaces | module bodies |
+| `packages/project-model/` (47 341 src lines, 116 modules) | **second pass:** `brief.py` (567 lines) read in full — its 52 fields, 4 groups, 9-value status model and 5 validation codes are §9.8; `plan.py`'s validator (`:653-838`) read in full — its 20 rules are §10.7; `dataroom/publish.py`'s blockers and publication record, `dataroom/assemble.py`'s decision constructors, `dataroom/model.py`'s stored models, `evidence.py`, `datasets.py`, `documents.py`, `requirements.py`, `feasibility.py`, `inputs.py`'s structure and `slot_readiness.py` read directly, with every frozen model's fields enumerated programmatically. First pass: every module catalogued; `map_artifact.py`, `delivery_map.py`, `mapping_cache.py`, `artifacts.py`, `store.py`, `workspace.py`, `audit.py`, `intake_store.py`, `evidence_register.py` and all eight YAML rulesets | the bodies of `review.py`, `brief_ops.py`, `data_plan.py`, `dataroom/clinical.py`, `dataroom/invitro.py` and `dataroom/assemble.py` beyond its decisions; the ledger and value-key modules |
+| `services/api/` (41 437 lines, 74 modules, 19 routers) | **second pass:** every module's purpose read (§4.6), all 203 operations enumerated by tag with their request and response schemas resolved from the OpenAPI document (§23.8–§23.9). First pass: `auth.py`, `config.py`, `compliance/signatures.py`, `run_guard.py`, `escalations.py` read directly | the bodies of most routers, `views/` (20 modules), `results/`, `keycloak_admin.py`, `platform_settings.py`, and `delivery_routes.py` (2 120 lines) beyond its route list |
+| `packages/data-intake/` (22 201 lines, 44 modules) | **second pass:** every module's purpose and size read, and the layered architecture (parse once → locate → resolve → map → read) set out in §4.6, including the redaction rule and the anchor format. First pass: `mapping_spec.py` read directly | the bodies of the format readers (`pdf.py` 957 lines, `mapping/execute.py` 924, `sheet_form.py` 615), `ocr.py`, `synthetic.py` |
+| `apps/web/` (79 463 lines) | **second pass:** the 38 pages with their sizes, every component folder with its file and line counts, the whole of `lib/`, and the dependency list — which confirms there is no global store (§22.4). First pass: `app/projects/[projectId]/{map,run}/page.tsx` in full; `lib/api.ts`, `lib/hooks.ts`, `lib/run-plan.ts`, `proxy.ts`, `next.config.mjs`, `playwright.config.ts` | the bodies of the 274 components; of the 91 e2e specs, `dataroom-to-map.spec.ts` was characterised in detail and `slot-review.spec.ts` read and run |
+| `packages/storage/` (2 509 lines, 8 modules + `db/`) | **second pass:** every module's purpose read and its role stated in §4.6; the ORM's table coverage and the four tables anything writes established by grep (§23.2) | the bodies of `part11.py` (614 lines) and `filestore.py` |
 | `CHANGELOG.md` (≈340 000 tokens) | **searched with `grep` only, per the project's own rule**; the cited excerpts were read in context | the remainder |
-| `docs/` (1 166 files) | the 10 canonical documents, `plans/TRACKER.md`, `plans/FS_TRACKER.md`, the two fitting-strategist plans, `CONTINUATION_PACKAGE.md` §4.1–§4.3, `SME_SIGNOFF.md`, `ARCHITECTURE_PACK.md` (applications, features, Part 11 mapping, engine sections) | most of the 114 task briefs, the 70+ plan files, `docs/research/` (including the FS case library), `docs/product-experience-audit/`, `docs/admin-transformation/` |
+| `docs/` (1 166 files) | the 10 canonical documents, `plans/TRACKER.md`, `CONTINUATION_PACKAGE.md` §4.1–§4.3, `SME_SIGNOFF.md`, `ARCHITECTURE_PACK.md`. **Second pass:** `plans/FS_TRACKER.md` (all 29 rows), `2026-12-11-fitting-strategist-design.md` in full, `-plan.md`'s row structure, `FS_FITTING_STRATEGIST.md` (the benchmark and its three tiers), `research/fitting-strategist/2026-12-11-brainstorm-inputs.md` (the G1–G21 register) and `research/fitting-patterns/coverage.md` (the case × scenario matrix) — §19.4–§19.5 | most of the 114 task briefs, the 58 plan files, the FS case folders themselves, `docs/product-experience-audit/`, `docs/admin-transformation/` |
 
 ### Not examined
 
@@ -4713,9 +4713,12 @@ which is what `campaign/map.py:1` calls it.
    server actually runs with are not verifiable here.
 3. **Round-trip and benchmark results are not committed.** The per-pair numbers exist only as `CHANGELOG.md` prose; a
    reviewer must re-run CI on a Linux host to audit them (§6.5, R3).
-4. **One test suite of ten was executed.** `packages/pbpk-domain` passed (874/875). The other suites, the browser
-   suite and the architecture guardrails were read, and three of the guardrails were re-implemented independently and
-   verified, but `make test` was not run.
+4. **The test suites were run after the first pass, not during it.** During the inspection only
+   `packages/pbpk-domain` was executed (874 passed, 1 skipped), and three architecture guardrails were re-implemented
+   independently and verified. `make test` has since been run at this commit: **5 217 passed, 12 failed, 69 skipped**
+   in 5 min 46 s on macOS, the 12 being a local-environment baseline that fails identically on a clean checkout (each
+   a `FileNotFoundError` on a file the test's temporary repo does not copy). The browser suite runs in CI against the
+   **stub** engine, so it proves the software path and nothing about the pharmacology.
 5. **`CHANGELOG.md` was searched, not read.** Statements sourced from it are quoted with their line numbers, but the
    file as a whole was not reviewed, so earlier recorded results may exist that this document does not reflect.
 6. **Agent behaviour was read, not exercised.** No LLM was called. Statements about what an agent produces come from
@@ -4731,9 +4734,23 @@ system architecture (§3.2), project lifecycle (§5.6), client data → MAP (§1
 interactions (§13.3), PK-Sim engine integration (§6.2), parameter identification sequence (§8.1), data and artifact
 relationships (§23.1), and the model evaluation lifecycle (§15.6). Each diagram was written from the code paths cited
 beside it; where a documented capability is absent from the implementation, the diagram omits it and the text says so.
-`git status` shows this file as the only change.
+**What the second pass added and corrected** (see also the dated note at the head of this register). Added, none of it
+required by the specification but each closing a gap the first pass left: **§4.5** the Data room module by module and
+**§23.2** all 16 Postgres tables (the first pass documented the file-based persistence thoroughly and the relational
+schema barely at all); **§4.6** the intake, storage and API subsystems; **§9.8–§9.10** the collected-field dictionary;
+**§10.6–§10.7** the room's decisions, Send blockers and hand-off record, and the ModelPlan validator;
+**§19.4–§19.5** the G1–G21 gap register and the approved fitting-strategist design; **§22.4** the web inventory; and
+**§23.8–§23.9** request and response examples with the full operation inventory.
 
-**Added after the first pass, on review:** §4.5 (the Data room module by module) and §23.2 (the relational schema). Neither was required by the specification; both were added because the first pass documented the file-based persistence thoroughly and the 16-table Postgres schema barely at all, and because the Data room is both screen 1 and the repository's active workstream. Three counts were corrected in the same pass: §16.6 claimed 21 FULL dimensions where its own list held 26 and omitted dimension 42; the Data room was recorded as 14 018 lines where it is 16 403; and the migrations were listed as partly unexamined.
+Corrected in the same pass, each against the code: **§16.6** claimed 21 FULL dimensions where its own list held 26 and
+omitted dimension 42, and all 46 now reconcile (47 rows, because dimension 14 is deliberately counted twice); the Data
+room was recorded as 14 018 lines where it is **16 403** across 34 Python modules; the four migrations were listed as
+partly unexamined and have now been read in full; **test functions 3 506 → 3 510**; **locked files 79 → 80**;
+**`MapScenario` fields 28 → 34**; **`ArtifactKind` members 16 → 15**; and MAP is expanded as **Modeling** Analysis
+Plan, which is what `campaign/map.py:1` calls it. One finding was added that the first pass missed: **B14**, that
+three of the five campaign action verbs are chosen but never executed.
+
+`git status` shows this file, and the CHANGELOG entry that records it, as the change.
 
 ---
 

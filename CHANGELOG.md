@@ -13,6 +13,27 @@ Where things stand right now, stage by stage, is in `docs/CONTINUATION_PACKAGE.m
 
 ## [Unreleased] — make the pipeline do real PBPK, S0 → S7
 
+### Docs: §4.1's status words say what they are evidence of (2026-12-17)
+The owner's decision on the question T96 raised. `docs/CONTINUATION_PACKAGE.md` §4.1 marks S1, S2, S4 and S5
+**Done — PK-Sim**, which is true of a known-truth synthetic campaign and not of a real client delivery; the same
+table's "What is missing" column says "clinical-data proof" for three of them, so the table already carried both
+facts without saying how to read them together. A legend above the table now states it: the status words describe
+**the machinery of a stage, proved on the data it has been run with**, `Done — PK-Sim` means a campaign passed that
+stage on real PK-Sim (to date the 2026-09-24 Aciclovir known-truth recovery and the published OSP models), the
+furthest a real client-style project has reached is **S2, escalated** (2026-12-09), and the missing column says what
+each stage has not yet been shown on. **No status word changed** — which word belongs there was the owner's call, and
+the answer was to explain the word rather than replace it. The existing evidence rule below the table (a stage is
+"Done" only on real PK-Sim, never a stub) is unchanged and now sits beside a legend that says what it is evidence of.
+
+### Docs: the architecture discovery's second pass finished (2026-12-17)
+The inspection coverage register now matches what was read: `project-model`, `data-intake`, `storage`, `services/api`
+and `apps/web` move from "characterised from docstrings and sizes" to what the second pass read of each, the `docs/`
+row records the fitting-strategist corpus, and the limitation that `make test` had not been run is replaced by its
+result (5 217 passed, 12 failed, 69 skipped — a local baseline that fails identically on a clean checkout). The two
+overlapping revision notes are consolidated into one that lists every section added and every count corrected,
+B14 included. Verified: 29 sections in order, 9 diagrams, fences balanced, no duplicate subsection numbers, no broken
+table-of-contents link, no credential or personal data.
+
 ### Fixed: the slot review's role-true browser flow no longer fails on a request in flight (2026-12-17)
 `apps/web/e2e/slot-review.spec.ts:85` ("T92 role-true: where the person may not change the project, the slot review's
 controls are drawn disabled") stubs `GET /projects/*/members` with `page.route` and fetches the real answer inside the
