@@ -549,7 +549,7 @@ Modeler_One_AI/
 │                      ENGINEERING_PLAN, SME_SIGNOFF, P5_PLAN_CANVAS, USING_THE_TOOL
 │                      api/openapi.json · architecture/locked-files.json · architecture/parameter-vocabulary.json
 │                      plans/ (70+, incl. TRACKER.md, FS_TRACKER.md) · tasks/ (114)
-├─ reports/            CI evidence: validation-pack.md, trace-matrix, junit.xml (2026-09-19),
+├─ reports/            CI evidence: validation-pack.md, trace-matrix, junit.xml (2026-09-19),   [GITIGNORED: not in the repository]
 │                      case-studies/ (12 JSON — engine declared "analytical stand-in (NOT PK-Sim)")
 ├─ design-review/      332 files — an archived UI exploration, not product code
 └─ CLAUDE.md · CHANGELOG.md · Makefile · docker-compose.yml · pyproject.toml (uv workspace)
@@ -3353,14 +3353,14 @@ with their own inputs, outputs, criteria and tests. The "Composable today?" colu
 | **Depot release** | — | — | — | — | — | — | — | — | — | — | **NOT FOUND** |
 | **Skin absorption** | — | `requirement_drafts/dermal.yaml`, DRAFT and inert | — | — | — | — | — | — | — | — | **NOT FOUND** |
 | **Disease physiology** | — | `special_population` labels only | — | — | — | — | — | — | — | — | **NOT FOUND** |
-| **Population variability** | build and simulate a virtual population | the engine's `population` task + `campaign/vpc.py` | a passing PK gate at S1/S2/S4; study demographics | demographics or a population CSV, seed | per-individual outputs, a 5/50/95 % band, coverage | none | **yes** | ≥ 80 % of observed points inside the band | a VPC failure escalates — "no fit action addresses variability" | `golden_tasks.R`, `test_vpc.py` | **Yes, nearly** — a self-contained engine task with a pure coverage function |
+| **Population variability** | build and simulate a virtual population | the engine's `population` task + `campaign/vpc.py` | a passing PK gate at S1/S2/S4; study demographics | demographics or a population CSV, seed | per-individual outputs, a 5/50/95 % band, coverage | none | **yes** | ≥ 80 % of observed points inside the band | a VPC failure escalates — "no fit action addresses variability" | `golden_tasks.R`; `services/orchestrator/tests/test_local_runner.py` and `test_vbe_s6.py` exercise the VPC path (**there is no `test_vpc.py`**) | **Yes, nearly** — a self-contained engine task with a pure coverage function |
 | **Parameter identification** | fit parameters to observed data | `_build_fit_request` → `build_fit_spec` → `plan_jobs` → `run_pi.R` → `assess_fit_round` | a fittable CPF parameter, an observed profile, an exported `.pkml`, enough budget | CPF, fit ids, simulations, bounds, seed | estimates with SD/CV/CI, correlations, findings | whatever the three filters allow | **yes** | `assess_fit` findings | `BudgetTooSmallError`; no fittable parameter; no observed profile; spec not buildable — each recorded as "FIT NOT RUN in round N (action): why" | `test_fit_spec.py`, `test_fitting.py`, `pi_smoke.R`, `pi_relative_group.R` | **Yes** — the most reusable unit in the system; `build_fit_spec` is pure and the engine task is self-contained |
 | **Sensitivity analysis** | rank parameters by influence | the engine's `sensitivity` task + `package_activities.prepare_s6_jobs` | a signed S4/S5 evaluation | `.pkml`, parameter paths, steps, variation range | `sensitivity.csv`, a ranking | none | **yes** | — | — | `golden_tasks.R` | **Yes** |
 | **Identifiability assessment** | decide what can be told apart | `campaign/identifiability.py` (before) and `identifiability.py` (after) | sensitivity rows; a correlation matrix | candidates, sensitivities, correlations | an identifiable set; which member to fix | `fix_and_refit` | no (pure) | — | a candidate with no sensitivity row is an **error**; neither member more reliable → escalate | `test_identifiability_loop.py` (9 tests) | **Yes** as functions — **but `identifiability_activities.py`, which would run it inside the loop, has no caller outside tests** |
-| **Uncertainty propagation** | turn parameter uncertainty into prediction intervals | `campaign/prediction.py` + the engine's `batch` task | fitted parameters with uncertainty | CPF, 200 samples, ±10 % | 5/50/95 % AUC and Cmax intervals | none | **yes** | — | correlations not propagated | `test_prediction.py` | **Yes** |
+| **Uncertainty propagation** | turn parameter uncertainty into prediction intervals | `campaign/prediction.py` + the engine's `batch` task | fitted parameters with uncertainty | CPF, 200 samples, ±10 % | 5/50/95 % AUC and Cmax intervals | none | **yes** | — | correlations not propagated | `packages/pbpk-domain/tests/test_identifiability_loop.py` is the only committed test that imports `campaign.prediction` (**there is no `test_prediction.py`**) | **Yes** |
 | **Internal evaluation** | judge the final CPF on the studies it was fitted to | `_run_validation` (S4) | every trained study; a final CPF | CPF, scenarios, observed | verdicts, VPC per study | **none — never fits** | **yes** | the signed acceptance criteria | a failure escalates: "a stage passed on stale values, or stages interact" | orchestrator tests | **Partly** — the judge-only round is a clean unit |
 | **External validation** | judge the final CPF on held-out studies | `_run_validation` (S5) | external core-class studies | as above | as above, fasted and fed separately | **none** | **yes** | as above | "not achievable" with no external study — a documented limitation | orchestrator tests | **Partly** |
-| **Virtual trial execution** | run a crossover BE trial in silico | `vbe_activities.run_vbe` + `pbpk_domain/vbe.py` + `bioequivalence.py` | a signed S4/S5 gate; a pinned `vbe-crossover` application with every input given | CPF formulations, CV, n, trials, seed | GMR CIs per trial, PoS per metric and jointly, a validation verdict | none | **yes** | the PoS threshold; the F-304 gate against an observed BE study | **never defaults** — a missing input gives `status: NOT_RUN` with a reason | `test_vbe.py`, `test_bioequivalence.py` | **Yes** — the closest thing in the repo to a composable application activity, and the template for the rest |
+| **Virtual trial execution** | run a crossover BE trial in silico | `vbe_activities.run_vbe` + `pbpk_domain/vbe.py` + `bioequivalence.py` | a signed S4/S5 gate; a pinned `vbe-crossover` application with every input given | CPF formulations, CV, n, trials, seed | GMR CIs per trial, PoS per metric and jointly, a validation verdict | none | **yes** | the PoS threshold; the F-304 gate against an observed BE study | **never defaults** — a missing input gives `status: NOT_RUN` with a reason | `packages/pbpk-domain/tests/test_vbe.py`, `test_vbe_report.py`, `test_study_bioequivalence.py` (**not `test_bioequivalence.py`**) | **Yes** — the closest thing in the repo to a composable application activity, and the template for the rest |
 | **Regulatory evidence generation** | produce the submission package | `package_activities` + `report/*` + `reproducibility.py` | a completed campaign | stage evidence, the CPF, the MAP, results | MAR (MD/DOCX/PDF-A), M15 table, bundle, `rerun_all.R`, `.pksim5`, `package.zip` | none | **yes** (a fresh re-run) | the reproduction passes at 1e-6 **and** the report has no issue | the zip is withheld if either fails | `test_reproducibility.py`, `test_mar.py`, `test_validation_pack.py` | **Yes** |
 
 ### 18.1 What would have to change to make these composable
@@ -4591,7 +4591,7 @@ construct; where a whole module is the evidence, the symbol is named instead.
 | The known-truth S0 → S5 recovery | `CHANGELOG.md:17291-17297` |
 | Reference round-trip outcomes | `CHANGELOG.md:14213, 14505, 15935, 15945-15952, 16163, 16393, 16416` |
 | Committed real PK-Sim outputs | `services/orchestrator/tests/fixtures/engine/read-parameters-2026-12-08/`, `.../kidney-parameters-2026-12-08/` (each with `SOURCES.md`); `services/engine-worker/golden/results_sample/` |
-| Fixture-engine case studies, declared as such | `reports/case-studies/summary.json` — `"engine": "analytical stand-in (NOT PK-Sim)"` |
+| Fixture-engine case studies, declared as such | `reports/case-studies/summary.json` — `"engine": "analytical stand-in (NOT PK-Sim)"`. **Not in the repository:** `reports/` is gitignored (`.gitignore:23`), so this file exists only on the machine that produced it and a reader cannot open it. The claim it supports — that a fixture run is recorded as a fixture — is verifiable instead from `modeler_contracts/runtime.py:60-85`, which is committed |
 | The journey has never been completed by a user | `docs/plans/TRACKER.md`, "Current focus" |
 
 ---
@@ -4738,6 +4738,39 @@ which is what `campaign/map.py:1` calls it.
 7. **The 46-dimension frame, the capability matrix and the readiness assessments (§§16–22) are a synthesis**, not an
    extraction: those concepts do not exist in the repository (§16 preamble). Every cell is sourced from primary
    evidence, but the *frame* is the specification's.
+
+### Citation audit (2026-12-17)
+
+Every citation in this document was resolved mechanically against the inspected commit, because a document whose
+credibility rests on precise references is worth nothing if they do not resolve.
+
+| Measure | Result |
+|---|---|
+| Distinct file paths cited | **536** |
+| Line citations (`path:line`, `path:line-line`) | **658** |
+| Line citations pointing beyond the end of their file at `6df04ff5` | **0** |
+| Paths that do not exist at `6df04ff5` | 19, of which **15 are correct** and 4 were defects |
+
+**The 15 correct ones are runtime outputs, not repository files** — `job.json`, `profiles.json`, `pi_result.json`,
+`parameters.json`, `observed.json`, `vpc.json`, `occasion.json`, `rerun_all.R`, `golden.json`, `golden_report.json`,
+`roundtrip.json`, `benchmark.json`, `run.json` and `v0001.json`. The document names them as things the engine, the
+campaign or CI *produces*; §6.5's second caveat already says the result files are not committed.
+
+**The four defects, found by this audit and corrected in place:**
+
+1. **`reports/case-studies/summary.json` is not in the repository.** `reports/` is gitignored (`.gitignore:23`), so the
+   file this document cited as evidence that a fixture run is recorded as a fixture exists only on the machine that
+   produced it. §28.7 now says so and points at `modeler_contracts/runtime.py:60-85`, which is committed and proves
+   the same thing. The directory map is annotated.
+2. **`test_vpc.py` does not exist** — the VPC path is exercised by `services/orchestrator/tests/test_local_runner.py`
+   and `test_vbe_s6.py`.
+3. **`test_prediction.py` does not exist** — the only committed test importing `campaign.prediction` is
+   `packages/pbpk-domain/tests/test_identifiability_loop.py`.
+4. **`test_bioequivalence.py` does not exist** — the real files are `test_vbe.py`, `test_vbe_report.py` and
+   `test_study_bioequivalence.py`.
+
+All four were in §18's "Tests" column — the column that tells a reader where the verification evidence is — which is
+the worst place for a citation to be wrong, and the reason this audit was worth running.
 
 ### Cross-check performed before finishing
 
