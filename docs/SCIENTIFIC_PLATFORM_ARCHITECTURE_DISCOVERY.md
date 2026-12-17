@@ -3046,7 +3046,7 @@ cannot hide a failing metabolite; and **an empty group set fails** — a campaig
 
 ### 15.5 Three governance gaps a reviewer must know
 
-**(a) A disclosed, live deviation from 21 CFR 11.200 that the signature record does not reflect.**
+**(a) A disclosed deviation from 21 CFR 11.200 that the signature record cannot reflect** (reverted on the server; the mechanism remains — see the dated note below).
 `compliance/signatures.py:3-6` (a **locked** file) states: *"11.200: both identification components (password and
 second factor) are re-verified at every signing."* The committed Keycloak realm implements exactly that — verified in
 this inspection, the `modeler loa2 signing` flow has `conditional-level-of-authentication`, `auth-password-form` and
@@ -3062,16 +3062,29 @@ documents, reversible with one command (`keycloak.sh authenticator on`), and is 
 `docs/SME_SIGNOFF.md`. *This document cannot verify the live state of any server from the repository* — what is
 verifiable here is the mechanism, the disclosure and the gap in the record.
 
-> **Added 2026-12-17, after the server was checked (not verified by this document).** Task T96's commit message
-> (`5587fb14`) reports the deviation as **reverted — the authenticator is on for everyone** — and raises **T99**
-> because three documents, including `deploy/keycloak/README.md`, still describe it as admin-only. If that is right,
-> the live exposure is **closed** and this finding's severity drops from Critical to two narrower questions:
-> (i) the signatures taken in the window between 2026-11-27 and whenever it was restored are single-factor but
-> recorded as `oidc:loa2`, and nothing distinguishes them; and (ii) `sign_after_step_up` still infers two factors
-> from `acr` alone, so the same gap recurs the next time anyone toggles the flow. **(ii) is the durable defect**, and
-> the fix is to stamp from what was actually asserted — the OIDC `amr` claim carries `["pwd","otp"]` versus
-> `["pwd"]` where `acr` carries only a level. That touches a locked file and needs the owner's approval.
-> This note is recorded on another session's report, not on a check made here; §27 Q-new below is not reopened by it.
+> **Added 2026-12-17, after the server was checked read-only. This is not a check made from the repository.**
+> The `adt-server` deployment was queried on 2026-12-16 (read-only, every query under
+> `default_transaction_read_only`): the `modeler loa2 signing` flow requires the code of **everyone** — `auth-otp-form`
+> is REQUIRED and the admin-only sub-flow is DISABLED — so **the live exposure is closed**, and **T99** is raised
+> because three documents, `deploy/keycloak/README.md` among them, still describe it as admin-only.
+>
+> **No mis-recorded signature exists either.** All 12 Part 11 signatures in `modeler.signatures` are
+> `auth_method="oidc:loa2"`, dated 2026-12-04 → 2026-12-10, by one signer who holds **no** `modeler-admin` role; that
+> signer's TOTP credential was created **in the same minute as the first signature**. Under the deviation a non-admin
+> is never prompted for a code and their pending enrolment is *cleared*, so a non-admin enrolling at the instant of
+> first signing is only possible if the code was already required of non-admins by then — i.e. the window
+> (from 2026-11-27) closed **before the first signature existed**. A non-admin who could sign but has not
+> (`potus`: 0 OTP credentials, 0 pending enrolments, 0 signatures) is consistent with the same reading.
+>
+> What therefore remains of this finding is **one durable defect, not a Critical exposure**: `sign_after_step_up`
+> infers two factors from **`acr` alone**, so the same mis-recording would recur silently the next time anyone runs
+> `keycloak.sh authenticator off`. The fix is to stamp from what was actually asserted — the OIDC `amr` claim
+> distinguishes `["pwd","otp"]` from `["pwd"]`, where `acr` carries only a level. That touches a locked file and needs
+> the owner's approval. A second gap found in the same check compounds it: **Keycloak admin event storage is off**
+> (`admin_event_entity` holds 0 rows), so a change to the authentication flow that governs signing leaves **no record
+> at all** — which is why the revert time above had to be inferred from credential timestamps rather than read.
+>
+> §27's register is unchanged by this: the open questions there do not depend on it.
 
 **(b) GAMP 5 traceability is half-complete.** `docs/validation/requirements.yaml` (a locked URS) claims "Version 2
 covers every id the tests trace", and the continuation package says "every traced id covered with no gap". The URS
@@ -4307,7 +4320,7 @@ Integration complexity: **L** low (configuration or wiring) · **M** medium (new
 
 | # | Risk | Class | Note |
 |---|---|---|---|
-| R1 | **A live single-factor-signature deviation that the record does not reflect** (§15.5a). *This document cannot verify any server's live state.* If the deviation is active, non-admin signatures are single-factor but stamped `oidc:loa2` | REG | disclosed in two documents, reversible with one command, absent from `SME_SIGNOFF.md` |
+| R1 | **A signature record that cannot distinguish one factor from two** (§15.5a). The 2026-11-27 deviation is **reverted** and **no mis-recorded signature exists** (checked read-only on the server 2026-12-16; see §15.5a). What remains: `sign_after_step_up` stamps `oidc:loa2` from **`acr` alone**, so the mis-recording recurs silently on the next toggle, and **Keycloak admin event storage is off**, so a flow change leaves no record | REG | the mechanism is unchanged and still absent from `SME_SIGNOFF.md`; the fix (stamp from `amr`) touches a locked file |
 | R2 | **PI 2.2.0 internal coupling.** `run_pi.R` overrides the package's non-exported `.runAlgorithm` and `estimateCI`. Compensating controls: the Dockerfile's version assertion and a known-truth golden test | ENG | the authors document the risk in place |
 | R3 | **Round-trip evidence lives only in `CHANGELOG.md`.** No `roundtrip.json`, `golden_report.json`, `benchmark.json` or `pi_result.json` is committed; `reference_compare.R` exits 0 on any difference; the reference workflow no longer runs on push | ENG + OPS | a reviewer must re-run CI on Linux to audit it |
 | R4 | **A failed engine run discards its outputs** before upload — forensic data from a failed hour-long fit is lost | OPS | only a cancellation preserves partials |
@@ -4327,7 +4340,7 @@ during this inspection.
 
 | # | Sev | Documented claim | What the code shows |
 |---|---|---|---|
-| **D-01** | **Critical** | `compliance/signatures.py:3-6` (**locked**) and `deploy/keycloak/README.md:11-12`: "both identification components (password and second factor) are re-verified at every signing (21 CFR 11.200)" | The committed realm does require both. But `README.md:14-18` and `deploy/server/keycloak.sh:306-354` implement a **TEMPORARY** operator deviation making the code admin-only, while the flow still returns `acr=loa2` and the signature is stamped `auth_method="oidc:loa2"`. Nothing in the record marks a single-factor signature |
+| **D-01** | **High** (was Critical) | `compliance/signatures.py:3-6` (**locked**) and `deploy/keycloak/README.md:11-12`: "both identification components (password and second factor) are re-verified at every signing (21 CFR 11.200)" | The committed realm does require both. But `README.md:14-18` and `deploy/server/keycloak.sh:306-354` implement a **TEMPORARY** operator deviation making the code admin-only, while the flow still returns `acr=loa2` and the signature is stamped `auth_method="oidc:loa2"`. Nothing in the record marks a single-factor signature. **The deviation is reverted and no mis-recorded signature exists** (server checked 2026-12-16, §15.5a); the documentation still says admin-only (T99), and `acr`-only stamping remains |
 | **D-02** | **High** | `docs/validation/requirements.yaml:7` (locked URS): "Version 2 covers every id the tests trace"; `CONTINUATION_PACKAGE.md:1062`: "every traced id covered with no gap" | 44 URS ids vs **74** traced ids → **30 orphans**. The pack crosses only URS → matrix; CI prints the gaps and never fails; no test enforces the correspondence. (The reverse claim *is* true) |
 | **D-03** | **High** | `CONTINUATION_PACKAGE.md:999-1004`: S1, S2, S4, S5 are "**Done — PK-Sim**", under its own rule at `:1030` that a stage is Done only when a campaign has passed it on real PK-Sim | True for a **known-truth synthetic** campaign (Trace D). On a real client-style project the pipeline stops at S2 (Trace B), **T-30 is still `todo`**, and the same table's "What is missing" column says "clinical-data proof" |
 | **D-04** | **High** | `ARCHITECTURE_BOUNDARIES.md:50` and `boundaries.toml:51-54`: the response ratchet guards "every router" since phase 9; `CONTINUATION_PACKAGE.md:1046`: "every API answer typed" | `[response] routers` lists 14; there are 19. `admin_api` (29 routes), `dataroom_api` (25), `slots_api`, `members_api`, `archive_api` are outside it. **The code claim is true** — all 62 are typed — **the guard claim is false** |
@@ -4692,9 +4705,12 @@ which is what `campaign/map.py:1` calls it.
 1. **No engine was run.** Every statement about PK-Sim behaviour rests on the R source, the golden scripts, the
    harvested catalogue, the committed engine outputs and the repository's own run log. PK-Sim cannot run on the
    inspection host (macOS segfaults — §6.7).
-2. **Live deployment state is unverifiable from the repository.** This matters most for §15.5a: whether the
-   single-factor-signature deviation is currently active on any server cannot be determined here. Only the mechanism,
-   the disclosure and the gap in the record are verifiable.
+2. **Live deployment state is unverifiable from the repository.** This mattered most for §15.5a: whether the
+   single-factor-signature deviation was active on any server could not be determined from the source. It was settled
+   **outside this document** by a read-only check of `adt-server` on 2026-12-16, recorded in the dated note in §15.5a
+   — the deviation is reverted and no mis-recorded signature exists. Every other statement about a running deployment
+   in this document remains repository-only: the engine identity, the image digest and the deployment mode a given
+   server actually runs with are not verifiable here.
 3. **Round-trip and benchmark results are not committed.** The per-pair numbers exist only as `CHANGELOG.md` prose; a
    reviewer must re-run CI on a Linux host to audit them (§6.5, R3).
 4. **One test suite of ten was executed.** `packages/pbpk-domain` passed (874/875). The other suites, the browser
